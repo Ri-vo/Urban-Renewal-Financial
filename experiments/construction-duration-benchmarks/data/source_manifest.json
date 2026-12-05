@@ -1,0 +1,73 @@
+{
+  "generated_at_utc": "2026-12-05T08:55:20.407Z",
+  "sources": [
+    {
+      "source_id": "seoul:OA-22423",
+      "portal_url": "https://data.seoul.go.kr/dataList/OA-22423/S/1/datasetView.do",
+      "form_params": {
+        "infId": "OA-22423",
+        "srvType": "S",
+        "serviceKind": "1"
+      },
+      "url": "https://datafile.seoul.go.kr/bigfile/iot/sheet/csv/download.do",
+      "method": "POST",
+      "status": 200,
+      "bytes": 6478106,
+      "sha256": "677c9023e3f95f437bacbfbdfab21d87e55201a15bf05f319326e2aab219e284",
+      "content_type": "application/x-msdownload;charset=CP949",
+      "content_disposition": "attachment; filename=\"ìì¸ì ê±´ì¶ë¬¼ëì¥ ì´ê´íì ë¶.csv\"",
+      "retrieved_at_utc": "2026-12-05T08:52:06.069Z",
+      "local_path": "local-data/building-register-bulk/seoul_OA-22423_recap_title.csv"
+    },
+    {
+      "source_id": "data.go.kr:15123010",
+      "portal_url": "https://www.data.go.kr/data/15123010/fileData.do",
+      "public_data_detail_pk": "uddi:4307e58a-ae3b-4cb0-8f30-e99e7d1e515a",
+      "atch_file_id": "FILE_000000003647950",
+      "file_detail_sn": "1",
+      "url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003647950&fileDetailSn=1",
+      "method": "GET",
+      "status": 200,
+      "bytes": 229807,
+      "sha256": "3dd472d311f427eb7b6ed1000b9964632b1107f99c27735f927fde4b9e7df136",
+      "content_type": "application/octet-stream; charset=UTF-8",
+      "content_disposition": "attachment; filename=\"ê²½ê¸°ë_ê´ì£¼ì_ëìê³í ê±´ì¶ë¬¼ì´ê´íì ë¶_20260529.csv\"",
+      "retrieved_at_utc": "2026-12-05T08:52:06.879Z",
+      "local_path": "local-data/building-register-bulk/gg_gwangju_15123010_recap_title.csv"
+    },
+    {
+      "source_id": "data.go.kr:15122760",
+      "portal_url": "https://www.data.go.kr/data/15122760/fileData.do",
+      "public_data_detail_pk": "uddi:ce733901-9869-4906-9fed-ddd6bf9d5e46",
+      "atch_file_id": "FILE_000000003647938",
+      "file_detail_sn": "1",
+      "url": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003647938&fileDetailSn=1",
+      "method": "GET",
+      "status": 200,
+      "bytes": 4150518,
+      "sha256": "e11e5af343edd7864cb5d6158bc041b360c662df56990620284a36a9f4d0dbd0",
+      "content_type": "application/octet-stream; charset=UTF-8",
+      "content_disposition": "attachment; filename=\"ê²½ê¸°ë_ê´ì£¼ì_ëìê³í ê±´ì¶ë¬¼ëì¥ íì ë¶_20260529.csv\"",
+      "retrieved_at_utc": "2026-12-05T08:52:08.905Z",
+      "local_path": "local-data/building-register-bulk/gg_gwangju_15122760_title.csv"
+    },
+    {
+      "source_id": "seoul:OA-22424",
+      "portal_url": "https://data.seoul.go.kr/dataList/OA-22424/S/1/datasetView.do",
+      "form_params": {
+        "infId": "OA-22424",
+        "srvType": "S",
+        "serviceKind": "1"
+      },
+      "url": "https://datafile.seoul.go.kr/bigfile/iot/sheet/csv/download.do",
+      "method": "POST",
+      "status": 200,
+      "bytes": 276420267,
+      "sha256": "94266b2629c1a33bab81f581186b3b8bf964fc83f05600b3129a6d8024dfe865",
+      "content_type": "application/x-msdownload;charset=CP949",
+      "content_disposition": "attachment; filename=\"ìì¸ì ê±´ì¶ë¬¼ëì¥ íì ë¶.csv\"",
+      "retrieved_at_utc": "2026-12-05T08:55:20.405Z",
+      "local_path": "local-data/building-register-bulk/seoul_OA-22424_title.csv"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "r3-construction-cost-manifest-v1",
+  "created_at_utc": "2026-12-05T09:04:27.318Z",
+  "inputs": [
+    {
+      "id": "opendart_405_disclosures",
+      "description": "기존 405건 상장 건설사 23개사 정비사업 단일판매ㆍ공급계약 공시 메타데이터 및 원문 XML (405/405 SHA-256 일치 검증)",
+      "local_path": ".worktrees/dart-cost-duration/experiments/dart-cost-duration-integration/disclosures.json",
+      "record_count": 405,
+      "latest_valid_count": 321,
+      "xml_sha256_verified": "405/405"
+    },
+    {
+      "id": "kict_cci_2026_10",
+      "description": "한국건설기술연구원(KICT) 건설공사비지수(2020=100) 월별 통계표 (2000-01 ~ 2026-10 잠정)",
+      "source_url": "https://cost.kict.re.kr/#/notice/file/detail/47798;page=0;category=total",
+      "source_file": "붙임1_통계표_2026년10월.xlsx",
+      "source_sha256": "fdc2968bbc2e708e69b6bd3409dac012d870a943fc8f26b40e7cbee070675529",
+      "published_date": "2026-11-30",
+      "months_covered": 322
+    },
+    {
+      "id": "seoul_cleanup_bsnsSumry",
+      "description": "서울특별시 정비사업 정보몽땅 공개 사업개요(건축계획 연면적·층수) — 서울 OpenDART 공시 매칭분",
+      "source_url": "https://cleanup.seoul.go.kr/cleanup/bsnssttus/lscrMainIndx.do",
+      "matched_projects": 45,
+      "valid_gfa_before_qc": 41,
+      "excluded_portal_typos_or_outdated": 10
+    },
+    {
+      "id": "archpms_hub_non_seoul",
+      "description": "국토교통부 건축인허가정보(ArchPmsHubService/getApBasisOulnInfo) 비서울 OpenDART 공시 연면적 보완",
+      "source_url": "https://apis.data.go.kr/1613000/ArchPmsHubService/getApBasisOulnInfo",
+      "matched_records": 7,
+      "usable_after_dedup_and_date_guard": 5
+    },
+    {
+      "id": "p33_reviewed_dossiers",
+      "description": "저장소 내 검토 완료 사업지 자료 (고척4구역 구로구 고시 2024-161/변경계약, 신당10구역 GS+HDC 컨소시엄 합산)",
+      "local_path": "experiments/p33-data-acquisition/site_crosswalk_p0.json"
+    }
+  ]
+}

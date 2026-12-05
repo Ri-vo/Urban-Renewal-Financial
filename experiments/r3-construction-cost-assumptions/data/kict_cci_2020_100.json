@@ -1,0 +1,2589 @@
+{
+  "source_name": "한국건설기술연구원(KICT) 건설공사비지수 (2020=100)",
+  "source_url": "https://cost.kict.re.kr/#/notice/file/detail/47798;page=0;category=total",
+  "source_file": "붙임1_통계표_2026년10월.xlsx",
+  "source_sha256": "fdc2968bbc2e708e69b6bd3409dac012d870a943fc8f26b40e7cbee070675529",
+  "published_date": "2026-11-30",
+  "first_month": "2000-01",
+  "latest_month": "2026-10",
+  "count_months": 322,
+  "base_year": "2020=100",
+  "monthly": {
+    "2000-01": {
+      "ym": "2000-01",
+      "provisional": false,
+      "total_cci": 46.14,
+      "building_cci": 46.99,
+      "residential_cci": 47.24,
+      "non_residential_cci": 46.77
+    },
+    "2000-02": {
+      "ym": "2000-02",
+      "provisional": false,
+      "total_cci": 46.08,
+      "building_cci": 46.93,
+      "residential_cci": 47.24,
+      "non_residential_cci": 46.71
+    },
+    "2000-03": {
+      "ym": "2000-03",
+      "provisional": false,
+      "total_cci": 46.19,
+      "building_cci": 47.05,
+      "residential_cci": 47.3,
+      "non_residential_cci": 46.77
+    },
+    "2000-04": {
+      "ym": "2000-04",
+      "provisional": false,
+      "total_cci": 46.19,
+      "building_cci": 47.05,
+      "residential_cci": 47.3,
+      "non_residential_cci": 46.77
+    },
+    "2000-05": {
+      "ym": "2000-05",
+      "provisional": false,
+      "total_cci": 46.19,
+      "building_cci": 47.05,
+      "residential_cci": 47.3,
+      "non_residential_cci": 46.77
+    },
+    "2000-06": {
+      "ym": "2000-06",
+      "provisional": false,
+      "total_cci": 46.31,
+      "building_cci": 47.05,
+      "residential_cci": 47.36,
+      "non_residential_cci": 46.83
+    },
+    "2000-07": {
+      "ym": "2000-07",
+      "provisional": false,
+      "total_cci": 46.37,
+      "building_cci": 47.17,
+      "residential_cci": 47.48,
+      "non_residential_cci": 46.95
+    },
+    "2000-08": {
+      "ym": "2000-08",
+      "provisional": false,
+      "total_cci": 46.43,
+      "building_cci": 47.17,
+      "residential_cci": 47.42,
+      "non_residential_cci": 46.89
+    },
+    "2000-09": {
+      "ym": "2000-09",
+      "provisional": false,
+      "total_cci": 46.79,
+      "building_cci": 47.53,
+      "residential_cci": 47.83,
+      "non_residential_cci": 47.3
+    },
+    "2000-10": {
+      "ym": "2000-10",
+      "provisional": false,
+      "total_cci": 46.91,
+      "building_cci": 47.59,
+      "residential_cci": 47.9,
+      "non_residential_cci": 47.36
+    },
+    "2000-11": {
+      "ym": "2000-11",
+      "provisional": false,
+      "total_cci": 47.03,
+      "building_cci": 47.65,
+      "residential_cci": 47.9,
+      "non_residential_cci": 47.42
+    },
+    "2000-12": {
+      "ym": "2000-12",
+      "provisional": false,
+      "total_cci": 46.97,
+      "building_cci": 47.59,
+      "residential_cci": 47.9,
+      "non_residential_cci": 47.42
+    },
+    "2001-01": {
+      "ym": "2001-01",
+      "provisional": false,
+      "total_cci": 47.03,
+      "building_cci": 47.71,
+      "residential_cci": 47.96,
+      "non_residential_cci": 47.48
+    },
+    "2001-02": {
+      "ym": "2001-02",
+      "provisional": false,
+      "total_cci": 47.14,
+      "building_cci": 47.71,
+      "residential_cci": 48.02,
+      "non_residential_cci": 47.54
+    },
+    "2001-03": {
+      "ym": "2001-03",
+      "provisional": false,
+      "total_cci": 47.32,
+      "building_cci": 47.89,
+      "residential_cci": 48.2,
+      "non_residential_cci": 47.72
+    },
+    "2001-04": {
+      "ym": "2001-04",
+      "provisional": false,
+      "total_cci": 47.38,
+      "building_cci": 48.01,
+      "residential_cci": 48.26,
+      "non_residential_cci": 47.78
+    },
+    "2001-05": {
+      "ym": "2001-05",
+      "provisional": false,
+      "total_cci": 47.44,
+      "building_cci": 48.01,
+      "residential_cci": 48.38,
+      "non_residential_cci": 47.72
+    },
+    "2001-06": {
+      "ym": "2001-06",
+      "provisional": false,
+      "total_cci": 47.38,
+      "building_cci": 47.95,
+      "residential_cci": 48.26,
+      "non_residential_cci": 47.66
+    },
+    "2001-07": {
+      "ym": "2001-07",
+      "provisional": false,
+      "total_cci": 47.26,
+      "building_cci": 47.83,
+      "residential_cci": 48.14,
+      "non_residential_cci": 47.54
+    },
+    "2001-08": {
+      "ym": "2001-08",
+      "provisional": false,
+      "total_cci": 47.2,
+      "building_cci": 47.77,
+      "residential_cci": 48.08,
+      "non_residential_cci": 47.48
+    },
+    "2001-09": {
+      "ym": "2001-09",
+      "provisional": false,
+      "total_cci": 47.56,
+      "building_cci": 48.13,
+      "residential_cci": 48.5,
+      "non_residential_cci": 47.84
+    },
+    "2001-10": {
+      "ym": "2001-10",
+      "provisional": false,
+      "total_cci": 47.44,
+      "building_cci": 48.07,
+      "residential_cci": 48.38,
+      "non_residential_cci": 47.72
+    },
+    "2001-11": {
+      "ym": "2001-11",
+      "provisional": false,
+      "total_cci": 47.44,
+      "building_cci": 48.01,
+      "residential_cci": 48.38,
+      "non_residential_cci": 47.72
+    },
+    "2001-12": {
+      "ym": "2001-12",
+      "provisional": false,
+      "total_cci": 47.38,
+      "building_cci": 47.95,
+      "residential_cci": 48.32,
+      "non_residential_cci": 47.66
+    },
+    "2002-01": {
+      "ym": "2002-01",
+      "provisional": false,
+      "total_cci": 48.04,
+      "building_cci": 48.66,
+      "residential_cci": 49.03,
+      "non_residential_cci": 48.32
+    },
+    "2002-02": {
+      "ym": "2002-02",
+      "provisional": false,
+      "total_cci": 48.16,
+      "building_cci": 48.78,
+      "residential_cci": 49.22,
+      "non_residential_cci": 48.44
+    },
+    "2002-03": {
+      "ym": "2002-03",
+      "provisional": false,
+      "total_cci": 48.34,
+      "building_cci": 48.96,
+      "residential_cci": 49.34,
+      "non_residential_cci": 48.62
+    },
+    "2002-04": {
+      "ym": "2002-04",
+      "provisional": false,
+      "total_cci": 48.58,
+      "building_cci": 49.14,
+      "residential_cci": 49.58,
+      "non_residential_cci": 48.8
+    },
+    "2002-05": {
+      "ym": "2002-05",
+      "provisional": false,
+      "total_cci": 48.7,
+      "building_cci": 49.21,
+      "residential_cci": 49.69,
+      "non_residential_cci": 48.86
+    },
+    "2002-06": {
+      "ym": "2002-06",
+      "provisional": false,
+      "total_cci": 49.11,
+      "building_cci": 49.63,
+      "residential_cci": 50.05,
+      "non_residential_cci": 49.28
+    },
+    "2002-07": {
+      "ym": "2002-07",
+      "provisional": false,
+      "total_cci": 49.17,
+      "building_cci": 49.57,
+      "residential_cci": 49.99,
+      "non_residential_cci": 49.28
+    },
+    "2002-08": {
+      "ym": "2002-08",
+      "provisional": false,
+      "total_cci": 51.02,
+      "building_cci": 51.54,
+      "residential_cci": 52.03,
+      "non_residential_cci": 51.13
+    },
+    "2002-09": {
+      "ym": "2002-09",
+      "provisional": false,
+      "total_cci": 51.08,
+      "building_cci": 51.54,
+      "residential_cci": 52.03,
+      "non_residential_cci": 51.13
+    },
+    "2002-10": {
+      "ym": "2002-10",
+      "provisional": false,
+      "total_cci": 51.14,
+      "building_cci": 51.6,
+      "residential_cci": 52.09,
+      "non_residential_cci": 51.19
+    },
+    "2002-11": {
+      "ym": "2002-11",
+      "provisional": false,
+      "total_cci": 51.14,
+      "building_cci": 51.54,
+      "residential_cci": 52.03,
+      "non_residential_cci": 51.19
+    },
+    "2002-12": {
+      "ym": "2002-12",
+      "provisional": false,
+      "total_cci": 52.92,
+      "building_cci": 53.45,
+      "residential_cci": 54,
+      "non_residential_cci": 53.05
+    },
+    "2003-01": {
+      "ym": "2003-01",
+      "provisional": false,
+      "total_cci": 53.16,
+      "building_cci": 53.62,
+      "residential_cci": 54.25,
+      "non_residential_cci": 53.29
+    },
+    "2003-02": {
+      "ym": "2003-02",
+      "provisional": false,
+      "total_cci": 53.4,
+      "building_cci": 53.86,
+      "residential_cci": 54.43,
+      "non_residential_cci": 53.53
+    },
+    "2003-03": {
+      "ym": "2003-03",
+      "provisional": false,
+      "total_cci": 53.76,
+      "building_cci": 54.11,
+      "residential_cci": 54.72,
+      "non_residential_cci": 53.77
+    },
+    "2003-04": {
+      "ym": "2003-04",
+      "provisional": false,
+      "total_cci": 53.93,
+      "building_cci": 54.35,
+      "residential_cci": 54.9,
+      "non_residential_cci": 54.01
+    },
+    "2003-05": {
+      "ym": "2003-05",
+      "provisional": false,
+      "total_cci": 53.87,
+      "building_cci": 54.29,
+      "residential_cci": 54.84,
+      "non_residential_cci": 53.95
+    },
+    "2003-06": {
+      "ym": "2003-06",
+      "provisional": false,
+      "total_cci": 53.82,
+      "building_cci": 54.29,
+      "residential_cci": 54.84,
+      "non_residential_cci": 53.95
+    },
+    "2003-07": {
+      "ym": "2003-07",
+      "provisional": false,
+      "total_cci": 53.93,
+      "building_cci": 54.29,
+      "residential_cci": 54.9,
+      "non_residential_cci": 54.01
+    },
+    "2003-08": {
+      "ym": "2003-08",
+      "provisional": false,
+      "total_cci": 54.47,
+      "building_cci": 54.95,
+      "residential_cci": 55.5,
+      "non_residential_cci": 54.55
+    },
+    "2003-09": {
+      "ym": "2003-09",
+      "provisional": false,
+      "total_cci": 54.41,
+      "building_cci": 54.89,
+      "residential_cci": 55.5,
+      "non_residential_cci": 54.55
+    },
+    "2003-10": {
+      "ym": "2003-10",
+      "provisional": false,
+      "total_cci": 54.47,
+      "building_cci": 54.95,
+      "residential_cci": 55.5,
+      "non_residential_cci": 54.55
+    },
+    "2003-11": {
+      "ym": "2003-11",
+      "provisional": false,
+      "total_cci": 54.58,
+      "building_cci": 55.01,
+      "residential_cci": 55.62,
+      "non_residential_cci": 54.67
+    },
+    "2003-12": {
+      "ym": "2003-12",
+      "provisional": false,
+      "total_cci": 54.64,
+      "building_cci": 55.13,
+      "residential_cci": 55.68,
+      "non_residential_cci": 54.79
+    },
+    "2004-01": {
+      "ym": "2004-01",
+      "provisional": false,
+      "total_cci": 55.66,
+      "building_cci": 56.14,
+      "residential_cci": 56.7,
+      "non_residential_cci": 55.87
+    },
+    "2004-02": {
+      "ym": "2004-02",
+      "provisional": false,
+      "total_cci": 56.49,
+      "building_cci": 57.04,
+      "residential_cci": 57.6,
+      "non_residential_cci": 56.83
+    },
+    "2004-03": {
+      "ym": "2004-03",
+      "provisional": false,
+      "total_cci": 57.5,
+      "building_cci": 57.99,
+      "residential_cci": 58.38,
+      "non_residential_cci": 57.9
+    },
+    "2004-04": {
+      "ym": "2004-04",
+      "provisional": false,
+      "total_cci": 57.74,
+      "building_cci": 58.23,
+      "residential_cci": 58.62,
+      "non_residential_cci": 58.2
+    },
+    "2004-05": {
+      "ym": "2004-05",
+      "provisional": false,
+      "total_cci": 58.16,
+      "building_cci": 58.53,
+      "residential_cci": 58.85,
+      "non_residential_cci": 58.56
+    },
+    "2004-06": {
+      "ym": "2004-06",
+      "provisional": false,
+      "total_cci": 58.16,
+      "building_cci": 58.47,
+      "residential_cci": 58.73,
+      "non_residential_cci": 58.5
+    },
+    "2004-07": {
+      "ym": "2004-07",
+      "provisional": false,
+      "total_cci": 58.28,
+      "building_cci": 58.65,
+      "residential_cci": 58.91,
+      "non_residential_cci": 58.68
+    },
+    "2004-08": {
+      "ym": "2004-08",
+      "provisional": false,
+      "total_cci": 58.34,
+      "building_cci": 58.65,
+      "residential_cci": 58.97,
+      "non_residential_cci": 58.74
+    },
+    "2004-09": {
+      "ym": "2004-09",
+      "provisional": false,
+      "total_cci": 58.93,
+      "building_cci": 59.25,
+      "residential_cci": 59.46,
+      "non_residential_cci": 59.34
+    },
+    "2004-10": {
+      "ym": "2004-10",
+      "provisional": false,
+      "total_cci": 59.17,
+      "building_cci": 59.55,
+      "residential_cci": 59.75,
+      "non_residential_cci": 59.58
+    },
+    "2004-11": {
+      "ym": "2004-11",
+      "provisional": false,
+      "total_cci": 59.35,
+      "building_cci": 59.79,
+      "residential_cci": 59.93,
+      "non_residential_cci": 59.76
+    },
+    "2004-12": {
+      "ym": "2004-12",
+      "provisional": false,
+      "total_cci": 59.35,
+      "building_cci": 59.73,
+      "residential_cci": 59.87,
+      "non_residential_cci": 59.76
+    },
+    "2005-01": {
+      "ym": "2005-01",
+      "provisional": false,
+      "total_cci": 59.35,
+      "building_cci": 59.73,
+      "residential_cci": 59.93,
+      "non_residential_cci": 59.76
+    },
+    "2005-02": {
+      "ym": "2005-02",
+      "provisional": false,
+      "total_cci": 59.38,
+      "building_cci": 59.74,
+      "residential_cci": 59.94,
+      "non_residential_cci": 59.77
+    },
+    "2005-03": {
+      "ym": "2005-03",
+      "provisional": false,
+      "total_cci": 59.51,
+      "building_cci": 59.87,
+      "residential_cci": 60.09,
+      "non_residential_cci": 59.9
+    },
+    "2005-04": {
+      "ym": "2005-04",
+      "provisional": false,
+      "total_cci": 59.63,
+      "building_cci": 59.93,
+      "residential_cci": 60.07,
+      "non_residential_cci": 59.99
+    },
+    "2005-05": {
+      "ym": "2005-05",
+      "provisional": false,
+      "total_cci": 59.56,
+      "building_cci": 59.87,
+      "residential_cci": 59.97,
+      "non_residential_cci": 59.94
+    },
+    "2005-06": {
+      "ym": "2005-06",
+      "provisional": false,
+      "total_cci": 59.33,
+      "building_cci": 59.59,
+      "residential_cci": 59.65,
+      "non_residential_cci": 59.68
+    },
+    "2005-07": {
+      "ym": "2005-07",
+      "provisional": false,
+      "total_cci": 59.38,
+      "building_cci": 59.59,
+      "residential_cci": 59.62,
+      "non_residential_cci": 59.71
+    },
+    "2005-08": {
+      "ym": "2005-08",
+      "provisional": false,
+      "total_cci": 59.34,
+      "building_cci": 59.55,
+      "residential_cci": 59.52,
+      "non_residential_cci": 59.68
+    },
+    "2005-09": {
+      "ym": "2005-09",
+      "provisional": false,
+      "total_cci": 59.4,
+      "building_cci": 59.57,
+      "residential_cci": 59.5,
+      "non_residential_cci": 59.74
+    },
+    "2005-10": {
+      "ym": "2005-10",
+      "provisional": false,
+      "total_cci": 59.39,
+      "building_cci": 59.54,
+      "residential_cci": 59.42,
+      "non_residential_cci": 59.75
+    },
+    "2005-11": {
+      "ym": "2005-11",
+      "provisional": false,
+      "total_cci": 59.32,
+      "building_cci": 59.51,
+      "residential_cci": 59.42,
+      "non_residential_cci": 59.7
+    },
+    "2005-12": {
+      "ym": "2005-12",
+      "provisional": false,
+      "total_cci": 59.36,
+      "building_cci": 59.49,
+      "residential_cci": 59.39,
+      "non_residential_cci": 59.68
+    },
+    "2006-01": {
+      "ym": "2006-01",
+      "provisional": false,
+      "total_cci": 59.83,
+      "building_cci": 59.93,
+      "residential_cci": 59.87,
+      "non_residential_cci": 60.1
+    },
+    "2006-02": {
+      "ym": "2006-02",
+      "provisional": false,
+      "total_cci": 59.8,
+      "building_cci": 59.92,
+      "residential_cci": 59.83,
+      "non_residential_cci": 60.08
+    },
+    "2006-03": {
+      "ym": "2006-03",
+      "provisional": false,
+      "total_cci": 59.85,
+      "building_cci": 59.93,
+      "residential_cci": 59.84,
+      "non_residential_cci": 60.11
+    },
+    "2006-04": {
+      "ym": "2006-04",
+      "provisional": false,
+      "total_cci": 60.06,
+      "building_cci": 60.05,
+      "residential_cci": 59.9,
+      "non_residential_cci": 60.3
+    },
+    "2006-05": {
+      "ym": "2006-05",
+      "provisional": false,
+      "total_cci": 60.35,
+      "building_cci": 60.29,
+      "residential_cci": 60.07,
+      "non_residential_cci": 60.6
+    },
+    "2006-06": {
+      "ym": "2006-06",
+      "provisional": false,
+      "total_cci": 60.55,
+      "building_cci": 60.44,
+      "residential_cci": 60.26,
+      "non_residential_cci": 60.73
+    },
+    "2006-07": {
+      "ym": "2006-07",
+      "provisional": false,
+      "total_cci": 60.54,
+      "building_cci": 60.39,
+      "residential_cci": 60.18,
+      "non_residential_cci": 60.7
+    },
+    "2006-08": {
+      "ym": "2006-08",
+      "provisional": false,
+      "total_cci": 60.55,
+      "building_cci": 60.37,
+      "residential_cci": 60.14,
+      "non_residential_cci": 60.68
+    },
+    "2006-09": {
+      "ym": "2006-09",
+      "provisional": false,
+      "total_cci": 61.03,
+      "building_cci": 60.81,
+      "residential_cci": 60.54,
+      "non_residential_cci": 61.17
+    },
+    "2006-10": {
+      "ym": "2006-10",
+      "provisional": false,
+      "total_cci": 61.02,
+      "building_cci": 60.85,
+      "residential_cci": 60.54,
+      "non_residential_cci": 61.19
+    },
+    "2006-11": {
+      "ym": "2006-11",
+      "provisional": false,
+      "total_cci": 61.01,
+      "building_cci": 60.83,
+      "residential_cci": 60.5,
+      "non_residential_cci": 61.18
+    },
+    "2006-12": {
+      "ym": "2006-12",
+      "provisional": false,
+      "total_cci": 60.89,
+      "building_cci": 60.71,
+      "residential_cci": 60.33,
+      "non_residential_cci": 61.08
+    },
+    "2007-01": {
+      "ym": "2007-01",
+      "provisional": false,
+      "total_cci": 61.22,
+      "building_cci": 61.06,
+      "residential_cci": 60.66,
+      "non_residential_cci": 61.42
+    },
+    "2007-02": {
+      "ym": "2007-02",
+      "provisional": false,
+      "total_cci": 61.24,
+      "building_cci": 61.08,
+      "residential_cci": 60.7,
+      "non_residential_cci": 61.44
+    },
+    "2007-03": {
+      "ym": "2007-03",
+      "provisional": false,
+      "total_cci": 61.38,
+      "building_cci": 61.23,
+      "residential_cci": 60.88,
+      "non_residential_cci": 61.59
+    },
+    "2007-04": {
+      "ym": "2007-04",
+      "provisional": false,
+      "total_cci": 61.84,
+      "building_cci": 61.64,
+      "residential_cci": 61.31,
+      "non_residential_cci": 62.01
+    },
+    "2007-05": {
+      "ym": "2007-05",
+      "provisional": false,
+      "total_cci": 62,
+      "building_cci": 61.77,
+      "residential_cci": 61.48,
+      "non_residential_cci": 62.15
+    },
+    "2007-06": {
+      "ym": "2007-06",
+      "provisional": false,
+      "total_cci": 62.05,
+      "building_cci": 61.83,
+      "residential_cci": 61.58,
+      "non_residential_cci": 62.17
+    },
+    "2007-07": {
+      "ym": "2007-07",
+      "provisional": false,
+      "total_cci": 62.06,
+      "building_cci": 61.81,
+      "residential_cci": 61.55,
+      "non_residential_cci": 62.16
+    },
+    "2007-08": {
+      "ym": "2007-08",
+      "provisional": false,
+      "total_cci": 62.33,
+      "building_cci": 62.07,
+      "residential_cci": 61.92,
+      "non_residential_cci": 62.38
+    },
+    "2007-09": {
+      "ym": "2007-09",
+      "provisional": false,
+      "total_cci": 63.06,
+      "building_cci": 62.75,
+      "residential_cci": 62.66,
+      "non_residential_cci": 63.04
+    },
+    "2007-10": {
+      "ym": "2007-10",
+      "provisional": false,
+      "total_cci": 63.21,
+      "building_cci": 62.85,
+      "residential_cci": 62.73,
+      "non_residential_cci": 63.17
+    },
+    "2007-11": {
+      "ym": "2007-11",
+      "provisional": false,
+      "total_cci": 63.33,
+      "building_cci": 62.94,
+      "residential_cci": 62.8,
+      "non_residential_cci": 63.28
+    },
+    "2007-12": {
+      "ym": "2007-12",
+      "provisional": false,
+      "total_cci": 63.35,
+      "building_cci": 62.95,
+      "residential_cci": 62.79,
+      "non_residential_cci": 63.29
+    },
+    "2008-01": {
+      "ym": "2008-01",
+      "provisional": false,
+      "total_cci": 64.22,
+      "building_cci": 63.79,
+      "residential_cci": 63.61,
+      "non_residential_cci": 64.14
+    },
+    "2008-02": {
+      "ym": "2008-02",
+      "provisional": false,
+      "total_cci": 65.32,
+      "building_cci": 64.85,
+      "residential_cci": 64.78,
+      "non_residential_cci": 65.2
+    },
+    "2008-03": {
+      "ym": "2008-03",
+      "provisional": false,
+      "total_cci": 66.45,
+      "building_cci": 66.04,
+      "residential_cci": 65.95,
+      "non_residential_cci": 66.42
+    },
+    "2008-04": {
+      "ym": "2008-04",
+      "provisional": false,
+      "total_cci": 68.38,
+      "building_cci": 67.89,
+      "residential_cci": 67.99,
+      "non_residential_cci": 68.26
+    },
+    "2008-05": {
+      "ym": "2008-05",
+      "provisional": false,
+      "total_cci": 70.11,
+      "building_cci": 69.57,
+      "residential_cci": 69.57,
+      "non_residential_cci": 70.03
+    },
+    "2008-06": {
+      "ym": "2008-06",
+      "provisional": false,
+      "total_cci": 71.51,
+      "building_cci": 70.95,
+      "residential_cci": 70.75,
+      "non_residential_cci": 71.57
+    },
+    "2008-07": {
+      "ym": "2008-07",
+      "provisional": false,
+      "total_cci": 73.37,
+      "building_cci": 72.89,
+      "residential_cci": 72.09,
+      "non_residential_cci": 73.77
+    },
+    "2008-08": {
+      "ym": "2008-08",
+      "provisional": false,
+      "total_cci": 73.43,
+      "building_cci": 73.04,
+      "residential_cci": 72.16,
+      "non_residential_cci": 73.96
+    },
+    "2008-09": {
+      "ym": "2008-09",
+      "provisional": false,
+      "total_cci": 74.81,
+      "building_cci": 74.33,
+      "residential_cci": 73.36,
+      "non_residential_cci": 75.3
+    },
+    "2008-10": {
+      "ym": "2008-10",
+      "provisional": false,
+      "total_cci": 74.88,
+      "building_cci": 74.44,
+      "residential_cci": 73.5,
+      "non_residential_cci": 75.39
+    },
+    "2008-11": {
+      "ym": "2008-11",
+      "provisional": false,
+      "total_cci": 74.01,
+      "building_cci": 73.71,
+      "residential_cci": 72.68,
+      "non_residential_cci": 74.61
+    },
+    "2008-12": {
+      "ym": "2008-12",
+      "provisional": false,
+      "total_cci": 72.83,
+      "building_cci": 72.58,
+      "residential_cci": 71.49,
+      "non_residential_cci": 73.38
+    },
+    "2009-01": {
+      "ym": "2009-01",
+      "provisional": false,
+      "total_cci": 73.16,
+      "building_cci": 72.85,
+      "residential_cci": 72,
+      "non_residential_cci": 73.54
+    },
+    "2009-02": {
+      "ym": "2009-02",
+      "provisional": false,
+      "total_cci": 72.97,
+      "building_cci": 72.67,
+      "residential_cci": 71.84,
+      "non_residential_cci": 73.36
+    },
+    "2009-03": {
+      "ym": "2009-03",
+      "provisional": false,
+      "total_cci": 72.96,
+      "building_cci": 72.69,
+      "residential_cci": 71.89,
+      "non_residential_cci": 73.37
+    },
+    "2009-04": {
+      "ym": "2009-04",
+      "provisional": false,
+      "total_cci": 72.98,
+      "building_cci": 72.67,
+      "residential_cci": 71.93,
+      "non_residential_cci": 73.35
+    },
+    "2009-05": {
+      "ym": "2009-05",
+      "provisional": false,
+      "total_cci": 72.52,
+      "building_cci": 72.31,
+      "residential_cci": 71.7,
+      "non_residential_cci": 72.91
+    },
+    "2009-06": {
+      "ym": "2009-06",
+      "provisional": false,
+      "total_cci": 72.07,
+      "building_cci": 71.89,
+      "residential_cci": 71.34,
+      "non_residential_cci": 72.43
+    },
+    "2009-07": {
+      "ym": "2009-07",
+      "provisional": false,
+      "total_cci": 72.14,
+      "building_cci": 72.01,
+      "residential_cci": 71.56,
+      "non_residential_cci": 72.51
+    },
+    "2009-08": {
+      "ym": "2009-08",
+      "provisional": false,
+      "total_cci": 72.38,
+      "building_cci": 72.18,
+      "residential_cci": 71.72,
+      "non_residential_cci": 72.71
+    },
+    "2009-09": {
+      "ym": "2009-09",
+      "provisional": false,
+      "total_cci": 72.74,
+      "building_cci": 72.59,
+      "residential_cci": 72.09,
+      "non_residential_cci": 73.14
+    },
+    "2009-10": {
+      "ym": "2009-10",
+      "provisional": false,
+      "total_cci": 72.67,
+      "building_cci": 72.51,
+      "residential_cci": 72.02,
+      "non_residential_cci": 73.04
+    },
+    "2009-11": {
+      "ym": "2009-11",
+      "provisional": false,
+      "total_cci": 72.67,
+      "building_cci": 72.4,
+      "residential_cci": 71.79,
+      "non_residential_cci": 72.99
+    },
+    "2009-12": {
+      "ym": "2009-12",
+      "provisional": false,
+      "total_cci": 72.64,
+      "building_cci": 72.38,
+      "residential_cci": 71.78,
+      "non_residential_cci": 72.98
+    },
+    "2010-01": {
+      "ym": "2010-01",
+      "provisional": false,
+      "total_cci": 73.59,
+      "building_cci": 73.3,
+      "residential_cci": 72.61,
+      "non_residential_cci": 73.95
+    },
+    "2010-02": {
+      "ym": "2010-02",
+      "provisional": false,
+      "total_cci": 73.58,
+      "building_cci": 73.32,
+      "residential_cci": 72.62,
+      "non_residential_cci": 73.97
+    },
+    "2010-03": {
+      "ym": "2010-03",
+      "provisional": false,
+      "total_cci": 74,
+      "building_cci": 73.71,
+      "residential_cci": 73.02,
+      "non_residential_cci": 74.37
+    },
+    "2010-04": {
+      "ym": "2010-04",
+      "provisional": false,
+      "total_cci": 74.75,
+      "building_cci": 74.39,
+      "residential_cci": 73.71,
+      "non_residential_cci": 75.06
+    },
+    "2010-05": {
+      "ym": "2010-05",
+      "provisional": false,
+      "total_cci": 75.38,
+      "building_cci": 74.96,
+      "residential_cci": 74.23,
+      "non_residential_cci": 75.7
+    },
+    "2010-06": {
+      "ym": "2010-06",
+      "provisional": false,
+      "total_cci": 75.4,
+      "building_cci": 74.93,
+      "residential_cci": 74.16,
+      "non_residential_cci": 75.69
+    },
+    "2010-07": {
+      "ym": "2010-07",
+      "provisional": false,
+      "total_cci": 75.4,
+      "building_cci": 74.91,
+      "residential_cci": 74.13,
+      "non_residential_cci": 75.7
+    },
+    "2010-08": {
+      "ym": "2010-08",
+      "provisional": false,
+      "total_cci": 75.46,
+      "building_cci": 74.94,
+      "residential_cci": 74.14,
+      "non_residential_cci": 75.74
+    },
+    "2010-09": {
+      "ym": "2010-09",
+      "provisional": false,
+      "total_cci": 76.31,
+      "building_cci": 75.77,
+      "residential_cci": 74.99,
+      "non_residential_cci": 76.55
+    },
+    "2010-10": {
+      "ym": "2010-10",
+      "provisional": false,
+      "total_cci": 76.39,
+      "building_cci": 75.83,
+      "residential_cci": 75.01,
+      "non_residential_cci": 76.63
+    },
+    "2010-11": {
+      "ym": "2010-11",
+      "provisional": false,
+      "total_cci": 76.45,
+      "building_cci": 75.89,
+      "residential_cci": 75.07,
+      "non_residential_cci": 76.69
+    },
+    "2010-12": {
+      "ym": "2010-12",
+      "provisional": false,
+      "total_cci": 76.63,
+      "building_cci": 76.04,
+      "residential_cci": 75.22,
+      "non_residential_cci": 76.86
+    },
+    "2011-01": {
+      "ym": "2011-01",
+      "provisional": false,
+      "total_cci": 77.46,
+      "building_cci": 76.81,
+      "residential_cci": 75.96,
+      "non_residential_cci": 77.64
+    },
+    "2011-02": {
+      "ym": "2011-02",
+      "provisional": false,
+      "total_cci": 78.02,
+      "building_cci": 77.39,
+      "residential_cci": 76.55,
+      "non_residential_cci": 78.24
+    },
+    "2011-03": {
+      "ym": "2011-03",
+      "provisional": false,
+      "total_cci": 78.88,
+      "building_cci": 78.29,
+      "residential_cci": 77.43,
+      "non_residential_cci": 79.12
+    },
+    "2011-04": {
+      "ym": "2011-04",
+      "provisional": false,
+      "total_cci": 79.32,
+      "building_cci": 78.75,
+      "residential_cci": 77.84,
+      "non_residential_cci": 79.58
+    },
+    "2011-05": {
+      "ym": "2011-05",
+      "provisional": false,
+      "total_cci": 79.64,
+      "building_cci": 79.05,
+      "residential_cci": 78.08,
+      "non_residential_cci": 79.94
+    },
+    "2011-06": {
+      "ym": "2011-06",
+      "provisional": false,
+      "total_cci": 79.56,
+      "building_cci": 78.95,
+      "residential_cci": 77.98,
+      "non_residential_cci": 79.82
+    },
+    "2011-07": {
+      "ym": "2011-07",
+      "provisional": false,
+      "total_cci": 80,
+      "building_cci": 79.39,
+      "residential_cci": 78.5,
+      "non_residential_cci": 80.22
+    },
+    "2011-08": {
+      "ym": "2011-08",
+      "provisional": false,
+      "total_cci": 80.01,
+      "building_cci": 79.48,
+      "residential_cci": 78.6,
+      "non_residential_cci": 80.29
+    },
+    "2011-09": {
+      "ym": "2011-09",
+      "provisional": false,
+      "total_cci": 80.89,
+      "building_cci": 80.35,
+      "residential_cci": 79.47,
+      "non_residential_cci": 81.14
+    },
+    "2011-10": {
+      "ym": "2011-10",
+      "provisional": false,
+      "total_cci": 80.95,
+      "building_cci": 80.45,
+      "residential_cci": 79.6,
+      "non_residential_cci": 81.2
+    },
+    "2011-11": {
+      "ym": "2011-11",
+      "provisional": false,
+      "total_cci": 80.77,
+      "building_cci": 80.28,
+      "residential_cci": 79.43,
+      "non_residential_cci": 81.01
+    },
+    "2011-12": {
+      "ym": "2011-12",
+      "provisional": false,
+      "total_cci": 80.76,
+      "building_cci": 80.25,
+      "residential_cci": 79.42,
+      "non_residential_cci": 80.95
+    },
+    "2012-01": {
+      "ym": "2012-01",
+      "provisional": false,
+      "total_cci": 81.58,
+      "building_cci": 81.05,
+      "residential_cci": 80.23,
+      "non_residential_cci": 81.75
+    },
+    "2012-02": {
+      "ym": "2012-02",
+      "provisional": false,
+      "total_cci": 81.66,
+      "building_cci": 81.1,
+      "residential_cci": 80.29,
+      "non_residential_cci": 81.8
+    },
+    "2012-03": {
+      "ym": "2012-03",
+      "provisional": false,
+      "total_cci": 82.04,
+      "building_cci": 81.47,
+      "residential_cci": 80.69,
+      "non_residential_cci": 82.16
+    },
+    "2012-04": {
+      "ym": "2012-04",
+      "provisional": false,
+      "total_cci": 82.13,
+      "building_cci": 81.55,
+      "residential_cci": 80.82,
+      "non_residential_cci": 82.22
+    },
+    "2012-05": {
+      "ym": "2012-05",
+      "provisional": false,
+      "total_cci": 82.02,
+      "building_cci": 81.49,
+      "residential_cci": 80.78,
+      "non_residential_cci": 82.15
+    },
+    "2012-06": {
+      "ym": "2012-06",
+      "provisional": false,
+      "total_cci": 81.86,
+      "building_cci": 81.37,
+      "residential_cci": 80.71,
+      "non_residential_cci": 81.97
+    },
+    "2012-07": {
+      "ym": "2012-07",
+      "provisional": false,
+      "total_cci": 81.69,
+      "building_cci": 81.2,
+      "residential_cci": 80.54,
+      "non_residential_cci": 81.79
+    },
+    "2012-08": {
+      "ym": "2012-08",
+      "provisional": false,
+      "total_cci": 81.61,
+      "building_cci": 81.12,
+      "residential_cci": 80.48,
+      "non_residential_cci": 81.7
+    },
+    "2012-09": {
+      "ym": "2012-09",
+      "provisional": false,
+      "total_cci": 82.88,
+      "building_cci": 82.33,
+      "residential_cci": 81.71,
+      "non_residential_cci": 82.86
+    },
+    "2012-10": {
+      "ym": "2012-10",
+      "provisional": false,
+      "total_cci": 82.67,
+      "building_cci": 82.15,
+      "residential_cci": 81.51,
+      "non_residential_cci": 82.68
+    },
+    "2012-11": {
+      "ym": "2012-11",
+      "provisional": false,
+      "total_cci": 82.49,
+      "building_cci": 81.98,
+      "residential_cci": 81.34,
+      "non_residential_cci": 82.52
+    },
+    "2012-12": {
+      "ym": "2012-12",
+      "provisional": false,
+      "total_cci": 82.42,
+      "building_cci": 81.92,
+      "residential_cci": 81.26,
+      "non_residential_cci": 82.44
+    },
+    "2013-01": {
+      "ym": "2013-01",
+      "provisional": false,
+      "total_cci": 83.25,
+      "building_cci": 82.74,
+      "residential_cci": 82.14,
+      "non_residential_cci": 83.23
+    },
+    "2013-02": {
+      "ym": "2013-02",
+      "provisional": false,
+      "total_cci": 83.46,
+      "building_cci": 82.93,
+      "residential_cci": 82.3,
+      "non_residential_cci": 83.45
+    },
+    "2013-03": {
+      "ym": "2013-03",
+      "provisional": false,
+      "total_cci": 83.22,
+      "building_cci": 82.72,
+      "residential_cci": 82.11,
+      "non_residential_cci": 83.21
+    },
+    "2013-04": {
+      "ym": "2013-04",
+      "provisional": false,
+      "total_cci": 83.11,
+      "building_cci": 82.65,
+      "residential_cci": 82.03,
+      "non_residential_cci": 83.13
+    },
+    "2013-05": {
+      "ym": "2013-05",
+      "provisional": false,
+      "total_cci": 82.97,
+      "building_cci": 82.51,
+      "residential_cci": 81.89,
+      "non_residential_cci": 82.98
+    },
+    "2013-06": {
+      "ym": "2013-06",
+      "provisional": false,
+      "total_cci": 82.92,
+      "building_cci": 82.48,
+      "residential_cci": 81.88,
+      "non_residential_cci": 82.95
+    },
+    "2013-07": {
+      "ym": "2013-07",
+      "provisional": false,
+      "total_cci": 82.83,
+      "building_cci": 82.41,
+      "residential_cci": 81.79,
+      "non_residential_cci": 82.85
+    },
+    "2013-08": {
+      "ym": "2013-08",
+      "provisional": false,
+      "total_cci": 82.84,
+      "building_cci": 82.43,
+      "residential_cci": 81.83,
+      "non_residential_cci": 82.89
+    },
+    "2013-09": {
+      "ym": "2013-09",
+      "provisional": false,
+      "total_cci": 84.25,
+      "building_cci": 83.82,
+      "residential_cci": 83.25,
+      "non_residential_cci": 84.24
+    },
+    "2013-10": {
+      "ym": "2013-10",
+      "provisional": false,
+      "total_cci": 84.19,
+      "building_cci": 83.8,
+      "residential_cci": 83.21,
+      "non_residential_cci": 84.2
+    },
+    "2013-11": {
+      "ym": "2013-11",
+      "provisional": false,
+      "total_cci": 84.02,
+      "building_cci": 83.64,
+      "residential_cci": 83.1,
+      "non_residential_cci": 84
+    },
+    "2013-12": {
+      "ym": "2013-12",
+      "provisional": false,
+      "total_cci": 84.21,
+      "building_cci": 83.83,
+      "residential_cci": 83.31,
+      "non_residential_cci": 84.2
+    },
+    "2014-01": {
+      "ym": "2014-01",
+      "provisional": false,
+      "total_cci": 84.53,
+      "building_cci": 84.15,
+      "residential_cci": 83.65,
+      "non_residential_cci": 84.49
+    },
+    "2014-02": {
+      "ym": "2014-02",
+      "provisional": false,
+      "total_cci": 84.53,
+      "building_cci": 84.15,
+      "residential_cci": 83.65,
+      "non_residential_cci": 84.5
+    },
+    "2014-03": {
+      "ym": "2014-03",
+      "provisional": false,
+      "total_cci": 85.03,
+      "building_cci": 84.77,
+      "residential_cci": 84.43,
+      "non_residential_cci": 85.02
+    },
+    "2014-04": {
+      "ym": "2014-04",
+      "provisional": false,
+      "total_cci": 85.05,
+      "building_cci": 84.84,
+      "residential_cci": 84.52,
+      "non_residential_cci": 85.08
+    },
+    "2014-05": {
+      "ym": "2014-05",
+      "provisional": false,
+      "total_cci": 84.84,
+      "building_cci": 84.62,
+      "residential_cci": 84.27,
+      "non_residential_cci": 84.88
+    },
+    "2014-06": {
+      "ym": "2014-06",
+      "provisional": false,
+      "total_cci": 84.55,
+      "building_cci": 84.34,
+      "residential_cci": 83.94,
+      "non_residential_cci": 84.59
+    },
+    "2014-07": {
+      "ym": "2014-07",
+      "provisional": false,
+      "total_cci": 84.57,
+      "building_cci": 84.37,
+      "residential_cci": 83.99,
+      "non_residential_cci": 84.61
+    },
+    "2014-08": {
+      "ym": "2014-08",
+      "provisional": false,
+      "total_cci": 84.57,
+      "building_cci": 84.38,
+      "residential_cci": 84.02,
+      "non_residential_cci": 84.62
+    },
+    "2014-09": {
+      "ym": "2014-09",
+      "provisional": false,
+      "total_cci": 85.65,
+      "building_cci": 85.45,
+      "residential_cci": 85.11,
+      "non_residential_cci": 85.66
+    },
+    "2014-10": {
+      "ym": "2014-10",
+      "provisional": false,
+      "total_cci": 85.5,
+      "building_cci": 85.33,
+      "residential_cci": 84.99,
+      "non_residential_cci": 85.53
+    },
+    "2014-11": {
+      "ym": "2014-11",
+      "provisional": false,
+      "total_cci": 85.46,
+      "building_cci": 85.29,
+      "residential_cci": 84.95,
+      "non_residential_cci": 85.49
+    },
+    "2014-12": {
+      "ym": "2014-12",
+      "provisional": false,
+      "total_cci": 85.3,
+      "building_cci": 85.18,
+      "residential_cci": 84.85,
+      "non_residential_cci": 85.34
+    },
+    "2015-01": {
+      "ym": "2015-01",
+      "provisional": false,
+      "total_cci": 85.64,
+      "building_cci": 85.51,
+      "residential_cci": 85.2,
+      "non_residential_cci": 85.66
+    },
+    "2015-02": {
+      "ym": "2015-02",
+      "provisional": false,
+      "total_cci": 85.47,
+      "building_cci": 85.41,
+      "residential_cci": 85.1,
+      "non_residential_cci": 85.54
+    },
+    "2015-03": {
+      "ym": "2015-03",
+      "provisional": false,
+      "total_cci": 85.36,
+      "building_cci": 85.32,
+      "residential_cci": 85.02,
+      "non_residential_cci": 85.45
+    },
+    "2015-04": {
+      "ym": "2015-04",
+      "provisional": false,
+      "total_cci": 85.1,
+      "building_cci": 85.03,
+      "residential_cci": 84.71,
+      "non_residential_cci": 85.16
+    },
+    "2015-05": {
+      "ym": "2015-05",
+      "provisional": false,
+      "total_cci": 85.05,
+      "building_cci": 84.95,
+      "residential_cci": 84.62,
+      "non_residential_cci": 85.06
+    },
+    "2015-06": {
+      "ym": "2015-06",
+      "provisional": false,
+      "total_cci": 84.99,
+      "building_cci": 84.89,
+      "residential_cci": 84.56,
+      "non_residential_cci": 85.01
+    },
+    "2015-07": {
+      "ym": "2015-07",
+      "provisional": false,
+      "total_cci": 85,
+      "building_cci": 84.97,
+      "residential_cci": 84.62,
+      "non_residential_cci": 85.1
+    },
+    "2015-08": {
+      "ym": "2015-08",
+      "provisional": false,
+      "total_cci": 84.87,
+      "building_cci": 84.9,
+      "residential_cci": 84.56,
+      "non_residential_cci": 85.01
+    },
+    "2015-09": {
+      "ym": "2015-09",
+      "provisional": false,
+      "total_cci": 85.68,
+      "building_cci": 85.73,
+      "residential_cci": 85.41,
+      "non_residential_cci": 85.83
+    },
+    "2015-10": {
+      "ym": "2015-10",
+      "provisional": false,
+      "total_cci": 85.52,
+      "building_cci": 85.57,
+      "residential_cci": 85.26,
+      "non_residential_cci": 85.65
+    },
+    "2015-11": {
+      "ym": "2015-11",
+      "provisional": false,
+      "total_cci": 85.35,
+      "building_cci": 85.45,
+      "residential_cci": 85.16,
+      "non_residential_cci": 85.52
+    },
+    "2015-12": {
+      "ym": "2015-12",
+      "provisional": false,
+      "total_cci": 84.86,
+      "building_cci": 84.96,
+      "residential_cci": 84.62,
+      "non_residential_cci": 85.04
+    },
+    "2016-01": {
+      "ym": "2016-01",
+      "provisional": false,
+      "total_cci": 85.27,
+      "building_cci": 85.6,
+      "residential_cci": 85.28,
+      "non_residential_cci": 85.65
+    },
+    "2016-02": {
+      "ym": "2016-02",
+      "provisional": false,
+      "total_cci": 85.19,
+      "building_cci": 85.53,
+      "residential_cci": 85.21,
+      "non_residential_cci": 85.57
+    },
+    "2016-03": {
+      "ym": "2016-03",
+      "provisional": false,
+      "total_cci": 85.31,
+      "building_cci": 85.58,
+      "residential_cci": 85.27,
+      "non_residential_cci": 85.6
+    },
+    "2016-04": {
+      "ym": "2016-04",
+      "provisional": false,
+      "total_cci": 85.91,
+      "building_cci": 86.24,
+      "residential_cci": 85.98,
+      "non_residential_cci": 86.26
+    },
+    "2016-05": {
+      "ym": "2016-05",
+      "provisional": false,
+      "total_cci": 86.21,
+      "building_cci": 86.5,
+      "residential_cci": 86.25,
+      "non_residential_cci": 86.53
+    },
+    "2016-06": {
+      "ym": "2016-06",
+      "provisional": false,
+      "total_cci": 86.52,
+      "building_cci": 86.81,
+      "residential_cci": 86.58,
+      "non_residential_cci": 86.83
+    },
+    "2016-07": {
+      "ym": "2016-07",
+      "provisional": false,
+      "total_cci": 86.52,
+      "building_cci": 86.82,
+      "residential_cci": 86.62,
+      "non_residential_cci": 86.83
+    },
+    "2016-08": {
+      "ym": "2016-08",
+      "provisional": false,
+      "total_cci": 86.35,
+      "building_cci": 86.67,
+      "residential_cci": 86.46,
+      "non_residential_cci": 86.68
+    },
+    "2016-09": {
+      "ym": "2016-09",
+      "provisional": false,
+      "total_cci": 87.62,
+      "building_cci": 87.92,
+      "residential_cci": 87.74,
+      "non_residential_cci": 87.92
+    },
+    "2016-10": {
+      "ym": "2016-10",
+      "provisional": false,
+      "total_cci": 87.71,
+      "building_cci": 87.98,
+      "residential_cci": 87.8,
+      "non_residential_cci": 87.98
+    },
+    "2016-11": {
+      "ym": "2016-11",
+      "provisional": false,
+      "total_cci": 87.93,
+      "building_cci": 88.12,
+      "residential_cci": 87.93,
+      "non_residential_cci": 88.14
+    },
+    "2016-12": {
+      "ym": "2016-12",
+      "provisional": false,
+      "total_cci": 88.36,
+      "building_cci": 88.48,
+      "residential_cci": 88.27,
+      "non_residential_cci": 88.52
+    },
+    "2017-01": {
+      "ym": "2017-01",
+      "provisional": false,
+      "total_cci": 89.99,
+      "building_cci": 90.04,
+      "residential_cci": 89.86,
+      "non_residential_cci": 90.1
+    },
+    "2017-02": {
+      "ym": "2017-02",
+      "provisional": false,
+      "total_cci": 90.17,
+      "building_cci": 90.23,
+      "residential_cci": 90.03,
+      "non_residential_cci": 90.3
+    },
+    "2017-03": {
+      "ym": "2017-03",
+      "provisional": false,
+      "total_cci": 90.16,
+      "building_cci": 90.26,
+      "residential_cci": 90.05,
+      "non_residential_cci": 90.33
+    },
+    "2017-04": {
+      "ym": "2017-04",
+      "provisional": false,
+      "total_cci": 90.11,
+      "building_cci": 90.21,
+      "residential_cci": 90.03,
+      "non_residential_cci": 90.27
+    },
+    "2017-05": {
+      "ym": "2017-05",
+      "provisional": false,
+      "total_cci": 89.96,
+      "building_cci": 90.12,
+      "residential_cci": 89.94,
+      "non_residential_cci": 90.18
+    },
+    "2017-06": {
+      "ym": "2017-06",
+      "provisional": false,
+      "total_cci": 89.88,
+      "building_cci": 90.07,
+      "residential_cci": 89.9,
+      "non_residential_cci": 90.1
+    },
+    "2017-07": {
+      "ym": "2017-07",
+      "provisional": false,
+      "total_cci": 89.88,
+      "building_cci": 90.01,
+      "residential_cci": 89.83,
+      "non_residential_cci": 90.05
+    },
+    "2017-08": {
+      "ym": "2017-08",
+      "provisional": false,
+      "total_cci": 90.06,
+      "building_cci": 90.15,
+      "residential_cci": 89.96,
+      "non_residential_cci": 90.21
+    },
+    "2017-09": {
+      "ym": "2017-09",
+      "provisional": false,
+      "total_cci": 91.74,
+      "building_cci": 91.76,
+      "residential_cci": 91.6,
+      "non_residential_cci": 91.83
+    },
+    "2017-10": {
+      "ym": "2017-10",
+      "provisional": false,
+      "total_cci": 92.01,
+      "building_cci": 91.99,
+      "residential_cci": 91.84,
+      "non_residential_cci": 92.07
+    },
+    "2017-11": {
+      "ym": "2017-11",
+      "provisional": false,
+      "total_cci": 92.05,
+      "building_cci": 92.05,
+      "residential_cci": 91.91,
+      "non_residential_cci": 92.13
+    },
+    "2017-12": {
+      "ym": "2017-12",
+      "provisional": false,
+      "total_cci": 92.15,
+      "building_cci": 92.17,
+      "residential_cci": 92.02,
+      "non_residential_cci": 92.25
+    },
+    "2018-01": {
+      "ym": "2018-01",
+      "provisional": false,
+      "total_cci": 93.52,
+      "building_cci": 93.54,
+      "residential_cci": 93.42,
+      "non_residential_cci": 93.59
+    },
+    "2018-02": {
+      "ym": "2018-02",
+      "provisional": false,
+      "total_cci": 93.55,
+      "building_cci": 93.56,
+      "residential_cci": 93.43,
+      "non_residential_cci": 93.61
+    },
+    "2018-03": {
+      "ym": "2018-03",
+      "provisional": false,
+      "total_cci": 93.6,
+      "building_cci": 93.63,
+      "residential_cci": 93.5,
+      "non_residential_cci": 93.69
+    },
+    "2018-04": {
+      "ym": "2018-04",
+      "provisional": false,
+      "total_cci": 93.74,
+      "building_cci": 93.77,
+      "residential_cci": 93.65,
+      "non_residential_cci": 93.81
+    },
+    "2018-05": {
+      "ym": "2018-05",
+      "provisional": false,
+      "total_cci": 93.78,
+      "building_cci": 93.78,
+      "residential_cci": 93.65,
+      "non_residential_cci": 93.84
+    },
+    "2018-06": {
+      "ym": "2018-06",
+      "provisional": false,
+      "total_cci": 94.07,
+      "building_cci": 94.08,
+      "residential_cci": 93.91,
+      "non_residential_cci": 94.2
+    },
+    "2018-07": {
+      "ym": "2018-07",
+      "provisional": false,
+      "total_cci": 94.12,
+      "building_cci": 94.16,
+      "residential_cci": 94,
+      "non_residential_cci": 94.28
+    },
+    "2018-08": {
+      "ym": "2018-08",
+      "provisional": false,
+      "total_cci": 94.09,
+      "building_cci": 94.16,
+      "residential_cci": 94,
+      "non_residential_cci": 94.28
+    },
+    "2018-09": {
+      "ym": "2018-09",
+      "provisional": false,
+      "total_cci": 96.21,
+      "building_cci": 96.23,
+      "residential_cci": 96.13,
+      "non_residential_cci": 96.33
+    },
+    "2018-10": {
+      "ym": "2018-10",
+      "provisional": false,
+      "total_cci": 96.38,
+      "building_cci": 96.38,
+      "residential_cci": 96.3,
+      "non_residential_cci": 96.47
+    },
+    "2018-11": {
+      "ym": "2018-11",
+      "provisional": false,
+      "total_cci": 96.19,
+      "building_cci": 96.22,
+      "residential_cci": 96.16,
+      "non_residential_cci": 96.31
+    },
+    "2018-12": {
+      "ym": "2018-12",
+      "provisional": false,
+      "total_cci": 96.04,
+      "building_cci": 96.11,
+      "residential_cci": 96.05,
+      "non_residential_cci": 96.19
+    },
+    "2019-01": {
+      "ym": "2019-01",
+      "provisional": false,
+      "total_cci": 97.58,
+      "building_cci": 97.6,
+      "residential_cci": 97.57,
+      "non_residential_cci": 97.65
+    },
+    "2019-02": {
+      "ym": "2019-02",
+      "provisional": false,
+      "total_cci": 97.62,
+      "building_cci": 97.59,
+      "residential_cci": 97.52,
+      "non_residential_cci": 97.64
+    },
+    "2019-03": {
+      "ym": "2019-03",
+      "provisional": false,
+      "total_cci": 97.76,
+      "building_cci": 97.69,
+      "residential_cci": 97.62,
+      "non_residential_cci": 97.75
+    },
+    "2019-04": {
+      "ym": "2019-04",
+      "provisional": false,
+      "total_cci": 97.74,
+      "building_cci": 97.67,
+      "residential_cci": 97.65,
+      "non_residential_cci": 97.71
+    },
+    "2019-05": {
+      "ym": "2019-05",
+      "provisional": false,
+      "total_cci": 97.77,
+      "building_cci": 97.69,
+      "residential_cci": 97.65,
+      "non_residential_cci": 97.72
+    },
+    "2019-06": {
+      "ym": "2019-06",
+      "provisional": false,
+      "total_cci": 97.73,
+      "building_cci": 97.66,
+      "residential_cci": 97.61,
+      "non_residential_cci": 97.7
+    },
+    "2019-07": {
+      "ym": "2019-07",
+      "provisional": false,
+      "total_cci": 97.71,
+      "building_cci": 97.63,
+      "residential_cci": 97.6,
+      "non_residential_cci": 97.66
+    },
+    "2019-08": {
+      "ym": "2019-08",
+      "provisional": false,
+      "total_cci": 97.72,
+      "building_cci": 97.61,
+      "residential_cci": 97.56,
+      "non_residential_cci": 97.66
+    },
+    "2019-09": {
+      "ym": "2019-09",
+      "provisional": false,
+      "total_cci": 98.91,
+      "building_cci": 98.79,
+      "residential_cci": 98.76,
+      "non_residential_cci": 98.83
+    },
+    "2019-10": {
+      "ym": "2019-10",
+      "provisional": false,
+      "total_cci": 98.73,
+      "building_cci": 98.6,
+      "residential_cci": 98.59,
+      "non_residential_cci": 98.63
+    },
+    "2019-11": {
+      "ym": "2019-11",
+      "provisional": false,
+      "total_cci": 98.63,
+      "building_cci": 98.51,
+      "residential_cci": 98.49,
+      "non_residential_cci": 98.53
+    },
+    "2019-12": {
+      "ym": "2019-12",
+      "provisional": false,
+      "total_cci": 98.63,
+      "building_cci": 98.47,
+      "residential_cci": 98.43,
+      "non_residential_cci": 98.5
+    },
+    "2020-01": {
+      "ym": "2020-01",
+      "provisional": false,
+      "total_cci": 99.86,
+      "building_cci": 99.68,
+      "residential_cci": 99.66,
+      "non_residential_cci": 99.69
+    },
+    "2020-02": {
+      "ym": "2020-02",
+      "provisional": false,
+      "total_cci": 99.8,
+      "building_cci": 99.71,
+      "residential_cci": 99.7,
+      "non_residential_cci": 99.71
+    },
+    "2020-03": {
+      "ym": "2020-03",
+      "provisional": false,
+      "total_cci": 99.53,
+      "building_cci": 99.56,
+      "residential_cci": 99.56,
+      "non_residential_cci": 99.55
+    },
+    "2020-04": {
+      "ym": "2020-04",
+      "provisional": false,
+      "total_cci": 99.26,
+      "building_cci": 99.4,
+      "residential_cci": 99.42,
+      "non_residential_cci": 99.37
+    },
+    "2020-05": {
+      "ym": "2020-05",
+      "provisional": false,
+      "total_cci": 99.25,
+      "building_cci": 99.39,
+      "residential_cci": 99.41,
+      "non_residential_cci": 99.37
+    },
+    "2020-06": {
+      "ym": "2020-06",
+      "provisional": false,
+      "total_cci": 99.35,
+      "building_cci": 99.41,
+      "residential_cci": 99.42,
+      "non_residential_cci": 99.39
+    },
+    "2020-07": {
+      "ym": "2020-07",
+      "provisional": false,
+      "total_cci": 99.31,
+      "building_cci": 99.34,
+      "residential_cci": 99.34,
+      "non_residential_cci": 99.32
+    },
+    "2020-08": {
+      "ym": "2020-08",
+      "provisional": false,
+      "total_cci": 99.35,
+      "building_cci": 99.37,
+      "residential_cci": 99.38,
+      "non_residential_cci": 99.36
+    },
+    "2020-09": {
+      "ym": "2020-09",
+      "provisional": false,
+      "total_cci": 100.64,
+      "building_cci": 100.63,
+      "residential_cci": 100.66,
+      "non_residential_cci": 100.61
+    },
+    "2020-10": {
+      "ym": "2020-10",
+      "provisional": false,
+      "total_cci": 100.63,
+      "building_cci": 100.64,
+      "residential_cci": 100.66,
+      "non_residential_cci": 100.64
+    },
+    "2020-11": {
+      "ym": "2020-11",
+      "provisional": false,
+      "total_cci": 100.97,
+      "building_cci": 100.93,
+      "residential_cci": 100.94,
+      "non_residential_cci": 100.95
+    },
+    "2020-12": {
+      "ym": "2020-12",
+      "provisional": false,
+      "total_cci": 102.04,
+      "building_cci": 101.94,
+      "residential_cci": 101.84,
+      "non_residential_cci": 102.03
+    },
+    "2021-01": {
+      "ym": "2021-01",
+      "provisional": false,
+      "total_cci": 104.07,
+      "building_cci": 103.94,
+      "residential_cci": 103.8,
+      "non_residential_cci": 104.08
+    },
+    "2021-02": {
+      "ym": "2021-02",
+      "provisional": false,
+      "total_cci": 104.74,
+      "building_cci": 104.49,
+      "residential_cci": 104.29,
+      "non_residential_cci": 104.67
+    },
+    "2021-03": {
+      "ym": "2021-03",
+      "provisional": false,
+      "total_cci": 105.89,
+      "building_cci": 105.57,
+      "residential_cci": 105.28,
+      "non_residential_cci": 105.81
+    },
+    "2021-04": {
+      "ym": "2021-04",
+      "provisional": false,
+      "total_cci": 108.16,
+      "building_cci": 107.89,
+      "residential_cci": 107.58,
+      "non_residential_cci": 108.15
+    },
+    "2021-05": {
+      "ym": "2021-05",
+      "provisional": false,
+      "total_cci": 110.11,
+      "building_cci": 109.95,
+      "residential_cci": 109.51,
+      "non_residential_cci": 110.32
+    },
+    "2021-06": {
+      "ym": "2021-06",
+      "provisional": false,
+      "total_cci": 111.33,
+      "building_cci": 111.19,
+      "residential_cci": 110.73,
+      "non_residential_cci": 111.6
+    },
+    "2021-07": {
+      "ym": "2021-07",
+      "provisional": false,
+      "total_cci": 112.51,
+      "building_cci": 112.29,
+      "residential_cci": 111.78,
+      "non_residential_cci": 112.71
+    },
+    "2021-08": {
+      "ym": "2021-08",
+      "provisional": false,
+      "total_cci": 114.13,
+      "building_cci": 114.07,
+      "residential_cci": 113.41,
+      "non_residential_cci": 114.61
+    },
+    "2021-09": {
+      "ym": "2021-09",
+      "provisional": false,
+      "total_cci": 115.52,
+      "building_cci": 115.45,
+      "residential_cci": 114.76,
+      "non_residential_cci": 116.01
+    },
+    "2021-10": {
+      "ym": "2021-10",
+      "provisional": false,
+      "total_cci": 116.79,
+      "building_cci": 116.63,
+      "residential_cci": 115.89,
+      "non_residential_cci": 117.22
+    },
+    "2021-11": {
+      "ym": "2021-11",
+      "provisional": false,
+      "total_cci": 117.19,
+      "building_cci": 117.04,
+      "residential_cci": 116.26,
+      "non_residential_cci": 117.64
+    },
+    "2021-12": {
+      "ym": "2021-12",
+      "provisional": false,
+      "total_cci": 117.37,
+      "building_cci": 117.23,
+      "residential_cci": 116.47,
+      "non_residential_cci": 117.84
+    },
+    "2022-01": {
+      "ym": "2022-01",
+      "provisional": false,
+      "total_cci": 119.77,
+      "building_cci": 119.59,
+      "residential_cci": 118.85,
+      "non_residential_cci": 120.11
+    },
+    "2022-02": {
+      "ym": "2022-02",
+      "provisional": false,
+      "total_cci": 120.14,
+      "building_cci": 119.84,
+      "residential_cci": 119.13,
+      "non_residential_cci": 120.36
+    },
+    "2022-03": {
+      "ym": "2022-03",
+      "provisional": false,
+      "total_cci": 121.46,
+      "building_cci": 120.99,
+      "residential_cci": 120.31,
+      "non_residential_cci": 121.5
+    },
+    "2022-04": {
+      "ym": "2022-04",
+      "provisional": false,
+      "total_cci": 123.27,
+      "building_cci": 122.67,
+      "residential_cci": 121.99,
+      "non_residential_cci": 123.21
+    },
+    "2022-05": {
+      "ym": "2022-05",
+      "provisional": false,
+      "total_cci": 124.6,
+      "building_cci": 124.15,
+      "residential_cci": 123.48,
+      "non_residential_cci": 124.72
+    },
+    "2022-06": {
+      "ym": "2022-06",
+      "provisional": false,
+      "total_cci": 124.92,
+      "building_cci": 124.33,
+      "residential_cci": 123.67,
+      "non_residential_cci": 124.89
+    },
+    "2022-07": {
+      "ym": "2022-07",
+      "provisional": false,
+      "total_cci": 125.01,
+      "building_cci": 124.62,
+      "residential_cci": 124.08,
+      "non_residential_cci": 125.13
+    },
+    "2022-08": {
+      "ym": "2022-08",
+      "provisional": false,
+      "total_cci": 124.34,
+      "building_cci": 123.82,
+      "residential_cci": 123.14,
+      "non_residential_cci": 124.35
+    },
+    "2022-09": {
+      "ym": "2022-09",
+      "provisional": false,
+      "total_cci": 125.52,
+      "building_cci": 124.84,
+      "residential_cci": 124.21,
+      "non_residential_cci": 125.32
+    },
+    "2022-10": {
+      "ym": "2022-10",
+      "provisional": false,
+      "total_cci": 125.6,
+      "building_cci": 124.81,
+      "residential_cci": 124.24,
+      "non_residential_cci": 125.3
+    },
+    "2022-11": {
+      "ym": "2022-11",
+      "provisional": false,
+      "total_cci": 125.7,
+      "building_cci": 124.93,
+      "residential_cci": 124.44,
+      "non_residential_cci": 125.4
+    },
+    "2022-12": {
+      "ym": "2022-12",
+      "provisional": false,
+      "total_cci": 125.33,
+      "building_cci": 124.69,
+      "residential_cci": 124.23,
+      "non_residential_cci": 125.12
+    },
+    "2023-01": {
+      "ym": "2023-01",
+      "provisional": false,
+      "total_cci": 127.1,
+      "building_cci": 126.42,
+      "residential_cci": 125.98,
+      "non_residential_cci": 126.83
+    },
+    "2023-02": {
+      "ym": "2023-02",
+      "provisional": false,
+      "total_cci": 127.16,
+      "building_cci": 126.46,
+      "residential_cci": 126.05,
+      "non_residential_cci": 126.9
+    },
+    "2023-03": {
+      "ym": "2023-03",
+      "provisional": false,
+      "total_cci": 127.34,
+      "building_cci": 126.65,
+      "residential_cci": 126.28,
+      "non_residential_cci": 127.09
+    },
+    "2023-04": {
+      "ym": "2023-04",
+      "provisional": false,
+      "total_cci": 127.45,
+      "building_cci": 126.76,
+      "residential_cci": 126.4,
+      "non_residential_cci": 127.24
+    },
+    "2023-05": {
+      "ym": "2023-05",
+      "provisional": false,
+      "total_cci": 127.39,
+      "building_cci": 126.81,
+      "residential_cci": 126.49,
+      "non_residential_cci": 127.27
+    },
+    "2023-06": {
+      "ym": "2023-06",
+      "provisional": false,
+      "total_cci": 127.42,
+      "building_cci": 126.87,
+      "residential_cci": 126.51,
+      "non_residential_cci": 127.36
+    },
+    "2023-07": {
+      "ym": "2023-07",
+      "provisional": false,
+      "total_cci": 127.33,
+      "building_cci": 126.7,
+      "residential_cci": 126.34,
+      "non_residential_cci": 127.19
+    },
+    "2023-08": {
+      "ym": "2023-08",
+      "provisional": false,
+      "total_cci": 127.39,
+      "building_cci": 126.7,
+      "residential_cci": 126.33,
+      "non_residential_cci": 127.19
+    },
+    "2023-09": {
+      "ym": "2023-09",
+      "provisional": false,
+      "total_cci": 129.34,
+      "building_cci": 128.64,
+      "residential_cci": 128.33,
+      "non_residential_cci": 129.09
+    },
+    "2023-10": {
+      "ym": "2023-10",
+      "provisional": false,
+      "total_cci": 129.13,
+      "building_cci": 128.45,
+      "residential_cci": 128.15,
+      "non_residential_cci": 128.9
+    },
+    "2023-11": {
+      "ym": "2023-11",
+      "provisional": false,
+      "total_cci": 128.94,
+      "building_cci": 128.28,
+      "residential_cci": 127.99,
+      "non_residential_cci": 128.7
+    },
+    "2023-12": {
+      "ym": "2023-12",
+      "provisional": false,
+      "total_cci": 128.78,
+      "building_cci": 128.16,
+      "residential_cci": 127.87,
+      "non_residential_cci": 128.58
+    },
+    "2024-01": {
+      "ym": "2024-01",
+      "provisional": false,
+      "total_cci": 129.77,
+      "building_cci": 129.16,
+      "residential_cci": 128.93,
+      "non_residential_cci": 129.52
+    },
+    "2024-02": {
+      "ym": "2024-02",
+      "provisional": false,
+      "total_cci": 130.05,
+      "building_cci": 129.41,
+      "residential_cci": 129.21,
+      "non_residential_cci": 129.77
+    },
+    "2024-03": {
+      "ym": "2024-03",
+      "provisional": false,
+      "total_cci": 130.05,
+      "building_cci": 129.37,
+      "residential_cci": 129.14,
+      "non_residential_cci": 129.74
+    },
+    "2024-04": {
+      "ym": "2024-04",
+      "provisional": false,
+      "total_cci": 130.08,
+      "building_cci": 129.34,
+      "residential_cci": 129.1,
+      "non_residential_cci": 129.71
+    },
+    "2024-05": {
+      "ym": "2024-05",
+      "provisional": false,
+      "total_cci": 130.2,
+      "building_cci": 129.35,
+      "residential_cci": 129.08,
+      "non_residential_cci": 129.74
+    },
+    "2024-06": {
+      "ym": "2024-06",
+      "provisional": false,
+      "total_cci": 130.11,
+      "building_cci": 129.24,
+      "residential_cci": 128.95,
+      "non_residential_cci": 129.62
+    },
+    "2024-07": {
+      "ym": "2024-07",
+      "provisional": false,
+      "total_cci": 129.96,
+      "building_cci": 129.11,
+      "residential_cci": 128.79,
+      "non_residential_cci": 129.5
+    },
+    "2024-08": {
+      "ym": "2024-08",
+      "provisional": false,
+      "total_cci": 129.72,
+      "building_cci": 128.98,
+      "residential_cci": 128.7,
+      "non_residential_cci": 129.34
+    },
+    "2024-09": {
+      "ym": "2024-09",
+      "provisional": false,
+      "total_cci": 130.39,
+      "building_cci": 129.68,
+      "residential_cci": 129.43,
+      "non_residential_cci": 130.02
+    },
+    "2024-10": {
+      "ym": "2024-10",
+      "provisional": false,
+      "total_cci": 130.29,
+      "building_cci": 129.5,
+      "residential_cci": 129.23,
+      "non_residential_cci": 129.85
+    },
+    "2024-11": {
+      "ym": "2024-11",
+      "provisional": false,
+      "total_cci": 130.22,
+      "building_cci": 129.42,
+      "residential_cci": 129.17,
+      "non_residential_cci": 129.75
+    },
+    "2024-12": {
+      "ym": "2024-12",
+      "provisional": false,
+      "total_cci": 130.12,
+      "building_cci": 129.27,
+      "residential_cci": 129.01,
+      "non_residential_cci": 129.61
+    },
+    "2025-01": {
+      "ym": "2025-01",
+      "provisional": false,
+      "total_cci": 131.03,
+      "building_cci": 130.13,
+      "residential_cci": 129.88,
+      "non_residential_cci": 130.47
+    },
+    "2025-02": {
+      "ym": "2025-02",
+      "provisional": false,
+      "total_cci": 131.02,
+      "building_cci": 130.1,
+      "residential_cci": 129.85,
+      "non_residential_cci": 130.44
+    },
+    "2025-03": {
+      "ym": "2025-03",
+      "provisional": false,
+      "total_cci": 131.11,
+      "building_cci": 130.14,
+      "residential_cci": 129.8,
+      "non_residential_cci": 130.53
+    },
+    "2025-04": {
+      "ym": "2025-04",
+      "provisional": false,
+      "total_cci": 131.06,
+      "building_cci": 130.14,
+      "residential_cci": 129.81,
+      "non_residential_cci": 130.53
+    },
+    "2025-05": {
+      "ym": "2025-05",
+      "provisional": false,
+      "total_cci": 131.03,
+      "building_cci": 130.15,
+      "residential_cci": 129.82,
+      "non_residential_cci": 130.56
+    },
+    "2025-06": {
+      "ym": "2025-06",
+      "provisional": false,
+      "total_cci": 131.04,
+      "building_cci": 130.17,
+      "residential_cci": 129.82,
+      "non_residential_cci": 130.59
+    },
+    "2025-07": {
+      "ym": "2025-07",
+      "provisional": false,
+      "total_cci": 131.02,
+      "building_cci": 130.18,
+      "residential_cci": 129.85,
+      "non_residential_cci": 130.59
+    },
+    "2025-08": {
+      "ym": "2025-08",
+      "provisional": false,
+      "total_cci": 130.91,
+      "building_cci": 130.07,
+      "residential_cci": 129.72,
+      "non_residential_cci": 130.48
+    },
+    "2025-09": {
+      "ym": "2025-09",
+      "provisional": false,
+      "total_cci": 131.66,
+      "building_cci": 130.74,
+      "residential_cci": 130.32,
+      "non_residential_cci": 131.19
+    },
+    "2025-10": {
+      "ym": "2025-10",
+      "provisional": false,
+      "total_cci": 131.97,
+      "building_cci": 130.87,
+      "residential_cci": 130.43,
+      "non_residential_cci": 131.33
+    },
+    "2025-11": {
+      "ym": "2025-11",
+      "provisional": false,
+      "total_cci": 132.45,
+      "building_cci": 131.23,
+      "residential_cci": 130.73,
+      "non_residential_cci": 131.72
+    },
+    "2025-12": {
+      "ym": "2025-12",
+      "provisional": false,
+      "total_cci": 132.7,
+      "building_cci": 131.32,
+      "residential_cci": 130.76,
+      "non_residential_cci": 131.83
+    },
+    "2026-01": {
+      "ym": "2026-01",
+      "provisional": false,
+      "total_cci": 133.52,
+      "building_cci": 131.95,
+      "residential_cci": 131.36,
+      "non_residential_cci": 132.5
+    },
+    "2026-02": {
+      "ym": "2026-02",
+      "provisional": false,
+      "total_cci": 133.76,
+      "building_cci": 132.14,
+      "residential_cci": 131.56,
+      "non_residential_cci": 132.69
+    },
+    "2026-03": {
+      "ym": "2026-03",
+      "provisional": false,
+      "total_cci": 134.53,
+      "building_cci": 132.85,
+      "residential_cci": 132.27,
+      "non_residential_cci": 133.43
+    },
+    "2026-04": {
+      "ym": "2026-04",
+      "provisional": false,
+      "total_cci": 137.12,
+      "building_cci": 134.98,
+      "residential_cci": 134.22,
+      "non_residential_cci": 135.66
+    },
+    "2026-05": {
+      "ym": "2026-05",
+      "provisional": false,
+      "total_cci": 137.8,
+      "building_cci": 135.58,
+      "residential_cci": 134.76,
+      "non_residential_cci": 136.3
+    },
+    "2026-06": {
+      "ym": "2026-06",
+      "provisional": false,
+      "total_cci": 138.34,
+      "building_cci": 136.04,
+      "residential_cci": 135.23,
+      "non_residential_cci": 136.78
+    },
+    "2026-07": {
+      "ym": "2026-07",
+      "provisional": false,
+      "total_cci": 138.71,
+      "building_cci": 136.58,
+      "residential_cci": 135.71,
+      "non_residential_cci": 137.36
+    },
+    "2026-08": {
+      "ym": "2026-08",
+      "provisional": false,
+      "total_cci": 139.14,
+      "building_cci": 137.14,
+      "residential_cci": 136.18,
+      "non_residential_cci": 137.96
+    },
+    "2026-09": {
+      "ym": "2026-09",
+      "provisional": false,
+      "total_cci": 139.49,
+      "building_cci": 137.52,
+      "residential_cci": 136.61,
+      "non_residential_cci": 138.32
+    },
+    "2026-10": {
+      "ym": "2026-10",
+      "provisional": true,
+      "total_cci": 139.16,
+      "building_cci": 137.16,
+      "residential_cci": 136.31,
+      "non_residential_cci": 137.93
+    }
+  }
+}

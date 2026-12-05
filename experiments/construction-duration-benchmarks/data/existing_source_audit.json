@@ -1,0 +1,80 @@
+{
+  "audited_at_utc": "2026-12-05T08:53:08.512Z",
+  "sources": [
+    {
+      "source_group": "URF DB / Nationwide Catalog",
+      "artifact": "experiments/r6-nationwide-catalog/raw/molit.csv (catalog.redevelopment_projects)",
+      "row_count": 1566,
+      "construction_start_date": "unavailable (0)",
+      "use_approval_date": "unavailable (0)",
+      "gross_floor_area": "unavailable (0)",
+      "household_count": "partial (1498 non-missing planned, 364 literal zero)",
+      "above_ground_floors": "unavailable (0)",
+      "underground_floors": "unavailable (0)",
+      "sufficient_for_duration_benchmarks": false
+    },
+    {
+      "source_group": "URF DB / Seoul Redevelopment Catalog",
+      "artifact": "experiments/regional-catalog-trials/raw/seoul-20260630.xlsx (OA-22856)",
+      "row_count": 496,
+      "construction_start_date": "partial (active 착공 projects only; 62 at 착공 stage)",
+      "use_approval_date": "unavailable (0; completed projects drop out of active 추진현황)",
+      "gross_floor_area": "unavailable (0)",
+      "household_count": "available (496 planned, 81 literal zero)",
+      "above_ground_floors": "unavailable (0)",
+      "underground_floors": "unavailable (0)",
+      "sufficient_for_duration_benchmarks": false
+    },
+    {
+      "source_group": "URF Regional Catalogs (Gyeonggi, Daegu, Gangwon)",
+      "artifact": "gg-main.xlsx, gg-special.xlsx, daegu.xlsx, gangwon.xlsx",
+      "row_count": 787,
+      "construction_start_date": "partial (235 rows)",
+      "use_approval_date": "partial (186 준공일 rows; 186 valid 착공~준공 pairs)",
+      "gross_floor_area": "unavailable (0)",
+      "household_count": "partial (334 rows; 0 in Daegu)",
+      "above_ground_floors": "unavailable (0)",
+      "underground_floors": "unavailable (0)",
+      "sufficient_for_duration_benchmarks": false,
+      "reusable_role": "Cross-validation of completed redevelopment/reconstruction projects & overall redevelopment schedule benchmark"
+    },
+    {
+      "source_group": "URF Spatial DB (AL_D010 GIS Building Integrated)",
+      "artifact": "geometric_diagram/AL_D010_*.zip (geo.buildings)",
+      "row_count": "multi-million polygons across provinces",
+      "construction_start_date": "unavailable (0; column absent from AL_D010 A0..A28 schema)",
+      "use_approval_date": "available (A13)",
+      "gross_floor_area": "available (A14)",
+      "household_count": "unavailable (0; column absent from AL_D010 schema)",
+      "above_ground_floors": "available (A26)",
+      "underground_floors": "available (A27)",
+      "sufficient_for_duration_benchmarks": false
+    },
+    {
+      "source_group": "URF BuildingHUB API Captures",
+      "artifact": "experiments/r8-legal-api/reports/buildinghub_evidence.json + tools/r3_validation/data/samples/quoted-building-gocheok-dong.txt",
+      "row_count": 81,
+      "construction_start_date": "schema_supported (stcnsDay/realStcnsDay), only 6 small non-apartment/villa rows populated",
+      "use_approval_date": "schema_supported (useAprDay)",
+      "gross_floor_area": "schema_supported (totArea; max 2,144 m2 in existing captures)",
+      "household_count": "schema_supported in raw XML (hhldCnt), omitted from R8 FIELDS whitelist",
+      "above_ground_floors": "schema_supported (grndFlrCnt)",
+      "underground_floors": "schema_supported (ugrndFlrCnt)",
+      "sufficient_for_duration_benchmarks": false,
+      "reusable_role": "Validates exact BuildingHUB schema semantics (getBrRecapTitleInfo / getBrTitleInfo)"
+    },
+    {
+      "source_group": "OpenDART Research Artifacts (P33, R10-A/B/C, R15, urban-renewal-data)",
+      "artifact": "contractor_disclosures.json, p33/site_crosswalk_p0.json, r10-a/b/c, r15",
+      "row_count": "2 explicit contractual construction durations + 1,636 PF/guarantee observations",
+      "construction_start_date": "contractual/planned only (2 projects: Gocheok4 2025-05, Sindang10 TBD)",
+      "use_approval_date": "unavailable (0 observed; Gocheok4 expected 2028-07)",
+      "gross_floor_area": "unavailable in standardized PF observations",
+      "household_count": "partial (2 contractual sites + 49 HL D&I sales-rate rows)",
+      "above_ground_floors": "unavailable",
+      "underground_floors": "unavailable",
+      "sufficient_for_duration_benchmarks": false,
+      "reusable_role": "Contractual construction duration comparator (38-42 months) vs observed physical construction period; PF loan tenors are distinct from construction duration"
+    }
+  ]
+}

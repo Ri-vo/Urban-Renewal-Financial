@@ -1,0 +1,7 @@
+key,tier,support_level,contract_regime,reference_month,area_basis,vat_basis,n,p10_krw_m2,p25_krw_m2,p50_krw_m2,p75_krw_m2,p90_krw_m2,iqr_krw_m2,p50_man_pyeong,note
+seoul,tier1_region,supported_benchmark,new_2024_2026,2026-10,total_gfa_m2,excluded,17,2351016,2372237,2667401,2843477,3075904,471240,881.8,"Supported Seoul new residential redevelopment/reconstruction benchmark (n=17, LOO MdAPE 9.29%, P90 15.71%)."
+non_seoul,tier1_region,reference_only,new_2024_2026,2026-10,total_gfa_m2,excluded,7,,2006950,2046495,2378928,,371977,676.5,"Limited non-Seoul sample (n=7: 4 Gyeonggi, 1 Incheon, 1 Daejeon, 1 Daegu; 0 Busan/other provinces). Use as reference-only with local market verification."
+nationwide,tier2_nationwide_fallback,reference_only,new_2024_2026,2026-10,total_gfa_m2,excluded,24,2035896,2343520,2488710,2800242,3000950,456722,822.7,"Fallback only when province is unknown (n=24, Seoul-heavy 70.8%)."
+seoul,opt_in_legacy_region,reference_only,amended_legacy_2024_2026,2026-10,total_gfa_m2,excluded,8,,1916053,1990264,2139830,,223776,657.9,"Opt-in only for pre-2024 contracts undergoing amendment (n=8, -25.4% below Seoul new contracts)."
+non_seoul,opt_in_legacy_region,reference_only,amended_legacy_2024_2026,2026-10,total_gfa_m2,excluded,5,,1822733,1845489,1901121,,78388,610.1,Opt-in only for non-Seoul pre-2024 amended contracts (n=5).
+nationwide,opt_in_legacy_nationwide,reference_only,amended_legacy_2024_2026,2026-10,total_gfa_m2,excluded,13,1775443,1845489,1933832,2092186,2257828,246697,639.3,Opt-in nationwide pre-2024 amended contracts (n=13).

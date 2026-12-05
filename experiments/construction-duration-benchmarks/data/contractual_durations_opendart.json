@@ -1,0 +1,38 @@
+[
+  {
+    "project_key": "gocheok4",
+    "project_name": "고척푸르지오힐스테이트사업 (고척4구역 주택재개발)",
+    "project_type": "주택정비형재개발",
+    "contractor": "대우건설 (컨소시엄)",
+    "planned_households": 983,
+    "contract_or_start_month": "2025-05",
+    "expected_completion_month": "2028-07",
+    "contractual_duration_months": 38,
+    "contractual_duration_inclusive_months": 39,
+    "duration_semantics": "contractor_order_book_expected_window",
+    "source_artifact": "urban-renewal-data/data/contractor_disclosures.json",
+    "source_ids": [
+      "S06 (20251114003889)",
+      "S07 (20260318006450)",
+      "S08 (20260515004630)"
+    ],
+    "notes": "Order-book schedule (2025-05 to 2028-07) consistent across 3 consecutive quarterly/annual filings; OA-22856 confirms construction_start=2025-05-01. Does not yet have observed use approval date."
+  },
+  {
+    "project_key": "sindang10",
+    "project_name": "신당10구역 주택재개발정비사업",
+    "project_type": "주택정비형재개발",
+    "contractor": "GS건설 (51% 지분) 컨소시엄",
+    "planned_households": 1423,
+    "contract_or_start_month": null,
+    "expected_completion_month": null,
+    "contractual_duration_months": 42,
+    "contractual_duration_inclusive_months": 42,
+    "duration_semantics": "contractual_months_from_actual_commencement",
+    "source_artifact": "experiments/p33-data-acquisition/site_crosswalk_p0.json",
+    "source_ids": [
+      "GS건설 단일판매·공급계약 공시 20251223800423 (2025-12-23)"
+    ],
+    "notes": "Explicitly states 42 months from actual commencement date (실착공일로부터 42개월); pre-commencement, no observed start or use approval date."
+  }
+]

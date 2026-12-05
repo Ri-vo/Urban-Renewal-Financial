@@ -1,0 +1,1025 @@
+{
+  "schema_version": "urf-r3-consolidated-benchmarks-v1",
+  "methodology": "descriptive_statistics_only_no_ml_no_regression",
+  "precedence_policy": [
+    "1_verified_direct_contract_evidence",
+    "2_supported_benchmark_assumption_user_confirmed",
+    "3_reference_only_benchmark_user_confirmed_with_warning",
+    "4_insufficient_data_or_unsupported_scope_blocked"
+  ],
+  "source_provenance": {
+    "r1_samples_sha256": "ded4fa4a3bd9dfb7fe78c9b579ad0b256ab57cacbc286e996d015c5a26a1ea5d",
+    "r1_kict_sha256": "e746301aaa7ad1dff4f1bf9d7e780027386c0308fda8f1003e72f6b6dd074216",
+    "r2_seoul_sha256": "41e9d32dc379a0dbaea077f0d50a0592b7b896a3417c89ad20f1840c3d3243ca",
+    "r2_regional_sha256": "0d6a6b90f2ac9b864d1c965f93affdd2225cd52e1dee9d9eb6d9b5ccf9fd5455",
+    "molit_catalog_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+    "regional_catalog_sha256": "bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd"
+  },
+  "construction_cost": {
+    "schema_version": "urf-r3-consolidated-cost-v1",
+    "reference_month": "2026-10",
+    "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+    "reference_index_value": 136.31,
+    "canonical_area_basis": "total_gfa_m2",
+    "canonical_vat_basis": "excluded",
+    "selected_model": "M1_region_seoul_vs_non_seoul",
+    "rejected_classifications": [
+      {
+        "classification": "region_x_project_type",
+        "reason": "Degraded LOO MdAPE (11.23% -> 12.50%) and P90 APE (16.23% -> 19.45%); seoul__reconstruction worsened 13.30% -> 18.00% and seoul__small_scale worsened 14.14% -> 17.89%."
+      },
+      {
+        "classification": "region_3way_seoul_gyeonggi_provincial",
+        "reason": "Non-capital metro sample count is n=2 (insufficient); non_seoul P90 APE worsened 16.46% -> 17.74%."
+      },
+      {
+        "classification": "region_x_gfa_scale",
+        "reason": "Overall P90 APE worsened 16.23% -> 16.72% and Seoul P90 worsened 15.71% -> 17.08%."
+      }
+    ],
+    "primary_tiers": {
+      "seoul": {
+        "key": "seoul",
+        "tier": "tier1_region",
+        "support_level": "supported_benchmark",
+        "contract_regime": "new_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 17,
+        "full_percentiles_supported": true,
+        "p10_krw_m2": 2351016,
+        "p25_krw_m2": 2372237,
+        "p50_krw_m2": 2667401,
+        "p75_krw_m2": 2843477,
+        "p90_krw_m2": 3075904,
+        "min_krw_m2": 2267888,
+        "max_krw_m2": 3151816,
+        "iqr_krw_m2": 471240,
+        "p50_man_pyeong": 881.8,
+        "p25_man_pyeong": 784.2,
+        "p75_man_pyeong": 940.0,
+        "note": "Supported Seoul new residential redevelopment/reconstruction benchmark (n=17, LOO MdAPE 9.29%, P90 15.71%)."
+      },
+      "non_seoul": {
+        "key": "non_seoul",
+        "tier": "tier1_region",
+        "support_level": "reference_only",
+        "contract_regime": "new_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 7,
+        "full_percentiles_supported": false,
+        "p10_krw_m2": null,
+        "p25_krw_m2": 2006950,
+        "p50_krw_m2": 2046495,
+        "p75_krw_m2": 2378928,
+        "p90_krw_m2": null,
+        "min_krw_m2": 1880247,
+        "max_krw_m2": 2450053,
+        "iqr_krw_m2": 371977,
+        "p50_man_pyeong": 676.5,
+        "p25_man_pyeong": 663.5,
+        "p75_man_pyeong": 786.4,
+        "note": "Limited non-Seoul sample (n=7: 4 Gyeonggi, 1 Incheon, 1 Daejeon, 1 Daegu; 0 Busan/other provinces). Use as reference-only with local market verification."
+      },
+      "nationwide": {
+        "key": "nationwide",
+        "tier": "tier2_nationwide_fallback",
+        "support_level": "reference_only",
+        "contract_regime": "new_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 24,
+        "full_percentiles_supported": true,
+        "p10_krw_m2": 2035896,
+        "p25_krw_m2": 2343520,
+        "p50_krw_m2": 2488710,
+        "p75_krw_m2": 2800242,
+        "p90_krw_m2": 3000950,
+        "min_krw_m2": 1880247,
+        "max_krw_m2": 3151816,
+        "iqr_krw_m2": 456722,
+        "p50_man_pyeong": 822.7,
+        "p25_man_pyeong": 774.7,
+        "p75_man_pyeong": 925.7,
+        "note": "Fallback only when province is unknown (n=24, Seoul-heavy 70.8%)."
+      }
+    },
+    "opt_in_amended_legacy_tiers": {
+      "seoul": {
+        "key": "seoul",
+        "tier": "opt_in_legacy_region",
+        "support_level": "reference_only",
+        "contract_regime": "amended_legacy_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 8,
+        "full_percentiles_supported": false,
+        "p10_krw_m2": null,
+        "p25_krw_m2": 1916053,
+        "p50_krw_m2": 1990264,
+        "p75_krw_m2": 2139830,
+        "p90_krw_m2": null,
+        "min_krw_m2": 1763621,
+        "max_krw_m2": 2297741,
+        "iqr_krw_m2": 223776,
+        "p50_man_pyeong": 657.9,
+        "p25_man_pyeong": 633.4,
+        "p75_man_pyeong": 707.4,
+        "note": "Opt-in only for pre-2024 contracts undergoing amendment (n=8, -25.4% below Seoul new contracts)."
+      },
+      "non_seoul": {
+        "key": "non_seoul",
+        "tier": "opt_in_legacy_region",
+        "support_level": "reference_only",
+        "contract_regime": "amended_legacy_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 5,
+        "full_percentiles_supported": false,
+        "p10_krw_m2": null,
+        "p25_krw_m2": 1822733,
+        "p50_krw_m2": 1845489,
+        "p75_krw_m2": 1901121,
+        "p90_krw_m2": null,
+        "min_krw_m2": 1652485,
+        "max_krw_m2": 2158095,
+        "iqr_krw_m2": 78388,
+        "p50_man_pyeong": 610.1,
+        "p25_man_pyeong": 602.6,
+        "p75_man_pyeong": 628.5,
+        "note": "Opt-in only for non-Seoul pre-2024 amended contracts (n=5)."
+      },
+      "nationwide": {
+        "key": "nationwide",
+        "tier": "opt_in_legacy_nationwide",
+        "support_level": "reference_only",
+        "contract_regime": "amended_legacy_2024_2026",
+        "reference_month": "2026-10",
+        "reference_index_series": "KICT Construction Cost Index (2020=100) - Residential Building (주거용건물)",
+        "reference_index_value": 136.31,
+        "area_basis": "total_gfa_m2",
+        "vat_basis": "excluded",
+        "n": 13,
+        "full_percentiles_supported": true,
+        "p10_krw_m2": 1775443,
+        "p25_krw_m2": 1845489,
+        "p50_krw_m2": 1933832,
+        "p75_krw_m2": 2092186,
+        "p90_krw_m2": 2257828,
+        "min_krw_m2": 1652485,
+        "max_krw_m2": 2297741,
+        "iqr_krw_m2": 246697,
+        "p50_man_pyeong": 639.3,
+        "p25_man_pyeong": 610.1,
+        "p75_man_pyeong": 691.6,
+        "note": "Opt-in nationwide pre-2024 amended contracts (n=13)."
+      }
+    },
+    "complexity_flags": [
+      {
+        "flag": "high_rise_ge_35f_consider_p75",
+        "condition": "above_floors >= 35",
+        "guidance": "Consider P75 stress scenario; do not apply arbitrary multiplicative factors."
+      },
+      {
+        "flag": "deep_basement_ge_5f_consider_p75",
+        "condition": "below_floors >= 5",
+        "guidance": "Consider P75 stress scenario; do not apply arbitrary multiplicative factors."
+      }
+    ]
+  },
+  "construction_duration": {
+    "schema_version": "urf-r3-consolidated-duration-v1",
+    "primary_cohort": "seoul_completed_apartments_2015_2026",
+    "primary_cohort_n": 1044,
+    "recent_sensitivity_cohort": "seoul_completed_apartments_2020_2026",
+    "recent_sensitivity_cohort_n": 593,
+    "recent_cohort_sparse_cells_below_n25": [
+      {
+        "rule": "rule_0_highrise_override",
+        "cell": "36F+",
+        "n": 20
+      },
+      {
+        "rule": "rule_1_scale_x_underground",
+        "cell": "mega_1000_plus | B0-B2",
+        "n": 18
+      },
+      {
+        "rule": "rule_2_gfa_x_underground",
+        "cell": "150k+_m2 | B0-B2",
+        "n": 12
+      }
+    ],
+    "duration_semantics": "observed_physical_construction_period_start_to_use_approval_months",
+    "geographic_support_policy": {
+      "seoul": "supported_benchmark (Rule 0-3b), reference_only (Rule 4-5)",
+      "gyeonggi": "supported_benchmark_with_transfer_caveat (verified on n=125, MdAE 4.47m; redevelopment has -5.03m downward bias)",
+      "other_provinces": "reference_only (only n=1 non-capital completed sample in Gangwon; no provincial validation coverage)"
+    },
+    "primary_tables_2015_2026": {
+      "rule_0_highrise_override": {
+        "n": 35,
+        "min": 31.87,
+        "p10": 36.49,
+        "p25": 39.59,
+        "p50": 43.99,
+        "p75": 49.0,
+        "p90": 54.52,
+        "max": 117.75,
+        "iqr": 9.41
+      },
+      "rule_1_scale_x_underground": {
+        "mega_1000_plus | B0-B2": {
+          "n": 27,
+          "min": 25.07,
+          "p10": 27.84,
+          "p25": 30.2,
+          "p50": 32.99,
+          "p75": 36.34,
+          "p90": 45.74,
+          "max": 50.99,
+          "iqr": 6.14
+        },
+        "mega_1000_plus | B3+": {
+          "n": 75,
+          "min": 27.96,
+          "p10": 32.3,
+          "p25": 35.63,
+          "p50": 38.14,
+          "p75": 44.98,
+          "p90": 59.39,
+          "max": 72.44,
+          "iqr": 9.35
+        },
+        "mid_large_300_999 | B0-B2": {
+          "n": 83,
+          "min": 18.17,
+          "p10": 25.71,
+          "p25": 28.22,
+          "p50": 31.44,
+          "p75": 36.47,
+          "p90": 44.66,
+          "max": 69.45,
+          "iqr": 8.25
+        },
+        "mid_large_300_999 | B3+": {
+          "n": 160,
+          "min": 25.76,
+          "p10": 29.83,
+          "p25": 31.96,
+          "p50": 35.91,
+          "p75": 42.19,
+          "p90": 49.19,
+          "max": 92.91,
+          "iqr": 10.23
+        },
+        "mid_small_100_299 | B0-B2": {
+          "n": 111,
+          "min": 10.02,
+          "p10": 14.88,
+          "p25": 19.96,
+          "p50": 24.34,
+          "p75": 29.95,
+          "p90": 36.14,
+          "max": 67.12,
+          "iqr": 9.98
+        },
+        "mid_small_100_299 | B3+": {
+          "n": 157,
+          "min": 16.66,
+          "p10": 23.92,
+          "p25": 26.87,
+          "p50": 31.15,
+          "p75": 36.14,
+          "p90": 43.47,
+          "max": 119.1,
+          "iqr": 9.27
+        },
+        "small_30_99 | B0-B2": {
+          "n": 370,
+          "min": 6.18,
+          "p10": 8.97,
+          "p25": 11.67,
+          "p50": 15.64,
+          "p75": 20.41,
+          "p90": 26.22,
+          "max": 102.64,
+          "iqr": 8.74
+        },
+        "small_30_99 | B3+": {
+          "n": 61,
+          "min": 10.87,
+          "p10": 16.66,
+          "p25": 20.67,
+          "p50": 27.14,
+          "p75": 31.54,
+          "p90": 40.77,
+          "max": 61.54,
+          "iqr": 10.87
+        }
+      },
+      "rule_2_gfa_x_underground": {
+        "150k+_m2 | B0-B2": {
+          "n": 25,
+          "min": 25.07,
+          "p10": 27.81,
+          "p25": 30.46,
+          "p50": 33.35,
+          "p75": 34.23,
+          "p90": 46.25,
+          "max": 50.99,
+          "iqr": 3.77
+        },
+        "150k+_m2 | B3+": {
+          "n": 85,
+          "min": 27.96,
+          "p10": 31.88,
+          "p25": 35.29,
+          "p50": 38.14,
+          "p75": 47.18,
+          "p90": 57.36,
+          "max": 72.44,
+          "iqr": 11.89
+        },
+        "15k-50k_m2 | B0-B2": {
+          "n": 60,
+          "min": 17.97,
+          "p10": 23.55,
+          "p25": 24.99,
+          "p50": 28.37,
+          "p75": 32.83,
+          "p90": 42.79,
+          "max": 67.12,
+          "iqr": 7.84
+        },
+        "15k-50k_m2 | B3+": {
+          "n": 122,
+          "min": 20.99,
+          "p10": 26.71,
+          "p25": 28.99,
+          "p50": 32.1,
+          "p75": 36.12,
+          "p90": 42.78,
+          "max": 119.1,
+          "iqr": 7.14
+        },
+        "50k-150k_m2 | B0-B2": {
+          "n": 67,
+          "min": 18.17,
+          "p10": 27.17,
+          "p25": 28.75,
+          "p50": 31.97,
+          "p75": 36.72,
+          "p90": 44.13,
+          "max": 69.45,
+          "iqr": 7.97
+        },
+        "50k-150k_m2 | B3+": {
+          "n": 146,
+          "min": 25.76,
+          "p10": 29.79,
+          "p25": 32.11,
+          "p50": 37.36,
+          "p75": 43.48,
+          "p90": 49.74,
+          "max": 117.75,
+          "iqr": 11.37
+        },
+        "<15k_m2 | B0-B2": {
+          "n": 439,
+          "min": 6.18,
+          "p10": 9.45,
+          "p25": 12.24,
+          "p50": 16.3,
+          "p75": 21.87,
+          "p90": 28.34,
+          "max": 102.64,
+          "iqr": 9.63
+        },
+        "<15k_m2 | B3+": {
+          "n": 100,
+          "min": 10.87,
+          "p10": 17.25,
+          "p25": 22.35,
+          "p50": 26.25,
+          "p75": 30.91,
+          "p90": 36.23,
+          "max": 61.54,
+          "iqr": 8.55
+        }
+      },
+      "rule_3a_households_only": {
+        "100-299": {
+          "n": 268,
+          "min": 10.02,
+          "p10": 18.7,
+          "p25": 23.91,
+          "p50": 28.6,
+          "p75": 34.33,
+          "p90": 42.34,
+          "max": 119.1,
+          "iqr": 10.42
+        },
+        "1000+": {
+          "n": 102,
+          "min": 25.07,
+          "p10": 30.33,
+          "p25": 33.08,
+          "p50": 37.55,
+          "p75": 43.58,
+          "p90": 52.41,
+          "max": 72.44,
+          "iqr": 10.5
+        },
+        "30-99": {
+          "n": 431,
+          "min": 6.18,
+          "p10": 9.43,
+          "p25": 12.36,
+          "p50": 16.59,
+          "p75": 22.41,
+          "p90": 30.75,
+          "max": 102.64,
+          "iqr": 10.05
+        },
+        "300-499": {
+          "n": 107,
+          "min": 22.05,
+          "p10": 27.38,
+          "p25": 29.24,
+          "p50": 32.56,
+          "p75": 38.55,
+          "p90": 45.39,
+          "max": 92.91,
+          "iqr": 9.31
+        },
+        "500-999": {
+          "n": 136,
+          "min": 18.17,
+          "p10": 29.51,
+          "p25": 31.43,
+          "p50": 35.73,
+          "p75": 41.13,
+          "p90": 49.74,
+          "max": 82.14,
+          "iqr": 9.7
+        }
+      },
+      "rule_3b_gfa_only": {
+        "100k-200k_m2": {
+          "n": 120,
+          "min": 25.07,
+          "p10": 29.73,
+          "p25": 31.92,
+          "p50": 35.84,
+          "p75": 40.45,
+          "p90": 50.27,
+          "max": 80.1,
+          "iqr": 8.53
+        },
+        "15k-50k_m2": {
+          "n": 182,
+          "min": 17.97,
+          "p10": 24.67,
+          "p25": 27.7,
+          "p50": 31.25,
+          "p75": 35.67,
+          "p90": 42.81,
+          "max": 119.1,
+          "iqr": 7.97
+        },
+        "200k+_m2": {
+          "n": 58,
+          "min": 30.32,
+          "p10": 33.05,
+          "p25": 35.92,
+          "p50": 38.23,
+          "p75": 48.46,
+          "p90": 55.09,
+          "max": 72.44,
+          "iqr": 12.55
+        },
+        "50k-100k_m2": {
+          "n": 145,
+          "min": 18.17,
+          "p10": 28.14,
+          "p25": 30.16,
+          "p50": 34.69,
+          "p75": 41.36,
+          "p90": 48.8,
+          "max": 117.75,
+          "iqr": 11.2
+        },
+        "<15k_m2": {
+          "n": 539,
+          "min": 6.18,
+          "p10": 9.91,
+          "p25": 13.17,
+          "p50": 17.74,
+          "p75": 24.11,
+          "p90": 31.52,
+          "max": 102.64,
+          "iqr": 10.94
+        }
+      },
+      "rule_4_above_ground_only": {
+        "16-25F": {
+          "n": 359,
+          "min": 12.65,
+          "p10": 22.36,
+          "p25": 26.68,
+          "p50": 31.01,
+          "p75": 35.91,
+          "p90": 45.32,
+          "max": 92.91,
+          "iqr": 9.23
+        },
+        "26-35F": {
+          "n": 140,
+          "min": 24.64,
+          "p10": 30.45,
+          "p25": 32.89,
+          "p50": 36.47,
+          "p75": 40.61,
+          "p90": 48.41,
+          "max": 72.44,
+          "iqr": 7.72
+        },
+        "36F+": {
+          "n": 35,
+          "min": 31.87,
+          "p10": 36.49,
+          "p25": 39.59,
+          "p50": 43.99,
+          "p75": 49.0,
+          "p90": 54.52,
+          "max": 117.75,
+          "iqr": 9.41
+        },
+        "5-15F": {
+          "n": 510,
+          "min": 6.18,
+          "p10": 9.82,
+          "p25": 13.0,
+          "p50": 17.74,
+          "p75": 25.81,
+          "p90": 33.93,
+          "max": 119.1,
+          "iqr": 12.82
+        }
+      },
+      "rule_5_coarse_redevelopment_prior": {
+        "n": 345,
+        "min": 18.17,
+        "p10": 28.4,
+        "p25": 31.41,
+        "p50": 35.45,
+        "p75": 41.13,
+        "p90": 49.27,
+        "max": 92.91,
+        "iqr": 9.72
+      },
+      "overall_all": {
+        "n": 1044,
+        "min": 6.18,
+        "p10": 11.99,
+        "p25": 17.46,
+        "p50": 27.98,
+        "p75": 35.45,
+        "p90": 44.04,
+        "max": 119.1,
+        "iqr": 17.99
+      }
+    },
+    "recent_sensitivity_tables_2020_2026": {
+      "rule_0_highrise_override": {
+        "n": 20,
+        "min": 37.22,
+        "p10": 38.69,
+        "p25": 43.22,
+        "p50": 47.08,
+        "p75": 49.37,
+        "p90": 55.51,
+        "max": 59.96,
+        "iqr": 6.15
+      },
+      "rule_1_scale_x_underground": {
+        "mega_1000_plus | B0-B2": {
+          "n": 18,
+          "min": 27.76,
+          "p10": 29.65,
+          "p25": 32.2,
+          "p50": 33.86,
+          "p75": 37.85,
+          "p90": 47.98,
+          "max": 50.99,
+          "iqr": 5.65
+        },
+        "mega_1000_plus | B3+": {
+          "n": 41,
+          "min": 31.01,
+          "p10": 34.0,
+          "p25": 37.36,
+          "p50": 40.41,
+          "p75": 49.05,
+          "p90": 61.54,
+          "max": 72.44,
+          "iqr": 11.69
+        },
+        "mid_large_300_999 | B0-B2": {
+          "n": 38,
+          "min": 23.46,
+          "p10": 27.95,
+          "p25": 30.15,
+          "p50": 34.4,
+          "p75": 37.83,
+          "p90": 45.73,
+          "max": 57.43,
+          "iqr": 7.68
+        },
+        "mid_large_300_999 | B3+": {
+          "n": 106,
+          "min": 28.09,
+          "p10": 30.93,
+          "p25": 32.95,
+          "p50": 38.08,
+          "p75": 45.28,
+          "p90": 50.8,
+          "max": 82.14,
+          "iqr": 12.33
+        },
+        "mid_small_100_299 | B0-B2": {
+          "n": 68,
+          "min": 10.02,
+          "p10": 16.46,
+          "p25": 20.66,
+          "p50": 25.09,
+          "p75": 29.43,
+          "p90": 36.62,
+          "max": 62.75,
+          "iqr": 8.77
+        },
+        "mid_small_100_299 | B3+": {
+          "n": 97,
+          "min": 18.73,
+          "p10": 25.42,
+          "p25": 28.09,
+          "p50": 31.87,
+          "p75": 36.37,
+          "p90": 44.99,
+          "max": 119.1,
+          "iqr": 8.28
+        },
+        "small_30_99 | B0-B2": {
+          "n": 184,
+          "min": 6.54,
+          "p10": 11.69,
+          "p25": 14.72,
+          "p50": 18.04,
+          "p75": 23.11,
+          "p90": 31.06,
+          "max": 102.64,
+          "iqr": 8.39
+        },
+        "small_30_99 | B3+": {
+          "n": 41,
+          "min": 14.32,
+          "p10": 20.67,
+          "p25": 24.87,
+          "p50": 29.73,
+          "p75": 37.06,
+          "p90": 44.09,
+          "max": 61.54,
+          "iqr": 12.19
+        }
+      },
+      "rule_2_gfa_x_underground": {
+        "150k+_m2 | B0-B2": {
+          "n": 12,
+          "min": 27.76,
+          "p10": 30.37,
+          "p25": 32.97,
+          "p50": 33.86,
+          "p75": 39.49,
+          "p90": 50.19,
+          "max": 50.99,
+          "iqr": 6.53
+        },
+        "150k+_m2 | B3+": {
+          "n": 50,
+          "min": 30.88,
+          "p10": 32.71,
+          "p25": 36.1,
+          "p50": 40.38,
+          "p75": 49.05,
+          "p90": 60.12,
+          "max": 72.44,
+          "iqr": 12.95
+        },
+        "15k-50k_m2 | B0-B2": {
+          "n": 32,
+          "min": 17.97,
+          "p10": 23.55,
+          "p25": 26.57,
+          "p50": 28.54,
+          "p75": 35.47,
+          "p90": 44.7,
+          "max": 51.02,
+          "iqr": 8.9
+        },
+        "15k-50k_m2 | B3+": {
+          "n": 92,
+          "min": 23.92,
+          "p10": 27.43,
+          "p25": 29.86,
+          "p50": 32.55,
+          "p75": 36.32,
+          "p90": 42.13,
+          "max": 119.1,
+          "iqr": 6.46
+        },
+        "50k-150k_m2 | B0-B2": {
+          "n": 36,
+          "min": 27.3,
+          "p10": 28.66,
+          "p25": 30.26,
+          "p50": 34.16,
+          "p75": 37.85,
+          "p90": 43.05,
+          "max": 57.43,
+          "iqr": 7.59
+        },
+        "50k-150k_m2 | B3+": {
+          "n": 81,
+          "min": 28.25,
+          "p10": 32.0,
+          "p25": 36.11,
+          "p50": 40.02,
+          "p75": 46.85,
+          "p90": 52.07,
+          "max": 82.14,
+          "iqr": 10.74
+        },
+        "<15k_m2 | B0-B2": {
+          "n": 228,
+          "min": 6.54,
+          "p10": 12.38,
+          "p25": 15.27,
+          "p50": 19.12,
+          "p75": 23.95,
+          "p90": 32.85,
+          "max": 102.64,
+          "iqr": 8.69
+        },
+        "<15k_m2 | B3+": {
+          "n": 62,
+          "min": 14.32,
+          "p10": 21.05,
+          "p25": 24.5,
+          "p50": 28.59,
+          "p75": 33.06,
+          "p90": 42.79,
+          "max": 61.54,
+          "iqr": 8.55
+        }
+      },
+      "rule_3a_households_only": {
+        "100-299": {
+          "n": 165,
+          "min": 10.02,
+          "p10": 20.61,
+          "p25": 25.17,
+          "p50": 29.21,
+          "p75": 35.38,
+          "p90": 42.94,
+          "max": 119.1,
+          "iqr": 10.21
+        },
+        "1000+": {
+          "n": 59,
+          "min": 27.76,
+          "p10": 32.2,
+          "p25": 34.05,
+          "p50": 38.77,
+          "p75": 48.16,
+          "p90": 59.88,
+          "max": 72.44,
+          "iqr": 14.11
+        },
+        "30-99": {
+          "n": 225,
+          "min": 6.54,
+          "p10": 12.54,
+          "p25": 15.57,
+          "p50": 19.81,
+          "p75": 26.51,
+          "p90": 38.12,
+          "max": 102.64,
+          "iqr": 10.94
+        },
+        "300-499": {
+          "n": 62,
+          "min": 26.35,
+          "p10": 29.16,
+          "p25": 31.81,
+          "p50": 35.3,
+          "p75": 41.15,
+          "p90": 46.71,
+          "max": 54.51,
+          "iqr": 9.34
+        },
+        "500-999": {
+          "n": 82,
+          "min": 23.46,
+          "p10": 30.89,
+          "p25": 33.32,
+          "p50": 38.11,
+          "p75": 45.78,
+          "p90": 53.35,
+          "max": 82.14,
+          "iqr": 12.46
+        }
+      },
+      "rule_3b_gfa_only": {
+        "100k-200k_m2": {
+          "n": 66,
+          "min": 27.76,
+          "p10": 31.87,
+          "p25": 33.55,
+          "p50": 37.85,
+          "p75": 42.9,
+          "p90": 56.95,
+          "max": 80.1,
+          "iqr": 9.35
+        },
+        "15k-50k_m2": {
+          "n": 124,
+          "min": 17.97,
+          "p10": 26.4,
+          "p25": 28.38,
+          "p50": 32.3,
+          "p75": 36.32,
+          "p90": 42.75,
+          "max": 119.1,
+          "iqr": 7.94
+        },
+        "200k+_m2": {
+          "n": 36,
+          "min": 31.01,
+          "p10": 33.69,
+          "p25": 36.9,
+          "p50": 42.12,
+          "p75": 49.05,
+          "p90": 59.32,
+          "max": 72.44,
+          "iqr": 12.15
+        },
+        "50k-100k_m2": {
+          "n": 77,
+          "min": 27.3,
+          "p10": 29.6,
+          "p25": 32.69,
+          "p50": 38.6,
+          "p75": 45.47,
+          "p90": 49.7,
+          "max": 82.14,
+          "iqr": 12.78
+        },
+        "<15k_m2": {
+          "n": 290,
+          "min": 6.54,
+          "p10": 12.89,
+          "p25": 16.27,
+          "p50": 21.05,
+          "p75": 27.14,
+          "p90": 35.93,
+          "max": 102.64,
+          "iqr": 10.87
+        }
+      },
+      "rule_4_above_ground_only": {
+        "16-25F": {
+          "n": 227,
+          "min": 12.65,
+          "p10": 22.51,
+          "p25": 27.11,
+          "p50": 31.87,
+          "p75": 37.67,
+          "p90": 47.08,
+          "max": 82.14,
+          "iqr": 10.57
+        },
+        "26-35F": {
+          "n": 89,
+          "min": 27.96,
+          "p10": 32.53,
+          "p25": 35.42,
+          "p50": 38.14,
+          "p75": 44.98,
+          "p90": 50.65,
+          "max": 72.44,
+          "iqr": 9.56
+        },
+        "36F+": {
+          "n": 20,
+          "min": 37.22,
+          "p10": 38.69,
+          "p25": 43.22,
+          "p50": 47.08,
+          "p75": 49.37,
+          "p90": 55.51,
+          "max": 59.96,
+          "iqr": 6.15
+        },
+        "5-15F": {
+          "n": 257,
+          "min": 6.54,
+          "p10": 12.64,
+          "p25": 15.64,
+          "p50": 20.9,
+          "p75": 28.81,
+          "p90": 38.01,
+          "max": 119.1,
+          "iqr": 13.17
+        }
+      },
+      "rule_5_coarse_redevelopment_prior": {
+        "n": 203,
+        "min": 23.46,
+        "p10": 30.09,
+        "p25": 32.95,
+        "p50": 37.75,
+        "p75": 45.01,
+        "p90": 51.96,
+        "max": 82.14,
+        "iqr": 12.06
+      },
+      "overall_all": {
+        "n": 593,
+        "min": 6.54,
+        "p10": 15.43,
+        "p25": 21.13,
+        "p50": 30.13,
+        "p75": 37.85,
+        "p90": 47.57,
+        "max": 119.1,
+        "iqr": 16.72
+      }
+    },
+    "contractual_reference_opendart": [
+      {
+        "project_key": "gocheok4",
+        "project_name": "고척푸르지오힐스테이트사업 (고척4구역 주택재개발)",
+        "project_type": "주택정비형재개발",
+        "contractor": "대우건설 (컨소시엄)",
+        "planned_households": 983,
+        "contract_or_start_month": "2025-05",
+        "expected_completion_month": "2028-07",
+        "contractual_duration_months": 38,
+        "contractual_duration_inclusive_months": 39,
+        "duration_semantics": "contractor_order_book_expected_window",
+        "source_artifact": "urban-renewal-data/data/contractor_disclosures.json",
+        "source_ids": [
+          "S06 (20251114003889)",
+          "S07 (20260318006450)",
+          "S08 (20260515004630)"
+        ],
+        "notes": "Order-book schedule (2025-05 to 2028-07) consistent across 3 consecutive quarterly/annual filings; OA-22856 confirms construction_start=2025-05-01. Does not yet have observed use approval date."
+      },
+      {
+        "project_key": "sindang10",
+        "project_name": "신당10구역 주택재개발정비사업",
+        "project_type": "주택정비형재개발",
+        "contractor": "GS건설 (51% 지분) 컨소시엄",
+        "planned_households": 1423,
+        "contract_or_start_month": null,
+        "expected_completion_month": null,
+        "contractual_duration_months": 42,
+        "contractual_duration_inclusive_months": 42,
+        "duration_semantics": "contractual_months_from_actual_commencement",
+        "source_artifact": "experiments/p33-data-acquisition/site_crosswalk_p0.json",
+        "source_ids": [
+          "GS건설 단일판매·공급계약 공시 20251223800423 (2025-12-23)"
+        ],
+        "notes": "Explicitly states 42 months from actual commencement date (실착공일로부터 42개월); pre-commencement, no observed start or use approval date."
+      }
+    ]
+  }
+}

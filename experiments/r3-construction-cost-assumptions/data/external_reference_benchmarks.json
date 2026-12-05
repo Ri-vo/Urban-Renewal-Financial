@@ -1,0 +1,219 @@
+{
+  "schema_version": "r3-external-reference-benchmarks-v1",
+  "note": "External statutory, macro survey, and public tender references for cross-checking only; never pooled into signed OpenDART contract distributions.",
+  "kict_cci_summary": {
+    "source": "한국건설기술연구원(KICT) 건설공사비지수 (2020=100)",
+    "url": "https://cost.kict.re.kr/#/notice/file/detail/47798;page=0;category=total",
+    "sha256": "fdc2968bbc2e708e69b6bd3409dac012d870a943fc8f26b40e7cbee070675529",
+    "base_year": "2020=100",
+    "milestones": [
+      {
+        "ym": "2020-06",
+        "provisional": false,
+        "total_cci": 99.35,
+        "building_cci": 99.41,
+        "residential_cci": 99.42,
+        "non_residential_cci": 99.39
+      },
+      {
+        "ym": "2020-12",
+        "provisional": false,
+        "total_cci": 102.04,
+        "building_cci": 101.94,
+        "residential_cci": 101.84,
+        "non_residential_cci": 102.03
+      },
+      {
+        "ym": "2021-12",
+        "provisional": false,
+        "total_cci": 117.37,
+        "building_cci": 117.23,
+        "residential_cci": 116.47,
+        "non_residential_cci": 117.84
+      },
+      {
+        "ym": "2022-12",
+        "provisional": false,
+        "total_cci": 125.33,
+        "building_cci": 124.69,
+        "residential_cci": 124.23,
+        "non_residential_cci": 125.12
+      },
+      {
+        "ym": "2023-12",
+        "provisional": false,
+        "total_cci": 128.78,
+        "building_cci": 128.16,
+        "residential_cci": 127.87,
+        "non_residential_cci": 128.58
+      },
+      {
+        "ym": "2024-12",
+        "provisional": false,
+        "total_cci": 130.12,
+        "building_cci": 129.27,
+        "residential_cci": 129.01,
+        "non_residential_cci": 129.61
+      },
+      {
+        "ym": "2025-12",
+        "provisional": false,
+        "total_cci": 132.7,
+        "building_cci": 131.32,
+        "residential_cci": 130.76,
+        "non_residential_cci": 131.83
+      },
+      {
+        "ym": "2026-06",
+        "provisional": false,
+        "total_cci": 138.34,
+        "building_cci": 136.04,
+        "residential_cci": 135.23,
+        "non_residential_cci": 136.78
+      },
+      {
+        "ym": "2026-09",
+        "provisional": false,
+        "total_cci": 139.49,
+        "building_cci": 137.52,
+        "residential_cci": 136.61,
+        "non_residential_cci": 138.32
+      },
+      {
+        "ym": "2026-10",
+        "provisional": true,
+        "total_cci": 139.16,
+        "building_cci": 137.16,
+        "residential_cci": 136.31,
+        "non_residential_cci": 137.93
+      }
+    ]
+  },
+  "molit_basic_building_cost": {
+    "source": "국토교통부 고시 「분양가상한제 적용주택의 기본형건축비 및 가산비용」",
+    "scope_warning": "지상층 공급면적 기준 (전용 60~85㎡, 16~25층 이하 대표단가, 부가세 포함, 지하층 별도 고시, 철거/특수토목/하이엔드 마감 제외). 총연면적(total_gfa_m2) 기준 정비사업 도급단가와 직접 대체 불가.",
+    "editions": [
+      {
+        "effective_date": "2023-03-01",
+        "notice_no": "국토교통부고시(2023.3)",
+        "ground_krw_m2": 1943000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2023-09-15",
+        "notice_no": "국토교통부고시(2023.9)",
+        "ground_krw_m2": 2038000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2024-03-01",
+        "notice_no": "국토교통부고시(2024.3)",
+        "ground_krw_m2": 2038000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2024-09-13",
+        "notice_no": "국토교통부고시 제2024-497호",
+        "ground_krw_m2": 2106000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2025-03-01",
+        "notice_no": "국토교통부고시 제2025-93호",
+        "ground_krw_m2": 2140000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2025-09-15",
+        "notice_no": "국토교통부고시 제2025-501호",
+        "ground_krw_m2": 2174000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2026-03-01",
+        "notice_no": "국토교통부고시 제2026-107호",
+        "ground_krw_m2": 2220000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2026-07-15",
+        "notice_no": "국토교통부고시 제2026-369호(비정기)",
+        "ground_krw_m2": 2237000,
+        "vat_basis": "included"
+      },
+      {
+        "effective_date": "2026-09-15",
+        "notice_no": "국토교통부고시 제2026-488호",
+        "ground_krw_m2": 2328000,
+        "vat_basis": "included"
+      }
+    ]
+  },
+  "housing_environment_research_institute_survey": {
+    "source": "(사)주거환경연구원 「전국 정비사업 시공자 선정 및 공사비 현황」 연도별 발표치",
+    "unit": "만원/3.3㎡ (명목 평균, 시공자 선정 총회 기준)",
+    "annual_averages_man_pyeong": [
+      {
+        "year": 2020,
+        "nationwide": 480.3,
+        "seoul": 528.7,
+        "capital_ex_seoul": 467.1,
+        "provincial": 462
+      },
+      {
+        "year": 2021,
+        "nationwide": 518.7,
+        "seoul": 578.5,
+        "capital_ex_seoul": 504.6,
+        "provincial": 496.4
+      },
+      {
+        "year": 2022,
+        "nationwide": 606.5,
+        "seoul": 673,
+        "capital_ex_seoul": 568.5,
+        "provincial": 547.8
+      },
+      {
+        "year": 2023,
+        "nationwide": 687.5,
+        "seoul": 754.5,
+        "capital_ex_seoul": 658.1,
+        "provincial": 612.3
+      },
+      {
+        "year": 2024,
+        "nationwide": 770.1,
+        "seoul": 842.7,
+        "capital_ex_seoul": 673.2,
+        "provincial": 665.2
+      },
+      {
+        "year": 2025,
+        "nationwide": 808,
+        "seoul": 890,
+        "capital_ex_seoul": 721,
+        "provincial": 682
+      }
+    ]
+  },
+  "seoul_cleanup_public_tender_ceilings": [
+    {
+      "notice_date": "2026-11-26",
+      "site_name": "미아2재정비촉진구역 주택재개발정비사업 조합",
+      "province": "서울특별시",
+      "district": "강북구",
+      "project_type": "redevelopment",
+      "evidence_class": "public_tender_ceiling",
+      "unit_man_pyeong": 860,
+      "unit_krw_m2": 2601500,
+      "vat_basis": "excluded",
+      "source_url": "https://cleanup.seoul.go.kr/cleanup/bidpblanc/vscr.do?othbcListSn=1102203"
+    }
+  ],
+  "pps_pcae_scope_exclusion": {
+    "source": "조달청 공사비 정보광장(pcae.g2b.go.kr) / 공공건축물 유형별 공사비 분석",
+    "status": "excluded_by_provider_scope",
+    "reason": "조달청 공공건축물 유형별 공사비 분석은 공공청사·학교·도서관 등 비주거 공공건축물을 대상으로 하며, 공동주택(아파트) 및 근린생활시설은 공식 서비스 대상 용도에서 제외됨."
+  }
+}

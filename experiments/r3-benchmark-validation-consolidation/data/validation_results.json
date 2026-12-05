@@ -1,0 +1,1546 @@
+{
+  "schema_version": "urf-r3-validation-results-v1",
+  "generated_from_sources": {
+    "r1_samples_sha256": "ded4fa4a3bd9dfb7fe78c9b579ad0b256ab57cacbc286e996d015c5a26a1ea5d",
+    "r1_kict_sha256": "e746301aaa7ad1dff4f1bf9d7e780027386c0308fda8f1003e72f6b6dd074216",
+    "r2_seoul_sha256": "41e9d32dc379a0dbaea077f0d50a0592b7b896a3417c89ad20f1840c3d3243ca",
+    "r2_regional_sha256": "0d6a6b90f2ac9b864d1c965f93affdd2225cd52e1dee9d9eb6d9b5ccf9fd5455",
+    "molit_catalog_sha256": "0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6",
+    "regional_catalog_sha256": "bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd"
+  },
+  "methodology": "descriptive_statistics_only_no_ml_no_regression_no_external_collection",
+  "part1_construction_cost_validation": {
+    "sample_inventory": {
+      "total_deduplicated_projects": 76,
+      "usable_residential_vat_excluded": 46,
+      "new_2024_2026": 24,
+      "amended_legacy_2024_2026": 13,
+      "historical_le_2023": 9,
+      "recent_by_province": {
+        "서울특별시": 17,
+        "대전광역시": 1,
+        "경기도": 4,
+        "대구광역시": 1,
+        "인천광역시": 1
+      },
+      "recent_by_region2_and_type": {
+        "seoul__redevelopment": 3,
+        "seoul__urban_env_residential": 4,
+        "seoul__small_scale": 5,
+        "non_seoul__redevelopment": 1,
+        "seoul__reconstruction": 5,
+        "non_seoul__small_scale": 4,
+        "non_seoul__reconstruction": 2
+      }
+    },
+    "loo_validation_kict_2026_10_adjusted": {
+      "M0_nationwide": {
+        "n": 24,
+        "median_ape_pct": 10.31,
+        "p75_ape_pct": 19.94,
+        "p90_ape_pct": 24.14,
+        "max_ape_pct": 34.42,
+        "median_signed_error_pct": 0.05,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 9.17,
+          "p75_ape_pct": 13.84,
+          "p90_ape_pct": 20.33,
+          "max_ape_pct": 22.27,
+          "median_signed_error_pct": -8.15
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 23.5,
+          "p75_ape_pct": 25.95,
+          "p90_ape_pct": 30.26,
+          "max_ape_pct": 34.42,
+          "median_signed_error_pct": 23.5
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 25.95,
+            "p75_ape_pct": 26.72,
+            "p90_ape_pct": 27.17,
+            "max_ape_pct": 27.48,
+            "median_signed_error_pct": 25.95
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 34.42,
+            "p75_ape_pct": 34.42,
+            "p90_ape_pct": 34.42,
+            "max_ape_pct": 34.42,
+            "median_signed_error_pct": 34.42
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 6.3,
+            "p75_ape_pct": 12.45,
+            "p90_ape_pct": 19.08,
+            "max_ape_pct": 23.5,
+            "median_signed_error_pct": 6.3
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 8.15,
+            "p75_ape_pct": 16.1,
+            "p90_ape_pct": 19.57,
+            "max_ape_pct": 21.88,
+            "median_signed_error_pct": -8.15
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.18,
+            "p75_ape_pct": 15.74,
+            "p90_ape_pct": 17.87,
+            "max_ape_pct": 19.29,
+            "median_signed_error_pct": -12.18
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 11.44,
+            "p75_ape_pct": 13.84,
+            "p90_ape_pct": 18.89,
+            "max_ape_pct": 22.27,
+            "median_signed_error_pct": -9.17
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 6.37,
+            "p75_ape_pct": 8.5,
+            "p90_ape_pct": 11.48,
+            "max_ape_pct": 13.46,
+            "median_signed_error_pct": -6.37
+          }
+        }
+      },
+      "M1_region_seoul_vs_non_seoul": {
+        "n": 24,
+        "median_ape_pct": 11.23,
+        "p75_ape_pct": 14.49,
+        "p90_ape_pct": 16.23,
+        "max_ape_pct": 18.28,
+        "median_signed_error_pct": 0.93,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 9.29,
+          "p75_ape_pct": 14.07,
+          "p90_ape_pct": 15.71,
+          "max_ape_pct": 18.28,
+          "median_signed_error_pct": -0.13
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 12.25,
+          "p75_ape_pct": 16.23,
+          "p90_ape_pct": 16.46,
+          "max_ape_pct": 16.78,
+          "median_signed_error_pct": 6.4
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 8.89,
+            "p75_ape_pct": 9.55,
+            "p90_ape_pct": 9.95,
+            "max_ape_pct": 10.21,
+            "median_signed_error_pct": 8.89
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 16.21,
+            "p75_ape_pct": 16.21,
+            "p90_ape_pct": 16.21,
+            "max_ape_pct": 16.21,
+            "median_signed_error_pct": 16.21
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 14.25,
+            "p75_ape_pct": 16.38,
+            "p90_ape_pct": 16.62,
+            "max_ape_pct": 16.78,
+            "median_signed_error_pct": -14.25
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 13.3,
+            "p75_ape_pct": 14.07,
+            "p90_ape_pct": 14.95,
+            "max_ape_pct": 15.55,
+            "median_signed_error_pct": -0.13
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.74,
+            "p75_ape_pct": 12.91,
+            "p90_ape_pct": 13.01,
+            "max_ape_pct": 13.08,
+            "median_signed_error_pct": -5.06
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 14.14,
+            "p75_ape_pct": 15.96,
+            "p90_ape_pct": 17.35,
+            "max_ape_pct": 18.28,
+            "median_signed_error_pct": -1.8
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 4.58,
+            "p75_ape_pct": 6.21,
+            "p90_ape_pct": 6.35,
+            "max_ape_pct": 6.44,
+            "median_signed_error_pct": 2.51
+          }
+        }
+      },
+      "M2_region_x_type_loo_min4_matches_full_n5": {
+        "n": 24,
+        "median_ape_pct": 12.5,
+        "p75_ape_pct": 17.06,
+        "p90_ape_pct": 19.45,
+        "max_ape_pct": 22.16,
+        "median_signed_error_pct": 0.55,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 12.74,
+          "p75_ape_pct": 18.0,
+          "p90_ape_pct": 19.81,
+          "max_ape_pct": 22.16,
+          "median_signed_error_pct": -0.88
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 12.25,
+          "p75_ape_pct": 16.23,
+          "p90_ape_pct": 16.46,
+          "max_ape_pct": 16.78,
+          "median_signed_error_pct": 6.4
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 8.89,
+            "p75_ape_pct": 9.55,
+            "p90_ape_pct": 9.95,
+            "max_ape_pct": 10.21,
+            "median_signed_error_pct": 8.89
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 16.21,
+            "p75_ape_pct": 16.21,
+            "p90_ape_pct": 16.21,
+            "max_ape_pct": 16.21,
+            "median_signed_error_pct": 16.21
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 14.25,
+            "p75_ape_pct": 16.38,
+            "p90_ape_pct": 16.62,
+            "max_ape_pct": 16.78,
+            "median_signed_error_pct": -14.25
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 18.0,
+            "p75_ape_pct": 18.8,
+            "p90_ape_pct": 19.36,
+            "max_ape_pct": 19.73,
+            "median_signed_error_pct": -0.88
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.74,
+            "p75_ape_pct": 12.91,
+            "p90_ape_pct": 13.01,
+            "max_ape_pct": 13.08,
+            "median_signed_error_pct": -5.06
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 17.89,
+            "p75_ape_pct": 19.92,
+            "p90_ape_pct": 21.27,
+            "max_ape_pct": 22.16,
+            "median_signed_error_pct": -3.73
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 4.58,
+            "p75_ape_pct": 6.21,
+            "p90_ape_pct": 6.35,
+            "max_ape_pct": 6.44,
+            "median_signed_error_pct": 2.51
+          }
+        }
+      },
+      "M2_region_x_type_loo_min5": {
+        "n": 24,
+        "median_ape_pct": 11.23,
+        "p75_ape_pct": 14.49,
+        "p90_ape_pct": 16.23,
+        "max_ape_pct": 18.28,
+        "median_signed_error_pct": 0.93,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 9.29,
+          "p75_ape_pct": 14.07,
+          "p90_ape_pct": 15.71,
+          "max_ape_pct": 18.28,
+          "median_signed_error_pct": -0.13
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 12.25,
+          "p75_ape_pct": 16.23,
+          "p90_ape_pct": 16.46,
+          "max_ape_pct": 16.78,
+          "median_signed_error_pct": 6.4
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 8.89,
+            "p75_ape_pct": 9.55,
+            "p90_ape_pct": 9.95,
+            "max_ape_pct": 10.21,
+            "median_signed_error_pct": 8.89
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 16.21,
+            "p75_ape_pct": 16.21,
+            "p90_ape_pct": 16.21,
+            "max_ape_pct": 16.21,
+            "median_signed_error_pct": 16.21
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 14.25,
+            "p75_ape_pct": 16.38,
+            "p90_ape_pct": 16.62,
+            "max_ape_pct": 16.78,
+            "median_signed_error_pct": -14.25
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 13.3,
+            "p75_ape_pct": 14.07,
+            "p90_ape_pct": 14.95,
+            "max_ape_pct": 15.55,
+            "median_signed_error_pct": -0.13
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.74,
+            "p75_ape_pct": 12.91,
+            "p90_ape_pct": 13.01,
+            "max_ape_pct": 13.08,
+            "median_signed_error_pct": -5.06
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 14.14,
+            "p75_ape_pct": 15.96,
+            "p90_ape_pct": 17.35,
+            "max_ape_pct": 18.28,
+            "median_signed_error_pct": -1.8
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 4.58,
+            "p75_ape_pct": 6.21,
+            "p90_ape_pct": 6.35,
+            "max_ape_pct": 6.44,
+            "median_signed_error_pct": 2.51
+          }
+        }
+      },
+      "M3_region_3way_loo_min4": {
+        "n": 24,
+        "median_ape_pct": 10.53,
+        "p75_ape_pct": 14.49,
+        "p90_ape_pct": 16.23,
+        "max_ape_pct": 19.99,
+        "median_signed_error_pct": 0.93,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 9.29,
+          "p75_ape_pct": 14.07,
+          "p90_ape_pct": 15.71,
+          "max_ape_pct": 18.28,
+          "median_signed_error_pct": -0.13
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 10.82,
+          "p75_ape_pct": 16.23,
+          "p90_ape_pct": 17.74,
+          "max_ape_pct": 19.99,
+          "median_signed_error_pct": 7.57
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 13.78,
+            "p75_ape_pct": 16.89,
+            "p90_ape_pct": 18.75,
+            "max_ape_pct": 19.99,
+            "median_signed_error_pct": 13.78
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 16.21,
+            "p75_ape_pct": 16.21,
+            "p90_ape_pct": 16.21,
+            "max_ape_pct": 16.21,
+            "median_signed_error_pct": 16.21
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 10.53,
+            "p75_ape_pct": 12.17,
+            "p90_ape_pct": 14.62,
+            "max_ape_pct": 16.24,
+            "median_signed_error_pct": -6.91
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 13.3,
+            "p75_ape_pct": 14.07,
+            "p90_ape_pct": 14.95,
+            "max_ape_pct": 15.55,
+            "median_signed_error_pct": -0.13
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.74,
+            "p75_ape_pct": 12.91,
+            "p90_ape_pct": 13.01,
+            "max_ape_pct": 13.08,
+            "median_signed_error_pct": -5.06
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 14.14,
+            "p75_ape_pct": 15.96,
+            "p90_ape_pct": 17.35,
+            "max_ape_pct": 18.28,
+            "median_signed_error_pct": -1.8
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 4.58,
+            "p75_ape_pct": 6.21,
+            "p90_ape_pct": 6.35,
+            "max_ape_pct": 6.44,
+            "median_signed_error_pct": 2.51
+          }
+        }
+      },
+      "M4_region_x_scale_loo_min4": {
+        "n": 24,
+        "median_ape_pct": 10.83,
+        "p75_ape_pct": 16.02,
+        "p90_ape_pct": 16.72,
+        "max_ape_pct": 18.76,
+        "median_signed_error_pct": 1.39,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 7.47,
+          "p75_ape_pct": 14.95,
+          "p90_ape_pct": 17.08,
+          "max_ape_pct": 18.76,
+          "median_signed_error_pct": -1.8
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 12.25,
+          "p75_ape_pct": 16.23,
+          "p90_ape_pct": 16.46,
+          "max_ape_pct": 16.78,
+          "median_signed_error_pct": 6.4
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 8.89,
+            "p75_ape_pct": 9.55,
+            "p90_ape_pct": 9.95,
+            "max_ape_pct": 10.21,
+            "median_signed_error_pct": 8.89
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 16.21,
+            "p75_ape_pct": 16.21,
+            "p90_ape_pct": 16.21,
+            "max_ape_pct": 16.21,
+            "median_signed_error_pct": 16.21
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 14.25,
+            "p75_ape_pct": 16.38,
+            "p90_ape_pct": 16.62,
+            "max_ape_pct": 16.78,
+            "median_signed_error_pct": -14.25
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 14.95,
+            "p75_ape_pct": 17.83,
+            "p90_ape_pct": 18.39,
+            "max_ape_pct": 18.76,
+            "median_signed_error_pct": 4.59
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 6.54,
+            "p75_ape_pct": 9.33,
+            "p90_ape_pct": 11.01,
+            "max_ape_pct": 12.13,
+            "median_signed_error_pct": -4.39
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 14.14,
+            "p75_ape_pct": 15.96,
+            "p90_ape_pct": 16.33,
+            "max_ape_pct": 16.57,
+            "median_signed_error_pct": -1.8
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 6.1,
+            "p75_ape_pct": 6.39,
+            "p90_ape_pct": 6.85,
+            "max_ape_pct": 7.16,
+            "median_signed_error_pct": 0.14
+          }
+        }
+      }
+    },
+    "loo_validation_nominal": {
+      "M0_nationwide_nominal": {
+        "n": 24,
+        "median_ape_pct": 12.02,
+        "p75_ape_pct": 22.18,
+        "p90_ape_pct": 29.13,
+        "max_ape_pct": 37.9,
+        "median_signed_error_pct": 0.2,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 11.43,
+          "p75_ape_pct": 15.7,
+          "p90_ape_pct": 22.23,
+          "max_ape_pct": 22.77,
+          "median_signed_error_pct": -10.15
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 29.06,
+          "p75_ape_pct": 31.19,
+          "p90_ape_pct": 35.09,
+          "max_ape_pct": 37.9,
+          "median_signed_error_pct": 29.06
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 31.19,
+            "p75_ape_pct": 32.21,
+            "p90_ape_pct": 32.82,
+            "max_ape_pct": 33.22,
+            "median_signed_error_pct": 31.19
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 37.9,
+            "p75_ape_pct": 37.9,
+            "p90_ape_pct": 37.9,
+            "max_ape_pct": 37.9,
+            "median_signed_error_pct": 37.9
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 9.83,
+            "p75_ape_pct": 16.55,
+            "p90_ape_pct": 24.06,
+            "max_ape_pct": 29.06,
+            "median_signed_error_pct": 9.83
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 11.65,
+            "p75_ape_pct": 15.7,
+            "p90_ape_pct": 19.53,
+            "max_ape_pct": 22.08,
+            "median_signed_error_pct": -7.74
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 12.4,
+            "p75_ape_pct": 17.59,
+            "p90_ape_pct": 20.7,
+            "max_ape_pct": 22.77,
+            "median_signed_error_pct": -12.4
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 10.28,
+            "p75_ape_pct": 14.05,
+            "p90_ape_pct": 19.1,
+            "max_ape_pct": 22.46,
+            "median_signed_error_pct": -8.79
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 10.31,
+            "p75_ape_pct": 12.2,
+            "p90_ape_pct": 15.31,
+            "max_ape_pct": 17.38,
+            "median_signed_error_pct": -10.31
+          }
+        }
+      },
+      "M1_region_nominal": {
+        "n": 24,
+        "median_ape_pct": 11.4,
+        "p75_ape_pct": 14.71,
+        "p90_ape_pct": 16.73,
+        "max_ape_pct": 17.45,
+        "median_signed_error_pct": 0.57,
+        "seoul": {
+          "n": 17,
+          "median_ape_pct": 8.73,
+          "p75_ape_pct": 14.35,
+          "p90_ape_pct": 15.85,
+          "max_ape_pct": 16.81,
+          "median_signed_error_pct": -0.57
+        },
+        "non_seoul": {
+          "n": 7,
+          "median_ape_pct": 12.96,
+          "p75_ape_pct": 15.85,
+          "p90_ape_pct": 17.13,
+          "max_ape_pct": 17.45,
+          "median_signed_error_pct": 7.38
+        },
+        "by_region_x_type": {
+          "non_seoul__reconstruction": {
+            "n": 2,
+            "median_ape_pct": 9.2,
+            "p75_ape_pct": 10.04,
+            "p90_ape_pct": 10.55,
+            "max_ape_pct": 10.89,
+            "median_signed_error_pct": 9.2
+          },
+          "non_seoul__redevelopment": {
+            "n": 1,
+            "median_ape_pct": 14.77,
+            "p75_ape_pct": 14.77,
+            "p90_ape_pct": 14.77,
+            "max_ape_pct": 14.77,
+            "median_signed_error_pct": 14.77
+          },
+          "non_seoul__small_scale": {
+            "n": 4,
+            "median_ape_pct": 14.94,
+            "p75_ape_pct": 17.05,
+            "p90_ape_pct": 17.29,
+            "max_ape_pct": 17.45,
+            "median_signed_error_pct": -14.94
+          },
+          "seoul__reconstruction": {
+            "n": 5,
+            "median_ape_pct": 13.92,
+            "p75_ape_pct": 16.57,
+            "p90_ape_pct": 16.71,
+            "max_ape_pct": 16.81,
+            "median_signed_error_pct": 2.87
+          },
+          "seoul__redevelopment": {
+            "n": 3,
+            "median_ape_pct": 11.91,
+            "p75_ape_pct": 13.3,
+            "p90_ape_pct": 14.13,
+            "max_ape_pct": 14.69,
+            "median_signed_error_pct": -3.23
+          },
+          "seoul__small_scale": {
+            "n": 5,
+            "median_ape_pct": 12.96,
+            "p75_ape_pct": 14.35,
+            "p90_ape_pct": 14.96,
+            "max_ape_pct": 15.37,
+            "median_signed_error_pct": 1.7
+          },
+          "seoul__urban_env_residential": {
+            "n": 4,
+            "median_ape_pct": 2.86,
+            "p75_ape_pct": 5.64,
+            "p90_ape_pct": 7.5,
+            "max_ape_pct": 8.73,
+            "median_signed_error_pct": -0.84
+          }
+        }
+      }
+    },
+    "regime_boundary_and_kict_limitations": {
+      "new_2024_2026_only_loo": {
+        "n": 24,
+        "median_ape_pct": 11.23,
+        "p75_ape_pct": 14.49,
+        "p90_ape_pct": 16.23,
+        "max_ape_pct": 18.28,
+        "median_signed_error_pct": 0.93
+      },
+      "pooled_new_plus_amended_legacy": {
+        "n": 24,
+        "median_ape_pct": 10.52,
+        "p75_ape_pct": 17.13,
+        "p90_ape_pct": 21.07,
+        "max_ape_pct": 24.81,
+        "median_signed_error_pct": -10.52
+      },
+      "pooled_all_regimes_2009_2026": {
+        "n": 24,
+        "median_ape_pct": 11.24,
+        "p75_ape_pct": 17.87,
+        "p90_ape_pct": 22.01,
+        "max_ape_pct": 25.41,
+        "median_signed_error_pct": -11.24
+      },
+      "historical_le_2023_kict_adj_predicting_new": {
+        "n": 24,
+        "median_ape_pct": 14.89,
+        "p75_ape_pct": 21.99,
+        "p90_ape_pct": 27.18,
+        "max_ape_pct": 30.69,
+        "median_signed_error_pct": -14.89
+      },
+      "amended_legacy_kict_adj_predicting_new": {
+        "n": 24,
+        "median_ape_pct": 23.87,
+        "p75_ape_pct": 28.92,
+        "p90_ape_pct": 33.66,
+        "max_ape_pct": 36.85,
+        "median_signed_error_pct": -23.87
+      }
+    },
+    "initial_contract_year_progression": {
+      "2009": {
+        "n": 1,
+        "regimes": [
+          "historical_le_2023"
+        ],
+        "nominal_p50_krw_m2": 1709816,
+        "adj_2026_10_p50_krw_m2": 3232973,
+        "seoul_n": 1,
+        "seoul_adj_2026_10_p50_krw_m2": 3232973
+      },
+      "2016": {
+        "n": 1,
+        "regimes": [
+          "amended_legacy_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 1978912,
+        "adj_2026_10_p50_krw_m2": 2092186,
+        "seoul_n": 1,
+        "seoul_adj_2026_10_p50_krw_m2": 2092186
+      },
+      "2018": {
+        "n": 3,
+        "regimes": [
+          "amended_legacy_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 1841758,
+        "adj_2026_10_p50_krw_m2": 1933832,
+        "seoul_n": 2,
+        "seoul_adj_2026_10_p50_krw_m2": 2115786
+      },
+      "2019": {
+        "n": 2,
+        "regimes": [
+          "amended_legacy_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 1961259,
+        "adj_2026_10_p50_krw_m2": 2072739,
+        "seoul_n": 2,
+        "seoul_adj_2026_10_p50_krw_m2": 2072739
+      },
+      "2020": {
+        "n": 1,
+        "regimes": [
+          "amended_legacy_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 1843729,
+        "adj_2026_10_p50_krw_m2": 1845489,
+        "seoul_n": 0,
+        "seoul_adj_2026_10_p50_krw_m2": null
+      },
+      "2022": {
+        "n": 7,
+        "regimes": [
+          "amended_legacy_2024_2026",
+          "historical_le_2023"
+        ],
+        "nominal_p50_krw_m2": 1811023,
+        "adj_2026_10_p50_krw_m2": 1901121,
+        "seoul_n": 3,
+        "seoul_adj_2026_10_p50_krw_m2": 1977050
+      },
+      "2023": {
+        "n": 7,
+        "regimes": [
+          "historical_le_2023"
+        ],
+        "nominal_p50_krw_m2": 1926334,
+        "adj_2026_10_p50_krw_m2": 2078513,
+        "seoul_n": 5,
+        "seoul_adj_2026_10_p50_krw_m2": 2078513
+      },
+      "2024": {
+        "n": 4,
+        "regimes": [
+          "new_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 2086946,
+        "adj_2026_10_p50_krw_m2": 2199041,
+        "seoul_n": 2,
+        "seoul_adj_2026_10_p50_krw_m2": 2359620
+      },
+      "2025": {
+        "n": 12,
+        "regimes": [
+          "new_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 2555620,
+        "adj_2026_10_p50_krw_m2": 2682450,
+        "seoul_n": 8,
+        "seoul_adj_2026_10_p50_krw_m2": 2816696
+      },
+      "2026": {
+        "n": 8,
+        "regimes": [
+          "new_2024_2026"
+        ],
+        "nominal_p50_krw_m2": 2553946,
+        "adj_2026_10_p50_krw_m2": 2565450,
+        "seoul_n": 7,
+        "seoul_adj_2026_10_p50_krw_m2": 2603535
+      }
+    }
+  },
+  "part2_construction_duration_validation": {
+    "deduplication_audit": {
+      "modern_2015_2026_projects": 1044,
+      "unique_site_keys": 1043,
+      "multi_phase_site_keys_count": 1,
+      "multi_phase_site_details": [
+        {
+          "site_key": "서울특별시 강남구|자곡동|블록|0000|0000",
+          "entries": [
+            {
+              "project_id": "seoul:recap:1000000000000001422246",
+              "use_approval_date": "2023-02-17",
+              "households": 830,
+              "duration_months": 23.46
+            },
+            {
+              "project_id": "seoul:recap:1000000000000003599138",
+              "use_approval_date": "2024-04-17",
+              "households": 1080,
+              "duration_months": 30.03
+            }
+          ]
+        }
+      ],
+      "recent_2020_2026_projects": 593
+    },
+    "site_grouped_loo_2015_2026": {
+      "overall_all": {
+        "n": 1044,
+        "median_ae_months": 9.02,
+        "p75_ae_months": 14.71,
+        "p90_ae_months": 19.34,
+        "max_ae_months": 91.14,
+        "median_signed_error_months": 0.0,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 16.03,
+          "p75_ae_months": 21.04,
+          "p90_ae_months": 26.56,
+          "max_ae_months": 89.79,
+          "median_signed_error_months": -16.03
+        }
+      },
+      "rule_4_only": {
+        "n": 1044,
+        "median_ae_months": 5.13,
+        "p75_ae_months": 9.18,
+        "p90_ae_months": 15.42,
+        "max_ae_months": 101.36,
+        "median_signed_error_months": 0.0,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 5.07,
+          "p75_ae_months": 7.72,
+          "p90_ae_months": 11.95,
+          "max_ae_months": 73.78,
+          "median_signed_error_months": 0.33
+        }
+      },
+      "rule_3b_only": {
+        "n": 1044,
+        "median_ae_months": 4.87,
+        "p75_ae_months": 8.48,
+        "p90_ae_months": 13.79,
+        "max_ae_months": 87.89,
+        "median_signed_error_months": 0.04,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 8.18,
+          "p75_ae_months": 11.4,
+          "p90_ae_months": 18.56,
+          "max_ae_months": 83.12,
+          "median_signed_error_months": -8.18
+        }
+      },
+      "rule_3a_only": {
+        "n": 1044,
+        "median_ae_months": 4.83,
+        "p75_ae_months": 8.57,
+        "p90_ae_months": 14.64,
+        "max_ae_months": 90.55,
+        "median_signed_error_months": 0.02,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 11.31,
+          "p75_ae_months": 13.91,
+          "p90_ae_months": 19.95,
+          "max_ae_months": 89.2,
+          "median_signed_error_months": -11.31
+        }
+      },
+      "rule_2_only": {
+        "n": 1044,
+        "median_ae_months": 4.33,
+        "p75_ae_months": 7.57,
+        "p90_ae_months": 12.93,
+        "max_ae_months": 87.03,
+        "median_signed_error_months": -0.02,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 6.7,
+          "p75_ae_months": 10.89,
+          "p90_ae_months": 16.9,
+          "max_ae_months": 80.46,
+          "median_signed_error_months": -6.7
+        }
+      },
+      "rule_1_only": {
+        "n": 1044,
+        "median_ae_months": 4.37,
+        "p75_ae_months": 7.77,
+        "p90_ae_months": 13.45,
+        "max_ae_months": 88.02,
+        "median_signed_error_months": 0.0,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 9.13,
+          "p75_ae_months": 12.75,
+          "p90_ae_months": 19.38,
+          "max_ae_months": 86.67,
+          "median_signed_error_months": -9.13
+        }
+      },
+      "full": {
+        "n": 1044,
+        "median_ae_months": 4.34,
+        "p75_ae_months": 7.56,
+        "p90_ae_months": 13.14,
+        "max_ae_months": 88.02,
+        "median_signed_error_months": 0.13,
+        "highrise_36f_subset": {
+          "n": 35,
+          "median_ae_months": 5.07,
+          "p75_ae_months": 7.72,
+          "p90_ae_months": 11.95,
+          "max_ae_months": 73.78,
+          "median_signed_error_months": 0.33
+        }
+      }
+    },
+    "site_grouped_loo_2020_2026": {
+      "rule_3a_only": {
+        "n": 593,
+        "median_ae_months": 5.26,
+        "p75_ae_months": 9.17,
+        "p90_ae_months": 16.7,
+        "max_ae_months": 89.89,
+        "median_signed_error_months": 0.0,
+        "highrise_36f_subset": {
+          "n": 20,
+          "median_ae_months": 10.4,
+          "p75_ae_months": 15.95,
+          "p90_ae_months": 20.3,
+          "max_ae_months": 25.95,
+          "median_signed_error_months": -10.4
+        }
+      },
+      "rule_2_only": {
+        "n": 593,
+        "median_ae_months": 4.44,
+        "p75_ae_months": 7.98,
+        "p90_ae_months": 14.27,
+        "max_ae_months": 86.57,
+        "median_signed_error_months": 0.03,
+        "highrise_36f_subset": {
+          "n": 20,
+          "median_ae_months": 6.99,
+          "p75_ae_months": 9.15,
+          "p90_ae_months": 15.62,
+          "max_ae_months": 19.62,
+          "median_signed_error_months": -6.99
+        }
+      },
+      "rule_1_only": {
+        "n": 593,
+        "median_ae_months": 4.58,
+        "p75_ae_months": 8.34,
+        "p90_ae_months": 14.64,
+        "max_ae_months": 87.28,
+        "median_signed_error_months": 0.03,
+        "highrise_36f_subset": {
+          "n": 20,
+          "median_ae_months": 8.53,
+          "p75_ae_months": 14.62,
+          "p90_ae_months": 18.43,
+          "max_ae_months": 23.34,
+          "median_signed_error_months": -8.53
+        }
+      },
+      "full": {
+        "n": 593,
+        "median_ae_months": 4.55,
+        "p75_ae_months": 8.28,
+        "p90_ae_months": 13.52,
+        "max_ae_months": 87.28,
+        "median_signed_error_months": 0.2,
+        "highrise_36f_subset": {
+          "n": 20,
+          "median_ae_months": 3.87,
+          "p75_ae_months": 8.63,
+          "p90_ae_months": 10.52,
+          "max_ae_months": 13.37,
+          "median_signed_error_months": 0.0
+        }
+      }
+    },
+    "chronological_validation_no_future_leakage": {
+      "train_2015_2021__test_2022_2026": {
+        "train_n": 673,
+        "test_n": 371,
+        "all_projects": {
+          "n": 371,
+          "median_ae_months": 5.81,
+          "p75_ae_months": 11.64,
+          "p90_ae_months": 20.57,
+          "max_ae_months": 88.55,
+          "median_signed_error_months": -5.68
+        },
+        "redevelopment_scale_ge300u": {
+          "n": 122,
+          "median_ae_months": 5.4,
+          "p75_ae_months": 12.45,
+          "p90_ae_months": 19.17,
+          "max_ae_months": 47.21,
+          "median_signed_error_months": -5.29
+        }
+      },
+      "train_2015_2022__test_2023_2026": {
+        "train_n": 764,
+        "test_n": 280,
+        "all_projects": {
+          "n": 280,
+          "median_ae_months": 6.2,
+          "p75_ae_months": 11.87,
+          "p90_ae_months": 23.04,
+          "max_ae_months": 88.2,
+          "median_signed_error_months": -5.98
+        },
+        "redevelopment_scale_ge300u": {
+          "n": 94,
+          "median_ae_months": 6.22,
+          "p75_ae_months": 12.04,
+          "p90_ae_months": 20.29,
+          "max_ae_months": 35.03,
+          "median_signed_error_months": -6.04
+        }
+      },
+      "train_2020_2022__test_2023_2026": {
+        "train_n": 313,
+        "test_n": 280,
+        "all_projects": {
+          "n": 280,
+          "median_ae_months": 5.79,
+          "p75_ae_months": 10.57,
+          "p90_ae_months": 21.6,
+          "max_ae_months": 86.31,
+          "median_signed_error_months": -4.88
+        },
+        "redevelopment_scale_ge300u": {
+          "n": 94,
+          "median_ae_months": 5.0,
+          "p75_ae_months": 10.2,
+          "p90_ae_months": 19.51,
+          "max_ae_months": 34.64,
+          "median_signed_error_months": -4.34
+        }
+      },
+      "train_2015_2023__test_2024_2026": {
+        "train_n": 843,
+        "test_n": 201,
+        "all_projects": {
+          "n": 201,
+          "median_ae_months": 6.12,
+          "p75_ae_months": 12.09,
+          "p90_ae_months": 24.68,
+          "max_ae_months": 87.79,
+          "median_signed_error_months": -5.85
+        },
+        "redevelopment_scale_ge300u": {
+          "n": 69,
+          "median_ae_months": 5.39,
+          "p75_ae_months": 10.09,
+          "p90_ae_months": 19.72,
+          "max_ae_months": 34.6,
+          "median_signed_error_months": -4.77
+        }
+      },
+      "train_2020_2023__test_2024_2026": {
+        "train_n": 392,
+        "test_n": 201,
+        "all_projects": {
+          "n": 201,
+          "median_ae_months": 5.16,
+          "p75_ae_months": 10.48,
+          "p90_ae_months": 23.46,
+          "max_ae_months": 85.69,
+          "median_signed_error_months": -4.47
+        },
+        "redevelopment_scale_ge300u": {
+          "n": 69,
+          "median_ae_months": 5.06,
+          "p75_ae_months": 8.18,
+          "p90_ae_months": 17.22,
+          "max_ae_months": 33.54,
+          "median_signed_error_months": -2.33
+        }
+      }
+    },
+    "missing_input_degradation_2024_2026_heldout": {
+      "full_inputs_rule0_rule1": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 6.12,
+          "p75_ae_months": 12.09,
+          "p90_ae_months": 24.68,
+          "max_ae_months": 87.79,
+          "median_signed_error_months": -5.85
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 5.39,
+          "p75_ae_months": 10.09,
+          "p90_ae_months": 19.72,
+          "max_ae_months": 34.6,
+          "median_signed_error_months": -4.77
+        }
+      },
+      "missing_households_uses_rule0_rule2": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 6.54,
+          "p75_ae_months": 12.47,
+          "p90_ae_months": 24.09,
+          "max_ae_months": 87.07,
+          "median_signed_error_months": -6.52
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 5.37,
+          "p75_ae_months": 10.36,
+          "p90_ae_months": 20.93,
+          "max_ae_months": 34.99,
+          "median_signed_error_months": -5.34
+        }
+      },
+      "missing_underground_uses_rule0_rule3a": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 6.97,
+          "p75_ae_months": 14.19,
+          "p90_ae_months": 27.27,
+          "max_ae_months": 86.9,
+          "median_signed_error_months": -6.7
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 5.83,
+          "p75_ae_months": 12.04,
+          "p90_ae_months": 22.58,
+          "max_ae_months": 35.49,
+          "median_signed_error_months": -4.61
+        }
+      },
+      "missing_households_and_underground_uses_rule0_rule3b": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 7.33,
+          "p75_ae_months": 15.18,
+          "p90_ae_months": 26.42,
+          "max_ae_months": 86.05,
+          "median_signed_error_months": -7.33
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 5.05,
+          "p75_ae_months": 12.35,
+          "p90_ae_months": 21.57,
+          "max_ae_months": 35.28,
+          "median_signed_error_months": -5.05
+        }
+      },
+      "above_floors_only_rule4": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 6.94,
+          "p75_ae_months": 13.53,
+          "p90_ae_months": 26.97,
+          "max_ae_months": 85.88,
+          "median_signed_error_months": -5.71
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 7.15,
+          "p75_ae_months": 12.68,
+          "p90_ae_months": 24.92,
+          "max_ae_months": 40.5,
+          "median_signed_error_months": -7.15
+        }
+      },
+      "all_specs_missing_rule5_ge300_prior": {
+        "all_2024_2026": {
+          "n": 201,
+          "median_ae_months": 7.68,
+          "p75_ae_months": 14.14,
+          "p90_ae_months": 20.54,
+          "max_ae_months": 68.02,
+          "median_signed_error_months": -0.01
+        },
+        "ge300u_2024_2026": {
+          "n": 69,
+          "median_ae_months": 5.36,
+          "p75_ae_months": 13.71,
+          "p90_ae_months": 20.35,
+          "max_ae_months": 37.82,
+          "median_signed_error_months": -5.36
+        }
+      }
+    },
+    "geographic_transferability_non_seoul_126": {
+      "sample_composition": {
+        "total_n": 126,
+        "by_province": {
+          "경기도": 125,
+          "강원특별자치도": 1
+        },
+        "note": "125 of 126 (99.2%) are in Gyeonggi-do and 1 is in Gangwon; 0 in Daegu/Busan/other provinces due to missing start/completion date pairs."
+      },
+      "seoul_2015_2026_applied_to_non_seoul": {
+        "all_126": {
+          "n": 126,
+          "median_ae_months": 4.56,
+          "p75_ae_months": 10.98,
+          "p90_ae_months": 19.23,
+          "max_ae_months": 50.89,
+          "median_signed_error_months": 0.59
+        },
+        "by_province": {
+          "강원특별자치도": {
+            "n": 1,
+            "median_ae_months": 5.23,
+            "p75_ae_months": 5.23,
+            "p90_ae_months": 5.23,
+            "max_ae_months": 5.23,
+            "median_signed_error_months": -5.23
+          },
+          "경기도": {
+            "n": 125,
+            "median_ae_months": 4.47,
+            "p75_ae_months": 11.11,
+            "p90_ae_months": 19.26,
+            "max_ae_months": 50.89,
+            "median_signed_error_months": 0.59
+          }
+        },
+        "by_project_type": {
+          "재개발": {
+            "n": 50,
+            "median_ae_months": 5.65,
+            "p75_ae_months": 14.76,
+            "p90_ae_months": 19.71,
+            "max_ae_months": 32.08,
+            "median_signed_error_months": -5.03
+          },
+          "재건축": {
+            "n": 56,
+            "median_ae_months": 3.3,
+            "p75_ae_months": 5.4,
+            "p90_ae_months": 7.84,
+            "max_ae_months": 50.89,
+            "median_signed_error_months": 2.71
+          }
+        },
+        "by_fallback_rule": {
+          "rule_3a_with_households": {
+            "n": 109,
+            "median_ae_months": 4.02,
+            "p75_ae_months": 7.95,
+            "p90_ae_months": 19.13,
+            "max_ae_months": 50.89,
+            "median_signed_error_months": 0.59
+          },
+          "rule_5_missing_households": {
+            "n": 17,
+            "median_ae_months": 10.02,
+            "p75_ae_months": 14.29,
+            "p90_ae_months": 18.54,
+            "max_ae_months": 34.83,
+            "median_signed_error_months": 3.29
+          }
+        },
+        "completed_2020_plus_subset": {
+          "n": 94,
+          "median_ae_months": 3.81,
+          "p75_ae_months": 10.47,
+          "p90_ae_months": 17.46,
+          "max_ae_months": 32.08,
+          "median_signed_error_months": -0.25
+        }
+      },
+      "seoul_2020_2026_applied_to_non_seoul": {
+        "all_126": {
+          "n": 126,
+          "median_ae_months": 5.67,
+          "p75_ae_months": 9.94,
+          "p90_ae_months": 18.17,
+          "max_ae_months": 49.67,
+          "median_signed_error_months": 2.03
+        },
+        "by_province": {
+          "강원특별자치도": {
+            "n": 1,
+            "median_ae_months": 4.01,
+            "p75_ae_months": 4.01,
+            "p90_ae_months": 4.01,
+            "max_ae_months": 4.01,
+            "median_signed_error_months": -4.01
+          },
+          "경기도": {
+            "n": 125,
+            "median_ae_months": 5.69,
+            "p75_ae_months": 9.96,
+            "p90_ae_months": 18.17,
+            "max_ae_months": 49.67,
+            "median_signed_error_months": 2.04
+          }
+        },
+        "by_project_type": {
+          "재개발": {
+            "n": 50,
+            "median_ae_months": 6.08,
+            "p75_ae_months": 13.93,
+            "p90_ae_months": 18.49,
+            "max_ae_months": 31.47,
+            "median_signed_error_months": -3.34
+          },
+          "재건축": {
+            "n": 56,
+            "median_ae_months": 5.25,
+            "p75_ae_months": 6.67,
+            "p90_ae_months": 10.15,
+            "max_ae_months": 49.67,
+            "median_signed_error_months": 4.08
+          }
+        },
+        "by_fallback_rule": {
+          "rule_3a_with_households": {
+            "n": 109,
+            "median_ae_months": 5.46,
+            "p75_ae_months": 9.07,
+            "p90_ae_months": 17.91,
+            "max_ae_months": 49.67,
+            "median_signed_error_months": 2.01
+          },
+          "rule_5_missing_households": {
+            "n": 17,
+            "median_ae_months": 7.82,
+            "p75_ae_months": 16.59,
+            "p90_ae_months": 20.84,
+            "max_ae_months": 32.53,
+            "median_signed_error_months": 5.59
+          }
+        },
+        "completed_2020_plus_subset": {
+          "n": 94,
+          "median_ae_months": 5.17,
+          "p75_ae_months": 9.24,
+          "p90_ae_months": 16.52,
+          "max_ae_months": 31.47,
+          "median_signed_error_months": 1.26
+        }
+      }
+    },
+    "recent_cohort_sparse_cells_below_n25": [
+      {
+        "rule": "rule_0_highrise_override",
+        "cell": "36F+",
+        "n": 20
+      },
+      {
+        "rule": "rule_1_scale_x_underground",
+        "cell": "mega_1000_plus | B0-B2",
+        "n": 18
+      },
+      {
+        "rule": "rule_2_gfa_x_underground",
+        "cell": "150k+_m2 | B0-B2",
+        "n": 12
+      }
+    ]
+  },
+  "part3_service_applicability_and_coverage": {
+    "national_catalog_molit_15160169": {
+      "total_projects": 1566,
+      "input_availability": {
+        "planned_households_ge_30": 1134,
+        "planned_households_ge_30_pct": 72.4,
+        "site_area_and_far_for_far_gfa_only": 0,
+        "total_gfa_m2_observed_or_assumed": 0,
+        "above_and_underground_floors": 0
+      },
+      "scope_classification": {
+        "redevelopment": 575,
+        "reconstruction": 476,
+        "residential_env_improvement": 204,
+        "urban_env_residential": 130,
+        "urban_env_ambiguous_no_households": 181
+      },
+      "cost_unit_rate_coverage": {
+        "reference_only_non_seoul": 748,
+        "insufficient_or_unsupported_scope": 385,
+        "supported_benchmark": 433
+      },
+      "cost_total_krw_coverage_from_catalog_alone": {
+        "insufficient_data_missing_total_gfa_m2": 1566
+      },
+      "duration_coverage_from_catalog_alone": {
+        "reference_only_rule3a_other_provinces": 498,
+        "reference_only_rule5_coarse_prior": 432,
+        "supported_benchmark_rule3a_gyeonggi_caveat": 207,
+        "supported_benchmark_rule3a_seoul": 429
+      },
+      "combined_rate_and_duration_coverage": {
+        "at_least_one_reference_only": 756,
+        "cost_blocked_unsupported_scope": 385,
+        "both_supported_benchmark_rate_and_duration": 425
+      }
+    },
+    "regional_catalog_urf_regional": {
+      "total_projects": 1689,
+      "input_availability": {
+        "planned_households_ge_30": 922,
+        "planned_households_ge_30_pct": 54.6,
+        "site_area_and_far_for_far_gfa_only": 510,
+        "total_gfa_m2_observed_or_assumed": 0,
+        "above_and_underground_floors": 0
+      },
+      "scope_classification": {
+        "redevelopment": 704,
+        "residential_env_improvement": 100,
+        "reconstruction": 699,
+        "other:정비구역지정(후보지 1차)": 10,
+        "other:정비구역지정(후보지 2차)": 30,
+        "other:재정비촉진": 8,
+        "urban_env_ambiguous_no_households": 58,
+        "urban_env_residential": 80
+      },
+      "cost_unit_rate_coverage": {
+        "reference_only_non_seoul": 1045,
+        "insufficient_or_unsupported_scope": 206,
+        "supported_benchmark": 438
+      },
+      "cost_total_krw_coverage_from_catalog_alone": {
+        "insufficient_data_missing_total_gfa_m2": 1689
+      },
+      "duration_coverage_from_catalog_alone": {
+        "reference_only_rule5_coarse_prior": 767,
+        "supported_benchmark_rule3a_seoul": 415,
+        "reference_only_rule3a_other_provinces": 198,
+        "supported_benchmark_rule3a_gyeonggi_caveat": 309
+      },
+      "combined_rate_and_duration_coverage": {
+        "at_least_one_reference_only": 1068,
+        "cost_blocked_unsupported_scope": 206,
+        "both_supported_benchmark_rate_and_duration": 415
+      }
+    },
+    "direct_contract_evidence_inventory": {
+      "recorded_dev1_reference_projects": 2,
+      "recorded_dev1_names": [
+        "고척4구역 (observed_total_gfa_m2 + OpenDART contract)",
+        "신당10구역 (OpenDART consortium contract)"
+      ],
+      "opendart_normalized_project_samples_r1": 76,
+      "opendart_samples_with_duration_months": 66,
+      "note": "Direct contract evidence (p33_construction_total / reviewed OpenDART disclosures) covers only a small fraction of the 1,566+ catalog projects; most projects require benchmark unit rates + user-supplied total_gfa_m2."
+    },
+    "finance_compatibility_audit": {
+      "total_gfa_m2": {
+        "compatible": true,
+        "field": "plan.areas.observed_total_gfa_m2 / assumed_total_gfa_m2 -> values.total_gfa_m2 with plan.construction_basis = 'total_gfa_m2'",
+        "gap": "Catalog rows have 0% total_gfa_m2; regional catalog site_area * FAR gives only far_counted_gfa_m2 (excludes below_grade_gfa_m2 and above_grade_excluded_m2)."
+      },
+      "vat_treatment": {
+        "compatible": true,
+        "field": "budget.base_evidence.construction.vat_basis = 'excluded'",
+        "gap": "Benchmark rates are strictly VAT-excluded; UI must lock or warn if vat_basis != 'excluded' when adopting benchmark rate."
+      },
+      "contract_scope": {
+        "compatible": true,
+        "field": "Residential redevelopment/reconstruction direct construction cost (excludes land, relocation, indirect, tax, contingency).",
+        "gap": "DevelopmentPlan has no explicit residential vs non-residential project_type field for fail-closed scope gating."
+      },
+      "construction_schedules": {
+        "compatible": true,
+        "field": "scenario.periods (contiguous YYYY-MM list) and scenario.payment_weights (decimal strings summing to 1)",
+        "gap": "Duration benchmark produces integer months (P50/P75/P90), not calendar start date or monthly S-curve payment_weights; DevelopmentPlan also lacks max_above_ground_floors and max_underground_floors needed for Rule 0/1/2."
+      },
+      "user_confirmed_assumption_adoption": {
+        "compatible": true,
+        "field": "budget.base_evidence.construction.{status='assumed', source_ref, note, as_of} + ConstructionPricing / pf_adoption confirmation pattern",
+        "gap": "Existing ConstructionPricing.tsx only supports user confirmation for explicit total (p33_construction_total); a parallel adoption flow is needed for benchmark unit rate + duration months with provenance metadata."
+      }
+    }
+  }
+}

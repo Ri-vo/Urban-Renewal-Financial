@@ -377,13 +377,16 @@ class Handler(ApiHandler):
             required = {'baseline', 'operation_id'}
             if action == 'run':
                 required |= {'variable', 'values', 'goal'}
-            if (set(body) != required or not isinstance(body['baseline'], dict)
+            # Only a run may name its sale-price target row (#299); it stays optional.
+            optional = {'row_id'} if action == 'run' else set()
+            if (not required <= set(body) <= required | optional or not isinstance(body['baseline'], dict)
                     or body['baseline'].get('session_id') != session_id):
                 raise SessionError('invalid_risk_request')
             store = self.store()
             baseline, operation_id = body['baseline'], body['operation_id']
             if action == 'run':
-                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'])
+                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'],
+                                       row_id=body.get('row_id'))
             else:
                 group = store.get_risk(baseline, operation_id)
             self.respond(200, group)

@@ -146,9 +146,12 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk[session_id][operation_id][1])
 
-    def run_risk(self, baseline, operation_id, variable, values, *, goal=None):
-        """Run one axis off a current baseline; retries are scoped to that baseline."""
-        from .risk import AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline, run_point
+    def run_risk(self, baseline, operation_id, variable, values, *, goal=None, row_id=None):
+        """Run one axis off a current baseline; retries are scoped to that baseline.
+
+        ``row_id`` names the sale-price row to vary (#299); omitted, the first row stays the target.
+        """
+        from .risk import AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline, run_point, target_row
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
                 or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
@@ -156,11 +159,15 @@ class SessionStore:
                 or (goal is not None and (not isinstance(goal, dict) or set(goal) != {'metric', 'target'}
                     or not isinstance(goal['metric'], str) or goal['metric'] not in GOALS
                     or type(goal['target']) is not int
-                    or (goal['metric'] == 'maximum_cash_deficit' and goal['target'] < 0)))):
+                    or (goal['metric'] == 'maximum_cash_deficit' and goal['target'] < 0)))
+                or (row_id is not None and (variable != 'sale_price' or not isinstance(row_id, str)
+                    or not row_id.strip() or len(row_id) > 128))):
             raise SessionError('invalid_risk_request')
         baseline, values, goal = deepcopy((baseline, values, goal))
         try:
-            fingerprint = digest(dict(variable=variable, values=values, goal=goal))
+            # Requests without a row keep their previous fingerprint; a named row is part of the operation.
+            fingerprint = digest(dict(variable=variable, values=values, goal=goal,
+                                      **({} if row_id is None else {'row_id': row_id})))
         except (ValueError, TypeError):
             raise SessionError('invalid_risk_request') from None
         with self._lock:
@@ -178,6 +185,7 @@ class SessionStore:
             baseline_context = prepare_baseline(view)
             screening_service = self._get(session_id).screening_service
             reply = dict(baseline=baseline, operation_id=operation_id, variable=variable, goal=goal,
+                         row_id=row_id, target_row=target_row(view['request'], variable, row_id),
                          state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
             groups[operation_id] = (fingerprint, reply)
 
@@ -195,7 +203,7 @@ class SessionStore:
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))
             point = run_point(view, screening_service, variable, value, run_id,
-                              baseline_context=baseline_context)
+                              baseline_context=baseline_context, row_id=row_id)
             if canonical is not None:
                 seen[canonical] = point['baseline_value']
             points.append(point)

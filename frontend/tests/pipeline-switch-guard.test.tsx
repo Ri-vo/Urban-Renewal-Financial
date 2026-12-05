@@ -13,6 +13,7 @@ Object.assign(globalThis, {
   sessionStorage: { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v), removeItem: (k: string) => data.delete(k) },
   location: { hash: '' }, history: { state: null, replaceState: () => {} },
   addEventListener: (_: string, cb: () => void) => listeners.add(cb), removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
+  requestAnimationFrame: (callback: FrameRequestCallback) => { callback(0); return 0; },
   window: { scrollTo: () => {} }, document: { title: '', querySelector: () => null, activeElement: null },
   fetch: async () => new Response('{}', { status: 503 }),
 });
@@ -41,9 +42,9 @@ test('switching proposal or opening a new review asks before dropping unapplied 
   let r!: ReactTestRenderer;
   await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
   const buttons = () => r.root.findAll(node => node.type === 'button');
-  const button = (label: string) => buttons().find(node => text(node).includes(label))!;
+  const button = (label: string) => buttons().find(node => (node.props['aria-label'] ?? text(node)).includes(label))!;
   const dialogText = () => r.root.findAll(node => node.type === 'dialog').map(text).join('');
-  await act(async () => { button('기존 제안 검토').props.onClick(); });
+  await act(async () => { button('제안 확인하기').props.onClick(); });
   assert.equal(stub.props.proposalId, A); assert.equal(stub.mounts, 1);
 
   await act(async () => { stub.setDirty(true); });
@@ -58,7 +59,7 @@ test('switching proposal or opening a new review asks before dropping unapplied 
   assert.equal(dialogText(), ''); assert.equal(stub.props.proposalId, A); assert.equal(stub.dirty, true);
   assert.equal(JSON.parse(data.get(PIPELINE_KEY)!).activeId, A);
 
-  await act(async () => { button('독립 가정 분석').props.onClick(); });
+  await act(async () => { button('별도 가정으로 분석하기').props.onClick(); });
   assert.match(dialogText(), /적용하지 않은 입력/); assert.equal(stub.props.proposalId, A);
   await act(async () => { button('편집으로 돌아가기').props.onClick(); });
   assert.equal(location.hash, '#/finance'); assert.equal(stub.props.proposalId, A); assert.equal(stub.dirty, true);
@@ -82,6 +83,7 @@ test('switching proposal or opening a new review asks before dropping unapplied 
 
   // Adding a manual proposal makes it active, which also remounts Review.
   await act(async () => { stub.setDirty(true); });
+  await act(async () => { button('제안 추가').props.onClick(); });
   const formData = globalThis.FormData; let resets = 0;
   Object.assign(globalThis, { FormData: class { constructor(private form: any) {} get(key: string) { return this.form.fields[key] ?? null; } } });
   const form = { fields: { name: '제안 C' }, reset: () => { resets += 1; } };
@@ -131,7 +133,7 @@ test('#293 proposal history shows access failure and damaged records apart from 
   const render = async () => {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
-    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('기존 제안 검토'))!.props.onClick(); });
+    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('제안 확인하기'))!.props.onClick(); });
     const html = r.root.findAll(node => node.type === 'details').map(text).join('');
     await act(async () => { r.unmount(); });
     return html;
@@ -147,7 +149,7 @@ test('#293 proposal history shows access failure and damaged records apart from 
   {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
-    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('기존 제안 검토'))!.props.onClick(); });
+    await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('제안 확인하기'))!.props.onClick(); });
     await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('손상 이력 따로 보관'))!.props.onClick(); });
     await act(async () => { r.unmount(); });
   }

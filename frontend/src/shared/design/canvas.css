@@ -925,3 +925,55 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-reverse-graph { margin:12px 0; padding:12px; border:1px solid #E6E5E0; border-radius:12px; }
 .peak-app .cv-reverse-graph svg { display:block; width:100%; height:auto; }
 .peak-app .cv-reverse-graph figcaption { font-size:14px; line-height:1.5; }
+
+/* 업무 홈 및 제안 검토 */
+.peak-app .peak-home-heading h1 { margin:0; font-size:clamp(32px, 4vw, 46px); line-height:1.16; }
+.peak-app .peak-home-heading p { margin:8px 0 0; color:var(--muted); font-size:17px; }
+.peak-app .peak-proposal-heading > div { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:8px; }
+.peak-app .peak-home-link { border:0; padding:4px 0; background:none; color:var(--accent); font:inherit; font-weight:650; text-align:left; cursor:pointer; }
+.peak-app .peak-home-link:hover:not(:disabled) { text-decoration:underline; }
+.peak-app .peak-home-link:disabled { opacity:.55; cursor:default; }
+.peak-app .peak-workspace-home .peak-status:empty { margin:0; min-height:0; }
+.peak-app .peak-workspace-home .peak-entry-card > div:not(.peak-inset) { display:flex; flex:1; flex-direction:column; align-items:flex-start; }
+.peak-app .peak-workspace-home .peak-entry-card h2 { margin:0; font-size:clamp(19px, 2vw, 25px); }
+.peak-app .peak-workspace-home .peak-entry-card p { margin:8px 0 16px; }
+.peak-app .peak-workspace-home .peak-entry-card button { margin-top:auto; }
+.peak-app .peak-recent h2 { margin:0 0 12px; }
+.peak-app .peak-proposal-review { display:grid; gap:16px; }
+.peak-app .peak-proposal-panel { padding:14px; display:grid; gap:12px; min-width:0; }
+.peak-app .peak-proposal-panel .peak-tabs { flex-wrap:wrap; margin:0; }
+.peak-app .peak-proposal-panel .cv-input { width:100%; }
+.peak-app .peak-proposal-table { overflow:auto; }
+.peak-app .peak-proposal-table table { width:100%; border-collapse:collapse; font-size:14px; }
+.peak-app .peak-proposal-table :is(th, td) { text-align:left; padding:9px 12px; overflow-wrap:anywhere; }
+.peak-app .peak-proposal-table thead { background:var(--canvas, #f2efea); }
+.peak-app .peak-proposal-table tbody tr + tr { border-top:1px solid var(--line, #e5ded6); }
+.peak-app .peak-proposal-table tbody tr.is-selected { background:var(--selection); }
+.peak-app .peak-proposal-review .cv-review-detail { min-width:0; padding:20px; gap:12px; }
+.peak-app .peak-proposal-summary { display:grid; grid-template-columns:clamp(96px, 14vw, 176px) minmax(0, 1fr); gap:16px; align-items:start; }
+.peak-app .peak-proposal-summary img { display:block; width:100%; }
+.peak-app .peak-proposal-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:10px 0; }
+.peak-app .peak-proposal-facts > div, .peak-app .peak-proposal-storage { padding:9px 12px; border-radius:8px; background:var(--canvas, #f2efea); }
+.peak-app .peak-proposal-facts dt { font-size:13px; color:var(--muted); }
+.peak-app .peak-proposal-facts dd { margin:2px 0 0; font-weight:650; overflow-wrap:anywhere; }
+.peak-app .peak-proposal-review .cv-review-note { padding:9px 12px; background:var(--selection); color:var(--accent); }
+.peak-app .peak-proposal-review .cv-review-title h2 { overflow-wrap:anywhere; }
+.peak-app .peak-proposal-disclosure { border-block-start:1px solid var(--line, #e5ded6); padding:10px 0 0; }
+.peak-app .peak-proposal-disclosure summary { cursor:pointer; font-weight:650; }
+.peak-app .peak-proposal-disclosure button { margin-top:8px; }
+.peak-app .peak-proposal-provenance { white-space:pre-wrap; overflow-wrap:anywhere; }
+.peak-app .peak-proposal-review textarea { min-height:72px; }
+.peak-app .peak-note-actions, .peak-app .peak-proposal-actions { align-items:center; }
+.peak-app .peak-note-actions > span { margin-right:auto; font-size:13px; color:var(--muted); }
+.peak-app .peak-proposal-actions { justify-content:space-between; border-block-start:1px solid var(--line, #e5ded6); padding-top:10px; }
+.peak-app .peak-proposal-storage { margin:0; color:var(--muted); font-size:13px; }
+@media (max-width:620px) {
+  .peak-app .peak-proposal-summary { grid-template-columns:minmax(0,1fr); }
+  .peak-app .peak-proposal-summary > .peak-inset { display:none; }
+  .peak-app .peak-proposal-table table { min-width:400px; }
+  .peak-app .peak-recent table { min-width:520px; }
+}
+.peak-app .peak-proposal-table table { margin:0; }
+.peak-app .peak-proposal-panel .peak-tabs button[aria-pressed="true"] { background:var(--selection); color:var(--accent); }
+.peak-app .peak-main [data-workspace-page].peak-workspace-home { gap:24px; }
+.peak-app .peak-workspace-home .peak-status:empty { position:absolute; }

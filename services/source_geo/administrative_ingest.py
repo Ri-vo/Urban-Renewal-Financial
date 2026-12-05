@@ -18,6 +18,7 @@ def validate_fixture(path):
     if crs not in ('EPSG:4326', 'EPSG:5179', 'EPSG:5186'):
         raise ValueError('unsupported_crs')
     transformer = Transformer.from_crs(crs, 'EPSG:5186', always_xy=True)
+    to_geographic = Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True)
     seen, rows = set(), []
     for feature in payload.get('features', []):
         properties = feature['properties']
@@ -41,7 +42,7 @@ def validate_fixture(path):
         projected = transform(transformer.transform, geometry)
         if not projected.is_valid or projected.is_empty or not all(abs(v) < 10_000_000 for v in projected.bounds):
             raise ValueError('invalid_projected_geometry')
-        geographic = transform(Transformer.from_crs('EPSG:5186', 'EPSG:4326', always_xy=True).transform, projected)
+        geographic = transform(to_geographic.transform, projected)
         west, south, east, north = geographic.bounds
         if not (124 <= west < east <= 132 and 32 <= south < north <= 40):
             raise ValueError('outside_expected_crs_extent')
@@ -87,10 +88,9 @@ def ingest(conn, path, *, edition, classification, reference_date, source_name=N
                 (edition,classification,source_url,source_name,reference_date,source_sha256,provenance,synthetic)
                 VALUES (%s,%s,%s,%s,%s,%s,%s,%s)""",
                 (edition, classification, source_url, source_name, reference_date, digest, Jsonb({'license': license_name, 'source_crs': input_crs, 'storage_crs': 'EPSG:5186', 'records': len(rows), 'invalid': 0, 'duplicates': 0, 'coverage': 'unknown', 'source': original_provenance}), synthetic))
-            for level, code, name, geometry in rows:
-                cur.execute("""INSERT INTO geo.administrative_boundaries (edition,level,code,name,geom)
-                    VALUES (%s,%s,%s,%s,public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),5186))""",
-                    (edition, level, code, name, Jsonb(geometry)))
+            batch = ((edition, level, code, name, Jsonb(geometry)) for level, code, name, geometry in rows)
+            cur.executemany("""INSERT INTO geo.administrative_boundaries (edition,level,code,name,geom)
+                VALUES (%s,%s,%s,%s,public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),5186))""", batch)
     return {'records': len(rows), 'inserted': len(rows), 'sha256': digest, 'synthetic': synthetic, 'invalid': 0, 'duplicates': 0, 'coverage': 'unknown'}
 
 

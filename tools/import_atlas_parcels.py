@@ -1,4 +1,4 @@
-"""Validate and activate the Seoul or Gyeonggi regional cadastral snapshot."""
+"""Validate and activate a regional cadastral snapshot."""
 import argparse
 from dataclasses import dataclass, field
 from datetime import date
@@ -43,6 +43,21 @@ REGIONS = {
     'seoul': Region('11', SEOUL_DISTRICTS, 1),
     'gyeonggi': Region('41', GYEONGGI_DISTRICTS, 6),
 }
+
+def add_region_arguments(parser):
+    parser.add_argument('--region', required=True, help='Legacy region name or two-digit source code')
+    parser.add_argument('--district', action='append', help='Expected five-digit district code (repeatable)')
+    parser.add_argument('--shard-count', type=int, help='Expected complete archive shard count')
+
+
+def resolve_region(parser, args):
+    if args.region in REGIONS and args.district is None and args.shard_count is None:
+        return REGIONS[args.region]
+    if (not re.fullmatch('[0-9]{2}', args.region) or not args.district
+            or not args.shard_count or args.shard_count < 1
+            or any(not re.fullmatch(args.region + '[0-9]{3}', code) for code in args.district)):
+        parser.error('new regions require a two-digit code, expected district codes and a positive shard count')
+    return Region(args.region, frozenset(args.district), args.shard_count)
 
 
 @dataclass
@@ -246,7 +261,7 @@ def activate(db, source, region, edition, reference_date, digest):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
-    parser.add_argument('--region', required=True, choices=REGIONS)
+    add_region_arguments(parser)
     parser.add_argument('--edition', help='Defaults to the source ZIP stem')
     parser.add_argument('--sha256', required=True, help='Expected SHA-256 of the source ZIP')
     validation = parser.add_mutually_exclusive_group()
@@ -260,7 +275,7 @@ def main():
     digest = sha256(args.source)
     if digest != args.sha256.lower():
         parser.error('source SHA-256 does not match')
-    region = REGIONS[args.region]
+    region = resolve_region(parser, args)
     date_suffix = args.source.stem.rsplit('_', 1)[-1]
     reference_date = date.fromisoformat(f'{date_suffix[:4]}-{date_suffix[4:6]}-{date_suffix[6:]}')
     edition = args.edition or args.source.stem

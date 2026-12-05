@@ -115,6 +115,12 @@ def address_key(address):
     return address, '1'
 
 
+def has_province_prefix(address):
+    from services.source_geo.site_identity import JURISDICTION_ALIASES
+
+    return address.partition(' ')[0] in JURISDICTION_ALIASES.values()
+
+
 def display_address(pnu, address):
     if address and pnu[10] == '2':
         locality, _, lot = address.rpartition(' ')
@@ -163,7 +169,7 @@ class PostgisInventory:
                     rows[row[0]] = row
             for address in ([lot] if lot else related):
                 address, kind = address_key(address)
-                if address.startswith(('서울특별시 ', '경기도 ')):
+                if has_province_prefix(address):
                     clause, params = 'p.address = %s', (address,)
                 else:
                     escaped = address[::-1].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')

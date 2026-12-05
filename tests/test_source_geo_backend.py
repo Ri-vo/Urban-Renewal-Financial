@@ -111,9 +111,12 @@ def test_zoom_gate_does_not_require_a_database(monkeypatch):
 
 
 def test_building_limit_counts_intersections_not_candidates(monkeypatch):
+    from services.source_geo.edition_refs import EditionRef
     from services.review_ui import atlas_buildings
     monkeypatch.setattr(atlas_buildings, 'MAX_FEATURES', 1)
-    monkeypatch.setattr(pg, 'editions', lambda *args: None)
+    edition = EditionRef('building', 'building:36', 'AL_D010_36_20261109')
+    monkeypatch.setattr(pg, 'spatial_inventory',
+                        lambda *args: {'building': {'36': (edition, {'shards': [edition.edition_id]})}})
     monkeypatch.setattr(pg, 'native_bounds', lambda bounds: bounds)
     inside = {'type': 'Polygon', 'coordinates': [[[127, 37.5], [127.001, 37.5],
                [127.001, 37.501], [127, 37.501], [127, 37.5]]]}
@@ -124,9 +127,13 @@ def test_building_limit_counts_intersections_not_candidates(monkeypatch):
         def execute(self, sql, args):
             assert 'ST_Intersects' in sql and 'geom &&' in sql and 'LIMIT %s' in sql
             assert args[-1] == 2 and args[-6:-2] == (126.999, 37.499, 127.01, 37.51)
+            assert args[0] == [edition.edition_id]
         def __iter__(self):
             return iter([({'id': 'one'}, json.dumps(inside)), ({'id': 'two'}, json.dumps(inside))])
     class Database:
+        def execute(self, sql):
+            assert sql == 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'
+
         def cursor(self, name): return Cursor()
     @contextmanager
     def connect(): yield Database()

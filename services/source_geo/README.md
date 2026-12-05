@@ -83,7 +83,9 @@ python -m services.source_geo.normalize_sgis <official-archive.zip> <normalized.
 python -m services.source_geo.administrative_ingest <normalized.json> --edition sgis-2025q2-11-31 --classification administrative --reference-date 2025-06-30 --source-name "국가데이터처 SGIS 행정구역 경계" --source-url https://www.data.go.kr/data/15129688/fileData.do --license-name "이용허락범위 제한 없음"
 ```
 
-The normalizer defaults to Seoul and Gyeonggi and accepts `--regions` for additional SGIS region codes. The importer requires `SOURCE_GEO_POSTGRES_DSN` and database name `source_geo`. Run migration `0005_administrative_boundaries.sql` according to the Source & Geo migration procedure before importing. Set `ATLAS_ADMIN_BOUNDARY_EDITION` and Postgres mode only as a separate deployment decision. No production migration, ingestion or activation occurred in this task.
+정규화 도구는 기본적으로 원본 전체를 처리한다. 부분 판본은 `--regions 11 31`처럼 SGIS 시도 코드로 지정한다. 적재 도구는 `SOURCE_GEO_POSTGRES_DSN`과 `source_geo` 데이터베이스를 요구한다. 마이그레이션 0005를 적용한 뒤 새 행정경계 판본을 검증하고 `ATLAS_ADMIN_BOUNDARY_EDITION`을 전환한다.
+
+새 VWorld 계획 판본은 `PLANNING_DATASET`과 `PLANNING_BOUNDARY_EDITION`으로 지정한다. `PLANNING_BASE_SNAPSHOT`에 검증된 기존 계획 판본을 지정하면 동일한 행정 격자의 기록과 도형을 보존하고 미수집 격자부터 실행한다. `--region`, `--layer`, `--limit-per-region`으로 한 실행의 수집 범위를 제한한다. 판본을 바꾸기 전에 미수집 격자와 형상 문제를 확인하고 기존 검증 명령을 실행한다.
 
 An isolated PostGIS database verified migration 0001 and 0005, initial insert of 1,098 real features and idempotent repeat with zero inserts, geometry validity and SRID for all rows, GiST query plan, bounded output, zoom-level spatial queries, provenance and a separate synthetic edition.
 

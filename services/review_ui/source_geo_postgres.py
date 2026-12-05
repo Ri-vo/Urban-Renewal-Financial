@@ -16,7 +16,7 @@ from shapely.geometry import box, mapping, shape
 from services.data_adapter.service import digest
 
 from .atlas_indexed_parcels import IndexedParcelInventory, projections
-from .atlas_parcels import InventoryUnavailable, address_key, parse_viewport
+from .atlas_parcels import InventoryUnavailable, address_key, has_province_prefix, parse_viewport
 
 PARCEL_EDITIONS = {
     'AL_D002_11_20261108': '590401ddc91cf5298e005de31631bb9e35b57a31a7039247559557ce1c9c48e6',
@@ -245,7 +245,7 @@ class PostgresParcelInventory:
                     queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND pnu=ANY(%s) ORDER BY pnu LIMIT %s', (edition, selected, limit)))
                 for address in ([lot] if lot else related):
                     address, kind = address_key(address)
-                    if address.startswith(('서울특별시 ', '경기도 ')):
+                    if has_province_prefix(address):
                         queries.append((f'SELECT {columns} FROM geo.parcels WHERE edition=%s AND reverse(address)=%s AND substring(pnu,11,1)=%s LIMIT %s', (edition, address[::-1], kind, limit)))
                     else:
                         # Escape LIKE wildcards; the matching policy is the same as SQLite's suffix lookup.

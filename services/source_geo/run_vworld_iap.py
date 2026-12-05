@@ -23,7 +23,7 @@ def free_port():
 def main():
     root=Path(__file__).resolve().parents[2]
     cloud=str(Path(os.environ['LOCALAPPDATA'])/'Google/Cloud SDK/google-cloud-sdk/bin/gcloud.cmd')
-    common=['--zone=asia-northeast3-c','--tunnel-through-iap','--ssh-flag=-batch']
+    common=['--project=project-a18b2937-3ade-4fec-ac8','--zone=asia-northeast3-c','--tunnel-through-iap','--ssh-flag=-batch']
     base=[cloud,'compute','ssh','sunny7150121_gmail_com@peak-db-server',*common]
     flags=subprocess.CREATE_NO_WINDOW
     port=free_port()

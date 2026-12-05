@@ -32,6 +32,34 @@ class ContractError(ValueError):
     """Invalid or incompatible request, distinct from unknown and stale."""
 
 
+def _independent(scenario, lines, periods):
+    """Totals that need no loan or schedule input; one definition for every blocked path (#296)."""
+    def side_total(side, count):
+        values = [row['economic_total'] for row in lines if row['side'] == side]
+        return sum(values) if len(values) == count and all(value is not None for value in values) else None
+
+    priced_sale_rows = [
+        dict(row_id=row['row_id'], type_id=row['type_id'], units=row['units'],
+             price_krw=row['price_krw'], amount_krw=row['units'] * row['price_krw'])
+        for row in scenario['price_rows'] or [] if row['units'] is not None and row['price_krw'] is not None
+    ]
+    revenue = side_total('revenue', len(REVENUES) + 2)
+    cost = side_total('cost', len(COSTS) + 1)
+    scoped = dict(revenue=revenue, cost_before_finance=cost,
+                  scoped_margin_before_finance=revenue - cost if revenue is not None and cost is not None else None,
+                  duration=len(periods) if periods else None)
+    return scoped, priced_sale_rows
+
+
+def _loan_terms_error(code, scenario, lines, periods):
+    """Raise as before for direct callers; X1 alone reads the carried finance-independent totals (#296)."""
+    error = ContractError(code)
+    scoped, priced_sale_rows = _independent(scenario, lines, periods)
+    error.independent = dict(scoped_metrics={key: value for key, value in scoped.items() if value is not None},
+                             priced_sale_rows=priced_sale_rows)
+    return error
+
+
 def shape(obj, fields, path):
     if not isinstance(obj, dict) or set(obj) != set(fields):
         raise ContractError('exact_fields_required:' + path)
@@ -294,9 +322,9 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     if end is None:
         missing.append('finance.loan.maturity')
     if (start is not None and end is not None and start > end) or type(loan['revolving']) is not bool:
-        raise ContractError('invalid_loan_window_or_revolving')
+        raise _loan_terms_error('invalid_loan_window_or_revolving', s, lines, periods)
     if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
-        raise ContractError('unsupported_interest_mode')
+        raise _loan_terms_error('unsupported_interest_mode', s, lines, periods)
     limit = evidence(loan['limit'], 'KRW', 'loan.limit', missing)
     rate = evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps',
                     missing if loan['interest_mode'] == 'opening_balance_rate' else [])
@@ -333,21 +361,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     elif not missing:
         raise ContractError('invalid_debt_inputs')
 
-    def side_total(side, count):
-        values = [row['economic_total'] for row in lines if row['side'] == side]
-        return sum(values) if len(values) == count and all(value is not None for value in values) else None
-
     if missing or violations or debt_error:
-        priced_sale_rows = [
-            dict(row_id=row['row_id'], type_id=row['type_id'], units=row['units'],
-                 price_krw=row['price_krw'], amount_krw=row['units'] * row['price_krw'])
-            for row in s['price_rows'] or [] if row['units'] is not None and row['price_krw'] is not None
-        ]
-        revenue = side_total('revenue', len(REVENUES) + 2)
-        cost = side_total('cost', len(COSTS) + 1)
-        scoped = dict(revenue=revenue, cost_before_finance=cost,
-                      scoped_margin_before_finance=revenue - cost if revenue is not None and cost is not None else None,
-                      duration=len(periods) if periods else None)
+        scoped, priced_sale_rows = _independent(s, lines, periods)
         if debt_rows:
             finance_cost = (sum(row['interest_paid'] + row['fees_paid'] for row in parsed)
                             if all(row.get(field) is not None for row in parsed for field in ('interest_paid', 'fees_paid'))

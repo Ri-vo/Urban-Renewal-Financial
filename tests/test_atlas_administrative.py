@@ -40,6 +40,10 @@ class Cursor:
     def fetchone(self):
         return self.result
 
+    def executemany(self, sql, batch):
+        for params in batch:
+            self.execute(sql, params)
+
     def __enter__(self):
         return self
 

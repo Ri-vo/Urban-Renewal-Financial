@@ -7,7 +7,7 @@ import type { Session } from '../../contracts';
 import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
 import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
 import { baselineRiskValue, priceRowOptions, riskRunRequest, riskTargetScope, riskUnit, salePriceScope } from './risk-contract';
-import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable } from './risk-contract';
+import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable, ShortfallStatus } from './risk-contract';
 import { riskChange, riskValues } from './risk-input';
 import type { InputMode } from './risk-input';
 import { reviewState } from '../../state';
@@ -54,6 +54,10 @@ type Attempt = { request: RiskRequest; raw: string; modeLabel: string };
 
 function shownMonth(month: string | null) {
   return month ?? '부족 없음';
+}
+
+function shownShortfall(month: string | null, status: ShortfallStatus | undefined) {
+  return status === 'not_calculated' ? '미산정' : shownMonth(month);
 }
 
 function meetsGoal(amount: number | null, goal: NonNullable<RiskRequest['goal']>) {
@@ -126,7 +130,9 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
               {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
             <td>{metricText(metrics?.project_profit)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
-            <td>{metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
+            <td>{metrics?.first_shortfall_status
+              ? (['baseline', 'alternative'] as const).map(side => shownShortfall(metrics.first_shortfall_month[side], metrics.first_shortfall_status?.[side])).join(' / ')
+              : metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
             {group.points.some(point => point.metrics?.revenue) && <td>{([
               ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
               ['이자·수수료', metrics?.finance_cost], ['상환 전 차입', metrics?.peak_debt_before_repayment],

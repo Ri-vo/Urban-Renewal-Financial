@@ -101,6 +101,19 @@ def first_shortfall(view):
     return next((row['month'] for row in rows if row['cash_deficit'] > 0), None)
 
 
+def shortfall_status(view, month):
+    """Tell a valid series without a shortage apart from an uncalculated one (#354).
+
+    ``first_shortfall`` returns None in both cases, so the month alone cannot
+    distinguish them; this sibling field carries that distinction. Call it only with
+    the month ``first_shortfall(view)`` returned: that call rejects a non-blocked
+    result without a valid series, which this function relies on.
+    """
+    if view['result']['status'] == 'blocked_missing_inputs':
+        return 'not_calculated'
+    return 'no_shortfall' if month is None else 'shortfall'
+
+
 def _replace_path(container, path, value):
     """Copy just the containers on the modified path in the detached baseline view."""
     key, *rest = path
@@ -221,8 +234,11 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         if not scoped and (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
                 or metrics['maximum_cash_deficit']['reason'] is not None):
             return dict(point, reason='invalid_run_result')
+        alternative_shortfall = first_shortfall(alternative)
         metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall,
-                                               alternative=first_shortfall(alternative))
+                                               alternative=alternative_shortfall)
+        metrics['first_shortfall_status'] = dict(baseline=shortfall_status(baseline, baseline_shortfall),
+                                                alternative=shortfall_status(alternative, alternative_shortfall))
         monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in (result['periods'] or [])]
         return dict(point, state='calculated', metrics=metrics, monthly_deficits=monthly_deficits)
     except TimeoutError:

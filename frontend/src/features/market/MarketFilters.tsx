@@ -9,6 +9,16 @@ export type Filters = typeof defaultFilters;
 export function FilterForm({ draft, setDraft, submit, reset, loading, districtOnly = false, geographic = false }: {
   draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean; districtOnly?: boolean; geographic?: boolean;
 }) {
+  const range = (keys: ['area_min', 'area_max'] | ['age_min', 'age_max'], title: string, unit: string, min: number, step: number, hints?: [string, string]) =>
+    <fieldset className="p32-range">
+      <legend>{title} ({unit})</legend>
+      {keys.map((key, index) => {
+        const label = `${index === 0 ? '최소' : '최대'} ${title} (${unit})`;
+        return <label key={key}><span className="peak-sr-only">{label}</span><input type="number" min={min} step={step}
+          value={draft[key]} placeholder={hints?.[index] ?? (index === 0 ? '최소' : '최대')}
+          onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>;
+      })}
+    </fieldset>;
   return <form onSubmit={submit}><fieldset className="p32-filter" disabled={loading}>
     <label>공간 기준<select value={draft.scope} onChange={e => setDraft({ ...draft, scope: e.target.value, radius_m: '' })}>
       {!districtOnly && <><option value="primary">기본 반경</option><option value="relaxed">완화 반경</option></>}<option value="district">행정구</option>
@@ -20,18 +30,16 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, districtOn
       <option value="apartment">아파트</option><option value="officetel">오피스텔 · 미지원</option>
       <option value="other">기타 · 미지원</option>
     </select></label>}
-    {([
-      ['radius_m', '반경 (m)', 1, 1],
-      ['area_min', '최소 전용면적 (㎡)', 0.0001, 0.0001], ['area_max', '최대 전용면적 (㎡)', 0.0001, 0.0001],
-      ['age_min', '최소 건축연령 (년)', 0, 1], ['age_max', '최대 건축연령 (년)', 0, 1],
-      ['area_m2', '가정 전용면적 (㎡)', 10, 0.0001],
-    ] as const).filter(([key]) => !geographic || key !== 'area_m2').map(([key, label, min, step]) =>
-      <label key={key}>{label}<input type="number" min={min} step={step} value={draft[key]}
-        disabled={key === 'radius_m' && draft.scope === 'district'} max={key === 'area_m2' ? 500 : undefined}
-        placeholder={key === 'area_min' ? '기본 59' : key === 'area_max' ? '기본 85'
-          : key === 'radius_m' && draft.scope !== 'district' ? (draft.scope === 'relaxed' ? '기본 1500' : '기본 1000') : undefined}
-        onChange={e => setDraft({ ...draft, [key]: e.target.value })} /></label>)}
+    {draft.scope !== 'district' && <label>반경 (m)<input type="number" min={1} step={1} value={draft.radius_m}
+      placeholder={draft.scope === 'relaxed' ? '기본 1500' : '기본 1000'}
+      onChange={e => setDraft({ ...draft, radius_m: e.target.value })} /></label>}
+    {range(['area_min', 'area_max'], '전용면적', '㎡', 0.0001, 0.0001, ['기본 59', '기본 85'])}
+    {range(['age_min', 'age_max'], '건축연령', '년', 0, 1)}
+    {!geographic && <label>가정 전용면적 (㎡)<input type="number" min={10} max={500} step={0.0001}
+      value={draft.area_m2} onChange={e => setDraft({ ...draft, area_m2: e.target.value })} /></label>}
+    <div className="p32-filter-actions">
     <button type="submit" data-testid="market-filter-submit" disabled={loading}>필터 적용</button>
-    <button type="button" className="secondary" onClick={reset}>선택 초기화</button>
+    <button type="button" className="secondary" onClick={reset}>초기화</button>
+    </div>
   </fieldset></form>;
 }

@@ -151,6 +151,7 @@ export function MarketDialog(props: Props) {
 
   function switchContext(nextMode: typeof mode, nextReference = reference) {
     if (nextMode === mode && nextReference === reference) return;
+    setComplexSearch(''); setComplexPage(1); setShowSampleControls(false);
     setMode(nextMode); setReference(nextReference); setDecisions({}); setHousingType('');
     pinnedVersion.current = undefined;
     setReload(n => n + 1);
@@ -205,14 +206,21 @@ export function MarketDialog(props: Props) {
       : sortBy === 'amount' ? (b.median_krw_per_exclusive_m2 ?? -1) - (a.median_krw_per_exclusive_m2 ?? -1)
       : b.transactions - a.transactions || a.id.localeCompare(b.id));
 
+  const [complexSearch, setComplexSearch] = useState('');
+  const [showSampleControls, setShowSampleControls] = useState(false);
+  const [complexPage, setComplexPage] = useState(1);
+  const matching = complexes.filter(row => (row.name || row.id).toLocaleLowerCase().includes(complexSearch.trim().toLocaleLowerCase()));
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(matching.length / pageSize));
+  const visiblePage = Math.min(complexPage, totalPages);
+  const firstRow = (visiblePage - 1) * pageSize;
+
   const body = <>
-    <header className="p32-header"><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
-      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>{props.inline ? '자료 상태로 돌아가기' : '검토 화면으로 돌아가기'}</button>
-    </header>
+    {!props.inline && <header className="p32-header"><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
+      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
+    </header>}
     <div className="p32-context">
-    {mode === 'context' && current?.code === 'market_site_binding_unverified' &&
-      <button type="button" onClick={() => switchContext('geographic')}>위치·지역 자료로 분석 계속</button>}
-    {props.projectReference && <p><strong>{props.candidateLabel ?? references[props.projectReference]}</strong> ·
+    {!props.inline && props.projectReference && <p><strong>{props.candidateLabel ?? references[props.projectReference]}</strong> ·
       {mode === 'reference' && reference === props.projectReference ? ' 이 사업지의 기록 시장 자료를 참고로 조회합니다.'
         : mode === 'reference' ? ' 별도로 선택한 참고 사업지를 조회합니다.' : ' 현재 검토 자료의 가격 채택 조건을 확인합니다.'}</p>}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
@@ -226,25 +234,33 @@ export function MarketDialog(props: Props) {
       value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference | '')}>
       <option value="">참고 사업지 선택</option>
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
-      : <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
+      : !props.inline && <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
     </div>
     {mode === 'geographic' ? <GeographicMarket api={api} session={session} location={props.location}
       adoptionBlocked={props.adoptionBlocked} onAdopted={props.onAdopted} onAdoptionError={props.onAdoptionError}
       onBusy={setAdoptionRunning} /> : <>
-    {!context && <p className="p32-status" role="status">조회할 참고 사업지를 선택하세요. 사업지에 연결된 승인 가격은 해당 검토에서 확인할 수 있습니다.</p>}
+    {!context && <p className="p32-status" role="status">참고 사업지를 선택하면 거래와 공급 자료를 볼 수 있습니다. 현재 사업수지 입력은 유지됩니다.</p>}
     {pending && !result && <p className="p32-status" role="status">시장 근거를 조회하는 중입니다.</p>}
     {current?.error && <div className="p32-status p32-status-error" role="alert"><span>{current.error}</span>
       <button type="button" className="secondary" onClick={() => {
         pinnedVersion.current = undefined; setDecisions({}); setReload(n => n + 1);
-      }}>시장 자료 다시 조회</button></div>}
-    <div className="p32-design-overview">
-      {result ? <MarketSummary result={result} currentPerM2={currentPerM2} /> : <section className="p32-design-summary"><h3>시장 요약</h3><p>현재 조건의 시장 자료를 확인할 수 없습니다.</p></section>}
-    <section className="p32-adoption"><h3>사업수지 가격 채택</h3>
+      }}>다시 조회</button>
+      {mode === 'context' && filtersUnavailable && <button type="button" onClick={() => switchContext('geographic')}>지역 자료로 분석하기</button>}
+    </div>}
+    {context && (mode === 'context' || result) && <div className={mode === 'reference' ? 'p32-reference-overview' : result ? 'p32-design-overview' : 'p32-design-overview p32-design-overview-single'}>
+      {result && <MarketSummary result={result} currentPerM2={mode === 'reference' ? undefined : currentPerM2} />}
+    {mode === 'reference' ? <div className="p32-reference-use">
+      <p><strong>비교·검토용</strong> · 참고 사업지의 자료를 열람해도 현재 사업수지 입력은 유지됩니다.</p>
+      <details><summary>사업수지 적용 조건 보기</summary>
+        <p>가격 채택은 현재 검토 사업지의 승인된 주택형에서 확인할 수 있습니다.</p>
+        <p>현재 가정 {exactWon(currentPrice)} · 제안 가격 {exactWon(offeredPrice)} · 원/세대</p>
+        <button type="button" data-testid="market-adoption" disabled>가격 채택 자격 확인</button>
+      </details>
+    </div> : <section className="p32-adoption"><h3>사업수지 적용 가격</h3>
       <div className="p32-design-comparison"><div><span>현재 가정 · 원/세대</span><strong title={exactWon(currentPrice)}>{displayWon(currentPrice, '대상 확인 필요')}</strong></div><div><span>제안 가격 · 원/세대</span><strong title={exactWon(offeredPrice)}>{displayWon(offeredPrice, '미확인')}</strong></div></div>
       {!inactive && priceDifference !== null && <p title={exactWon(priceDifference)}>동일 주택형 · 제안 − 현재 {priceDifference > 0 ? '+' : ''}{displayWon(priceDifference)}{priceChangePercent !== null && <> ({priceChangePercent > 0 ? '+' : ''}{Math.abs(priceChangePercent) > 0 && Math.abs(priceChangePercent) < 0.01 ? (priceChangePercent < 0 ? '−0.01% 초과(음수)' : '0.01% 미만') : new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 }).format(priceChangePercent) + '%'})</>}</p>}
-      <details><summary>가격 원 단위 확인</summary><p>현재 {exactWon(currentPrice)} · 제안 {exactWon(offeredPrice)}{!inactive && priceDifference !== null && <> · 차이 {exactWon(priceDifference)}</>}</p></details>
-      <p className={inactive ? 'p32-adoption-why' : undefined}>{mode === 'reference' ? '참고 사업지의 거래와 공급 자료는 별도 열람용입니다. 현재 사업수지 입력은 그대로 유지됩니다.'
-        : inactive ? '보존된 승인 가격의 채택 조건을 확인할 수 없습니다. 위치·지역 분석에서 거래를 골라 가격 가정을 입력할 수 있습니다.'
+      <details><summary>가격 및 단위 확인</summary><p>현재 {exactWon(currentPrice)} · 제안 {exactWon(offeredPrice)}{!inactive && priceDifference !== null && <> · 차이 {exactWon(priceDifference)}</>}</p></details>
+      <p className={inactive ? 'p32-adoption-why' : undefined}>{inactive ? '보존된 승인 가격의 채택 조건을 확인할 수 없습니다. 위치·지역 분석에서 거래를 골라 가격 가정을 입력할 수 있습니다.'
           : '확인된 단일 주택형의 승인 중앙값만 명시적으로 채택할 수 있습니다.'}</p>
       <button type="button" data-testid="market-adoption" disabled={inactive || !housingType || adoptionRunning || props.adoptionBlocked || pending || picked?.reply.state === 'eligible'}
         onClick={() => void previewPrice()}>가격 채택 자격 확인</button>
@@ -255,10 +271,8 @@ export function MarketDialog(props: Props) {
         <button type="button" className="secondary" onClick={() => setAdoption(undefined)} disabled={adoptionRunning}>취소</button>
       </div>}
       {!!adoptionMessage && <p role="alert">{adoptionMessage}</p>}
-    </section>
-    </div>
-    {analysis?.state === 'empty' && <p className="p32-status">자료 조회를 완료했습니다. 현재 조건에 맞는 거래가 없습니다. 기간이나 범위를 바꿔 다시 조회하세요.</p>}
-    {analysis?.state === 'unavailable' && <p className="p32-status">이 범위의 비교 거래 자료가 제공되지 않습니다. 공간 기준을 바꾸거나 다른 참고 사업지를 확인하세요.</p>}
+    </section>}
+    </div>}
     {result && <details><summary>거래 및 단지 가중 가격 분포</summary>
       <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).transaction_weighted_krw_per_exclusive_m2)}</p>
       <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(analysis?.summary).complex_weighted_krw_per_exclusive_m2)}</p>
@@ -270,12 +284,20 @@ export function MarketDialog(props: Props) {
 
     {result && <>
 
-      <section><h3>비교 단지</h3><label>정렬 <select value={sortBy} onChange={e => setSortBy(e.target.value as typeof sortBy)}>
-        <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
+      <section className="p32-reading-section"><h3>비교 단지</h3>
+        {!!complexes.length && <div className="p32-list-controls">
+          <label>단지명 검색 <input type="search" value={complexSearch} onChange={e => { setComplexSearch(e.target.value); setComplexPage(1); }} /></label>
+          <label>정렬 <select value={sortBy} onChange={e => { setSortBy(e.target.value as typeof sortBy); setComplexPage(1); }}>
+            <option value="trades">거래 많은 순</option><option value="distance">거리 가까운 순</option><option value="amount">중위가 높은 순</option></select></label>
+          <button type="button" className="secondary" aria-pressed={showSampleControls}
+            onClick={() => setShowSampleControls(open => !open)}>가격 집계에 포함할 단지 설정</button>
+        </div>}
+        {showSampleControls && !!complexes.length && <p>포함할 단지를 바꾸면 위 시장 요약의 거래 건수와 가격이 다시 계산됩니다.</p>}
         {!complexes.length && <p>선택할 수 있는 단지가 없습니다.</p>}
-        {!!complexes.length && <Table heads={['단지', '거리', '거래', '원/전용㎡ 중위가', '표본 사용']}>{complexes.map(complex =>
-          <tr key={complex.id}><th scope="row">{complex.name || complex.id}</th><td>{value(complex.distance_m)}m</td>
-            <td>{value(complex.transactions)}</td><td>{won(complex.median_krw_per_exclusive_m2)}</td><td>
+        {!!complexes.length && !matching.length && <p role="status">검색어와 일치하는 단지가 없습니다.</p>}
+        {!!matching.length && <><Table heads={['단지', '거리 (m)', '거래 (건)', '거래 중앙값 (원/전용㎡)', ...(showSampleControls ? ['가격 집계'] : [])]} numeric={[1, 2, 3]}>{matching.slice(firstRow, firstRow + pageSize).map(complex =>
+          <tr key={complex.id}><th scope="row">{complex.name || complex.id}</th><td>{value(complex.distance_m)}</td>
+            <td>{value(complex.transactions)}</td><td>{won(complex.median_krw_per_exclusive_m2)}</td>{showSampleControls && <td>
               <label><span className="peak-sr-only">{complex.name || complex.id} 사용</span>
                 <select data-testid="market-comparable-toggle" disabled={adoptionRunning} value={decisions[complex.id] ?? 'auto'}
                   onChange={e => {
@@ -289,7 +311,14 @@ export function MarketDialog(props: Props) {
                   }}>
                   <option value="auto">자동 · {complex.selected ? '포함' : '제외'}</option>
                   <option value="include">수동 포함</option><option value="exclude">수동 제외</option>
-                </select></label></td></tr>)}</Table>}
+                </select></label></td>}</tr>)}</Table>
+          <div className="p32-list-controls">
+            <span role="status">전체 {value(complexes.length)}곳 · 검색 결과 {value(matching.length)}곳 중 {firstRow + 1}–{Math.min(firstRow + pageSize, matching.length)}</span>
+            {totalPages > 1 && <>
+              <button type="button" className="secondary" disabled={visiblePage === 1} onClick={() => setComplexPage(visiblePage - 1)}>이전 단지</button>
+              <button type="button" className="secondary" disabled={visiblePage === totalPages} onClick={() => setComplexPage(visiblePage + 1)}>다음 단지</button>
+            </>}
+          </div></>}
       </section>
       <Housing market={market} housingType={housingType} setHousingType={value => { if (!adoptionRunning) setHousingType(value); }} />
       <Supply indicators={result.indicators} />
@@ -298,7 +327,7 @@ export function MarketDialog(props: Props) {
     {result && <Sources evidence={result} />}
     </>}
   </>;
-  if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-labelledby={title}>{body}</section>;
+  if (props.inline) return <section data-testid="market-panel" className="p32-market-inline" aria-label="시장 근거">{body}</section>;
   return <dialog data-testid="market-panel" className="product-evidence-reader p32-market-dialog" ref={dialog} aria-labelledby={title}
     onCancel={event => { event.preventDefault(); if (!adoptionRunning) onClose(); }}>{body}</dialog>;
 }

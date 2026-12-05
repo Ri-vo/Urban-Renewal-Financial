@@ -59,6 +59,8 @@ def workflow(page, origin, output, snapshot):
     expected_count, expected_median = independent_actual_sample(snapshot)
     assert six['summary']['transaction_count'] == expected_count
     assert six['summary']['transaction_weighted_krw_per_exclusive_m2']['median'] == expected_median
+    expect(panel.get_by_test_id('market-comparable-toggle')).to_have_count(0)
+    panel.get_by_role('button', name='가격 집계에 포함할 단지 설정').click()
     toggle = panel.get_by_test_id('market-comparable-toggle').first
     expect(toggle).to_be_visible()
     with page.expect_response(lambda response: 'market-evidence' in response.url
@@ -109,9 +111,11 @@ def workflow(page, origin, output, snapshot):
     assert '/atlas' in page.url
     page.get_by_role('checkbox', name='원천은 사업지 식별과 근거로만 씁니다', exact=False).check()
     page.get_by_role('button', name='이 사업지로 Plan·Finance 연결', exact=True).click()
-    page.get_by_test_id('market-open-screening').click()
+    market_tab = page.get_by_test_id('market-open-screening')
+    market_tab.click()
     expect(panel).to_be_visible()
-    panel.get_by_test_id('market-return').click()
+    market_tab.press('ArrowLeft')
+    expect(page.get_by_role('tab', name='자료 상태')).to_be_focused()
     expect(panel).not_to_be_visible()
     assert page.url.endswith('/#/screening')
     assert not errors, errors

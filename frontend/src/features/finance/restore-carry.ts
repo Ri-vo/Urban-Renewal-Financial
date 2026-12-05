@@ -28,6 +28,11 @@ const slot = (request: ReviewRequest, target: Exclude<PfTarget, 'maturity'>) => 
   ? asRecord(request.finance)?.opening_debt : loan(request)?.[target === 'loan_limit' ? 'limit' : 'annual_rate_bps'];
 const priceRow = (request: ReviewRequest, rowId: string) => (Array.isArray(request.scenario.price_rows) ? request.scenario.price_rows : [])
   .find(row => asRecord(row)?.row_id === rowId) as Record<string, unknown> | undefined;
+const generalSale = (request: ReviewRequest) => asRecord(asRecord(asRecord(request.budget)?.base_evidence)?.general_sale);
+/** 서버 session.py restore의 강등 규칙: 살아남은 시장 가정 채택이 없으면 일반분양 라벨을 이 값으로 바꾼다. */
+const MARKET_ASSUMPTION = 'user_assumption_with_market_observation';
+const MARKET_LABEL = 'user-market-assumption';
+const DEMOTED_LABEL = { source_ref: 'user-input-general-sale', note: '사용자가 일반분양 가정을 수정했습니다.' };
 const products = (request: ReviewRequest, typeId: unknown) => (Array.isArray(request.plan.products) ? request.plan.products : [])
   .filter(item => asRecord(item)?.type_id === typeId);
 
@@ -57,6 +62,7 @@ export function persistedRestoreRequest(session: Session, carry?: RestoreCarry |
     holder[target === 'opening_debt' ? 'opening_debt' : target === 'loan_limit' ? 'limit' : 'annual_rate_bps'] = structuredClone(original);
     grafted = true;
   }
+  let marketAssumption = false;
   for (const rowId of carry.rows) {
     const record = asRecord(priceAdoptionFor(carry.original, rowId));
     const row = priceRow(current, rowId);
@@ -68,10 +74,20 @@ export function persistedRestoreRequest(session: Session, carry?: RestoreCarry |
     const byRow = asRecord(next.p32_price_adoptions) ??
       (latest && typeof latest.row_id === 'string' ? { [latest.row_id]: latest } : {});
     next.p32_price_adoptions = { ...byRow, [rowId]: structuredClone(record) };
+    marketAssumption ||= record.method === MARKET_ASSUMPTION;
     if (next.p32_price_adoption === undefined && asRecord(carry.original.p32_price_adoption)?.row_id === rowId) {
       next.p32_price_adoption = structuredClone(carry.original.p32_price_adoption);
     }
     grafted = true;
+  }
+  // 시장 가정 행을 다시 붙였고, 일반분양 라벨이 서버 강등이 바꾼 그대로(source_ref·note만 바뀜)이며
+  // 사용자가 그 뒤 일반분양을 고치지 않았을 때만 원래 라벨을 되돌린다. 재복원 때 서버가 다시 판정한다.
+  const originalSale = generalSale(carry.original);
+  const demotedSale = generalSale(carry.demoted);
+  const nextBase = asRecord(asRecord(next.budget)?.base_evidence);
+  if (marketAssumption && originalSale?.source_ref === MARKET_LABEL && demotedSale && nextBase &&
+      sameJson(demotedSale, { ...originalSale, ...DEMOTED_LABEL }) && same(generalSale(current), demotedSale)) {
+    nextBase.general_sale = structuredClone(originalSale);
   }
   return grafted ? next : current;
 }

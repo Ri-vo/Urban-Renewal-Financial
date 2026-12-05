@@ -21,7 +21,8 @@ import { DevelopmentEditor } from './features/spatial-studio/DevelopmentEditor';
 import { HousingPrices } from './features/finance/HousingPrices';
 import { SpatialAnalysisPanel, type ParcelAreaReference } from './features/spatial-studio/SpatialAnalysisPanel';
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
-import { DevelopmentPlanEvidence, ProjectReviewEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { DevelopmentPlanEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { GatedFinanceEvidence } from './features/finance/GatedFinanceEvidence';
 import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
@@ -787,7 +788,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비·금리를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·차입 일정을 확인한 뒤 산정하세요.</p>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 검토 대상을 변경할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
-      {project && <ProjectReviewEvidence project={project} page="finance" session={session} />}
+      {session && project && <GatedFinanceEvidence project={project} session={session} />}
       </div>
       <div className={activeFinanceTab === 'summary' ? 'pf-analysis-grid' : 'pf-result-area'} hidden={activeFinanceTab==="scenario" && !["stress","comparison"].includes(activeScenarioTab)}>
       {session && <section hidden={!inlineConditions} aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">

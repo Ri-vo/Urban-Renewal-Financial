@@ -37,6 +37,17 @@ saved.update(p32_price_adoptions={row: record}, p32_price_adoption=record)
 market = lambda reason: (lambda view: dict(pf={}, prices={row: reason}))
 out['market'] = dict(original=saved, transient=restore(saved, market('market_snapshot_unavailable')),
                      unsupported=restore(saved, market('market_observation_reverification_unsupported')))
+# 시장 관측을 참고한 사용자 가정 채택(adopt_market_price의 user_assumption_with_market_observation): 일반분양 라벨도 바뀐다.
+assumed = deepcopy(saved)
+assumed_record = dict(record, method='user_assumption_with_market_observation')
+assumed.update(p32_price_adoptions={row: assumed_record}, p32_price_adoption=assumed_record)
+assumed['budget']['base_evidence']['general_sale'].update(
+    status='assumed', source_ref='user-market-assumption', note='사용자가 시장 관측을 참고해 주택형별 일반분양 가격을 입력했습니다.')
+out['assumption'] = dict(original=assumed, transient=restore(assumed, market('market_snapshot_unavailable')))
+# 라벨은 시장 가정인데 행 근거는 승인 시장가인 저장본: 서버는 장애가 풀려도 라벨을 되살리지 않는다.
+approved = deepcopy(assumed)
+approved.update(p32_price_adoptions={row: record}, p32_price_adoption=record)
+out['approved_label'] = dict(original=approved, transient=restore(approved, market('market_snapshot_unavailable')))
 print(json.dumps(out))
 `;
 // 장애가 풀린 뒤: 저장본 입력으로 다시 복원하면 PF 근거를 실제로 다시 확인하는지 본다.
@@ -51,15 +62,28 @@ fresh.restore(fresh.revision, json.loads(sys.stdin.read()), verify=lambda view: 
 print(json.dumps(dict(items=fresh.view()['restore_verification']['items'],
                       rate=fresh.request['finance']['loan']['annual_rate_bps'])))
 `;
+// 장애가 풀린 뒤: 저장본 입력으로 다시 복원하면 시장 행이 확인되고 일반분양 라벨이 어떻게 남는지 본다.
+const RERESTORE_MARKET = String.raw`
+import json, sys
+from services.x1_consumer.factory import build_pipeline
+saved = json.loads(sys.stdin.read())
+row = saved['scenario']['price_rows'][0]['row_id']
+fresh = build_pipeline(calculate=False)
+fresh.restore(fresh.revision, saved, verify=lambda view: dict(pf={}, prices={row: None}))
+print(json.dumps(dict(items=fresh.view()['restore_verification']['items'],
+                      general_sale=fresh.request['budget']['base_evidence']['general_sale'],
+                      adoptions=fresh.request.get('p32_price_adoptions'))))
+`;
 const python = (program: string, input?: string) =>
   JSON.parse(execFileSync('python', ['-B', '-X', 'utf8', '-c', program], { cwd: '..', encoding: 'utf8', input }));
 type Case = { original: ReviewRequest; transient: Session; changed?: Session; unsupported?: Session };
-const raw = python(FIXTURES) as Record<'rate' | 'maturity' | 'market', Case>;
+type Name = 'rate' | 'maturity' | 'market' | 'assumption' | 'approved_label';
+const raw = python(FIXTURES) as Record<Name, Case>;
 const parse = (value: unknown) => sessionSchema.parse(value);
 const fixtures = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, {
   original: value.original, transient: parse(value.transient),
   changed: value.changed && parse(value.changed), unsupported: value.unsupported && parse(value.unsupported),
-}])) as Record<'rate' | 'maturity' | 'market', Case>;
+}])) as Record<Name, Case>;
 const rate = (request: ReviewRequest) => (request.finance as { loan: { annual_rate_bps: Record<string, unknown> } }).loan.annual_rate_bps;
 // 원래 근거 보관(carry)은 복원 응답으로 만들고, 그 뒤 같은 세션의 현재 상태(편집 포함)에 적용한다.
 const persisted = (original: ReviewRequest, reply: Session, now: Session = reply) => persistedRestoreRequest(now, restoreCarry(original, reply));
@@ -145,4 +169,41 @@ test('#317 후속 판본 불일치 저장본은 세션이 없고 사용자가 �
   assert.equal(reviewState.keepsStoredVersion(foreign, true, mounted, [...mounted]), false);
   // 같은 판본 저장본은 지금처럼 저장한다.
   assert.equal(reviewState.keepsStoredVersion(reviewState.readInputs(ok), false, mounted, [...mounted]), false);
+});
+
+const generalSale = (request: ReviewRequest) => (request.budget as { base_evidence: { general_sale: Record<string, unknown> } }).base_evidence.general_sale;
+
+test('#317 후속 L1 시장 가정 일시 장애: 일반분양 라벨도 원래 근거로 남겨 장애 뒤 재복원에서 시장 가정으로 확인된다', () => {
+  const { original, transient } = fixtures.assumption;
+  assert.equal(generalSale(original).source_ref, 'user-market-assumption', 'fixture precondition');
+  assert.equal(generalSale(transient.view.request).source_ref, 'user-input-general-sale', 'server demoted the label');
+  const stored = roundTrip(persisted(original, transient));
+  assert.deepEqual(stored.p32_price_adoptions, original.p32_price_adoptions);
+  assert.deepEqual(generalSale(stored), generalSale(original), 'tab draft keeps the original general_sale label');
+  assert.equal(generalSale(transient.view.request).source_ref, 'user-input-general-sale', 'the displayed (demoted) request is not changed');
+  const again = python(RERESTORE_MARKET, JSON.stringify(stored));
+  assert.deepEqual(again.items.map((item: { state: string }) => item.state), ['verified']);
+  assert.deepEqual(again.general_sale, generalSale(original), 're-restore keeps the market assumption label');
+});
+
+test('#317 후속 L1 일반분양을 고쳤거나 행 근거가 승인 시장가면 일반분양 라벨을 되살리지 않는다', () => {
+  const { original, transient } = fixtures.assumption;
+  // 사용자가 일반분양 부가세 기준을 바꾼 경우(AccountInputs와 같은 편집): 행 근거는 남기되 라벨은 지금 값 그대로.
+  const edited = structuredClone(transient);
+  Object.assign(generalSale(edited.view.request), { vat_basis: 'taxable', status: 'assumed',
+    source_ref: 'user-confirmed-general_sale', note: '사용자가 확인한 시나리오 산정 범위' });
+  const stored = persisted(original, transient, edited);
+  assert.deepEqual(stored.p32_price_adoptions, original.p32_price_adoptions);
+  assert.deepEqual(generalSale(stored), generalSale(edited.view.request));
+  // 시장 행을 고쳐 행 근거를 붙이지 않으면 라벨도 붙이지 않는다.
+  const row = structuredClone(transient);
+  const rows = row.view.request.scenario.price_rows as Array<Record<string, unknown>>;
+  rows[0] = { ...rows[0], price_krw: 123 };
+  assert.equal(generalSale(persisted(original, transient, row)).source_ref, 'user-input-general-sale');
+  // 승인 시장가 행: 서버 _market_assumption이 거짓이라 라벨은 강등본 그대로 둔다.
+  const approved = fixtures.approved_label;
+  assert.equal(generalSale(approved.transient.view.request).source_ref, 'user-input-general-sale');
+  const kept = persisted(approved.original, approved.transient);
+  assert.deepEqual(kept.p32_price_adoptions, approved.original.p32_price_adoptions);
+  assert.equal(generalSale(kept).source_ref, 'user-input-general-sale');
 });

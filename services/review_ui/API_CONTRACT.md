@@ -212,6 +212,14 @@ DEV1의 누적 반올림으로 월별 일반분양 원금을 배분합니다. �
 
 X1은 입력 전체를 계산에 결속합니다. 기간·납부조건 변경과 Undo는 이전 결과를 무효화합니다. 기존 A/B 수치 비교는 같은 계산기간 및 회계 기준을 요구합니다. 고정 스트레스는 합의한 분양 수납을 기존 3개월 규칙으로 이동합니다.
 
+## R1–R3 공사비·공사기간 벤치마크 연동
+
+- `DevelopmentPlan` 선택 확장 필드: `project_scope_type`, `max_above_ground_floors`, `max_underground_floors`. 미지정 시 기존 계획과 동일한 스냅샷 해시를 유지합니다.
+- `POST /api/x1/sessions/{session_id}/construction-benchmarks/recommend`: 현재 세션의 `DevelopmentPlan`·지역·연면적(`total_gfa_m2` 전용, `far_counted_gfa_m2` 대체 금지)·직접 도급계약 근거를 바탕으로 R1–R3 공사비 단가 및 공사기간 권고를 반환합니다(`direct_contract_evidence` > `supported_benchmark` > `reference_only` > `insufficient_data`).
+- `POST /api/x1/sessions/{session_id}/construction-benchmarks/apply-cost`: 사용자 확인(`confirmed: true`) 후 선택한 분위(`p50` 또는 `p75`) 단가를 `scenario.construction_rate_krw_m2`에 반영하고 `plan.construction_basis = "total_gfa_m2"`, `budget.base_evidence.construction.vat_basis = "excluded"`로 설정하며 `p33_construction_total`을 제거해 이중 계상을 방지합니다. `direct_contract_evidence` 및 `insufficient_data`는 422로 차단합니다.
+- `POST /api/x1/sessions/{session_id}/construction-benchmarks/apply-duration`: 사용자 확인(`confirmed: true`) 후 `construction_start`(`YYYY-MM`)과 선택한 분위 공사기간 및 기성지급 템플릿(`uniform` / `s_curve`)을 `project_schedule`, `scenario.periods`, `scenario.payment_weights`에 반영합니다.
+- 채택된 벤치마크 판본(`urf-r3-consolidated-lookup-rules-v1`), 출처, 기준시점, 표본수(`n`), 분위수 범위(`P25–P75`), 경고 및 추정 제한은 `request.construction_benchmark`, 계산 결과 `limitations`, 투자검토 내보내기(`investment_projection.py` / XLSX)에 보존됩니다.
+
 ## 고척4 계약 속도·수납 시차 A/B
 
 `POST /api/x1/sessions/{session_id}/sales-timing` accepts `event_version` and `inputs` for the current recorded Gocheok 4 review. The request contains shared `funding` and separate `baseline` and `alternative` scenarios. Each scenario supplies a month-to-new-contract-count map, an assumed second-deposit month offset, a normal move-in balance month, a nullable catch-up rule and a nullable installment deferral (number, share in basis points, and months). The catch-up rule must be explicit when a nonzero cohort contracts after a payment month.

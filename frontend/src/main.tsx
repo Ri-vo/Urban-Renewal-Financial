@@ -31,6 +31,7 @@ import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
 import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import type { BenchmarkRecommendation } from './features/finance/construction-benchmark-contract';
 import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { persistedRestoreRequest, restoreCarry, type RestoreCarry } from './features/finance/restore-carry';
@@ -85,6 +86,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
+  const [benchmark, setBenchmark] = useState<BenchmarkRecommendation | null>(null);
+  useEffect(() => {
+    if (!session) { setBenchmark(null); return; }
+    const ac = new AbortController();
+    api.recommendConstructionBenchmarks(session, 'new_2024_2026', ac.signal)
+      .then(setBenchmark)
+      .catch(err => { if (!ac.signal.aborted && (err as { name?: string })?.name !== 'AbortError') setBenchmark(null); });
+    return () => ac.abort();
+  }, [session?.session_id, session?.view.revision]);
   const [spatialSelection, setSpatialSelection] = useState('');
   const [selectedParcelArea, setSelectedParcelArea] = useState<{ reference: ParcelAreaReference; selection: string }>();
   const updateSpatialSelection = useCallback((selection: string) => {
@@ -822,12 +832,23 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           disabled={busy || needsRefresh || !!draftBlocked} onApply={reply => { setDecisionInherited(true); publish(reply, session); setMessage('선택한 공시 조건을 참조 가정으로 적용했습니다. 재계산하면 반영됩니다.'); }} />
         <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
         <AccountInputs key={'accounts:' + editKey} request={session.view.request} disabled={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty} onDirtyChange={setAccountDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} project={project} busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} project={project} benchmark={benchmark}
+          onApplyDurationBenchmark={params => void task(async () => {
+            const reply = await api.applyConstructionDurationBenchmark(session, params);
+            publish(reply, session);
+            setMessage('R2–R3 공사기간 벤치마크와 기성지급 비중을 적용했습니다. 재계산하면 반영됩니다.');
+          })}
+          busy={busy || needsRefresh || accountDirty || developmentDirty || housingPricesDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
           locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty || pricingDirty}
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
         <RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} />
-        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
+        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project} benchmark={benchmark}
+          onApplyBenchmark={percentile => void task(async () => {
+            const reply = await api.applyConstructionCostBenchmark(session, percentile);
+            publish(reply, session);
+            setMessage('R1–R3 공사비 단가 벤치마크를 가정으로 적용했습니다. 재계산하면 반영됩니다.');
+          })}
           disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || accountDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}
       {session && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}

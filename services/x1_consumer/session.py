@@ -15,14 +15,24 @@ FINANCING_INPUT_ERRORS = frozenset({
 })
 
 
+def _validate_construction_benchmark(request):
+    meta = request.get('construction_benchmark')
+    if meta is None:
+        return
+    if not isinstance(meta, dict) or not isinstance(meta.get('benchmark_version'), str) or not meta['benchmark_version'].strip():
+        raise ContractError('invalid_construction_benchmark_metadata')
+
+
 def binding(request):
     general_sale_weights(request)
+    _validate_construction_benchmark(request)
     token=model_binding(model_request(request), construction_total=request.get('p33_construction_total'))
     token['input_hash']=digest(request)
     return token
 
 
 def calculate(request,expected):
+    _validate_construction_benchmark(request)
     raw=model_request(request)
     amount=request.get('p33_construction_total')
     weights = general_sale_weights(request)
@@ -50,6 +60,12 @@ def calculate(request,expected):
         result['reason'] = 'general_sale_payment_schedule_incomplete'
     result['binding']=token
     result['input_snapshot']=deepcopy(request)
+    benchmark_meta = request.get('construction_benchmark')
+    if isinstance(benchmark_meta, dict) and isinstance(result.get('limitations'), list):
+        for section in ('cost', 'duration'):
+            for note in (benchmark_meta.get(section) or {}).get('limitations') or []:
+                if isinstance(note, str) and note not in result['limitations']:
+                    result['limitations'].append(note)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
         for k in ('scoped_metrics','financing_constraints','priced_sale_rows','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):

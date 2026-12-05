@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react';
 import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../../contracts';
 import { ConstructionObservation } from './RetainedConstructionEvidence';
 import { evidenceUrl } from '../evidence/evidence-reader';
+import {
+  classificationLabels,
+  formatBenchmarkWarning,
+  type BenchmarkRecommendation,
+} from './construction-benchmark-contract';
 
 function retainedTotals(project: ProjectReview | undefined): RedevelopmentObservation[] {
   return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
@@ -58,10 +63,12 @@ export function adoptConstructionReference(request: ReviewRequest, item: Redevel
   return next;
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project }: {
+export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark }: {
   request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
+  benchmark?: BenchmarkRecommendation | null;
+  onApplyBenchmark?: (percentile: 'p50' | 'p75') => void;
 }) {
   const record = request.p33_construction_total;
   const explicit = !!record && typeof record === 'object' && 'value' in record;
@@ -86,6 +93,28 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         }}>이 총액을 가정으로 채택</button>}
       </section>;
     })}
+    {benchmark?.cost && <section aria-label="R1-R3 공사비 단가 벤치마크">
+      <p><strong>R1–R3 지역 공사비 단가 권고</strong> · <span>{classificationLabels[benchmark.cost.classification]}</span></p>
+      {benchmark.cost.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 공시 근거가 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
+      {benchmark.cost.classification === 'insufficient_data' && <p className="bad">벤치마크 적용 차단: {benchmark.cost.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
+      {(benchmark.cost.classification === 'supported_benchmark' || benchmark.cost.classification === 'reference_only') && <>
+        <p>구분: {benchmark.cost.selected_key} · 표본 n={benchmark.cost.sample_n ?? '—'} · 기준시점 {benchmark.cost.reference_month ?? '2026-10'} (KICT {benchmark.cost.reference_index_value ?? '136.31'}) · 총연면적(total_gfa_m2)·부가세 별도(excluded) 기준</p>
+        <p>P50: <strong>{benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR') ?? '—'}원/㎡</strong> ({benchmark.cost.p50_man_pyeong ?? '—'}만원/평) · P25–P75: {benchmark.cost.unit_rate_p25_krw_m2?.toLocaleString('ko-KR') ?? '—'}–{benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR') ?? '—'}원/㎡</p>
+        {benchmark.cost.total_construction_cost_krw != null && <p>총연면적 기준 환산 직접공사비(P50): {benchmark.cost.total_construction_cost_krw.toLocaleString('ko-KR')}원</p>}
+        {onApplyBenchmark && <div className="actions">
+          <button type="button" disabled={disabled || dirty} onClick={() => {
+            const refWarn = benchmark.cost.classification === 'reference_only' ? ' [참고용: 표본 제한 또는 지역 미상 경고 확인 필수]' : '';
+            if (!window.confirm(`R1–R3 공사비 단가 벤치마크(P50 ${benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도, 총연면적 기준)를 가정으로 채택할까요?${refWarn}`)) return;
+            onApplyBenchmark('p50');
+          }}>벤치마크 P50 단가 채택</button>
+          {benchmark.cost.unit_rate_p75_krw_m2 != null && <button type="button" className="secondary" disabled={disabled || dirty} onClick={() => {
+            if (!window.confirm(`고난도·보수적 검토용 P75 단가(${benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도)를 가정으로 채택할까요?`)) return;
+            onApplyBenchmark('p75');
+          }}>P75 스트레스 단가 채택</button>}
+        </div>}
+      </>}
+      {benchmark.cost.warnings.length > 0 && <ul>{benchmark.cost.warnings.map(w => <li className={benchmark.cost.classification === 'reference_only' || benchmark.cost.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
+    </section>}
     <fieldset disabled={disabled}>
       <legend>시나리오 공사비</legend><div className="p33-form">
         <label>산정 기준<select value={mode} onChange={e=>{setMode(e.target.value);setValue('');}}>

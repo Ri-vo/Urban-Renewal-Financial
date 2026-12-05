@@ -79,8 +79,11 @@ def query(layers, *, geometry=None, pnu=None, parcel_edition=None, map_view=Fals
             native_srid = 4326
         scope = "public.ST_Transform(public.ST_SetSRID(public.ST_GeomFromGeoJSON(%s),%s),5186)"
         # Coverage requires the whole query to be within the source's administrative footprint.
-        covered = db.execute(f"""SELECT COALESCE(public.ST_Covers(public.ST_Union(geom),{scope}),false)
-            FROM geo.administrative_boundaries WHERE edition=%s AND level='sido'""",
+        covered = db.execute(f"""WITH q AS (SELECT {scope} AS geom)
+            SELECT COALESCE(public.ST_Covers((SELECT public.ST_Union(b.geom)
+                FROM geo.administrative_boundaries b WHERE b.edition=%s AND b.level='sido'
+                  AND b.geom && q.geom AND public.ST_Intersects(b.geom,q.geom)),q.geom),false)
+            FROM q""",
             (native, native_srid, admin_edition)).fetchone()[0]
         results = []
         for layer in layers:

@@ -111,16 +111,19 @@ def acquire_one(pnu, operation, refresh=False):
         return {**deepcopy(result), 'cache': 'miss'}
 
 
-def recorded(pnus, operation):
+def recorded(pnus, operation=None):
     """Previously ingested records retain snapshot provenance and are not treated as a complete query."""
     try:
         if not database_mode():
             return [], 'not_configured'
         with connection() as db:
-            rows = db.execute('''SELECT snapshot_id, pnu, attributes FROM evidence.building_registry
-                WHERE pnu=ANY(%s) AND operation=%s ORDER BY snapshot_id,pnu,record_id LIMIT 1001''',
-                (pnus, operation)).fetchall()
-        return ([{'snapshot_id': snapshot, 'pnu': pnu, **attrs} for snapshot, pnu, attrs in rows[:1000]],
+            rows = db.execute('''SELECT b.snapshot_id,b.pnu,b.operation,b.attributes
+                FROM evidence.building_registry b JOIN evidence.source_snapshots s USING(snapshot_id)
+                WHERE b.pnu=ANY(%s) AND b.operation=ANY(%s) AND b.status='observed' AND s.status='observed'
+                ORDER BY b.snapshot_id,b.pnu,b.operation,b.record_id LIMIT 1001''',
+                (pnus, [operation] if operation else sorted(OPERATIONS))).fetchall()
+        return ([{'snapshot_id': snapshot, 'pnu': pnu, **attrs, **({'operation': op} if operation is None else {})}
+                 for snapshot, pnu, op, attrs in rows[:1000]],
                 'truncated' if len(rows) > 1000 else 'available')
     except InventoryUnavailable:
         return [], 'unavailable'

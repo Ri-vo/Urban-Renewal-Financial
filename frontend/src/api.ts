@@ -10,7 +10,7 @@ import {
   comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
-import { matchesComparison } from './state';
+import { matchesComparison, matchesRegulatorySourceBinding } from './state';
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
@@ -59,7 +59,8 @@ function sameSession(a: Session, b: Session) {
     a.view.source_state === b.view.source_state && a.view.mode === b.view.mode &&
     previous.contract_version === current.contract_version && previous.model_version === current.model_version &&
     previous.plan.plan_id === current.plan.plan_id && previous.plan.source_version === current.plan.source_version &&
-    previous.scenario.scenario_id === current.scenario.scenario_id;
+    previous.scenario.scenario_id === current.scenario.scenario_id &&
+    matchesRegulatorySourceBinding(b.view.source);
 }
 
 export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: configuredTimeout }: ClientOptions = {}) {
@@ -393,7 +394,8 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         regional?.identity_relationship.catalog_id === project?.catalog_id;
       checkBinding(reply.fixture_case === 'recorded' && !reply.simulated && source.mode === 'recorded' &&
         project && source.records?.length === 1 &&
-        (byCatalog ? project.catalog_id === reference || linked : source.records[0].site_id === reference.siteId));
+        (byCatalog ? project.catalog_id === reference || linked : source.records[0].site_id === reference.siteId) &&
+        matchesRegulatorySourceBinding(source));
       return reply;
     },
     async create(exampleCase: ExampleCase, signal?: AbortSignal) {
@@ -409,14 +411,15 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&
         context.source_case === selection.source_case && context.catalog_id === selection.catalog_id && context.use_fallback === selection.use_fallback &&
         context.selected_mode === reply.view.mode &&
-        reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
+        reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id &&
+        matchesRegulatorySourceBinding(reply.view.source));
       return reply;
     },
     async rebind(intent: RebindIntent) {
       const reply = await request(rebindReplySchema, '/api/review/sessions', undefined, 'POST', {
         ...intent.selection, rebinding: intent.rebinding,
       });
-      checkBinding(matchesRebind(reply, intent));
+      checkBinding(matchesRebind(reply, intent) && matchesRegulatorySourceBinding(reply.view.source));
       return reply;
     },
     async refresh(session: Session, signal?: AbortSignal) {

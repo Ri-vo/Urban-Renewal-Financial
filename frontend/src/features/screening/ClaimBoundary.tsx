@@ -6,7 +6,10 @@ import { CvModal } from '../../shared/ui/CvModal';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl, sessionEvidence } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
-import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
+import {
+  claimVersionLabel, modeLabel, plainText, ratioEvalStatusLabels, ratioMetricLabels,
+  reasonLabel, regulatoryReasonLabel, rightsLabel, spatialEvalStatusLabels, spatialLayerLabels,
+} from './evidence-copy';
 
 const axisNames = {
   catalog: '후보 목록',
@@ -58,8 +61,43 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);
-  const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : identityRecord(key) ? '기록 연결' : badgeLabels[claim.axes[key].state];
-  const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'review' : identityRecord(key) ? 'recorded' : statusTone[claim.axes[key].state];
+  const regulatory = reviewState.regulatoryEvaluations(session);
+  const spatialSummary = (() => {
+    if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
+    if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
+    const layers = Object.values(regulatory.evaluations.spatial);
+    const states = new Set(layers.map(item => item.status));
+    if (states.has('binding_conflict')) return { label: '결속 충돌', tone: 'review' as const };
+    if (states.size === 1 && states.has('source_failure')) return { label: '원천 실패', tone: 'review' as const };
+    if (states.has('confirmed_observation') && !states.has('partial_coverage') && !states.has('source_failure')) {
+      return { label: '범위 내 관측', tone: 'recorded' as const };
+    }
+    if (states.has('partial_coverage') || states.has('confirmed_observation') ||
+        states.has('verified_absence') || states.has('source_failure')) {
+      return { label: '근거별 평가', tone: 'limited' as const };
+    }
+    return { label: '근거 누락', tone: 'neutral' as const };
+  })();
+  const ratioSummary = (() => {
+    if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
+    if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
+    const ratios = Object.values(regulatory.evaluations.ratios);
+    if (ratios.some(item => item.status === 'binding_conflict')) return { label: '결속 충돌', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'evidence_conflict')) return { label: '고시 판본 충돌', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'source_failure')) return { label: '원천 실패', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'observed')) return { label: '고시 관측', tone: 'recorded' as const };
+    return null;
+  })();
+  const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요'
+    : key === 'spatial' && spatialSummary ? spatialSummary.label
+    : key === 'administrative_edition' && ratioSummary ? ratioSummary.label
+    : identityRecord(key) ? '기록 연결' : badgeLabels[claim.axes[key].state];
+  const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'review'
+    : key === 'spatial' && spatialSummary ? spatialSummary.tone
+    : key === 'administrative_edition' && ratioSummary ? ratioSummary.tone
+    : identityRecord(key) ? 'recorded' : statusTone[claim.axes[key].state];
   const assessmentKeys: Partial<Record<keyof typeof axisNames, string>> = {
     catalog: 'catalog', official_identity: 'identity', spatial: 'spatial',
     administrative_edition: 'approval', legal_applicability: 'legal', finance_input: 'finance',
@@ -109,6 +147,18 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <p>{selected === 'legal_applicability' ? '법적 적용 미판정'
             : record ? '공식 사업지 기록이 연결되어 있습니다.' : reason}</p>
           {selected === 'legal_applicability' && reason !== label(selected) && <p>사유 · {reason}</p>}
+          {permitted && regulatory && selected === 'spatial' && (
+            regulatory.state === 'binding_conflict'
+              ? <p role="status">규제 근거 결속 충돌 · {regulatoryReasonLabel(regulatory.reason)}</p>
+              : <ul>{(['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161'] as const).map(layerKey =>
+                  <li key={layerKey}>{spatialLayerLabels[layerKey]} · {spatialEvalStatusLabels[regulatory.evaluations.spatial[layerKey].status]}</li>)}</ul>
+          )}
+          {permitted && regulatory && selected === 'administrative_edition' && (
+            regulatory.state === 'binding_conflict'
+              ? <p role="status">규제 근거 결속 충돌 · {regulatoryReasonLabel(regulatory.reason)}</p>
+              : <ul>{(['BCR', 'FAR'] as const).map(metric =>
+                  <li key={metric}>{ratioMetricLabels[metric]} · {ratioEvalStatusLabels[regulatory.evaluations.ratios[metric].status]}</li>)}</ul>
+          )}
         </div>
         <dl className="cv-screening-evidence-meta">
           <div><dt>자료 출처</dt><dd>{record ? '공식 사업지 기록' : sourceNames.join(', ') || '미확인'}</dd></div>

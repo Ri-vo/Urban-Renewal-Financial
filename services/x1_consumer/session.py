@@ -34,10 +34,15 @@ def calculate(request,expected):
         if str(error) not in FINANCING_INPUT_ERRORS:
             raise
         raw_token=model_binding(raw,construction_total=amount,general_sale_weights=weights)
+        # Finance terms are unusable, so every debt, cash and profit total stays absent (#296).
+        # Only totals DEV1 computed without loan or schedule inputs are kept, and the
+        # violated state keeps Risk/P33/P35 treating the run as a financing failure.
         result = dict(status='blocked_missing_inputs', reason=str(error), missing_inputs=[],
                       economics=None, periods=None, actual_project_verified=False,
                       product_contract_approved=False, currency='KRW', period_unit='month',
-                      limitations=list(LIMITATIONS))
+                      limitations=list(LIMITATIONS),
+                      financing_constraints={'state': 'violated', 'violations': [str(error)]},
+                      **deepcopy(getattr(error, 'independent', {})))
     token={**raw_token, 'input_hash': digest(request)}
     if weights is not None and result.get('status') == 'blocked_missing_inputs' and 'general_sale.weights' in result['missing_inputs']:
         result['reason'] = 'general_sale_payment_schedule_incomplete'

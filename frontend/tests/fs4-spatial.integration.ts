@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
 import { Composition } from '../src/features/finance/FinanceAssumptionForm';
 import type { Session } from '../src/contracts';
+import { SpatialAnalysisPanel } from '../src/features/spatial-studio/SpatialAnalysisPanel';
 import { SpatialStudio } from '../src/features/spatial-studio/SpatialStudio';
 import { appliedPlanQuantities, capturePlan, draftFootprintDifference, planFootprint,
   quantityForPlan, validFootprint } from '../src/features/spatial-studio/studio-model';
@@ -35,19 +36,26 @@ const wrongScope = structuredClone(baseline);
 wrongScope.request.plan.scope = 'unsupported';
 assert.equal(draftFootprintDifference(wrongScope, b, '2600.1'), null);
 
+assert.equal(renderToStaticMarkup(createElement(SpatialAnalysisPanel, { selection: '' })), '');
+const parcelMarkup = renderToStaticMarkup(createElement(SpatialAnalysisPanel, { selection: '1153010600101480001,1153010600109110000' }));
+assert.equal((parcelMarkup.match(/<section/g) ?? []).length, 1);
+assert.match(parcelMarkup, /선택한 필지 2건/);
+
 const noop = () => {};
 const markup = renderToStaticMarkup(createElement(SpatialStudio, {
   session: b, baseline, baselineRun: a, footprint: '2600.1', financeDraftDirty: false, onApply: noop, pending: true,
-  locked: false, compareReady: false, onFootprint: noop, onCancel: noop, onUndo: noop, onCompare: noop,
+  applying: false, developmentEditor: null, recovery: null, locked: false, compareReady: false, onFootprint: noop, onCancel: noop, onUndo: noop, onCompare: noop,
 }));
 const finance = renderToStaticMarkup(createElement(Composition, {
   session: b, busy: false, footprint: '2600.1', onFootprint: noop, onEdit: noop, onUndo: noop,
 }));
-assert.match(markup, /수정안 \(B\) 물량/);
-assert.match(markup, /일반분양 세대수 · 읽기 전용<\/span><strong>100 세대<\/strong>/);
+assert.match(markup, /수정안 편집/);
+assert.match(markup, /scope="row">일반분양 세대수<\/th><td>100<\/td>/);
+assert.equal((markup.match(/cv-spatial-comparison/g) ?? []).length, 1);
+assert.doesNotMatch(markup, /표시 보류|사업수지에 적용된 입력/);
 assert.match(markup, /type="button"[^>]*>수정안에 적용/);
 assert.match(markup, /value="2600.1"/);
-assert.match(finance, /name="footprint"[^>]+value="2600.1"/);
+assert.match(finance, /name="footprint"[^>]+value="2,600\.1"/);
 assert.doesNotMatch(markup, /Fixture|>9000<|>8400</);
 
 const initialComparison = await api.compare(a, b);

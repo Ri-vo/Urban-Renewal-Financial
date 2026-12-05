@@ -44,10 +44,11 @@ export function SpatialAnalysisPanel({ selection, onArea }: {
       if (id === sequence.current) setMessage('공간 집계를 사용할 수 없습니다. 선택은 유지됩니다.');
     }
   }
-  return <section aria-label="선택 필지 공간 분석" className="cv-panel">
-    <h3>선택 필지 공간 분석</h3>
-    <p>Atlas에서 선택한 필지 {selection ? selection.split(',').length : 0}건 · 사업지 공식 범위와 별도</p>
-    <button type="button" className="peak-button" disabled={!selection || selection.split(',').length > 1000} onClick={() => void load()}>공간 집계 조회</button>
+  if (!selection) return null;
+  const count = selection.split(',').length;
+  return <section aria-label="선택 필지 공간 분석" className="cv-panel cv-parcel-analysis">
+    <p>Atlas에서 선택한 필지 {count}건 · 사업지 공식 범위와 별도</p>
+    <button type="button" className="peak-button" disabled={count > 1000} onClick={() => void load()}>공간 집계 조회</button>
     {message && <p role="status">{message}</p>}
     {summary && <div>
       <p>집계된 필지 {summary.parcel_count}건 · 면적 {format(summary.parcel_area_m2)} m² · 미조회 {summary.missing_pnus.length}건</p>

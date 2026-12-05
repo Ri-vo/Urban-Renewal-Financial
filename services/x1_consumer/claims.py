@@ -11,6 +11,12 @@ AXES = ('catalog', 'official_identity', 'spatial', 'administrative_edition',
         'legal_applicability', 'finance_input', 'scenario')
 
 IDENTITY_VALUES = ('official_site_id', 'jurisdiction', 'business_scope', 'administrative_edition')
+# Explicit source or record restrictions; unknown or unverified rights are not denials.
+RESTRICTED_RIGHTS = ('denied', 'revoked', 'expired', 'restricted')
+
+
+def rights_restricted(source, record):
+    return any(item.get('usage_rights') in RESTRICTED_RIGHTS for item in (source, record))
 
 
 def selected_site_identity(view):
@@ -25,6 +31,8 @@ def selected_site_identity(view):
     record = records[0]
     if (record['site_id'], record['version']) != (mapping['site_id'], mapping['site_version']):
         return None, 'identity_binding_mismatch'
+    if rights_restricted(source, record):
+        return None, 'official_crosswalk_unverified'
     evidence = record.get('verified_site_identity')
     if evidence is None:
         return None, 'official_crosswalk_unverified'
@@ -50,8 +58,7 @@ def selected_project(view):
     if (source.get('mode') != 'recorded' or source.get('state') not in ('ready', 'partial', 'missing_fields')
             or 'stale' in (source.get('freshness') or {}).values()
             or not project or len(records) != 1
-            or any(item.get('usage_rights') in ('denied', 'revoked', 'expired', 'restricted')
-                   for item in (source, records[0]))
+            or rights_restricted(source, records[0])
             or source.get('snapshot_id') != view.get('snapshot_id')
             or source.get('snapshot_id') != mapping.get('snapshot_id')
             or (records[0]['site_id'], records[0]['version']) != (mapping.get('site_id'), mapping.get('site_version'))):

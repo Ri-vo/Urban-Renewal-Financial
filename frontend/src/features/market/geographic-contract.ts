@@ -9,7 +9,7 @@ const nullableNumber = z.number().nullish();
 const fields = z.record(z.string(), z.unknown());
 const regional = z.object({ state: z.string(), count: z.number().nullable(), rows: z.array(fields) });
 export const geographicMarketSchema = z.object({
-  context: fields, sources: z.record(z.string(), z.object({
+  context: fields, filters: fields.optional(), sources: z.record(z.string(), z.object({
     edition_id: z.string(), reference_date: nullableText, acquired_at: nullableText,
   })), districts: z.array(z.string()), regions: z.array(z.string()), missing_pnus: z.array(z.string()),
   page_size: z.number(),

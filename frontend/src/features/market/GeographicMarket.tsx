@@ -107,6 +107,10 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const data = current?.reply;
   const market = data?.analysis;
   const pending = !!active && !current;
+  const draftQuery = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
+  for (const [key, date] of Object.entries(dates)) if (date) draftQuery.set(key, date);
+  const appliedQuery = new URLSearchParams(active);
+  for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
   const observation = market?.observations.find(row => row.id === selected);
   const rows = Array.isArray(session?.view.request.scenario.price_rows)
     ? session.view.request.scenario.price_rows.map(obj) : [];
@@ -178,14 +182,14 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
           onChange={e => setDates({ ...dates, [key]: e.target.value })} /></label>)}
       </div>
     </details>
-    <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic
+    <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
+      appliedDistrict={data?.regions.join(' · ')} submitted={Object.fromEntries(appliedQuery)}
+      changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();
         if (!useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
         if (useLocation && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
-        const next = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
-        for (const [key, selectedDate] of Object.entries(dates)) if (selectedDate) next.set(key, selectedDate);
-        start(next);
+        start(draftQuery);
       }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setDates({ announced_from: '', announced_to: '', move_from: '', move_to: '' }); }} />
     {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
     {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}
@@ -193,8 +197,8 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     {message && <p role="status">{message}</p>}
     {data && market && <>
       <section><h3>아파트 실거래 관측</h3>
-        <p>{states[market.state]} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {new URLSearchParams(active).get('deal') === 'direct' ? '직거래' : '중개거래'}</p>
-        <p>{data.regions.join(' · ') || '주소 지역 미확인'}</p>
+        <p>{data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {new URLSearchParams(active).get('deal') === 'direct' ? '직거래' : '중개거래'}</p>
+        <p>{states[market.state]}</p>
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
           <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>
@@ -205,12 +209,15 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
             <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>
         </details>}
         {data.missing_pnus.length > 0 && <p>미조회 필지 {data.missing_pnus.length}개</p>}
-        {market.missing_location != null && <p>주변 시군구에서 위치 연결 없이 제외된 거래 {market.missing_location}건. 거리는 거래 지번 필지의 대표점에서 선택 범위까지 계산합니다.</p>}
-        {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}
-        {market.summary && <>
-          <p>거래 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(market.summary.transaction_weighted_krw_per_exclusive_m2))}</p>
-          <p>단지 가중 원/전용㎡ Q1 / 중앙 / Q3 · {quartiles(obj(market.summary.complex_weighted_krw_per_exclusive_m2))}</p>
-        </>}
+        {(market.missing_location != null || !!market.indistinguishable_rows || market.summary) && <details>
+          <summary>가격 분포 및 거래 집계 기준</summary>
+          {market.missing_location != null && <p>주변 시군구에서 위치 연결 없이 제외된 거래 {market.missing_location}건. 거리는 거래 지번 필지의 대표점에서 선택 범위까지 계산합니다.</p>}
+          {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}
+          {market.summary && <>
+            <p>거래 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.transaction_weighted_krw_per_exclusive_m2))}</p>
+            <p>단지 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.complex_weighted_krw_per_exclusive_m2))}</p>
+          </>}
+        </details>}
         {!!market.observations.length && <Table heads={['계약일', '단지', '전용㎡', '실거래 원', '원/전용㎡', '공간 근거', '가격 참고']}>
           {market.observations.map(row => <tr key={row.id}>
             <td>{row.date}</td><th scope="row">{row.name ?? '미확인'}</th><td>{row.exclusive_m2}</td>

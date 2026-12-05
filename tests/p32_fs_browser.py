@@ -46,7 +46,8 @@ def workflow(page, origin, output, snapshot):
     panel.get_by_test_id('market-reference-site').select_option('gocheok4')
     summary = panel.get_by_test_id('market-summary')
     expect(summary).to_be_visible()
-    expect(panel.get_by_test_id('market-adoption')).to_be_disabled()
+    expect(panel.get_by_test_id('market-adoption')).to_have_count(0)
+    expect(panel.get_by_text('현재 사업수지에는 반영되지 않습니다.', exact=False)).to_be_visible()
     expect(panel.get_by_label('거래 기간')).to_have_value('12')
 
     with page.expect_response(lambda response: 'market-evidence' in response.url

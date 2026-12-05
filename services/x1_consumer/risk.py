@@ -105,7 +105,9 @@ def shortfall_status(view, month):
     """Tell a valid series without a shortage apart from an uncalculated one (#354).
 
     ``first_shortfall`` returns None in both cases, so the month alone cannot
-    distinguish them; this sibling field carries that distinction.
+    distinguish them; this sibling field carries that distinction. Call it only with
+    the month ``first_shortfall(view)`` returned: that call rejects a non-blocked
+    result without a valid series, which this function relies on.
     """
     if view['result']['status'] == 'blocked_missing_inputs':
         return 'not_calculated'

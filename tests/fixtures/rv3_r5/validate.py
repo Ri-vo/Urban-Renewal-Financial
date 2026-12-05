@@ -38,7 +38,9 @@ def check_sources():
             if historical_hash != expected:
                 raise ValueError('source_snapshot_changed:' + path)
             active_path = C1_HISTORICAL_INPUTS[path]
-            if file_hash(ROOT / active_path) != expected:
+            # An active runtime that evolved after 0442c66 is pinned separately, once its
+            # historical outputs are shown unchanged (see active_runtime_basis, #354).
+            if file_hash(ROOT / active_path) != lock.get('active_runtime_sha256', {}).get(active_path, expected):
                 raise ValueError('source_snapshot_changed:' + active_path)
         elif path.startswith('experiments/r3-public-data-validation/'):
             ref = f'a5cc4342dd945d9ad48c101812723eb90790516f:{path}'

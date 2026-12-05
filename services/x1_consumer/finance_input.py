@@ -13,6 +13,7 @@ def model_request(request):
     value.pop('p32_price_adoptions', None)
     value.pop('pf_maturity_adoption', None)
     value.pop('project_schedule', None)
+    value.pop('construction_benchmark', None)
     return value
 
 

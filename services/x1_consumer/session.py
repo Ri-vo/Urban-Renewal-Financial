@@ -26,6 +26,7 @@ def calculate(request,expected):
     raw=model_request(request)
     amount=request.get('p33_construction_total')
     weights = general_sale_weights(request)
+    carried = False
     # Always preserve the raw validation/missing/binding behavior first.
     try:
         result=model_calculate_fresh(raw,construction_total=amount,general_sale_weights=weights)
@@ -34,6 +35,7 @@ def calculate(request,expected):
         if str(error) not in FINANCING_INPUT_ERRORS:
             raise
         raw_token=model_binding(raw,construction_total=amount,general_sale_weights=weights)
+        carried = hasattr(error, 'independent')
         # Finance terms are unusable, so every debt, cash and profit total stays absent (#296).
         # Only totals DEV1 computed without loan or schedule inputs are kept, and the
         # violated state keeps Risk/P33/P35 treating the run as a financing failure.
@@ -64,6 +66,12 @@ def calculate(request,expected):
                     currency='KRW',period_unit='month',limitations=result['limitations'])
     # Semantic errors are a separate blocking cause from missing inputs and financing violations.
     result['semantic_reason']=code
+    if carried:
+        # A loan-terms error used to leave no totals at all; with a semantic error on top, keep it
+        # that way so no comparison, Risk/P33 baseline or registration gate newly opens (#296).
+        result.pop('scoped_metrics', None)
+        result.pop('priced_sale_rows', None)
+        return result
     for key in unsupported_totals(request) if result.get('scoped_metrics') else ():
         result['scoped_metrics'].pop(key, None)
     return result

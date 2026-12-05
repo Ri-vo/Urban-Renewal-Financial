@@ -179,18 +179,18 @@ class X1Tests(unittest.TestCase):
                 for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient'):
                     self.assertNotIn(key, out)
 
-    def test_invalid_loan_terms_with_semantic_error_drop_the_unsupported_side(self):
-        """#296: the semantic rule for partial runs also applies to the loan-term error path."""
+    def test_invalid_loan_terms_with_semantic_error_keep_no_totals(self):
+        """#296: a loan-term error with a semantic error on top stays as before (no totals), so no gate newly opens."""
         from .api import build_pipeline
         from .session import binding, calculate
         base = build_pipeline(calculate=False).request
         base['finance']['loan']['interest_mode'] = 'bad'
         cases = (
-            ('cost', 'finance_inclusive_cost_unsupported', {'revenue': 1350, 'duration': 3}),
-            ('revenue', 'refundable_amount_unsupported', {'cost_before_finance': 780, 'duration': 3}),
-            ('scope', 'semantic_scope_unverified', {'duration': 3}),
+            ('cost', 'finance_inclusive_cost_unsupported'),
+            ('revenue', 'refundable_amount_unsupported'),
+            ('scope', 'semantic_scope_unverified'),
         )
-        for side, code, kept in cases:
+        for side, code in cases:
             with self.subTest(side=side):
                 request = deepcopy(base)
                 if side == 'cost':
@@ -203,7 +203,9 @@ class X1Tests(unittest.TestCase):
                 self.assertEqual(out['status'], 'blocked_missing_inputs')
                 self.assertEqual(out['reason'], 'unsupported_interest_mode')
                 self.assertEqual(out['semantic_reason'], code)
-                self.assertEqual(out['scoped_metrics'], kept)
+                self.assertNotIn('scoped_metrics', out)
+                self.assertNotIn('priced_sale_rows', out)
+                self.assertIsNone(out['economics'])
 
     def test_direct_dev1_callers_still_receive_the_loan_term_error(self):
         """#296: only X1 reads the carried totals; direct DEV1 callers keep the same exception."""

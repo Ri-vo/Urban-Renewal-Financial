@@ -345,6 +345,11 @@ def ingest_opendart_disclosures(conn, artifact_path):
     with conn.transaction(), conn.cursor() as cur:
         sid, digest_hex = snapshot(cur, 'opendart:contract-disclosures', path,
                                    metadata={'record_count': len(records)})
+        cur.execute(
+            """UPDATE evidence.source_snapshots SET status='superseded'
+               WHERE source_id='opendart:contract-disclosures' AND snapshot_id<>%s AND status='observed'""",
+            (sid,),
+        )
         batch = []
         for rec in records:
             rno = rec['receipt_no']

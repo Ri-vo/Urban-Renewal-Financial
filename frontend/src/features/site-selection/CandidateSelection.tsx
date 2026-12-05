@@ -11,7 +11,7 @@ import { selectable } from '../../contracts';
 import type { SourceSelection } from '../../contracts';
 import { sourceProblem } from './candidate-copy';
 import { EvidenceReader } from '../evidence/EvidenceReader';
-import { candidateEvidenceContext, evidenceUrl } from '../evidence/evidence-reader';
+import { candidateEvidenceContext, evidenceRightsRestricted, evidenceUrl } from '../evidence/evidence-reader';
 import type { MarketLocation } from '../market/geographic-contract';
 import { ParcelMap } from './ParcelMap';
 import { SiteSourceMatrix } from './SiteSourceMatrix';
@@ -68,11 +68,16 @@ export function CandidateEvidenceDetails({ site }: { site: Candidate }) {
     ['기록 총세대', ['housing_total']], ['기록 주소', ['lot_address']],
   ] as const;
   return <dl className="d4-candidate-facts">{rows.map(([label, keys]) => {
-    const field = keys.map(key => site.fields[key]).find(item => item?.value != null);
+    // 이용 제한 필드는 값·출처 링크·기준일을 열지 않는다(근거 열람과 같은 이용권 판정).
+    const open = keys.filter(key => !evidenceRightsRestricted(site.fields[key]?.evidence.usage_rights));
+    const field = open.map(key => site.fields[key]).find(item => item?.value != null);
+    if (!field && open.length < keys.length) return <div key={label}>
+      <dt>{label}</dt><dd>이용 제한으로 이 항목의 근거를 표시할 수 없습니다.</dd>
+    </div>;
     const url = evidenceUrl(field?.evidence.source_url);
     return <div key={label}>
       <dt>{label}</dt>
-      <dd>{candidateFact(site, keys) ?? '미확인'}
+      <dd>{candidateFact(site, open) ?? '미확인'}
         {url && <p><a href={url}>출처 열기</a></p>}
         {field && <p className="muted">{observationLabel(field.evidence.status)}
           {' · 자료 기준일 '}{field.evidence.reference_date ?? '미확인'}

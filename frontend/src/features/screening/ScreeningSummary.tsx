@@ -3,17 +3,22 @@ import { CandidateFacts, sourceLabel, CandidateEvidenceDetails } from '../site-s
 import { ProjectEvidenceStatus } from '../site-selection/ProjectReviewEvidence';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
-import { evidenceUrl } from '../evidence/evidence-reader';
-import { ClaimBoundary } from './ClaimBoundary';
+import { evidenceRightsRestricted, evidenceUrl } from '../evidence/evidence-reader';
+import { ClaimBoundary, evidenceGate } from './ClaimBoundary';
 
 export function CandidateSummary({ session }: { session: Session | null }) {
   if (!session) return <ClaimBoundary session={null} />;
   const { view, source_selection: selection } = session;
   const selected = view.source.records?.find(site => site.site_id === view.mapping.site_id && site.version === view.mapping.site_version);
   const project = view.source.project_review;
+  // 열람 자료·사업지 기록·후보 값은 근거 열람과 같은 게이트를 통과할 때만 연다. 상태 문구는 남긴다.
+  const { permitted, notice } = evidenceGate(session);
+  // 이용 제한 필드는 후보 사실 목록에서 빼고, 상세에서 제한 사유를 보인다.
+  const facts = selected && { ...selected, fields: Object.fromEntries(Object.entries(selected.fields)
+    .filter(([, field]) => !evidenceRightsRestricted(field.evidence.usage_rights))) };
   const documents = new Map<string, { title: string; date: string; url: string }>();
   const observations = project?.spatial ?? [];
-  for (const row of observations) {
+  for (const row of permitted ? observations : []) {
     const url = evidenceUrl(row.url);
     if (!row.applied || row.status !== 'observed' || !url) continue;
     const title = row.version.includes('입주자모집공고') ? '최초 분양공고'
@@ -42,7 +47,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <a className="peak-button" href={doc.url} target="_blank" rel="noopener noreferrer"
               aria-label={`${doc.title} 열람 (새 탭)`}>열람 <span aria-hidden="true">›</span></a>
           </li>
-        )}</ul> : <p className="muted">연결된 열람 자료가 없습니다.</p>}
+        )}</ul> : <p className="muted">{notice ?? '연결된 열람 자료가 없습니다.'}</p>}
       </section>
       <section className="cv-surface cv-screening-card" aria-labelledby="screening-unverified">
         <h3 id="screening-unverified">추가 확인 필요 {project && <span className="cv-screening-count">{needsReview.length}항목</span>}</h3>
@@ -62,7 +67,8 @@ export function CandidateSummary({ session }: { session: Session | null }) {
       <ClaimBoundary session={session} />
       <details className="cv-screening-record">
         <summary>사업지 기록 및 사용 자료</summary>
-        {project && (() => {
+        {!permitted && <p>{notice}</p>}
+        {permitted && project && (() => {
           const identityUrl = !project.identity_conflict && evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
           return <>
             <p>{identityUrl
@@ -76,8 +82,8 @@ export function CandidateSummary({ session }: { session: Session | null }) {
         {selection && <p className="d4-assumption-note">직접 선택한 후보 · {sourceLabel(selection.original_state)}
           {selection.use_fallback ? ' · 기록 후보 사용' : ''} · 금융 입력은 별도 미검증 가정</p>}
         <details><summary>이 사업지에 사용한 자료</summary>
-          {selected && <CandidateFacts site={selected} />}
-          {selected && <details><summary>자료에 나온 내용과 기준일</summary>
+          {permitted && facts && <CandidateFacts site={facts} />}
+          {permitted && selected && <details><summary>자료에 나온 내용과 기준일</summary>
             <CandidateEvidenceDetails key={selected.site_id} site={selected} />
           </details>}
         </details>

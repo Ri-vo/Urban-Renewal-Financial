@@ -196,11 +196,17 @@ export function projectCandidateEvidence(source: SiteSource | undefined, current
   return value.state === 'available' ? { ...value, notices: projectLegalNotices(source, row), applicability: { ...legalHold, nextAction: null } } : value;
 }
 
-function sessionEvidence(session: Session) {
+/** 근거를 열 수 없는 원천 상태 코드. 조회 가능한 상태인데 막히는 경우는 기준일(stale)뿐이다. */
+export function evidenceSourceIssue(state: string, ...freshness: SiteSource['freshness'][]) {
+  if (!['ready', 'partial', 'missing_fields'].includes(state)) return state;
+  return freshness.some(evidenceSourceStale) ? 'stale' : null;
+}
+
+// Shared access gate for every Session evidence surface (Reader, Screening claims and summary).
+export function sessionEvidence(session: Session) {
   const { view } = session;
   const source = view.source;
-  if (!['ready', 'partial', 'missing_fields'].includes(view.source_state) ||
-      evidenceSourceStale(source.freshness) || evidenceSourceStale(view.freshness)) {
+  if (evidenceSourceIssue(view.source_state, source.freshness, view.freshness)) {
     return { state: 'unavailable', reason: 'source_unavailable', sourceState: view.source_state } as const;
   }
   const claim = reviewState.claim(session);

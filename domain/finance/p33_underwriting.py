@@ -13,10 +13,12 @@ DIRECTIONS = {
     'annual_rate_bps': 'max',
 }
 METRICS = {
-    'revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost',
-    'project_profit', 'profit_margin', 'maximum_cash_deficit', 'closing_cash',
+    'revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'scoped_margin_after_finance',
+    'finance_cost', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio',
+    'additional_funding_required', 'remaining_funds', 'maximum_cash_deficit', 'closing_cash',
     'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid',
 }
+RATIO_METRICS = {'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio'}
 
 
 def forward(model):
@@ -32,19 +34,24 @@ def forward(model):
                                 general_sale_weights=model.get('general_sale_weights'))
 
 
+def _fraction(ratio):
+    if not isinstance(ratio, dict):
+        return None
+    n, d = ratio.get('numerator'), ratio.get('denominator')
+    return Fraction(n, d) if type(n) is int and type(d) is int and d > 0 else None
+
+
 def metric(result, name):
     if result['status'] == 'blocked_missing_inputs':
-        return result.get('scoped_metrics', {}).get(name)
+        value = result.get('scoped_metrics', {}).get(name)
+        return _fraction(value) if name in RATIO_METRICS else value
     if result['status'] != 'calculated':
         return None
-    if name in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'finance_cost'):
+    if name in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'scoped_margin_after_finance',
+                'finance_cost', 'additional_funding_required', 'remaining_funds'):
         return result['economics'][name]
-    if name == 'project_profit':
-        return result['economics'][name]
-    if name == 'profit_margin':
-        economics = result['economics']
-        profit, revenue = economics['project_profit'], economics['revenue']
-        return None if profit is None or not revenue else Fraction(profit, revenue)
+    if name in RATIO_METRICS:
+        return _fraction(result['economics'].get(name))
     if name == 'maturity_unpaid':
         return any(row['maturity_unpaid'] for row in result['periods'])
     return result[name]
@@ -88,7 +95,7 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     for name, _, threshold in targets:
         if name in ('financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid'):
             valid = type(threshold) is bool
-        elif name == 'profit_margin':
+        elif name in RATIO_METRICS:
             valid = type(threshold) in (int, Fraction)
         else:
             valid = type(threshold) is int

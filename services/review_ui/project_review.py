@@ -7,10 +7,11 @@ from copy import deepcopy
 from datetime import date
 from decimal import Decimal
 
-from domain.finance.dev1_model import CONTRACT, MODEL, COSTS, REVENUES
+from domain.finance.dev1_model import CONTRACT, MODEL
 from domain.quantity.c1_engine import ContractError, number
 from services.data_adapter.service import digest
 from services.source_geo.regional_catalog import EDITION_PATTERN, SOURCE_ID, catalog_fields, read_regional_evidence
+from services.x1_consumer.finance_input import convert_legacy_request
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
@@ -46,10 +47,6 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
     def unknown(unit='KRW'):
         return dict(value=None, status='unknown', unit=unit, note='No model input supplied.', as_of=catalog_date)
 
-    def account():
-        return dict(economic_total=unknown(), cash_total=unknown(), weights=None,
-                    basis_note='No model input supplied.', vat_basis='not_applicable')
-
     plan_id = 'catalog-plan-' + digest(site_id)
     plan = dict(site_id=site_id, plan_id=plan_id, version=1, source_version='catalog-only',
                 reference_date=catalog_date, area_unit='m2', evidence_status='unknown', evidence_ids=[catalog_id],
@@ -64,13 +61,39 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
     budget = dict(scope_note='Catalog selection with no model inputs.', coverage='partial',
                   base_evidence={k: dict(status='unknown', source_ref='catalog-only', as_of=catalog_date,
                                          note='No model input supplied.', vat_basis='not_applicable')
-                                 for k in ('general_sale', 'commercial', 'construction')},
-                  revenues={k: account() for k in REVENUES}, costs={k: account() for k in COSTS})
+                                 for k in ('general_sale', 'construction')},
+                  revenues={}, costs={})
     finance = dict(opening_cash=unknown(), opening_debt=unknown(), opening_balance_date=None, schedule=[],
                    loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable', limit=unknown(),
                              annual_rate_bps=unknown('bps_per_year'), available_from=None, maturity=None,
                              revolving=False, interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
+
+
+def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id, *, regional=False):
+    """Historic pre-#371 catalog_only_request shape used solely to keep saved source snapshots stable."""
+    def unknown(unit='KRW'):
+        return dict(value=None, status='unknown', unit=unit, note='No model input supplied.', as_of=catalog_date)
+
+    def account():
+        return dict(economic_total=unknown(), cash_total=unknown(), weights=None,
+                    basis_note='No model input supplied.', vat_basis='not_applicable')
+
+    legacy_revenues = ('member', 'rental', 'other')
+    legacy_costs = ('land_rights', 'relocation', 'indirect', 'tax', 'contingency', 'other')
+    snapshot = catalog_only_request(site_id, catalog_date, catalog_id)
+    snapshot['contract_version'] = 'dev1-financial-1.0'
+    snapshot['model_version'] = 'dev1-monthly-1.0'
+    snapshot['budget']['base_evidence']['commercial'] = dict(
+        status='unknown', source_ref='catalog-only', as_of=catalog_date,
+        note='No model input supplied.', vat_basis='not_applicable')
+    snapshot['budget']['revenues'] = {k: account() for k in legacy_revenues}
+    snapshot['budget']['costs'] = {k: account() for k in legacy_costs}
+    if not regional:
+        snapshot['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
+        snapshot['finance']['loan']['available_from'] = catalog_date[:7]
+        snapshot['finance']['loan']['maturity'] = catalog_date[:7]
+    return snapshot
 
 
 def regional_project_evidence(selected, catalog_id):
@@ -165,15 +188,20 @@ def inspect_project(catalog_id):
         project['regional_evidence']['scenario_date_basis'] = (
             'reference_month_end' if catalog_date else
             'retrieval_date' if regional_source['retrieved_at'] else 'artifact_date')
-    request = deepcopy(fields.get('request')) if fields.get('request') else catalog_only_request(site['site_id'], plan_date, catalog_id)
-    for value in (request['plan'], request['scenario']):
-        value['site_id'] = site['site_id']
-    snapshot_request = deepcopy(request)
-    if not fields.get('request') and not regional:
-        # Keep the historic source snapshot stable for already saved drafts.
-        snapshot_request['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
-        snapshot_request['finance']['loan']['available_from'] = catalog_date[:7]
-        snapshot_request['finance']['loan']['maturity'] = catalog_date[:7]
+    if fields.get('request'):
+        raw_request = deepcopy(fields['request'])
+        for value in (raw_request['plan'], raw_request['scenario']):
+            value['site_id'] = site['site_id']
+        snapshot_request = deepcopy(raw_request)
+        request = convert_legacy_request(raw_request)
+    else:
+        request = catalog_only_request(site['site_id'], plan_date, catalog_id)
+        for value in (request['plan'], request['scenario']):
+            value['site_id'] = site['site_id']
+        # Keep the historic source snapshot stable for already saved drafts (both regional and non-regional).
+        snapshot_request = _legacy_catalog_snapshot_request(
+            site['site_id'], plan_date, catalog_id, regional=bool(regional)
+        )
     # Retained research packets may contain dates explicitly marked as structural
     # placeholders; they are not project or loan dates and must stay unknown.
     finance = request['finance']

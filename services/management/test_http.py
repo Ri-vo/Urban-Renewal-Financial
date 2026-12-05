@@ -100,7 +100,7 @@ class HttpTests(unittest.TestCase):
         request=ledger()
         status, _ = self.request('POST',path+'/forecast',dict(expected_version=1,snapshot={'finance_input':request},reason='fixture'))
         self.assertEqual(status,200)
-        payload=dict(baseline_version=1,forecast_version=2,model='dev1-monthly-1.0',input=request)
+        payload=dict(baseline_version=1,forecast_version=2,model='dev1-monthly-2.0',input=request)
         self.assert_schema('CalculationRequest',payload)
         status, result=self.request('POST',path+'/calculations',payload)
         self.assertEqual(status,200)

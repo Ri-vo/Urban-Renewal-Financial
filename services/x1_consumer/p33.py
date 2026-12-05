@@ -31,7 +31,7 @@ def target(item):
         if type(value) is not bool:
             raise SessionError('p33_boolean_required')
         return name, op, value
-    if name == 'profit_margin':
+    if name in engine.RATIO_METRICS:
         if not isinstance(value, dict) or set(value) != {'numerator', 'denominator'}:
             raise SessionError('p33_ratio_required')
         denominator = integer(value['denominator'])

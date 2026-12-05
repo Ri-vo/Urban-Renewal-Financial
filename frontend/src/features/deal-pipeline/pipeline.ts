@@ -205,7 +205,7 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
       planVersion: result.binding.plan_version, scenarioVersion: result.binding.scenario_version,
       metrics: result.status === 'calculated' ? {
         revenue: result.economics.revenue, cost_before_finance: result.economics.cost_before_finance,
-        finance_cost: result.economics.finance_cost, project_profit: result.economics.project_profit,
+        finance_cost: result.economics.finance_cost, scoped_margin_after_finance: result.economics.scoped_margin_after_finance,
         closing_cash: result.closing_cash, closing_debt: result.closing_debt,
         maximum_cash_deficit: result.maximum_cash_deficit,
         // Same definitions as the partial-run scoped metrics, so completing a run never drops them.

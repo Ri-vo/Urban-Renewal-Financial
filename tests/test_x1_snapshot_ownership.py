@@ -45,7 +45,7 @@ def test_calculation_preserves_undo_and_detaches_returned_result_and_retry():
     sid = store.create()['session_id']
     body = dict(operation='calculate', operation_id='calculate', revision=pipeline.revision)
     reply = store.command(sid, body)
-    assert reply['view']['result']['closing_cash'] == 192
+    assert reply['view']['result']['closing_cash'] == 522
     assert pipeline.history is history and history == expected
     reply['view']['request']['budget']['scope_note'] = 'external request mutation'
     reply['view']['result']['input_snapshot']['budget']['scope_note'] = 'external result mutation'
@@ -76,7 +76,7 @@ def test_worker_commits_only_outputs_and_does_not_replace_owned_inputs(monkeypat
 
     monkeypatch.setattr(store, '_execute', worker)
     reply = store.command(sid, dict(operation='calculate', operation_id='calculate', revision=pipeline.revision))
-    assert reply['view']['result']['closing_cash'] == 192
+    assert reply['view']['result']['closing_cash'] == 522
     for key, value in owned.items():
         assert getattr(pipeline, key) is value
         assert value == expected[key]

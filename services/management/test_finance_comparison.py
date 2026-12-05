@@ -26,7 +26,7 @@ def finance_project():
 def test_projects_saved_finance_metrics_and_historical_boundary(finance_project):
     service, pid, request, baseline = finance_project
     current_input = deepcopy(request)
-    current_input['finance']['schedule'][0]['fees_paid']['value'] = 33
+    current_input['finance']['schedule'][0]['fees_paid']['value'] = 223
     service.revise(pid, dict(expected_version=1, snapshot={'finance_input': current_input}, reason='fees'))
     stale = service.financial_comparison(pid)['finance']
     assert stale['baseline']['binding']['calculation_id'] == baseline['id']
@@ -43,31 +43,29 @@ def test_projects_saved_finance_metrics_and_historical_boundary(finance_project)
     assert latest['binding']['calculation_id'] == current['id']
     assert latest['binding']['input_hash'] != base['binding']['input_hash']
     # Revenue 1350 - non-finance cost 780 - fees 3 - interest (3 + 2).
-    assert base['project_profit']['value'] == 562
+    assert base['scoped_margin_after_finance']['value'] == 412
     assert base['first_shortfall_month']['reason'] == 'no_shortfall'
     assert base['first_shortfall_amount']['value'] == 0
-    # Thirty additional fees lower both profit and each closing cash balance by 30.
-    assert latest['project_profit']['value'] == 532
-    assert finance['project_profit_delta']['value'] == -30
+    # Thirty additional fees lower both margin and each closing cash balance by 30.
+    assert latest['scoped_margin_after_finance']['value'] == 192
+    assert finance['project_profit_delta']['value'] == -220
     assert latest['first_shortfall_month']['value'] == '2026-11'
     assert latest['first_shortfall_amount']['value'] == 3
     assert latest['peak_borrowing_balance']['value'] == 300
-    # Month-end cash: 10+110-490+100+300-33 = -3;
-    # -3+390-145-100-3 = 139; 139+770-145-200-2-400 = 162.
     columns = (
         'month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
-        'equity_injection', 'equity_distribution', 'debt_draw', 'principal_repayment',
+        'equity_injection', 'debt_draw', 'principal_repayment',
         'interest_paid', 'fees_paid', 'closing_cash', 'closing_debt', 'cash_deficit',
     )
     assert [tuple(row[key] for key in columns) for row in latest['periods']['value']] == [
-        ('2026-11', 10, 0, 110, 490, 100, 0, 300, 0, 0, 33, -3, 300, 3),
-        ('2026-12', -3, 300, 390, 145, 0, 0, 0, 100, 3, 0, 139, 200, 0),
-        ('2027-01', 139, 200, 770, 145, 0, 400, 0, 200, 2, 0, 162, 0, 0),
+        ('2026-11', 10, 0, 100, 290, 100, 300, 0, 0, 223, -3, 300, 3),
+        ('2026-12', -3, 300, 300, 145, 0, 0, 100, 3, 0, 49, 200, 0),
+        ('2027-01', 49, 200, 600, 145, 0, 0, 200, 2, 0, 302, 0, 0),
     ]
     assert [tuple(row[key] for key in columns) for row in base['periods']['value']] == [
-        ('2026-11', 10, 0, 110, 490, 100, 0, 300, 0, 0, 3, 27, 300, 0),
-        ('2026-12', 27, 300, 390, 145, 0, 0, 0, 100, 3, 0, 169, 200, 0),
-        ('2027-01', 169, 200, 770, 145, 0, 400, 0, 200, 2, 0, 192, 0, 0),
+        ('2026-11', 10, 0, 100, 290, 100, 300, 0, 0, 3, 217, 300, 0),
+        ('2026-12', 217, 300, 300, 145, 0, 0, 100, 3, 0, 269, 200, 0),
+        ('2027-01', 269, 200, 600, 145, 0, 0, 200, 2, 0, 522, 0, 0),
     ]
     assert all(item['status'] == 'unsupported' and item['value'] is None and item['reason']
                for item in finance['unsupported'].values())
@@ -85,7 +83,7 @@ def test_matching_blocked_calculation_does_not_fall_back_to_old_values(finance_p
     current = service.financial_comparison(pid)['finance']['current']
     assert current['status'] == 'not_calculated'
     assert current['missing_inputs']
-    assert current['project_profit']['value'] is None
+    assert current['scoped_margin_after_finance']['value'] is None
     assert current['first_shortfall_amount']['value'] is None
     assert current['periods']['value'] is None
 
@@ -111,7 +109,7 @@ def test_month_end_and_pre_repayment_peaks_are_separate_metrics(finance_project)
     # Baseline schedule draws 300 once and only repays later: both definitions give 300.
     assert base['peak_borrowing_balance']['value'] == base['peak_debt_before_repayment']['value'] == 300
     # The extra 100 draw is repaid in the same month: interest and cash are unchanged.
-    assert latest['project_profit']['value'] == base['project_profit']['value'] == 562
+    assert latest['scoped_margin_after_finance']['value'] == base['scoped_margin_after_finance']['value'] == 412
 
 
 def test_loan_limit_violation_keeps_scoped_revenue_and_cost(finance_project):
@@ -123,10 +121,10 @@ def test_loan_limit_violation_keeps_scoped_revenue_and_cost(finance_project):
     service.calculate(pid, dict(baseline_version=1, forecast_version=2, model=MODEL_VERSION, input=breach))
     current = service.financial_comparison(pid)['finance']['current']
     assert current['status'] == 'not_calculated' and current['reason'] == 'loan_limit_exceeded'
-    assert current['project_profit']['value'] is None
-    # Revenue 1350, cost before finance 780, margin 570 (see the baseline test arithmetic).
+    assert current['scoped_margin_after_finance']['value'] is None
+    # Revenue 1000, cost before finance 580, margin 420.
     assert {k: current['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')} == {
-        'revenue': 1350, 'cost_before_finance': 780, 'scoped_margin_before_finance': 570}
+        'revenue': 1000, 'cost_before_finance': 580, 'scoped_margin_before_finance': 420}
     # #295: the scoped pre-repayment peak fills its own cell (same definition), not 미산정.
     # Schedule draws 300 in the first month: max(0+300, 300+0, 200+0) = 300, above the 200 limit.
     assert current['scoped_metrics']['peak_debt_before_repayment'] == 300

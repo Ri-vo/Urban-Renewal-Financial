@@ -12,10 +12,11 @@ from unittest.mock import patch
 
 import pytest
 
-from domain.finance.dev1_model import ContractError, calculate
+from domain.finance.dev1_model import ContractError, binding, calculate
 from services.review_ui.sources import inspect
 from services.screening_adapter import ScreeningService
 from services.x1_consumer.api import decimal_json
+from services.x1_consumer.finance_input import convert_legacy_request
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.sessions import SessionError, SessionStore
 from tests.rv3_oracle import ledger, totals
@@ -46,14 +47,13 @@ def save(name, value):
 
 
 def with_semantics(raw):
-    request = deepcopy(raw)
+    request = convert_legacy_request(raw)
     budget = request['budget']
-    definitions = dict(construction=budget['base_evidence']['construction'], **budget['costs'])
-    # Scenario-only declaration: construction is direct, finance is modeled separately,
-    # and other streams are explicitly excluded. Refundability of excluded revenue is unknown.
+    definitions = dict(construction=budget['base_evidence']['construction'])
+    # Scenario-only declaration: construction is direct and finance is modeled separately.
     request['semantic_scope'] = dict(
         version='x1-finance-input-1', source_ref='R5 assumptions.json and R5 README (RV3 test declaration)',
-        revenue_kinds=dict.fromkeys(budget['revenues'], 'unknown'),
+        revenue_kinds={},
         cost_finance={name: dict(includes_finance=False, evidence_ref='R5 explicit scenario: ' + name,
                                  periods=request['scenario']['periods'][:], vat_basis=value['vat_basis'])
                       for name, value in definitions.items()})
@@ -92,19 +92,19 @@ def command(store, session, operation, **fields):
 
 def assert_ledger(result, expected):
     assert result['status'] == 'calculated'
-    assert [{key: row[key] for key in expected[0]} for row in result['periods']] == expected
+    assert [{key: row.get(key, 0) if key == 'equity_distribution' else row[key] for key in expected[0]} for row in result['periods']] == expected
     assert totals(result['periods']) == totals(expected)
     for row in result['periods']:
         assert row['closing_cash'] == (
             row['opening_cash'] + row['receipts'] - row['payments'] + row['debt_draw']
             - row['principal_repayment'] - row['interest_paid'] - row['fees_paid']
-            + row['equity_injection'] - row['equity_distribution'])
+            + row['equity_injection'] - row.get('equity_distribution', 0))
         assert row['closing_debt'] == row['opening_debt'] + row['debt_draw'] - row['principal_repayment']
     assert result['closing_cash'] == expected[-1]['closing_cash']
     assert result['closing_debt'] == expected[-1]['closing_debt']
     assert result['maximum_cash_deficit'] == totals(expected)['maximum_cash_deficit']
     assert result['economics']['scope'] == 'partial'
-    assert result['economics']['project_profit'] is None
+    assert result['economics'].get('project_profit') is None
     assert result['actual_project_verified'] is False
     assert result['quantity']['legal_status'] == 'needs_expert'
 
@@ -164,22 +164,23 @@ def test_real_01_invalid_joins_and_binding():
                            ('R3.parcel_sample', 'plan.areas.legal_site_area_m2')]:
         with pytest.raises(ValueError, match='invalid_source_to_model_join'):
             validator.eligible(source, target)
-    raw = report('baseline_input')
+    raw = convert_legacy_request(report('baseline_input'))
+    expected_binding = binding(raw)
     wrong = deepcopy(raw)
     wrong['scenario']['price_rows'].append(deepcopy(wrong['scenario']['price_rows'][0]))
     with pytest.raises((ValueError, ContractError), match='duplicate'):
-        calculate(wrong, report('baseline_binding'))
+        calculate(wrong, expected_binding)
     wrong = deepcopy(raw)
     wrong['plan']['area_unit'] = 'ft2'
     with pytest.raises(ValueError, match='area unit'):
-        calculate(wrong, report('baseline_binding'))
+        calculate(wrong, expected_binding)
     wrong = deepcopy(raw)
     wrong['scenario']['price_rows'][0]['units'] = 2
     with pytest.raises(ValueError, match='units mismatch'):
-        calculate(wrong, report('baseline_binding'))
+        calculate(wrong, expected_binding)
     wrong = deepcopy(raw)
     wrong['plan']['source_version'] = 'superseded'
-    assert calculate(wrong, report('baseline_binding'))['status'] == 'stale'
+    assert calculate(wrong, expected_binding)['status'] == 'stale'
 
 
 def _flat(value, path=''):
@@ -235,13 +236,15 @@ def test_real_02_03_archived_and_current_dev1(name, bps, interest, cash):
         changed['scenario']['scenario_id'] = 'R5-hybrid-700'
         changed['finance']['loan']['annual_rate_bps']['value'] = 700
         assert raw == changed
-    actual = calculate(raw, report(name + '_binding'))
+    converted = convert_legacy_request(raw)
+    expected_binding = binding(converted)
+    actual = calculate(converted, expected_binding)
     assert_ledger(actual, expected)
-    assert actual['binding'] == report(name + '_binding')
+    assert actual['binding'] == expected_binding
 
 
 def test_real_02_raw_r5_requires_structured_scope():
-    store, session = store_for(report('baseline_input'))
+    store, session = store_for(convert_legacy_request(report('baseline_input')))
     result = session['view']['result']
     assert result['reason'] == 'semantic_classification_required'
     assert result['economics'] is result['periods'] is None
@@ -262,7 +265,7 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
     expected = [ledger(*term) for term in terms]
     raw = report('baseline_input')
     request = with_semantics(raw)
-    assert {k: v for k, v in request.items() if k != 'semantic_scope'} == raw
+    assert {k: v for k, v in request.items() if k != 'semantic_scope'} == convert_legacy_request(raw)
     store, session = store_for(request)
     sid = session['session_id']
     assert session['view']['mapping_verified'] is False
@@ -330,8 +333,11 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
         assert point['metrics']['first_shortfall_status'] == dict(
             baseline='no_shortfall',
             alternative='no_shortfall' if totals(rows)['first_shortfall'] is None else 'shortfall')
-        assert point['metrics']['project_profit'] == dict(
-            baseline=None, alternative=None, delta=None, reason='partial_coverage')
+        assert 'project_profit' not in point['metrics']
+        base_margin = SALE - COST - 4_875_000_000
+        alt_margin = totals(rows)['receipts'] - totals(rows)['payments'] - totals(rows)['interest']
+        assert point['metrics']['scoped_margin_after_finance'] == dict(
+            baseline=base_margin, alternative=alt_margin, delta=alt_margin - base_margin, reason=None)
     assert store.get(sid) == session
     assert request == with_semantics(raw) and raw == report('baseline_input')
     if axis == 'interest_rate':
@@ -456,7 +462,9 @@ def test_real_07_missing_is_not_zero(mode, reason):
     if mode == 'loan_rate':
         raw['finance']['loan']['annual_rate_bps'] = None
     elif mode == 'cost':
-        raw['budget']['costs']['tax']['economic_total'].update(value=None, status='unknown')
+        raw['scenario']['construction_rate_krw_m2'] = None
+        raw['p33_construction_total'] = dict(value=None, unit='KRW', status='unknown', as_of='2025-05-08',
+                                             note='Unknown construction cost fixture.')
     elif mode == 'unsupported':
         raw['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
     store, session = store_for(raw)
@@ -479,13 +487,14 @@ def test_real_07_missing_is_not_zero(mode, reason):
         absent = dict(baseline=None, alternative=None, delta=None, reason='missing_or_invalid_numeric_value')
         base, high = totals(ledger(SALE, COST, 500)), totals(ledger(SALE, COST, 700))
         baseline = store.risk_baseline(session['session_id'])
-        cost, = store.run_risk(baseline, 'cost', 'construction_cost', ['3300000'])['points']
+        cost, = (store.run_risk(baseline, 'price', 'sale_price', [957_700_000])['points'] if mode == 'cost'
+                 else store.run_risk(baseline, 'cost', 'construction_cost', ['3300000'])['points'])
         rate, = store.run_risk(baseline, 'rate', 'interest_rate', [700])['points']
         for point in (cost, rate) if mode != 'loan_rate' else (cost,):
             assert point['state'] == 'calculated', point['reason']
             assert point['monthly_deficits'] == []
             assert point['metrics']['maximum_cash_deficit'] == absent
-            assert point['metrics']['project_profit']['alternative'] is None
+            assert 'project_profit' not in point['metrics']
             assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=None)
             # #354: the same nulls mean "not calculated", which the status field states explicitly.
             assert point['metrics']['first_shortfall_status'] == dict(
@@ -518,7 +527,7 @@ def test_real_07_explicit_zero_interest():
     missing, zero = group['points']
     assert missing['reason'] == 'invalid_or_missing_point_input' and missing['metrics'] is None
     assert zero['state'] == 'calculated'
-    assert zero['metrics']['project_profit']['alternative'] is None
+    assert 'project_profit' not in zero['metrics']
     assert zero['monthly_deficits'] == [{k: row[k] for k in ('month', 'cash_deficit')} for row in expected]
 
 
@@ -543,7 +552,7 @@ def test_real_08_http(server, monkeypatch):
     assert baseline['run']['binding']['site_id'] == 'gocheok4'
     assert baseline['run']['comparison_basis']['coverage'] == 'partial'
     assert [p['state'] for p in group['points']] == ['calculated', 'calculated', 'error']
-    assert all(p['metrics']['project_profit']['alternative'] is None for p in group['points'][:2])
+    assert all('project_profit' not in p['metrics'] for p in group['points'][:2])
     assert group['points'][2]['reason'] == 'calculation_timeout'
     assert group['points'][2]['metrics'] is group['points'][2]['monthly_deficits'] is None
     view = call(server, path)

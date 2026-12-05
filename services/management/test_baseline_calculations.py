@@ -19,7 +19,7 @@ BASE_INPUT = {'plan': {'version': 1}, 'finance': {'debt': 0}}
 def calculation(pid, cid, forecast_version, *, status='calculated', baseline_version=1, finance_input=BASE_INPUT,
                 project_id=None):
     return dict(id=cid, binding=dict(project_id=project_id or pid, baseline_version=baseline_version,
-                                     forecast_version=forecast_version, model_version='dev1-monthly-1.0',
+                                     forecast_version=forecast_version, model_version='dev1-monthly-2.0',
                                      input_hash='0' * 64, x1_binding={}),
                 input=dict(finance_input), result={'status': status, 'binding': {}},
                 scope='scenario_only', actual_pf_eligibility='not_assessed',

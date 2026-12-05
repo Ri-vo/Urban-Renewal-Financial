@@ -33,7 +33,11 @@ function session(profit: number | null = 0) {
         plan_id: 'p', plan_version: 1, source_version: 'test-source', scenario_id: 's', scenario_version: 1,
         model_version: 'test-model', quantity_hash: hash, scenario_hash: hash, input_hash: hash },
       actual_project_verified: false, product_contract_approved: false, currency: 'KRW', period_unit: 'month',
-      economics: { revenue: 100, cost_before_finance: 80, finance_cost: 20, project_profit: profit },
+      economics: { revenue: 100, cost_before_finance: 80, finance_cost: 20,
+        scoped_margin_before_finance: 20, scoped_margin_after_finance: profit ?? 0,
+        construction_cost_coverage_ratio: { numerator: 5, denominator: 4 },
+        construction_and_financing_cost_coverage_ratio: { numerator: 1, denominator: 1 },
+        additional_funding_required: 0, remaining_funds: Math.max(0, profit ?? 0) },
       periods: [{ month: '2026-01', receipts: 100, payments: 80, debt_draw: 0, principal_repayment: 0,
         interest_paid: 20, closing_cash: 0, closing_debt: 0, cash_deficit: 0 }],
       closing_cash: 0, closing_debt: 0, maximum_cash_deficit: 0 } } });

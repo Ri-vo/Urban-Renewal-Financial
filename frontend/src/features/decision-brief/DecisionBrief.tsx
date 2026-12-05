@@ -117,7 +117,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const currentPair = (a || reviewState.currentScopedResult(baseline)) && (result || scoped) &&
     comparison?.state === 'comparable' ? comparison : null;
   // Partial run: show only X1 scoped values with the same definition (no finance_cost→paid interest mapping).
-  const scopedAmount = (key: 'revenue' | 'peak_debt_before_repayment') => {
+  const scopedAmount = (key: 'revenue' | 'scoped_margin_after_finance' | 'peak_debt_before_repayment') => {
     const value = scoped?.scoped_metrics?.[key];
     return typeof value === 'number' ? value : null;
   };
@@ -162,7 +162,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       Number(row.value) === Number(footprint)) ? '기록' : '가정'],
   ];
   const baselineResults = [
-    ['가정 매출', amount(result ? result.economics.revenue : scopedAmount('revenue')), exactWon(result ? result.economics.revenue : scopedAmount('revenue'))], ['범위 내 사업이익', amount(result?.economics.project_profit), exactWon(result?.economics.project_profit)],
+    ['일반분양 수입', amount(result ? result.economics.revenue : scopedAmount('revenue')), exactWon(result ? result.economics.revenue : scopedAmount('revenue'))], ['금융 후 부분 수지', amount(result ? result.economics.scoped_margin_after_finance : scopedAmount('scoped_margin_after_finance')), exactWon(result ? result.economics.scoped_margin_after_finance : scopedAmount('scoped_margin_after_finance'))],
     ['상환 전 최대 차입잔액', amount(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment')), exactWon(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment'))], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit), exactWon(result?.maximum_cash_deficit)],
     ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],

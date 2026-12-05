@@ -6,14 +6,15 @@ const bound = z.object({ value: z.string().max(34), inclusive: z.boolean() }).st
 const integer = /^-?(0|[1-9][0-9]{0,15})$/;
 const ratio = /^-?(0|[1-9][0-9]{0,15})\/[1-9][0-9]{0,15}$/;
 function parts(value: string): [bigint, bigint] { const [n, d] = value.split('/'); return [BigInt(n), BigInt(d ?? '1')]; }
-export const conditionSchema = z.object({ id, metric: z.enum(['project_profit', 'profit_margin', 'finance_cost', 'peak_debt_before_repayment', 'closing_cash', 'maximum_cash_deficit', 'closing_debt', 'duration']),
+const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
+export const conditionSchema = z.object({ id, metric: z.enum(['scoped_margin_before_finance', 'scoped_margin_after_finance', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio', 'additional_funding_required', 'remaining_funds', 'finance_cost', 'peak_debt_before_repayment', 'closing_cash', 'maximum_cash_deficit', 'closing_debt', 'duration']),
   unit: z.enum(['KRW', 'month', 'ratio']), scope: z.literal('project'), required: z.boolean(), applicable: z.boolean().optional(), lower: bound.optional(), upper: bound.optional() }).strict()
   .refine(c => !!c.lower || !!c.upper, '조건이 필요합니다')
-  .refine(c => [c.lower, c.upper].every(b => !b || (c.metric === 'profit_margin' ? ratio : integer).test(b.value)), '기준값을 확인하세요')
-  .refine(c => { if (!c.lower || !c.upper) return true; const pattern = c.metric === 'profit_margin' ? ratio : integer;
+  .refine(c => [c.lower, c.upper].every(b => !b || (ratioMetrics.has(c.metric) ? ratio : integer).test(b.value)), '기준값을 확인하세요')
+  .refine(c => { if (!c.lower || !c.upper) return true; const pattern = ratioMetrics.has(c.metric) ? ratio : integer;
     if (!pattern.test(c.lower.value) || !pattern.test(c.upper.value)) return true;
     const [a,b] = parts(c.lower.value), [x,y] = parts(c.upper.value); return a*y <= x*b; }, '범위를 확인하세요')
-  .refine(c => c.unit === (c.metric === 'duration' ? 'month' : c.metric === 'profit_margin' ? 'ratio' : 'KRW'), '단위를 확인하세요');
+  .refine(c => c.unit === (c.metric === 'duration' ? 'month' : ratioMetrics.has(c.metric) ? 'ratio' : 'KRW'), '단위를 확인하세요');
 const versionSchema = z.object({ version: z.number().int().min(1).max(10000), name: z.string().trim().min(1).max(100),
   perspective: z.enum(['contractor', 'developer', 'unspecified']).default('unspecified'), origin: z.enum(['user_defined', 'illustrative']).default('user_defined'),
   conditions: z.array(conditionSchema).min(1).max(100) }).strict();
@@ -65,7 +66,7 @@ export function readProfileVersion(storage: Pick<Storage, 'getItem'>, key: strin
   return profile.versions.some(v => v.version === stored) ? stored : profile.versions[profile.versions.length - 1].version;
 }
 export function reverseTargets(condition: PolicyCondition, result: Evaluation['conditions'][number]) {
-  if (result.status !== 'not_met' || !result.gaps || !['project_profit', 'profit_margin', 'closing_cash', 'maximum_cash_deficit'].includes(condition.metric)) return [];
+  if (result.status !== 'not_met' || !result.gaps || !['scoped_margin_before_finance', 'scoped_margin_after_finance', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio', 'additional_funding_required', 'remaining_funds', 'closing_cash', 'maximum_cash_deficit'].includes(condition.metric)) return [];
   return (['lower', 'upper'] as const).flatMap(side => {
     const bound = condition[side], gap = result.gaps?.[side];
     if (!bound?.inclusive || gap === undefined || !/^-?\d+(?:\/[1-9]\d*)?$/.test(gap)) return [];

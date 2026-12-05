@@ -3,7 +3,15 @@ import { LatestRequest, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { cloneProfile, evaluationMatches, importProfile, newId, newProfile, profileSchema, readProfileVersion, restoreProfiles, reverseTargets, type Evaluation, type PolicyCondition, type PolicyDisclosure, type Profile } from './policy-contract';
 
-const names = { project_profit: '사업 이익', profit_margin: '사업 이익률 (분자/분모)', finance_cost: '금융비용 (이자·수수료)', peak_debt_before_repayment: '상환 전 최대 차입', closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
+const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
+const names = {
+  scoped_margin_before_finance: '금융 전 부분 수지 (R−C)',
+  scoped_margin_after_finance: '금융 후 부분 수지 (R−C−F)',
+  construction_cost_coverage_ratio: '공사비 커버리지 비율 (R/C)',
+  construction_and_financing_cost_coverage_ratio: '공사·금융비 커버리지 비율 (R/(C+F))',
+  additional_funding_required: '범위 내 추가 조달 필요액',
+  remaining_funds: '범위 내 잔여 자금',
+  finance_cost: '금융비용 (이자·수수료)', peak_debt_before_repayment: '상환 전 최대 차입', closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
   closing_debt: '종료 차입잔액', duration: '사업 기간' };
 const reasons: Record<string, string> = { condition_met: '설정한 경계를 충족', condition_not_met: '설정한 경계를 벗어남',
   metric_unavailable: '현재 회계 범위에서 미산정', incompatible_scope_or_unit: '범위 또는 단위가 일치하지 않음',
@@ -123,11 +131,11 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
         <label>관점 <select value={draft.perspective} onChange={e => setDraft({ ...draft, perspective: e.target.value as 'contractor' | 'developer' | 'unspecified' })}><option value="unspecified">미지정</option><option value="contractor">시공사</option><option value="developer">시행사</option></select></label>
         <label>기준 출처 <select value={draft.origin} onChange={e => setDraft({ ...draft, origin: e.target.value as 'user_defined' | 'illustrative' })}><option value="user_defined">사용자 정의</option><option value="illustrative">가상 예시</option></select></label></div>
         {draft.conditions.map((c, i) => <div key={c.id} className="cv-policy-cond">
-          <label>지표 <select value={c.metric} onChange={e => { const metric = e.target.value as PolicyCondition['metric']; const reset = (b: typeof c.lower) => b ? { ...b, value: metric === 'profit_margin' ? '0/1' : '0' } : undefined; updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : metric === 'profit_margin' ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) }); }}>
+          <label>지표 <select value={c.metric} onChange={e => { const metric = e.target.value as PolicyCondition['metric']; const reset = (b: typeof c.lower) => b ? { ...b, value: ratioMetrics.has(metric) ? '0/1' : '0' } : undefined; updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : ratioMetrics.has(metric) ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) }); }}>
             {Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
           <label className="cv-check"><input type="checkbox" checked={c.required} onChange={e => updateCondition(i, { ...c, required: e.target.checked })} /> 필수</label>
           <label className="cv-check"><input type="checkbox" checked={c.applicable !== false} onChange={e => updateCondition(i, { ...c, applicable: e.target.checked })} /> 적용</label>
-          {(['lower', 'upper'] as const).map(side => <span key={side} className="cv-policy-bound"><label className="cv-check"><input type="checkbox" checked={!!c[side]} onChange={e => updateCondition(i, { ...c, [side]: e.target.checked ? { value: c.metric === 'profit_margin' ? '0/1' : '0', inclusive: true } : undefined })} /> {side === 'lower' ? '하한' : '상한'} 사용</label>
+          {(['lower', 'upper'] as const).map(side => <span key={side} className="cv-policy-bound"><label className="cv-check"><input type="checkbox" checked={!!c[side]} onChange={e => updateCondition(i, { ...c, [side]: e.target.checked ? { value: ratioMetrics.has(c.metric) ? '0/1' : '0', inclusive: true } : undefined })} /> {side === 'lower' ? '하한' : '상한'} 사용</label>
             {c[side] && <><input aria-label={side === 'lower' ? '하한 값' : '상한 값'} value={c[side]?.value} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, value: e.target.value } })} />
               <label className="cv-check"><input type="checkbox" checked={c[side]?.inclusive} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, inclusive: e.target.checked } })} /> 경계 포함</label></>}</span>)}
           <button type="button" className="cv-link-button" onClick={() => setDraft({ ...draft, conditions: draft.conditions.filter((_, j) => i !== j) })}>삭제</button></div>)}

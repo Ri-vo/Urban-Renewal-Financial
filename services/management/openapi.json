@@ -3206,10 +3206,10 @@
         ],
         "properties": {
           "contract_version": {
-            "const": "dev1-financial-1.0"
+            "const": "dev1-financial-2.0"
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "plan": {
             "type": "object",
@@ -3243,14 +3243,10 @@
                 "type": "object",
                 "required": [
                   "general_sale",
-                  "commercial",
                   "construction"
                 ],
                 "properties": {
                   "general_sale": {
-                    "$ref": "#/components/schemas/Dev1_base_metadata"
-                  },
-                  "commercial": {
                     "$ref": "#/components/schemas/Dev1_base_metadata"
                   },
                   "construction": {
@@ -3261,54 +3257,10 @@
               },
               "revenues": {
                 "type": "object",
-                "required": [
-                  "member",
-                  "rental",
-                  "other"
-                ],
-                "properties": {
-                  "member": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "rental": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               },
               "costs": {
                 "type": "object",
-                "required": [
-                  "land_rights",
-                  "relocation",
-                  "indirect",
-                  "tax",
-                  "contingency",
-                  "other"
-                ],
-                "properties": {
-                  "land_rights": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "relocation": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "indirect": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "tax": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "contingency": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               }
             },
@@ -3431,7 +3383,6 @@
                         "debt_draw",
                         "principal_repayment",
                         "fees_paid",
-                        "equity_distribution",
                         "interest_paid"
                       ],
                       "properties": {
@@ -3470,6 +3421,16 @@
                           ]
                         },
                         "fees_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "equity_distribution": {
                           "anyOf": [
                             {
                               "$ref": "#/components/schemas/Dev1_evidence"
@@ -3582,7 +3543,7 @@
             "minimum": 1
           },
           "model": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "input": {
             "$ref": "#/components/schemas/FinanceInput"
@@ -3612,7 +3573,7 @@
             "minimum": 1
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "input_hash": {
             "type": "string",
@@ -4078,10 +4039,10 @@
         ],
         "properties": {
           "contract_version": {
-            "const": "dev1-financial-1.0"
+            "const": "dev1-financial-2.0"
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "plan": {
             "type": "object",
@@ -4115,14 +4076,10 @@
                 "type": "object",
                 "required": [
                   "general_sale",
-                  "commercial",
                   "construction"
                 ],
                 "properties": {
                   "general_sale": {
-                    "$ref": "#/components/schemas/Dev1_base_metadata"
-                  },
-                  "commercial": {
                     "$ref": "#/components/schemas/Dev1_base_metadata"
                   },
                   "construction": {
@@ -4133,54 +4090,10 @@
               },
               "revenues": {
                 "type": "object",
-                "required": [
-                  "member",
-                  "rental",
-                  "other"
-                ],
-                "properties": {
-                  "member": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "rental": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               },
               "costs": {
                 "type": "object",
-                "required": [
-                  "land_rights",
-                  "relocation",
-                  "indirect",
-                  "tax",
-                  "contingency",
-                  "other"
-                ],
-                "properties": {
-                  "land_rights": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "relocation": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "indirect": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "tax": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "contingency": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               }
             },
@@ -4303,7 +4216,6 @@
                         "debt_draw",
                         "principal_repayment",
                         "fees_paid",
-                        "equity_distribution",
                         "interest_paid"
                       ],
                       "properties": {
@@ -4342,6 +4254,16 @@
                           ]
                         },
                         "fees_paid": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Dev1_evidence"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "equity_distribution": {
                           "anyOf": [
                             {
                               "$ref": "#/components/schemas/Dev1_evidence"
@@ -4620,14 +4542,16 @@
           "finance_cost",
           "scoped_margin_before_finance",
           "scoped_margin_after_finance",
-          "project_profit",
+          "construction_cost_coverage_ratio",
+          "construction_and_financing_cost_coverage_ratio",
+          "additional_funding_required",
+          "remaining_funds",
           "profit_basis"
         ],
         "properties": {
           "scope": {
             "enum": [
-              "partial",
-              "declared_complete"
+              "partial"
             ]
           },
           "revenue": {
@@ -4648,15 +4572,33 @@
           "scoped_margin_after_finance": {
             "type": "integer"
           },
-          "project_profit": {
+          "construction_cost_coverage_ratio": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "construction_and_financing_cost_coverage_ratio": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "additional_funding_required": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remaining_funds": {
+            "type": "integer",
+            "minimum": 0
           },
           "profit_basis": {
             "type": "string"
@@ -4675,7 +4617,6 @@
           "principal_repayment",
           "interest_paid",
           "fees_paid",
-          "equity_distribution",
           "project_cf",
           "financing_cf",
           "equity_cf",
@@ -4711,9 +4652,6 @@
             "type": "integer"
           },
           "fees_paid": {
-            "type": "integer"
-          },
-          "equity_distribution": {
             "type": "integer"
           },
           "project_cf": {
@@ -5167,7 +5105,7 @@
           },
           "model_version": {
             "enum": [
-              "dev1-monthly-1.0"
+              "dev1-monthly-2.0"
             ]
           },
           "input_hash": {
@@ -5216,9 +5154,6 @@
           "equity_injection": {
             "type": "integer"
           },
-          "equity_distribution": {
-            "type": "integer"
-          },
           "debt_draw": {
             "type": "integer"
           },
@@ -5248,7 +5183,6 @@
           "receipts",
           "payments",
           "equity_injection",
-          "equity_distribution",
           "debt_draw",
           "principal_repayment",
           "interest_paid",
@@ -5302,7 +5236,7 @@
               "minLength": 1
             }
           },
-          "project_profit": {
+          "scoped_margin_after_finance": {
             "type": "object",
             "properties": {
               "status": {
@@ -5343,7 +5277,7 @@
               },
               "definition": {
                 "enum": [
-                  "dev1_economics_project_profit"
+                  "dev1_economics_scoped_margin_after_finance"
                 ]
               }
             },
@@ -5807,7 +5741,7 @@
           "status",
           "reason",
           "binding",
-          "project_profit",
+          "scoped_margin_after_finance",
           "first_shortfall_month",
           "first_shortfall_amount",
           "peak_borrowing_balance",
@@ -5884,7 +5818,7 @@
               },
               "definition": {
                 "enum": [
-                  "current_project_profit_minus_baseline_project_profit"
+                  "current_scoped_margin_after_finance_minus_baseline_scoped_margin_after_finance"
                 ]
               }
             },

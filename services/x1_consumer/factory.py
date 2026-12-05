@@ -39,15 +39,13 @@ def build_pipeline(case='synthetic', *, calculate=True):
             request['finance']['loan']['available_from'] = None
             request['finance']['loan']['maturity'] = None
         else:
-            request = json.loads((HERE / 'presets/illustrative_development.json').read_text(encoding='utf-8'))
-            from .finance_input import VERSION
-            budget = request['budget']
-            definitions = dict(construction=budget['base_evidence']['construction'], **budget['costs'])
+            from .finance_input import VERSION, convert_legacy_request
+            request = convert_legacy_request(json.loads((HERE / 'presets/illustrative_development.json').read_text(encoding='utf-8')))
+            construction = request['budget']['base_evidence']['construction']
             request['semantic_scope'] = dict(version=VERSION, source_ref='illustrative-scenario-v1',
-                revenue_kinds={key: 'nonrefundable' for key in budget['revenues']},
-                cost_finance={key: dict(includes_finance=False, evidence_ref='illustrative-scenario-v1',
-                    periods=list(request['scenario']['periods']), vat_basis=value['vat_basis'])
-                    for key, value in definitions.items()})
+                revenue_kinds={},
+                cost_finance={'construction': dict(includes_finance=False, evidence_ref='illustrative-scenario-v1',
+                    periods=list(request['scenario']['periods']), vat_basis=construction['vat_basis'])})
         pipeline = build_project(source, request)
         if calculate:
             pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
@@ -60,8 +58,8 @@ def build_pipeline(case='synthetic', *, calculate=True):
         except R5InputError as error:
             raise SessionError(str(error)) from None
     source = DataService(now='2026-11-05T10:00:00+00:00').query('sites', mode='mock')
-    request = json.loads((HERE / 'fixtures/synthetic_financed.json').read_text(encoding='utf-8'))
-    from .finance_input import fixture_scope
+    from .finance_input import convert_legacy_request, fixture_scope
+    request = convert_legacy_request(json.loads((HERE / 'fixtures/synthetic_financed.json').read_text(encoding='utf-8')))
     request['semantic_scope']=fixture_scope(request)
     fixture = json.loads((ROOT/'services/screening_adapter/fixtures/synthetic.json').read_text(encoding='utf-8'))
     service = ScreeningService(synthetic_rules=[fixture['rule']])

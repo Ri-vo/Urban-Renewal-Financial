@@ -90,22 +90,16 @@ def assumptions(request, periods, units, *, sale_price=101):
                               above_grade_excluded_m2='20', below_grade_gfa_m2='30')
     r['scenario'].update(
         periods=periods, opening_cash_krw=100, construction_rate_krw_m2='2',
-        commercial_price_krw_m2='3', receipt_weights=weights(0, 0, 1),
+        commercial_price_krw_m2=None, receipt_weights=weights(0, 0, 1),
         payment_weights=weights('0.5', 0, '0.5'),
         price_rows=[dict(row_id=key, type_id=key, floor='test', units=n, price_krw=price)
                     for key, n, price in [('A', units, sale_price), ('B', 3, 17)]])
     budget = r['budget']
-    budget['coverage'] = 'declared_complete'
+    budget['coverage'] = 'partial'
     budget['base_evidence'] = {k: dict(status='assumed', note='Package H rate and area assumptions',
                                       source_ref='package-h-test',
                                       as_of='2026-12-01', vat_basis='not_applicable')
                                for k in budget['base_evidence']}
-    for side in ('revenues', 'costs'):
-        for key, account in budget[side].items():
-            economic, cash, index = {'member': (40, 10, 1), 'rental': (20, 20, 3),
-                                     'land_rights': (50, 50, 0)}.get(key, (0, 0, 0))
-            account.update(economic_total=evidence(economic), cash_total=evidence(cash),
-                           weights=['1' if i == index else '0' for i in range(len(periods))])
     r['finance'].update(opening_cash=evidence(100), opening_debt=evidence(0),
                         opening_balance_date=periods[0] + '-01')
     r['finance']['loan'].update(facility_id='user-assumption', borrower_id='hypothetical',
@@ -115,7 +109,7 @@ def assumptions(request, periods, units, *, sale_price=101):
     r['finance']['schedule'] = [
         dict(month=month, equity_injection=evidence(0), debt_draw=evidence(300 if i == 0 else 0),
              principal_repayment=evidence(300 if i == 3 else 0), fees_paid=evidence(0),
-             equity_distribution=evidence(0), interest_paid=None)
+             interest_paid=None)
         for i, month in enumerate(periods)]
     r['semantic_scope'] = fixture_scope(r)
     r['project_schedule'] = dict(
@@ -132,20 +126,20 @@ def reconcile(result, periods, units, sale_price=101):
     cost = gfa * 2
     first_collection = int(sale * Fraction(3333, 10000) + Fraction(1, 2))
     first_two_collections = int(sale * Fraction(6666, 10000) + Fraction(1, 2))
-    receipts = [0, first_collection + 10, 30, first_two_collections - first_collection + 20,
+    receipts = [0, first_collection, 0, first_two_collections - first_collection,
                 sale - first_two_collections]
     lines = {line['id']: line for line in result['lines']}
     assert result['quantity']['values']['general_sale_units'] == str(units + 3)
     assert result['quantity']['values']['construction_basis_area_m2'] == str(gfa)
     assert lines['general_sale']['economic_total'] == sum(lines['general_sale']['allocations']) == sale
     assert lines['general_sale']['provenance']['payment_basis'] == 'user_monthly_installment_assumption'
-    assert lines['commercial']['allocations'][2] == 30
+    assert 'commercial' not in lines
     assert lines['construction']['economic_total'] == cost
-    assert result['economics']['project_profit'] == sale + 90 - cost - 50 - 9
+    assert result['economics']['scoped_margin_after_finance'] == sale - cost - 9
     balance, debt, peak, shortfall = 100, 0, 0, 0
     for i, (month, actual) in enumerate(zip(periods, result['periods'], strict=True)):
         receipt = receipts[i] if i < len(receipts) else 0
-        spend = {0: cost // 2 + 50, 2: cost // 2}.get(i, 0)
+        spend = {0: cost // 2, 2: cost // 2}.get(i, 0)
         draw, repayment = (300 if i == 0 else 0), (300 if i == 3 else 0)
         interest = debt // 100
         balance += receipt - spend + draw - repayment - interest
@@ -158,7 +152,7 @@ def reconcile(result, periods, units, sale_price=101):
                     month, receipt, spend, receipt - spend, draw, repayment, interest, balance, debt)
     assert peak == 300 and result['closing_debt'] == 0
     assert result['maximum_cash_deficit'] == shortfall
-    assert result['closing_cash'] == 100 + sale + 60 - cost - 50 - 9
+    assert result['closing_cash'] == 100 + sale - cost - 9
 
 
 @pytest.mark.parametrize('catalog,units,months', [(True, 2, 8), (False, 4, 9)])
@@ -183,11 +177,11 @@ def test_simulate_from_catalog_and_manual_http(http, catalog, units, months):
     risk = http(path + '/risk/baseline')
     sensitivity = http(path + '/risk/run', dict(baseline=risk, operation_id='h-risk',
                        variable='interest_rate', values=[1200, 2400],
-                       goal={'metric': 'project_profit', 'target': 0}))
-    assert [p['metrics']['project_profit']['delta'] for p in sensitivity['points']] == [0, -9]
+                       goal={'metric': 'scoped_margin_after_finance', 'target': 0}))
+    assert [p['metrics']['scoped_margin_after_finance']['delta'] for p in sensitivity['points']] == [0, -9]
     stress = http(path + '/fixed-stress', dict(baseline=risk, operation_id='h-stress', terms=dict(
-        version='fixed-stress-1', streams=['general_sale', 'commercial'],
-        sales_start=dict(general_sale=periods[1], commercial=periods[2]),
+        version='fixed-stress-1', streams=['general_sale'],
+        sales_start=dict(general_sale=periods[1]),
         other_revenues_unaffected=True, financing_fixed=True)))['result']
     assert stress['state'] == 'calculated'
     assert stress['delta']['direct_construction'] == str((units * 50 + 310) // 5)
@@ -204,7 +198,7 @@ def test_simulate_from_catalog_and_manual_http(http, catalog, units, months):
                       baseline_event_version=calculated['event_version'], alternative_session_id=alternative['session_id'],
                       alternative_event_version=alternative['event_version']))['comparison']
     assert comparison['state'] == 'comparable'
-    assert comparison['metrics']['project_profit']['delta'] == units * 9
+    assert comparison['metrics']['scoped_margin_after_finance']['delta'] == units * 9
     assert comparison['periods'][2]['metrics']['receipts']['delta'] > 0
     undone = command(http, alternative, 'undo')
     assert undone['view']['request'].get('project_schedule') is None

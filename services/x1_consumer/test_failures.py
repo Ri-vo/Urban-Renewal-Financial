@@ -54,7 +54,7 @@ class FailureTests(unittest.TestCase):
         self.check_error(failed,'calculation_failed')
         current=wire(self.cmd('calculate'))
         self.assertTrue(self.client.accept(current))
-        self.assertEqual(current['view']['result']['closing_cash'],192)
+        self.assertEqual(current['view']['result']['closing_cash'],522)
         self.assertIsNone(current['view']['calculation_error'])
         self.assertFalse(self.client.accept(wire(failed)))
 
@@ -72,7 +72,7 @@ class FailureTests(unittest.TestCase):
         pending=self.cmd('begin')
         self.check_error(self.cmd('cancel',job_id=pending['job_id']),'calculation_cancelled')
         with self.assertRaisesRegex(SessionError,'job_not_found'): self.cmd('complete',job_id=pending['job_id'])
-        self.assertEqual(self.cmd('calculate')['view']['result']['closing_cash'],192)
+        self.assertEqual(self.cmd('calculate')['view']['result']['closing_cash'],522)
 
     def test_old_cancel_or_old_completion_never_runs_or_cancels_current_job(self):
         a=self.cmd('begin');b=self.cmd('begin')
@@ -80,7 +80,7 @@ class FailureTests(unittest.TestCase):
             with self.assertRaisesRegex(SessionError,'outdated_job'): self.cmd('cancel',job_id=a['job_id'])
             self.assertEqual(execute.call_count,0)
         self.assertEqual(self.store.get(self.sid)['view']['calculation_state'],'calculating')
-        self.assertEqual(self.cmd('complete',job_id=b['job_id'])['view']['result']['closing_cash'],192)
+        self.assertEqual(self.cmd('complete',job_id=b['job_id'])['view']['result']['closing_cash'],522)
 
     def test_changed_response_binding_discards_both_numbers(self):
         execute=Pipeline.execute
@@ -90,7 +90,7 @@ class FailureTests(unittest.TestCase):
             return reply
         with patch.object(Pipeline,'execute',side_effect=wrong_binding):
             self.check_error(self.cmd('calculate'),'calculation_snapshot_changed')
-        self.assertEqual(self.cmd('calculate')['view']['result']['closing_cash'],192)
+        self.assertEqual(self.cmd('calculate')['view']['result']['closing_cash'],522)
 
     def test_b2_engine_error_keeps_finance_as_separate_assumed_simulation(self):
         with patch('services.screening_adapter.service.evaluate',side_effect=RuntimeError('private-failure-details')):
@@ -99,7 +99,7 @@ class FailureTests(unittest.TestCase):
         self.assertTrue(self.client.accept(reply))
         self.assertEqual(reply['view']['screening_state'],'error')
         self.assertIsNone(reply['view']['screening']['result'])
-        self.assertEqual(reply['view']['result']['closing_cash'],192)
+        self.assertEqual(reply['view']['result']['closing_cash'],522)
         self.assertFalse(reply['view']['finance_is_legal_approval'])
         self.assertNotIn('private-failure-details',json.dumps(reply))
 
@@ -118,7 +118,7 @@ class FailureTests(unittest.TestCase):
         self.check_error(self.cmd('complete',job_id=pending['job_id']),'calculation_snapshot_changed')
         current=self.cmd('calculate')['view']
         self.assertEqual(current['screening']['binding']['rule_version'],'fixture-new')
-        self.assertEqual(current['result']['closing_cash'],192)
+        self.assertEqual(current['result']['closing_cash'],522)
 
 
 class FailureHttpTests(unittest.TestCase):
@@ -144,6 +144,6 @@ class FailureHttpTests(unittest.TestCase):
             command['operation_id']='retry'
             current=post(path,command)
             self.assertTrue(client.accept(current))
-            self.assertEqual(client.view()['result']['closing_cash'],192)
+            self.assertEqual(client.view()['result']['closing_cash'],522)
         finally:
             server.shutdown();server.server_close();thread.join(timeout=2)

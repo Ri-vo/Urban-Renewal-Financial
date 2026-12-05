@@ -126,7 +126,7 @@ export function financeData(detail: Detail) {
     ['매출', baseline?.economics.revenue, latest?.economics.revenue],
     ['금융비용 전 사업비', baseline?.economics.cost_before_finance, latest?.economics.cost_before_finance],
     ['금융비용', baseline?.economics.finance_cost, latest?.economics.finance_cost],
-    ['범위 내 사업손익', baseline?.economics.project_profit, latest?.economics.project_profit],
+    ['금융 후 부분 수지', baseline?.economics.scoped_margin_after_finance, latest?.economics.scoped_margin_after_finance],
     ['최대 월말 부족액', baseline?.maximum_cash_deficit, latest?.maximum_cash_deficit],
   ] as const).map(([item, a, b]) => {
     const delta = amountDelta(a, b);

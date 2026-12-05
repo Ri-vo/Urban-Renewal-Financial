@@ -18,7 +18,7 @@ const metric = (base: number | null, alternative: number | null, reason: string 
 
 function point(firstShortfall: object, status?: object, monthly: object[] = []) {
   return { value: 990, baseline_value: 1100, unit: 'KRW/unit', state: 'calculated', reason: null, run_id: hash, run,
-    metrics: { project_profit: metric(43_000, 39_700), maximum_cash_deficit: metric(0, 0),
+    metrics: { scoped_margin_after_finance: metric(43_000, 39_700), maximum_cash_deficit: metric(0, 0),
       first_shortfall_month: firstShortfall, ...(status ? { first_shortfall_status: status } : {}) },
     monthly_deficits: monthly };
 }
@@ -61,7 +61,7 @@ test('#354 a status must agree with its month and with whether the series was ca
 
 async function shownShortfall(reply: object) {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { project_profit: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
   const rows = [{ row_id: 'A-1F', type_id: 'A', floor: '1층', units: 10, price_krw: 1100 }];
   const session = { session_id: 's', event_version: 1,
     view: { mapping: { site_id: 'site' }, request: { scenario: { price_rows: rows }, finance: { loan: {} } } } } as any;

@@ -15,10 +15,15 @@ const variables: Record<string, string> = {
   annual_rate_bps: '연 대출 금리 (bp)',
 };
 const metricNames: Record<string, string> = {
-  revenue: '수익 항목 합계 (원)', cost_before_finance: '금융 전 비용 합계 (원)',
-  scoped_margin_before_finance: '가정 범위 금융 전 차액 (원)', finance_cost: '대출 이자·수수료 (원)',
+  revenue: '일반분양 수입(R) (원)', cost_before_finance: '직접공사비(C) (원)',
+  scoped_margin_before_finance: '금융비용 전 부분 수지(R−C) (원)',
+  scoped_margin_after_finance: '금융비용 후 부분 수지(R−C−F) (원)',
+  finance_cost: '대출 이자·수수료(F) (원)',
+  construction_cost_coverage_ratio: '공사비 커버리지 비율(R/C)',
+  construction_and_financing_cost_coverage_ratio: '공사·금융비 커버리지 비율(R/(C+F))',
+  additional_funding_required: '범위 내 추가 조달 필요액 (원)',
+  remaining_funds: '범위 내 잔여 자금 (원)',
   closing_cash: '종료 현금 (원)', maximum_cash_deficit: '최대 미충당 부족액 (원)',
-  project_profit: '사업 이익 (원)', profit_margin: '사업 이익률 (이익/수익)',
   financing_sufficient: '월말 자금 충분', maturity_unpaid: '만기 미상환', terminal_debt_unpaid: '종료 미상환',
 };
 const statusLabel: Record<string, string> = {

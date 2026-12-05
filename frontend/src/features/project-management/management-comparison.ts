@@ -11,7 +11,7 @@ const amount = z.discriminatedUnion('status', [
 ]);
 const projection = z.object({
   scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
-  project_profit: amount,
+  scoped_margin_after_finance: amount,
   first_shortfall_month: z.object({ status: z.string(), value: z.string().nullable(), reason: z.string().nullable() }),
   first_shortfall_amount: amount,
   peak_borrowing_balance: amount,

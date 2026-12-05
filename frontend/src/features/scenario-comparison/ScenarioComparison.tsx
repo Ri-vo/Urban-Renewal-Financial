@@ -8,8 +8,10 @@ import { fundingSummary, semanticReasonText } from '../finance/FinanceResults';
 export type ComparisonView = Comparison['comparison'];
 
 const labels = {
-  revenue: '사업수입 합계', cost_before_finance: '금융비용 제외 사업비', finance_cost: '금융비용',
-  project_profit: '범위 내 사업손익', closing_cash: '기말 현금잔액', maximum_cash_deficit: '최대 월말 부족액',
+  revenue: '일반분양 수입', cost_before_finance: '직접공사비', finance_cost: '금융비용',
+  scoped_margin_before_finance: '금융 전 부분 수지', scoped_margin_after_finance: '금융 후 부분 수지',
+  additional_funding_required: '추가 조달 필요액', remaining_funds: '범위 내 잔여 자금',
+  closing_cash: '기말 현금잔액', maximum_cash_deficit: '최대 월말 부족액',
   peak_debt_before_repayment: '상환 전 최대 차입잔액', interest_paid: '누적 지급 이자',
 };
 
@@ -117,7 +119,7 @@ function runStatus(session: Session | null, previousRun?: Session | null) {
   const scoped = reviewState.currentScopedResult(session);
   if (scoped) return '현재 입력으로 범위 지표 산출' + (scoped.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '');
   const result = reviewState.currentResult(session);
-  if (result) return result.economics.project_profit === null ? '현재 계산 완료 · 일부 비용 범위' : '현재 조건으로 계산 완료';
+  if (result) return '현재 조건으로 계산 완료 · 부분 검토 범위';
   if (!session) return '실행 전';
   if (session.view.calculation_state === 'calculating') return '계산 중';
   if (session.view.calculation_error) return '계산 오류 · 다시 계산하세요';

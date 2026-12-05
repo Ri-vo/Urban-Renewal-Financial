@@ -23,7 +23,13 @@ def metrics(result):
     first = next((r for r in rows if r['cash_deficit'] > 0), None)
     economics = result['economics']
     return dict(revenue=economics['revenue'], cost_before_finance=economics['cost_before_finance'],
-                project_profit=economics['project_profit'], finance_cost=economics['finance_cost'],
+                scoped_margin_before_finance=economics['scoped_margin_before_finance'],
+                scoped_margin_after_finance=economics['scoped_margin_after_finance'],
+                construction_cost_coverage_ratio=economics['construction_cost_coverage_ratio'],
+                construction_and_financing_cost_coverage_ratio=economics['construction_and_financing_cost_coverage_ratio'],
+                additional_funding_required=economics['additional_funding_required'],
+                remaining_funds=economics['remaining_funds'],
+                finance_cost=economics['finance_cost'],
                 interest_paid=sum(r['interest_paid'] for r in rows),
                 first_shortfall_month=first['month'] if first else None,
                 first_shortfall_amount=first['cash_deficit'] if first else 0,
@@ -45,7 +51,7 @@ def run(view, terms, cost=True, delay=True):
     if (not isinstance(starts, dict) or not isinstance(streams, list)
             or any(not isinstance(item, str) for item in streams) or len(set(streams)) != len(streams)):
         raise ValueError('stress_confirmation_required')
-    if any(k not in ('general_sale', 'commercial') for k in streams) or set(starts) != set(streams):
+    if any(k != 'general_sale' for k in streams) or set(starts) != set(streams):
         raise ValueError('stress_confirmation_required')
     base = view['result']
     if base is None or base['status'] != 'calculated':
@@ -54,7 +60,7 @@ def run(view, terms, cost=True, delay=True):
     scenario = request['scenario']
     periods = scenario['periods']
     lines = {line['id']: line for line in base['lines']}
-    active = {name for name in ('general_sale', 'commercial') if lines[name]['cash_total'] > 0}
+    active = {name for name in ('general_sale',) if lines[name]['cash_total'] > 0}
     project_schedule = request.get('project_schedule') or {}
     installments = project_schedule.get('payments')
     if delay:
@@ -83,7 +89,7 @@ def run(view, terms, cost=True, delay=True):
             return dict(state='not_calculable', reason='receipt_horizon_overflow', overflow=overflow)
         if start_overflow:
             raise ValueError('sale_start_horizon_overflow')
-        if installments is None or 'commercial' in streams:
+        if installments is None:
             weights = scenario['receipt_weights']
             if len(weights) < 4 or any(Decimal(x) != 0 for x in weights[-3:]):
                 raise ValueError('shared_weight_tail_not_zero')
@@ -127,7 +133,7 @@ def run(view, terms, cost=True, delay=True):
     ledger_fields = ('month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
                      'project_cf', 'financing_cf', 'equity_cf', 'investor_cf', 'closing_cash',
                      'closing_debt', 'cash_deficit', 'interest_paid', 'fees_paid', 'debt_draw',
-                     'principal_repayment', 'equity_injection', 'equity_distribution', 'maturity_unpaid')
+                     'principal_repayment', 'equity_injection', 'maturity_unpaid')
     def ledger(value):
         return [dict((field, row[field]) for field in ledger_fields) for row in value['periods']]
     def lines(value):
@@ -136,7 +142,7 @@ def run(view, terms, cost=True, delay=True):
     return dict(state='calculated', reason=None, overflow=[], baseline=before, stress=after,
                 monthly=dict(baseline=ledger(base), stress=ledger(result)),
                 streams=dict(baseline=lines(base), stress=lines(result)),
-                metric_reasons=dict(project_profit='partial_coverage' if after['project_profit'] is None else None),
+                metric_reasons={},
                 assumption_provenance=dict(version=VERSION, status='assumed',
                     source='user_confirmation', actor='session_user', created_at=datetime.now(timezone.utc).isoformat(),
                     baseline_input_hash=base['binding']['input_hash'],

@@ -7,9 +7,9 @@ from tests.test_bf1_rebinding import call, command, server, session_path
 
 
 @pytest.mark.parametrize('axis, values, profit, deficit, month', [
-    ('sale_price', [9, 10, 9], 462, 0, None),
-    ('construction_cost', ['0.03', '0.020', '0.030'], 272, 118, '2026-11'),
-    ('interest_rate', [2400, 1200, 2400], 557, 0, None),
+    ('sale_price', [9, 10, 9], 312, 0, None),
+    ('construction_cost', ['0.03', '0.020', '0.030'], 122, 0, None),
+    ('interest_rate', [2400, 1200, 2400], 407, 0, None),
 ])
 def test_independent_transport_replay_and_stale(server, axis, values, profit, deficit, month):
     session = call(server, '/api/x1/sessions', {'case':'synthetic'}, status=201)
@@ -18,7 +18,7 @@ def test_independent_transport_replay_and_stale(server, axis, values, profit, de
     session = command(server, session, 'calculate')
     baseline = call(server, path + 'baseline')
     request = dict(baseline=baseline, operation_id='one', variable=axis, values=values,
-                   goal={'metric': 'project_profit', 'target': 500})
+                   goal={'metric': 'scoped_margin_after_finance', 'target': 500})
     ref = dict(baseline=baseline, operation_id='one')
     group = call(server, path + 'run', request)
     assert group == call(server, path + 'run', request) == call(server, path + 'result', ref)
@@ -26,10 +26,10 @@ def test_independent_transport_replay_and_stale(server, axis, values, profit, de
     assert group['baseline']['run']['source_mode'] == 'mock'
     point, zero, duplicate = group['points']
     assert [item['value'] for item in group['points']] == values
-    assert point['metrics']['project_profit']['alternative'] == profit
+    assert point['metrics']['scoped_margin_after_finance']['alternative'] == profit
     assert point['metrics']['maximum_cash_deficit']['alternative'] == deficit
     assert point['metrics']['first_shortfall_month']['alternative'] == month
-    assert zero['metrics']['project_profit']['delta'] == zero['metrics']['maximum_cash_deficit']['delta'] == 0
+    assert zero['metrics']['scoped_margin_after_finance']['delta'] == zero['metrics']['maximum_cash_deficit']['delta'] == 0
     assert len({zero['run_id'], point['run_id'], baseline['run_id']}) == 3
     assert duplicate['reason'] == 'duplicate_point' and duplicate['metrics'] is None
     assert group['boundary_candidate'] is None

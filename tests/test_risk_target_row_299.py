@@ -64,8 +64,8 @@ def test_selected_second_floor_row_changes_only_that_row():
     assert seen[0] == [ROWS[0], dict(ROWS[1], price_krw=990)]
     assert seen[1] == ROWS
     assert 40 * 1000 + 60 * 990 == 99_400
-    assert changed['metrics']['project_profit']['delta'] == 99_400 - 106_000 == -6_600
-    assert control['metrics']['project_profit']['delta'] == 0
+    assert changed['metrics']['scoped_margin_after_finance']['delta'] == 99_400 - 106_000 == -6_600
+    assert control['metrics']['scoped_margin_after_finance']['delta'] == 0
     assert changed['run']['comparison_basis'] == baseline['run']['comparison_basis']
     assert store.get(sid) == before
 
@@ -79,7 +79,7 @@ def test_without_row_id_the_first_row_stays_the_target():
     assert group['target_row'] == dict(row_id='S60-1F', type_id='S60', floor='1층', units=40)
     assert point['state'] == 'calculated' and point['baseline_value'] == 1000
     assert seen[0] == [dict(ROWS[0], price_krw=900), ROWS[1]]
-    assert point['metrics']['project_profit']['delta'] == 40 * 900 + 60 * 1100 - 106_000 == -4_000
+    assert point['metrics']['scoped_margin_after_finance']['delta'] == 40 * 900 + 60 * 1100 - 106_000 == -4_000
 
 
 def test_note_names_the_selected_row_type_and_floor():
@@ -147,7 +147,7 @@ def test_http_row_id_is_optional_on_run_and_refused_elsewhere(server):
     assert legacy['row_id'] is None and legacy['target_row']['row_id'] == 'synthetic-S60'
     named = call(server, path + 'run', dict(request, operation_id='named', row_id='synthetic-S60'))
     assert named['row_id'] == 'synthetic-S60'
-    assert named['points'][0]['metrics']['project_profit'] == legacy['points'][0]['metrics']['project_profit']
+    assert named['points'][0]['metrics']['scoped_margin_after_finance'] == legacy['points'][0]['metrics']['scoped_margin_after_finance']
     assert call(server, path + 'run', dict(request, operation_id='rate', variable='interest_rate', values=[1200],
                                            row_id='synthetic-S60'), status=400) == 'invalid_risk_request'
     assert call(server, path + 'result', dict(baseline=baseline, operation_id='row', row_id='x'),

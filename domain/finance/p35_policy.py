@@ -9,17 +9,29 @@ from fractions import Fraction
 
 METRICS = {
     'finance_cost': dict(unit='KRW', scope='project', period='modeled_horizon',
-                         source='economics.finance_cost', p33=False,
+                         source='economics.finance_cost', p33=True,
                          definition='Modeled loan interest plus fees for the horizon'),
-    'profit_margin': dict(unit='ratio', scope='project', period='modeled_horizon',
-                          source='economics.project_profit/economics.revenue', p33=True,
-                          definition='Declared-scope project profit divided by revenue'),
+    'scoped_margin_before_finance': dict(unit='KRW', scope='project', period='modeled_horizon',
+                                         source='economics.scoped_margin_before_finance', p33=True,
+                                         definition='General-sale revenue less direct construction cost'),
+    'scoped_margin_after_finance': dict(unit='KRW', scope='project', period='modeled_horizon',
+                                        source='economics.scoped_margin_after_finance', p33=True,
+                                        definition='General-sale revenue less direct construction cost and modeled financing cost'),
+    'construction_cost_coverage_ratio': dict(unit='ratio', scope='project', period='modeled_horizon',
+                                             source='economics.construction_cost_coverage_ratio', p33=True,
+                                             definition='General-sale revenue divided by direct construction cost'),
+    'construction_and_financing_cost_coverage_ratio': dict(unit='ratio', scope='project', period='modeled_horizon',
+                                                           source='economics.construction_and_financing_cost_coverage_ratio', p33=True,
+                                                           definition='General-sale revenue divided by direct construction cost plus modeled financing cost'),
+    'additional_funding_required': dict(unit='KRW', scope='project', period='modeled_horizon',
+                                        source='economics.additional_funding_required', p33=True,
+                                        definition='Additional funding required within modeled scope: max(0, C + F - R)'),
+    'remaining_funds': dict(unit='KRW', scope='project', period='modeled_horizon',
+                            source='economics.remaining_funds', p33=True,
+                            definition='Remaining funds within modeled scope: max(0, R - C - F)'),
     'peak_debt_before_repayment': dict(unit='KRW', scope='project', period='modeled_horizon',
                           source='periods.opening_debt+periods.debt_draw', p33=False,
                           definition='Largest opening debt plus new draw before repayment'),
-    'project_profit': dict(unit='KRW', scope='project', period='modeled_horizon',
-                           source='economics.project_profit', p33=True,
-                           definition='Declared-scope revenue less costs, interest and fees'),
     'closing_cash': dict(unit='KRW', scope='project', period='end_of_horizon',
                          source='closing_cash', p33=True,
                          definition='Cash balance at the end of the modeled horizon'),
@@ -33,6 +45,7 @@ METRICS = {
                      source='periods', p33=False,
                      definition='Number of modeled monthly periods'),
 }
+RATIO_METRICS = {'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio'}
 _INTEGER = re.compile(r'-?(?:0|[1-9][0-9]{0,15})\Z')
 
 
@@ -95,7 +108,7 @@ def _condition(result, item):
                 bound = item[side]
                 if not isinstance(bound, dict) or set(bound) != {'value', 'inclusive'} or type(bound['inclusive']) is not bool:
                     raise ValueError('invalid_bound')
-                bounds[side] = ((_ratio if item['metric'] == 'profit_margin' else _number)(bound['value']), bound['inclusive'])
+                bounds[side] = ((_ratio if item['metric'] in RATIO_METRICS else _number)(bound['value']), bound['inclusive'])
         if not bounds or ('lower' in bounds and 'upper' in bounds and bounds['lower'][0] > bounds['upper'][0]):
             raise ValueError('invalid_bounds')
     except (KeyError, ValueError):
@@ -113,15 +126,17 @@ def _condition(result, item):
     name = item['metric']
     if result['status'] == 'blocked_missing_inputs':
         value = result.get('scoped_metrics', {}).get(name)
-    elif name == 'finance_cost':
+        if name in RATIO_METRICS and isinstance(value, dict):
+            n, d = value.get('numerator'), value.get('denominator')
+            value = Fraction(n, d) if type(n) is int and type(d) is int and d > 0 else None
+    elif name in ('finance_cost', 'scoped_margin_before_finance', 'scoped_margin_after_finance',
+                  'additional_funding_required', 'remaining_funds'):
         economics = result.get('economics')
-        value = economics.get('finance_cost') if isinstance(economics, dict) else None
-    elif name in ('project_profit', 'profit_margin'):
+        value = economics.get(name) if isinstance(economics, dict) else None
+    elif name in RATIO_METRICS:
         economics = result.get('economics')
-        value = economics.get('project_profit') if isinstance(economics, dict) and economics.get('scope') == 'declared_complete' else None
-        if name == 'profit_margin':
-            revenue = economics.get('revenue') if isinstance(economics, dict) else None
-            value = Fraction(value, revenue) if type(value) is int and type(revenue) is int and revenue != 0 else None
+        ratio = economics.get(name) if isinstance(economics, dict) else None
+        value = Fraction(ratio['numerator'], ratio['denominator']) if isinstance(ratio, dict) and type(ratio.get('numerator')) is int and type(ratio.get('denominator')) is int and ratio['denominator'] > 0 else None
     elif name == 'peak_debt_before_repayment':
         periods = result.get('periods')
         value = (max(row['opening_debt'] + row['debt_draw'] for row in periods)

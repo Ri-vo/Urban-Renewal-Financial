@@ -261,7 +261,7 @@ class ReviewUiTests(unittest.TestCase):
         b=self.command(b,'calculate')
         result=self.api('/api/x1/compare',dict(baseline_session_id=a['session_id'],alternative_session_id=b['session_id'],baseline_event_version=a['event_version'],alternative_event_version=b['event_version']))['comparison']
         self.assertEqual(result['metrics']['closing_cash']['delta'],-100)
-        self.assertEqual(result['metrics']['project_profit']['alternative'],462)
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['alternative'],312)
         b=self.command(b,'undo')
         self.assertIsNone(b['view']['result'])
         self.assertEqual(b['view']['legal_status'],'needs_expert')
@@ -287,27 +287,27 @@ class ReviewUiTests(unittest.TestCase):
         with patch('services.x1_consumer.p33.ReverseOperations.baseline', side_effect=RuntimeError('unavailable')):
             with patch.dict('sys.modules', {'services.market_intelligence.adoption': None}):
                 reply = self.api(path + '/policy/evaluate', body)
-        self.assertEqual(reply['conditions'][0]['actual'], '192')
+        self.assertEqual(reply['conditions'][0]['actual'], '522')
         self.assertEqual(reply['conditions'][0]['status'], 'met')
         # The synthetic fixture independently specifies revenue 1350, costs 780,
         # finance cost 8: 1350 - 780 - 8 = 562, and final debt 0.
         body['conditions'] = [
-            dict(id='profit', metric='project_profit', scope='project', unit='KRW', required=True,
-                 lower=dict(value='563', inclusive=True)),
+            dict(id='profit', metric='scoped_margin_after_finance', scope='project', unit='KRW', required=True,
+                 lower=dict(value='413', inclusive=True)),
             dict(id='debt', metric='closing_debt', scope='project', unit='KRW', required=False,
                  upper=dict(value='0', inclusive=True)),
         ]
         second = self.api(path + '/policy/evaluate', body)
-        self.assertEqual([(x['actual'], x['status']) for x in second['conditions']], [('562', 'not_met'), ('0', 'met')])
+        self.assertEqual([(x['actual'], x['status']) for x in second['conditions']], [('412', 'not_met'), ('0', 'met')])
         self.assertEqual(second['conditions'][0]['gaps'], {'lower': '-1'})
-        body['conditions'] = [dict(id='ratio', metric='profit_margin', scope='project', unit='ratio', required=True,
-                                   lower=dict(value='2/5', inclusive=True), upper=dict(value='5/12', inclusive=True)),
+        body['conditions'] = [dict(id='ratio', metric='construction_cost_coverage_ratio', scope='project', unit='ratio', required=True,
+                                   lower=dict(value='3/2', inclusive=True), upper=dict(value='2/1', inclusive=True)),
                               dict(id='peak', metric='peak_debt_before_repayment', scope='project', unit='KRW', required=True,
                                    upper=dict(value='300', inclusive=True))]
         added = self.api(path + '/policy/evaluate', body)
         self.assertEqual(added['contract'], 'p35-evaluation-2')
-        self.assertEqual(added['conditions'][0]['actual'], '281/675')
-        self.assertEqual(added['conditions'][0]['gaps'], {'lower': '11/675', 'upper': '1/2700'})
+        self.assertEqual(added['conditions'][0]['actual'], '50/29')
+        self.assertEqual(added['conditions'][0]['gaps'], {'lower': '13/58', 'upper': '8/29'})
         self.assertEqual(added['conditions'][1]['actual'], '300')
         other = self.command(self.api('/api/x1/sessions', {'case':'synthetic'}), 'calculate')
         with self.assertRaises(HTTPError) as isolated:

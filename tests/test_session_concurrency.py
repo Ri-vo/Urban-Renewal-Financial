@@ -71,7 +71,7 @@ def test_identical_inflight_command_executes_once(monkeypatch):
             release.set()
         assert first.result(5) == second.result(5)
     assert len(calls) == 1
-    assert store.get(a['session_id'])['view']['result']['closing_cash'] == 192
+    assert store.get(a['session_id'])['view']['result']['closing_cash'] == 522
 
 
 @pytest.mark.parametrize('operation', ['complete', 'cancel', 'undo'])

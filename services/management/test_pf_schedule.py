@@ -150,7 +150,7 @@ def test_delay_assign_action_and_recalculate(monkeypatch):
     service.revise(pid, dict(expected_version=6, snapshot={'finance_input': revised_input}, reason='draw delayed'))
     refreshed = service.calculate(pid, {**calculation, 'forecast_version': 7, 'input': revised_input})
     assert service.financial_comparison(pid)['finance']['current']['binding']['calculation_id'] == refreshed['id']
-    assert refreshed['result']['periods'][0]['cash_deficit'] == 273
+    assert refreshed['result']['periods'][0]['cash_deficit'] == 83
     assert service.calculation(pid, previous['id'], historical=True) == previous
 
 

@@ -48,15 +48,15 @@ def test_http_registration_snapshot_survives_finance_and_baseline_changes(regist
     assert (snapshot['decision'], snapshot['note'], snapshot['baseline_version']) == ('hold', 'Review funding', 1)
     assert snapshot['source_snapshot'] == body['source_snapshot']
     assert snapshot['input_hash'] == snapshot['calculation_binding']['input_hash']
-    assert snapshot['result']['economics']['project_profit'] == 562
-    assert service.financial_comparison(pid)['finance']['baseline']['project_profit']['value'] == 562
+    assert snapshot['result']['economics']['scoped_margin_after_finance'] == 412
+    assert service.financial_comparison(pid)['finance']['baseline']['scoped_margin_after_finance']['value'] == 412
     request = deepcopy(body['baseline']['finance_input'])
     request['finance']['schedule'][0]['fees_paid']['value'] = 33
     service.revise(pid, dict(expected_version=1, snapshot={'finance_input': request}, reason='fees'))
     result = service.calculate(pid, dict(baseline_version=1, forecast_version=2, model=MODEL_VERSION, input=request))
-    assert result['result']['economics']['project_profit'] == 532
+    assert result['result']['economics']['scoped_margin_after_finance'] == 382
     service.revise(pid, dict(expected_version=1, snapshot={'finance_input': request}, reason='new baseline'), baseline=True)
-    assert service.financial_comparison(pid)['finance']['baseline']['project_profit']['value'] is None
+    assert service.financial_comparison(pid)['finance']['baseline']['scoped_margin_after_finance']['value'] is None
     store.delete(body['decision_reference']['session_id'])
     assert dispatch(handler, 'GET') == (200, captured)
     snapshot['note'] = 'changed by consumer'
@@ -103,5 +103,5 @@ def test_registration_captures_scope_metrics_without_project_profit(registration
     project, _ = service.register(body, resolve_session=store.get)
     source = service.financial_comparison(project['id'])['finance']['baseline']
     assert source['scoped_metrics']['revenue'] == view['result']['scoped_metrics']['revenue']
-    assert source['project_profit']['value'] is None
+    assert source['scoped_margin_after_finance']['value'] is None
     assert source['periods']['value'] is None

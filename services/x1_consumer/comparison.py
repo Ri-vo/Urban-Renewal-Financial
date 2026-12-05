@@ -5,8 +5,9 @@ from services.data_adapter.service import digest
 
 MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
          'principal_repayment','interest_paid','fees_paid')
-SUMMARY=('revenue','cost_before_finance','finance_cost','project_profit','closing_cash',
-         'maximum_cash_deficit','peak_debt_before_repayment')
+SUMMARY=('revenue','cost_before_finance','finance_cost','scoped_margin_before_finance',
+         'scoped_margin_after_finance','additional_funding_required','remaining_funds',
+         'closing_cash','maximum_cash_deficit','peak_debt_before_repayment')
 
 
 def _blocked(reason):
@@ -35,7 +36,7 @@ def summary_values(view):
     result=view['result']
     if result['status'] == 'blocked_missing_inputs':
         return {key: result.get('scoped_metrics', {}).get(key) for key in SUMMARY}
-    values={k:result['economics'][k] for k in SUMMARY[:4]}
+    values={k:result['economics'][k] for k in SUMMARY[:7]}
     values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
     rows=result['periods']
     values['peak_debt_before_repayment']=(max(r['opening_debt']+r['debt_draw'] for r in rows)
@@ -98,9 +99,8 @@ def _periods_match(view):
     return [p['month'] for p in view['result']['periods']] == view['request']['scenario']['periods']
 
 
-def _summary_deltas(keys, baseline_values, alternative_values, partial):
-    return {key: metric_delta(baseline_values[key], alternative_values[key],
-                             'partial_coverage' if partial and key == 'project_profit' else None)
+def _summary_deltas(keys, baseline_values, alternative_values):
+    return {key: metric_delta(baseline_values[key], alternative_values[key])
             for key in keys}
 
 
@@ -115,8 +115,7 @@ def compare(baseline,alternative):
         if not _periods_match(a) or not _periods_match(b):
             return _blocked('incompatible_periods')
         av,bv=summary_values(a),summary_values(b)
-        partial=a['request']['budget']['coverage']=='partial'
-        metrics=_summary_deltas(SUMMARY,av,bv,partial)
+        metrics=_summary_deltas(SUMMARY,av,bv)
         if not any(metric['reason'] is None for metric in metrics.values()):
             return _blocked('missing_financial_inputs')
         periods=[dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
@@ -124,8 +123,7 @@ def compare(baseline,alternative):
         identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],
             source_snapshot=v['snapshot_id']) for v in (a,b)]
         # Each run's own integer value, kept even when the paired delta is suppressed (#295).
-        # Partial coverage suppresses profit exactly as _summary_deltas does.
-        independent={side:{k:(v[k] if type(v[k]) is int and not (partial and k=='project_profit') else None)
+        independent={side:{k:(v[k] if type(v[k]) is int else None)
                            for k in SUMMARY}
                      for side,v in (('baseline',av),('alternative',bv))}
         return dict(contract_version='x1-comparison-candidate-1',state='comparable',reason=None,

@@ -5,7 +5,7 @@ export const exactValue = (value: GraphTarget['value'] | undefined) => typeof va
 export function numericMetric(value: GraphTarget['value'] | undefined, metric: string): number | null {
   if (value == null || typeof value === 'boolean' || ['financing_sufficient', 'maturity_unpaid', 'terminal_debt_unpaid'].includes(metric)) return null;
   let number: number;
-  if (metric === 'profit_margin') {
+  if (metric === 'construction_cost_coverage_ratio' || metric === 'construction_and_financing_cost_coverage_ratio') {
     const parts = typeof value === 'string' ? value.split('/') : [value.numerator, value.denominator];
     if (parts.length !== 2 || !/^-?\d+$/.test(parts[0]) || !/^[1-9]\d*$/.test(parts[1])) return null;
     number = Number(parts[0]) / Number(parts[1]) * 100;

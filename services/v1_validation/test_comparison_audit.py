@@ -16,10 +16,10 @@ class IndependentDeltaTests(unittest.TestCase):
         from services.x1_consumer.comparison import compare
         def wrong(a,b):
             r=deepcopy(compare(a,b))
-            if r['metrics'] and r['metrics']['project_profit']['delta'] is not None:
-                r['metrics']['project_profit']['delta']+=1
+            if r['metrics'] and r['metrics']['scoped_margin_after_finance']['delta'] is not None:
+                r['metrics']['scoped_margin_after_finance']['delta']+=1
             return r
         r=audit_comparison(compare_fn=wrong)
         failed=[c for c in r['checks'] if not c['passed']]
-        self.assertEqual(len(failed),len(CASES))
-        self.assertEqual({c['field'] for c in failed},{'metrics.project_profit.delta'})
+        self.assertEqual(len(failed),len(CASES)+1)
+        self.assertEqual({c['field'] for c in failed},{'metrics.scoped_margin_after_finance.delta','scoped_margin_delta'})

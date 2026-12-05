@@ -28,7 +28,11 @@ const safety = { version: 'x1-finance-safety-1', support: 'limited', reason: 'sc
   distribution_eligibility: 'not_assessed', actual_pf_eligibility: 'not_assessed', next_action: 'inspect' };
 const calculated = { status: 'calculated', binding,
   actual_project_verified: false, product_contract_approved: false, currency: 'KRW', period_unit: 'month',
-  economics: { revenue: 1350, cost_before_finance: 780, finance_cost: 8, project_profit: 562 },
+  economics: { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
+    scoped_margin_before_finance: 570, scoped_margin_after_finance: 562,
+    construction_cost_coverage_ratio: { numerator: 45, denominator: 26 },
+    construction_and_financing_cost_coverage_ratio: { numerator: 675, denominator: 394 },
+    additional_funding_required: 0, remaining_funds: 562 },
   periods: [
     { month: '2026-01', receipts: 110, payments: 490, opening_debt: 0, debt_draw: 300, principal_repayment: 0,
       interest_paid: 0, fees_paid: 3, closing_cash: 27, closing_debt: 300, cash_deficit: 0 },
@@ -61,12 +65,17 @@ function session(id: string, result: unknown): Session {
     finance_safety: safety, result: structuredClone(result) } });
 }
 
-const keys = ['revenue', 'cost_before_finance', 'finance_cost', 'project_profit', 'closing_cash',
+const keys = ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
+  'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds', 'closing_cash',
   'maximum_cash_deficit', 'peak_debt_before_repayment'] as const;
 type Values = Record<(typeof keys)[number], number | null>;
-const baselineValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8, project_profit: 562,
+const baselineValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
+  scoped_margin_before_finance: 570, scoped_margin_after_finance: 562,
+  additional_funding_required: 0, remaining_funds: 562,
   closing_cash: 192, maximum_cash_deficit: 0, peak_debt_before_repayment: 300 };
-const breachValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8, project_profit: null,
+const breachValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
+  scoped_margin_before_finance: 570, scoped_margin_after_finance: null,
+  additional_funding_required: null, remaining_funds: null,
   closing_cash: null, maximum_cash_deficit: null, peak_debt_before_repayment: 300 };
 
 /** Same shape as services/x1_consumer/comparison.py: a one-sided metric has null values and a reason. */
@@ -116,10 +125,10 @@ test('#295 comparison shows a partial alternative: own values kept, unmatched de
   assert.ok(reviewState.currentResult(base) && reviewState.currentScopedResult(alt));
   const html = comparisonHtml(base, alt, reply(baselineValues, breachValues));
   // Both produced: values and delta (1,350 - 1,350 = 0; 300 - 300 = 0).
-  assert.deepEqual(row(html, '사업수입 합계'), ['1,350', '1,350', '0']);
+  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
   assert.deepEqual(row(html, '상환 전 최대 차입잔액'), ['300', '300', '0']);
   // Baseline only: baseline value shown, alternative and delta 미산정 (valid zero stays 0).
-  assert.deepEqual(row(html, '범위 내 사업손익'), ['562', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(html, '금융 후 부분 수지'), ['562', '미산정', '미산정 · 필수 값 미확인']);
   assert.deepEqual(row(html, '최대 월말 부족액'), ['0', '미산정', '미산정 · 필수 값 미확인']);
   assert.deepEqual(row(html, '기말 현금잔액'), ['192', '미산정', '미산정 · 필수 값 미확인']);
   // No monthly ledger for a partial run.
@@ -130,15 +139,15 @@ test('#295 comparison shows a partial alternative: own values kept, unmatched de
 test('#295 a reply without independent_values never invents a one-sided value', () => {
   const html = comparisonHtml(session('base', calculated), session('alt', limitBreach),
     reply(baselineValues, breachValues, { independent: false }));
-  assert.deepEqual(row(html, '범위 내 사업손익'), ['미산정', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '사업수입 합계'), ['1,350', '1,350', '0']);
+  assert.deepEqual(row(html, '금융 후 부분 수지'), ['미산정', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
 });
 
 test('#295 two calculated runs keep every existing comparison value (no regression)', () => {
   const base = session('base', calculated);
   const html = comparisonHtml(base, session('alt', calculated), reply(baselineValues, baselineValues));
-  for (const [label, value] of [['사업수입 합계', '1,350'], ['금융비용 제외 사업비', '780'], ['금융비용', '8'],
-    ['범위 내 사업손익', '562'], ['기말 현금잔액', '192'], ['최대 월말 부족액', '0'], ['상환 전 최대 차입잔액', '300'],
+  for (const [label, value] of [['일반분양 수입', '1,350'], ['직접공사비', '780'], ['금융비용', '8'],
+    ['금융 후 부분 수지', '562'], ['기말 현금잔액', '192'], ['최대 월말 부족액', '0'], ['상환 전 최대 차입잔액', '300'],
     // Paid interest 0 + 3 + 2 = 5 from the monthly ledger.
     ['누적 지급 이자', '5']]) assert.deepEqual(row(html, label), [value, value, '0']);
   assert.match(html, /월별 원장에 필요한 입력을 확인하세요|월별 차이/);
@@ -155,12 +164,12 @@ test('#295 semantic error: reason is visible and the error-side total stays 미�
   const comparison = reply(baselineValues, values);
   const html = comparisonHtml(session('base', calculated), alt, comparison);
   assert.match(html, /금융 의미 확인 필요 · 환급 여부 미확인/);
-  assert.deepEqual(row(html, '사업수입 합계'), ['1,350', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '금융비용 제외 사업비'), ['780', '780', '0']);
+  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(html, '직접공사비'), ['780', '780', '0']);
 
   const brief = briefHtml(alt, session('base', calculated), comparison);
   assert.match(brief, /금융 의미 확인 필요 · 환급 여부 미확인/);
-  assert.match(brief, /<th scope="row">가정 매출<\/th><td title="미산정">미산정<\/td>/);
+  assert.match(brief, /<th scope="row">일반분양 수입<\/th><td title="미산정">미산정<\/td>/);
   assert.match(brief, /<th scope="row">상환 전 최대 차입잔액<\/th><td title="300원">/);
 });
 
@@ -168,9 +177,9 @@ test('#295 Decision Brief shows a partial run: scoped values and the comparison 
   const alt = session('alt', limitBreach);
   const html = briefHtml(alt, session('base', calculated), reply(baselineValues, breachValues));
   // Same-definition scoped values only; profit, paid interest and deficit stay 미산정.
-  assert.match(html, /<th scope="row">가정 매출<\/th><td title="1,350원">/);
+  assert.match(html, /<th scope="row">일반분양 수입<\/th><td title="1,350원">/);
   assert.match(html, /<th scope="row">상환 전 최대 차입잔액<\/th><td title="300원">/);
-  assert.match(html, /<th scope="row">범위 내 사업이익<\/th><td title="미산정">미산정<\/td>/);
+  assert.match(html, /<th scope="row">금융 후 부분 수지<\/th><td title="미산정">미산정<\/td>/);
   assert.match(html, /<th scope="row">누적 지급 이자<\/th><td title="미산정">미산정<\/td>/);
   assert.match(html, /부분 범위/);
   assert.doesNotMatch(html, /현재 수정안으로 비교를 실행해 주세요/);
@@ -184,7 +193,7 @@ test('#295 stale or errored runs still block the comparison table', () => {
   alt.view.calculation_state = 'error';
   const html = comparisonHtml(session('base', calculated), alt, reply(baselineValues, breachValues));
   assert.doesNotMatch(html, /월별 원장에 필요한 입력을 확인하세요/);
-  assert.equal(row(html, '사업수입 합계')?.[1], '미산정');
+  assert.equal(row(html, '일반분양 수입')?.[1], '미산정');
 });
 
 test('#295 run history keeps semantic_reason; a metric-less semantic run is still skipped', () => {

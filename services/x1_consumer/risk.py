@@ -16,7 +16,7 @@ AXES = {
     'interest_rate': (('finance', 'loan', 'annual_rate_bps', 'value'), 'bps_per_year'),
     'loan_limit': (('finance', 'loan', 'limit', 'value'), 'KRW'),
 }
-GOALS = {'project_profit', 'maximum_cash_deficit'}
+GOALS = {'scoped_margin_after_finance', 'maximum_cash_deficit'}
 # A baseline priced by an explicit document total varies that total, as P33 and Fixed Stress do.
 CONSTRUCTION_TOTAL = (('p33_construction_total', 'value'), 'KRW')
 
@@ -222,16 +222,15 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
                 return dict(point, reason='unexpected_changed_inputs')
         elif changed != expected:
             return dict(point, reason='unexpected_changed_inputs')
-        metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative),
-                                  baseline['request']['budget']['coverage'] == 'partial')
+        metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative))
         scoped = baseline['result']['periods'] is None or result['periods'] is None
         if scoped:
             candidates = ('revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment')
-            extra = _summary_deltas(candidates, baseline_values, summary_values(alternative), False)
+            extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
             if not any(item['reason'] is None for item in extra.values()):
                 return dict(point, reason='missing_financial_inputs')
             metrics.update(extra)
-        if not scoped and (metrics['project_profit']['reason'] not in (None, 'partial_coverage')
+        if not scoped and (metrics['scoped_margin_after_finance']['reason'] is not None
                 or metrics['maximum_cash_deficit']['reason'] is not None):
             return dict(point, reason='invalid_run_result')
         alternative_shortfall = first_shortfall(alternative)
@@ -260,7 +259,7 @@ def boundary_candidate(variable, points, goal):
     amounts = [point['metrics'][metric]['alternative'] for point in ordered]
     if amounts != sorted(amounts) and amounts != sorted(amounts, reverse=True):
         return None
-    met = [amount >= target if metric == 'project_profit' else amount <= target for amount in amounts]
+    met = [amount >= target if metric == 'scoped_margin_after_finance' else amount <= target for amount in amounts]
     for i, (left, right) in enumerate(zip(met, met[1:])):
         if left != right:
             return dict(left_run_id=ordered[i]['run_id'], right_run_id=ordered[i + 1]['run_id'])
@@ -284,8 +283,8 @@ def baseline_reference(envelope):
         raise ValueError(reason)
     first_shortfall(view)
     if view['result']['periods'] is not None:
-        profit = summary_values(view)['project_profit']
-        if view['request']['budget']['coverage'] != 'partial' and type(profit) is not int:
+        margin = summary_values(view)['scoped_margin_after_finance']
+        if type(margin) is not int:
             raise ValueError('invalid_run_result')
     identity = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                     run=run_context(view))

@@ -90,9 +90,11 @@ def test_b3_03_source_failure_zero_and_recorded_age_are_distinct():
 
 
 def test_b3_04_missing_required_cost_vs_complete_and_partial_scope():
-    missing = json.loads((ROOT / 'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text())
+    from services.x1_consumer.finance_input import convert_legacy_request
+    missing = convert_legacy_request(json.loads((ROOT / 'urban-renewal-data/fixtures/dev1/unknown_cost.json').read_text()))
+    missing['finance']['opening_cash'].update(value=None, status='unknown')
     view = changed_pipeline(lambda request: (request.clear(), request.update(missing))).view()
-    assert view['claim_boundary']['axes']['finance_input']['reason'] == 'not_calculable'
+    assert view['claim_boundary']['axes']['finance_input']['reason'] == 'scoped_metrics_available'
     assert view['result']['economics'] is None
     assert view['result']['periods'] is None
     assert 'missing' in view['finance_safety']['next_action'].lower()
@@ -108,23 +110,24 @@ def test_b3_04_missing_required_cost_vs_complete_and_partial_scope():
     partial = changed_pipeline(lambda request: request['budget'].update(coverage='partial')).view()
     comparison = compare(partial, partial)
     assert comparison['state'] == 'comparable'
-    assert comparison['metrics']['project_profit']['delta'] is None
-    assert comparison['metrics']['project_profit']['reason'] == 'partial_coverage'
+    assert 'project_profit' not in comparison['metrics']
+    assert comparison['metrics']['scoped_margin_after_finance']['delta'] == 0
     assert comparison['metrics']['closing_cash']['delta'] == 0
 
 
 def test_b3_05_unsupported_error_and_true_zero_have_different_remedies():
     for mutation, reason in (
         (lambda r: r['semantic_scope']['revenue_kinds'].update(member='refundable'),
-         'refundable_amount_unsupported'),
+         'refundability_unresolved'),
         (lambda r: r['semantic_scope']['cost_finance']['construction'].update(includes_finance=True),
          'finance_inclusive_cost_unsupported'),
     ):
         view = changed_pipeline(mutation).view()
         safety = view['finance_safety']
         assert safety['reason'] == reason
-        assert 'model' in safety['next_action'].lower()
-        assert 'collect' not in safety['next_action'].lower()
+        assert ('unresolved' if reason == 'refundability_unresolved' else 'model') in safety['next_action'].lower()
+        if reason != 'refundability_unresolved':
+            assert 'collect' not in safety['next_action'].lower()
         assert view['result']['economics'] is None
         assert view['claim_boundary']['axes']['finance_input']['next_action'] == safety['next_action']
     pipeline = build_pipeline()

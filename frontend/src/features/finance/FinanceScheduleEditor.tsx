@@ -26,32 +26,24 @@ const evidence = z.looseObject({ value: z.int().nonnegative().nullable(), status
 const weights = z.array(z.string().nullable());
 export const flowFields = [
   ['equity_injection', '자본 투입'], ['debt_draw', '차입'], ['principal_repayment', '원금 상환'],
-  ['fees_paid', '금융 수수료'], ['equity_distribution', '분배금 지급'],
+  ['fees_paid', '금융 수수료'],
 ] as const;
 const flow = z.looseObject({ month, equity_injection: evidence, debt_draw: evidence,
-  principal_repayment: evidence, fees_paid: evidence, equity_distribution: evidence, interest_paid: z.null() });
-const item = z.looseObject({ weights });
+  principal_repayment: evidence, fees_paid: evidence, interest_paid: z.null() });
 const schema = z.looseObject({
   scenario: z.looseObject({ periods: z.array(month), receipt_weights: weights, payment_weights: weights }),
   finance: z.looseObject({ opening_cash: evidence, opening_debt: evidence,
     loan: z.looseObject({ limit: evidence, available_from: z.union([month, z.literal('')]), maturity: z.union([month, z.literal('')]), interest_mode: z.literal('opening_balance_rate') }),
     schedule: z.array(flow) }),
-  budget: z.looseObject({ revenues: z.record(z.string(), item), costs: z.record(z.string(), item) }),
   semantic_scope: z.looseObject({ cost_finance: z.record(z.string(), z.looseObject({ periods: z.array(month) })) }),
   project_schedule: projectSchedule.optional(),
 });
 type Context = z.infer<typeof schema>;
 export type ScheduleDraft = { months: string[]; values: Record<string, string>; payments?: PaymentDraft[] };
-const names: Record<string, string> = {
-  member: '조합원 수입', rental: '임대 수입', other: '기타', land_rights: '토지·권리 비용',
-  relocation: '이주 비용', indirect: '간접비', tax: '세금', contingency: '예비비',
-};
 function allocationRows(c: Context) {
   return [
     { key: 'receipt', label: '월별 수납 배분', weights: c.scenario.receipt_weights },
     { key: 'payment', label: '직접공사비 지급', weights: c.scenario.payment_weights },
-    ...(['revenues', 'costs'] as const).flatMap(side => Object.entries(c.budget[side]).map(([key, value]) =>
-      ({ key: `${side}.${key}`, label: `${side === 'revenues' ? '수입' : '비용'} · ${names[key] ?? '추가 항목'}`, weights: value.weights }))),
   ];
 }
 export function scheduleContext(request: ReviewRequest) {
@@ -63,7 +55,6 @@ export function scheduleContext(request: ReviewRequest) {
   candidate.finance.schedule ??= [];
   candidate.finance.loan.available_from ??= '';
   candidate.finance.loan.maturity ??= '';
-  for (const side of ['revenues', 'costs']) for (const item of Object.values(candidate.budget[side]) as any[]) item.weights ??= candidate.scenario.periods.map(() => null);
   candidate.semantic_scope ??= { cost_finance: {} };
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) return null;
@@ -167,8 +158,7 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
         w.some((part, index) => Number(part) > 0 && draft.months[index] < terms.sale_start!))
       throw Error('일반분양 시작보다 앞선 월별 수납 배분을 조정하세요.');
     if (row.key === 'receipt') result.scenario.receipt_weights = w;
-    else if (row.key === 'payment') result.scenario.payment_weights = w;
-    else { const [side, key] = row.key.split('.') as ['revenues' | 'costs', string]; result.budget[side][key].weights = w; }
+    else result.scenario.payment_weights = w;
   }
   const openingEvidence = (e: z.infer<typeof evidence>) => draft.months[0] === c.scenario.periods[0] ? e : { ...e, value: null, status: 'unknown' };
   result.finance.opening_cash = assumed(openingEvidence(c.finance.opening_cash), won(v.opening_cash, '시작 현금'));
@@ -189,7 +179,7 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   });
   for (const scope of Object.values(result.semantic_scope.cost_finance)) scope.periods = [...draft.months];
   const { project_schedule: _previous, ...rest } = request;
-  return { ...rest, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance, budget: result.budget,
+  return { ...rest, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance,
     ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}),
     ...(terms ? { project_schedule: terms } : {}) };
 }

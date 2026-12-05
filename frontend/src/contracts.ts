@@ -551,6 +551,7 @@ const period = z.looseObject({
   receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
   interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
 });
+const ratioSchema = z.object({ numerator: z.int(), denominator: z.int() });
 const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding: bindingSchema,
@@ -558,7 +559,10 @@ const result = z.discriminatedUnion('status', [
     currency: z.literal('KRW'), period_unit: z.literal('month'),
     economics: z.looseObject({
       revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
-      project_profit: z.int().nullable(),
+      scoped_margin_before_finance: z.int(), scoped_margin_after_finance: z.int(),
+      construction_cost_coverage_ratio: ratioSchema.nullable(),
+      construction_and_financing_cost_coverage_ratio: ratioSchema.nullable(),
+      additional_funding_required: z.int(), remaining_funds: z.int(),
     }),
     periods: z.array(period).min(1),
     closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
@@ -568,8 +572,10 @@ const result = z.discriminatedUnion('status', [
     binding: bindingSchema, economics: z.null(), periods: z.null(),
     priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
       price_krw: z.int(), amount_krw: z.int() })).optional(),
+    project_cash_flow: z.array(z.object({ month: z.string(), receipts: z.int(), payments: z.int(),
+      project_cf: z.int(), cumulative_project_cf: z.int() })).nullable().optional(),
     financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
-    scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
+    scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), ratioSchema])).optional(),
     lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
       economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),
     reason: z.string().optional(),
@@ -636,7 +642,9 @@ export const metricSchema = z.union([
 // #295: 각 Run 자신의 요약 값. 한쪽만 산출돼도 산출된 쪽 값을 유지한다(서버 comparison.schema.json summary_values).
 const independentSide = z.object({
   revenue: z.int().nullable(), cost_before_finance: z.int().nullable(), finance_cost: z.int().nullable(),
-  project_profit: z.int().nullable(), closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
+  scoped_margin_before_finance: z.int().nullable(), scoped_margin_after_finance: z.int().nullable(),
+  additional_funding_required: z.int().nullable(), remaining_funds: z.int().nullable(),
+  closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
   peak_debt_before_repayment: z.int().nullable(),
 });
 const comparisonScope = {
@@ -652,7 +660,9 @@ const comparison = z.discriminatedUnion('state', [
     ...comparisonScope, state: z.literal('comparable'), reason: z.null(), pair_id: snapshot,
     currency: z.literal('KRW'), delta_definition: z.literal('alternative_minus_baseline'),
     metrics: z.object({
-      revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema, project_profit: metricSchema,
+      revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema,
+      scoped_margin_before_finance: metricSchema, scoped_margin_after_finance: metricSchema,
+      additional_funding_required: metricSchema, remaining_funds: metricSchema,
       closing_cash: metricSchema, maximum_cash_deficit: metricSchema, peak_debt_before_repayment: metricSchema,
     }),
     periods: z.array(z.object({

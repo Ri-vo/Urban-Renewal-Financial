@@ -567,7 +567,7 @@ export function ProjectManagement() {
             <p>{referenceId}</p>
             <p>{!linkedCalculation ? '조회 중' : !linkedCalculation.value ? '연결된 계산 조회 실패'
               : linkedCalculation.value.result.status === 'calculated'
-                ? `예상 사업손익 ${linkedCalculation.value.result.economics.project_profit?.toLocaleString('ko-KR') ?? '미산정'}`
+                ? `금융 후 부분 수지 ${linkedCalculation.value.result.economics.scoped_margin_after_finance.toLocaleString('ko-KR')}`
                 : '연결된 계산 미산정'}</p>
           </section>}
           {record && <div className="pm-edit-actions">
@@ -612,7 +612,7 @@ export function ProjectManagement() {
                   <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
                     {value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}
                   </td>)}</tr>
-                  {([['사업 손익', 'project_profit'], ['최초 부족액', 'first_shortfall_amount'], ['월말 최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
+                  {([['금융 후 부분 수지', 'scoped_margin_after_finance'], ['최초 부족액', 'first_shortfall_amount'], ['월말 최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
                     <tr key={field}><th scope="row">{label}</th>{[baseline, current].map((value, index) =>
                       <td key={index} title={value[field].reason ?? undefined}>{comparisonLabel(value[field])}</td>)}</tr>)}
                   <tr><th scope="row">월말 최대 차입월</th>{[baseline, current].map((value, index) => <td key={index}>

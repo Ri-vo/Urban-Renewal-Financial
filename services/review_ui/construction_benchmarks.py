@@ -317,7 +317,7 @@ def build_duration_adoption_request(
     finance = next_req['finance']
     old_schedule = {row['month']: row for row in (finance.get('schedule') or []) if isinstance(row, dict)}
     today = date.today().isoformat()
-    flow_keys = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid', 'equity_distribution')
+    flow_keys = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid')
     new_schedule = []
     for m in new_periods:
         if m in old_schedule:

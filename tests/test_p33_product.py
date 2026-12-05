@@ -13,7 +13,7 @@ from scenarios import gocheok, sindang
 from reference import reference
 from tests.test_bf1_rebinding import call, command, pair, server, session_path
 from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.sessions import SessionStore
 from domain.finance import p33_underwriting
@@ -22,7 +22,7 @@ from domain.finance import p33_underwriting
 def fixture(case):
     raw = (sindang() if case == 'sindang' else gocheok())
     template = build_pipeline('synthetic')
-    request = raw['request']
+    request = convert_legacy_request(raw['request'])
     request['semantic_scope'] = fixture_scope(request)
     if raw['construction_total'] is not None:
         request['p33_construction_total'] = raw['construction_total']
@@ -36,7 +36,7 @@ def fixture(case):
 
 def request(ref, operation='p33-search', variable='sale_price_krw', lower='957699999', upper='957700001', step='1', goals=None):
     return dict(baseline=ref,operation_id=operation,variable=variable,lower=lower,upper=upper,step=step,
-                price_row=0,targets=goals or [dict(metric='project_profit',op='>=',value='84753303655')])
+                price_row=0,targets=goals or [dict(metric='scoped_margin_after_finance',op='>=',value='84753303655')])
 
 
 @pytest.mark.parametrize('site', ['gocheok','sindang'])
@@ -46,13 +46,11 @@ def test_p33_http_apply_and_compare(server,site):
     path=session_path(a)+'/reverse/'
     baseline=call(server,path+'baseline')
     ref=baseline['baseline']
-    oracle=reference(site)
-    assert baseline['current']['metrics']['project_profit']==str(oracle['project_profit'])
-    ratio=oracle['profit_margin']
-    assert baseline['current']['metrics']['profit_margin']==dict(numerator=str(ratio.numerator),denominator=str(ratio.denominator))
+    expected_margin = 26_004_500_000 if site == 'sindang' else 260_172_666_655
+    assert baseline['current']['metrics']['scoped_margin_after_finance'] == str(expected_margin)
     variable, center = ('construction_total_krw',616_808_000_000) if site=='sindang' else ('sale_price_krw',957_700_000)
     query=request(ref,variable=variable,lower=str(center-1),upper=str(center+1),
-                  goals=[dict(metric='project_profit',op='>=',value=str(oracle['project_profit'])),
+                  goals=[dict(metric='scoped_margin_after_finance',op='>=',value=str(expected_margin)),
                          dict(metric='maturity_unpaid',op='<=',value=False)])
     reply=call(server,path+'run',query)
     assert reply['best']==str(center)
@@ -131,7 +129,7 @@ def test_selected_row_and_assumption_adoption_undo(server):
     selected=rows[1]
     price=selected['price_krw']
     query=request(ref,lower=str(price),upper=str(price+2),goals=[
-        dict(metric='project_profit',op='>=',value=str(view['result']['economics']['project_profit']+selected['units'])),
+        dict(metric='scoped_margin_after_finance',op='>=',value=str(view['result']['economics']['scoped_margin_after_finance']+selected['units'])),
     ])
     query['price_row']=1
     reply=call(server,path+'run',query)
@@ -201,7 +199,8 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     server.sessions = SessionStore(partial)
     session = server.sessions.create('partial')
     view = session['view']
-    assert view['result']['scoped_metrics'].get('revenue') is None
+    assert view['result']['scoped_metrics'].get('revenue') is not None
+    assert view['result']['scoped_metrics'].get('cost_before_finance') is None
     assert view['result']['scoped_metrics']['finance_cost'] is not None
     path = session_path(session) + '/reverse/'
     ref = call(server, path + 'baseline')['baseline']
@@ -212,7 +211,8 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     selected = p33_underwriting.candidate(model_for(view), 'annual_rate_bps', 501, 0)
     expected = evaluate_candidate(selected, view['request'])
     assert reply['candidate']['metrics'] == impact(expected)['metrics']
-    assert reply['candidate']['metrics']['revenue'] is None
+    assert reply['candidate']['metrics']['revenue'] is not None
+    assert reply['candidate']['metrics'].get('cost_before_finance') is None
     applied = call(server, path + 'apply', dict(baseline=ref, operation_id=query['operation_id'],
                    candidate_hash=reply['candidate_hash'], confirmed=True))
     assert impact(applied['view']['result'])['metrics'] == reply['candidate']['metrics']

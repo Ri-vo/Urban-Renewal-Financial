@@ -21,7 +21,7 @@ def test_pipeline_evaluates_twice_and_acceptance_recomputes_forged_numbers():
         assert evaluate.call_count == 2
     assert pipeline.screening_result['result']['observed_value'] == '29.9900'
     assert pipeline.screening_result['state'] == 'precheck_pass'
-    assert pipeline.view()['result']['closing_cash'] == 192
+    assert pipeline.view()['result']['closing_cash'] == 522
 
 
 def test_binding_matches_existing_envelope_and_observes_equal_version_mutation():

@@ -10,10 +10,13 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
 }) {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
+  const base = request.budget.base_evidence as Record<string, Record<string, unknown>>;
+  const initialVat = String(base.general_sale?.vat_basis ?? 'not_applicable');
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [units, setUnits] = useState<Record<string, string>>({});
+  const [vatBasis, setVatBasis] = useState(initialVat);
   const [error, setError] = useState('');
-  const dirty = Object.keys(prices).length > 0 || Object.keys(units).length > 0;
+  const dirty = Object.keys(prices).length > 0 || Object.keys(units).length > 0 || vatBasis !== initialVat;
   // #300 잔여: 같은 주택형에 가격 행이 둘 이상이고 그 행 세대수가 미확정(null)이며 주택형 세대수가
   // 확정된 경우에만 층별 세대수를 입력받는다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾼다.
   const productUnits = new Map<string, number>();
@@ -68,13 +71,15 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
       const unitsChanged = changed.some((row, index) => row.units !== rows[index].units);
       const pricesChanged = changed.some((row, index) => row.price_krw !== rows[index].price_krw);
       const note = unitsChanged && pricesChanged ? '사용자가 주택형별 일반분양 가격과 층별 세대수(사용자 가정)를 입력했습니다.'
-        : unitsChanged ? '사용자가 층별 세대수(사용자 가정)를 입력했습니다.' : '사용자가 주택형별 일반분양 가격을 입력했습니다.';
+        : unitsChanged ? '사용자가 층별 세대수(사용자 가정)를 입력했습니다.'
+        : pricesChanged ? '사용자가 주택형별 일반분양 가격을 입력했습니다.'
+        : '사용자가 일반분양 VAT 기준을 확인했습니다.';
       const base = request.budget.base_evidence as Record<string, Record<string, unknown>>;
       try {
         setError('');
         await onApply({ ...request, scenario: { ...request.scenario, price_rows: changed },
           budget: { ...request.budget, base_evidence: { ...base, general_sale: {
-            ...base.general_sale, status: 'assumed', note,
+            ...base.general_sale, status: 'assumed', vat_basis: vatBasis, note,
           } } } });
       } catch (reason) {
         // 서버(C1)는 같은 주택형 행 세대수가 모두 확정됐을 때 합이 주택형 세대수와 다르면 거절한다.
@@ -112,11 +117,16 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
               });
             }} />}
         </label>)}
+        <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
+          <option value="not_applicable">해당 없음</option>
+          <option value="included">VAT 포함</option>
+          <option value="excluded">VAT 별도</option>
+        </select></label>
       </fieldset>
       {rows.some(unitsEditable) && <p role="status">층별 세대수 입력은 사용자 가정입니다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾸며, 같은 주택형 행의 세대수 합이 주택형 세대수({[...new Set(rows.filter(unitsEditable).map(row => row.type_id))].map(typeId => `${typeId} ${productUnits.get(typeId)}세대`).join(', ')})와 같아야 적용됩니다. 비워 둔 행은 미확정으로 남습니다.</p>}
       {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
       {error && <p role="alert">{error}</p>}
-      <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setError(''); }}>편집 취소</Button>{' '}
+      <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setVatBasis(initialVat); setError(''); }}>편집 취소</Button>{' '}
       <Button type="submit" kind="primary" disabled={locked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
     </form>
   </details>;

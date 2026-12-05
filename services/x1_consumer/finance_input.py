@@ -22,14 +22,18 @@ def reason(request):
 
 
 # Scoped totals whose meaning each declaration side establishes (#296).
-REVENUE_TOTALS=('revenue','scoped_margin_before_finance')
-COST_TOTALS=('cost_before_finance','scoped_margin_before_finance')
+REVENUE_TOTALS=('revenue','scoped_margin_before_finance','scoped_margin_after_finance',
+                'construction_cost_coverage_ratio','construction_and_financing_cost_coverage_ratio',
+                'additional_funding_required','remaining_funds')
+COST_TOTALS=('cost_before_finance','scoped_margin_before_finance','scoped_margin_after_finance',
+             'construction_cost_coverage_ratio','construction_and_financing_cost_coverage_ratio',
+             'additional_funding_required','remaining_funds')
 
 
 def unsupported_totals(request):
-    """Scoped totals invalidated by the semantic declaration; finance-path totals are independent."""
+    """Scoped totals invalidated by the semantic declaration; general-sale revenue is independent of construction semantics."""
     if _scope_reason(request):
-        return set(REVENUE_TOTALS+COST_TOTALS)
+        return set(COST_TOTALS)
     return ({*REVENUE_TOTALS} if _revenue_reason(request) else set()) | (
         {*COST_TOTALS} if _cost_reason(request) else set())
 
@@ -58,7 +62,7 @@ def _revenue_reason(request):
 
 def _cost_reason(request):
     costs=request['semantic_scope']['cost_finance']
-    definitions=dict(construction=request['budget']['base_evidence']['construction'],**request['budget']['costs'])
+    definitions=dict(construction=request['budget']['base_evidence']['construction'])
     if not isinstance(costs,dict) or set(costs)!=set(definitions):
         return 'finance_cost_scope_unresolved'
     for key,original in definitions.items():
@@ -83,8 +87,39 @@ def fixture_scope(request):
     corrective tests for independently specified nonrefundable/disjoint controls.
     Never called automatically for user edits or incoming external requests.
     """
-    definitions=dict(construction=request['budget']['base_evidence']['construction'],**request['budget']['costs'])
+    construction=request['budget']['base_evidence']['construction']
     return dict(version=VERSION,source_ref='explicit-offline-nonrefundable-disjoint-assumptions',
-                revenue_kinds={k:'nonrefundable' for k in request['budget']['revenues']},
-                cost_finance={k:dict(includes_finance=False,evidence_ref='explicit-offline-cost:'+k,
-                    periods=deepcopy(request['scenario']['periods']),vat_basis=v['vat_basis']) for k,v in definitions.items()})
+                revenue_kinds={},
+                cost_finance={'construction':dict(includes_finance=False,evidence_ref='explicit-offline-cost:construction',
+                    periods=deepcopy(request['scenario']['periods']),vat_basis=construction['vat_basis'])})
+
+
+def convert_legacy_request(request):
+    """Convert a pre-#371 request into the simplified single calculation contract."""
+    from domain.finance.dev1_model import CONTRACT, MODEL
+    converted = deepcopy(request)
+    converted['contract_version'] = CONTRACT
+    converted['model_version'] = MODEL
+    budget = converted.get('budget')
+    if isinstance(budget, dict):
+        budget['coverage'] = 'partial'
+        base = budget.get('base_evidence')
+        if isinstance(base, dict):
+            budget['base_evidence'] = {k: v for k, v in base.items() if k in ('general_sale', 'construction')}
+        budget['revenues'] = {}
+        budget['costs'] = {}
+    scenario = converted.get('scenario')
+    if isinstance(scenario, dict):
+        scenario['commercial_price_krw_m2'] = None
+    finance = converted.get('finance')
+    if isinstance(finance, dict) and isinstance(finance.get('schedule'), list):
+        for row in finance['schedule']:
+            if isinstance(row, dict):
+                row.pop('equity_distribution', None)
+    scope = converted.get('semantic_scope')
+    if isinstance(scope, dict):
+        scope['revenue_kinds'] = {}
+        cost_finance = scope.get('cost_finance')
+        if isinstance(cost_finance, dict) and 'construction' in cost_finance:
+            scope['cost_finance'] = {'construction': cost_finance['construction']}
+    return converted

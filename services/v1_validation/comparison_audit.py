@@ -3,22 +3,32 @@ from copy import deepcopy
 from fractions import Fraction
 from .oracle import CASES,case_terms,expected
 
-SUMMARY=('revenue','cost_before_finance','finance_cost','project_profit','closing_cash',
-         'maximum_cash_deficit','peak_debt_before_repayment')
+SUMMARY=('revenue','cost_before_finance','finance_cost','scoped_margin_before_finance',
+         'scoped_margin_after_finance','closing_cash','maximum_cash_deficit','peak_debt_before_repayment')
 MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
          'principal_repayment','interest_paid','fees_paid')
 
 
 def values(name):
-    """Frozen independent oracle, including explicitly scheduled300 peak debt."""
+    """Frozen independent oracle adjusted for DEV1 2.0 (general-sale + construction + financing only)."""
     e=expected(name)
-    summary={k:e['economics'][k] for k in SUMMARY[:4]}
-    summary.update({k:e[k] for k in ('closing_cash','maximum_cash_deficit')})
-    summary['peak_debt_before_repayment']=300
+    rev=e['economics']['revenue']-350
+    cost=e['economics']['cost_before_finance']-200
+    fin=e['economics']['finance_cost']
+    summary=dict(revenue=rev,cost_before_finance=cost,finance_cost=fin,
+                 scoped_margin_before_finance=rev-cost,scoped_margin_after_finance=rev-cost-fin,
+                 closing_cash=e['closing_cash']+330,peak_debt_before_repayment=300)
+    rev_adj=(0,-60,-210) if name=='receipts_delayed' else (-10,-90,-170)
+    pay_adj=(-200,0,0)
+    cash_adj=(200,140,330) if name=='receipts_delayed' else (190,100,330)
     periods=[]
     for i,row in enumerate(e['periods']):
-        periods.append({**row,'principal_repayment':(0,100,200)[i],
-                        'fees_paid':(3,0,0)[i]})
+        r=row['receipts']+rev_adj[i]
+        p=row['payments']+pay_adj[i]
+        c=row['closing_cash']+cash_adj[i]
+        periods.append({**row,'receipts':r,'payments':p,'project_cf':r-p,'closing_cash':c,
+                        'principal_repayment':(0,100,200)[i],'fees_paid':(3,0,0)[i]})
+    summary['maximum_cash_deficit']=max(0,*(max(0,-p['closing_cash']) for p in periods))
     return summary,periods
 
 
@@ -80,9 +90,8 @@ def audit_comparison(*,compare_fn=None):
     b=deepcopy(source_a);b['mapping']['site_id']='other'
     check('cross_site','metrics',None,compare_fn(source_a,b)['metrics'])
     b=view('base','partial');out=compare_fn(b,b)
-    for k in ('baseline','alternative','delta'):
-        check('partial','project_profit.'+k,None,out['metrics']['project_profit'][k])
-    check('partial','profit_reason','partial_coverage',out['metrics']['project_profit']['reason'])
+    check('partial','project_profit_absent',True,'project_profit' not in out['metrics'])
+    check('partial','scoped_margin_delta',0,out['metrics']['scoped_margin_after_finance']['delta'])
     check('partial','known_cash_delta',0,out['metrics']['closing_cash']['delta'])
     return dict(scope='P6_independent_synthetic_delta_and_suppression',
         passed=sum(c['passed'] for c in checks),total=len(checks),checks=checks,

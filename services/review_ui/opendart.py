@@ -20,24 +20,26 @@ BASE = 'https://opendart.fss.or.kr/api/'
 PUBLIC_DISCLOSURE = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo='
 MAX_BYTES = 8_000_000
 
-VAT = re.compile(r'(?:VAT|부가가치세|부가세)\s*[가는은이을를]?\s*(제외|별도|포함)', re.I)
+VAT = re.compile(r'(?:VAT|부가가치세|부가세)\s*[가는은이을를]?\s*(제외|별도|미포함|포함되지\s*않은|포함)', re.I)
 VAT_NEGATION = re.compile(r'^\s*(?:되지|하지|아니|않|안)|금액\s*(?:이\s*)?(?:아님|아니)')
 VAT_UNCERTAINTY = re.compile(r'여부|불명|미정|예정|추정|가능성|미확인|확인\s*(?:중|필요|불가|되지)|수\s*(?:있|없)')
 NOTE_BREAK = re.compile(r'\s+(?:-\s+|\d{1,2}\)\s+)|(?<=[.!?])(?<![0-9][.!?])\s+')
-AMOUNT_NOTE = r'상기\s*(?:2\s*(?:항의|의|\.)\s*)?(?:계약내역의\s*)?계약금액은'
-SHARE = r'당사\s*(?:분|지분|지분율)\s*(?:은|는|:)?\s*(?:\(?(?P<pct>\d{1,3}(?:\.\d+)?)%?\)?)?\s*(?:에\s*해당|입니다|임|이며)'
+AMOUNT_NOTE = r'(?:상기\s*(?:2\s*(?:항의|의|\.)\s*)?(?:계약내역(?:\s*중)?\s*|주요내용의\s*)?|위\s*공사건의?\s*)?[\'"]?계약금액[\'"]?은'
+SHARE = r'(?:총\s*)?(?:당사(?:의)?\s*(?:분|지분|지분율|시공지분율)|지분율)\s*(?:은|는|:)?\s*(?:\(?(?P<pct>\d{1,3}(?:\.\d+)?)%?\)?)?\s*(?:에\s*해당|해당\s*금액|입니다|임|이며|에\s*관한)?'
 DIRECT_SHARE = re.compile(
-    AMOUNT_NOTE + r'\s*(?:(?:전체\s*(?:계약금액|도급액)?(?:\([^)]*\))?\s*중|총\s*(?:계약금액|도급액)?[^.!?]{0,40}?중|'
-    r'총도급액\s*[\d,]+원에서)\s*)?' + SHARE +
+    AMOUNT_NOTE + r'\s*(?:[^.!?]{0,60}?(?:중|원에서|의|이며|이고|으로|,)\s*)?' + SHARE +
     r'(?:(?:하는|되는)\s+(?:부가세\s*제외\s*)?금액(?:을\s*원화로\s*환산한\s*금액)?(?:임|입니다|이며))?'
 )
 TOTAL_AND_SHARE = re.compile(
-    r'총\s*(?:계약|공사)금액\s*(?:은|는|:)?\s*[\d,.\s]+(?:억|백만|만)?원(?:이며|이고|,|\s)+'
-    r'(?:당사\s*(?:분|지분|지분율)\s*(?:은|는|:)?\s*(?P<pct>\d{1,3}(?:\.\d+)?)%|'
+    r'(?:총|전체)\s*(?:계약|공사|도급)?\s*(?:금액|공사비|도급액)?\s*(?:은|는|:|\()?\s*[\d,.\s]+(?:억|백만|만)?원?(?:\([^)]*\))?(?:이며|이고|,|\s|중|의)+'
+    r'(?:당사(?:의)?\s*(?:분|지분|지분율|시공지분율)\s*(?:은|는|:)?\s*\(?(?P<pct>\d{1,3}(?:\.\d+)?)%?\)?|'
     r'본\s*공사의\s*[^\s]{1,20}\s*계약지분은\s*(?P<pct2>\d{1,3}(?:\.\d+)?)%)'
 )
 OWN_SHARE_ONLY = re.compile(
-    r'본\s*공사의\s*[^\s]{1,20}\s*계약지분은\s*(?P<pct>\d{1,3}(?:\.\d+)?)%'
+    r'(?:본\s*공사의\s*[^\s]{1,20}\s*계약지분|위\s*공사(?:건|계약)은\s*당사\s*지분|이중\s*당사\s*지분|주요\s*계약조건\s*당사\s*지분)\s*(?:은|는)?\s*(?P<pct>\d{1,3}(?:\.\d+)?)%'
+)
+CONTRACT_SHARE_PAREN = re.compile(
+    r'계약금액(?:\(원\))?[\'"]?은\s*총\s*계약금액\(\s*당사\s*지분\s*(?P<pct>\d{1,3}(?:\.\d+)?)%\s*\)'
 )
 DURATION_MONTHS = re.compile(
     r'(?:실\s*착공\s*(?:일|후)|착공\s*(?:예정)?일|공사\s*착수일|착공신고필증\s*교부일|실\s*착공\s*처리일|'
@@ -109,21 +111,22 @@ def _share_evidence(notes):
     clauses = [clause for row in notes for clause in NOTE_BREAK.split(row)]
     matches = []
     for note in clauses:
-        for pattern in (DIRECT_SHARE, FOREIGN_SHARE, TOTAL_AND_SHARE, OWN_SHARE_ONLY):
+        for pattern in (DIRECT_SHARE, FOREIGN_SHARE, TOTAL_AND_SHARE, OWN_SHARE_ONLY, CONTRACT_SHARE_PAREN):
             for match in pattern.finditer(note):
                 tail = note[match.end():]
                 if not VAT_NEGATION.search(tail) and not re.search(r'아님|아니', match[0]):
                     matches.append(match)
     components = [match for note in notes for match in COMPONENT_SHARES.finditer(note)]
-    if components and not matches and len(components) == 1:
-        return None, components[0][0]
-    if components or not matches:
+    if components:
+        return (None, components[0][0]) if len(components) == 1 else (None, None)
+    if not matches:
         return None, None
     pcts = {m.groupdict().get('pct') or m.groupdict().get('pct2') for m in matches}
-    if len(pcts) != 1:
+    non_null_pcts = {p for p in pcts if p is not None}
+    if len(non_null_pcts) > 1 or (not non_null_pcts and len(pcts) != 1):
         return None, None
-    match = matches[0]
-    percentage = next(iter(pcts))
+    match = next((m for m in matches if (m.groupdict().get('pct') or m.groupdict().get('pct2')) in non_null_pcts), matches[0])
+    percentage = next(iter(non_null_pcts)) if non_null_pcts else None
     if percentage is None:
         return None, match[0]
     ratio = Decimal(percentage).scaleb(-2)

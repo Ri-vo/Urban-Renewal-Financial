@@ -20,20 +20,25 @@ _ZONE = re.compile(
 
 def _text(value):
     value = re.sub(r'\s+', '', unicodedata.normalize('NFKC', value or '').casefold())
+    value = re.sub(r'(?<=[0-9])\.(?=[0-9])', ',', value)
     value = re.sub(r'(?<=[가-힣])제(?=[0-9])', '', value)
     value = re.sub(r'(?<=[0-9])의(?=[0-9])', '-', value)
-    return re.sub(r'(?<=[가-힣])[·ㆍᆞ](?=[가-힣])', '', value)
+    value = re.sub(r'(?<=[가-힣])[·ㆍᆞ,](?=[가-힣])', '', value)
+    return value
 
 
 def _stem(value):
-    stem = re.sub(r'(?:재정비촉진(?:구역)?|촉진구역|촉진|정비구역|구역)$', '', _text(value))
+    stem = re.sub(r'(?:도시정비형재개발구역|주택재개발정비사업|재건축정비사업|재정비촉진(?:구역)?|촉진구역|촉진|정비구역|구역|재개발|재건축)$', '', _text(value))
     return re.sub(r'(?<=공구)비(?=블럭$)', 'b', stem)
 
 
 def _catalog_stem(value):
     # Old names and type annotations are metadata; a phase/subdistrict is part of identity.
-    name = re.sub(r'\s*\((?:舊[^()]+|재건축|재개발)\)\s*$', '', value or '')
-    return _stem(name)
+    name = re.sub(r'\s*\([^()]*\)\s*$', '', value or '')
+    stem = _stem(name)
+    if len(stem) >= 5 and re.search(r'[가-힣]a$', stem):
+        stem = stem[:-1]
+    return stem
 
 
 def _type_matches(kind, catalog_type):
@@ -59,9 +64,11 @@ def _jurisdiction(value, provinces):
 def _same_jurisdiction(explicit, catalog):
     province, district = explicit
     c_province, c_district = catalog
-    return (not province or province == c_province) and (
-        not district or district == c_district or _text(district) == _text(c_district)
-    )
+    if province and province != c_province:
+        return False
+    if not district or district == c_district or _text(district) == _text(c_district):
+        return True
+    return district.endswith('구') and bool(c_district) and _text(c_district).endswith(_text(district))
 
 
 def eligible_pf_priors(payload, case, borrower_cases, links):
@@ -94,8 +101,15 @@ class ProjectLabelIndex:
                 continue
             province, _ = row['jurisdiction']
             self.provinces.add(province)
-            if key := _catalog_stem(row['project_name']):
+            pname = row['project_name'] or ''
+            if key := _catalog_stem(pname):
                 self.by_stem[key].append(row)
+                if key.endswith('아파트'):
+                    self.by_stem[key.removesuffix('아파트')].append(row)
+            for alias in re.findall(r'\(([^()]+)\)', pname):
+                if re.search(r'[가-힣]{2,}', alias) and not alias.startswith('舊'):
+                    if akey := _stem(alias):
+                        self.by_stem[akey].append(row)
 
     def candidates(self, observation):
         if observation.get('source_status') in _UNUSABLE:
@@ -130,23 +144,41 @@ class ProjectLabelIndex:
             if not all(location):
                 continue
             zones = {_stem(token) for token in _ZONE.findall(value)}
-            if len(zones) != 1:
-                continue
-            for row in self.by_stem.get(zones.pop(), ()):
-                if _same_jurisdiction(location, row['jurisdiction']):
-                    result.append((row, 'jurisdiction_zone_label', {'field': field, 'value': value}))
+            if len(zones) == 1:
+                for row in self.by_stem.get(zones.pop(), ()):
+                    if _same_jurisdiction(location, row['jurisdiction']):
+                        result.append((row, 'jurisdiction_zone_label', {'field': field, 'value': value}))
+            elif not result and observation.get('dataset', '').startswith(('opendart:', 'kind:')):
+                # Fallback for trust/public-developer contracts where borrower is not a 조합.
+                head_raw = value.split(maxsplit=2)[-1] if len(value.split()) >= 3 else value
+                head = re.sub(r'(?:장기전세주택|공공임대주택|공공)?(?:주택)?(?:재개발|재건축|도시환경정비|도시정비형)?(?:정비)?사업.*$', '', _text(head_raw))
+                head = re.sub(r'재정비촉진지구(?=촉진)', '재정비', head)
+                for cand_key in dict.fromkeys(k for k in (_stem(head), _stem(head.removesuffix('아파트'))) if k and len(k) >= 3):
+                    for row in self.by_stem.get(cand_key, ()):
+                        if _same_jurisdiction(location, row['jurisdiction']):
+                            result.append((row, 'jurisdiction_project_label', {'field': field, 'value': value}))
+                    if result:
+                        break
         return result
 
     def _association_variants(self, key):
         # Keep numbered phases intact. Try a display-label variant only when the formal stem is absent.
-        if key.endswith(('아파트지구', '맨숀아파트')):
-            suffix = '지구' if key.endswith('아파트지구') else '아파트'
-            return self.by_stem.get(key.removesuffix(suffix), ())
+        if key.endswith(('아파트지구', '맨숀아파트', '아파트', '장기전세주택', '공공임대주택')):
+            for suffix in ('아파트지구', '맨숀아파트', '장기전세주택', '공공임대주택', '아파트'):
+                if key.endswith(suffix):
+                    hits = self.by_stem.get(key.removesuffix(suffix), ())
+                    if hits:
+                        return hits
         if locality := re.fullmatch(r'([가-힣]{2,8})동([0-9]+[a-z]?)', key):
             return self.by_stem.get(''.join(locality.groups()), ())
-        if municipal := re.fullmatch(r'([가-힣]{2,8})(주공[0-9]+단지)', key):
+        if municipal := re.fullmatch(r'([가-힣]{2,8})(주공[0-9,]+단지|원평[0-9]+동)', key):
             return [row for row in self.by_stem.get(municipal[2], ())
-                    if row['jurisdiction'][1] == municipal[1] + '시']
+                    if municipal[1] in (row['jurisdiction'][1] or '')]
+        for prefix in ('광명', '대전', '대구', '부산', '인천', '광주', '울산'):
+            if key.startswith(prefix) and len(key) > len(prefix) + 2:
+                hits = self.by_stem.get(key.removeprefix(prefix), ())
+                if hits:
+                    return hits
         return ()
 
     def _explicit(self, value):

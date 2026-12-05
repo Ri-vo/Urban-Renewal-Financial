@@ -54,8 +54,8 @@ class NationwideDartIntegrationTests(unittest.TestCase):
         self.assertEqual(sum(1 for r in records if r['is_latest_valid']), report['latest_valid_disclosures'])
         self.assertEqual(report['latest_valid_disclosures'], 321)
         self.assertEqual(report['historical_superseded_disclosures'], 84)
-        self.assertEqual(report['molit_1566_coverage']['unique_catalog_projects_matched'], 112)
-        self.assertEqual(report['urf_regional_1689_coverage']['unique_catalog_projects_matched'], 90)
+        self.assertEqual(report['molit_1566_coverage']['unique_catalog_projects_matched'], 142)
+        self.assertEqual(report['urf_regional_1689_coverage']['unique_catalog_projects_matched'], 111)
 
     def test_ingest_opendart_disclosures_supersedes_prior_snapshots_and_preserves_rows(self):
         executed = []

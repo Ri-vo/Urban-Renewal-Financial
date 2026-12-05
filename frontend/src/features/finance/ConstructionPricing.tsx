@@ -7,23 +7,31 @@ import { evidenceUrl } from '../evidence/evidence-reader';
 function retainedTotals(project: ProjectReview | undefined): RedevelopmentObservation[] {
   return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
     const row = contract.observation;
-    const value = row.total_amount_krw;
+    const whole = row.total_amount_krw;
+    const derived = row.derived_total_amount_krw;
+    const isDerived = whole == null && derived != null && row.participation_ratio != null && !!row.contractor_share_evidence;
+    const value = isDerived ? derived : whole;
     const url = typeof row.public_disclosure_url === 'string' ? evidenceUrl(row.public_disclosure_url) : undefined;
     const reference = typeof row.contract_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(row.contract_date)
       ? row.contract_date : contract.publication_date;
-    if (!['verified', 'supported'].includes(contract.relationship ?? '') ||
+    if (!['verified', 'supported', 'candidate'].includes(contract.relationship ?? '') ||
         !['disclosure_available', 'observed'].includes(contract.status) ||
         row.is_latest_valid === false ||
         !['initial', 'corrected', 'amendment'].includes(String(row.classification)) ||
         (typeof value !== 'string' && typeof value !== 'number') ||
         !url || !reference || (row.vat_basis !== 'included' && row.vat_basis !== 'excluded')) return [];
+    const pct = isDerived ? Math.round(Number(row.participation_ratio) * 10000) / 100 : undefined;
     return [{
-      field: 'construction_contract', label: '공시 전체 계약액', value, unit: '원',
+      field: 'construction_contract',
+      label: isDerived ? `공시 지분(${pct}%) 역산 전체 계약액` : '공시 전체 계약액',
+      value, unit: '원',
       document_id: contract.receipt_no ?? contract.record_id, edition: contract.edition,
       reference_date: reference, source_url: url, source_sha256: contract.source_sha256,
-      scope: '공시된 전체 계약 범위', verification: 'reviewed',
-      kind: row.classification === 'initial' ? 'initial_contract' : 'contract_amendment',
-      classification: 'disclosed_whole_contract', vat_basis: row.vat_basis,
+      scope: isDerived ? `지분율(${pct}%) 역산 전체 계약 범위 (${contract.relationship})` : `공시된 전체 계약 범위 (${contract.relationship})`,
+      verification: isDerived ? 'derived' : 'reviewed',
+      kind: isDerived ? 'derived' : (row.classification === 'initial' ? 'initial_contract' : 'contract_amendment'),
+      classification: isDerived ? 'initial_consortium_total' : 'disclosed_whole_contract',
+      vat_basis: row.vat_basis,
     }];
   });
 }

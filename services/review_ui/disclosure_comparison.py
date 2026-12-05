@@ -27,7 +27,9 @@ RETAINED_CONTRACTS = """SELECT jsonb_build_object(
     'source_id', s.source_id, 'source_sha256', s.sha256, 'status', d.status, 'issuer', d.issuer,
     'project_name', d.project_name, 'publication_date', d.publication_date, 'observation', d.attributes)
     FROM evidence.contract_disclosures d JOIN evidence.source_snapshots s USING(snapshot_id)
-    WHERE s.status='observed'"""
+    WHERE s.status='observed'
+      AND COALESCE(d.attributes->>'classification', '') <> 'termination'
+      AND COALESCE((d.attributes->>'is_latest_valid')::boolean, true)"""
 
 
 def retained_project_contracts(relationships, *, connect=connection):

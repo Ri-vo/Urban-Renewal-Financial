@@ -1,70 +1,50 @@
 {
- "disclosures_scanned": 413,
- "ur_disclosures_clean": 89,
- "unique_projects": 81,
- "in_scope_standard_projects": 53,
- "out_of_scope_small_scale_projects": 28,
- "contractors_count": 19,
- "provinces_count": 9,
- "parsing_accuracy_over_89": {
-  "parsed_ok": 89,
-  "disclosed_amount_krw": 89,
-  "vat_basis": 68,
-  "participation_ratio": 12,
-  "calendar_dates": 27,
-  "relative_months": 78,
-  "any_duration": 85
+ "inventory_total": 2346,
+ "ur_disclosures_parsed": 405,
+ "latest_valid_disclosures": 321,
+ "historical_superseded_disclosures": 84,
+ "terminated_groups": 4,
+ "unique_disclosure_projects": 310,
+ "contractors_count": 20,
+ "provinces_count": 15,
+ "by_province_latest_valid": {
+  "대구광역시": 24,
+  "부산광역시": 33,
+  "서울특별시": 133,
+  "경기도": 69,
+  "대전광역시": 24,
+  "경상남도": 8,
+  "울산광역시": 2,
+  "전북특별자치도": 3,
+  "경상북도": 4,
+  "인천광역시": 9,
+  "강원특별자치도": 2,
+  "광주광역시": 1,
+  "충청북도": 5,
+  "충청남도": 2,
+  "세종특별자치시": 1,
+  "null": 1
  },
- "unique_project_reference_coverage": {
-  "amount_disclosed": 81,
-  "amount_plus_vat": 61,
-  "amount_plus_vat_plus_ratio": 11,
-  "calendar_dates": 23,
-  "relative_months": 73,
-  "any_duration": 79
+ "molit_1566_coverage": {
+  "catalog_total_rows": 1566,
+  "unique_catalog_projects_matched": 112,
+  "catalog_coverage_rate": 0.0715,
+  "ambiguous_disclosure_projects": 2,
+  "cost_reference_available": 95,
+  "cost_adoption_eligible": 3,
+  "duration_adoption_eligible": 109,
+  "overlap_cost_ref_and_duration": 92,
+  "overlap_cost_adopt_and_duration": 3
  },
- "matching_urf_regional_catalog_1689": {
-  "all_unique_81": {
-   "counts": {
-    "candidate": 26,
-    "missing": 54,
-    "ambiguous": 1
-   },
-   "matched": 27,
-   "total": 81,
-   "rate": 0.3333
-  },
-  "in_scope_53": {
-   "counts": {
-    "candidate": 26,
-    "missing": 26,
-    "ambiguous": 1
-   },
-   "matched": 27,
-   "total": 53,
-   "rate": 0.5094
-  }
- },
- "matching_molit_1566": {
-  "all_unique_81": {
-   "counts": {
-    "candidate": 33,
-    "missing": 47,
-    "ambiguous": 1
-   },
-   "matched": 34,
-   "total": 81,
-   "rate": 0.4198
-  },
-  "in_scope_53": {
-   "counts": {
-    "candidate": 33,
-    "missing": 19,
-    "ambiguous": 1
-   },
-   "matched": 34,
-   "total": 53,
-   "rate": 0.6415
-  }
+ "urf_regional_1689_coverage": {
+  "catalog_total_rows": 1689,
+  "unique_catalog_projects_matched": 90,
+  "catalog_coverage_rate": 0.0533,
+  "ambiguous_disclosure_projects": 2,
+  "cost_reference_available": 77,
+  "cost_adoption_eligible": 4,
+  "duration_adoption_eligible": 87,
+  "overlap_cost_ref_and_duration": 74,
+  "overlap_cost_adopt_and_duration": 4
  }
 }

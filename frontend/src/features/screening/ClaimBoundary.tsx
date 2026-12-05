@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import type { ProjectReview, Session } from '../../contracts';
 import { reviewState } from '../../state';
-import { claimGuidance } from '../site-selection/candidate-copy';
+import { claimGuidance, evidenceProblem } from '../site-selection/candidate-copy';
 import { CvModal } from '../../shared/ui/CvModal';
 import { EvidenceReader } from '../evidence/EvidenceReader';
-import { evidenceRightsRestricted, evidenceUrl, selectedEvidenceRow } from '../evidence/evidence-reader';
+import { evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl, sessionEvidence } from '../evidence/evidence-reader';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
 
@@ -36,13 +36,25 @@ function OfficialProjectRecord({ project }: { project: ProjectReview }) {
     : project.identity_conflict ? '공식 사업 식별 자료 충돌' : <>공식 사업 번호 {official ?? '미확인'}</>} · 카탈로그 기준일 {project.catalog_date ?? '미제공'}</>;
 }
 
+/** 출처 레코드·URL·기준일·공식 사업 기록은 Reader와 같은 게이트(원천 상태·stale·결속·이용권)를 통과할 때만 연다.
+ * 상태 사유 라벨·다음 할 일·배지는 게이트와 무관하게 남긴다. */
+export function evidenceGate(session: Session) {
+  const bound = sessionEvidence(session);
+  const { view } = session;
+  return bound.state === 'available' ? { permitted: true, notice: null } as const
+    : { permitted: false, notice: evidenceProblem(bound.reason, evidenceSourceIssue(view.source_state, view.source.freshness, view.freshness)) } as const;
+}
+const hiddenDate = '표시 제한';
+
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
 const statusTone = { eligible: 'recorded', limited: 'limited', blocked: 'neutral', unknown: 'neutral', not_tested: 'neutral' } as const;
 
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
   const project = session.view.source.project_review;
-  const identityRecord = (key: keyof typeof axisNames) => key === 'official_identity'
+  const { permitted, notice } = evidenceGate(session);
+  const identityRecord = (key: keyof typeof axisNames) => permitted && key === 'official_identity'
     && claim.axes[key].state === 'eligible' && (project?.official_project_id || project?.registry_identity) ? project : undefined;
+  const asOf = (key: keyof typeof axisNames) => permitted ? claim.axes[key].as_of.join(', ') || '미확인' : hiddenDate;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);
@@ -54,9 +66,6 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
   };
   const assessment = project?.assessment?.[assessmentKeys[selected] ?? ''];
   const axis = claim.axes[selected];
-  const selectedRow = selectedEvidenceRow(session.view.source, session.view.mapping.site_id, session.view.mapping.site_version);
-  const permitted = !!selectedRow && !evidenceRightsRestricted(selectedRow.usage_rights) &&
-    !evidenceRightsRestricted(claim.usage_rights) && !evidenceRightsRestricted(session.view.source.usage_rights);
   const sources = permitted ? axis.source.filter(item => !evidenceRightsRestricted(item.usage_rights)) : [];
   const sourceNames = [...new Set(sources.map(item => item.source_id || item.source_record_id || item.source_version).filter(Boolean))];
   const urls = [...new Set(sources.flatMap(item => {
@@ -78,7 +87,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
           <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
           <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별 확인 현황</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? (claim.axes[key].as_of.join(', ') || '미확인')}</td>{identityRecord(key) && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
+            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? asOf(key)}</td>{identityRecord(key) && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
           </table>
           <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
     </CvModal>
@@ -103,7 +112,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
         </div>
         <dl className="cv-screening-evidence-meta">
           <div><dt>자료 출처</dt><dd>{record ? '공식 사업지 기록' : sourceNames.join(', ') || '미확인'}</dd></div>
-          <div><dt>기준일</dt><dd>{record?.catalog_date ?? (axis.as_of.join(', ') || '미확인')}</dd></div>
+          <div><dt>기준일</dt><dd>{record?.catalog_date ?? asOf(selected)}</dd></div>
         </dl>
         <div>
           <h5>적용 범위 및 한계</h5>
@@ -128,7 +137,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
             : urls.length ? <ul>{urls.map((url, index) => <li key={url}>
               <a href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>
             </li>)}</ul>
-            : <p>{permitted ? '연결된 원문 주소 미확인' : '이용 제한으로 원문을 표시할 수 없습니다'}</p>}
+            : <p>{notice ?? '연결된 원문 주소 미확인'}</p>}
         </div>
       </section>
     </div>
@@ -137,6 +146,7 @@ function ScreeningClaims({ session, claim }: { session: Session; claim: NonNulla
 
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
+  const permitted = !!session && evidenceGate(session).permitted;
   if (claim && session && readerEntry === 'screening') return <ScreeningClaims session={session} claim={claim} />;
   if (!claim) return <p className="bad">{readerEntry === 'screening' ? '연결된 사업지 근거가 없습니다. 후보 자료를 선택해 주세요. 법적 적용 여부 미확인.' : '사업지 근거 미연결 · 공식 관계와 법적 적격 미판정'}</p>;
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
@@ -161,7 +171,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     <dl className="claim-overview">
       {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
         const project = session?.view.source.project_review;
-        if (key === 'official_identity' && project) return <div key={key}><dt>{axisNames[key]}</dt>
+        if (key === 'official_identity' && project && permitted && claim.axes[key].state === 'eligible') return <div key={key}><dt>{axisNames[key]}</dt>
           <dd><OfficialProjectRecord project={project} /></dd></div>;
         const axis = claim.axes[key];
         const guidance = readerEntry === 'screening' ? claimGuidance(key, axis.state, axis.reason) : null;
@@ -171,7 +181,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
             {guidance && <p className="d4-axis-guidance">{guidance}</p>}
             <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
               <p>{axisQuestions[key]}</p>
-              <p>자료 기준일 · {axis.as_of.join(', ') || '미확인'}</p>
+              <p>자료 기준일 · {permitted ? axis.as_of.join(', ') || '미확인' : hiddenDate}</p>
               <p>상태 · {reasonLabel(axis.reason, key)}</p>
               <p>범위 · {plainText(axis.scope)}</p>
               <p>다음 할 일 · {plainText(axis.next_action)}</p>

@@ -33,6 +33,8 @@ const reasonLabels: Record<string, string> = {
   stale: '기준일 확인 필요',
   version_changed: '자료 판본 바뀜',
   unsupported: '제공 범위 밖',
+  malformed_response: '원천 응답 형식 오류',
+  disabled: '원천 조회 꺼짐',
   official_crosswalk_unverified: '공식 사업 연결 미확인',
   identity_source_not_current: '식별 근거가 최신이 아님',
   identity_binding_mismatch: '현재 선택과 근거 불일치',

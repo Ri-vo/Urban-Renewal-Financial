@@ -2,12 +2,15 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Session, SiteSource } from '../../contracts';
 import { modeLabel, observationLabel, plainText, reasonLabel, rightsLabel, sourceName } from '../screening/evidence-copy';
+import { evidenceProblem, sourceProblem } from '../site-selection/candidate-copy';
 import {
-  candidateEvidenceContext, evidenceContext, evidenceUrl, projectCandidateEvidence, projectEvidence, selectedEvidenceRow,
+  candidateEvidenceContext, evidenceContext, evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl,
+  projectCandidateEvidence, projectEvidence, selectedEvidenceRow, sessionEvidence,
   type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
 import { RegionalEvidence } from './RegionalEvidence';
 
+const staleNotice = '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.';
 const entries = { inspector: '후보 상세', screening: '자료 확인', brief: '판단 보고서' };
 const fieldLabels: Record<string, string> = {
   site_name: '사업지 이름', bcr: '자료에 나온 건폐율', far: '자료에 나온 용적률',
@@ -168,7 +171,8 @@ export function EvidenceReader(props: ReaderProps) {
   const [context, setContext] = useState<EvidenceContext | CandidateContext | null>(null);
   const [field, setField] = useState('');
   const [expanded, setExpanded] = useState(false);
-  const [invalidated, setInvalidated] = useState(false);
+  // 열람 중 근거가 닫히면 그 시점의 사유 문구를 고정한다(닫힌 뒤에는 projection이 null이 된다).
+  const [invalidated, setInvalidated] = useState<string | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const title = useId();
@@ -178,6 +182,12 @@ export function EvidenceReader(props: ReaderProps) {
   const source = 'session' in props ? props.session.view.source : props.source;
   const row = current && source && selectedEvidenceRow(source, current.siteId, current.siteVersion);
   const fields = row ? Object.keys(fieldLabels).filter(key => Object.hasOwn(row.fields, key)) : [];
+  const sourceIssue = source
+    ? evidenceSourceIssue(source.state, source.freshness, ...('session' in props ? [props.session.view.freshness] : []))
+    : null;
+  // 지역 근거는 사업지 단위 자료라 필드 하나가 아니라 세션·원천·행 이용권으로 연다.
+  const regionalPermitted = 'session' in props ? sessionEvidence(props.session).state === 'available'
+    : !!source && !!row && !evidenceRightsRestricted(source.usage_rights) && !evidenceRightsRestricted(row.usage_rights);
   const project = (key: string) => !context || invalidated ? null : 'sessionId' in context
     ? ('session' in props ? projectEvidence(props.session, context, key) : null)
     : ('source' in props ? projectCandidateEvidence(props.source, props.candidate, context, key) : null);
@@ -187,12 +197,14 @@ export function EvidenceReader(props: ReaderProps) {
     ? site.observation.value : null;
   const overview = site?.state === 'available' ? site : projection?.state === 'available' ? projection : null;
   const notices = overview?.notices;
-  const stale = invalidated || projection?.state === 'stale';
-  const unavailable = projection?.state === 'unavailable' && projection.reason !== 'field_unavailable' &&
-    projection.reason !== 'rights_restricted';
+  // 원천 0건·실패·stale·제공 범위 밖은 상태별 문구로, 그 밖의 결속 불일치는 일반 문구로 둔다.
+  const invalidation = projection?.state === 'stale' ? staleNotice
+    : projection?.state === 'unavailable' && projection.reason !== 'field_unavailable' && projection.reason !== 'rights_restricted'
+      ? evidenceProblem(projection.reason, projection.reason === 'source_unavailable' ? sourceIssue : null) : null;
+  const notice = invalidated ?? invalidation;
   useLayoutEffect(() => {
-    if (stale || unavailable) setInvalidated(true);
-  }, [stale, unavailable]);
+    if (invalidation && !invalidated) setInvalidated(invalidation);
+  }, [invalidation, invalidated]);
   useEffect(() => {
     if (context && !dialog.current?.open) dialog.current?.showModal();
   }, [context]);
@@ -200,7 +212,7 @@ export function EvidenceReader(props: ReaderProps) {
   function reset() {
     setContext(null);
     setExpanded(false);
-    setInvalidated(false);
+    setInvalidated(null);
   }
 
   function close() {
@@ -219,7 +231,7 @@ export function EvidenceReader(props: ReaderProps) {
     {/* The dialog stays mounted when the Inspector and its opener disappear. */}
     {'openerContainer' in props
       ? props.openerContainer && createPortal(trigger, props.openerContainer)
-      : <>{trigger}{!fields.length && <p className="muted">선택 사업지의 연결된 근거가 없습니다.</p>}</>}
+      : <>{trigger}{!fields.length && <p className="muted">{sourceIssue ? sourceProblem(sourceIssue) : evidenceProblem('selected_site_unavailable', null)}</p>}</>}
     <dialog ref={dialog} className={`product-evidence-reader peak-evidence-reader${expanded ? ' is-expanded' : ''}`} aria-labelledby={title}
       onCancel={event => { event.preventDefault(); close(); }}>
       <div className="peak-reader-head">
@@ -239,16 +251,14 @@ export function EvidenceReader(props: ReaderProps) {
         </div>
       </div>
       <div className="peak-reader-body">
-        {context && (stale || unavailable) ? <p role="status">{stale
-          ? '열람 중 후보·판본·입력 또는 자료 상태가 바뀌었습니다. 닫고 현재 근거를 다시 여세요.'
-          : '현재 사업지의 자료를 불러올 수 없습니다. 검토 화면에서 자료 상태를 확인하세요.'}</p> : context && <>
+        {context && notice ? <p role="status">{notice}</p> : context && <>
           {notices?.comparison === 'available' ? <PublishedNotices evidence={notices} /> :
             <section className="peak-reader-applicability">
               <h3>현재 적용 고시 확인 필요</h3>
               <p>연결된 고시 비교 자료가 없습니다. 법적 적용 여부는 미판정이며 법적 상한도 미확인입니다.</p>
               <p>공식 사업 식별, 고시·인가 원문, 변경 계보·효력일, 법정 대지·필지 범위, 예외 조건과 원문 이용권을 확인하세요. 관할 기관과 접근 경로는 현재 자료에서 미확인입니다.</p>
             </section>}
-          {source?.project_review?.regional_evidence &&
+          {regionalPermitted && source?.project_review?.regional_evidence &&
             <RegionalEvidence project={source.project_review} session={'session' in props ? props.session : undefined} />}
           {notices && <p className="peak-reader-muted">법정 대지·필지 범위와 예외 조건도 함께 확인하세요.</p>}
           {overview?.applicability.nextAction && <p className="peak-reader-muted">{plainText(overview.applicability.nextAction)}</p>}

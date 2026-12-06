@@ -13,8 +13,34 @@ export type StressState =
   | { state: 'calculating' | 'error'; reply: null; message?: string }
   | { state: 'calculated' | 'not_calculable' | 'not_applicable'; reply: StressReply };
 
+export function stressCapabilities(session: Session | null) {
+  const full = session ? reviewState.currentResult(session) : null;
+  const scoped = full || !session ? null : reviewState.currentScopedResult(session);
+  const active = full ?? scoped;
+  if (!active || (scoped && (scoped.semantic_reason || scoped.financing_constraints?.state === 'violated'))) {
+    return { eligible: false, hasCost: false, hasDelay: false, hasFinancing: false };
+  }
+  const hasCost = full
+    ? typeof full.economics.cost_before_finance === 'number'
+    : typeof scoped!.scoped_metrics?.cost_before_finance === 'number';
+  const gsLine = active.lines?.find(line => line.id === 'general_sale');
+  const hasDelay = gsLine
+    ? gsLine.economic_total !== null && gsLine.cash_total != null &&
+      gsLine.cash_total > 0 && Array.isArray(gsLine.allocations) && gsLine.allocations.length > 0
+    : !!full && full.economics.revenue > 0 && full.periods.some(period => period.receipts > 0);
+  const hasFinancing = !!full ||
+    typeof scoped!.scoped_metrics?.finance_cost === 'number' ||
+    typeof scoped!.scoped_metrics?.closing_debt === 'number' ||
+    typeof scoped!.scoped_metrics?.peak_debt_before_repayment === 'number';
+  return { eligible: hasCost || hasDelay, hasCost, hasDelay, hasFinancing };
+}
+
+export function stressBaselineSupported(session: Session | null): boolean {
+  return stressCapabilities(session).eligible;
+}
+
 export function contextKey(session: Session | null, enabled: boolean): string {
-  const result = session && reviewState.currentResult(session);
+  const result = session && (reviewState.currentResult(session) ?? reviewState.currentScopedResult(session));
   if (!enabled || !session || !result) return '';
   return JSON.stringify([session.session_id, session.event_version, session.view.revision,
     session.view.request_sequence, session.view.snapshot_id, session.view.mapping, result.binding]);

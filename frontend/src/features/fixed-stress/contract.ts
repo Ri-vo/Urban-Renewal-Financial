@@ -13,8 +13,8 @@ const legacyTermsSchema = z.strictObject({
   version: z.literal('fixed-stress-1'),
   sales_start: z.record(z.string(), month),
   streams,
-  other_revenues_unaffected: z.literal(true),
-  financing_fixed: z.literal(true),
+  other_revenues_unaffected: z.literal(true).optional(),
+  financing_fixed: z.boolean(),
 });
 const generalTermsSchema = z.strictObject({
   version: z.literal('fixed-stress-1'),
@@ -26,8 +26,8 @@ const generalTermsSchema = z.strictObject({
   receipt_delay_months: z.number().int().min(0).max(60),
   sales_start: z.record(z.string(), month),
   streams,
-  other_revenues_unaffected: z.literal(true),
-  financing_fixed: z.literal(true),
+  other_revenues_unaffected: z.literal(true).optional(),
+  financing_fixed: z.boolean(),
 }).refine(terms => {
   if (terms.mode === 'cost_only') return terms.construction_increase_percent > 0 && terms.receipt_delay_months === 0;
   if (terms.mode === 'delay_only') return terms.construction_increase_percent === 0 && terms.receipt_delay_months >= 1 && terms.streams.length === 1;
@@ -35,37 +35,37 @@ const generalTermsSchema = z.strictObject({
 }, 'Invalid stress mode parameters');
 export const termsSchema = z.union([generalTermsSchema, legacyTermsSchema]);
 const metricFields = {
-  revenue: money, direct_construction: money, cost_before_finance: money,
-  scoped_margin_before_finance: money, scoped_margin_after_finance: money,
+  revenue: money.nullable(), direct_construction: money.nullable(), cost_before_finance: money.nullable(),
+  scoped_margin_before_finance: money.nullable(), scoped_margin_after_finance: money.nullable(),
   construction_cost_coverage_ratio: ratio,
   construction_and_financing_cost_coverage_ratio: ratio,
-  additional_funding_required: money, remaining_funds: money,
-  finance_cost: money, interest_paid: money,
-  first_shortfall_month: month.nullable(), first_shortfall_amount: money,
-  maximum_cash_deficit: money, peak_debt_before_repayment: money,
-  closing_cash: money, closing_debt: money, maturity_unpaid_months: z.array(month),
+  additional_funding_required: money.nullable(), remaining_funds: money.nullable(),
+  finance_cost: money.nullable(), interest_paid: money.nullable(),
+  first_shortfall_month: month.nullable(), first_shortfall_amount: money.nullable(),
+  maximum_cash_deficit: money.nullable(), peak_debt_before_repayment: money.nullable(),
+  closing_cash: money.nullable(), closing_debt: money.nullable(), maturity_unpaid_months: z.array(month).nullable(),
 };
 const metrics = z.strictObject(metricFields);
 const delta = z.strictObject({
-  revenue: money, direct_construction: money, cost_before_finance: money,
-  scoped_margin_before_finance: money, scoped_margin_after_finance: money,
+  revenue: money.nullable(), direct_construction: money.nullable(), cost_before_finance: money.nullable(),
+  scoped_margin_before_finance: money.nullable(), scoped_margin_after_finance: money.nullable(),
   construction_cost_coverage_ratio: z.null(),
   construction_and_financing_cost_coverage_ratio: z.null(),
-  additional_funding_required: money, remaining_funds: money,
-  finance_cost: money, interest_paid: money,
-  first_shortfall_month: z.null(), first_shortfall_amount: money,
-  maximum_cash_deficit: money, peak_debt_before_repayment: money,
-  closing_cash: money, closing_debt: money, maturity_unpaid_months: z.null(),
+  additional_funding_required: money.nullable(), remaining_funds: money.nullable(),
+  finance_cost: money.nullable(), interest_paid: money.nullable(),
+  first_shortfall_month: z.null(), first_shortfall_amount: money.nullable(),
+  maximum_cash_deficit: money.nullable(), peak_debt_before_repayment: money.nullable(),
+  closing_cash: money.nullable(), closing_debt: money.nullable(), maturity_unpaid_months: z.null(),
 });
 const row = z.strictObject({
-  month, opening_cash: money, opening_debt: money, receipts: money, payments: money,
-  project_cf: money, financing_cf: money, equity_cf: money, investor_cf: money,
-  closing_cash: money, closing_debt: money, cash_deficit: money, interest_paid: money,
-  fees_paid: money, debt_draw: money, principal_repayment: money, equity_injection: money,
-  maturity_unpaid: z.boolean(),
+  month, opening_cash: money.nullable(), opening_debt: money.nullable(), receipts: money.nullable(), payments: money.nullable(),
+  project_cf: money.nullable(), financing_cf: money.nullable(), equity_cf: money.nullable(), investor_cf: money.nullable(),
+  closing_cash: money.nullable(), closing_debt: money.nullable(), cash_deficit: money.nullable(), interest_paid: money.nullable(),
+  fees_paid: money.nullable(), debt_draw: money.nullable(), principal_repayment: money.nullable(), equity_injection: money.nullable(),
+  maturity_unpaid: z.boolean().nullable(),
 });
 const line = z.strictObject({
-  side: z.enum(['revenue', 'cost']), economic_total: money, cash_total: money, allocations: z.array(money),
+  side: z.enum(['revenue', 'cost']), economic_total: money.nullable(), cash_total: money.nullable(), allocations: z.array(money).nullable(),
 });
 const overflow = z.array(z.strictObject({ stream: z.string(), month, amount: money }));
 const calculated = z.strictObject({
@@ -125,7 +125,27 @@ export const reasonText: Record<string, string> = {
   timeout: '응답이 지연되었습니다. 진행 중인 요청을 다시 확인하세요.',
   http: '서버 요청에 실패했습니다. 현재 기준과 연결을 확인하세요.',
   risk_baseline_changed: '기준 입력이 변경되었습니다. 현재 조건을 다시 계산하세요.',
-  risk_baseline_not_calculable: '기준 금융 입력이 완전한지 확인하고 다시 계산하세요.',
+  risk_baseline_not_calculable: '기준 금융 입력이 유효한지(오류·위반·의미 확인 누락 여부) 확인하고 다시 계산하세요.',
+  missing_construction_cost: '직접 공사비가 입력되지 않아 공사비 스트레스를 계산할 수 없습니다.',
+  missing_sales_revenue: '일반분양 매출이 입력되지 않아 수납 지연 스트레스를 계산할 수 없습니다.',
+  missing_receipt_schedule: '일반분양 수납 일정이 완전하지 않아 수납 지연 스트레스를 계산할 수 없습니다.',
+  combined_cost_shock_unavailable: '복합 스트레스에는 직접 공사비가 필요합니다. 직접 공사비가 없어 공사비 충격을 적용할 수 없습니다.',
+  combined_delay_shock_unavailable: '복합 스트레스에는 일반분양 매출과 수납 일정이 필요합니다. 수납 지연 충격을 적용할 수 없습니다.',
+  missing_combined_stress_inputs: '복합 스트레스에 필요한 직접 공사비와 일반분양 수납 일정이 모두 확인되지 않았습니다.',
   operation_id_conflict: '요청 조건이 충돌했습니다. 현재 기준과 가정을 다시 확인하세요.',
   invalid_response: '계산 응답을 확인할 수 없습니다. 현재 기준으로 다시 시도하세요.',
+};
+
+export const metricReasonText: Record<string, string> = {
+  missing_general_sale_revenue: '일반분양 매출 미입력으로 미산정',
+  missing_construction_cost: '직접 공사비 미입력으로 미산정',
+  missing_revenue_and_construction_cost: '일반분양 매출 및 직접 공사비 미입력으로 미산정',
+  zero_construction_cost: '직접 공사비가 0원이어서 비율 미산정',
+  missing_debt_schedule_or_opening_debt: '기초 차입잔액 또는 차입·상환 일정 미입력으로 미산정',
+  missing_financing_terms_or_schedule: '대출 조건(금리·기간·수수료) 또는 차입 일정 미입력으로 미산정',
+  missing_monthly_cash_flow_ledger: '월별 전체 자금수지 원장 입력(기초 현금·일정) 누락으로 미산정',
+  missing_revenue_cost_or_financing: '일반분양 매출, 공사비 또는 금융 조건 미입력으로 미산정',
+  nonpositive_cost_and_finance_denominator: '공사비 및 금융비용 합계가 0 이하여서 비율 미산정',
+  missing_cash_flow_ledger_inputs: '기초 현금, 수납·지급 일정 또는 월별 자금조달 일정 누락으로 미산정',
+  partial_coverage: '부분 회계 범위로 전체 사업이익 미산정',
 };

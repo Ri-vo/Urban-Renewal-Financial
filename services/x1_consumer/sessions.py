@@ -259,6 +259,12 @@ class SessionStore:
                 'shared_weights_cannot_isolate_stream': 'Confirm the linked streams or provide a separately supported exact schedule.',
                 'shared_weight_tail_not_zero': 'Provide a supported receipt schedule that preserves all amounts.',
                 'rate_precision_unrepresentable': 'Provide an exact supported construction pricing basis.',
+                'missing_construction_cost': 'Provide a valid direct construction cost basis before running cost stress.',
+                'missing_sales_revenue': 'Provide valid general-sale revenue before running receipt delay stress.',
+                'missing_receipt_schedule': 'Provide a complete general-sale receipt schedule before running receipt delay stress.',
+                'combined_cost_shock_unavailable': 'Combined stress requires a valid direct construction cost; run delay-only stress or supply construction cost.',
+                'combined_delay_shock_unavailable': 'Combined stress requires valid general-sale revenue and receipt schedule; run cost-only stress or supply sales inputs.',
+                'missing_combined_stress_inputs': 'Combined stress requires valid construction cost and general-sale receipt schedule inputs.',
                 'calculation_failed': 'Retry with a new operation ID after checking the current run.',
             }
             if result['state'] != 'calculated':

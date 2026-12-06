@@ -213,6 +213,27 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     currentDraft.reason === 'general_sale_payment_schedule_incomplete'
     ? draftLineSchema.safeParse(currentDraft.lines).data : undefined;
 
+  const stressSection = <section hidden={mode !== "stress" && mode !== "all"} id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
+    <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
+      <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 기준안과 수정안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
+    <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
+      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
+  </section>;
+
+  const partialStressRows = (['direct_construction', 'revenue', 'scoped_margin_before_finance', 'peak_debt_before_repayment', 'maximum_cash_deficit'] as const)
+    .map(key => [({
+      direct_construction: '직접 공사비', revenue: '일반분양 수입',
+      scoped_margin_before_finance: '금융 전 부분 수지',
+      peak_debt_before_repayment: '상환 전 최대 차입잔액', maximum_cash_deficit: '최대 월말 부족액',
+    })[key], key] as const);
+
+  const stressSummaryText = (stressResult: CalculatedStress) => {
+    const { mode: sMode, pct, delay } = appliedAssumptions(stressResult);
+    const costText = sMode === 'delay_only' ? '직접 공사비 유지(0%)' : `직접 공사비 +${pct}%`;
+    const delayText = sMode === 'cost_only' ? '분양 수납 일정 유지(0개월)' : `일반분양 수납 ${delay}개월 지연`;
+    return `${stressModeLabels[sMode]} · ${costText} · ${delayText}`;
+  };
+
   if (mode === 'hidden') return null;
   if ((!result || !funding) && historicalSession && (mode === 'summary' || mode === 'cashflow')) {
     const previous = reviewState.currentResult(historicalSession);
@@ -224,17 +245,25 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     </section>;
   }
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
-    <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
-    <SemanticDisplayResults session={session} />
-    <FinanceSafetyDisclosure session={session} current={false} />
-    <p className="peak-notice" role="status">{session?.view.calculation_error
-      ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
-      : calculationRemedies[session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
-    {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
-      {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
-        <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}
-    </dl>}
-    {mode === 'summary' && <CashFlowChart periods={[]} />}
+    <div className="cv-stack" hidden={mode === 'stress' && stressEnabled}>
+      <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
+      <SemanticDisplayResults session={session} />
+      <FinanceSafetyDisclosure session={session} current={false} />
+      <p className="peak-notice" role="status">{session?.view.calculation_error
+        ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
+        : calculationRemedies[session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
+      {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
+        {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
+          <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}
+      </dl>}
+      {mode === 'summary' && <CashFlowChart periods={[]} />}
+      {mode === 'summary' && (calculatedStress || stressEnabled) && <section className="cv-surface pf-stress-summary">
+        <header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
+        <p>{calculatedStress ? `${stressSummaryText(calculatedStress)} · 부분 입력 기준 산정` : '가능한 항목으로 스트레스 조건을 설정해 산정할 수 있습니다.'}</p>
+        {calculatedStress && <table><caption className="peak-sr-only">부분 스트레스 테스트 · 금액</caption><thead><tr><th>항목</th><th>기준</th><th>스트레스</th><th>증감</th></tr></thead><tbody>{partialStressRows.map(([name, key]) => <tr key={key}><th scope="row">{name}</th><td>{displayWon(calculatedStress.baseline[key])}</td><td>{displayWon(calculatedStress.stress[key])}</td><td>{displayWon(calculatedStress.delta[key], '—')}</td></tr>)}</tbody></table>}
+      </section>}
+    </div>
+    {(mode === 'stress' || (mode === 'all' && (stressEnabled || !!calculatedStress))) && stressSection}
   </section>;
 
   const firstShortfall = result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음';
@@ -267,12 +296,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <LiquidityOverview current={result.periods} baseline={baselineResult?.periods}/>
       {baselineResult && <section className="pf-economics-comparison" aria-label="부분 수지 기준안 대안 비교"><header><strong>부분 수지 비교</strong><small>단위: 억원 · 일반분양·직접공사비·금융비용 범위</small></header><div className="pf-chart-legend"><span><i className="pf-base-key"/>기준안</span><span><i/>대안</span></div>{([['일반분양 수입',baselineResult.economics.revenue,result.economics.revenue],['직접공사비',baselineResult.economics.cost_before_finance,result.economics.cost_before_finance],['금융 후 부분 수지',baselineResult.economics.scoped_margin_after_finance,result.economics.scoped_margin_after_finance]] as const).map(([label,base,alt])=>{const max=Math.max(1,Math.abs(base??0),Math.abs(alt??0));return <div className="pf-economics-row" key={label}><strong>{label}</strong>{([['기준안',base],['대안',alt]] as const).map(([name,value])=><div className="pf-bar-line" key={name}><span>{name}</span><div className="pf-bar-track">{value!==null&&<i className={name==='기준안'?'base':'alt'} style={{width:Math.abs(value)/max*50+'%',left:value>=0?'50%':undefined,right:value<0?'50%':undefined}}/>}</div><b title={exactWon(value)}>{displayEok(value)}</b></div>)}</div>})}</section>}
       <section className="cv-surface pf-stress-summary"><header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
-        <p>{calculatedStress ? (() => {
-          const { mode, pct, delay } = appliedAssumptions(calculatedStress);
-          const costText = mode === 'delay_only' ? '직접 공사비 유지(0%)' : `직접 공사비 +${pct}%`;
-          const delayText = mode === 'cost_only' ? '분양 수납 일정 유지(0개월)' : `일반분양 수납 ${delay}개월 지연`;
-          return `${stressModeLabels[mode]} · ${costText} · ${delayText}`;
-        })() : '스트레스 미산정 · 조건을 확인하고 산정하세요.'}</p>
+        <p>{calculatedStress ? stressSummaryText(calculatedStress) : '스트레스 미산정 · 조건을 확인하고 산정하세요.'}</p>
         <table><caption className="peak-sr-only">스트레스 테스트 · 금액</caption><thead><tr><th>항목</th><th>기준</th><th>스트레스</th><th>증감</th></tr></thead><tbody>{([['상환 전 최대 차입잔액','peak_debt_before_repayment',funding.peakDebt],['누적 지급 이자','interest_paid',funding.paidInterest],['최대 월말 부족액','maximum_cash_deficit',result.maximum_cash_deficit]] as const).map(([name,key,base])=><tr key={key}><th scope="row">{name}</th><td>{displayWon(calculatedStress?.baseline[key] ?? base)}</td><td>{displayWon(calculatedStress?.stress[key],'—')}</td><td>{displayWon(calculatedStress?.delta[key],'—')}</td></tr>)}</tbody></table>
       </section>
       <details><summary>요약 금액 원 단위 확인</summary><dl>{([['일반분양 수입(R)', result.economics.revenue], ['직접공사비(C)', result.economics.cost_before_finance], ['금융 전 부분 수지(R−C)', result.economics.scoped_margin_before_finance], ['금융 후 부분 수지(R−C−F)', result.economics.scoped_margin_after_finance], ['상환 전 최대 차입잔액', funding.peakDebt], ['최대 월말 부족액', result.maximum_cash_deficit]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}</dd></div>)}</dl></details>
@@ -317,11 +341,6 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       })}</tbody></table>
     </details>
     </div>
-    <section hidden={mode !== "stress" && mode !== "all"} id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
-      <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
-        <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 기준안과 수정안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·금리·일정만 바꿉니다</p></div>
-      <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
-        canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
-    </section>
+    {stressSection}
   </section>;
 }

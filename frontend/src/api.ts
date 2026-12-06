@@ -370,14 +370,19 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         const result = reply.result;
         const fixed = ['contract_version', 'model_version', 'quantity_model_version', 'site_id', 'plan_id',
           'plan_version', 'source_version', 'scenario_id', 'scenario_version', 'quantity_hash'] as const;
+        const hasAllocations = Object.values(result.streams.baseline).some(line => line.allocations !== null) ||
+          Object.values(result.streams.stress).some(line => line.allocations !== null);
         checkBinding(sameJson(result.terms, terms) &&
           result.assumption_provenance.baseline_input_hash === baseline.run.binding.input_hash &&
           fixed.every(key => result.binding[key] === baseline.run.binding[key]) &&
-          sameJson(result.monthly.baseline.map(row => row.month), baseline.run.comparison_basis.periods) &&
-          sameJson(result.monthly.stress.map(row => row.month), baseline.run.comparison_basis.periods) &&
+          result.monthly.baseline.length === result.monthly.stress.length &&
+          (hasAllocations
+            ? sameJson(result.monthly.baseline.map(row => row.month), baseline.run.comparison_basis.periods) &&
+              sameJson(result.monthly.stress.map(row => row.month), baseline.run.comparison_basis.periods)
+            : result.monthly.baseline.length === 0 && result.monthly.stress.length === 0) &&
           sameJson(Object.keys(result.streams.baseline).sort(), Object.keys(result.streams.stress).sort()) &&
-          Object.values(result.streams.baseline).every(line => line.allocations.length === result.monthly.baseline.length) &&
-          Object.values(result.streams.stress).every(line => line.allocations.length === result.monthly.stress.length) &&
+          Object.values(result.streams.baseline).every(line => line.allocations === null || line.allocations.length === result.monthly.baseline.length) &&
+          Object.values(result.streams.stress).every(line => line.allocations === null || line.allocations.length === result.monthly.stress.length) &&
           (Object.keys(result.delta) as (keyof typeof result.delta)[]).every(key => {
             const before = result.baseline[key], after = result.stress[key], change = result.delta[key];
             if (typeof before === 'string' && typeof after === 'string' && typeof change === 'string' &&

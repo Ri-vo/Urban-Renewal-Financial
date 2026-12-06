@@ -1,10 +1,11 @@
 import { useId, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import type { ReviewRequest, Session } from '../../contracts';
+import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
 import { applyConstructionRateInput } from './construction-input';
+import type { BenchmarkRecommendation } from './construction-benchmark-contract';
 import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
@@ -53,16 +54,76 @@ export function updateInterestAssumption(original: { value: number | null; [key:
     note: value === null ? 'Unavailable.' : 'User-entered annual rate assumption.' };
 }
 
-export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, onCalculate, formId, baseline, externalSubmit }: {
-  session: Session; busy: boolean; blocked: boolean; formId?: string; baseline?: ReviewRequest | null; externalSubmit?: boolean;
+function parseEvidenceNote(note: unknown): Record<string, unknown> | null {
+  if (typeof note !== 'string' || !note.trim().startsWith('{')) return null;
+  try {
+    const parsed = JSON.parse(note);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
+function constructionProvenanceSummary(
+  request: ReviewRequest,
+  baseConstruction: Record<string, unknown> | undefined,
+  explicitCost: boolean,
+  appliedCost: string | number | null,
+) {
+  if (!explicitCost && appliedCost === null) {
+    return { kindLabel: '미입력', sourceLabel: '공사비 단가 또는 총액이 아직 연결되지 않았습니다.' };
+  }
+  const p33 = request.p33_construction_total as Record<string, unknown> | null | undefined;
+  const benchCost = (request.construction_benchmark as { cost?: Record<string, unknown> } | null | undefined)?.cost;
+  const noteObj = parseEvidenceNote(p33?.note ?? baseConstruction?.note);
+  const status = String(p33?.status ?? baseConstruction?.status ?? 'assumed');
+  const sourceRef = String(p33?.source_ref ?? baseConstruction?.source_ref ?? '');
+  const asOf = String(p33?.as_of ?? baseConstruction?.as_of ?? '');
+
+  if (explicitCost) {
+    const statusLabel = status === 'observed' ? '직접 관측 총액' : status === 'derived' ? '파생 합계 총액' : '사용자 총액 가정';
+    return {
+      kindLabel: noteObj?.classification === 'direct_contract_evidence' ? `직접 도급계약 근거 (${statusLabel})` : statusLabel,
+      sourceLabel: [noteObj?.document_id ? String(noteObj.document_id) : null, asOf || null, sourceRef || null].filter(Boolean).join(' · '),
+    };
+  }
+  if (benchCost) {
+    const cls = benchCost.classification === 'supported_benchmark' ? 'R1–R3 지지 벤치마크' : '참고용 벤치마크';
+    return {
+      kindLabel: `${cls} (${String(benchCost.percentile ?? 'p50').toUpperCase()})`,
+      sourceLabel: `${String(benchCost.selected_key ?? '')} · n=${String(benchCost.sample_n ?? '—')} · ${String(benchCost.reference_month ?? '')}`.replace(/^ · /, ''),
+    };
+  }
+  if (noteObj?.classification === 'direct_unit_rate_evidence') {
+    const orig = noteObj.original_value && noteObj.original_unit
+      ? `${groupNumber(String(noteObj.original_value))} ${String(noteObj.original_unit)} → ㎡ 환산`
+      : null;
+    return {
+      kindLabel: `직접 단가 근거 (${status === 'derived' ? '파생' : '관측'})`,
+      sourceLabel: [orig, noteObj.document_id ? String(noteObj.document_id) : null, asOf || null].filter(Boolean).join(' · '),
+    };
+  }
+  if (sourceRef && sourceRef !== 'user-input-construction' && sourceRef !== 'catalog-only') {
+    return { kindLabel: '사업지 근거 단가 가정', sourceLabel: [asOf || null, sourceRef].filter(Boolean).join(' · ') };
+  }
+  return { kindLabel: '사용자 입력 가정', sourceLabel: asOf || '직접 입력' };
+}
+
+export function ProjectFinanceInputs({ session, project, benchmark, busy, blocked, onDraftChange, onCalculate, onEdit, onApplyBenchmark, formId, baseline, externalSubmit }: {
+  session: Session; project?: ProjectReview; benchmark?: BenchmarkRecommendation | null;
+  busy: boolean; blocked: boolean; formId?: string; baseline?: ReviewRequest | null; externalSubmit?: boolean;
   onDraftChange: (value: CompositionDraft) => void;
   onCalculate: (request: ReviewRequest, changed: boolean) => void;
+  onEdit?: (request: ReviewRequest) => void;
+  onApplyBenchmark?: (percentile: 'p50' | 'p75') => void;
 }) {
   const request = session.view.request;
   const current = projectFinance.safeParse(request).data;
+  const [explicitAreaDraft, setExplicitAreaDraft] = useState('');
   if (!current) return <p>자금조달 조건 입력을 불러올 수 없습니다.</p>;
   const appliedCost = current.scenario.construction_rate_krw_m2;
-  const explicitCost = !!request.p33_construction_total;
+  const p33Total = request.p33_construction_total as { value?: string | number; status?: string } | null | undefined;
+  const explicitCost = !!p33Total;
   const appliedRate = current.finance.loan.annual_rate_bps?.value ?? null;
   const plan = request.plan as Record<string, any>;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
@@ -70,7 +131,9 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
-  const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
+  const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
+  const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
+  const inlineBusy = busy || blocked;
   function read(form: HTMLFormElement) {
     const cost = form.elements.namedItem('cost') as HTMLInputElement;
     const values = { cost: rawNumber(cost.value) || null };
@@ -103,11 +166,62 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
       </div>
-      {!explicitCost && appliedCost === null && <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상세 조건 → 공사비 산정 기준에서 근거·벤치마크를 채택하세요.</p>}
-      {missingBasisArea && <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 상세 조건의 공사비 산정 기준에서 기준면적을 선택하세요.{observedGfa ? ` (문서 총연면적 ${groupNumber(observedGfa)}㎡ 참고 가능)` : ''}</p>}
-      {(appliedCost !== null || explicitCost) && (constructionVatUnknown || constructionFinanceUnknown) && <p className="muted">직접공사비의 {constructionVatUnknown && constructionFinanceUnknown ? 'VAT 기준과 금융비 포함 여부' : constructionVatUnknown ? 'VAT 기준' : '금융비 포함 여부'}가 미확인입니다. 상세 조건 → 공사비 산정 기준에서 확인 후 저장해야 직접공사비 합계가 산정됩니다.</p>}
+      <div className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
+        <p className="muted">
+          <strong>적용 구분: {provenance.kindLabel}</strong>
+          {explicitCost && p33Total?.value != null && <> · 적용 총액 <strong>{groupNumber(String(p33Total.value))}원</strong></>}
+          {!explicitCost && appliedCost !== null && <> · 적용 단가 <strong>{groupNumber(String(appliedCost))}원/㎡</strong> ({plan.construction_basis === 'total_gfa_m2' ? `총연면적 기준${observedGfa ? ` ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'})</>}
+          {provenance.sourceLabel && <> · 출처: {provenance.sourceLabel}</>}
+          {(appliedCost !== null || explicitCost) && <> · VAT {baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비 {existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</>}
+        </p>
+      </div>
+      {!explicitCost && appliedCost === null && <div className="pf-inline-confirm">
+        <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상세 조건에서 근거를 선택하세요.</p>
+        {onApplyBenchmark && benchmark?.cost.classification === 'supported_benchmark' && benchmark.cost.unit_rate_p50_krw_m2 != null && (
+          <Button disabled={inlineBusy} onClick={() => onApplyBenchmark('p50')}>
+            R1–R3 P50 단가({groupNumber(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡) 바로 적용
+          </Button>
+        )}
+      </div>}
+      {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
+        <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>
+        {onEdit && <div className="actions">
+          {observedGfa && <Button disabled={inlineBusy} onClick={() => onEdit(applyConstructionRateInput(request, {
+            basis: 'total_gfa_m2',
+            basisAreaM2: null,
+            preserveIncludesFinance: true,
+          }))}>공시 총연면적({groupNumber(observedGfa)}㎡)을 기준면적으로 확인 적용</Button>}
+          <label>직접 면적(㎡) <input type="text" inputMode="decimal" aria-label="직접 공사비 기준면적(㎡)" value={explicitAreaDraft}
+            onChange={e => setExplicitAreaDraft(e.target.value)} placeholder="예: 147240.4031" /></label>
+          <Button disabled={inlineBusy || !/^\d{1,16}(\.\d{1,8})?$/.test(explicitAreaDraft.trim()) || Number(explicitAreaDraft.trim()) <= 0}
+            onClick={() => onEdit(applyConstructionRateInput(request, {
+              basis: 'explicit',
+              basisAreaM2: explicitAreaDraft.trim(),
+              preserveIncludesFinance: true,
+            }))}>입력 면적 적용</Button>
+        </div>}
+      </div>}
+      {(appliedCost !== null || explicitCost) && (constructionVatUnknown || constructionFinanceUnknown) && <div className="pf-inline-confirm" aria-label="공사비 VAT 및 금융비 포함 여부 확인">
+        <p className="muted">직접공사비의 {constructionVatUnknown && constructionFinanceUnknown ? 'VAT 기준과 금융비 포함 여부' : constructionVatUnknown ? 'VAT 기준' : '금융비 포함 여부'}가 미확인입니다. 아래에서 직접 확인해야 직접공사비 합계가 산정됩니다.</p>
+        {onEdit && <div className="actions">
+          {constructionVatUnknown && <>
+            <Button disabled={inlineBusy} onClick={() => onEdit(applyConstructionRateInput(request, {
+              vatBasis: 'excluded',
+              preserveIncludesFinance: true,
+            }))}>부가세 별도(excluded) 확인</Button>
+            <Button disabled={inlineBusy} onClick={() => onEdit(applyConstructionRateInput(request, {
+              vatBasis: 'included',
+              preserveIncludesFinance: true,
+            }))}>부가세 포함(included) 확인</Button>
+          </>}
+          {constructionFinanceUnknown && <Button disabled={inlineBusy} onClick={() => onEdit(applyConstructionRateInput(request, {
+            includesFinance: false,
+            preserveIncludesFinance: false,
+          }))}>금융비용 별도(미포함) 확인</Button>}
+        </div>}
+      </div>}
       {appliedRate !== null && <p className="muted">참고 저장 연 금리 {groupNumber(appliedRate)} bps (현재 모형 계산 미반영 · 이자는 월별 일정에서만 반영)</p>}
-      {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
+      {explicitCost && <p>총액 가정이 적용 중입니다.{!project && ' 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.'}</p>}
       {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
     </fieldset>
   </form>;

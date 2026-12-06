@@ -400,7 +400,7 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
     for obs in project.get('observations') or []:
         if obs.get('field') not in ('construction_contract', 'construction_cost_amendment'):
             continue
-        if obs.get('verification') != 'reviewed':
+        if obs.get('verification') not in ('reviewed', 'derived'):
             continue
         whole_contract = obs.get('classification') == 'disclosed_whole_contract' or (
             obs.get('kind') == 'derived' and obs.get('classification') == 'initial_consortium_total'
@@ -420,11 +420,120 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
         }
         assessed_cost = assess_direct_contract_cost(candidate)
         if assessed_cost is not None:
+            if obs.get('kind') == 'derived':
+                assessed_cost['evidence_status'] = 'derived'
+                if obs.get('classification') == 'initial_consortium_total':
+                    assessed_cost['pricing_mode'] = 'initial_consortium_total'
             cost_candidates.append(((4, 1, obs.get('reference_date') or ''), assessed_cost))
 
     best_cost = max(cost_candidates, key=lambda item: item[0])[1] if cost_candidates else None
     best_duration = max(duration_candidates, key=lambda item: item[0])[1] if duration_candidates else None
     return best_cost, best_duration, unconfirmed_candidates
+
+
+PYEONG_TO_M2_RATE_FACTOR = Decimal('0.3025')
+UNIT_RATE_FIELDS = frozenset({'construction_contract', 'construction_cost_amendment'})
+
+
+def _format_rate_decimal(value: Decimal) -> str:
+    text = format(value.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP), 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
+def select_direct_unit_rate_from_project(project: dict | None) -> dict | None:
+    """Extract an eligible direct unit-rate construction cost observation (KRW/pyeong or KRW/m2)."""
+    if not isinstance(project, dict) or project.get('identity_conflict'):
+        return None
+
+    active_finance_keys: set[tuple[str, str, Decimal]] = set()
+    finance_candidates: list[tuple[tuple, dict]] = []
+    for idx, row in enumerate(project.get('finance') or []):
+        if not isinstance(row, dict):
+            continue
+        status = row.get('status')
+        if status not in ('observed', 'derived'):
+            continue
+        field = row.get('field')
+        if field is not None and field not in UNIT_RATE_FIELDS:
+            continue
+        unit = row.get('unit')
+        if unit not in ('원/평', '원/㎡'):
+            continue
+        raw_val = row.get('value')
+        dec, err = _parse_positive_decimal(raw_val, 'unit_rate')
+        ref_date = row.get('date')
+        source_url = row.get('url')
+        if err or dec is None or not _valid_iso_date(ref_date) or not isinstance(source_url, str) or not source_url.strip():
+            continue
+        active_finance_keys.add((source_url, unit, dec))
+        converted = _format_rate_decimal(dec * PYEONG_TO_M2_RATE_FACTOR if unit == '원/평' else dec)
+        field_rank = 1 if field in UNIT_RATE_FIELDS else 0
+        finance_candidates.append((
+            (field_rank, ref_date, idx),
+            {
+                'converted_rate_krw_m2': converted,
+                'original_value': str(raw_val).strip(),
+                'original_unit': unit,
+                'evidence_status': 'derived' if status == 'derived' else 'observed',
+                'vat_basis': 'unknown',
+                'source_url': source_url,
+                'reference_date': ref_date,
+                'document_id': row.get('version') or ref_date,
+                'edition': row.get('version') or ref_date,
+                'label': row.get('label') or '공사비 단가',
+                'kind': status,
+            },
+        ))
+
+    obs_candidates: list[tuple[tuple, dict]] = []
+    for idx, obs in enumerate(project.get('observations') or []):
+        if not isinstance(obs, dict):
+            continue
+        if obs.get('field') not in UNIT_RATE_FIELDS:
+            continue
+        if obs.get('verification') not in ('reviewed', 'derived'):
+            continue
+        if obs.get('is_latest_valid') is False:
+            continue
+        if obs.get('classification') in ('termination', 'prior'):
+            continue
+        if obs.get('kind') not in ('initial_contract', 'contract_amendment', 'observed', 'derived'):
+            continue
+        unit = obs.get('unit')
+        if unit not in ('원/평', '원/㎡'):
+            continue
+        raw_val = obs.get('value')
+        dec, err = _parse_positive_decimal(raw_val, 'unit_rate')
+        ref_date = obs.get('reference_date')
+        source_url = obs.get('source_url')
+        if err or dec is None or not _valid_iso_date(ref_date) or not isinstance(source_url, str) or not source_url.strip():
+            continue
+        converted = _format_rate_decimal(dec * PYEONG_TO_M2_RATE_FACTOR if unit == '원/평' else dec)
+        vat_basis = obs.get('vat_basis') if obs.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
+        amendment_rank = 1 if obs.get('kind') == 'contract_amendment' else 0
+        active_match_rank = 1 if (source_url, unit, dec) in active_finance_keys else 0
+        obs_candidates.append((
+            (active_match_rank, amendment_rank, ref_date, idx),
+            {
+                'converted_rate_krw_m2': converted,
+                'original_value': str(raw_val).strip(),
+                'original_unit': unit,
+                'evidence_status': 'derived' if obs.get('kind') == 'derived' else 'observed',
+                'vat_basis': vat_basis,
+                'source_url': source_url,
+                'reference_date': ref_date,
+                'document_id': obs.get('document_id') or ref_date,
+                'edition': obs.get('edition') or obs.get('document_id') or ref_date,
+                'label': obs.get('label') or '공사비 단가',
+                'kind': obs.get('kind'),
+            },
+        ))
+
+    if obs_candidates:
+        return max(obs_candidates, key=lambda item: item[0])[1]
+    if finance_candidates:
+        return max(finance_candidates, key=lambda item: item[0])[1]
+    return None
 
 
 def resolve_cost_assumption(

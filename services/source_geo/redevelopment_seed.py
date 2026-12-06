@@ -112,11 +112,14 @@ def gocheok_inputs(source, request):
     ))
     finance = [published('최초 공고 분양대금 합계', sale['nominal_krw'], '원', status='derived'),
                published('공고상 입주 예정', housing['expected_occupancy_month'], '', applied=False)]
-    finance.extend(research_rows('gocheok4', (
+    gocheok_fin = research_rows('gocheok4', (
         ('지출', '구로구 2024-161', '원', 'estimate'),
         ('변경 공사비', '32086338/F0000107999160', '원/평', 'observed'),
         ('사업비 PF 조달금액', '968091', '원', 'observed'),
-    )).values())
+    ))
+    if '변경 공사비' in gocheok_fin:
+        gocheok_fin['변경 공사비']['field'] = 'construction_cost_amendment'
+    finance.extend(gocheok_fin.values())
     return spatial, finance
 
 

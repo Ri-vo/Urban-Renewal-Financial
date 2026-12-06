@@ -85,13 +85,28 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
-  const [benchmark, setBenchmark] = useState<BenchmarkRecommendation | null>(null);
+  const [benchmarkState, setBenchmarkState] = useState<{ sessionId: string; revision: number; data: BenchmarkRecommendation } | null>(null);
+  const benchmark = session && benchmarkState && benchmarkState.sessionId === session.session_id && benchmarkState.revision === session.view.revision
+    ? benchmarkState.data : null;
   useEffect(() => {
-    if (!session) { setBenchmark(null); return; }
+    if (!session) { setBenchmarkState(null); return; }
+    const targetSessionId = session.session_id;
+    const targetRevision = session.view.revision;
     const ac = new AbortController();
     api.recommendConstructionBenchmarks(session, 'new_2024_2026', ac.signal)
-      .then(setBenchmark)
-      .catch(err => { if (!ac.signal.aborted && (err as { name?: string })?.name !== 'AbortError') setBenchmark(null); });
+      .then(data => {
+        if (!ac.signal.aborted) {
+          setBenchmarkState(prev =>
+            prev && prev.sessionId === targetSessionId && prev.revision > targetRevision
+              ? prev
+              : { sessionId: targetSessionId, revision: targetRevision, data });
+        }
+      })
+      .catch(err => {
+        if (!ac.signal.aborted && (err as { name?: string })?.name !== 'AbortError') {
+          setBenchmarkState(prev => (prev?.sessionId === targetSessionId && prev?.revision === targetRevision ? null : prev));
+        }
+      });
     return () => ac.abort();
   }, [session?.session_id, session?.view.revision]);
   const [spatialSelection, setSpatialSelection] = useState('');
@@ -252,10 +267,20 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const next = await load();
     const previousSite = session?.view.mapping.site_id ?? saved?.sourceSelection?.site_id ?? saved?.restoreB.plan.site_id;
     const preserveJudgment = !!next.source_selection && !!review.decision && previousSite === next.view.mapping.site_id;
-    const active = preserveJudgment ? hideResult(next) : next;
+    let active = preserveJudgment ? hideResult(next) : next;
     screeningTemplate.current = next.view;
-    baseline.current = structuredClone(next.view.request);
-    baselinePlan.current = capturePlan(next, baseline.current);
+    if (!preserveJudgment && entry === 'candidate' && active.view.result === null
+        && reviewState.canCalculate(active, { busy: false, needsRefresh: false, footprintValid: true }, screeningTemplate.current)) {
+      try {
+        active = await calculateRun(active, screeningTemplate.current);
+        screeningTemplate.current = active.view;
+      } catch {
+        // Initial calculation failure leaves the session ready for user confirmation.
+      }
+    }
+    const validBaseline = reviewState.hasValidPreFinancingBaseline(active);
+    baseline.current = validBaseline ? structuredClone(active.view.request) : null;
+    baselinePlan.current = baseline.current ? capturePlan(active, baseline.current) : null;
     if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
     setCaseName(example);
     setTargetMenuOpen(false);
@@ -436,11 +461,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     } finally {
       setCalculating(false);
     }
+    const autoEstablished = !baseline.current
+      && reviewState.hasValidPreFinancingBaseline(reply)
+      && !reply.view.request.plan.plan_id.startsWith('rebound-plan-');
+    if (autoEstablished) {
+      baseline.current = structuredClone(reply.view.request);
+      baselinePlan.current = capturePlan(reply, baseline.current);
+    }
     publish(reply, base);
     setMessage(reviewState.currentResult(reply) ? '현재 자금조달 조건으로 산정했습니다.'
       : reviewState.currentScopedResult(reply) ? '현재 가정에서 산출 가능한 항목을 표시했습니다.'
       : '현재 가정으로 계산 결과를 표시할 수 없습니다. 결과 영역의 확인 항목을 확인하세요.');
-    if ((pair || (baseline.current && JSON.stringify(baseline.current) !== JSON.stringify(reply.view.request))) &&
+    if (!autoEstablished && (pair || (baseline.current && JSON.stringify(baseline.current) !== JSON.stringify(reply.view.request))) &&
         (reviewState.currentResult(reply) ?? reviewState.currentScopedResult(reply)) &&
         !reply.view.request.plan.plan_id.startsWith('rebound-plan-')) {
       try {
@@ -796,8 +828,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <p className="pf-input-caption">기준안 읽기 전용 · 대안은 동일 조건에서 시작하며 필요 시 수정 · <a href="#/spatial">물량 편집</a></p>
         <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 건축면적 {displayedFootprint == null ? '재계산 후 확인' : Number(displayedFootprint).toLocaleString('ko-KR', {maximumFractionDigits: 3}) + '㎡'}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
-        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} formId={compositionFormId} baseline={baseline.current} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
           blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+          onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
+          onApplyBenchmark={percentile => void task(async () => {
+            const reply = await api.applyConstructionCostBenchmark(session, percentile);
+            publish(reply, session);
+            setMessage('R1–R3 공사비 단가 벤치마크를 가정으로 적용했습니다. 재계산하면 반영됩니다.');
+          })}
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
           : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}

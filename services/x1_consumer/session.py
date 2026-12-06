@@ -317,11 +317,23 @@ class Session:
             if isinstance(prev_cost, dict):
                 prev_construction_ev = self.request['budget']['base_evidence']['construction']
                 new_construction_ev = replacement['budget']['base_evidence']['construction']
+                area_confirmed_from_unassigned = (
+                    self.request['plan'].get('construction_basis') == 'explicit'
+                    and self.request['plan'].get('construction_basis_area_m2') is None
+                    and replacement['plan'].get('construction_basis') == 'total_gfa_m2'
+                    and replacement['plan'].get('construction_basis_area_m2') is None
+                )
+                basis_intact = (
+                    area_confirmed_from_unassigned
+                    or (
+                        replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
+                        and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    )
+                )
                 cost_intact = (
                     replacement.get('p33_construction_total') is None
                     and replacement['scenario'].get('construction_rate_krw_m2') == self.request['scenario'].get('construction_rate_krw_m2')
-                    and replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
-                    and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    and basis_intact
                     and new_construction_ev.get('vat_basis') == prev_cost.get('vat_basis')
                     and new_construction_ev.get('source_ref') == prev_construction_ev.get('source_ref')
                 )
@@ -338,14 +350,30 @@ class Session:
             if isinstance(prev_dur, dict):
                 sched = replacement.get('project_schedule') or {}
                 periods = replacement['scenario'].get('periods') or []
-                dur_intact = (
-                    sched.get('construction_start') == prev_dur.get('construction_start')
-                    and sched.get('construction_end') == prev_dur.get('construction_end')
-                    and prev_dur.get('construction_start') in periods
-                    and prev_dur.get('construction_end') in periods
-                )
+                prev_start = prev_dur.get('construction_start')
+                prev_end = prev_dur.get('construction_end')
+                new_start = sched.get('construction_start')
+                new_end = sched.get('construction_end')
+                adopted_months = prev_dur.get('adopted_months')
+                dur_intact = False
+                if prev_start is None and prev_end is None:
+                    if new_start is None and new_end is None:
+                        dur_intact = True
+                    elif (isinstance(new_start, str) and isinstance(new_end, str)
+                          and new_start in periods and new_end in periods
+                          and adopted_months is not None):
+                        span = (int(new_end[:4]) - int(new_start[:4])) * 12 + (int(new_end[5:7]) - int(new_start[5:7])) + 1
+                        dur_intact = span == adopted_months
+                elif (new_start == prev_start
+                      and new_end == prev_end
+                      and prev_start in periods
+                      and prev_end in periods):
+                    dur_intact = True
                 if dur_intact:
-                    kept_benchmark['duration'] = deepcopy(prev_dur)
+                    kept_dur = deepcopy(prev_dur)
+                    kept_dur['construction_start'] = new_start
+                    kept_dur['construction_end'] = new_end
+                    kept_benchmark['duration'] = kept_dur
             if kept_benchmark:
                 replacement['construction_benchmark'] = {
                     'benchmark_version': previous_benchmark.get('benchmark_version'),

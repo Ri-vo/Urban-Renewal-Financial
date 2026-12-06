@@ -48,6 +48,47 @@ export function ProjectEvidenceStatus({ project, axes }: { project: ProjectRevie
   })}</dl>;
 }
 
+export function isFinanceEvidenceApplied(row: ProjectReview['finance'][number], session?: Session | null): boolean {
+  if (!session) return Boolean(row.applied);
+  const req = session.view.request as Record<string, any>;
+  const p33 = req.p33_construction_total as { value?: string | number; source_ref?: string } | null | undefined;
+  const baseConstruction = req.budget?.base_evidence?.construction as { status?: string; source_ref?: string } | undefined;
+  if (p33) {
+    if (row.unit === '원' && (row.url === p33.source_ref || String(row.value) === String(p33.value) || row.field === 'construction_contract')) {
+      return true;
+    }
+  } else if (req.scenario?.construction_rate_krw_m2 != null && (row.unit === '원/평' || row.unit === '원/㎡')) {
+    const num = Number(row.value);
+    const converted = row.unit === '원/평' && Number.isFinite(num) ? num * 0.3025 : num;
+    const rate = Number(req.scenario.construction_rate_krw_m2);
+    if (baseConstruction?.source_ref === row.url && Number.isFinite(converted) && Number.isFinite(rate) && Math.abs(converted - rate) <= 1) {
+      return true;
+    }
+  }
+  const dur = req.construction_benchmark?.duration as { source_ref?: string; adopted_months?: number } | undefined;
+  if (row.field === 'construction_period_months' && dur) {
+    if (dur.source_ref === row.url && Number(row.value) === Number(dur.adopted_months)) return true;
+  }
+  if (row.status === 'derived' && row.unit === '원' && row.applied && Array.isArray(req.scenario?.price_rows) && req.scenario.price_rows.length > 0) {
+    return req.budget?.base_evidence?.general_sale?.status !== 'unknown';
+  }
+  return false;
+}
+
+export function isSpatialEvidenceApplied(row: ProjectReview['spatial'][number], session?: Session | null): boolean {
+  if (!session) return Boolean(row.applied);
+  const plan = session.view.request.plan as Record<string, any>;
+  if (row.field === 'gross_floor_area_m2') {
+    const gfa = plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2;
+    return plan.construction_basis === 'total_gfa_m2' && gfa != null && Number(gfa) === Number(row.value);
+  }
+  if (row.field === 'site_area_m2') return plan.areas?.legal_site_area_m2 != null && Number(plan.areas.legal_site_area_m2) === Number(row.value);
+  if (row.field === 'building_footprint_m2') return plan.areas?.building_footprint_m2 != null && Number(plan.areas.building_footprint_m2) === Number(row.value);
+  if (row.field === 'total_units') return plan.total_units != null && Number(plan.total_units) === Number(row.value);
+  if (row.field === undefined) return Boolean(row.applied);
+  return false;
+}
+
 export function ProjectReviewEvidence({ project, page, session }: {
   project: ProjectReview; page: 'screening' | 'finance'; session?: Session | null;
 }) {
@@ -70,7 +111,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
     {rows.length === 0 && <p>연결된 상세 문서 수치가 없습니다.</p>}
     <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
       <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>
-        <span>{status[row.status]} · {row.applied ? '초기 입력' : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
+        <span>{status[row.status]} · {isFinanceEvidenceApplied(row, session) ? (session ? '현재 적용' : '초기 입력') : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
     </div>)}</dl>
     {!!prices?.length && <details><summary>최초 분양공고 · 주택형 및 층별 가격</summary>
       <table className="cv-table"><thead><tr><th>주택형</th><th>층</th><th>세대수</th><th>공고 가격 (원)</th></tr></thead>
@@ -190,7 +231,7 @@ export function DevelopmentPlanEvidence({ project, session, siteName, loading, c
             <RegionalEvidence project={project} session={session} />
             {project.spatial.length > 0 && <dl className="cv-project-facts">{project.spatial.map(row => <div key={row.label}>
               <dt>{row.label}</dt><dd><strong>{display(row.value)} {row.unit}</strong>
-                <span>{status[row.status]} · {row.applied ? '초기 입력' : '참고'} · {evidenceUrl(row.url) ?
+                <span>{status[row.status]} · {isSpatialEvidenceApplied(row, session) ? (session ? '현재 적용' : '초기 입력') : '참고'} · {evidenceUrl(row.url) ?
                   <a href={row.url} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
             </div>)}</dl>}
           </div>

@@ -67,10 +67,11 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
   );
   return (project?.finance ?? []).flatMap(row => {
     const raw = String(row.value ?? '').trim();
+    const fieldOk = row.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(row.field);
     if (
       (row.unit !== '원/평' && row.unit !== '원/㎡') ||
       row.status === 'estimate' ||
-      !String(row.label ?? '').includes('공사비') ||
+      !fieldOk ||
       !/^\d{1,12}(\.\d{1,6})?$/.test(raw) ||
       Number(raw) <= 0 ||
       !row.date ||
@@ -131,22 +132,27 @@ export function adoptConstructionReference(request: ReviewRequest, item: Redevel
 
 export function eligibleConstructionUnitRate(item: {
   field?: string;
+  classification?: string | null;
+  is_latest_valid?: boolean;
   value: string | number;
   unit: string;
   reference_date?: string | null;
   referenceDate?: string | null;
+  date?: string | null;
   source_url?: string;
   sourceUrl?: string;
 }): boolean {
   const raw = String(item.value).trim();
   const validNum = /^\d{1,12}(\.\d{1,6})?$/.test(raw) && Number(raw) > 0;
   const fieldOk = item.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(item.field);
+  const currentClassification = item.classification !== 'prior' && item.classification !== 'termination' && item.is_latest_valid !== false;
   return (
     fieldOk &&
+    currentClassification &&
     (item.unit === '원/평' || item.unit === '원/㎡') &&
     validNum &&
-    Boolean(item.reference_date ?? item.referenceDate) &&
-    Boolean(item.source_url ?? item.sourceUrl)
+    Boolean(item.reference_date ?? item.referenceDate ?? item.date) &&
+    Boolean(item.source_url ?? item.sourceUrl ?? (item as { url?: string }).url)
   );
 }
 
@@ -221,6 +227,15 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const [includesFinance, setIncludesFinance] = useState(initialFinance);
   const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(initialBasis);
   const [basisArea, setBasisArea] = useState(initialBasisArea);
+  useEffect(() => {
+    setMode(explicit ? 'total' : 'rate');
+    setValue(original);
+    setNote('');
+    setVatBasis(initialVat);
+    setIncludesFinance(initialFinance);
+    setBasisMode(initialBasis);
+    setBasisArea(initialBasisArea);
+  }, [explicit, original, initialVat, initialFinance, initialBasis, initialBasisArea]);
   const basisChanged = mode === 'rate' && (basisMode !== initialBasis || (basisMode === 'explicit' && basisArea !== initialBasisArea));
   const dirty = mode !== (explicit ? 'total' : 'rate') || value !== original || Boolean(note.trim()) || vatBasis !== initialVat || includesFinance !== initialFinance || basisChanged;
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);

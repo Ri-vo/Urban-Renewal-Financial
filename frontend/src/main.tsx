@@ -507,8 +507,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const stress = useFixedStress(api, displayedSession, stressEnabled);
   useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const exportSession = (currentResult || (scopedResult && !scopedResult.semantic_reason &&
-    (scopedResult.scoped_metrics || scopedResult.project_cash_flow))) && !busy && !needsRefresh ? displayedSession : null;
+  const exportSession = !busy && !needsRefresh && displayedSession && exportTarget(displayedSession)
+    ? displayedSession : null;
   const currentPolicyTarget = policyTarget && analysisSession && policyTarget.sessionId === analysisSession.session_id &&
     policyTarget.event === analysisSession.event_version ? policyTarget : null;
   const disclosure = exportSession && policyDisclosure?.sessionId === exportSession.session_id && policyDisclosure.event === exportSession.event_version ? policyDisclosure.policy : null;

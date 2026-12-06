@@ -228,8 +228,15 @@ test('#295 the app path accepts a calculated + partial pair and still rejects an
   assert.equal(reviewState.currentComparison(fullReply(baselineValues, partialValues), base, alt), null);
 });
 
-test('#295 eligible partial calculation produces an exportTarget while violated or semantic-blocked stays null', () => {
+test('#295 eligible complete and partial calculations produce an exportTarget while empty, violated, semantic-blocked, or stale stay null', () => {
   const sessionId = 'a'.repeat(32);
+  const fullTarget = exportTarget(session(sessionId, calculated));
+  assert.equal(fullTarget?.session_id, sessionId);
+
+  const emptyPeriodsFull = session(sessionId, calculated);
+  if (emptyPeriodsFull.view.result?.status === 'calculated') emptyPeriodsFull.view.result.periods = [];
+  assert.equal(exportTarget(emptyPeriodsFull), null);
+
   const partialSession = session(sessionId, missingCashPartial);
   const partialTarget = exportTarget(partialSession);
   assert.equal(partialTarget?.session_id, sessionId);
@@ -243,6 +250,16 @@ test('#295 eligible partial calculation produces an exportTarget while violated 
     financing_constraints: { state: 'violated', violations: ['unsupported_interest_mode'] },
   });
   assert.equal(exportTarget(violated), null);
+
+  const emptyScopedMetrics = session(sessionId, {
+    status: 'blocked_missing_inputs', binding, economics: null, periods: null,
+    reason: 'missing_all', missing_inputs: ['construction_rate'], scoped_metrics: {},
+  });
+  assert.equal(exportTarget(emptyScopedMetrics), null);
+
+  const stalePartial = session(sessionId, missingCashPartial);
+  stalePartial.view.calculation_state = 'stale';
+  assert.equal(exportTarget(stalePartial), null);
 
   const emptyPartial = session(sessionId, {
     status: 'blocked_missing_inputs', binding, economics: null, periods: null,

@@ -54,12 +54,13 @@ export type ExportManifest = z.infer<typeof exportManifestSchema>;
 
 export function exportTarget(session: Session) {
   const full = reviewState.currentResult(session);
+  const fullEligible = !!full && full.periods.length > 0;
   const scoped = full ? null : reviewState.currentScopedResult(session);
   const scopedEligible = !!scoped && !scoped.semantic_reason
     && (scoped as { financing_constraints?: { state?: string } }).financing_constraints?.state !== 'violated'
     && (Boolean(scoped.scoped_metrics && Object.keys(scoped.scoped_metrics).length > 0)
       || Boolean(scoped.project_cash_flow?.length));
-  const binding = full?.binding ?? (scopedEligible ? scoped.binding : undefined);
+  const binding = fullEligible ? full.binding : (scopedEligible ? scoped.binding : undefined);
   if (!binding) return null;
   const view = session.view;
   const parsed = target.safeParse({

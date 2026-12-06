@@ -147,7 +147,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(error.status,{'error':error.code})
 
     def respond(self,status,data):
-        body=json.dumps(data,ensure_ascii=False,allow_nan=False,default=decimal_json).encode('utf-8')
+        body=json.dumps(data,ensure_ascii=False,allow_nan=False,default=decimal_json,
+                        separators=(',', ':')).encode('utf-8')
         self.send_response(status)
         self.send_header('Content-Type','application/json; charset=utf-8')
         self.send_header('Cache-Control','no-store')

@@ -9,4 +9,15 @@
 
 추가 관련 회귀: `python -m pytest tests/test_legal_history.py tests/test_administrative_identity.py tests/test_restore_evidence.py -q` → 23 passed, 4 subtests passed.
 
-제품 코드·계산·원천 자료 변경 없음. 운영·법적 적격·실제 원문 이용권 승인 아님. 1440px 브라우저 캡처·D6/D7/D9 최종 디자인 수락 및 전체 Notion DoD 완료는 이 검증만으로 주장하지 않는다. main 병합·원격 CI 결과는 GitHub에서 별도로 확인한다.
+제품 코드·계산·원천 자료 변경 없음. 운영·법적 적격·실제 원문 이용권 승인 아님. 아래 제한된 브라우저 검증 외의 전체 상태·D6/D7/D9 최종 디자인 수락 및 전체 Notion DoD 완료는 주장하지 않는다. main 병합·원격 CI 결과는 GitHub에서 별도로 확인한다.
+
+
+## 현행 제품 1440px Chrome
+
+실제 Vite production build와 격리 루프백 Review 서버(임시 management memory, 기본 파일/저장자료 모드)를 Chrome에서 실행했다. 운영 DB·배포 없음.
+
+1. `/#/atlas`에서 고척4 후보 상세를 열었다. 로컬에서 실제 검토 입력은 미연결이며, 지도 위치 자료 실패·일반 필지 미확인 상태를 그대로 표시했다. 이를 정상 실원천/운영 지도 검증으로 집계하지 않는다.
+2. ‘선택 후보 근거·판본 열람’을 열었다. 고시별 공개 수치와 ‘현재 적용 고시 확인 필요’, 현재 법적 적용 미판정·법적 상한 미확인, 후속 변경 원문·효력일·현재 공개 여부 미확인을 실제 렌더링에서 확인했다. 고시 원문 링크 방문은 수행하지 않았다.
+3. Escape로 닫고 호출 버튼으로 포커스 복귀를 확인했다. 사용자가 열어 둔 Chrome 세션과 분리된 임시 headless Chrome은 종료했다.
+
+캡처: [후보 미연결](dev10-current-20261207/gocheok-unconnected.png), [현행 근거 Reader](dev10-current-20261207/gocheok-reader.png). 실제 1440×1000 CSS px이며 full-page 캡처 높이는 내용에 따라 다르다. 모든 상태/Screening/Brief 왕복 및 실제 스크린리더·최종 디자인 수락을 이 두 장으로 대신하지 않는다.

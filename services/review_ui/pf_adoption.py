@@ -235,10 +235,20 @@ def validate_bound_target(view, target, value, *, loader=lookup):
         raise SessionError('pf_evidence_changed', 409)
 
 
+ACTIVE_CALCULATION_TARGETS = frozenset()
+
+
 def validate_bound(view, *, loader=lookup):
-    """Re-read bound evidence before and after a calculation."""
+    """Re-read bound evidence for provenance checks and restoration."""
     for target, value in bound_values(view):
         validate_bound_target(view, target, value, loader=loader)
+
+
+def validate_calculation_bound(view, *, loader=lookup):
+    """Re-read only bound PF evidence that affects simplified DEV1 calculations."""
+    for target, value in bound_values(view):
+        if target in ACTIVE_CALCULATION_TARGETS:
+            validate_bound_target(view, target, value, loader=loader)
 
 
 

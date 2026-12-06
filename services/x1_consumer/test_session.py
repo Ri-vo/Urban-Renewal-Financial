@@ -201,6 +201,10 @@ class X1Tests(unittest.TestCase):
         stale['result']['financing_sufficient'] = stale['result'].pop('no_modeled_cash_shortfall')
         stale['result']['closing_debt'] = 0
         self.assertFalse(valid_view(stale))
+        stale_closing_cash = deepcopy(view)
+        stale_closing_cash['result'].pop('no_modeled_cash_shortfall', None)
+        stale_closing_cash['result']['closing_cash'] = 0
+        self.assertFalse(valid_view(stale_closing_cash))
 
     def test_invalid_loan_terms_with_semantic_error_keep_no_totals(self):
         """#296: a loan-term error with a semantic error on top stays as before (no totals), so no gate newly opens."""

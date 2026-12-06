@@ -70,12 +70,12 @@ def saved_results(project, snapshot, canonical_json, *, current):
     finance_input = snapshot.get('finance_input')
     if not isinstance(finance_input, dict):
         return projection(None, 'not_calculated', 'finance_input_missing'), None
-    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.pf_adoption import validate_calculation_bound
     from services.review_ui.atlas_parcels import InventoryUnavailable
     from services.x1_consumer.sessions import SessionError
     try:
         captured = project.get('registration_decision') or {}
-        validate_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
+        validate_calculation_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
             'verified_site_identity': captured.get('verified_site_identity'),
             'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except (SessionError, InventoryUnavailable):

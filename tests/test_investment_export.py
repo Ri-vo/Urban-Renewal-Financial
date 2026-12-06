@@ -136,6 +136,28 @@ def test_gocheok_r5_blocked_dependency_and_explicit_workbook():
     assert all(manifest_ex['sha256'] not in row for ws in book_ex for row in ws.values)
 
 
+def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
+    from services.x1_consumer.pipeline import Pipeline
+
+    def partial_pipeline():
+        p = build_pipeline(calculate=False)
+        p.request['finance']['schedule'] = None
+        p.request['finance']['opening_cash'] = None
+        p.request['scenario']['receipt_weights'] = None
+        p.request['scenario']['payment_weights'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store = SessionStore(build_pipeline)
+    partial = store.create(build=partial_pipeline)
+    manifest, data, book = workbook(InvestmentExports(store), make_request(partial))
+    assert manifest['target']['binding']['input_hash'] == partial['view']['result']['binding']['input_hash']
+    assert_no_active_content(book, data)
+    summary = list(book['심사 요약'].values)
+    assert next(r for r in summary if r[0] == '금융비용(F)')[1] is None
+    assert next(r for r in summary if r[0] == '모형상 월말 자금 부족 여부')[1] == '미확인'
+
+
 def test_sindang_p33_total_and_comparison_oracle():
     oracle = runpy.run_path(str(P33 / 'reference.py'))['reference']
     store = SessionStore(build_pipeline)

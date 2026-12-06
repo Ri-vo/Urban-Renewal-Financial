@@ -84,12 +84,17 @@ export function hideResult(session: Session): Session {
 const LEGACY_RESULT_KEYS = ['closing_debt', 'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid', 'peak_debt_before_repayment'] as const;
 const LEGACY_PERIOD_KEYS = ['opening_debt', 'debt_draw', 'interest_accrued', 'principal_repayment', 'closing_debt', 'equity_injection', 'equity_cf', 'equity_distribution', 'maturity_unpaid'] as const;
 
-function isLegacyPreSimplificationResult(result: NonNullable<Session['view']['result']>, request: Session['view']['request']) {
-  if (result.status !== 'calculated') return false;
+export function isLegacyPreSimplificationResult(result: unknown, request?: unknown) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
   const raw = result as Record<string, unknown>;
+  if (raw.status !== 'calculated') return false;
   if (LEGACY_RESULT_KEYS.some(key => key in raw)) return true;
-  if (Array.isArray(result.periods) && result.periods.some(row => LEGACY_PERIOD_KEYS.some(key => key in row))) return true;
-  const loan = (request.finance as { loan?: { interest_mode?: unknown } } | undefined)?.loan;
+  if ('closing_cash' in raw && typeof raw.no_modeled_cash_shortfall !== 'boolean') return true;
+  if (Array.isArray(raw.periods) && raw.periods.some(row =>
+    !!row && typeof row === 'object' && LEGACY_PERIOD_KEYS.some(key => key in (row as Record<string, unknown>)))) {
+    return true;
+  }
+  const loan = (request as { finance?: { loan?: { interest_mode?: unknown } } } | undefined)?.finance?.loan;
   return loan?.interest_mode === 'opening_balance_rate';
 }
 

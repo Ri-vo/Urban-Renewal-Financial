@@ -83,13 +83,13 @@ def validate_monthly_ledger(snapshot):
 
 
 def validate_finance_evidence(project, request):
-    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.pf_adoption import validate_calculation_bound
     from services.review_ui.atlas_parcels import InventoryUnavailable
     from services.x1_consumer.sessions import SessionError
 
     captured = project.get('registration_decision') or {}
     try:
-        validate_bound({'revision': 0, 'request': request, 'claim_boundary': {
+        validate_calculation_bound({'revision': 0, 'request': request, 'claim_boundary': {
             'verified_site_identity': captured.get('verified_site_identity'),
             'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except SessionError as error:

@@ -233,12 +233,14 @@ def _check_output_values(view, source, record):
         basis = request['budget']['base_evidence']
         streams = (item for key in ('revenues', 'costs') for item in request['budget'][key].values() if item)
         finance = request['finance']
-        evidence = [*basis.values(), finance['opening_cash']]
+        evidence = [*basis.values()]
+        if finance.get('opening_cash'):
+            evidence.append(finance['opening_cash'])
         if rate_meta := finance['loan'].get('annual_rate_bps'):
             evidence.append(rate_meta)
         for item in streams:
             evidence.extend((item['economic_total'], item['cash_total']))
-        evidence.extend(item for row in finance['schedule'] for key, item in row.items() if key != 'month' and item)
+        evidence.extend(item for row in (finance.get('schedule') or []) for key, item in row.items() if key != 'month' and item)
         if request['plan']['evidence_status'] != 'assumed' or any(
                 item and item.get('status') != 'assumed' for item in evidence):
             raise SessionError('export_output_restricted', 403)
@@ -295,17 +297,20 @@ def _assumptions(request, result, loan_rows):
     general.extend(('사업비', '사업비 범위 설명', part, '', '가정', None, None)
                    for part in note_parts(budget['scope_note'], 20))
     for key in ('opening_cash',):
-        meta = finance[key]
-        general.append(('계산 반영 금융 입력', INPUTS[key], meta['value'], '원', label(meta['status']), day(meta['as_of']), '분석 시작 월의 월초 잔액'))
+        meta = finance.get(key)
+        general.append(('계산 반영 금융 입력', INPUTS[key], meta['value'] if meta else None, '원',
+                        label(meta['status']) if meta else '미확인', day(meta['as_of']) if meta else None,
+                        '분석 시작 월의 월초 잔액'))
     for row in loan_rows:
         general.append(row)
-    quantity = result['quantity']['values']
+    quantity = (result.get('quantity') or {}).get('values') or {}
     explicit = request.get('p33_construction_total')
-    cost = next(line for line in result['lines'] if line['id'] == 'construction')
+    cost = next((line for line in (result.get('lines') or []) if line['id'] == 'construction'), None)
     construction = [
         ('직접공사비 총액(가정)', None, None, explicit['value'], label(explicit['status']))
-        if explicit else ('면적 × 단가', quantity['construction_basis_area_m2'],
-                          amount(scenario['construction_rate_krw_m2']), cost['economic_total'],
+        if explicit else ('면적 × 단가', quantity.get('construction_basis_area_m2'),
+                          amount(scenario.get('construction_rate_krw_m2')),
+                          cost['economic_total'] if cost else None,
                           label(budget['base_evidence']['construction']['status']))
     ]
     general.append(('공사비', '공사비 산정 면적 기준', '총액 직접 입력' if explicit else label(plan['construction_basis']),
@@ -342,12 +347,20 @@ def _assumptions(request, result, loan_rows):
             budget_weights.extend((month(period), name, amount(value))
                                   for period, value in zip(scenario['periods'], item['weights']))
     schedule_keys = ('interest_paid', 'fees_paid')
-    for i, row in enumerate(finance['schedule']):
-        monthly.append((month(row['month']), amount(scenario['receipt_weights'][i]), amount(scenario['payment_weights'][i]),
+    schedule = finance.get('schedule') or []
+    schedule_by_month = {row['month']: row for row in schedule if isinstance(row, dict) and 'month' in row}
+    periods = scenario.get('periods') or [row['month'] for row in schedule]
+    receipt_weights = scenario.get('receipt_weights') or []
+    payment_weights = scenario.get('payment_weights') or []
+    for i, period_month in enumerate(periods):
+        row = schedule_by_month.get(period_month, {})
+        rw = receipt_weights[i] if i < len(receipt_weights) else None
+        pw = payment_weights[i] if i < len(payment_weights) else None
+        monthly.append((month(period_month), amount(rw), amount(pw),
                         *(row[key]['value'] if row.get(key) else None for key in schedule_keys)))
         for key in schedule_keys:
             item = row.get(key)
-            monthly_provenance.append((month(row['month']), CASHFLOW[key],
+            monthly_provenance.append((month(period_month), CASHFLOW[key],
                                       label(item['status']) if item else '미확인',
                                       day(item['as_of']) if item else None,
                                       '월별 입력 가정' if item else '월별 입력 필요'))
@@ -372,7 +385,7 @@ def _assumptions(request, result, loan_rows):
 
 def _economics(result, metrics, scope, periods):
     rows, allocations, details = [], [], []
-    for line in result['lines']:
+    for line in (result.get('lines') or []):
         key, meta = line['id'], line['provenance']
         if key not in LINES:
             continue
@@ -463,13 +476,21 @@ def _comparison_inputs(request):
         for key, area in (('private_m2', '전용면적'), ('common_m2', '공용면적'), ('supply_m2', '공급면적'),
                           ('other_common_m2', '기타 공용면적'), ('contract_m2', '계약면적')):
             fields[f'{area} · {name}', '㎡'] = amount(product.get(key))
-    for i, row in enumerate(finance['schedule']):
+    schedule = finance.get('schedule') or []
+    schedule_by_month = {row['month']: row for row in schedule if isinstance(row, dict) and 'month' in row}
+    periods = scenario.get('periods') or [row['month'] for row in schedule]
+    receipt_weights = scenario.get('receipt_weights') or []
+    payment_weights = scenario.get('payment_weights') or []
+    for i, period_month in enumerate(periods):
+        row = schedule_by_month.get(period_month, {})
+        weights_map = {'receipt_weights': receipt_weights, 'payment_weights': payment_weights}
         for key in ('receipt_weights', 'payment_weights'):
-            fields[f'{INPUTS[key]} · {row["month"]}', '%'] = amount(scenario[key][i])
+            seq = weights_map[key]
+            fields[f'{INPUTS[key]} · {period_month}', '%'] = amount(seq[i] if i < len(seq) else None)
         for key in CASHFLOW:
             if key not in row or key == 'month':
                 continue
-            fields[f'{CASHFLOW[key]} · {row["month"]}', '원'] = row[key]['value'] if row[key] else None
+            fields[f'{CASHFLOW[key]} · {period_month}', '원'] = row[key]['value'] if row[key] else None
     for collection, prefix in (('revenues', 'revenue'), ('costs', 'cost')):
         for key, row in budget[collection].items():
             name = LINES[f'{prefix}.{key}']
@@ -572,7 +593,9 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
         for note in (benchmark.get(section) or {}).get('limitations') or []:
             if isinstance(note, str) and note not in limitations:
                 limitations = [*limitations, note]
-    date_ref = month(horizon[0]) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
+    date_ref = (month(horizon[0]) if horizon else None) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
+    if date_ref is None:
+        date_ref = day(plan['reference_date'])
     site_field = record['fields'].get('site_name')
     site = '사업지 미연결 · 가정 검토' if plan['site_id'] in ('synthetic', 'independent-manual', 'illustrative-scenario') else '선택 후보 · 공식 식별은 근거 상태 참조'
     if site_field and plan['site_id'] != 'synthetic' and _rights(source, record, site_field['evidence']) in ALLOWED_RIGHTS:
@@ -616,8 +639,8 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
             table('검토 대상', ['항목', '내용'], [
                 ('사업지', site), ('개발안', f'선택 개발안 · 판본 {plan["version"]}'),
                 ('금융 시나리오', f'{scenario_name} · 판본 {request["scenario"]["version"]}'),
-                ('분석 기준일', date_ref), ('분석 기간 시작', month(horizon[0])),
-                ('분석 기간 종료', month(horizon[-1])), ('분석 개월 수', len(horizon)),
+                ('분석 기준일', date_ref), ('분석 기간 시작', month(horizon[0]) if horizon else None),
+                ('분석 기간 종료', month(horizon[-1]) if horizon else None), ('분석 개월 수', len(horizon)),
                 ('자료 상태', f'{label(source["mode"])} · {label(source["state"])}'),
                 ('자료 판본', safe_text(source['source_version'])),
                 ('사업비 분석 범위', scope),

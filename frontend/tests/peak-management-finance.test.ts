@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MANAGEMENT_MODEL, boundForecastInput, currentCalculationMatches, baselineCalculationMatches, amountDelta, sameJson } from '../src/features/project-management/finance-boundary';
+import { isLegacyPreSimplificationResult } from '../src/state';
 
 const input = { model_version: MANAGEMENT_MODEL, plan: { site_id: 's', plan_id: 'p', source_version: 'v', version: 2 }, scenario: { site_id: 's', plan_id: 'p', scenario_id: 'q', plan_version: 2, version: 3 }, budget: { cost: 0 }, finance: { debt: 0 } };
 const project = { id: 'project', baseline_version: 1, forecast_version: 4, registration: { site: { id: 's' }, plan_ref: 'p', scenario_ref: 'q', source_snapshot: { source_version: 'v' } }, forecast: { finance_input: input } };
@@ -44,6 +45,9 @@ test('blocked result is recognized but cannot carry financial outputs', () => {
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, status: 'stale' } }), false);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, closing_debt: 0 } }), false);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, financing_sufficient: true } }), false);
+  assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, closing_cash: 100 } }), false);
+  assert.equal(isLegacyPreSimplificationResult({ ...result, closing_cash: 100 }), true);
+  assert.equal(isLegacyPreSimplificationResult({ ...result, closing_cash: 100, no_modeled_cash_shortfall: true }), false);
 });
 
 test('baseline comparison accepts only a historical result bound to the exact current baseline input', () => {

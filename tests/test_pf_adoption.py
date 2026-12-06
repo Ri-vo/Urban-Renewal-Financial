@@ -131,15 +131,23 @@ def test_historical_rate_preserves_provenance_and_blocks_future_cutoff():
 
 def test_management_never_exposes_saved_result_when_pf_validation_fails(monkeypatch):
     from services.management.finance_comparison import saved_results
+    from services.review_ui.pf_adoption import SessionError
     import services.review_ui.pf_adoption as adoption
     def changed(_):
         raise SessionError('pf_evidence_changed', 409)
-    monkeypatch.setattr(adoption, 'validate_bound', changed)
+    monkeypatch.setattr(adoption, 'validate_calculation_bound', changed)
     project = {'registration_decision': None}
     result, calculation = saved_results(project, {'finance_input': {'finance': {}}}, lambda x: str(x), current=True)
     assert result['status'] == 'stale'
     assert result['reason'] == 'pf_evidence_changed_or_unavailable'
     assert calculation is None
+
+    # Provenance validation on validate_bound remains intact even when calculation targets are empty.
+    try:
+        adoption.validate_bound({'request': {'finance': {'loan': {'annual_rate_bps': {'source_ref': 'pf:missing'}}}}}, loader=changed)
+        assert False, 'expected SessionError from validate_bound'
+    except SessionError:
+        pass
 
 
 def test_saved_legacy_carry_requires_reconfirmation_without_rewriting_saved_value():

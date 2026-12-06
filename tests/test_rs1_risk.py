@@ -371,3 +371,34 @@ def test_gocheok_r5_or_opening_balance_rate_preserves_prefinancing_risk_metrics(
     rate_pt = store.run_risk(baseline, 'rate-blocked', 'interest_rate', [600])['points'][0]
     assert rate_pt['state'] == 'not_calculable'
     assert rate_pt['reason'] == 'financing_cost_requires_debt_schedule'
+
+
+def test_risk_ignores_unavailable_unused_pf_interest_rate_evidence(monkeypatch):
+    import services.review_ui.pf_adoption as adoption
+
+    def broken_pf_lookup(_evidence_id):
+        raise adoption.InventoryUnavailable('pf_db_unavailable')
+
+    monkeypatch.setattr(adoption, 'lookup', broken_pf_lookup)
+
+    def pf_rate_factory(case):
+        p = build_pipeline(case, calculate=False)
+        p.request['finance']['loan'] = {
+            'interest_mode': 'opening_balance_rate',
+            'annual_rate_bps': {
+                'value': 650,
+                'unit': 'bps_per_year',
+                'status': 'observed',
+                'source_ref': 'pf:ev-missing',
+                'as_of': '2026-11-05',
+            },
+        }
+        p.request['finance']['schedule'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store, sid = setup_store(pf_rate_factory)
+    baseline = store.risk_baseline(sid)
+    group = store.run_risk(baseline, 'prefin-pf-broken', 'sale_price', [9, 10])
+    assert group['points'][0]['state'] == 'calculated'
+    assert group['points'][0]['metrics']['revenue'] == dict(baseline=1000, alternative=900, delta=-100, reason=None)

@@ -180,4 +180,8 @@ test('interest_mode transitions from opening_balance_rate to explicit_schedule a
   const switched = applySchedule(r, draft, true) as unknown as { finance: { loan: { interest_mode: string }; schedule: Array<{ interest_paid: { value: number } }> } };
   assert.equal(switched.finance.loan.interest_mode, 'explicit_schedule');
   assert.deepEqual(switched.finance.schedule.map(row => row.interest_paid.value), [0, 3, 2]);
+  assert.throws(
+    () => applySchedule(switched as unknown as typeof r, { ...scheduleDraft(scheduleContext(switched as unknown as typeof r)!), interestMode: 'opening_balance_rate' }, true),
+    /선택할 수 없습니다/,
+  );
 });

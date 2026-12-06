@@ -175,6 +175,9 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   result.scenario.opening_cash_krw = result.finance.opening_cash.value;
   result.finance.opening_balance_date = `${draft.months[0]}-01`;
   const nextMode = draft.interestMode ?? c.finance.loan.interest_mode;
+  if (nextMode === 'opening_balance_rate' && c.finance.loan.interest_mode !== 'opening_balance_rate') {
+    throw Error('월초 잔액 기준 이자 방식은 더 이상 선택할 수 없습니다. 월별 명시 가정을 사용하세요.');
+  }
   result.finance.loan.interest_mode = nextMode;
   const modeFields = flowFieldsFor(nextMode);
   const unknownBase = { value: null, status: 'unknown', unit: 'KRW', as_of: new Date().toISOString().slice(0,10) };
@@ -349,11 +352,12 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         <label>이자 산정 방식
           <select aria-label="이자 산정 방식" value={activeMode} onChange={e => {
             const nextMode = e.target.value as 'opening_balance_rate' | 'explicit_schedule';
+            if (nextMode === 'opening_balance_rate') return;
             setDraft(d => ({ ...d, interestMode: nextMode }));
             setError('');
           }}>
             <option value="explicit_schedule">월별 명시 가정 (지급 이자 직접 입력)</option>
-            <option value="opening_balance_rate">월초 잔액 기준 (차입 일정 제거로 이자 미산정)</option>
+            <option value="opening_balance_rate" disabled>월초 잔액 기준 (차입 일정 제거로 이자 미산정)</option>
           </select>
         </label>
       </div>

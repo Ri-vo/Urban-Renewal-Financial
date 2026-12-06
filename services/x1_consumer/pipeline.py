@@ -121,8 +121,8 @@ class Pipeline(Session):
         return snapshot
 
     def begin(self):
-        from services.review_ui.pf_adoption import validate_bound
-        validate_bound(self.view())
+        from services.review_ui.pf_adoption import validate_calculation_bound
+        validate_calculation_bound(self.view())
         if self.screening_input is None:
             raise ValueError('screening_attachment_required')
         screening_binding=self.screening_service.snapshot_binding(self.screening_input,self.rule_id)
@@ -155,8 +155,8 @@ class Pipeline(Session):
         return True
 
     def accept(self, reply):
-        from services.review_ui.pf_adoption import validate_bound
-        validate_bound(self.view())
+        from services.review_ui.pf_adoption import validate_calculation_bound
+        validate_calculation_bound(self.view())
         if (not isinstance(reply, dict) or self.flow_pending is None
                 or reply.get('flow_hash') != self.flow_pending or self.screening_input is None):
             return False
@@ -184,11 +184,11 @@ class Pipeline(Session):
         from .claims import claim_boundary
         value['claim_boundary'] = claim_boundary(value)
         if value['result'] is not None:
-            from services.review_ui.pf_adoption import validate_bound
+            from services.review_ui.pf_adoption import validate_calculation_bound
             from services.review_ui.atlas_parcels import InventoryUnavailable
             from .sessions import SessionError
             try:
-                validate_bound(value)
+                validate_calculation_bound(value)
             except (SessionError, InventoryUnavailable):
                 value.update(result=None, calculation_state='stale', calculation_error='pf_evidence_changed_or_unavailable')
                 from .finance_safety import finance_safety

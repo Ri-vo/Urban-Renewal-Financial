@@ -143,23 +143,18 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         adjusted = point_value(variable, value, unit)
     except (KeyError, IndexError, TypeError, ValueError):
         return dict(point, reason='invalid_or_missing_point_input')
-    from services.review_ui.pf_adoption import validate_bound
-    try:
-        validate_bound(baseline)
-    except Exception:
-        return dict(point, reason='pf_evidence_changed_or_unavailable')
     if variable == 'interest_rate':
         mode = request['finance']['loan']['interest_mode']
         return dict(point, reason='financing_cost_requires_debt_schedule'
                     if mode == 'opening_balance_rate' else 'interest_rate_not_used_by_current_mode')
+    from services.review_ui.pf_adoption import validate_calculation_bound
+    try:
+        validate_calculation_bound(baseline)
+    except Exception:
+        return dict(point, reason='pf_evidence_changed_or_unavailable')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         request = _replace_path(request, path, value)
-        if variable == 'interest_rate':
-            evidence = dict(request['finance']['loan']['annual_rate_bps'])
-            evidence.pop('source_ref', None)
-            evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
-            request = _replace_path(request, ('finance', 'loan', 'annual_rate_bps'), evidence)
         if path == CONSTRUCTION_TOTAL[0]:
             evidence = dict(request['p33_construction_total'])
             evidence.pop('source_ref', None)
@@ -210,9 +205,8 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             }
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
-        elif original != adjusted and (variable == 'interest_rate' or path == CONSTRUCTION_TOTAL[0]):
-            prefix = ('p33_construction_total' if path == CONSTRUCTION_TOTAL[0] else
-                      'finance.loan.annual_rate_bps')
+        elif original != adjusted and path == CONSTRUCTION_TOTAL[0]:
+            prefix = 'p33_construction_total'
             allowed = expected | {prefix + '.status', prefix + '.note', prefix + '.source_ref'}
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
@@ -273,9 +267,9 @@ def prepare_baseline(view):
 def baseline_reference(envelope):
     """Use the live store envelope, never a caller-supplied calculation payload."""
     view = envelope['view']
-    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.pf_adoption import validate_calculation_bound
     try:
-        validate_bound(view)
+        validate_calculation_bound(view)
     except Exception:
         raise ValueError('pf_evidence_changed_or_unavailable') from None
     if reason := _view_blocker(view):

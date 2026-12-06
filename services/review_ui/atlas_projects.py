@@ -9,7 +9,15 @@ from services.source_geo.site_identity import reviewed_bindings
 
 from .atlas_parcels import InventoryUnavailable, address_key
 from .r8_membership import PROJECTION, PROJECTION_SHA, R8, REPORTS, checked_json, recorded_membership
-from .source_geo_postgres import catalog_record, catalog_snapshot, connection, database_mode, parcel_refs
+from .source_geo_postgres import (
+    _active_aliases,
+    _parse_catalog_edition,
+    catalog_record,
+    catalog_snapshot,
+    connection,
+    database_mode,
+    parcel_refs,
+)
 
 ADDRESS_PROJECTION = Path(__file__).with_name('data') / 'r6_atlas_addresses.json'
 ADDRESS_DIGEST = 'bb9a58c53bcd41bc92e82a728aa28a8ad878487207b965668d3727d24fe6be17'
@@ -189,9 +197,22 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership, 
     return points, bindings, linked
 
 
+def _regional_location(regional):
+    evidence = regional['address']['location']
+    location = evidence['location']
+    if not location:
+        return None
+    origin = regional['source']
+    return location['point'], dict(
+        kind='representative', basis='regional_representative_parcel', pnu=location['pnu'],
+        parcel_edition=None, source_edition=origin['edition'], source_url=origin['source_url'],
+        source_record=origin['source_record'], reference_date=origin['reference_date'],
+        address=regional['address']['normalized_lot'] or regional['address']['raw'],
+    )
+
+
 def regional_projects(db, edition):
     from services.source_geo.edition_refs import Active, Exact
-    from .source_geo_postgres import catalog_snapshot
 
     selection = Active() if edition == 'regional' else Exact(edition)
     _, source, snapshot, reviews = catalog_snapshot(db, selection=selection, regional=True)
@@ -211,23 +232,18 @@ def regional_projects(db, edition):
         raise InventoryUnavailable('catalog_snapshot_mismatch')
     projects = []
     for ordinal, raw, regional in rows:
-        evidence = regional['address']['location']
-        location = evidence['location']
-        alias = aliases.get(str(ordinal))
-        if not location:
+        loc = _regional_location(regional)
+        if not loc:
             continue
+        point, location = loc
+        alias = aliases.get(str(ordinal))
         if alias:
             target = int(alias['catalog_id'].rpartition(':')[2])
             record = catalog_record(target, national_rows[target], national_source, national_reviews)
             record['regional_catalog_id'] = f'{snapshot}:{ordinal}'
         else:
             record = catalog_record(ordinal, raw, source, reviews, regional)
-        origin = regional['source']
-        projects.append(dict(record=record, position=location['point'], site_id=None, location=dict(
-            kind='representative', basis='regional_representative_parcel', pnu=location['pnu'],
-            parcel_edition=None, source_edition=origin['edition'], source_url=origin['source_url'],
-            source_record=origin['source_record'], reference_date=origin['reference_date'],
-            address=regional['address']['normalized_lot'] or regional['address']['raw'])))
+        projects.append(dict(record=record, position=point, site_id=None, location=location))
     return dict(state='ok', projects=projects, boundaries=[], catalog_edition=snapshot,
                 coverage=dict(catalog_rows=len(rows), located_rows=len(projects), displayed_rows=len(projects)))
 
@@ -235,12 +251,11 @@ def regional_projects(db, edition):
 def query(edition=None):
     if not database_mode():
         return {'state': 'unavailable', 'projects': [], 'boundaries': []}
-    from services.source_geo.regional_catalog import EDITION_PATTERN, SOURCE_ID
-    from services.source_geo.edition_refs import Exact
-
-    if edition is not None and edition != 'regional' and not re.fullmatch(EDITION_PATTERN, edition):
-        raise ValueError('invalid_catalog_query')
-    if edition and (edition == 'regional' or edition.startswith(SOURCE_ID + ':')):
+    try:
+        mode, sel1, sel2 = _parse_catalog_edition(edition)
+    except ValueError:
+        raise ValueError('invalid_catalog_query') from None
+    if mode == 'single_regional':
         with connection() as db:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
             return regional_projects(db, edition)
@@ -251,15 +266,40 @@ def query(edition=None):
         # R8 is independent of usable address evidence.
         repository = None
         state = 'partial'
+    reg_source = reg_snapshot = None
+    reg_reviews = {}
+    reg_rows = []
     with connection() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ')
-        manifest, source, snapshot, reviews = catalog_snapshot(db, selection=Exact(edition) if edition else None)
+        manifest, source, snapshot, reviews = catalog_snapshot(
+            db, selection=sel1 if mode in ('single_national', 'pinned_unified') else None)
         rows = db.execute('SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
                           (snapshot,)).fetchall()
         workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
         if workbook is None:
             state = 'partial'
         points, bindings, linked = project_locations(db, rows, source, workbook, snapshot, repository)
+        if mode in ('unified', 'pinned_unified'):
+            try:
+                _, reg_source, reg_snapshot, reg_reviews = catalog_snapshot(db, selection=sel2, regional=True)
+                if reg_snapshot == snapshot or 'edition_id' not in reg_source:
+                    reg_source = reg_snapshot = None
+                    reg_reviews = {}
+            except InventoryUnavailable:
+                if mode == 'pinned_unified':
+                    raise
+            if reg_snapshot:
+                reg_to_nat, nat_to_regs = _active_aliases(db, snapshot, reg_source)
+                reg_rows = db.execute("""SELECT p.source_row,p.attributes,r.payload
+                    FROM catalog.redevelopment_projects p JOIN evidence.source_records r
+                      ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
+                    WHERE p.snapshot_id=%s AND r.status='observed' ORDER BY p.source_row""", (reg_snapshot,)).fetchall()
+                if len(reg_rows) != reg_source['record_count']:
+                    raise InventoryUnavailable('catalog_snapshot_mismatch')
+            else:
+                reg_to_nat, nat_to_regs = {}, {}
+        else:
+            reg_to_nat, nat_to_regs = {}, {}
     try:
         with connection() as db:
             boundary_metadata = boundaries(db, snapshot, linked)
@@ -267,14 +307,88 @@ def query(edition=None):
         state = 'partial'
         boundary_metadata = []
     registered_sites = {catalog_id: site for site, catalog_id in bindings.items()}
+    reg_by_ordinal = {ordinal: (raw, payload) for ordinal, raw, payload in reg_rows}
     projects = []
     for ordinal, raw in rows:
         if ordinal in points:
             point, location = points[ordinal]
-            record = catalog_record(ordinal, raw, source, reviews)
-            projects.append(dict(record=record, position=json.loads(point)['coordinates'],
-                                 location=location, site_id=registered_sites.get(record['catalog_id'])))
+            position = json.loads(point)['coordinates']
+        elif ordinal in nat_to_regs:
+            loc = next(
+                (item for reg_row in nat_to_regs[ordinal]
+                 if (item := _regional_location(reg_by_ordinal[reg_row][1])) is not None),
+                None,
+            )
+            if not loc:
+                continue
+            position, location = loc
+        else:
+            continue
+        record = catalog_record(ordinal, raw, source, reviews)
+        if ordinal in nat_to_regs:
+            linked_ids = [f'{reg_snapshot}:{reg_row}' for reg_row in nat_to_regs[ordinal]]
+            record['regional_catalog_id'] = linked_ids[0]
+            record['regional_catalog_ids'] = linked_ids
+        projects.append(dict(record=record, position=position,
+                             location=location, site_id=registered_sites.get(record['catalog_id'])))
+    for ordinal, raw, reg_payload in reg_rows:
+        if ordinal in reg_to_nat:
+            continue
+        loc = _regional_location(reg_payload)
+        if not loc:
+            continue
+        position, location = loc
+        record = catalog_record(ordinal, raw, reg_source, reg_reviews, reg_payload)
+        projects.append(dict(record=record, position=position,
+                             location=location, site_id=registered_sites.get(record['catalog_id'])))
+    total_catalog_rows = len(rows) + (len(reg_rows) - len(reg_to_nat) if reg_snapshot else 0)
     if len(projects) > 5000:
         state = 'partial'
-    return dict(state=state, projects=projects[:5000], boundaries=boundary_metadata, catalog_edition=snapshot,
-                coverage=dict(catalog_rows=len(rows), located_rows=len(projects), displayed_rows=min(len(projects), 5000)))
+    editions = [snapshot, reg_snapshot] if reg_snapshot else [snapshot]
+    result = dict(state=state, projects=projects[:5000], boundaries=boundary_metadata,
+                  catalog_edition=','.join(editions),
+                  coverage=dict(catalog_rows=total_catalog_rows, located_rows=len(projects), displayed_rows=min(len(projects), 5000)))
+    if mode in ('unified', 'pinned_unified'):
+        result['catalog_editions'] = editions
+    return result
+
+
+def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=None, nat_to_regs=None, reg_to_nat=None):
+    """Return (located_catalog_ids, usable_location) for backend location filtering."""
+    usable = True
+    try:
+        repository = recorded_membership().repository
+    except InventoryUnavailable:
+        repository = None
+        usable = False
+    workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+    if workbook is None:
+        usable = False
+    nat_rows = db.execute(
+        'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
+        (nat_snapshot,),
+    ).fetchall()
+    points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+    located = {f'{nat_snapshot}:{ordinal}' for ordinal in points}
+    if reg_snapshot:
+        reg_located = {
+            row for row, in db.execute(
+                """SELECT p.source_row
+                   FROM catalog.redevelopment_projects p
+                   JOIN evidence.source_records r
+                     ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
+                   WHERE p.snapshot_id=%s AND r.status='observed'
+                     AND r.payload->'address'->'location'->'location' IS NOT NULL
+                     AND jsonb_typeof(r.payload->'address'->'location'->'location')='object'""",
+                (reg_snapshot,),
+            ).fetchall()
+        }
+        for nat_ordinal, reg_rows in (nat_to_regs or {}).items():
+            if nat_ordinal not in points and any(r in reg_located for r in reg_rows):
+                located.add(f'{nat_snapshot}:{nat_ordinal}')
+        for reg_ordinal in reg_located:
+            if reg_ordinal not in (reg_to_nat or {}):
+                located.add(f'{reg_snapshot}:{reg_ordinal}')
+    if len(located) > 5000:
+        usable = False
+    return located, usable

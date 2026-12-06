@@ -552,6 +552,11 @@ const period = z.looseObject({
   interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
 });
 const ratioSchema = z.object({ numerator: z.int(), denominator: z.int() });
+const resultLine = z.object({
+  id: z.string(), side: z.enum(['revenue', 'cost']),
+  economic_total: z.int().nullable(), cash_total: z.int().nullable().optional(),
+  allocations: z.array(z.int()).nullable().optional(),
+});
 const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding: bindingSchema,
@@ -565,6 +570,7 @@ const result = z.discriminatedUnion('status', [
       additional_funding_required: z.int(), remaining_funds: z.int(),
     }),
     periods: z.array(period).min(1),
+    lines: z.array(resultLine).optional(),
     closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
   }),
   z.looseObject({
@@ -576,9 +582,7 @@ const result = z.discriminatedUnion('status', [
       project_cf: z.int(), cumulative_project_cf: z.int() })).nullable().optional(),
     financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
     scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), ratioSchema])).optional(),
-    lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
-      economic_total: z.int().nullable(), cash_total: z.int().nullable(),
-      allocations: z.array(z.int()).nullable().optional() })).optional(),
+    lines: z.array(resultLine).optional(),
     reason: z.string().optional(),
     semantic_reason: z.string().optional(),
     // #296: display-only totals of a calculated Run with a semantic error; never a gate input.

@@ -9,7 +9,9 @@ import { replySchema, termsSchema, formatMoney } from '../src/features/fixed-str
 import { StressResult } from '../src/features/fixed-stress/FixedStress';
 import { contextKey } from '../src/features/fixed-stress/useFixedStress';
 
-const py = `
+const root = process.cwd().replace(/[\\/]frontend$/, '');
+function loadStressFixture(mutatePy = '', termsPy = "dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11'},streams=['general_sale'],other_revenues_unaffected=True,financing_fixed=True)", opId = 'test') {
+  const script = `
 import json, importlib
 from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
@@ -20,6 +22,7 @@ cases=importlib.import_module('experiments.finance-combined-stress.cases')
 def factory(_):
  t=build_pipeline()
  r=convert_legacy_request(cases.synthetic())
+${mutatePy}
  r['semantic_scope']=fixture_scope(r)
  p=Pipeline(t.response,r,t.mapping,t.screening_service)
  p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
@@ -28,8 +31,8 @@ def factory(_):
 store=SessionStore(factory)
 session=store.create()
 baseline=store.risk_baseline(session['session_id'])
-terms=dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11'},streams=['general_sale'],other_revenues_unaffected=True,financing_fixed=True)
-reply=store.run_fixed_stress(baseline,'test',terms)
+terms=${termsPy}
+reply=store.run_fixed_stress(baseline,${JSON.stringify(opId)},terms)
 r=reply['result']
 for group in ('baseline','stress','delta'):
  r[group]={k:str(v) if type(v) is int else v for k,v in r[group].items()}
@@ -39,12 +42,14 @@ for rows in r['monthly'].values():
    if type(v) is int: row[k]=str(v)
 for lines in r['streams'].values():
  for line in lines.values():
-  for k in ('economic_total','cash_total'): line[k]=str(line[k])
-  line['allocations']=[str(v) for v in line['allocations']]
+  for k in ('economic_total','cash_total'):
+   if type(line[k]) is int: line[k]=str(line[k])
+  if line['allocations'] is not None: line['allocations']=[str(v) for v in line['allocations']]
 print(json.dumps(dict(session=session,baseline=baseline,terms=terms,reply=reply),default=decimal_json))
 `;
-const root = process.cwd().replace(/[\\/]frontend$/, '');
-const fixture = JSON.parse(execFileSync('python', ['-B', '-c', py], { cwd: root, encoding: 'utf8' }));
+  return JSON.parse(execFileSync('python', ['-B', '-c', script], { cwd: root, encoding: 'utf8' }));
+}
+const fixture = loadStressFixture();
 const session = sessionSchema.parse(fixture.session);
 
 test('backend DTO preserves exact money and produces one shared result presentation', async () => {
@@ -456,17 +461,7 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   const { stressBaselineSupported, stressCapabilities, contextKey } = await import('../src/features/fixed-stress/useFixedStress');
   const { hideResult } = await import('../src/state');
 
-  const partialPy = `
-import json, importlib
-from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
-from services.x1_consumer.pipeline import Pipeline
-from services.x1_consumer.sessions import SessionStore
-from services.x1_consumer.api import decimal_json
-cases=importlib.import_module('experiments.finance-combined-stress.cases')
-def factory(_):
- t=build_pipeline()
- r=convert_legacy_request(cases.synthetic())
+  const partialFixture = loadStressFixture(`
  r['scenario']['price_rows'][0]['price_krw']=None
  r['scenario']['receipt_weights']=None
  r['scenario']['payment_weights']=None
@@ -476,37 +471,46 @@ def factory(_):
  r['finance']['loan']['annual_rate_bps'].update(value=None,status='unknown')
  r['finance']['loan']['available_from']=None
  r['finance']['loan']['maturity']=None
- r['finance']['schedule']=None
- r['semantic_scope']=fixture_scope(r)
- p=Pipeline(t.response,r,t.mapping,t.screening_service)
- p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
- assert p.accept(Pipeline.execute(p.begin(),p.screening_service))
- return p
-store=SessionStore(factory)
-session=store.create()
-baseline=store.risk_baseline(session['session_id'])
-terms=dict(version='fixed-stress-1',mode='cost_only',construction_increase_percent=10,receipt_delay_months=0,sales_start={},streams=[],financing_fixed=False)
-reply=store.run_fixed_stress(baseline,'partial-cost',terms)
-r=reply['result']
-for group in ('baseline','stress','delta'):
- r[group]={k:str(v) if type(v) is int else v for k,v in r[group].items()}
-for rows in r['monthly'].values():
- for row in rows:
-  for k,v in row.items():
-   if type(v) is int: row[k]=str(v)
-for lines in r['streams'].values():
- for line in lines.values():
-  for k in ('economic_total','cash_total'):
-   if type(line[k]) is int: line[k]=str(line[k])
-  if line['allocations'] is not None: line['allocations']=[str(v) for v in line['allocations']]
-print(json.dumps(dict(session=session,baseline=baseline,terms=terms,reply=reply),default=decimal_json))
-`;
-  const partialFixture = JSON.parse(execFileSync('python', ['-B', '-c', partialPy], { cwd: root, encoding: 'utf8' }));
+ r['finance']['schedule']=None`,
+    "dict(version='fixed-stress-1',mode='cost_only',construction_increase_percent=10,receipt_delay_months=0,sales_start={},streams=[],financing_fixed=False)",
+    'partial-cost',
+  );
   const partialSession = sessionSchema.parse(partialFixture.session);
 
+  assert.deepEqual(stressCapabilities(session), { eligible: true, hasCost: true, hasDelay: true, hasFinancing: true });
   assert.equal(stressBaselineSupported(partialSession), true);
   assert.deepEqual(stressCapabilities(partialSession), { eligible: true, hasCost: true, hasDelay: false, hasFinancing: false });
   assert.notEqual(contextKey(partialSession, true), '');
+
+  // Complete baseline with zero general-sale cash receipts supports cost_only only (not delay or combined).
+  const zeroSales = structuredClone(session);
+  if (zeroSales.view.result?.status === 'calculated') {
+    zeroSales.view.result.economics.revenue = 0;
+    zeroSales.view.result.periods = zeroSales.view.result.periods.map(p => ({ ...p, receipts: 0 }));
+    if (zeroSales.view.result.lines) {
+      zeroSales.view.result.lines = zeroSales.view.result.lines.map(l =>
+        l.id === 'general_sale' ? { ...l, economic_total: 0, cash_total: 0, allocations: l.allocations?.map(() => 0) ?? null } : l);
+    }
+  }
+  assert.deepEqual(stressCapabilities(zeroSales), { eligible: true, hasCost: true, hasDelay: false, hasFinancing: true });
+  if (zeroSales.view.result?.status === 'calculated') delete zeroSales.view.result.lines;
+  assert.deepEqual(stressCapabilities(zeroSales), { eligible: true, hasCost: true, hasDelay: false, hasFinancing: true });
+  const zeroSalesHtml = renderToStaticMarkup(createElement(StressControls, {
+    session: zeroSales, value: { state: 'idle', reply: null }, execute() {}, check() {},
+    canCheck: false, enabled: true, baselineRunId: null,
+  }));
+  assert.match(zeroSalesHtml, /option value="cost_only" selected=""/);
+  assert.doesNotMatch(zeroSalesHtml, /일반분양 수납 지연 \(개월\)/);
+
+  // Compatibility field contract matches backend: true or omitted accepted, false rejected.
+  const baseTerms = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 10, receipt_delay_months: 0,
+    streams: [], sales_start: {}, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(baseTerms).success, true);
+  assert.equal(termsSchema.safeParse({ ...baseTerms, other_revenues_unaffected: true }).success, true);
+  assert.equal(termsSchema.safeParse({ ...baseTerms, other_revenues_unaffected: false }).success, false);
 
   // Stale, semantic error, or violated financing constraints stay blocked.
   assert.equal(stressBaselineSupported(hideResult(partialSession)), false);

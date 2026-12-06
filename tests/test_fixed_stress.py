@@ -62,8 +62,13 @@ def test_overflow_reports_amounts_and_months():
 def test_independent_stream_and_unconfirmed_finance_rejected():
     with pytest.raises(ValueError, match='stress_confirmation_required'):
         run(view(), dict(terms(), streams=['commercial'], sales_start={'commercial': '2026-11'}))
+    with pytest.raises(ValueError, match='stress_confirmation_required'):
+        run(view(), dict(terms(), other_revenues_unaffected=False))
     with pytest.raises(ValueError, match='stress_dependencies_unconfirmed'):
         run(view(), dict(terms(), financing_fixed=False))
+    omitted = dict(terms())
+    omitted.pop('other_revenues_unaffected')
+    assert run(view(), omitted)['state'] == 'calculated'
 
 def test_http_binding_and_stale_run(server):
     from services.x1_consumer.factory import build_pipeline
@@ -163,8 +168,16 @@ def test_precision_rejection_and_zero_sales():
     empty['request'] = convert_legacy_request(cases.synthetic(res=False, com=False))
     empty['request']['semantic_scope'] = fixture_scope(empty['request'])
     empty['result'] = calculate(empty['request'], binding(empty['request']))
+    assert empty['result']['status'] == 'calculated'
+    assert run(empty, {
+        'version': 'fixed-stress-1', 'mode': 'cost_only',
+        'construction_increase_percent': 10, 'receipt_delay_months': 0,
+        'sales_start': {}, 'streams': [], 'financing_fixed': True,
+    })['state'] == 'calculated'
     with pytest.raises(ValueError, match='no_eligible_sales_cash'):
         run(empty, terms())
+    with pytest.raises(ValueError, match='no_eligible_sales_cash'):
+        run(empty, dict(terms(), mode='delay_only', construction_increase_percent=0, receipt_delay_months=3))
 
 def test_http_isolation_and_undo(server):
     from services.x1_consumer.factory import build_pipeline
@@ -424,8 +437,8 @@ def _partial_store(mutator):
     def factory(_):
         template = build_pipeline()
         request = convert_legacy_request(cases.synthetic())
-        mutator(request)
         request['semantic_scope'] = fixture_scope(request)
+        mutator(request)
         pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
         pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
         assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
@@ -468,6 +481,17 @@ def test_partial_direct_construction_only_supports_cost_stress():
     assert cost_only['stress']['peak_debt_before_repayment'] is None
     assert cost_only['metric_reasons']['revenue'] == 'missing_general_sale_revenue'
     assert cost_only['metric_reasons']['maximum_cash_deficit'] == 'missing_cash_flow_ledger_inputs'
+    assert cost_only['metric_reasons']['first_shortfall_month'] == 'missing_cash_flow_ledger_inputs'
+    assert 'direct_construction' not in cost_only['metric_reasons']
+
+    # Complete baseline with no cash shortfall keeps first_shortfall_month None without a missing-input reason.
+    full = run(view(), {
+        'version': 'fixed-stress-1', 'mode': 'cost_only',
+        'construction_increase_percent': 10, 'receipt_delay_months': 0,
+        'sales_start': {}, 'streams': [], 'financing_fixed': True,
+    })
+    assert full['stress']['first_shortfall_month'] is None
+    assert full['metric_reasons'] == {}
 
     combined = store.run_fixed_stress(baseline, 'combined-blocked', {
         'version': 'fixed-stress-1', 'mode': 'combined',
@@ -526,55 +550,26 @@ def test_partial_sales_and_schedules_support_delay_and_project_cf_without_financ
 
 
 def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
-    from services.x1_consumer.factory import build_pipeline
-    from services.x1_consumer.pipeline import Pipeline
-    from services.x1_consumer.sessions import SessionError, SessionStore
+    from services.x1_consumer.sessions import SessionError
 
     # Violated financing contract remains rejected even when scoped_metrics exist.
-    def violated_factory(_):
-        template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
-        request['finance']['loan']['limit']['value'] = 1
-        request['semantic_scope'] = fixture_scope(request)
-        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
-        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
-        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
-        return pipeline
-
-    violated_store = SessionStore(violated_factory)
+    violated_store = _partial_store(lambda req: req['finance']['loan']['limit'].update(value=1))
     violated_session = violated_store.create()
     violated_ref = violated_store.risk_baseline(violated_session['session_id'])
     assert violated_store.run_fixed_stress(violated_ref, 'violated', terms())['result']['reason'] == 'risk_baseline_not_calculable'
 
     # Semantic validation failure remains rejected.
-    def semantic_factory(_):
-        template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
-        request['finance']['opening_cash'].update(value=None, status='unknown')
-        request['semantic_scope'] = fixture_scope(request)
-        request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
-        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
-        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
-        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
-        return pipeline
+    def semantic_err(req):
+        req['finance']['opening_cash'].update(value=None, status='unknown')
+        req['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
 
-    semantic_store = SessionStore(semantic_factory)
+    semantic_store = _partial_store(semantic_err)
     semantic_session = semantic_store.create()
     semantic_ref = semantic_store.risk_baseline(semantic_session['session_id'])
     assert semantic_store.run_fixed_stress(semantic_ref, 'semantic-err', terms())['result']['reason'] == 'risk_baseline_not_calculable'
 
     # Stale baseline (after edit) remains rejected.
-    def missing_cash_factory(_):
-        template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
-        request['finance']['opening_cash'].update(value=None, status='unknown')
-        request['semantic_scope'] = fixture_scope(request)
-        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
-        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
-        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
-        return pipeline
-
-    stale_store = SessionStore(missing_cash_factory)
+    stale_store = _partial_store(lambda req: req['finance']['opening_cash'].update(value=None, status='unknown'))
     stale_session = stale_store.create()
     stale_ref = stale_store.risk_baseline(stale_session['session_id'])
     stale_store.command(stale_session['session_id'], dict(

@@ -24,7 +24,7 @@ def _parse_terms(terms, *, cost_default=True, delay_default=True, require_financ
     ext_keys = {'mode', 'construction_increase_percent', 'receipt_delay_months'}
     if not isinstance(terms, dict) or terms.get('version') != VERSION:
         raise ValueError('stress_confirmation_required')
-    if 'other_revenues_unaffected' in terms and type(terms['other_revenues_unaffected']) is not bool:
+    if 'other_revenues_unaffected' in terms and terms['other_revenues_unaffected'] is not True:
         raise ValueError('stress_confirmation_required')
     keys = set(terms) - optional_keys
     if keys == base_keys:
@@ -126,46 +126,52 @@ def metrics(result):
 
 def _metric_reasons(before, after):
     reasons = {}
-    rev_ok = before['revenue'] is not None and after['revenue'] is not None
-    cost_ok = before['cost_before_finance'] is not None and after['cost_before_finance'] is not None
-    fin_ok = before['finance_cost'] is not None and after['finance_cost'] is not None
-    debt_ok = before['peak_debt_before_repayment'] is not None and after['peak_debt_before_repayment'] is not None
+    ok = {key: before[key] is not None and after[key] is not None
+          for key in ('revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment', 'closing_debt')}
 
-    if not rev_ok:
+    def missing_combo(need_rev, need_cost, need_fin=False):
+        missing = [
+            name for name, needed, present in (
+                ('rev', need_rev, ok['revenue']),
+                ('cost', need_cost, ok['cost_before_finance']),
+                ('fin', need_fin, ok['finance_cost']),
+            ) if needed and not present
+        ]
+        if not missing:
+            return None
+        if missing == ['rev']:
+            return 'missing_general_sale_revenue'
+        if missing == ['cost']:
+            return 'missing_construction_cost'
+        if missing == ['fin']:
+            return 'missing_financing_terms_or_schedule'
+        if missing == ['rev', 'cost']:
+            return 'missing_revenue_and_construction_cost'
+        return 'missing_revenue_cost_or_financing'
+
+    if not ok['revenue']:
         reasons['revenue'] = 'missing_general_sale_revenue'
-    if not cost_ok:
+    if not ok['cost_before_finance']:
         reasons['direct_construction'] = 'missing_construction_cost'
         reasons['cost_before_finance'] = 'missing_construction_cost'
 
-    margin_reason = (
-        None if (rev_ok and cost_ok)
-        else 'missing_revenue_and_construction_cost' if (not rev_ok and not cost_ok)
-        else 'missing_general_sale_revenue' if not rev_ok
-        else 'missing_construction_cost'
-    )
-    if margin_reason:
+    if margin_reason := missing_combo(True, True):
         reasons['scoped_margin_before_finance'] = margin_reason
         reasons['construction_cost_coverage_ratio'] = margin_reason
     elif before['construction_cost_coverage_ratio'] is None or after['construction_cost_coverage_ratio'] is None:
         reasons['construction_cost_coverage_ratio'] = 'zero_construction_cost'
 
-    if not debt_ok:
+    if not ok['peak_debt_before_repayment']:
         reasons['peak_debt_before_repayment'] = 'missing_debt_schedule_or_opening_debt'
-    if before['closing_debt'] is None or after['closing_debt'] is None:
+    if not ok['closing_debt']:
         reasons['closing_debt'] = 'missing_debt_schedule_or_opening_debt'
-    if not fin_ok:
+    if not ok['finance_cost']:
         reasons['finance_cost'] = 'missing_financing_terms_or_schedule'
 
     if before['interest_paid'] is None or after['interest_paid'] is None:
-        reasons['interest_paid'] = 'missing_financing_terms_or_schedule' if not fin_ok else 'missing_monthly_cash_flow_ledger'
+        reasons['interest_paid'] = 'missing_financing_terms_or_schedule' if not ok['finance_cost'] else 'missing_monthly_cash_flow_ledger'
 
-    after_fin_reason = (
-        None if (rev_ok and cost_ok and fin_ok)
-        else 'missing_financing_terms_or_schedule' if (rev_ok and cost_ok)
-        else 'missing_general_sale_revenue' if (cost_ok and fin_ok)
-        else 'missing_construction_cost' if (rev_ok and fin_ok)
-        else 'missing_revenue_cost_or_financing'
-    )
+    after_fin_reason = missing_combo(True, True, True)
     for key in ('scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds'):
         if after_fin_reason:
             reasons[key] = after_fin_reason

@@ -155,6 +155,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      postgres-backfill:
+        image: postgres:17
+        env:
+          POSTGRES_USER: peak_test_owner
+          POSTGRES_PASSWORD: disposable-test-only
+          POSTGRES_DB: peak_backfill_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U peak_test_owner -d peak_backfill_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -165,7 +178,8 @@ jobs:
       - name: Verify disposable Business database migration and role isolation
         env:
           PEAK_TEST_POSTGRES_DSN: postgresql://peak_test_owner:disposable-test-only@127.0.0.1:5432/peak_workspace_test
-        run: python -m pytest -q services/management/test_postgres_repository.py
+          PEAK_TEST_BACKFILL_DSN: postgresql://peak_test_owner:disposable-test-only@127.0.0.1:5433/peak_backfill_test
+        run: python -m pytest -q services/management/test_postgres_repository.py services/management/test_business_backfill.py
       - name: Verify Alpha cookie and deployment contract
         run: |
           bash -n deploy/release.sh

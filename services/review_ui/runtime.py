@@ -93,6 +93,11 @@ def business_security_acceptance(dsn):
         'change_events': 'changes_workspace',
     }
 
+    if (os.environ.get('URF_MANAGEMENT_MIRROR_BUSINESS_TABLES') == '1'
+            or os.environ.get('URF_MANAGEMENT_READ_BUSINESS_TABLES') == '1'):
+        from services.management.backfill_business_tables import _COLUMNS
+        tables.update({name: name + '_workspace' for name in _COLUMNS})
+
     def require(condition):
         if not condition:
             raise ValueError('Business workspace security contract unavailable')

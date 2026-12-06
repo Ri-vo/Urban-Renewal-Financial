@@ -27,3 +27,17 @@ Notion [영속 저장소 및 통합 수락 후속](https://app.notion.com/p/0720
 ## 0003 익명 워크스페이스 소유권
 
 0001–0002 이후 0003_workspace_ownership.sql을 관리 계정으로 트랜잭션 적용한다. 기존 행은 빈 workspace_id에 남으며 공개 쿠키로 접근할 수 없다. 모든 프로젝트·기준·전망·이력 읽기는 선택된 서버 검증 workspace_id로 제한된다. 동일 proposal_id는 서로 다른 워크스페이스에서 독립 등록할 수 있다. 기존 테이블 잠금에 필요한 UPDATE grant는 유지하고 소유권 변경은 불변성 트리거로 차단한다. 서버가 트랜잭션에 set_config로 바인딩한 소유권을 기준으로 기존 저장소 필터와 DB RLS를 중첩 적용한다. 별도 사용자 DB 계정은 만들지 않는다. 앱 역할에는 BYPASSRLS 또는 객체 소유권이 없어야 한다. scope를 설정하지 않는 앱은 RLS로 모든 업무 행을 볼 수 없다. 이전 버전 앱은 RLS로 업무 행에 접근하지 못하지만 다른 공개 API 경계가 호환되지 않으므로 롤백 시 외부 ingress를 먼저 닫고 호환되는 소유권 버전으로만 복구한다.
+
+
+## 0004 일정·위험·실적 분리 테이블 (#234)
+
+기존 #234의 복사·동시 기록·조회 전환을 0003 워크스페이스 소유권 이후에 적용한다. 기존 JSON·판본·재무·판단·이력은 보존한다. 기본 설정은 기존 저장 경로이며 운영 DB 적용은 별도 승인 사항이다.
+
+- 마이그레이션 소유자가 0001 → 0002 → 0003_workspace_ownership.sql → 0004_schedule_risk_actual.sql 순서로 트랜잭션 적용한다. 다섯 테이블에도 부모 project의 RLS 소유권을 적용하고 앱에는 SELECT/INSERT/DELETE만 부여한다. 서비스 계정이 owner/superuser/BYPASSRLS이면 시작 검사가 거부한다.
+- 승인된 격리 연결 `PEAK_MANAGEMENT_BACKFILL_DSN`과 대상 `PEAK_MANAGEMENT_BACKFILL_WORKSPACE`(64자 서버 검증 scope, 생략 시 기존 로컬 빈 scope만)로 `python -m services.management.backfill_business_tables`를 실행한다. 모든 workspace를 자동 순회하지 않는다. 재실행은 멱등이고 기존 행 불일치 시 전체 복사가 롤백된다.
+- 모든 쓰기 프로세스를 정지한 뒤 복사·대조한다. 전환 중 같은 DB에 이전 writer와 mirror writer를 혼합하지 않는다. `URF_MANAGEMENT_MIRROR_BUSINESS_TABLES=1`은 기존 JSON과 분리 테이블을 동일 트랜잭션으로 기록한다. 활성화 전 기존 행의 일치를 검사하며 불일치 시 중단한다.
+- `URF_MANAGEMENT_READ_BUSINESS_TABLES=1`은 mirror도 활성화한다. 기존 사업별 읽기 snapshot과 workspace 필터를 유지하고, 선택한 사업의 일정·위험·실적만 분리 테이블에서 읽는다. 검증에 필요한 해당 사업 이력은 조회하지만 응답에서 요청하지 않은 이력을 노출하지 않는다. 다른 workspace/사업의 테이블 전체를 대조하지 않는다.
+- 롤백은 모든 writer를 정지하고 기존 JSON과 이력의 동등성을 확인한 뒤 두 flag를 끄고 기존 호환 앱으로 재시작한다. JSON과 분리 테이블은 삭제하지 않는다. 다시 켜기 전 비동기 구간의 원본을 복사·대조한다. 이전의 workspace 비호환 앱으로 복귀하지 않는다.
+- 일정·위험·실적은 새 테이블에서, 재무·판단·근거 결속 및 과거 월별 수정은 기존 payload/불변 이력에서 복원한다. 별도 재무·판단 테이블 구현으로 확대하지 않는다.
+
+검증 SQL `migrations/verify_0004.sql`과 `PEAK_TEST_BACKFILL_DSN`을 사용하는 테스트는 빈 일회용 DB에서만 실행한다. 운영 DB에는 자동 마이그레이션/복사/전환을 하지 않는다.

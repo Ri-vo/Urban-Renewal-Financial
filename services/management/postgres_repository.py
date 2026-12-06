@@ -3,6 +3,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from decimal import Decimal
 from json import dumps, loads
+import os
 import re
 
 
@@ -51,22 +52,28 @@ class PostgresRepository:
     All writers must use this protocol. No migration runs on connection.
     """
 
-    def __init__(self, connect, *, workspace=''):
+    def __init__(self, connect, *, workspace='', mirror_business_tables=False, read_business_tables=False):
         self._connect = connect
         if workspace and not re.fullmatch(r'[0-9a-f]{64}', workspace):
             raise ValueError('Invalid workspace scope')
         self._workspace = workspace
+        self._read_business_tables = read_business_tables
+        self._mirror_business_tables = mirror_business_tables or read_business_tables
 
     def for_workspace(self, workspace):
         if not re.fullmatch(r'[0-9a-f]{64}', workspace):
             raise ValueError('Invalid workspace scope')
-        return PostgresRepository(self._connect, workspace=workspace)
+        return PostgresRepository(self._connect, workspace=workspace,
+                                  mirror_business_tables=self._mirror_business_tables,
+                                  read_business_tables=self._read_business_tables)
 
     @classmethod
     def from_dsn(cls, dsn):
         import psycopg
 
-        return cls(lambda: psycopg.connect(dsn, connect_timeout=5))
+        return cls(lambda: psycopg.connect(dsn, connect_timeout=5),
+                   mirror_business_tables=os.environ.get('URF_MANAGEMENT_MIRROR_BUSINESS_TABLES') == '1',
+                   read_business_tables=os.environ.get('URF_MANAGEMENT_READ_BUSINESS_TABLES') == '1')
 
     @contextmanager
     def transaction(self):
@@ -77,9 +84,15 @@ class PostgresRepository:
             conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + self._workspace,))
             conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
             state = self._load(conn)
+            if self._mirror_business_tables:
+                from .backfill_business_tables import read_verified_business_tables
+                read_verified_business_tables(conn, state)
             before = deepcopy(state)
             yield state
             self._save(conn, before, state)
+            if self._mirror_business_tables and before != state:
+                from .backfill_business_tables import sync_changed_projects
+                sync_changed_projects(conn, before, state)
 
     @contextmanager
     def read(self, project_id=None, *, history=False, proposal_id=None):
@@ -88,7 +101,15 @@ class PostgresRepository:
             conn.execute("SET LOCAL lock_timeout = '2s'")
             conn.execute("SET LOCAL statement_timeout = '15s'")
             conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + self._workspace,))
-            yield self._load(conn, project_id=project_id, history=history, proposal_id=proposal_id)
+            state = self._load(conn, project_id=project_id,
+                               history=history or self._read_business_tables, proposal_id=proposal_id)
+            if self._read_business_tables:
+                from .backfill_business_tables import read_verified_business_tables
+                read_verified_business_tables(conn, state)
+                if not history:
+                    for project in state['projects'].values():
+                        project['changes'] = []
+            yield state
 
     def _load(self, conn, *, project_id=None, history=True, proposal_id=None):
         projects, proposals = {}, {}

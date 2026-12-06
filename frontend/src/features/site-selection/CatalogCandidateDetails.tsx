@@ -249,7 +249,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         {linkedObservation(item) && <span> · {linkedObservation(item)}</span>}
       </li>)}</ul></details>}
     {project && <RetainedConstructionEvidence project={project} />}
-    {(catalogId || siteId) && <PfEvidenceSearch key={catalogId ?? siteId} api={api} siteId={catalogId ?? siteId} readOnly disabled={false} />}
+    {(catalogId || siteId) && <PfEvidenceSearch key={catalogId ?? siteId} api={api} siteId={catalogId ?? siteId} readOnly />}
     {project?.observations?.some(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)) &&
       <details><summary>검토된 도급 계약·변경 기록</summary>
         {project.observations.filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field))

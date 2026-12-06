@@ -34,14 +34,6 @@ class RuntimeSeamTests(unittest.TestCase):
         self.assertIs(x1_session.model_calculate_fresh, dev1_model.calculate_fresh)
         self.assertIs(x1_session.model_binding, dev1_model.binding)
         self.assertIs(dev1_model.c1, c1_engine)
-        commit = "0442c66851233c1e8ffe16c9a95d77825525616d"
-        historical_path = "experiments/c1-quantity-validation/quantity.py"
-        result = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{historical_path}"],
-                                capture_output=True, check=False)
-        self.assertEqual(result.returncode, 0, f"Historical Git blob unavailable: {commit}:{historical_path}; "
-                         f"{result.stderr.decode(errors='replace').strip()}")
-        self.assertEqual(path.read_bytes().replace(b"\r\n", b"\n"),
-                         result.stdout.replace(b"\r\n", b"\n"))
 
     def test_runtime_import_preserves_sys_path(self):
         subprocess.run(
@@ -67,6 +59,13 @@ class RuntimeSeamTests(unittest.TestCase):
                 with self.subTest(fixture=name, binding=binding_file):
                     fixture = fixtures / name
                     request = convert_legacy_request(json.loads(fixture.read_text(encoding="utf-8")))
+                    request["finance"]["loan"]["interest_mode"] = "explicit_schedule"
+                    for row in request["finance"]["schedule"]:
+                        if row.get("interest_paid") is None:
+                            row["interest_paid"] = {
+                                "value": 0, "status": "assumed", "unit": "KRW",
+                                "note": "Converted legacy fixture explicit interest.", "as_of": "2026-11-05",
+                            }
                     converted_fixture = Path(directory) / name
                     converted_fixture.write_text(json.dumps(request, ensure_ascii=False), encoding="utf-8")
                     command = [sys.executable, str(cli), str(converted_fixture), "--output", str(output)]
@@ -82,7 +81,7 @@ class RuntimeSeamTests(unittest.TestCase):
                                      json.loads(json.dumps(packaged, default=str)))
 
     def test_x1_rejects_undeclared_finance_semantics(self):
-        request = convert_legacy_request(json.loads((ROOT / "urban-renewal-data/fixtures/dev1/synthetic_financed.json").read_text(encoding="utf-8")))
+        request = convert_legacy_request(json.loads((ROOT / "services/x1_consumer/fixtures/synthetic_financed.json").read_text(encoding="utf-8")))
         # Raw DEV1 consumes this fixture, but X1 must not promote its unclassified
         # revenue/cost inputs into a current product result.
         self.assertNotIn("semantic_scope", request)

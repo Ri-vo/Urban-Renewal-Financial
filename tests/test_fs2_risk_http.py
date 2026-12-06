@@ -7,9 +7,8 @@ from tests.test_bf1_rebinding import call, command, server, session_path
 
 
 @pytest.mark.parametrize('axis, values, profit, deficit, month', [
-    ('sale_price', [9, 10, 9], 312, 0, None),
-    ('construction_cost', ['0.03', '0.020', '0.030'], 122, 0, None),
-    ('interest_rate', [2400, 1200, 2400], 407, 0, None),
+    ('sale_price', [9, 10, 9], 312, 193, '2026-11'),
+    ('construction_cost', ['0.03', '0.020', '0.030'], 122, 328, '2026-11'),
 ])
 def test_independent_transport_replay_and_stale(server, axis, values, profit, deficit, month):
     session = call(server, '/api/x1/sessions', {'case':'synthetic'}, status=201)
@@ -35,6 +34,13 @@ def test_independent_transport_replay_and_stale(server, axis, values, profit, de
     assert group['boundary_candidate'] is None
     assert call(server, path + 'run', dict(request, values=values[:1]), status=409) == 'operation_id_conflict'
     assert call(server, path + 'run', dict(request, second_variable='interest_rate'), status=400) == 'invalid_risk_request'
+    interest_group = call(server, path + 'run', dict(
+        baseline=baseline, operation_id='interest-unsupported', variable='interest_rate', values=[1200, 2400],
+        goal={'metric': 'scoped_margin_after_finance', 'target': 500},
+    ))
+    assert [p['reason'] for p in interest_group['points']] == [
+        'interest_rate_not_used_by_current_mode', 'interest_rate_not_used_by_current_mode',
+    ]
     for section, field in [('binding', 'site_id'), ('binding', 'plan_id'),
                            ('comparison_basis', 'periods'), ('comparison_basis', 'scope_note')]:
         wrong = deepcopy(ref)

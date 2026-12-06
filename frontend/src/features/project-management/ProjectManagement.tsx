@@ -451,7 +451,7 @@ export function ProjectManagement() {
                 <p>각 항목은 해당 판본의 입력이며 실제 지급·대출 실적이 아닙니다.</p></>;
             })()}
           </details>}
-          {record && <PfEvidenceSearch key={record.id} api={pfEvidenceApi} readOnly disabled={false}
+          {record && <PfEvidenceSearch key={record.id} api={pfEvidenceApi} readOnly
             siteId={typeof record.registration.site.catalog_id === 'string' ? record.registration.site.catalog_id :
               typeof record.registration.site.site_id === 'string' ? record.registration.site.site_id :
               typeof record.registration.site.id === 'string' ? record.registration.site.id : undefined} />}

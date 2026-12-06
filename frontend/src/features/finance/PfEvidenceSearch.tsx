@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
-import { pfLabels, pfTargets, type PfObservation, type PfSelection } from './pf-contract';
+import { pfLabels, type PfObservation } from './pf-contract';
 
 const eventLabels: Record<string, string> = {
   observed: '공시 관측', derived: '자료에서 계산', planned: '계획', explicitly_confirmed: '명시 확인',
@@ -18,29 +18,24 @@ const validationLabels: Record<string, string> = {
   source_unknown: '출처 미확인', insufficient_evidence: '값 확인 불가',
 };
 type Api = ReturnType<typeof createApiClient>;
-export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure' | 'pfPreview' | 'pfApply'>;
+export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure'>;
 type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']> };
-type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; disabled: boolean; onApply?: (reply: Session) => void; readOnly?: boolean };
+type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean };
 
-export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, readOnly = false }: Props) {
+export function PfEvidenceSearch({ api, session, siteId, readOnly = false }: Props) {
   const [kind, setKind] = useState('project');
   const [term, setTerm] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [notice, setNotice] = useState('');
   const [items, setItems] = useState<PfObservation[]>([]);
-  const [selected, setSelected] = useState<PfObservation | null>(null);
   const [lookup, setLookup] = useState<Lookup>();
   const [offset, setOffset] = useState<number | null>(null);
-  const [carry, setCarry] = useState(false);
-  const [cutoff, setCutoff] = useState(new Date().toISOString().slice(0, 10));
-  const [mode, setMode] = useState<PfSelection['mode']>('user_confirmed_reference');
   const [working, setWorking] = useState(false);
 
   async function run(source: Lookup, next = 0) {
     setWorking(true);
     setNotice('');
-    setSelected(null);
     if (!next) { setItems([]); setOffset(null); setLookup(source); }
     try {
       const reply = await source.load(next);
@@ -61,44 +56,8 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
     }
   }
 
-  async function adopt(item: PfObservation) {
-    const target = pfTargets[item.observation.field];
-    if (!session || !onApply || !target) return;
-    const selection: PfSelection = {
-      observation_id: item.observation_id, target, revision: session.view.revision, event_version: session.event_version,
-      mode, carry_forward_confirmed: carry, information_cutoff: cutoff,
-    };
-    setWorking(true);
-    setNotice('');
-    try {
-      const preview = await api.pfPreview(session, selection);
-      if (preview.state !== 'eligible' || !preview.confirmation_token) {
-        setNotice(preview.reasons.includes('calculation_date_required') ? '먼저 금융 일정에서 계산 시작 월을 입력해 주세요.'
-          : preview.reasons.includes('facility_binding_mismatch') || preview.reasons.includes('borrower_binding_mismatch')
-            ? '현재 금융 입력의 시설과 차주가 공시와 일치해야 사업 조건으로 적용할 수 있습니다.'
-            : preview.reasons.includes('financing_cost_requires_debt_schedule')
-              ? '차입 일정이 제거되어 월초 잔액 기준 금리가 계산에 반영되지 않으므로 공시 금리를 채택할 수 없습니다.'
-              : preview.reasons.includes('interest_rate_not_used_by_current_mode') ? '현재 모형에서는 공시 금리가 계산에 반영되지 않으므로 채택할 수 없습니다.'
-              : '이 조건은 적용할 수 없습니다. 기준일과 공시의 값·출처를 확인해 주세요.');
-        return;
-      }
-      const basis = mode === 'project_specific' ? '선택 사업의 공시 조건' : '사용자 참조 가정';
-      const loan = preview.candidate?.loan_binding;
-      const identity = loan ? `
-시설 ${loan.facility_id} · 차주 ${loan.borrower_id}` : '';
-      if (!window.confirm(`${pfLabels[item.observation.field]} · ${String(item.observation.value)} ${item.observation.unit ?? ''}${identity}
-${basis}으로 적용할까요?`)) return;
-      onApply(await api.pfApply(session, selection, preview.confirmation_token));
-      setSelected(null);
-    } catch {
-      setNotice('적용하지 못했습니다. 현재 입력과 공시 상태를 확인한 뒤 다시 시도해 주세요.');
-    } finally {
-      setWorking(false);
-    }
-  }
-
   return <details className="peak-inset">
-    <summary>{!readOnly ? 'PF 공시 근거 찾아 적용' : siteId ? 'PF 금융 조건·공시 사건 살펴보기' : 'PF 공시 독립 검색'}</summary>
+    <summary>{!readOnly ? 'PF 공시 근거 조회' : siteId ? 'PF 금융 조건·공시 사건 살펴보기' : 'PF 공시 독립 검색'}</summary>
     {session && <PfAssumptionSummary request={session.view.request} />}
     {siteId && <div>
       <button type="button" disabled={working} onClick={() => void run({
@@ -164,32 +123,12 @@ ${basis}으로 적용할까요?`)) return;
         {(item.event_date || row.event_date || row.event_classification != null) && <p>금융 사건 · {item.event_date ?? row.event_date ?? '일자 미확인'}
           {' · '}{eventLabels[item.classification ?? row.event_classification ?? ''] ?? '분류 미확인'}</p>}
         {item.relationships?.map((rel, i) => <p key={i}>시설 관계 · {eventLabels[rel.kind ?? ''] ?? rel.kind ?? '관계 확인 필요'} · {rel.event_date ?? '일자 미확인'}</p>)}
-        {!readOnly && session && (pfTargets[row.field] && row.value != null && !item.conflicting
-          ? row.field === 'interest_rate'
-            ? <p className="muted">참고용 관측 · 현재 모형에서는 공시 금리가 계산에 반영되지 않으므로 Finance 입력에 채택할 수 없습니다(일정 편집에서 월별 이자 직접 입력 사용).</p>
-            : <button type="button" disabled={disabled || working} onClick={() => {
-              setCarry(false); setMode('user_confirmed_reference'); setSelected(item);
-            }}>이 조건 선택</button>
+        {!readOnly && session && (row.field === 'interest_rate'
+          ? <p className="muted">참고용 관측 · 현재 모형에서는 공시 금리가 계산에 반영되지 않으므로 Finance 입력에 채택할 수 없습니다(일정 편집에서 월별 이자 직접 입력 사용).</p>
           : <p>이 관측은 Finance에서 직접 채택할 수 없습니다.</p>)}
       </section>;
     })}
     {offset !== null && lookup && <button type="button" disabled={working} onClick={() => void run(lookup, offset)}>더 보기</button>}
-    {selected && <section className="peak-inset">
-      <h4>{pfLabels[selected.observation.field]} 적용</h4>
-      <p>{String(selected.observation.value)} {selected.observation.unit ?? ''} · 원문 관측일 {selected.observation.as_of_date ?? '미확인'}</p>
-      {selected.observation.field === 'interest_rate' && mode === 'user_confirmed_reference' &&
-        <p>선택한 공시 금리를 시뮬레이션의 연 금리 가정으로 사용합니다.</p>}
-      {!selected.facility_id && <p>공시에 시설 식별자가 없어 다른 조건과 동일한 시설인지 확인할 수 없습니다.</p>}
-      {session && selected.site_links.some(link => link.status === 'verified' && link.site_id === session.view.mapping.site_id) && <label>적용 방식
-        <select value={mode} onChange={event => setMode(event.target.value as PfSelection['mode'])}>
-          <option value="user_confirmed_reference">사용자 참조 가정</option><option value="project_specific">검증된 사업별 조건</option>
-        </select>
-      </label>}
-      <label>정보 기준일 <input type="date" value={cutoff} onChange={event => setCutoff(event.target.value)} /></label>
-      <button type="button" disabled={disabled || working || !cutoff} onClick={() => void adopt(selected)}>
-        {mode === 'project_specific' ? '사업별 조건 적용' : '참조 가정에 적용'}
-      </button>{' '}<button type="button" onClick={() => setSelected(null)}>취소</button>
-    </section>}
   </details>;
 }
 

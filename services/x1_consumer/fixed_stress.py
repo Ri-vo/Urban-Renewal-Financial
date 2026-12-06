@@ -9,6 +9,28 @@ from .session import binding, calculate
 
 VERSION = 'fixed-stress-1'
 MODES = ('cost_only', 'delay_only', 'combined')
+COST_SEMANTIC_BLOCKS = (
+    'semantic_classification_required',
+    'semantic_scope_unverified',
+    'finance_cost_scope_unresolved',
+    'finance_inclusive_cost_unsupported',
+)
+REV_SEMANTIC_BLOCKS = (
+    'refundability_unresolved',
+    'refundable_amount_unsupported',
+)
+
+
+def _is_semantic_blocked(semantic_code, pct, delay_months):
+    if not semantic_code:
+        return False
+    cost_blocked = semantic_code in COST_SEMANTIC_BLOCKS
+    rev_blocked = semantic_code in REV_SEMANTIC_BLOCKS
+    return (
+        (pct > 0 and cost_blocked)
+        or (delay_months > 0 and rev_blocked)
+        or (not cost_blocked and not rev_blocked)
+    )
 
 
 def _has_financing_baseline(base):
@@ -207,15 +229,9 @@ def run(view, terms, cost=True, delay=True):
         require_financing_confirmation=_has_financing_baseline(base),
     )
     semantic_code = base.get('semantic_reason')
-    cost_semantic_block = semantic_code in (
-        'semantic_classification_required',
-        'semantic_scope_unverified',
-        'finance_cost_scope_unresolved',
-        'finance_inclusive_cost_unsupported',
-    )
-    rev_semantic_block = semantic_code in ('refundability_unresolved', 'refundable_amount_unsupported')
-    if (pct > 0 and cost_semantic_block) or (delay_months > 0 and rev_semantic_block) or (
-            semantic_code and not cost_semantic_block and not rev_semantic_block):
+    cost_semantic_block = semantic_code in COST_SEMANTIC_BLOCKS
+    rev_semantic_block = semantic_code in REV_SEMANTIC_BLOCKS
+    if _is_semantic_blocked(semantic_code, pct, delay_months):
         raise ValueError('risk_baseline_not_calculable')
     starts, streams = terms['sales_start'], terms['streams']
     request = deepcopy(view['request'])
@@ -319,8 +335,7 @@ def run(view, terms, cost=True, delay=True):
     result = calculate(request, binding(request))
     if result.get('status') not in ('calculated', 'blocked_missing_inputs'):
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
-    if result.get('semantic_reason') and (
-            pct > 0 or result.get('semantic_reason') in ('refundability_unresolved', 'refundable_amount_unsupported')):
+    if _is_semantic_blocked(result.get('semantic_reason'), pct, delay_months):
         return dict(state='not_calculable', reason=result.get('reason') or result.get('semantic_reason') or 'invalid_stress_input', overflow=[])
     if base['status'] == 'calculated' and result['status'] != 'calculated':
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
@@ -342,9 +357,10 @@ def run(view, terms, cost=True, delay=True):
                            project_cf=pcf['project_cf'], cumulative_project_cf=pcf['cumulative_project_cf'])
                 rows.append(row)
             return rows
+        sem = value.get('semantic_reason')
         value_lines = {line['id']: line for line in (value.get('lines') or [])}
-        gs = (value_lines.get('general_sale') or {}).get('allocations')
-        con = (value_lines.get('construction') or {}).get('allocations')
+        gs = None if sem in REV_SEMANTIC_BLOCKS else (value_lines.get('general_sale') or {}).get('allocations')
+        con = None if sem in COST_SEMANTIC_BLOCKS else (value_lines.get('construction') or {}).get('allocations')
         if not periods or (gs is None and con is None):
             return []
         rows = []
@@ -357,8 +373,10 @@ def run(view, terms, cost=True, delay=True):
             rows.append(row)
         return rows
     def lines(value):
+        sem = value.get('semantic_reason')
+        blocked_side = 'cost' if sem in COST_SEMANTIC_BLOCKS else ('revenue' if sem in REV_SEMANTIC_BLOCKS else None)
         return {line['id']: {key: line[key] for key in ('side', 'economic_total', 'cash_total', 'allocations')}
-                for line in value['lines']}
+                for line in value['lines'] if line.get('side') != blocked_side}
     return dict(state='calculated', reason=None, overflow=[], baseline=before, stress=after,
                 monthly=dict(baseline=ledger(base), stress=ledger(result)),
                 streams=dict(baseline=lines(base), stress=lines(result)),

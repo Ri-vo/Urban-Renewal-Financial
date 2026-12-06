@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Comparison, Session } from '../../contracts';
@@ -41,7 +40,6 @@ const quantity = z.object({
   values: z.object({ total_gfa_m2: area.optional(), construction_basis_area_m2: area.optional() }),
   evidence_status: z.enum(['observed', 'derived', 'assumed', 'unknown']).optional(),
 });
-const footprint = z.object({ building_footprint_m2: area });
 const definitions = { total_gfa_m2: '건축연면적', explicit: '별도 입력한 공사비 기준면적' } as const;
 const evidenceLabels = { observed: '관측 자료', derived: '자료에서 산출', assumed: '가정', unknown: '근거 미확인' };
 
@@ -128,24 +126,12 @@ function runStatus(session: Session | null, previousRun?: Session | null) {
   return '현재 결과 미산정 · 상단에서 산정(또는 재산정)을 실행하세요';
 }
 
-function unchangedQuantity(alternative: Session | null, lastRun: Session | null, draftFootprint?: number) {
-  if (!alternative || !lastRun || alternative.session_id !== lastRun.session_id) return null;
-  const last = footprint.safeParse(lastRun.view.request.plan.areas).data?.building_footprint_m2;
-  const applied = footprint.safeParse(alternative.view.request.plan.areas).data?.building_footprint_m2;
-  if (last == null || applied == null || Number(last) !== Number(applied) ||
-      Number(last) !== Number(draftFootprint ?? applied) || basisDefinition(lastRun) !== basisDefinition(alternative)) return null;
-  return quantity.safeParse(reviewState.currentResult(lastRun)?.quantity).data?.values.total_gfa_m2 ?? null;
-}
-
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  draftFootprint, rateChanged, recalculate, ready, onCompare, calculating, onInputs, baselineConfigured = false }: {
+  ready, onCompare, calculating, onInputs, baselineConfigured = false }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
   lastRun?: Session | null;
-  draftFootprint?: number;
-  rateChanged?: boolean;
-  recalculate?: ReactNode;
   ready: boolean;
   onCompare: () => void;
   onInputs?: () => void;
@@ -164,7 +150,6 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const basisBlocked = blocked === 'incompatible_definition_unit_or_horizon';
   const basisMismatch = basisBlocked && basisA !== null && basisB !== null && basisA !== basisB;
   const includesPlanChange = comparable?.changed_input_paths.some(path => path !== 'plan.version' && (path === 'plan' || path.startsWith('plan.') || path.startsWith('/plan'))) ?? false;
-  const retainedGfa = rateChanged ? unchangedQuantity(alternative, lastRun, draftFootprint) : null;
 
   return <section className="card" aria-labelledby="scenario-comparison-heading">
     <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '자금조달 조건 비교'}</h2>
@@ -173,18 +158,13 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
       <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '기준 입력 설정됨 · 비교 실행 시 산정' : '기준안 미설정 · 상단의 ‘현재 조건을 기준안으로 설정’으로 지정하세요'}</dd></div>
         <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
-      {alternative && !hasB && !rateChanged && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재산정</a>}
+      {alternative && !hasB && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재산정</a>}
     </section>
     <button disabled={!ready} onClick={onCompare}>기준안과 수정안 비교하기</button>
-    {rateChanged && <div className="comparison-status">
-      <p className="bad" role="status">수정안 금리가 바뀌었습니다.</p>
-      {recalculate}
-    </div>}
-    {retainedGfa !== null && !b && <p>수정안 건축연면적 가정 · {retainedGfa} ㎡</p>}
     {blocked && !basisMismatch && <p className="bad" role="status">
       {blockedReasons[blocked] ?? '산정 기준, 기간 또는 필수 금융 입력이 맞지 않아 두 안을 비교할 수 없습니다.'}
     </p>}
-    {!rateChanged && !comparison && <p className="muted">
+    {!comparison && <p className="muted">
       {hasA && hasB
         ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.'
         : hasB && baselineConfigured

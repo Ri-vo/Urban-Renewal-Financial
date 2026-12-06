@@ -100,16 +100,14 @@ def assumptions(request, periods, units, *, sale_price=101):
                                       source_ref='package-h-test',
                                       as_of='2026-12-01', vat_basis='not_applicable')
                                for k in budget['base_evidence']}
-    r['finance'].update(opening_cash=evidence(100), opening_debt=evidence(0),
-                        opening_balance_date=periods[0] + '-01')
-    r['finance']['loan'].update(facility_id='user-assumption', borrower_id='hypothetical',
-                                purpose='test construction', limit=evidence(300), terms_note='User assumption',
+    r['finance'].update(opening_cash=evidence(100), opening_balance_date=periods[0] + '-01')
+    r['finance']['loan'] = dict(facility_id='user-assumption', borrower_id='hypothetical',
+                                purpose='test construction', terms_note='User assumption',
                                 annual_rate_bps=evidence(1200, 'bps_per_year'),
-                                available_from=periods[0], maturity=periods[3])
+                                interest_mode='explicit_schedule')
     r['finance']['schedule'] = [
-        dict(month=month, equity_injection=evidence(0), debt_draw=evidence(300 if i == 0 else 0),
-             principal_repayment=evidence(300 if i == 3 else 0), fees_paid=evidence(0),
-             interest_paid=None)
+        dict(month=month, fees_paid=evidence(0),
+             interest_paid=evidence(3 if i in (1, 2, 3) else 0))
         for i, month in enumerate(periods)]
     r['semantic_scope'] = fixture_scope(r)
     r['project_schedule'] = dict(
@@ -136,21 +134,16 @@ def reconcile(result, periods, units, sale_price=101):
     assert 'commercial' not in lines
     assert lines['construction']['economic_total'] == cost
     assert result['economics']['scoped_margin_after_finance'] == sale - cost - 9
-    balance, debt, peak, shortfall = 100, 0, 0, 0
+    balance, shortfall = 100, 0
     for i, (month, actual) in enumerate(zip(periods, result['periods'], strict=True)):
         receipt = receipts[i] if i < len(receipts) else 0
         spend = {0: cost // 2, 2: cost // 2}.get(i, 0)
-        draw, repayment = (300 if i == 0 else 0), (300 if i == 3 else 0)
-        interest = debt // 100
-        balance += receipt - spend + draw - repayment - interest
-        peak = max(peak, debt + draw)
-        debt += draw - repayment
+        interest = 3 if i in (1, 2, 3) else 0
+        balance += receipt - spend - interest
         shortfall = max(shortfall, -balance)
         assert (actual['month'], actual['receipts'], actual['payments'], actual['project_cf'],
-                actual['debt_draw'], actual['principal_repayment'], actual['interest_paid'],
-                actual['closing_cash'], actual['closing_debt']) == (
-                    month, receipt, spend, receipt - spend, draw, repayment, interest, balance, debt)
-    assert peak == 300 and result['closing_debt'] == 0
+                actual['interest_paid'], actual['closing_cash']) == (
+                    month, receipt, spend, receipt - spend, interest, balance)
     assert result['maximum_cash_deficit'] == shortfall
     assert result['closing_cash'] == 100 + sale - cost - 9
 
@@ -176,9 +169,15 @@ def test_simulate_from_catalog_and_manual_http(http, catalog, units, months):
     path = f"/api/x1/sessions/{calculated['session_id']}"
     risk = http(path + '/risk/baseline')
     sensitivity = http(path + '/risk/run', dict(baseline=risk, operation_id='h-risk',
-                       variable='interest_rate', values=[1200, 2400],
+                       variable='sale_price', values=[101, 111],
                        goal={'metric': 'scoped_margin_after_finance', 'target': 0}))
-    assert [p['metrics']['scoped_margin_after_finance']['delta'] for p in sensitivity['points']] == [0, -9]
+    assert [p['metrics']['scoped_margin_after_finance']['delta'] for p in sensitivity['points']] == [0, units * 10]
+    unsupported_rate = http(path + '/risk/run', dict(baseline=risk, operation_id='h-risk-rate',
+                            variable='interest_rate', values=[1200, 2400],
+                            goal={'metric': 'scoped_margin_after_finance', 'target': 0}))
+    assert [p['reason'] for p in unsupported_rate['points']] == [
+        'interest_rate_not_used_by_current_mode', 'interest_rate_not_used_by_current_mode',
+    ]
     stress = http(path + '/fixed-stress', dict(baseline=risk, operation_id='h-stress', terms=dict(
         version='fixed-stress-1', streams=['general_sale'],
         sales_start=dict(general_sale=periods[1]),
@@ -243,20 +242,20 @@ def test_schedule_validation_and_incomplete_simulation_http(http):
     assert incomplete['economics'] is incomplete['periods'] is None
     assert next(line for line in incomplete['lines'] if line['id'] == 'general_sale')['economic_total'] == 253
 
-    for key in ('price', 'cost', 'loan'):
+    for key in ('price', 'cost', 'schedule'):
         unresolved = deepcopy(r)
         if key == 'price':
             unresolved['scenario']['price_rows'][0]['price_krw'] = None
         elif key == 'cost':
             unresolved['scenario']['construction_rate_krw_m2'] = None
         else:
-            unresolved['finance']['loan']['limit']['value'] = 299
+            unresolved['finance']['schedule'][0]['interest_paid'] = None
         edited = command(http, initialize(http, False), 'edit', request=unresolved)
         result = command(http, attach(http, edited, template), 'calculate')['view']['result']
         assert result['status'] == 'blocked_missing_inputs'
         assert result['economics'] is result['periods'] is None
-        if key == 'loan':
-            assert result['reason'] == 'loan_limit_exceeded'
+        if key == 'schedule':
+            assert '2033-01.interest_paid' in result['missing_inputs']
 
 
 def test_spatial_and_market_assumptions_feed_current_finance_run(http, monkeypatch):

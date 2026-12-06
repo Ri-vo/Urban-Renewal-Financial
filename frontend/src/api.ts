@@ -3,7 +3,7 @@ import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
-import { pfResultsSchema, pfPreviewSchema, pfScheduleRiskSchema, type PfSelection } from './features/finance/pf-contract';
+import { pfResultsSchema, pfScheduleRiskSchema } from './features/finance/pf-contract';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
@@ -148,11 +148,6 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     pfEvents(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events?limit=30&offset=' + offset); },
     pfFacility(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
     pfDisclosure(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
-    pfPreview(session: Session, selection: PfSelection) { return request(pfPreviewSchema, sessionPath(session) + '/pf-evidence/preview', undefined, 'POST', { selection }); },
-    async pfApply(session: Session, selection: PfSelection, confirmation_token: string) {
-      const reply = await request(sessionSchema, sessionPath(session) + '/pf-evidence/apply', undefined, 'POST', { selection, confirmation_token, confirmed: true, operation_id: crypto.randomUUID() });
-      checkBinding(sameSession(session, reply)); return reply;
-    },
     recommendConstructionBenchmarks(session: Session, contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026', signal?: AbortSignal) {
       return request(benchmarkRecommendationSchema, sessionPath(session) + '/construction-benchmarks/recommend', signal, 'POST', { contract_regime: contractRegime });
     },

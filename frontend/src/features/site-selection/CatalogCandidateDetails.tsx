@@ -73,8 +73,11 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     void api.projectSource(evidenceCatalogId ?? { siteId: siteId! }, request.signal).then(
       reply => {
         if (request.signal.aborted) return;
+        const project = reply.response.project_review;
+        const linked = project?.regional_evidence?.catalog_id === catalogId &&
+          project?.regional_evidence?.identity_relationship.catalog_id === project?.catalog_id;
         const matched = catalogId
-          ? reply.response.project_review?.catalog_id === catalogId
+          ? project?.catalog_id === catalogId || linked
           : reply.response.records?.some(row => row.site_id === siteId && row.version === siteVersion);
         setLookup(matched ? { source: reply.response } : { error: 'failed' });
       },
@@ -109,6 +112,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const marketLocation = {
     label: [record?.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
     point: marker?.position,
+    pnus: marker ? [marker.location.pnu] : undefined,
     region: [record?.raw_fields['시도'], record?.raw_fields['시군구']].filter(Boolean).join(' ').trim(),
   };
   const onEligibility = registered?.onEligibility;
@@ -167,7 +171,8 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
 
         {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도에서 주변 보기</button>}
-      </> : atlasProjects?.state === 'ok' ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
+      </> : atlasProjects?.state === 'ok' && (!atlasProjects.coverage || atlasProjects.coverage.located_rows === atlasProjects.coverage.displayed_rows)
+        ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
       {boundaries.length > 0 && <div><dt>참조 경계 기록</dt><dd>{boundaries.map(item =>
         <p key={item.source_edition + item.source_record}>{item.source_edition} · {item.source_record} · 공식 경계 미확인</p>)}
       </dd></div>}

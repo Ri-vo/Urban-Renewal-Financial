@@ -63,3 +63,72 @@ test('discovery joins registered records only to unique mappings in the same cat
   assert.equal(projectIndex({ ...reply, catalog_edition: undefined }).registered.size, 0);
   assert.equal(projectIndex({ ...reply, projects: [projects[2], { ...projects[2], record: { ...third, verification: 'ambiguous' } }] }).registered.size, 0);
 });
+
+test('unified multi-edition catalog validates records from both editions and rejects mismatches', () => {
+  const parsed = catalogSchema.parse(data);
+  const natSource = parsed.source;
+  const regSha = 'c'.repeat(64);
+  const regEdition = 'urf:regional-catalog:' + regSha;
+  const regSource = {
+    ...natSource, file: 'regional.jsonl', url: null, sha256: regSha,
+    reference_date: null, retrieved_at: null, edition_id: regEdition, source_id: 'urf:regional-catalog',
+  };
+  const natEdition = 'molit:15160169:' + natSource.sha256;
+  const regRecord = {
+    ...structuredClone(parsed.records[0]),
+    source_row: 2,
+    catalog_id: regEdition + ':2',
+    source_snapshot: regSource,
+  };
+  const unified = {
+    ...structuredClone(parsed),
+    sources: [natSource, regSource],
+    editions: [natEdition, regEdition],
+    total_snapshot_records: parsed.total_snapshot_records + 1,
+    total: 2,
+    records: [parsed.records[0], regRecord],
+  };
+  assert.equal(catalogSchema.parse(unified).records.length, 2);
+
+  // Rejects record whose source edition is not in the unified response's allowed edition set
+  const rogue = structuredClone(unified);
+  rogue.records[1].source_snapshot.sha256 = 'd'.repeat(64);
+  rogue.records[1].source_snapshot.edition_id = 'urf:regional-catalog:' + 'd'.repeat(64);
+  rogue.records[1].catalog_id = rogue.records[1].source_snapshot.edition_id + ':2';
+  assert.equal(catalogSchema.safeParse(rogue).success, false);
+
+  // Rejects duplicate canonical IDs across unified records
+  const dup = structuredClone(unified);
+  dup.records[1].catalog_id = dup.records[0].catalog_id;
+  assert.equal(catalogSchema.safeParse(dup).success, false);
+});
+
+test('projectIndex associates markers across unified multi-edition responses', () => {
+  const [first] = catalogSchema.parse(data).records;
+  const natEdition = 'molit:15160169:' + first.source_snapshot.sha256;
+  const regSha = 'e'.repeat(64);
+  const regEdition = 'urf:regional-catalog:' + regSha;
+  const regRecord = {
+    ...structuredClone(first),
+    source_row: 2,
+    catalog_id: regEdition + ':2',
+    source_snapshot: { ...first.source_snapshot, sha256: regSha, edition_id: regEdition, source_id: 'urf:regional-catalog' },
+  };
+  const location = {
+    kind: 'representative', basis: 'regional_representative_parcel', pnu: '1153010600102310000',
+    parcel_edition: null, source_edition: 'ed', source_url: null, source_record: '2', reference_date: null, address: null,
+  } as const;
+  const reply: AtlasProjects = {
+    state: 'ok',
+    catalog_edition: `${natEdition},${regEdition}`,
+    catalog_editions: [natEdition, regEdition],
+    projects: [
+      { record: first, location, position: [126.87, 37.51], site_id: 'site-nat' },
+      { record: regRecord, location, position: [126.88, 37.52], site_id: null },
+    ],
+    boundaries: [],
+  };
+  const indexed = projectIndex(reply, `${natEdition},${regEdition}`);
+  assert.equal(indexed.projects.size, 2);
+  assert.equal(indexed.registered.get('site-nat')?.record.catalog_id, first.catalog_id);
+});

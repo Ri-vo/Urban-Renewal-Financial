@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const sourceSchema = z.object({ file: z.string().min(1), url: z.string().url().nullable(), sha256: z.string().regex(/^[a-f0-9]{64}$/), reference_date: z.string().nullable(), retrieved_at: z.string().nullable(), encoding: z.string(), edition_id: z.string().optional(), source_id: z.string().optional() });
+const sourceEdition = (source: z.infer<typeof sourceSchema>) => source.edition_id ?? `molit:15160169:${source.sha256}`;
 const recordSchema = z.object({
   catalog_id: z.string(), source_row: z.number().int().min(2), raw_fields: z.record(z.string(), z.string()),
   source_snapshot: sourceSchema, mode: z.literal('catalog_only'),
@@ -17,6 +18,8 @@ const recordSchema = z.object({
 export const catalogSchema = z.object({
   contract_version: z.literal('atlas-r6-catalog-v1'), mode: z.literal('catalog_only'),
   state: z.enum(['ready', 'empty', 'stale']), source: sourceSchema,
+  sources: z.array(sourceSchema).min(1).optional(),
+  editions: z.array(z.string()).min(1).optional(),
   total_snapshot_records: z.number().int().positive(), total: z.number().int().nonnegative(),
   page: z.number().int().positive(), page_size: z.number().int().min(1).max(100),
   records: z.array(recordSchema).max(100), limitations: z.array(z.string()),
@@ -28,18 +31,29 @@ export const catalogSchema = z.object({
   }).optional(),
 }).refine(reply => {
   const ids = new Set(reply.records.map(row => row.catalog_id));
-  const edition = reply.source.edition_id ?? `molit:15160169:${reply.source.sha256}`;
-  if (reply.source.edition_id && edition !== `${reply.source.source_id}:${reply.source.sha256}`) return false;
-  return reply.total <= reply.total_snapshot_records && reply.records.length <= reply.page_size && ids.size === reply.records.length && reply.records.every(row =>
-    row.source_snapshot.sha256 === reply.source.sha256 &&
-    row.source_snapshot.edition_id === reply.source.edition_id &&
-    row.catalog_id === `${edition}:${row.source_row}`);
+  const sources = reply.sources ?? [reply.source];
+  const allowed = new Map<string, z.infer<typeof sourceSchema>>();
+  for (const s of sources) {
+    const edition = sourceEdition(s);
+    if (s.edition_id && edition !== `${s.source_id}:${s.sha256}`) return false;
+    allowed.set(edition, s);
+  }
+  if (reply.editions && (reply.editions.length !== allowed.size || reply.editions.some(ed => !allowed.has(ed)))) return false;
+  return reply.total <= reply.total_snapshot_records && reply.records.length <= reply.page_size && ids.size === reply.records.length && reply.records.every(row => {
+    const rowEdition = sourceEdition(row.source_snapshot);
+    const expected = allowed.get(rowEdition);
+    return !!expected &&
+      row.source_snapshot.sha256 === expected.sha256 &&
+      row.source_snapshot.edition_id === expected.edition_id &&
+      row.catalog_id === `${rowEdition}:${row.source_row}`;
+  });
 }, 'Invalid catalog row identity');
 
 export type CatalogRecord = z.infer<typeof recordSchema>;
 export const atlasProjectsSchema = z.object({
   state: z.enum(['ok', 'partial', 'unavailable']),
   catalog_edition: z.string().optional(),
+  catalog_editions: z.array(z.string()).min(1).optional(),
   coverage: z.object({ catalog_rows: z.number(), located_rows: z.number(), displayed_rows: z.number() }).optional(),
   projects: z.array(z.object({
     record: recordSchema,

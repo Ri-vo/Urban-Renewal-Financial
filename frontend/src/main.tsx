@@ -64,7 +64,9 @@ const blankNote: ReviewNote = { decision: '', note: '' };
 
 function projectMarketLocation(project?: Session['view']['source']['project_review']): MarketLocation | undefined {
   const regional = project?.regional_evidence?.address.location.location;
-  if (regional) return { pnus: [regional.pnu], label: '지역 사업 대표 필지 주변 시장' };
+  if (regional && project?.regional_evidence?.catalog_id === project?.catalog_id) {
+    return { pnus: [regional.pnu], label: '지역 사업 대표 필지 주변 시장' };
+  }
   const fields = project?.basic_information?.fields;
   const region = [fields?.['시도'], fields?.['시군구']].filter(Boolean).join(' ');
   return region ? { region } : undefined;

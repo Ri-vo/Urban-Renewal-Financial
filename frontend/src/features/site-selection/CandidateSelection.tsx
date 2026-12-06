@@ -330,7 +330,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       data-catalog-inspector={view === 'catalog' && detailVisible && detail === 'project' ? 'open' : undefined}>
       <section className="atlas-results-pane" aria-labelledby="atlas-candidates">
         <h2 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>{section === 'evidence' ? '공시 검색' : section === 'sources'
-          ? '사업지별 출처 비교' : view === 'catalog' ? '전국 사업지 카탈로그' : '사업지 탐색'}</h2>
+          ? '사업지별 출처 비교' : view === 'catalog' ? '사업지 카탈로그' : '사업지 탐색'}</h2>
         <div hidden={section !== 'discovery'}>
           {view === 'map' && <div className="atlas-segment atlas-search-mode" role="group" aria-label="검색 대상">
             <button type="button" aria-pressed={searchMode === 'project'} onClick={() => setSearchMode('project')}>사업지</button>

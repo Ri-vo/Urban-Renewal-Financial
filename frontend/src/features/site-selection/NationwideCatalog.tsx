@@ -44,7 +44,12 @@ function matchesCatalog(record: CatalogRecord, query: CatalogQuery) {
 export function projectIndex(reply?: AtlasProjects, edition?: string) {
   const projects = new Map<string, AtlasProject>();
   const registered = new Map<string, AtlasProject>();
-  if (!reply?.catalog_edition || reply.state === 'unavailable' || (edition && reply.catalog_edition !== edition)) return { projects, registered };
+  const replyEditions = reply?.catalog_editions ?? (reply?.catalog_edition ? reply.catalog_edition.split(',') : []);
+  const requestedEditions = edition ? edition.split(',') : [];
+  if (!reply?.catalog_edition || reply.state === 'unavailable' ||
+      (edition && (replyEditions.length !== requestedEditions.length || replyEditions.some((ed, i) => ed !== requestedEditions[i])))) {
+    return { projects, registered };
+  }
   const idCounts = new Map<string, number>();
   const siteCounts = new Map<string, number>();
   for (const marker of reply.projects) {
@@ -54,7 +59,7 @@ export function projectIndex(reply?: AtlasProjects, edition?: string) {
   }
   for (const marker of reply.projects) {
     const id = marker.record.catalog_id;
-    if (idCounts.get(id) !== 1 || !id.startsWith(reply.catalog_edition + ':')) continue;
+    if (idCounts.get(id) !== 1 || !replyEditions.some(ed => id.startsWith(ed + ':'))) continue;
     projects.set(id, marker);
     if (marker.site_id && siteCounts.get(marker.site_id) === 1 && marker.record.verification !== 'ambiguous') {
       registered.set(marker.site_id, marker);
@@ -69,8 +74,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   onCatalogEdition: (edition: string) => void;
 }) {
   const cache = useRef(new Map<string, { first: Reply; rows: CatalogRecord[] }>());
+  const lastEdition = useRef<string>(undefined);
   const [request] = useState(() => new LatestRequest());
-  const [sourceScope, setSourceScope] = useState('national');
   const [draft, setDraft] = useState<CatalogQuery>({});
   const [query, setQuery] = useState<CatalogQuery>({});
   const [page, setPage] = useState(1);
@@ -85,7 +90,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const [comparison, setComparison] = useState<DiscoveryRow[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
 
-  const requestedEdition = pinnedEdition ?? (sourceScope === 'regional' ? 'regional' : undefined);
+  const requestedEdition = pinnedEdition;
   const scansCatalog = (!!location || !!review) && review !== 'unavailable' && review !== 'unknown';
   const serverPage = scansCatalog ? 1 : page;
 
@@ -103,7 +108,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         cache.current.set(cacheKey, value);
         return value;
       }
-      const edition = first.source.edition_id ?? 'molit:15160169:' + first.source.sha256;
+      const edition = (first.editions ?? [first.source.edition_id ?? 'molit:15160169:' + first.source.sha256]).join(',');
       const rows = [...first.records];
       const lastPage = Math.ceil(first.total / first.page_size);
       for (let next = 2; next <= lastPage; next += 2) {
@@ -122,23 +127,27 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         return;
       }
       const { first, rows } = result.value;
+      const nextEdition = (first.editions ?? [first.source.edition_id ?? 'molit:15160169:' + first.source.sha256]).join(',');
+      if (lastEdition.current && lastEdition.current !== nextEdition) cache.current.clear();
+      lastEdition.current = nextEdition;
       setReply(first);
       setOptions(first.filter_options);
       setRecords(rows);
       setState('ready');
-      onCatalogEdition(first.source.edition_id ?? 'molit:15160169:' + first.source.sha256);
+      onCatalogEdition(nextEdition);
     });
     return () => request.invalidate();
   }, [active, api, onCatalogEdition, requestedEdition, query, retry, request, scansCatalog, serverPage]);
 
-  const edition = reply && (reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256);
+  const replyEditions = reply ? (reply.editions ?? [reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256]) : [];
+  const edition = reply ? replyEditions.join(',') : undefined;
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projects, edition), [projects, edition]);
   const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
     && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
   const bindingCounts = new Map<string, number>();
   Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
   const byCatalogSite = new Map(Object.entries(bindings).filter(([, id]) =>
-    bindingCounts.get(id) === 1 && !!edition && id.startsWith(edition + ':')).map(([site, id]) => [id, site]));
+    bindingCounts.get(id) === 1 && replyEditions.some(ed => id.startsWith(ed + ':'))).map(([site, id]) => [id, site]));
   const registeredById = new Map(registered.map(site => [site.siteId, site]));
   const text = query.q?.trim().toLowerCase();
   const matchesLocal = (facts: Facts) => (!text || [facts.name, facts.region, facts.type].some(value => value?.toLowerCase().includes(text))) &&
@@ -160,8 +169,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     const binding = bindings[site.siteId];
     const includedInCatalog = marker && state === 'ready' && !!edition &&
       projects?.catalog_edition === edition && matchesCatalog(marker.record, query);
-    const exactCatalogPresent = !!binding && byCatalogSite.get(binding) === site.siteId && catalogRows.some(row => row.id === binding);
-    return !exactCatalogPresent && !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
+    const exactCatalogBound = !!binding && byCatalogSite.get(binding) === site.siteId && state === 'ready';
+    return !exactCatalogBound && !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
   })
     .map<DiscoveryRow>(site => {
       const marker = bySite.get(site.siteId);
@@ -182,8 +191,9 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     setPinnedEdition(undefined);
   }
 
+  const allowedShas = new Set((reply?.sources ?? (reply ? [reply.source] : [])).map(s => s.sha256));
   const comparedRows = comparison.map(row => {
-    if (row.record) return row.record.source_snapshot.sha256 === reply?.source.sha256 ? catalogRow(row.record) : row;
+    if (row.record) return allowedShas.has(row.record.source_snapshot.sha256) ? catalogRow(row.record) : row;
     const current = row.registered && registeredById.get(row.registered.siteId);
     return current ? { ...row, ...current, registered: current } : row;
   });
@@ -194,9 +204,6 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   }
 
   return <div className="atlas-discovery">
-    <label>자료 선택 <select value={sourceScope} onChange={event => {
-      setSourceScope(event.target.value); resetPage(); setReply(undefined); setRecords(undefined); setState('loading');
-    }}><option value="national">전국</option><option value="regional">지역 자료</option></select></label>
     <form aria-label="사업지 검색" className="atlas-discovery-form" onSubmit={event => {
       event.preventDefault(); resetPage(); setQuery({ ...draft });
     }}>
@@ -229,13 +236,10 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         <option value="">전체</option>{Object.entries(reviewLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></label>
     </div>
-    {state === 'loading' && <p className="cv-small" role="status">전국 사업 기록 조회 중</p>}
-    {state === 'error' && <p className="cv-note-sand" role="status">전국 카탈로그 조회 실패 · 확인된 등록·지도 기록만 표시합니다.{' '}
+    {state === 'loading' && <p className="cv-small" role="status">사업 기록 조회 중</p>}
+    {state === 'error' && <p className="cv-note-sand" role="status">사업지 카탈로그 조회 실패 · 확인된 등록·지도 기록만 표시합니다.{' '}
       <button type="button" className="cv-link-button" onClick={() => { cache.current.clear(); resetPage(); setRetry(value => value + 1); }}>다시 조회</button></p>}
     {reply?.state === 'stale' && <p className="cv-note-sand" role="status">과거 카탈로그 기록 · 현재 사업 상태는 별도 확인이 필요합니다.</p>}
-    {reply && state === 'ready' && <details className="cv-small"><summary>전국 기록 기준일 {reply.source.reference_date} · 일치 {count.toLocaleString('ko-KR')}건</summary>
-      <p>전체 {reply.total_snapshot_records.toLocaleString('ko-KR')}건 · 수집 {reply.source.retrieved_at} · 판본 {reply.source.sha256}</p>
-    </details>}
     {comparison.length > 0 && <div className="atlas-compare-bar">
       <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
       <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>
@@ -270,7 +274,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       </button>
       <CompareChoice row={row} checked={comparison.some(item => item.id === row.id)} onChange={toggleCompare} />
     </li>)}</ul>}
-    {pageCount > 1 && <nav aria-label="전국 카탈로그 페이지" className="cv-catalog-pages">
+    {pageCount > 1 && <nav aria-label="사업지 카탈로그 페이지" className="cv-catalog-pages">
       <button type="button" className="secondary" disabled={page <= 1} onClick={() => goToPage(page - 1)}>이전</button>
       <span className="cv-small">{page} / {pageCount} 페이지</span>
       <button type="button" className="secondary" disabled={page >= pageCount} onClick={() => goToPage(page + 1)}>다음</button>

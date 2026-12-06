@@ -378,83 +378,245 @@ def catalog_record(ordinal, raw, source, reviews, regional=None):
     return item
 
 
+def _parse_catalog_edition(edition):
+    from services.source_geo.edition_refs import Active, Exact
+    from services.source_geo.regional_catalog import EDITION_PATTERN, SOURCE_ID
+
+    if not edition:
+        return 'unified', Active(), Active()
+    if edition == 'regional':
+        return 'single_regional', Active(), None
+    if ',' in edition:
+        parts = edition.split(',')
+        if len(parts) != 2 or any(not re.fullmatch(EDITION_PATTERN, part) for part in parts):
+            raise ValueError()
+        nat = [part for part in parts if not part.startswith(SOURCE_ID + ':')]
+        reg = [part for part in parts if part.startswith(SOURCE_ID + ':')]
+        if len(nat) != 1 or len(reg) != 1:
+            raise ValueError()
+        return 'pinned_unified', Exact(nat[0]), Exact(reg[0])
+    if not re.fullmatch(EDITION_PATTERN, edition):
+        raise ValueError()
+    if edition.startswith(SOURCE_ID + ':'):
+        return 'single_regional', Exact(edition), None
+    return 'single_national', Exact(edition), None
+
+
+def _active_aliases(db, nat_snapshot, reg_source):
+    raw_aliases = reg_source.get('aliases', {}) if reg_source else {}
+    candidates = []
+    for reg_key, alias in raw_aliases.items():
+        if not isinstance(alias, dict) or alias.get('status') != 'confirmed_identity_only':
+            continue
+        target_id = alias.get('catalog_id', '')
+        target_edition, _, target_row = target_id.rpartition(':')
+        if target_edition == nat_snapshot and reg_key.isdecimal() and target_row.isdecimal():
+            candidates.append((int(reg_key), int(target_row)))
+    if not candidates:
+        return {}, {}
+    existing = {row for row, in db.execute(
+        'SELECT source_row FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)',
+        (nat_snapshot, [nat_row for _, nat_row in candidates])).fetchall()}
+    reg_to_nat = {}
+    nat_to_reg = {}
+    for reg_row, nat_row in sorted(candidates):
+        if nat_row in existing:
+            reg_to_nat[reg_row] = nat_row
+            nat_to_reg.setdefault(nat_row, reg_row)
+    return reg_to_nat, nat_to_reg
+
+
+def _clean_source(source):
+    return {key: value for key, value in source.items() if key != 'aliases'}
+
+
 def catalog(query, *, today=None):
     from .atlas_catalog import filter_options
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
         if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition'} or any(
-                len(v) != 1 or len(v[0]) > 100 for v in params.values()):
+                len(v) != 1 or len(v[0]) > (200 if k == 'edition' else 100) for k, v in params.items()):
             raise ValueError()
         values = {k: v[0].strip() for k, v in params.items()}
-        from services.source_geo.edition_refs import Active, Exact
-        edition = values.get('edition')
-        from services.source_geo.regional_catalog import EDITION_PATTERN
-        if edition and edition != 'regional' and not re.fullmatch(EDITION_PATTERN, edition):
-            raise ValueError()
-        selection = Exact(edition) if edition and edition != 'regional' else Active()
-        select_regional = bool(edition and (edition == 'regional' or edition.startswith('urf:regional-catalog:')))
+        mode, sel1, sel2 = _parse_catalog_edition(values.get('edition'))
         page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
         if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    conditions = ['snapshot_id=%s']
-    if values.get('q'):
-        conditions.append('(strpos(lower(province),lower(%s))>0 OR strpos(lower(district),lower(%s))>0 OR strpos(lower(project_name),lower(%s))>0)')
-    for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
-        if values.get(key):
-            conditions.append(f'btrim({column})=%s')
+
     # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
-        _, source, snapshot, reviews = catalog_snapshot(db, selection=selection, regional=select_regional)
-        args = [snapshot]
+        if mode in ('single_national', 'single_regional'):
+            select_regional = mode == 'single_regional'
+            _, source, snapshot, reviews = catalog_snapshot(db, selection=sel1, regional=select_regional)
+            conditions = ['snapshot_id=%s']
+            args = [snapshot]
+            if values.get('q'):
+                conditions.append('(strpos(lower(province),lower(%s))>0 OR strpos(lower(district),lower(%s))>0 OR strpos(lower(project_name),lower(%s))>0)')
+                args.extend([values['q'].casefold()] * 3)
+            for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
+                if values.get(key):
+                    conditions.append(f'btrim({column})=%s')
+                    args.append(values[key])
+            regional = 'edition_id' in source
+            aliases = [int(key) for key in source.get('aliases', {})]
+            if aliases:
+                conditions.append('NOT (source_row=ANY(%s))')
+                args.append(aliases)
+            where = ' AND '.join(conditions)
+            total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
+            offset = (page-1)*size
+            rows = [] if offset >= total else db.execute(
+                f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
+                [*args, size, offset]).fetchall()
+            payloads = {}
+            if regional and rows:
+                payloads = dict(db.execute(
+                    "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                    (snapshot, [f'regional:{ordinal}' for ordinal, _ in rows])).fetchall())
+            options = None
+            if values.get('include_filters') == '1':
+                options = filter_options(db.execute(
+                    '''SELECT DISTINCT province,district,project_type,stage
+                       FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND NOT (source_row=ANY(%s))''',
+                    (snapshot, aliases)).fetchall())
+            if regional and len(payloads) != len(rows):
+                raise InventoryUnavailable('catalog_snapshot_mismatch')
+            output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
+                      for ordinal, raw in rows]
+            stale = bool(source['reference_date'] and
+                         (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365))
+            response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
+                    'state': 'stale' if stale else ('ready' if total else 'empty'),
+                    'source': _clean_source(source),
+                    'total_snapshot_records': source['record_count'], 'total': total, 'page': page, 'page_size': size,
+                    'records': output, 'limitations': [
+                        'Historical catalog observations; current status and coverage are unverified.',
+                        'Identity-only review does not verify geometry, legal applicability or investment availability.',
+                        'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}
+            if regional:
+                response['limitations'] = [
+                    'Regional observations have distinct provider editions and reference dates.',
+                    'Confirmed aliases are available by exact record ID; the national identity is canonical.',
+                    'Representative points preserve research provenance and do not establish project boundaries.']
+            if options is not None:
+                response['filter_options'] = options
+            return response
+
+        _, nat_source, nat_snapshot, nat_reviews = catalog_snapshot(db, selection=sel1, regional=False)
+        reg_source = reg_snapshot = None
+        reg_reviews = {}
+        try:
+            _, reg_source, reg_snapshot, reg_reviews = catalog_snapshot(db, selection=sel2, regional=True)
+        except InventoryUnavailable:
+            if mode == 'pinned_unified':
+                raise
+
+        reg_to_nat, nat_to_reg = _active_aliases(db, nat_snapshot, reg_source) if reg_snapshot else ({}, {})
+        excluded_reg_rows = sorted(reg_to_nat)
+        alias_nat_rows = list(nat_to_reg)
+        alias_reg_rows = [nat_to_reg[n] for n in alias_nat_rows]
+
+        if reg_snapshot:
+            scope_sql = '(p.snapshot_id=%s OR (p.snapshot_id=%s AND NOT (p.source_row=ANY(%s))))'
+            scope_args = [nat_snapshot, reg_snapshot, excluded_reg_rows]
+        else:
+            scope_sql = 'p.snapshot_id=%s'
+            scope_args = [nat_snapshot]
+
+        joins = ''
+        join_args = []
+        conditions = [scope_sql]
+        args = list(scope_args)
         if values.get('q'):
-            args.extend([values['q'].casefold()] * 3)
-        for key in ('province', 'city', 'type', 'stage'):
+            q_val = values['q'].casefold()
+            if reg_snapshot and alias_nat_rows:
+                joins = (' LEFT JOIN unnest(%s::integer[], %s::integer[]) AS a(nat_row, reg_row)'
+                         ' ON p.snapshot_id=%s AND p.source_row=a.nat_row'
+                         ' LEFT JOIN catalog.redevelopment_projects rp'
+                         ' ON rp.snapshot_id=%s AND rp.source_row=a.reg_row')
+                join_args = [alias_nat_rows, alias_reg_rows, nat_snapshot, reg_snapshot]
+                conditions.append(
+                    '(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0'
+                    ' OR strpos(lower(p.project_name),lower(%s))>0'
+                    ' OR (rp.source_row IS NOT NULL AND (strpos(lower(rp.province),lower(%s))>0'
+                    ' OR strpos(lower(rp.district),lower(%s))>0 OR strpos(lower(rp.project_name),lower(%s))>0)))'
+                )
+                args.extend([q_val] * 6)
+            else:
+                conditions.append('(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0 OR strpos(lower(p.project_name),lower(%s))>0)')
+                args.extend([q_val] * 3)
+        for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
             if values.get(key):
+                conditions.append(f'btrim(p.{column})=%s')
                 args.append(values[key])
-        regional = 'edition_id' in source
-        aliases = [int(key) for key in source.get('aliases', {})]
-        if aliases:
-            conditions.append('NOT (source_row=ANY(%s))')
-            args.append(aliases)
+
         where = ' AND '.join(conditions)
-        total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
-        offset = (page-1)*size
+        total, = db.execute(
+            f'SELECT count(*) FROM catalog.redevelopment_projects p{joins} WHERE {where}',
+            [*join_args, *args]).fetchone()
+        offset = (page - 1) * size
         rows = [] if offset >= total else db.execute(
-            f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
-            [*args, size, offset]).fetchall()
+            f'''SELECT p.snapshot_id, p.source_row, p.attributes
+                FROM catalog.redevelopment_projects p{joins}
+                WHERE {where}
+                ORDER BY (p.snapshot_id != %s), p.source_row, p.snapshot_id
+                LIMIT %s OFFSET %s''',
+            [*join_args, *args, nat_snapshot, size, offset]).fetchall()
+        reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
         payloads = {}
-        if regional and rows:
+        if reg_snapshot and reg_ordinals:
             payloads = dict(db.execute(
                 "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
-                (snapshot, [f'regional:{ordinal}' for ordinal, _ in rows])).fetchall())
+                (reg_snapshot, [f'regional:{ordinal}' for ordinal in reg_ordinals])).fetchall())
         options = None
         if values.get('include_filters') == '1':
             options = filter_options(db.execute(
-                '''SELECT DISTINCT province,district,project_type,stage
-                   FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND NOT (source_row=ANY(%s))''',
-                (snapshot, aliases)).fetchall())
-    if regional and len(payloads) != len(rows):
+                f'SELECT DISTINCT p.province, p.district, p.project_type, p.stage FROM catalog.redevelopment_projects p WHERE {scope_sql}',
+                scope_args).fetchall())
+
+    if reg_snapshot and len(payloads) != len(reg_ordinals):
         raise InventoryUnavailable('catalog_snapshot_mismatch')
-    output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
-              for ordinal, raw in rows]
-    stale = bool(source['reference_date'] and
-                 (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365))
-    response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
-            'state': 'stale' if stale else ('ready' if total else 'empty'),
-            'source': {key: value for key, value in source.items() if key != 'aliases'},
-            'total_snapshot_records': source['record_count'], 'total': total, 'page': page, 'page_size': size,
-            'records': output, 'limitations': [
-                'Historical catalog observations; current status and coverage are unverified.',
-                'Identity-only review does not verify geometry, legal applicability or investment availability.',
-                'Stale means more than 365 days after the reference date; it is not a freshness guarantee.']}
-    if regional:
-        response['limitations'] = [
+
+    output = []
+    for snap, ordinal, raw in rows:
+        if snap == nat_snapshot:
+            item = catalog_record(ordinal, raw, nat_source, nat_reviews)
+            if ordinal in nat_to_reg:
+                item['regional_catalog_id'] = f'{reg_snapshot}:{nat_to_reg[ordinal]}'
+            output.append(item)
+        else:
+            output.append(catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}']))
+
+    nat_clean = _clean_source(nat_source)
+    sources = [nat_clean]
+    editions = [nat_snapshot]
+    total_snapshot_records = nat_source['record_count']
+    limitations = [
+        'Historical catalog observations; current status and coverage are unverified.',
+        'Identity-only review does not verify geometry, legal applicability or investment availability.',
+        'Stale means more than 365 days after the reference date; it is not a freshness guarantee.',
+    ]
+    if reg_snapshot:
+        sources.append(_clean_source(reg_source))
+        editions.append(reg_snapshot)
+        total_snapshot_records += reg_source['record_count']
+        limitations.extend([
             'Regional observations have distinct provider editions and reference dates.',
-            'Confirmed aliases are available by exact record ID; the national identity is canonical.',
-            'Representative points preserve research provenance and do not establish project boundaries.']
+            'Confirmed aliases retain the national canonical ID while linking regional evidence.',
+            'Representative points preserve research provenance and do not establish project boundaries.',
+        ])
+    stale = bool(nat_source['reference_date'] and
+                 (today or date.today()) > date.fromisoformat(nat_source['reference_date']) + timedelta(days=365))
+    response = {
+        'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
+        'state': 'stale' if stale else ('ready' if total else 'empty'),
+        'source': nat_clean, 'sources': sources, 'editions': editions,
+        'total_snapshot_records': total_snapshot_records, 'total': total, 'page': page, 'page_size': size,
+        'records': output, 'limitations': limitations,
+    }
     if options is not None:
         response['filter_options'] = options
     return response

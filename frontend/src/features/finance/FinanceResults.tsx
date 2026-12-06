@@ -22,6 +22,7 @@ const reasons: Record<string, string> = {
   partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료',
   recalculation_required: '입력 변경으로 재산정 필요',
   nonpositive_construction_cost: '직접공사비 단가·면적 또는 총액 확인 필요',
+  missing_required_inputs: '필수 입력 미비',
 };
 
 /** X1 `semantic_reason` 문구. Finance·비교·Brief가 같은 문구를 쓴다(#295). */

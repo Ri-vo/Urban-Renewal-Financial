@@ -429,6 +429,33 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(undone_plan_change['plan']['version'], pre_p_ver + 2)
         self.assertEqual(undone_plan_change['scenario']['plan_version'], undone_plan_change['plan']['version'])
 
+    def test_benchmark_adoption_without_prior_semantic_scope_and_rebind_preservation(self):
+        from services.review_ui.selection import build_rebound
+        from services.review_ui.sources import inspect as inspect_sources
+        req = _base_request()
+        req.pop('semantic_scope', None)
+        rec = recommend_for_session(_make_view(req))
+        self.assertEqual(rec['cost']['classification'], 'supported_benchmark')
+        adopted = build_cost_adoption_request(req, rec, percentile='p50')
+        self.assertEqual(adopted['semantic_scope']['cost_finance']['construction']['includes_finance'], False)
+        out = session_calculate(adopted, session_binding(adopted))
+        self.assertIsNone(out.get('semantic_reason'))
+        self.assertIsNotNone(out['economics']['cost_before_finance'])
+
+        # Rebinding construction_rate preserves origin includes_finance without fabricating False when unset
+        source = inspect_sources('recorded')['response']
+        source['records'] = source['records'][:1]
+        origin_unresolved = deepcopy(adopted)
+        origin_unresolved['plan']['site_id'] = source['records'][0]['site_id']
+        origin_unresolved['scenario']['site_id'] = source['records'][0]['site_id']
+        origin_unresolved.pop('semantic_scope', None)
+        dest = deepcopy(origin_unresolved)
+        dest['scenario']['construction_rate_krw_m2'] = None
+        dest['budget']['base_evidence']['construction']['status'] = 'unknown'
+        dest['semantic_scope'] = fixture_scope(adopted)
+        rebound = build_rebound(source, origin_unresolved, ['construction_rate'], destination=dest)
+        self.assertIsNone(rebound.request['semantic_scope']['cost_finance']['construction']['includes_finance'])
+
 
 if __name__ == '__main__':
     unittest.main()

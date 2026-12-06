@@ -49,9 +49,18 @@ def test_reviewed_seed_snapshot_is_unchanged_by_field_keys(monkeypatch, number):
     evidence = {'binding': {'official_project_id': official, 'site_id': site['site_id'], 'review_key': str(number)},
                 'fields': fields, 'observations': [], 'notices': []}
     monkeypatch.setattr('services.review_ui.project_review.project_evidence', lambda _: (catalog, evidence))
-    reply, _ = inspect_project(cid)
+    reply, init_request = inspect_project(cid)
     project = reply['response']['project_review']
     keyed = {item['field'] for item in project['spatial'] + project['finance'] if 'field' in item}
     assert keyed >= ({'general_sale_units', 'building_footprint_m2'} if number == 806
                      else {'construction_period_months', 'lot_area_total', 'lot_area_1'})
     assert reply['response']['snapshot_id'] == expected
+    assert init_request['finance']['loan']['interest_mode'] == 'explicit_schedule'
+
+
+def test_catalog_only_request_initializes_explicit_schedule_without_changing_legacy_snapshot():
+    from services.review_ui.project_review import _legacy_catalog_snapshot_request, catalog_only_request
+    req = catalog_only_request('catalog:test:1', '2026-01-01', 'test:1')
+    legacy_snap = _legacy_catalog_snapshot_request('catalog:test:1', '2026-01-01', 'test:1')
+    assert req['finance']['loan']['interest_mode'] == 'explicit_schedule'
+    assert legacy_snap['finance']['loan']['interest_mode'] == 'opening_balance_rate'

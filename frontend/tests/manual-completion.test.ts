@@ -4,7 +4,14 @@ import { execFileSync } from 'node:child_process';
 import { applySchedule, scheduleContext, scheduleDraft, flowFields } from '../src/features/finance/FinanceScheduleEditor';
 import { developmentDraft, developmentRequest } from '../src/features/spatial-studio/development-draft';
 import type { ReviewRequest } from '../src/contracts';
-import { adoptConstructionReference } from '../src/features/finance/ConstructionPricing';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  adoptConstructionReference,
+  adoptConstructionUnitRate,
+  ConstructionPricing,
+} from '../src/features/finance/ConstructionPricing';
+import { applyConstructionRateInput, pyeongRateToKrwPerM2 } from '../src/features/finance/construction-input';
 import { updateInterestAssumption } from '../src/features/finance/FinanceAssumptionForm';
 
 for (const scenario of ['manual', 'catalog'] as const) test(`empty ${scenario} inputs can be explicitly completed and calculated`, () => {
@@ -56,4 +63,61 @@ test('construction adoption retains confirmed scope and refuses incompatible bas
   assert.throws(()=>adoptConstructionReference(request,{...fact,participation_pct:51}));
   assert.throws(()=>adoptConstructionReference(request,{...fact,vat_basis:'unknown'}));
   assert.equal(request.p33_construction_total,undefined);
+});
+
+test('unit-rate adoption preserves unknown VAT/finance by default and calculates when declared', () => {
+  assert.equal(pyeongRateToKrwPerM2(7130000), '2156825');
+  const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
+  let base: ReviewRequest = JSON.parse(execFileSync('python', ['-B', '-c', source], { cwd: '..', encoding: 'utf8' }));
+  const d = structuredClone(developmentDraft(base));
+  d.area.legal_site_area_m2 = '10000'; d.bcr = '2500'; d.area.other_residential_far_m2 = '0';
+  d.area.commercial_far_m2 = '0'; d.area.above_grade_excluded_m2 = '0'; d.area.below_grade_gfa_m2 = '0';
+  d.basis = 'total_gfa_m2'; d.partition = 'synthetic_assumed'; d.member = '0'; d.rental = '0';
+  d.products = [{ id: 'A', units: '100', private_m2: '60', common_m2: '30', other_common_m2: '0' }];
+  base = developmentRequest(base, developmentDraft(base), d);
+  (base.scenario.price_rows as any[])[0].price_krw = 1000000000;
+  const baseEvidence = base.budget.base_evidence as Record<string, any>;
+  baseEvidence.general_sale = {
+    ...baseEvidence.general_sale, status: 'assumed', vat_basis: 'excluded', source_ref: 'user-input-general-sale', note: 'test',
+  };
+
+  const financeRow = {
+    label: '변경 공사비', value: '7130000', unit: '원/평' as const, version: '32086338',
+    date: '2024-10-30', url: 'https://opengov.seoul.go.kr/test', sha256: null, applied: false, status: 'observed' as const,
+  };
+  // Default adoption preserves unresolved VAT & finance inclusion (never fabricates not_applicable / false)
+  const rawAdopted = adoptConstructionUnitRate(base, {
+    label: financeRow.label, value: financeRow.value, unit: financeRow.unit,
+    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed',
+  });
+  assert.equal((rawAdopted.budget.base_evidence as any).construction.vat_basis, 'unknown');
+  assert.equal((rawAdopted as any).semantic_scope, undefined);
+
+  // Explicit user-declared VAT & finance exclusion via real Python Session path
+  const declared = adoptConstructionUnitRate(base, {
+    label: financeRow.label, value: financeRow.value, unit: financeRow.unit,
+    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed',
+  }, { vatBasis: 'excluded', includesFinance: false, basis: 'total_gfa_m2' });
+  const script = `import json,sys\nfrom services.x1_consumer.factory import build_pipeline\np=build_pipeline('manual',calculate=False)\nt=p.view()\nr=json.load(sys.stdin)\np.edit(p.revision,r)\nm=t['screening_mapping']; m['plan_version']=p.request['plan']['version']\np.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\np.accept(p.execute(p.begin(),p.screening_service))\nv=p.view()\nprint(json.dumps(dict(status=v['calculation_status'], metrics=v['result']['scoped_metrics'], reason=v['result'].get('semantic_reason'))))`;
+  const reply = JSON.parse(execFileSync('python', ['-B', '-c', script], { cwd: '..', encoding: 'utf8', input: JSON.stringify(declared) }));
+  assert.equal(reply.status, 'partially_calculated');
+  assert.equal(reply.reason, null);
+  assert.ok(reply.metrics.cost_before_finance > 0);
+  assert.ok(reply.metrics.scoped_margin_before_finance !== undefined);
+
+  // Mutual exclusivity when switching back from manual rate to clear/total preserves unknown VAT if unset
+  const cleared = applyConstructionRateInput(declared, { rate: null, vatBasis: 'unknown', includesFinance: null, preserveIncludesFinance: false });
+  assert.equal((cleared.budget.base_evidence as any).construction.vat_basis, 'unknown');
+
+  // financeUnitRates preserves observed status and skips estimate rows without promoting to reviewed
+  const pricingHtml = renderToStaticMarkup(createElement(ConstructionPricing, {
+    request: base, disabled: false, onEdit: () => {},
+    project: {
+      observations: [],
+      finance: [financeRow, { ...financeRow, label: '추정 공사비', value: '8000000', status: 'estimate' as const }],
+      unit_types: [],
+    } as any,
+  }));
+  assert.match(pricingHtml, /기록 관측치/);
+  assert.doesNotMatch(pricingHtml, /추정 공사비|contract_amendment/);
 });

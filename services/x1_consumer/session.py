@@ -103,7 +103,7 @@ def calculate(request,expected):
             if key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance',
                        'construction_cost_coverage_ratio', 'finance_cost',
                        'scoped_margin_after_finance', 'project_cash_flow'):
-                unavailable[key] = {'reason': code, 'missing_inputs': ['semantic_scope']}
+                unavailable.setdefault(key, {'reason': code, 'missing_inputs': ['semantic_scope']})
     return result
 
 def display_only_metrics(request, result):
@@ -228,35 +228,22 @@ class Session:
         self.restore_verification = None
 
     def view(self):
+        from .finance_safety import derive_calculation_status, finance_safety
         calc_state = (
             'error' if self.calculation_error
             else ('current' if self.current is not None
                   else ('calculating' if self.pending else 'stale'))
         )
-        if calc_state == 'error':
-            calc_status = 'calculation_failed'
-        elif calc_state == 'calculating':
-            calc_status = 'calculating'
-        elif calc_state == 'stale':
-            calc_status = 'recalculation_required' if self.sequence > 0 else 'not_yet_calculated'
-        elif self.current.get('status') == 'calculated':
-            calc_status = 'calculated'
-        elif (self.current.get('scoped_metrics') or self.current.get('project_cash_flow')
-              or self.current.get('priced_sale_rows')):
-            calc_status = 'partially_calculated'
-        else:
-            calc_status = 'missing_or_conflicting_inputs'
         value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
             calculation_state=calc_state,
-            calculation_status=calc_status,
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
+        value['calculation_status'] = derive_calculation_status(value)
         if self.restore_verification is not None:
             value['restore_verification'] = deepcopy(self.restore_verification)
-        from .finance_safety import finance_safety
         value['finance_safety'] = finance_safety(value)
         return value
 
@@ -366,11 +353,19 @@ class Session:
                 }
         scope = replacement.get('semantic_scope')
         if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
+            from .finance_input import sync_construction_semantic_scope
             entry = scope['cost_finance'].get('construction')
             prev_periods = self.request['scenario'].get('periods') or []
             new_periods = replacement['scenario'].get('periods') or []
-            if isinstance(entry, dict) and entry.get('periods') == prev_periods and new_periods != prev_periods:
-                entry['periods'] = list(new_periods)
+            prev_ev = self.request['budget']['base_evidence']['construction']
+            new_ev = replacement['budget']['base_evidence']['construction']
+            if isinstance(entry, dict) and (
+                (entry.get('periods') == prev_periods and new_periods != prev_periods)
+                or new_ev != prev_ev
+                or replacement.get('p33_construction_total') != self.request.get('p33_construction_total')
+                or replacement['scenario'].get('construction_rate_krw_m2') != self.request['scenario'].get('construction_rate_krw_m2')
+            ):
+                sync_construction_semantic_scope(replacement, preserve_includes_finance=True, create_if_missing=False)
         return replacement
 
     def restore(self, expected_revision, saved, *, verify):

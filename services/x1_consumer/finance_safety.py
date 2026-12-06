@@ -31,33 +31,40 @@ def _next_action(reason, calculation_error):
     return 'Supply missing required finance values or explicit semantic declarations, then recalculate; unresolved values are not zero'
 
 
-def finance_safety(view):
-    current = view['calculation_state'] == 'current'
-    result = view.get('result') if current else None
-    calculated = bool(result and result.get('status') == 'calculated')
-    partial = bool(
+def has_partial_metrics(result):
+    return bool(
         result
         and result.get('status') == 'blocked_missing_inputs'
         and (result.get('scoped_metrics') or result.get('project_cash_flow') or result.get('priced_sale_rows'))
     )
+
+
+def derive_calculation_status(view):
+    """Single authoritative calculation_status mapping aligned with calculationStatusSchema."""
+    state = view.get('calculation_state')
+    if state == 'error':
+        return 'calculation_failed'
+    if state == 'calculating':
+        return 'calculating'
+    if state == 'stale':
+        return 'recalculation_required' if view.get('request_sequence', 0) > 0 else 'not_yet_calculated'
+    result = view.get('result')
+    if result and result.get('status') == 'calculated':
+        return 'calculated'
+    if has_partial_metrics(result):
+        return 'partially_calculated'
+    return 'missing_or_conflicting_inputs'
+
+
+def finance_safety(view):
+    calc_status = derive_calculation_status(view)
+    result = view.get('result') if view.get('calculation_state') == 'current' else None
+    calculated = calc_status == 'calculated'
+    partial = calc_status == 'partially_calculated'
     reasons = []
     if calculated:
         if any(p['cash_deficit'] > 0 for p in result['periods']):
             reasons.append('cash_deficit')
-    calc_status = view.get('calculation_status')
-    if not calc_status:
-        if view.get('calculation_state') == 'error':
-            calc_status = 'calculation_failed'
-        elif view.get('calculation_state') == 'calculating':
-            calc_status = 'calculating'
-        elif view.get('calculation_state') == 'stale':
-            calc_status = 'stale'
-        elif calculated:
-            calc_status = 'calculated'
-        elif partial:
-            calc_status = 'partially_calculated'
-        else:
-            calc_status = 'missing_or_conflicting_inputs'
     # Free descriptions do not establish refundability, account identity or covenant
     # compliance. Same amounts alone are not evidence of a duplicate economic fee.
     if calculated:

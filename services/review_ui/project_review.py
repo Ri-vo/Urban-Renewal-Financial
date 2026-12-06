@@ -92,6 +92,7 @@ def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id, *, regio
     snapshot['budget']['revenues'] = {k: account() for k in legacy_revenues}
     snapshot['budget']['costs'] = {k: account() for k in legacy_costs}
     snapshot['finance']['opening_debt'] = unknown()
+    snapshot['finance']['loan']['interest_mode'] = 'opening_balance_rate'
     snapshot['finance']['loan'].update(limit=unknown(), available_from=None, maturity=None, revolving=False)
     if not regional:
         snapshot['finance']['opening_balance_date'] = catalog_date[:7] + '-01'

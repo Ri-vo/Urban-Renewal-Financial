@@ -93,7 +93,7 @@ def build_rebound(source, origin, fields, destination=None):
         ) if isinstance(origin.get('semantic_scope'), dict) else None
         sync_construction_semantic_scope(
             target,
-            includes_finance=origin_includes if isinstance(origin_includes, bool) else False,
+            includes_finance=origin_includes if isinstance(origin_includes, bool) else None,
             preserve_includes_finance=False,
             create_if_missing=False,
         )

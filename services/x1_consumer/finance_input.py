@@ -4,66 +4,35 @@ import json
 from services.data_adapter.service import digest
 
 VERSION='x1-finance-input-1'
-ESTABLISHED_COST_PREFIXES = (
-    'urf-r3-consolidated-lookup-rules-v1:',
-    'user-input-construction',
-    'user-confirmed-construction',
-)
+VALID_VAT_BASES = ('included', 'excluded', 'not_applicable')
 
 
-def _has_user_confirmation_note(note):
-    if not isinstance(note, str) or not note.strip().startswith('{'):
-        return False
-    try:
-        parsed = json.loads(note)
-    except ValueError:
-        return False
-    return isinstance(parsed, dict) and parsed.get('confirmation') == 'user'
-
-
-def _has_established_construction_definition(request):
-    budget = request.get('budget') or {}
-    construction = (budget.get('base_evidence') or {}).get('construction')
-    if not isinstance(construction, dict):
-        return False
+def _construction_is_unknown(request):
+    construction = ((request.get('budget') or {}).get('base_evidence') or {}).get('construction')
     scenario = request.get('scenario') or {}
-    p33_total = request.get('p33_construction_total')
-    has_cost = (
-        construction.get('status') != 'unknown'
-        or scenario.get('construction_rate_krw_m2') is not None
-        or p33_total is not None
+    return (
+        isinstance(construction, dict)
+        and construction.get('status') == 'unknown'
+        and scenario.get('construction_rate_krw_m2') is None
+        and request.get('p33_construction_total') is None
     )
-    if not has_cost:
-        return True
-    if construction.get('status') not in ('assumed', 'observed', 'derived'):
-        return False
-    if construction.get('vat_basis') not in ('included', 'excluded', 'not_applicable'):
-        return False
-    source_ref = str(construction.get('source_ref') or '')
-    if source_ref.startswith(ESTABLISHED_COST_PREFIXES):
-        return True
-    if _has_user_confirmation_note(construction.get('note')):
-        return True
-    if isinstance(p33_total, dict) and _has_user_confirmation_note(p33_total.get('note')):
-        return True
-    return False
 
 
 def sync_construction_semantic_scope(
     request,
     *,
-    includes_finance=False,
+    includes_finance=None,
     preserve_includes_finance=True,
     evidence_ref=None,
     create_if_missing=True,
 ):
-    """Keep semantic_scope aligned with construction evidence, VAT basis, and periods."""
+    """Align semantic_scope.cost_finance.construction with explicit construction inputs without fabricating unknowns."""
     construction = ((request.get('budget') or {}).get('base_evidence') or {}).get('construction')
     if not isinstance(construction, dict):
         return request
     periods = list((request.get('scenario') or {}).get('periods') or [])
-    ref = evidence_ref or construction.get('source_ref') or 'user-confirmed-construction'
-    vat_basis = construction.get('vat_basis') or 'not_applicable'
+    ref = evidence_ref or construction.get('source_ref') or ''
+    vat_basis = construction.get('vat_basis') or 'unknown'
     scope = request.get('semantic_scope')
     if isinstance(scope, dict):
         if not (request.get('budget') or {}).get('revenues'):
@@ -85,7 +54,7 @@ def sync_construction_semantic_scope(
     if create_if_missing:
         request['semantic_scope'] = dict(
             version=VERSION,
-            source_ref=ref,
+            source_ref=ref or 'user-declared-construction-scope',
             revenue_kinds={},
             cost_finance={
                 'construction': dict(
@@ -134,7 +103,7 @@ def unsupported_totals(request):
 
 def _scope_reason(request):
     scope=request.get('semantic_scope')
-    if scope is None and not (request.get('budget') or {}).get('revenues') and _has_established_construction_definition(request):
+    if scope is None and not (request.get('budget') or {}).get('revenues') and _construction_is_unknown(request):
         return None
     if not isinstance(scope,dict) or set(scope)!={'version','revenue_kinds','cost_finance','source_ref'}:
         return 'semantic_classification_required'
@@ -146,7 +115,7 @@ def _scope_reason(request):
 def _revenue_reason(request):
     scope=request.get('semantic_scope')
     if scope is None:
-        return None if not (request.get('budget') or {}).get('revenues') and _has_established_construction_definition(request) else 'refundability_unresolved'
+        return None if not (request.get('budget') or {}).get('revenues') and _construction_is_unknown(request) else 'refundability_unresolved'
     kinds=scope['revenue_kinds']
     if not isinstance(kinds,dict) or set(kinds)!=set(request['budget']['revenues']):
         return 'refundability_unresolved'
@@ -162,7 +131,7 @@ def _revenue_reason(request):
 def _cost_reason(request):
     scope=request.get('semantic_scope')
     if scope is None:
-        return None if _has_established_construction_definition(request) else 'finance_cost_scope_unresolved'
+        return None if _construction_is_unknown(request) else 'finance_cost_scope_unresolved'
     costs=scope['cost_finance']
     definitions=dict(construction=request['budget']['base_evidence']['construction'])
     if not isinstance(costs,dict) or set(costs)!=set(definitions):
@@ -172,12 +141,15 @@ def _cost_reason(request):
         entry=costs[key]
         if not isinstance(entry,dict) or set(entry)!={'includes_finance','evidence_ref','periods','vat_basis'}:
             return 'finance_cost_scope_unresolved'
-        if (not isinstance(entry['evidence_ref'],str) or not entry['evidence_ref'].strip()
-                or entry['periods']!=expected_periods or original is None
-                or entry['vat_basis']!=original['vat_basis']):
-            return 'finance_cost_scope_unresolved'
         if entry['includes_finance'] is True:
             return 'finance_inclusive_cost_unsupported'
+        if _construction_is_unknown(request):
+            continue
+        if (not isinstance(entry['evidence_ref'],str) or not entry['evidence_ref'].strip()
+                or entry['periods']!=expected_periods or original is None
+                or original.get('vat_basis') not in VALID_VAT_BASES
+                or entry['vat_basis']!=original['vat_basis']):
+            return 'finance_cost_scope_unresolved'
         if entry['includes_finance'] is not False:
             return 'finance_cost_scope_unresolved'
     return None

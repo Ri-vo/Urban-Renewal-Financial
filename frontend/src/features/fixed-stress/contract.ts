@@ -19,7 +19,10 @@ const legacyTermsSchema = z.strictObject({
 const generalTermsSchema = z.strictObject({
   version: z.literal('fixed-stress-1'),
   mode: z.enum(stressModes),
-  construction_increase_percent: z.number().min(0).max(200),
+  construction_increase_percent: z.number().min(0).max(200).refine(
+    value => Number.isFinite(value) && /^\d+(?:\.\d{1,2})?$/.test(String(value)),
+    'At most two decimal places allowed',
+  ),
   receipt_delay_months: z.number().int().min(0).max(60),
   sales_start: z.record(z.string(), month),
   streams,

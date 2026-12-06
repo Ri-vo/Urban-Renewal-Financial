@@ -7,7 +7,7 @@ type Stream = 'general_sale';
 const labels: Record<string, string> = {
   general_sale: '일반분양', construction: '직접 공사비',
 };
-const modeLabels: Record<StressMode, string> = {
+export const stressModeLabels: Record<StressMode, string> = {
   combined: '복합 충격 (공사비 + 수납 지연)',
   cost_only: '공사비 단독 충격',
   delay_only: '분양 수납 지연 단독 충격',
@@ -26,7 +26,7 @@ function cell(value: string | null, key: string) {
   return formatMoney(value);
 }
 
-function appliedAssumptions(result: CalculatedStress) {
+export function appliedAssumptions(result: CalculatedStress) {
   const terms = result.terms;
   const prov = result.assumption_provenance;
   const mode: StressMode = 'mode' in terms ? terms.mode : (prov.mode ?? 'combined');
@@ -105,7 +105,10 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
 }) {
   const schedule = session?.view.request.project_schedule as { sale_start?: string } | undefined;
   const periods = session?.view.request.scenario.periods as string[] | undefined;
-  const defaultSaleStart = schedule?.sale_start ?? periods?.[0] ?? '';
+  const verifiedSaleStart = schedule?.sale_start || '';
+  const fallbackSaleStart = !verifiedSaleStart ? (periods?.[0] ?? '') : '';
+  const defaultSaleStart = verifiedSaleStart || fallbackSaleStart;
+  const usingAssumedStart = !verifiedSaleStart && Boolean(fallbackSaleStart);
   const [mode, setMode] = useState<StressMode>('combined');
   const [costPercent, setCostPercent] = useState('10');
   const [delayMonths, setDelayMonths] = useState('3');
@@ -158,11 +161,11 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
       <div className="fields">
         <label>분석 모드
           <select aria-label="분석 모드" value={mode} onChange={event => setMode(event.target.value as StressMode)}>
-            {(Object.keys(modeLabels) as StressMode[]).map(key => <option key={key} value={key}>{modeLabels[key]}</option>)}
+            {(Object.keys(stressModeLabels) as StressMode[]).map(key => <option key={key} value={key}>{stressModeLabels[key]}</option>)}
           </select>
         </label>
         {needsCost && <label>직접 공사비 증가율 (%)
-          <input type="number" min="0.01" max="200" step="0.5" aria-label="직접 공사비 증가율 (%)"
+          <input type="number" min="0.01" max="200" step="0.01" aria-label="직접 공사비 증가율 (%)"
             value={costPercent} onChange={event => setCostPercent(event.target.value)} />
         </label>}
         {needsDelay && <label>일반분양 수납 지연 (개월)
@@ -173,8 +176,13 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
       {needsDelay && (['general_sale'] as Stream[]).map(stream => <div key={stream}>
         <label><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
           setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]} 수납 지연</label>
-        {selected.includes(stream) && <label> 기존 시작월 <input type="month" value={starts[stream]}
-          onChange={event => setStarts({ ...starts, [stream]: event.target.value })} /></label>}
+        {selected.includes(stream) && <>
+          <label> {usingAssumedStart ? '가정 시작월 (기존 시작월 미확인)' : '기존 시작월'} <input type="month" value={starts[stream]}
+            onChange={event => setStarts({ ...starts, [stream]: event.target.value })} /></label>
+          {usingAssumedStart && <p className="cv-tech" style={{ margin: '4px 0 0' }}>{starts[stream] === fallbackSaleStart
+            ? `일정의 분양 시작일이 확인되지 않아 첫 분석 기간(${fallbackSaleStart})을 가정 시작월로 자동 입력했습니다. 확인된 실제 분양 개시일이 아닙니다.`
+            : '일정의 분양 시작일이 확인되지 않아 입력한 가정 시작월을 사용합니다. 확인된 실제 분양 개시일이 아닙니다.'}</p>}
+        </>}
       </div>)}
       <label><input type="checkbox" checked={other} onChange={event => setOther(event.target.checked)} /> 조합원·임대·기타 수입은 지연되지 않음을 확인합니다.</label><br />
       <label><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 대출·상환·출자 등 자금 일정은 고정됨을 확인합니다.</label>

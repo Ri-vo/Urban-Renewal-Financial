@@ -1,7 +1,7 @@
 import { plainText } from '../screening/evidence-copy';
-import { StressControls } from '../fixed-stress/FixedStress';
+import { appliedAssumptions, StressControls, stressModeLabels } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
-import type { StressTerms } from '../fixed-stress/contract';
+import type { CalculatedStress, StressTerms } from '../fixed-stress/contract';
 import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Session } from '../../contracts';
@@ -267,7 +267,12 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <LiquidityOverview current={result.periods} baseline={baselineResult?.periods}/>
       {baselineResult && <section className="pf-economics-comparison" aria-label="부분 수지 기준안 대안 비교"><header><strong>부분 수지 비교</strong><small>단위: 억원 · 일반분양·직접공사비·금융비용 범위</small></header><div className="pf-chart-legend"><span><i className="pf-base-key"/>기준안</span><span><i/>대안</span></div>{([['일반분양 수입',baselineResult.economics.revenue,result.economics.revenue],['직접공사비',baselineResult.economics.cost_before_finance,result.economics.cost_before_finance],['금융 후 부분 수지',baselineResult.economics.scoped_margin_after_finance,result.economics.scoped_margin_after_finance]] as const).map(([label,base,alt])=>{const max=Math.max(1,Math.abs(base??0),Math.abs(alt??0));return <div className="pf-economics-row" key={label}><strong>{label}</strong>{([['기준안',base],['대안',alt]] as const).map(([name,value])=><div className="pf-bar-line" key={name}><span>{name}</span><div className="pf-bar-track">{value!==null&&<i className={name==='기준안'?'base':'alt'} style={{width:Math.abs(value)/max*50+'%',left:value>=0?'50%':undefined,right:value<0?'50%':undefined}}/>}</div><b title={exactWon(value)}>{displayEok(value)}</b></div>)}</div>})}</section>}
       <section className="cv-surface pf-stress-summary"><header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
-        <p>{calculatedStress ? '직접 공사비 +10% · 일반분양 수납 3개월 지연' : '스트레스 미산정 · 조건을 확인하고 산정하세요.'}</p>
+        <p>{calculatedStress ? (() => {
+          const { mode, pct, delay } = appliedAssumptions(calculatedStress);
+          const costText = mode === 'delay_only' ? '직접 공사비 유지(0%)' : `직접 공사비 +${pct}%`;
+          const delayText = mode === 'cost_only' ? '분양 수납 일정 유지(0개월)' : `일반분양 수납 ${delay}개월 지연`;
+          return `${stressModeLabels[mode]} · ${costText} · ${delayText}`;
+        })() : '스트레스 미산정 · 조건을 확인하고 산정하세요.'}</p>
         <table><caption className="peak-sr-only">스트레스 테스트 · 금액</caption><thead><tr><th>항목</th><th>기준</th><th>스트레스</th><th>증감</th></tr></thead><tbody>{([['상환 전 최대 차입잔액','peak_debt_before_repayment',funding.peakDebt],['누적 지급 이자','interest_paid',funding.paidInterest],['최대 월말 부족액','maximum_cash_deficit',result.maximum_cash_deficit]] as const).map(([name,key,base])=><tr key={key}><th scope="row">{name}</th><td>{displayWon(calculatedStress?.baseline[key] ?? base)}</td><td>{displayWon(calculatedStress?.stress[key],'—')}</td><td>{displayWon(calculatedStress?.delta[key],'—')}</td></tr>)}</tbody></table>
       </section>
       <details><summary>요약 금액 원 단위 확인</summary><dl>{([['일반분양 수입(R)', result.economics.revenue], ['직접공사비(C)', result.economics.cost_before_finance], ['금융 전 부분 수지(R−C)', result.economics.scoped_margin_before_finance], ['금융 후 부분 수지(R−C−F)', result.economics.scoped_margin_after_finance], ['상환 전 최대 차입잔액', funding.peakDebt], ['최대 월말 부족액', result.maximum_cash_deficit]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{exactWon(value)}</dd></div>)}</dl></details>

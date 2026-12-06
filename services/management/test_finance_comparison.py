@@ -105,3 +105,15 @@ def test_opening_balance_rate_dependency_keeps_scoped_revenue_cost_and_shortfall
            'pre_financing_max_cash_shortfall': 190}
     for name in ('first_shortfall_amount', 'periods'):
         assert current[name]['status'] == 'not_calculated' and current[name]['value'] is None
+
+
+def test_pre_simplification_cached_calculation_is_invalidated_as_stale(finance_project):
+    service, pid, request, baseline = finance_project
+    with service.repository.transaction() as state:
+        calc = state['projects'][pid]['calculations'][baseline['id']]
+        calc['result']['financing_sufficient'] = calc['result'].pop('no_modeled_cash_shortfall')
+        calc['result']['closing_debt'] = 0
+    finance = service.financial_comparison(pid)['finance']
+    assert finance['current']['status'] == 'stale'
+    assert finance['current']['reason'] == 'stale_pre_simplification_calculation'
+    assert finance['current']['periods']['value'] is None

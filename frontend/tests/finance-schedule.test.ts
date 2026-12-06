@@ -116,12 +116,12 @@ test('explicit bulk zero fills only blank fields in the selected NEW month and p
 test('management finance fields preserve untouched snapshot and validate numeric changes', () => {
   const r = fixture(); const c = compositionInputs(r)!;
   const before = { finance_input: r, other: { preserved: 0 } };
-  const unchanged = { price: String(c.scenario.price_rows[0].price_krw), cost: String(c.scenario.construction_rate_krw_m2 ?? ''), rate: String(c.finance.loan.annual_rate_bps.value ?? '') };
+  const unchanged = { price: String(c.scenario.price_rows[0].price_krw), cost: String(c.scenario.construction_rate_krw_m2 ?? ''), rate: String(c.finance.loan.annual_rate_bps?.value ?? '') };
   assert.deepEqual(applyManagementFinance(before, unchanged), before);
   const changed = applyManagementFinance(before, { ...unchanged, price: '123', rate: '0' });
   const actual = changed.finance_input as ReviewRequest;
   assert.equal(compositionInputs(actual)!.scenario.price_rows[0].price_krw, 123);
-  assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps.value, 0);
+  assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps?.value, 0);
   assert.deepEqual(actual.budget, r.budget);
   assert.deepEqual((changed as Record<string, unknown>).other, before.other);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, rate: '-1' }), /유효한/);
@@ -160,4 +160,24 @@ test('retainedDurations and addMonthsToYearMonth extract calendar and relative d
     id: 'opendart:test:20261130800436', issuer: 'GS건설', projectName: '송파한양2차',
     relationship: 'candidate', startMonth: null, endMonth: null, durationMonths: 49,
   });
+});
+
+test('interest_mode transitions from opening_balance_rate to explicit_schedule and tolerates omitted annual_rate_bps', () => {
+  const r = fixture();
+  const c = scheduleContext(r)!;
+  r.finance = {
+    ...c.finance,
+    loan: { interest_mode: 'opening_balance_rate' },
+    schedule: c.finance.schedule.map(row => ({ ...row, interest_paid: null })),
+  } as typeof r.finance;
+  assert.ok(compositionInputs(r));
+  const draft = scheduleDraft(scheduleContext(r)!);
+  assert.equal(draft.interestMode, 'opening_balance_rate');
+  draft.interestMode = 'explicit_schedule';
+  draft.values['2026-11.interest_paid'] = '0';
+  draft.values['2026-12.interest_paid'] = '3';
+  draft.values['2027-01.interest_paid'] = '2';
+  const switched = applySchedule(r, draft, true) as unknown as { finance: { loan: { interest_mode: string }; schedule: Array<{ interest_paid: { value: number } }> } };
+  assert.equal(switched.finance.loan.interest_mode, 'explicit_schedule');
+  assert.deepEqual(switched.finance.schedule.map(row => row.interest_paid.value), [0, 3, 2]);
 });

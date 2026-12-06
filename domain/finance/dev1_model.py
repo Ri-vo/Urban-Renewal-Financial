@@ -21,6 +21,29 @@ FLOWS = ('fees_paid', 'interest_paid')
 LEGACY_FINANCE_FIELDS = frozenset({'opening_debt'})
 LEGACY_LOAN_FIELDS = frozenset({'limit', 'available_from', 'maturity', 'revolving'})
 LEGACY_SCHEDULE_FIELDS = frozenset({'equity_injection', 'debt_draw', 'principal_repayment', 'equity_distribution'})
+OPTIONAL_LOAN_METADATA = frozenset({'facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps'})
+LEGACY_RESULT_FIELDS = frozenset({'closing_debt', 'financing_sufficient', 'terminal_debt_unpaid',
+                                  'maturity_unpaid', 'peak_debt_before_repayment'})
+
+
+def is_legacy_pre_simplification_result(result, request=None):
+    """Return True if a persisted result was generated before removing detailed financing features."""
+    if not isinstance(result, dict) or result.get('status') != 'calculated':
+        return False
+    if any(key in result for key in LEGACY_RESULT_FIELDS):
+        return True
+    if 'closing_cash' in result and 'no_modeled_cash_shortfall' not in result:
+        return True
+    rows = result.get('periods')
+    legacy_period_keys = LEGACY_SCHEDULE_FIELDS | {'opening_debt', 'interest_accrued', 'closing_debt',
+                                                   'equity_cf', 'maturity_unpaid'}
+    if isinstance(rows, list) and any(isinstance(row, dict) and any(key in row for key in legacy_period_keys) for row in rows):
+        return True
+    if isinstance(request, dict):
+        loan = (request.get('finance') or {}).get('loan')
+        if isinstance(loan, dict) and loan.get('interest_mode') == 'opening_balance_rate':
+            return True
+    return False
 LIMITATIONS = [
     'General-sale residential revenue, direct construction cost, and modeled financing cost only; not total project profit, accounting profit, or IRR.',
     'Excludes member contributions, land and rights, relocation, indirect, tax, and contingency costs; positive partial balance does not establish overall project profitability.',
@@ -307,14 +330,15 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     elif cash is not None and (s.get('opening_cash_krw') != cash or type(s.get('opening_cash_krw')) is not type(cash)):
         raise ContractError('C1_opening_cash_mismatch')
     loan = finance['loan']
-    shape(loan, ('facility_id', 'borrower_id', 'purpose', 'annual_rate_bps',
-                 'interest_mode', 'terms_note'), 'loan', optional=LEGACY_LOAN_FIELDS)
+    shape(loan, ('interest_mode',), 'loan', optional=LEGACY_LOAN_FIELDS | OPTIONAL_LOAN_METADATA)
     for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note'):
-        text(loan[k], 'loan.' + k)
+        if loan.get(k) is not None and not isinstance(loan[k], str):
+            raise ContractError('nonempty_text_required:loan.' + k)
     if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
         raise _loan_terms_error('unsupported_interest_mode', s, lines, periods)
-    evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps',
-             missing if loan['interest_mode'] == 'opening_balance_rate' else [])
+    # annual_rate_bps does not drive any simplified cash flow or interest calculation.
+    if loan.get('annual_rate_bps') is not None:
+        evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps', [])
     if loan['interest_mode'] == 'opening_balance_rate':
         # opening_balance_rate accrued interest from the removed debt roll-forward schedule.
         missing.append('financing_cost_requires_debt_schedule')
@@ -397,4 +421,4 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                 pre_financing_summary=pre_financing_summary,
                 closing_cash=cash,
                 maximum_cash_deficit=max(r['cash_deficit'] for r in rows),
-                financing_sufficient=all(r['cash_deficit'] == 0 for r in rows))
+                no_modeled_cash_shortfall=all(r['cash_deficit'] == 0 for r in rows))

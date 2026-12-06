@@ -1,5 +1,5 @@
 """Financial projections over saved X1/DEV1 results."""
-from domain.finance.dev1_model import MODEL
+from domain.finance.dev1_model import MODEL, is_legacy_pre_simplification_result
 
 from .comparison import cell, valid_amount
 
@@ -98,6 +98,10 @@ def saved_results(project, snapshot, canonical_json, *, current):
         ):
             continue
         result = calc['result']
+        if is_legacy_pre_simplification_result(result, calc.get('input')):
+            if current and forecast_version == project['forecast_version']:
+                return projection(None, 'stale', 'stale_pre_simplification_calculation'), None
+            continue
         if result['status'] == 'calculated':
             return projection(calc, 'calculated', None), calc
         return projection(calc, 'not_calculated', result.get('reason') or 'missing_finance_inputs'), None
@@ -151,8 +155,12 @@ def finance_comparison(project, canonical_json):
                 x1_binding=token, kind='registration_decision',
             ),
         )
-        if decision['result']['status'] == 'calculated':
+        if decision['result']['status'] == 'calculated' and not is_legacy_pre_simplification_result(
+                decision['result'], decision['result'].get('input_snapshot')):
             baseline = projection(baseline_calc, 'calculated', None)
+        elif decision['result']['status'] == 'calculated':
+            baseline = projection(baseline_calc, 'stale', 'stale_pre_simplification_calculation')
+            baseline_calc = None
         else:
             baseline = projection(baseline_calc, 'not_calculated', 'missing_finance_inputs')
             baseline_calc = None

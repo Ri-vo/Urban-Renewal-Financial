@@ -74,10 +74,11 @@ export function PfEvidenceSearch({ api, session, siteId, disabled, onApply, read
       const preview = await api.pfPreview(session, selection);
       if (preview.state !== 'eligible' || !preview.confirmation_token) {
         setNotice(preview.reasons.includes('calculation_date_required') ? '먼저 금융 일정에서 계산 시작 월을 입력해 주세요.'
-          : preview.reasons.includes('different_pf_facility') ? '서로 다른 시설의 조건을 하나의 대출에 함께 적용할 수 없습니다.'
           : preview.reasons.includes('facility_binding_mismatch') || preview.reasons.includes('borrower_binding_mismatch')
             ? '현재 금융 입력의 시설과 차주가 공시와 일치해야 사업 조건으로 적용할 수 있습니다.'
-            : preview.reasons.includes('interest_rate_not_used_by_current_mode') ? '금리로 이자를 계산하는 방식에서 적용해 주세요.'
+            : preview.reasons.includes('financing_cost_requires_debt_schedule')
+              ? '차입 일정이 제거되어 월초 잔액 기준 금리가 계산에 반영되지 않으므로 공시 금리를 채택할 수 없습니다.'
+              : preview.reasons.includes('interest_rate_not_used_by_current_mode') ? '현재 모형에서는 공시 금리가 계산에 반영되지 않으므로 채택할 수 없습니다.'
               : '이 조건은 적용할 수 없습니다. 기준일과 공시의 값·출처를 확인해 주세요.');
         return;
       }
@@ -164,9 +165,12 @@ ${basis}으로 적용할까요?`)) return;
           {' · '}{eventLabels[item.classification ?? row.event_classification ?? ''] ?? '분류 미확인'}</p>}
         {item.relationships?.map((rel, i) => <p key={i}>시설 관계 · {eventLabels[rel.kind ?? ''] ?? rel.kind ?? '관계 확인 필요'} · {rel.event_date ?? '일자 미확인'}</p>)}
         {!readOnly && session && (pfTargets[row.field] && row.value != null && !item.conflicting
-          ? <button type="button" disabled={disabled || working} onClick={() => {
-            setCarry(false); setMode('user_confirmed_reference'); setSelected(item);
-          }}>이 조건 선택</button> : <p>이 관측은 Finance에서 직접 채택할 수 없습니다.</p>)}
+          ? row.field === 'interest_rate'
+            ? <p className="muted">참고용 관측 · 현재 모형에서는 공시 금리가 계산에 반영되지 않으므로 Finance 입력에 채택할 수 없습니다(일정 편집에서 월별 이자 직접 입력 사용).</p>
+            : <button type="button" disabled={disabled || working} onClick={() => {
+              setCarry(false); setMode('user_confirmed_reference'); setSelected(item);
+            }}>이 조건 선택</button>
+          : <p>이 관측은 Finance에서 직접 채택할 수 없습니다.</p>)}
       </section>;
     })}
     {offset !== null && lookup && <button type="button" disabled={working} onClick={() => void run(lookup, offset)}>더 보기</button>}

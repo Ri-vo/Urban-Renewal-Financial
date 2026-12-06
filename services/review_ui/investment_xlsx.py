@@ -237,20 +237,21 @@ def render(snapshot, manifest, cancel):
                 sheet.set_row(1, 24)
             sheet_bounds[key] = sheet, _write_tables(sheet, key, tables, fmt, cancel)
         for key, (sheet, (last, end, _)) in sheet_bounds.items():
-            if key == 'summary' and 'cashflow' in sheet_bounds:
+            if key == 'summary' and 'cashflow' in sheet_bounds and snapshot.get('has_closing_cash_chart', True):
                 start, stop = sheet_bounds['cashflow'][1][2]
-                chart = book.add_chart({'type': 'line'})
-                chart.add_series({'name': '월말 현금잔액', 'categories': [SECTIONS['cashflow'], start, 0, stop, 0],
-                                  'values': [SECTIONS['cashflow'], start, 8, stop, 8],
-                                  'line': {'color': '#244B7A', 'width': 2.0}})
-                chart.set_title({'name': '월말 현금잔액'})
-                chart.set_x_axis({'date_axis': True, 'num_format': 'yy-mm'})
-                chart.set_y_axis({'name': '원', 'num_format': '#,##0;[Red]-#,##0;0'})
-                chart.set_legend({'none': True})
-                chart.show_blanks_as('gap')
-                chart.set_size({'width': 680, 'height': 280})
-                sheet.insert_chart(last, 0, chart)
-                sheet.set_h_pagebreaks([last])
-                last += 18
+                if start <= stop:
+                    chart = book.add_chart({'type': 'line'})
+                    chart.add_series({'name': '월말 현금잔액', 'categories': [SECTIONS['cashflow'], start, 0, stop, 0],
+                                      'values': [SECTIONS['cashflow'], start, 8, stop, 8],
+                                      'line': {'color': '#244B7A', 'width': 2.0}})
+                    chart.set_title({'name': '월말 현금잔액'})
+                    chart.set_x_axis({'date_axis': True, 'num_format': 'yy-mm'})
+                    chart.set_y_axis({'name': '원', 'num_format': '#,##0;[Red]-#,##0;0'})
+                    chart.set_legend({'none': True})
+                    chart.show_blanks_as('gap')
+                    chart.set_size({'width': 680, 'height': 280})
+                    sheet.insert_chart(last, 0, chart)
+                    sheet.set_h_pagebreaks([last])
+                    last += 18
             sheet.print_area(0, 0, last, end)
     return out.getvalue()

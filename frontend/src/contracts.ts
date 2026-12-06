@@ -657,6 +657,7 @@ const independentSide = z.object({
   revenue: z.int().nullable(), cost_before_finance: z.int().nullable(), finance_cost: z.int().nullable(),
   scoped_margin_before_finance: z.int().nullable(), scoped_margin_after_finance: z.int().nullable(),
   additional_funding_required: z.int().nullable(), remaining_funds: z.int().nullable(),
+  pre_financing_max_cash_shortfall: z.int().nullable().optional(),
   closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
 });
 const comparisonScope = {
@@ -675,6 +676,7 @@ const comparison = z.discriminatedUnion('state', [
       revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema,
       scoped_margin_before_finance: metricSchema, scoped_margin_after_finance: metricSchema,
       additional_funding_required: metricSchema, remaining_funds: metricSchema,
+      pre_financing_max_cash_shortfall: metricSchema.optional(),
       closing_cash: metricSchema, maximum_cash_deficit: metricSchema,
     }),
     periods: z.array(z.object({

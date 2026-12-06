@@ -7,7 +7,7 @@ MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash',
          'interest_paid','fees_paid')
 SUMMARY=('revenue','cost_before_finance','finance_cost','scoped_margin_before_finance',
          'scoped_margin_after_finance','additional_funding_required','remaining_funds',
-         'closing_cash','maximum_cash_deficit')
+         'pre_financing_max_cash_shortfall','closing_cash','maximum_cash_deficit')
 
 
 def _blocked(reason):
@@ -27,7 +27,8 @@ def _basis(view):
         base_definitions={k:(v['as_of'],v['vat_basis']) for k,v in budget['base_evidence'].items()},
         stream_definitions={kind:{k:(v['basis_note'],v['vat_basis'],v['economic_total']['as_of'],v['cash_total']['as_of']) if v is not None else None for k,v in budget[kind].items()}
                             for kind in ('revenues','costs')},
-        borrower=request['finance']['loan']['borrower_id'],purpose=request['finance']['loan']['purpose'],
+        borrower=request['finance']['loan'].get('borrower_id'),
+        purpose=request['finance']['loan'].get('purpose'),
         interest_mode=request['finance']['loan']['interest_mode'])
 
 
@@ -37,7 +38,12 @@ def summary_values(view):
     if result['status'] == 'blocked_missing_inputs':
         return {key: result.get('scoped_metrics', {}).get(key) for key in SUMMARY}
     values={k:result['economics'][k] for k in SUMMARY[:7]}
-    values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
+    pre = result.get('pre_financing_summary') or {}
+    values.update(
+        pre_financing_max_cash_shortfall=pre.get('maximum_cash_shortfall'),
+        closing_cash=result['closing_cash'],
+        maximum_cash_deficit=result['maximum_cash_deficit'],
+    )
     return values
 
 

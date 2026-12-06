@@ -1,7 +1,7 @@
 from copy import deepcopy
 import pytest
 from services.data_adapter.service import digest
-from services.review_ui.pf_adoption import evaluate, apply_candidate, validate_bound
+from services.review_ui.pf_adoption import _evaluate, apply_candidate, evaluate, provenance_note, validate_bound
 from services.x1_consumer.sessions import SessionError
 
 ID = 'a' * 64
@@ -29,18 +29,22 @@ def test_preview_apply_and_revalidation():
     loader = lambda _: deepcopy(item)
     selection['information_cutoff'] = '2026-04-01'
     preview = evaluate(envelope, selection, loader=loader)
-    assert preview['state'] == 'eligible'
-    command = {'selection': selection, 'confirmed': True, 'confirmation_token': preview['confirmation_token']}
-    candidate = apply_candidate(envelope, command, loader=loader)
+    assert preview['state'] == 'ineligible'
+    assert preview['candidate'] is None and preview['confirmation_token'] is None
+    assert 'financing_cost_requires_debt_schedule' in preview['reasons']
+    with pytest.raises(SessionError, match='financing_cost_requires_debt_schedule'):
+        apply_candidate(envelope, {'selection': selection, 'confirmed': True, 'confirmation_token': 'x'}, loader=loader)
+    legacy_preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
+    assert legacy_preview['state'] == 'eligible'
+    candidate = legacy_preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
     envelope['view']['request']['finance']['loan']['annual_rate_bps'] = {
         'value': candidate['value'], 'as_of': candidate['as_of'], 'source_ref': candidate['source_ref'],
-        'unit': 'bps_per_year', 'status': 'observed', 'note': candidate['note']}
+        'unit': 'bps_per_year', 'status': 'observed', 'note': provenance_note(candidate['provenance'])}
     validate_bound(envelope['view'], loader=loader)
     item['conflicting'] = True
     with pytest.raises(SessionError, match='pf_evidence_changed'):
         validate_bound(envelope['view'], loader=loader)
-    with pytest.raises(SessionError):
-        apply_candidate(envelope, command, loader=loader)
 
 
 def test_project_condition_uses_exact_catalog_link_and_initializes_unbound_loan():
@@ -53,14 +57,14 @@ def test_project_condition_uses_exact_catalog_link_and_initializes_unbound_loan(
     item['catalog_links'] = [deepcopy(project)]
     selection['information_cutoff'] = '2026-04-01'
     loader = lambda _: item
-    preview = evaluate(envelope, selection, loader=loader)
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
     assert preview['state'] == 'eligible'
     assert preview['candidate']['loan_binding'] == {'facility_id': 'reviewed:F1', 'borrower_id': 'borrower'}
     assert preview['candidate']['provenance']['project_binding'] == project
     item['catalog_links'][0]['evidence_snapshot'] = 'different-edition'
     assert 'verified_site_binding_required' in evaluate(envelope, selection, loader=loader)['reasons']
     selection['mode'] = 'user_confirmed_reference'
-    reference = evaluate(envelope, selection, loader=loader)['candidate']
+    reference = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)['candidate']
     assert reference['status'] == 'assumed'
     assert 'loan_binding' not in reference
 
@@ -115,7 +119,7 @@ def test_historical_rate_preserves_provenance_and_blocks_future_cutoff():
     item, envelope, selection = fixture()
     envelope['view']['request']['finance']['opening_balance_date'] = '2026-06-01'
     selection['carry_forward_confirmed'] = True
-    result = evaluate(envelope, selection, loader=lambda _: item)
+    result = _evaluate(envelope, selection, loader=lambda _: item, allow_disabled_adoption=True)
     assert result['state'] == 'eligible'
     candidate = result['candidate']
     assert candidate['status'] == 'assumed'
@@ -156,10 +160,10 @@ def test_saved_legacy_carry_requires_reconfirmation_without_rewriting_saved_valu
     assert finance['loan']['annual_rate_bps'] == legacy
 
     selection.update(carry_forward_confirmed=True, information_cutoff='2026-04-01')
-    preview = evaluate(envelope, selection, loader=loader)
-    candidate = apply_candidate(envelope, {'selection': selection, 'confirmed': True,
-        'confirmation_token': preview['confirmation_token']}, loader=loader)
-    finance['loan']['annual_rate_bps']['note'] = candidate['note']
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
+    candidate = preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    finance['loan']['annual_rate_bps']['note'] = provenance_note(candidate['provenance'])
     validate_bound(view, loader=loader)
     assert finance['loan']['annual_rate_bps']['value'] == legacy['value']
 
@@ -204,11 +208,13 @@ def test_unlinked_parser_reference_runs_as_assumption_and_keeps_provenance():
                                parser_version='r10-a-parse-3+production.1')
     selection.update(mode='user_confirmed_reference', carry_forward_confirmed=True)
     loader = lambda _: item
-    preview = evaluate(envelope, selection, loader=loader)
+    assert 'financing_cost_requires_debt_schedule' in evaluate(envelope, selection, loader=loader)['reasons']
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
     assert preview['state'] == 'eligible'
     assert preview['evidence_status'] == 'partially_validated'
-    candidate = apply_candidate(envelope, {'selection': selection, 'confirmed': True,
-                                'confirmation_token': preview['confirmation_token']}, loader=loader)
+    candidate = preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    candidate['note'] = provenance_note(candidate['provenance'])
     test.session.adopt_pf(1, candidate)
     validate_bound(test.session.view(), loader=loader)
     request = test.session.request
@@ -232,11 +238,12 @@ def test_refinancing_and_duplicate_scope_preserve_individual_reference():
                 'kind': 'planned_observed', 'evidence': {'resolved': True},
                 'event_date': '2026-04-11', 'publication_date': '2026-04-12'}
     item['relationships'] = [relation]
-    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+    assert 'financing_cost_requires_debt_schedule' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    assert _evaluate(envelope, selection, loader=lambda _: item, allow_disabled_adoption=True)['state'] == 'eligible'
     relation['kind'] = 'executed_observed'
     assert 'facility_replaced_before_calculation' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
     selection['mode'] = 'user_confirmed_reference'
-    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+    assert _evaluate(envelope, selection, loader=lambda _: item, allow_disabled_adoption=True)['state'] == 'eligible'
     security = deepcopy(item)
     security['observation']['field'] = 'outstanding_security'
     assert 'field_not_suitable_for_purpose' in evaluate(envelope, selection, loader=lambda _: security)['reasons']
@@ -258,7 +265,8 @@ def test_verified_field_cannot_cross_an_executed_replacement_or_two_verified_sit
     reasons = evaluate(envelope, selection, loader=lambda _: item)['reasons']
     assert {'verified_site_binding_required', 'facility_replaced_before_calculation'} <= set(reasons)
     selection['mode'] = 'user_confirmed_reference'
-    assert evaluate(envelope, selection, loader=lambda _: item)['state'] == 'eligible'
+    assert 'financing_cost_requires_debt_schedule' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
+    assert _evaluate(envelope, selection, loader=lambda _: item, allow_disabled_adoption=True)['state'] == 'eligible'
 
 
 def test_individual_reference_conditions_change_calculation_and_undo():
@@ -275,10 +283,12 @@ def test_individual_reference_conditions_change_calculation_and_undo():
     selection = {'observation_id': ID, 'target': 'interest_rate', 'revision': view['revision'], 'event_version': 0,
                  'mode': 'user_confirmed_reference', 'carry_forward_confirmed': True, 'information_cutoff': '2026-04-01'}
     view['request']['finance']['loan']['interest_mode'] = 'opening_balance_rate'
-    result = evaluate(envelope, selection, loader=loader)
+    assert 'financing_cost_requires_debt_schedule' in evaluate(envelope, selection, loader=loader)['reasons']
+    result = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
     assert result['state'] == 'eligible', result['reasons']
-    candidate = apply_candidate(envelope, {'selection': selection, 'confirmed': True,
-                                           'confirmation_token': result['confirmation_token']}, loader=loader)
+    candidate = result['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    candidate['note'] = provenance_note(candidate['provenance'])
     session.adopt_pf(view['revision'], candidate)
     assert session.request['finance']['loan']['annual_rate_bps']['value'] == 650
     session.undo(session.revision)
@@ -315,10 +325,11 @@ def test_rate_revalidates_source_and_rejects_changed_evidence(target, field, val
     item['observation'].update(field=field, value=value, unit=unit)
     selection.update(target=target, mode=mode, carry_forward_confirmed=False, information_cutoff='2026-04-01')
     loader = lambda _: deepcopy(item)
-    preview = evaluate(envelope, selection, loader=loader)
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
     assert preview['state'] == 'eligible', preview['reasons']
-    candidate = apply_candidate(envelope, {'selection':selection, 'confirmed':True,
-        'confirmation_token':preview['confirmation_token']}, loader=loader)
+    candidate = preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    candidate['note'] = provenance_note(candidate['provenance'])
     session.adopt_pf(session.revision, candidate)
     if mode == 'project_specific':
         # Use a view with the same verified binding as the preview.
@@ -346,9 +357,10 @@ def test_adopted_rate_is_recorded_and_undone(monkeypatch):
     selection.update(target='interest_rate', mode='user_confirmed_reference', information_cutoff='2026-04-01',
                      revision=pipeline.revision)
     envelope={'session_id':'test','event_version':0,'view':pipeline.view()}
-    preview=evaluate(envelope, selection, loader=loader)
-    candidate=apply_candidate(envelope, {'selection':selection,'confirmed':True,
-        'confirmation_token':preview['confirmation_token']}, loader=loader)
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
+    candidate = preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    candidate['note'] = provenance_note(candidate['provenance'])
     pipeline.adopt_pf(pipeline.revision, candidate)
     assert pipeline.request['finance']['loan']['annual_rate_bps']['value'] == 2400
     pipeline.undo(pipeline.revision)
@@ -378,9 +390,10 @@ def test_candidate_unvalidated_reference_remains_assumption_and_conflicts_block(
     item['observation']['parser_version'] = 'other-parser'
     selection.update(mode='user_confirmed_reference', information_cutoff='2026-04-01')
     preview = evaluate(envelope, selection, loader=lambda _: item)
-    assert preview['state'] == 'eligible'
+    assert preview['state'] == 'ineligible'
+    assert 'financing_cost_requires_debt_schedule' in preview['reasons']
     assert preview['evidence_status'] == 'partially_validated'
-    assert preview['candidate']['status'] == 'assumed'
+    assert _evaluate(envelope, selection, loader=lambda _: item, allow_disabled_adoption=True)['candidate']['status'] == 'assumed'
     item['conflicting'] = True
     assert 'conflicting_values' in evaluate(envelope, selection, loader=lambda _: item)['reasons']
     item['conflicting'] = False

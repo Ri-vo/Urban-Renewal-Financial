@@ -3,7 +3,7 @@ import type { ReverseResult, ReverseValue } from './reverse-contract';
 export type GraphTarget = { metric: string; op: string; value: ReverseValue | string };
 export const exactValue = (value: GraphTarget['value'] | undefined) => typeof value === 'object' && value ? value.numerator + '/' + value.denominator : String(value ?? '미산정');
 export function numericMetric(value: GraphTarget['value'] | undefined, metric: string): number | null {
-  if (value == null || typeof value === 'boolean' || metric === 'financing_sufficient') return null;
+  if (value == null || typeof value === 'boolean' || metric === 'no_modeled_cash_shortfall') return null;
   let number: number;
   if (metric === 'construction_cost_coverage_ratio' || metric === 'construction_and_financing_cost_coverage_ratio') {
     const parts = typeof value === 'string' ? value.split('/') : [value.numerator, value.denominator];

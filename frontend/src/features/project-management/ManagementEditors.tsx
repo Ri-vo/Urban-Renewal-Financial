@@ -39,9 +39,12 @@ export function applyManagementFinance(snapshot: Record<string, unknown>, values
   }
   const raw = snapshot.finance_input as typeof input;
   const originalRate = fields.finance.loan.annual_rate_bps;
+  const origValue = originalRate?.value ?? null;
   const newRate = rate === '' ? null : Number(rate);
-  const rateChanged = newRate !== originalRate.value;
-  const { source_ref: _source, ...rateWithoutSource } = originalRate;
+  const rateChanged = newRate !== origValue;
+  const rateWithoutSource = originalRate
+    ? Object.fromEntries(Object.entries(originalRate).filter(([key]) => key !== 'source_ref'))
+    : { unit: 'bps_per_year' };
   const nextRate = rateChanged ? { ...rateWithoutSource, value: newRate,
     status: newRate === null ? 'unknown' : 'assumed',
     note: newRate === null ? 'Unavailable.' : 'User-entered annual rate assumption.' } : originalRate;
@@ -209,7 +212,7 @@ export function ManagementEditor({ kind, project, openedVersion, milestoneId, ri
           <p>현재 값은 입력칸에 표시됩니다. 변경값은 저장 후 이력에서 확인할 수 있습니다. 다른 항목은 이 화면에서 수정할 수 없습니다.</p>
           <label>일반분양 단가 (원/세대) · 현재 {fields.scenario.price_rows[0].price_krw.toLocaleString('ko-KR')}<input name="price" type="number" min="0" step="1" required defaultValue={fields.scenario.price_rows[0].price_krw} /></label>
           <label>공사비 단가 (원/㎡) · 현재 {fields.scenario.construction_rate_krw_m2 ?? '미확인'}<input name="cost" type="number" min="0" step="0.001" disabled={!!input.p33_construction_total} defaultValue={fields.scenario.construction_rate_krw_m2 ?? ''} /></label>
-          <label>연 금리 (bps) · 현재 {fields.finance.loan.annual_rate_bps.value ?? '미확인'}<input name="rate" type="number" min="0" step="1" defaultValue={fields.finance.loan.annual_rate_bps.value ?? ''} /></label>
+          <label>참고 연 금리 (bps · 계산 미반영) · 현재 {fields.finance.loan.annual_rate_bps?.value ?? '미확인'}<input name="rate" type="number" min="0" step="1" defaultValue={fields.finance.loan.annual_rate_bps?.value ?? ''} /></label>
           {input.p33_construction_total && <p>총액 가정이 적용되어 공사비 단가는 여기서 수정할 수 없습니다.</p>}
         </> : !milestone && snapshot && <p>현재 금융 입력 형식은 이 화면에서 수정할 수 없습니다.</p>}
         {!baseline && <label><input type="checkbox" name="calculate" />저장 후 재계산</label>}

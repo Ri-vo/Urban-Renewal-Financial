@@ -91,8 +91,22 @@ def test_gocheok_r5_blocked_dependency_and_explicit_workbook():
     snapshot = store.create('r5_gocheok_hybrid')
     assert snapshot['view']['result']['status'] == 'blocked_missing_inputs'
     assert snapshot['view']['result']['reason'] == 'financing_cost_requires_debt_schedule'
-    with pytest.raises(SessionError, match='export_run_unavailable'):
-        workbook(InvestmentExports(store), make_request(snapshot))
+    manifest_r5, data_r5, book_r5 = workbook(InvestmentExports(store), make_request(snapshot))
+    assert book_r5.sheetnames == list(SECTIONS.values())
+    assert '차입 및 상환' not in book_r5.sheetnames
+    assert_no_active_content(book_r5, data_r5)
+    assert not book_r5['심사 요약']._charts
+    summary_r5 = list(book_r5['심사 요약'].values)
+    assert next(r for r in summary_r5 if r[0] == '일반분양 수입(R)')[1] == pytest.approx(584_993_500_000 / 100_000_000)
+    assert next(r for r in summary_r5 if r[0] == '금융비용(F)')[1] is None
+    assert next(r for r in summary_r5 if r[0] == '금융비용(F)')[3] == '산정 불가'
+    assert next(r for r in summary_r5 if r[0] == '금융 전 최대 누적 부족액')[1] is not None
+    assert next(r for r in summary_r5 if r[0] == '최대 월말 자금 부족액')[1] is None
+    assert next(r for r in summary_r5 if r[0] == '모형상 월말 자금 부족 여부')[1] == '미확인'
+    assumptions_r5 = list(book_r5['분석 가정'].values)
+    assert next(r for r in assumptions_r5 if r[1] == '연 대출 금리')[0] == '참고 정보 (계산 미반영)'
+    assert next(r for r in assumptions_r5 if r[1] == '연 대출 금리')[4] == '참고'
+    assert manifest_r5['rights']['permitted_rows'] >= 0
 
     explicit = store.create()
     manifest_ex, data_ex, book_ex = workbook(InvestmentExports(store), make_request(explicit))

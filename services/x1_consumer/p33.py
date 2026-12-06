@@ -12,7 +12,7 @@ from .pipeline import Pipeline
 from .project_schedule import general_sale_weights
 from .sessions import SessionError
 
-BOOL_METRICS = {'financing_sufficient'}
+BOOL_METRICS = {'no_modeled_cash_shortfall'}
 
 
 def integer(value):
@@ -119,15 +119,13 @@ class ReverseOperations:
         variable = 'construction_total_krw' if model['construction_total'] is not None else 'construction_rate_krw_m2'
         value = model['construction_total']['value'] if model['construction_total'] is not None else raw['scenario']['construction_rate_krw_m2']
         variables = {variable: exact(value)}
-        if raw['finance']['loan']['interest_mode'] == 'opening_balance_rate':
-            variables['annual_rate_bps'] = exact(raw['finance']['loan']['annual_rate_bps']['value'])
         return dict(baseline=ref, variables=variables, rows=[
             dict(id=row['row_id'], value=exact(row['price_krw']), units=row['units'])
             for row in raw['scenario']['price_rows'] or []], current=impact(view['result']),
             coverage=raw['budget']['coverage'], assumptions=raw['budget']['scope_note'],
             provenance=dict(revenue=raw['budget']['base_evidence']['general_sale'],
                             construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
-                            interest=raw['finance']['loan']['annual_rate_bps']))
+                            interest=raw['finance']['loan'].get('annual_rate_bps')))
 
     def dispatch(self, session_id, action, body, *, wait_for=None):
         if action == 'run':

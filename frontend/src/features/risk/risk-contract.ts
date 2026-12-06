@@ -34,7 +34,7 @@ const run = z.strictObject({
       revenues: z.record(id, z.tuple([id, id, id, id])),
       costs: z.record(id, z.tuple([id, id, id, id])),
     }),
-    borrower: id, purpose: id, interest_mode: id,
+    borrower: id.nullish(), purpose: id.nullish(), interest_mode: id,
     coverage: z.enum(['partial', 'declared_complete']), semantic_scope: z.record(z.string(), z.unknown()).nullable(),
   }),
 });
@@ -46,6 +46,8 @@ export type ShortfallStatus = z.infer<typeof shortfallStatus>;
 export const riskMetricsSchema = z.strictObject({
   scoped_margin_after_finance: metricSchema, maximum_cash_deficit: metricSchema,
   revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
+  scoped_margin_before_finance: metricSchema.optional(),
+  pre_financing_max_cash_shortfall: metricSchema.optional(),
   finance_cost: metricSchema.optional(),
   first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
   // #354: optional so responses from servers without it still parse.
@@ -110,7 +112,7 @@ const accountingRequest = z.object({
     revenues: z.record(id, streamInput()),
     costs: z.record(id, streamInput()),
   }),
-  finance: z.object({ loan: z.object({ borrower_id: id, purpose: id, interest_mode: id }) }),
+  finance: z.object({ loan: z.object({ borrower_id: id.nullish(), purpose: id.nullish(), interest_mode: id }) }),
 });
 function streamInput() {
   return z.object({
@@ -129,7 +131,9 @@ function matchesAccounting(basis: RiskBaseline['run']['comparison_basis'], reque
     .map(([key, item]) => [key, [item.basis_note, item.vat_basis, item.economic_total.as_of, item.cash_total.as_of]]));
   return same(basis.quantity_definition, quantity) && same(basis.base_definitions, bases) &&
     same(basis.stream_definitions, { revenues: streams(budget.revenues), costs: streams(budget.costs) }) &&
-    basis.borrower === loan.borrower_id && basis.purpose === loan.purpose && basis.interest_mode === loan.interest_mode;
+    (basis.borrower ?? null) === (loan.borrower_id ?? null) &&
+    (basis.purpose ?? null) === (loan.purpose ?? null) &&
+    basis.interest_mode === loan.interest_mode;
 }
 
 export function matchesRiskBaseline(baseline: RiskBaseline, session: Session) {

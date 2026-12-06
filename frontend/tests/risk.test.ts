@@ -54,16 +54,16 @@ import { graphPoints, numericMetric, rangeText, integerGraphPosition, ratioGraph
 import type { ReverseResult } from '../src/features/risk/reverse-contract';
 test('UI-D3 plots actual numeric points including separated feasible regions, never invents missing or boolean metrics', () => {
   const result: ReverseResult = { status: 'incomplete', best: '30', regions: [['10','10'],['30','30']], evaluations: [
-    {value:'10',state:'feasible',metrics:{scoped_margin_after_finance:'50', construction_cost_coverage_ratio:{numerator:'1',denominator:'5'},financing_sufficient:true}},
+    {value:'10',state:'feasible',metrics:{scoped_margin_after_finance:'50', construction_cost_coverage_ratio:{numerator:'1',denominator:'5'},no_modeled_cash_shortfall:true}},
     {value:'20',state:'unknown',metrics:{scoped_margin_after_finance:null}},
     {value:'30',state:'feasible',metrics:{scoped_margin_after_finance:'-10'}},
     {value:'40',state:'infeasible',metrics:{scoped_margin_after_finance:'0'}},
   ]};
   assert.deepEqual(graphPoints(result,'scoped_margin_after_finance').map(p => [p.value,p.y,p.state]), [['10',50,'feasible'],['30',-10,'feasible'],['40',0,'infeasible']]);
   assert.equal(graphPoints(result,'construction_cost_coverage_ratio')[0].y, 20);
-  assert.equal(graphPoints(result,'financing_sufficient').length,0);
+  assert.equal(graphPoints(result,'no_modeled_cash_shortfall').length,0);
   assert.equal(numericMetric('1/5','construction_cost_coverage_ratio'),20);
-  assert.equal(numericMetric('true','financing_sufficient'),null);
+  assert.equal(numericMetric('true','no_modeled_cash_shortfall'),null);
 });
 
 

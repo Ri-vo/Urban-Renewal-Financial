@@ -3302,25 +3302,17 @@
               "loan": {
                 "type": "object",
                 "required": [
-                  "facility_id",
-                  "borrower_id",
-                  "purpose",
-                  "annual_rate_bps",
-                  "interest_mode",
-                  "terms_note"
+                  "interest_mode"
                 ],
                 "properties": {
                   "facility_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "borrower_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "purpose": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "limit": {
                     "anyOf": [
@@ -3360,8 +3352,7 @@
                     ]
                   },
                   "terms_note": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   }
                 },
                 "additionalProperties": false
@@ -4117,25 +4108,17 @@
               "loan": {
                 "type": "object",
                 "required": [
-                  "facility_id",
-                  "borrower_id",
-                  "purpose",
-                  "annual_rate_bps",
-                  "interest_mode",
-                  "terms_note"
+                  "interest_mode"
                 ],
                 "properties": {
                   "facility_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "borrower_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "purpose": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "limit": {
                     "anyOf": [
@@ -4175,8 +4158,7 @@
                     ]
                   },
                   "terms_note": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   }
                 },
                 "additionalProperties": false
@@ -4353,7 +4335,7 @@
               "required": [
                 "closing_cash",
                 "maximum_cash_deficit",
-                "financing_sufficient",
+                "no_modeled_cash_shortfall",
                 "input_snapshot",
                 "lines",
                 "quantity"

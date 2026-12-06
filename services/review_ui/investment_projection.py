@@ -68,6 +68,7 @@ MONEY = {
     'additional_funding_required': '범위 내 추가 조달 필요액',
     'remaining_funds': '범위 내 잔여 자금',
     'maximum_cash_deficit': '최대 월말 자금 부족액',
+    'pre_financing_max_cash_shortfall': '금융 전 최대 누적 부족액',
     'closing_cash': '분석 종료 시 현금잔액',
     'interest_paid': '누적 지급 이자',
 }
@@ -232,7 +233,9 @@ def _check_output_values(view, source, record):
         basis = request['budget']['base_evidence']
         streams = (item for key in ('revenues', 'costs') for item in request['budget'][key].values() if item)
         finance = request['finance']
-        evidence = [*basis.values(), finance['opening_cash'], finance['loan']['annual_rate_bps']]
+        evidence = [*basis.values(), finance['opening_cash']]
+        if rate_meta := finance['loan'].get('annual_rate_bps'):
+            evidence.append(rate_meta)
         for item in streams:
             evidence.extend((item['economic_total'], item['cash_total']))
         evidence.extend(item for row in finance['schedule'] for key, item in row.items() if key != 'month' and item)
@@ -243,12 +246,24 @@ def _check_output_values(view, source, record):
 
 def _loan_rows(finance):
     loan = finance['loan']
-    meta = loan['annual_rate_bps']
+    mode = loan['interest_mode']
+    if mode == 'explicit_schedule':
+        yield ('계산 반영 입력', INPUTS['interest_mode'], label(mode), '', '가정', None, '월별 명시 입력 이자·수수료만 계산 반영')
+    else:
+        yield ('참고 정보 (계산 미반영)', INPUTS['interest_mode'], label(mode), '', '참고', None,
+               '차입 일정 제거로 이자·차입 후 수지 미산정 (월별 명시 입력 전환 필요)')
+    meta = loan.get('annual_rate_bps')
     if meta:
         value = meta['value']
-        yield (INPUTS['annual_rate_bps'], Decimal(value) / 10000 if value is not None else None,
-               '%', label(meta['status']), '계산에 반영된 금융 입력')
-    yield (INPUTS['interest_mode'], label(loan['interest_mode']), '', '가정', '계산에 반영된 대출 조건')
+        yield ('참고 정보 (계산 미반영)', INPUTS['annual_rate_bps'],
+               Decimal(value) / 10000 if value is not None else None, '%',
+               '참고' if meta['status'] != 'unknown' else '미확인', day(meta['as_of']),
+               '참고용 저장값 (현재 모형 계산 미반영)')
+    for field, title in (('facility_id', '참고 시설 식별자'), ('borrower_id', '참고 차주 식별자'),
+                         ('purpose', '참고 조달 목적'), ('terms_note', '참고 약정 메모')):
+        if isinstance(loan.get(field), str) and loan[field].strip():
+            yield ('참고 정보 (계산 미반영)', title, safe_text(loan[field]), '', '참고', None,
+                   '참고용 저장 메타데이터 (현재 모형 계산 미반영)')
 
 
 def _housing(plan, scenario):
@@ -281,13 +296,9 @@ def _assumptions(request, result, loan_rows):
                    for part in note_parts(budget['scope_note'], 20))
     for key in ('opening_cash',):
         meta = finance[key]
-        general.append(('금융', INPUTS[key], meta['value'], '원', label(meta['status']), day(meta['as_of']), '분석 시작 월의 월초 잔액'))
-    meta = finance['loan'].get('annual_rate_bps')
+        general.append(('계산 반영 금융 입력', INPUTS[key], meta['value'], '원', label(meta['status']), day(meta['as_of']), '분석 시작 월의 월초 잔액'))
     for row in loan_rows:
-        if row[0] == INPUTS['annual_rate_bps'] and meta:
-            general.append(('차입', row[0], row[1], row[2], row[3], day(meta['as_of']), row[4]))
-        else:
-            general.append(('차입', row[0], row[1], row[2], row[3], None, row[4]))
+        general.append(row)
     quantity = result['quantity']['values']
     explicit = request.get('p33_construction_total')
     cost = next(line for line in result['lines'] if line['id'] == 'construction')
@@ -359,7 +370,7 @@ def _assumptions(request, result, loan_rows):
     ]
 
 
-def _economics(result, metrics, scope):
+def _economics(result, metrics, scope, periods):
     rows, allocations, details = [], [], []
     for line in result['lines']:
         key, meta = line['id'], line['provenance']
@@ -373,8 +384,8 @@ def _economics(result, metrics, scope):
         if 'cash_total' in meta:
             cash = meta['cash_total']
             details.append((LINES[key], label(cash['status']), day(cash['as_of']), '월별 현금액 배분의 기준'))
-        allocations.extend((month(row['month']), side, LINES[key], value)
-                           for row, value in zip(result['periods'], line['allocations']))
+        allocations.extend((month(period_month), side, LINES[key], value)
+                           for period_month, value in zip(periods, line.get('allocations') or []))
     return [
         table('사업수지 지표 (원)', ['지표', '금액', '상태', '산정 범위'],
               [(name, value, state, scope if value is not None else note) for name, value, unit, state, note in metrics[:7]]),
@@ -386,28 +397,44 @@ def _economics(result, metrics, scope):
 
 
 def _flow_value(row, key):
-    return month(row[key]) if key == 'month' else row[key]
+    return month(row[key]) if key == 'month' else row.get(key)
 
 
-def _cashflow(rows):
-    totals = []
-    for key in CASHFLOW:
-        if key == 'month':
-            value = '분석 기간 요약'
-        elif key.startswith('opening_'):
-            value = rows[0][key]
-        elif key.startswith('closing_'):
-            value = rows[-1][key]
-        elif key == 'cash_deficit':
-            value = max(row[key] for row in rows)
-        else:
-            value = sum(row[key] for row in rows)
-        totals.append(value)
+def _cashflow(result):
+    rows = result.get('periods') or []
+    if rows:
+        totals = []
+        for key in CASHFLOW:
+            if key == 'month':
+                value = '분석 기간 요약'
+            elif key.startswith('opening_'):
+                value = rows[0][key]
+            elif key.startswith('closing_'):
+                value = rows[-1][key]
+            elif key == 'cash_deficit':
+                value = max(row[key] for row in rows)
+            else:
+                value = sum(row[key] for row in rows)
+            totals.append(value)
+        return [
+            table('기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 (원)',
+                  list(CASHFLOW.values()), [totals]),
+            table('전체 월별 현금흐름 (원)', list(CASHFLOW.values()),
+                  [tuple(_flow_value(row, key) for key in CASHFLOW) for row in rows], formats={'month': [0]}),
+        ]
+    pre_rows = result.get('project_cash_flow') or []
+    totals = [
+        '분석 기간 요약 (금융 반영 전)' if key == 'month'
+        else sum(row[key] for row in pre_rows) if key in ('receipts', 'payments', 'project_cf') and pre_rows
+        else None
+        for key in CASHFLOW
+    ]
     return [
-        table('기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 (원)',
+        table('기간 요약 · 금융 반영 전 사업현금흐름 (금융비용·기초현금 제외, 미산정 항목 공란)',
               list(CASHFLOW.values()), [totals]),
-        table('전체 월별 현금흐름 (원)', list(CASHFLOW.values()),
-              [tuple(_flow_value(row, key) for key in CASHFLOW) for row in rows], formats={'month': [0]}),
+        table('금융 반영 전 월별 현금흐름 (원 · 금융비용·기초현금·월말부족 미산정)', list(CASHFLOW.values()),
+              [tuple(_flow_value(row, key) if key in ('month', 'receipts', 'payments', 'project_cf') else None for key in CASHFLOW)
+               for row in pre_rows], formats={'month': [0]}),
     ]
 
 
@@ -423,9 +450,10 @@ def _comparison_inputs(request):
         if key in plan['areas']:
             fields[name, '㎡'] = amount(plan['areas'][key])
     fields['공사비 산정 적용 면적(별도 지정)', '㎡'] = amount(plan.get('construction_basis_area_m2'))
-    fields[INPUTS['opening_cash'], '원'] = finance['opening_cash']['value']
-    for name, value, unit, _, _ in _loan_rows(finance):
-        fields[name, unit] = value
+    fields[INPUTS['opening_cash'], '원'] = finance['opening_cash']['value'] if finance.get('opening_cash') else None
+    for _, name, value, unit, _, _, _ in _loan_rows(finance):
+        tag = name if name.startswith('참고') else f'참고(계산 미반영) · {name}' if name == INPUTS['annual_rate_bps'] or (name == INPUTS['interest_mode'] and finance['loan']['interest_mode'] == 'opening_balance_rate') else name
+        fields[tag, unit] = value
     for i, row in enumerate(scenario['price_rows'], 1):
         key = safe_text(row['type_id'])
         fields[f'주택형별 일반분양 단가 · {key} · {i}', '원/세대'] = row['price_krw']
@@ -477,11 +505,26 @@ def _comparison(comparison, baseline, request):
 
 
 def _risk(view, result):
+    pre = result.get('pre_financing_summary') or {}
+    pre_shortfall = pre.get('maximum_cash_shortfall', (result.get('scoped_metrics') or {}).get('pre_financing_max_cash_shortfall'))
+    if result['status'] == 'calculated':
+        risk_rows = [
+            (MONEY['maximum_cash_deficit'], result['maximum_cash_deficit'], '원', occurrence(not result['no_modeled_cash_shortfall']),
+             '모형에서 계산한 월말 부족액입니다. 실제 자금 조달 가능성이나 금융 충분성 판정이 아닙니다.'),
+            (MONEY['pre_financing_max_cash_shortfall'], pre_shortfall, '원',
+             occurrence(pre_shortfall > 0) if pre_shortfall is not None else '미확인',
+             '기초 현금과 금융비용을 제외한 월별 누적 사업현금흐름 기준 부족액입니다.'),
+        ]
+    else:
+        risk_rows = [
+            (MONEY['maximum_cash_deficit'], None, '원', '산정 불가',
+             '금융비용 또는 기초 현금 미확보로 산정하지 않았습니다. 실제 조달 가능성은 별도 검토가 필요합니다.'),
+            (MONEY['pre_financing_max_cash_shortfall'], pre_shortfall, '원',
+             occurrence(pre_shortfall > 0) if pre_shortfall is not None else '미확인',
+             '기초 현금과 금융비용을 제외한 월별 누적 사업현금흐름 기준 부족액입니다.'),
+        ]
     return [
-        table('금융 위험', ['검토 항목', '지표값', '단위', '발생 여부', '해석'], [
-            (MONEY['maximum_cash_deficit'], result['maximum_cash_deficit'], '원', occurrence(not result['financing_sufficient']),
-             '모형에서 계산한 월말 부족액입니다. 실제 조달 가능성은 별도 검토가 필요합니다.'),
-        ]),
+        table('금융 위험', ['검토 항목', '지표값', '단위', '발생 여부', '해석'], risk_rows),
         table('근거와 법적 제약', ['검토 항목', '확인 상태', '근거', '분석 범위', '다음 확인 사항'], [
             (name, label(view['claim_boundary']['axes'][key]['state']),
              explanation(view['claim_boundary']['axes'][key]['reason']), scope, next_step)
@@ -498,7 +541,9 @@ def _risk(view, result):
 def project(view, export, comparison, baseline, comparison_reason, limitations):
     request, result, source = (view[k] for k in ('request', 'result', 'source'))
     plan, finance = request['plan'], request['finance']
-    rows = result['periods']
+    rows = result.get('periods') or []
+    pre_rows = result.get('project_cash_flow') or []
+    horizon = [r['month'] for r in rows] or [r['month'] for r in pre_rows] or request['scenario']['periods']
     record = next(row for row in source['records'] if row['site_id'] == view['mapping']['site_id'])
     _check_output_values(view, source, record)
     if comparison:
@@ -515,15 +560,19 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
             choices[key] = dict(included=False, reason='not_selected')
         else:
             choices[key] = dict(included=True, reason=comparison_reason if key == 'comparison' and not comparison else None)
-    scope = '부분 비용 범위' if result['economics']['scope'] == 'partial' else label(result['economics']['scope'])
+    calculated = result['status'] == 'calculated'
+    economics_scope = result['economics']['scope'] if calculated else request['budget']['coverage']
+    scope = '부분 비용 범위' if economics_scope == 'partial' else label(economics_scope)
     if scope == '부분 비용 범위':
         limitations = [*limitations, '부분 비용 범위이므로 범위 내 손익만 비교할 수 있으며 사업이익은 산정하지 않았습니다.']
+    if not calculated:
+        limitations = [*limitations, '금융비용 또는 기초 현금이 미확보되어 금융 반영 후 지표는 산정 불가(공란)로 표시하며 0으로 대체하지 않습니다.']
     benchmark = request.get('construction_benchmark') or {}
     for section in ('cost', 'duration'):
         for note in (benchmark.get(section) or {}).get('limitations') or []:
             if isinstance(note, str) and note not in limitations:
                 limitations = [*limitations, note]
-    date_ref = month(rows[0]['month']) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
+    date_ref = month(horizon[0]) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
     site_field = record['fields'].get('site_name')
     site = '사업지 미연결 · 가정 검토' if plan['site_id'] in ('synthetic', 'independent-manual', 'illustrative-scenario') else '선택 후보 · 공식 식별은 근거 상태 참조'
     if site_field and plan['site_id'] != 'synthetic' and _rights(source, record, site_field['evidence']) in ALLOWED_RIGHTS:
@@ -531,18 +580,33 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     scenario_name = '가정 금융 시나리오'
     if view['claim_boundary']['axes']['official_identity']['state'] == 'eligible':
         site = '공식 대응 근거가 있는 선택 후보' if site == '선택 후보 · 공식 식별은 근거 상태 참조' else site
-    financial = {**result['economics'], **summary_values(view)}
-    financial['interest_paid'] = sum(row['interest_paid'] for row in rows)
-    metrics = [(caption, financial[key], '원', '산정 완료' if financial[key] is not None else '산정 불가',
-                explanation('partial_coverage') if financial[key] is None else scope)
-               for key, caption in MONEY.items()]
-    shortage_month = first_shortfall(view)
+    scoped_metrics = result.get('scoped_metrics') or {}
+    summary = summary_values(view)
+    financial = {**(result['economics'] if calculated else scoped_metrics), **summary}
+    financial['interest_paid'] = sum(row['interest_paid'] for row in rows) if rows else None
+    metrics = [
+        (caption, financial.get(key), '원',
+         '산정 완료' if financial.get(key) is not None else '산정 불가',
+         (explanation('partial_coverage') if calculated else '금융 입력 또는 이자 일정 미확보')
+         if financial.get(key) is None else scope)
+        for key, caption in MONEY.items()
+    ]
+    shortage_month = first_shortfall(view) if calculated else None
+    pre_summary = result.get('pre_financing_summary') or {}
+    pre_shortfall_month = pre_summary.get('first_shortfall_month')
     summary_rows = [(name, Decimal(value) / 100_000_000 if value is not None else None,
                      '억원', status, note) for name, value, _, status, note in metrics]
-    summary_rows.extend([
-        ('최초 월말 자금 부족 월', month(shortage_month), '월', '발생' if shortage_month else '해당 없음', '월말 현금잔액 기준'),
-        ('분석 기간 내 월말 자금 부족 발생 여부', occurrence(not result['financing_sufficient']), '', '산정 완료', '실제 조달 가능성은 미판정'),
-    ])
+    if calculated:
+        summary_rows.extend([
+            ('최초 월말 자금 부족 월', month(shortage_month), '월', '발생' if shortage_month else '해당 없음', '월말 현금잔액 기준'),
+            ('모형상 월말 자금 부족 여부', occurrence(not result['no_modeled_cash_shortfall']), '', '산정 완료', '실제 자금 조달 가능성·금융 충분성 미판정'),
+        ])
+    else:
+        summary_rows.extend([
+            ('금융 전 최초 누적 부족 월', month(pre_shortfall_month), '월', '발생' if pre_shortfall_month else '해당 없음', '금융비용·기초현금 제외'),
+            ('최초 월말 자금 부족 월', None, '월', '산정 불가', '금융 반영 후 월별 현금흐름 미산정'),
+            ('모형상 월말 자금 부족 여부', '미확인', '', '산정 불가', '실제 자금 조달 가능성·금융 충분성 미판정'),
+        ])
     decision = export['decision']
     coverage = [(SECTIONS[key], '포함' if item['included'] else '제외',
                  explanation(item['reason']) if item['reason'] else None) for key, item in choices.items()]
@@ -552,11 +616,12 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
             table('검토 대상', ['항목', '내용'], [
                 ('사업지', site), ('개발안', f'선택 개발안 · 판본 {plan["version"]}'),
                 ('금융 시나리오', f'{scenario_name} · 판본 {request["scenario"]["version"]}'),
-                ('분석 기준일', date_ref), ('분석 기간 시작', month(rows[0]['month'])),
-                ('분석 기간 종료', month(rows[-1]['month'])), ('분석 개월 수', len(rows)),
+                ('분석 기준일', date_ref), ('분석 기간 시작', month(horizon[0])),
+                ('분석 기간 종료', month(horizon[-1])), ('분석 개월 수', len(horizon)),
                 ('자료 상태', f'{label(source["mode"])} · {label(source["state"])}'),
                 ('자료 판본', safe_text(source['source_version'])),
-                ('사업비 분석 범위', scope), ('금융 분석 범위', '가정 범위 내 분석'),
+                ('사업비 분석 범위', scope),
+                ('금융 분석 범위', '가정 범위 내 분석' if calculated else '금융비용 제외 부분 산정'),
             ], formats={'month_rows': ['분석 기간 시작', '분석 기간 종료']}),
             table('핵심 검토 지표', ['검토 항목', '결과', '단위', '상태', '산정 범위·비고'], summary_rows,
                   formats={'unit': 2, 'month': [4]}),
@@ -570,9 +635,9 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
         'assumptions': _assumptions(request, result, loan_rows),
     }
     if 'economics' in selected:
-        sheets['economics'] = _economics(result, metrics, scope)
+        sheets['economics'] = _economics(result, metrics, scope, horizon)
     if 'cashflow' in selected:
-        sheets['cashflow'] = _cashflow(rows)
+        sheets['cashflow'] = _cashflow(result)
     if 'comparison' in selected:
         sheets['comparison'] = (_comparison(comparison, baseline, request) if comparison else [
             table('대안 비교 상태', ['상태', '사유'], [('비교 불가', explanation(comparison_reason))]),
@@ -580,15 +645,19 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     if 'risk' in selected:
         sheets['risk'] = _risk(view, result)
     evidence = _evidence(source, record)
+    rate_meta = finance['loan'].get('annual_rate_bps')
     sheets['sources'] = [
         table('근거 색인', ['근거 ID', '대상 시트', '항목', '출처', '자료 상태', '기준일', '조회일', '판본',
                          '원문 위치', '링크', '권리'], evidence),
         table('핵심 금액의 원 단위 값', ['검토 항목', '금액(원)', '상태'], [(name, value, status)
               for name, value, _, status, _ in metrics]),
         table('출력 범위', ['섹션', '포함 여부', '제외 또는 제한 사유'], coverage),
-        table('입력 원본 단위', ['항목', '단위', '입력값'], [(INPUTS['annual_rate_bps'], 'bp', finance['loan']['annual_rate_bps']['value'])]),
+        table('참고 입력 원본 단위 (계산 미반영)', ['항목', '단위', '입력값'], [
+            (INPUTS['annual_rate_bps'], 'bp', rate_meta['value'] if rate_meta else None),
+        ]),
     ]
     return dict(reference_date=date_ref.isoformat(), sections=choices, sheets=sheets, limitations=limitations,
+                has_closing_cash_chart=bool(rows),
                 comparison=dict(pair_id=comparison['pair_id'], baseline=export['comparison']['baseline']) if comparison else None,
                 rights=dict(status='limited', evidence_rows=len(evidence),
                             permitted_rows=sum(row[-1] in ('공개 이용 허용', '메타데이터 출력 허용') for row in evidence)))

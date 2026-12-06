@@ -110,6 +110,9 @@
             "remaining_funds": {
               "$ref": "#/$defs/metric"
             },
+            "pre_financing_max_cash_shortfall": {
+              "$ref": "#/$defs/metric"
+            },
             "closing_cash": {
               "$ref": "#/$defs/metric"
             },
@@ -229,6 +232,9 @@
           "type": ["integer", "null"]
         },
         "remaining_funds": {
+          "type": ["integer", "null"]
+        },
+        "pre_financing_max_cash_shortfall": {
           "type": ["integer", "null"]
         },
         "closing_cash": {

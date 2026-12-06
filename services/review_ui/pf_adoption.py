@@ -56,7 +56,7 @@ def lookup(observation_id, *, connect=connection):
     return item
 
 
-def evaluate(envelope, selection, *, loader=lookup):
+def _evaluate(envelope, selection, *, loader=lookup, allow_disabled_adoption=False):
     required = {'observation_id', 'target', 'revision', 'event_version', 'carry_forward_confirmed'}
     if (not isinstance(selection, dict) or not required <= selection.keys()
             or selection.keys() - required - {'mode', 'information_cutoff'}
@@ -83,6 +83,7 @@ def evaluate(envelope, selection, *, loader=lookup):
     assessment = assess(item, purpose=target, as_of=assessment_date, require_site=not reference,
                         information_cutoff=cutoff, carry_forward=carry, reference=reference)
     reasons = list(assessment['reasons'])
+    loan = finance['loan']
     loan_binding = project = None
     if not reference:
         claims = view.get('claim_boundary') or {}
@@ -99,7 +100,6 @@ def evaluate(envelope, selection, *, loader=lookup):
             bound = bool(official and len(matching) == 1 and matching == verified_sites)
         if not bound or (claims.get('axes') or {}).get('official_identity', {}).get('reason') == 'project_identity_conflict':
             reasons.append('verified_site_binding_required')
-        loan = finance['loan']
         facility = item.get('facility_id')
         borrowers = {value for value in (row.get('borrower'), row.get('borrower_corp_code')) if value}
         can_bind = project and bound and facility and borrowers
@@ -114,8 +114,13 @@ def evaluate(envelope, selection, *, loader=lookup):
                for rel in item.get('relationships', [])):
             reasons.append('facility_replaced_before_calculation')
     value = row.get('value')
-    if target == 'interest_rate' and finance['loan'].get('interest_mode', 'opening_balance_rate') != 'opening_balance_rate':
-        reasons.append('interest_rate_not_used_by_current_mode')
+    interest_mode = loan.get('interest_mode', 'opening_balance_rate')
+    if target == 'interest_rate' and not allow_disabled_adoption:
+        reasons.append(
+            'financing_cost_requires_debt_schedule'
+            if interest_mode == 'opening_balance_rate'
+            else 'interest_rate_not_used_by_current_mode'
+        )
     try:
         rate = Decimal(str(value)) * 100
         if isinstance(value, bool) or not rate.is_finite() or rate < 0 or rate != rate.to_integral_value() or rate > 2**53 - 1:
@@ -123,21 +128,6 @@ def evaluate(envelope, selection, *, loader=lookup):
         value = int(rate)
     except (InvalidOperation, ValueError, TypeError):
         reasons.append('unsupported_finance_value')
-    # Conditions from identified, different facilities cannot silently become one loan.
-    for existing_target, existing in (('interest_rate', finance['loan'].get('annual_rate_bps')),):
-        if existing_target == target:
-            continue
-        if not isinstance(existing, dict):
-            continue
-        note = existing.get('note')
-        try:
-            previous = json.loads(note[len(NOTE_PREFIX):]) if isinstance(note, str) and note.startswith(NOTE_PREFIX) else {}
-        except (ValueError, TypeError):
-            previous = {}
-        prior_facility = previous.get('facility_id')
-        if item.get('facility_id') and prior_facility and item['facility_id'] != prior_facility:
-            reasons.append('different_pf_facility')
-            break
     candidate = None
     if not reasons:
         provenance = {
@@ -162,6 +152,10 @@ def evaluate(envelope, selection, *, loader=lookup):
     return {'state': 'eligible' if candidate else 'ineligible', 'reasons': reasons,
             'candidate': candidate, 'confirmation_token': token,
             'evidence_status': assessment['evidence_status'], 'model_validity': 'not_assessed'}
+
+
+def evaluate(envelope, selection, *, loader=lookup):
+    return _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=False)
 
 
 def apply_candidate(envelope, command, *, loader=lookup):
@@ -221,7 +215,8 @@ def validate_bound_target(view, target, value, *, loader=lookup):
             selection.update(mode=saved['mode'], information_cutoff=saved['information_cutoff'])
     except (ValueError, KeyError, AttributeError):
         raise SessionError('pf_evidence_changed', 409) from None
-    result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
+    result = _evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection,
+                       loader=loader, allow_disabled_adoption=True)
     candidate = result['candidate']
     expected_unit = 'bps_per_year'
     if not candidate or value.get('unit') != expected_unit:

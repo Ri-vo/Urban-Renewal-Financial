@@ -89,3 +89,31 @@ def test_margin_threshold_remains_compatible_with_p33_exact_ratio():
     from services.x1_consumer.p33 import target
     assert target(dict(metric='construction_cost_coverage_ratio', op='>=', value=dict(numerator='2', denominator='5'))) == (
         'construction_cost_coverage_ratio', '>=', Fraction(2, 5))
+
+
+def test_pre_financing_metrics_evaluate_when_financing_cost_unavailable():
+    blocked = dict(
+        status='blocked_missing_inputs',
+        currency='KRW',
+        period_unit='month',
+        reason='financing_cost_requires_debt_schedule',
+        scoped_metrics=dict(
+            revenue=1000,
+            cost_before_finance=580,
+            scoped_margin_before_finance=420,
+            pre_financing_max_cash_shortfall=190,
+            duration=3,
+        ),
+        economics=None,
+        periods=None,
+    )
+    rules = [
+        condition('revenue', lower=(900, True)),
+        condition('cost_before_finance', upper=(600, True)),
+        condition('pre_financing_max_cash_shortfall', upper=(200, True)),
+        condition('finance_cost', upper=(50, True)),
+        condition('maximum_cash_deficit', upper=(200, True)),
+    ]
+    res = evaluate(blocked, rules)
+    assert [r['status'] for r in res] == ['met', 'met', 'met', 'unknown', 'unknown']
+    assert [r['reason'] for r in res[3:]] == ['metric_unavailable', 'metric_unavailable']

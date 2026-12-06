@@ -175,8 +175,32 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(out['scoped_metrics'], independent)
         self.assertEqual(out['priced_sale_rows'], [dict(row_id='synthetic-S60', type_id='S60', units=100,
                                                         price_krw=10, amount_krw=1000)])
-        for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient'):
+        for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient', 'no_modeled_cash_shortfall'):
             self.assertNotIn(key, out)
+
+    def test_unused_loan_metadata_optional_and_legacy_result_invalidated(self):
+        from .api import build_pipeline
+        from .client import valid_view
+        from .session import binding, calculate
+        pipeline = build_pipeline(calculate=False)
+        template = pipeline.view()
+        req = deepcopy(pipeline.request)
+        for key in ('facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps'):
+            req['finance']['loan'].pop(key, None)
+        out = calculate(req, binding(req))
+        self.assertEqual(out['status'], 'calculated')
+        self.assertEqual(out['no_modeled_cash_shortfall'], False)
+        pipeline.edit(pipeline.revision, req)
+        mapping = deepcopy(template['screening_mapping'])
+        mapping['plan_version'] = pipeline.request['plan']['version']
+        pipeline.attach_screening(pipeline.revision, template['screening_input'], template['rule_id'], mapping)
+        self.assertTrue(pipeline.accept(pipeline.execute(pipeline.begin(), pipeline.screening_service)))
+        view = pipeline.view()
+        self.assertTrue(valid_view(view))
+        stale = deepcopy(view)
+        stale['result']['financing_sufficient'] = stale['result'].pop('no_modeled_cash_shortfall')
+        stale['result']['closing_debt'] = 0
+        self.assertFalse(valid_view(stale))
 
     def test_invalid_loan_terms_with_semantic_error_keep_no_totals(self):
         """#296: a loan-term error with a semantic error on top stays as before (no totals), so no gate newly opens."""

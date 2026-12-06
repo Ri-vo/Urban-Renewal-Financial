@@ -68,7 +68,7 @@ def calculate(request,expected):
                     result['limitations'].append(note)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
-        for k in ('scoped_metrics','priced_sale_rows','project_cash_flow','pre_financing_summary','financing_cost_dependency','lines','quantity','closing_cash','maximum_cash_deficit','financing_sufficient'):
+        for k in ('scoped_metrics','priced_sale_rows','project_cash_flow','pre_financing_summary','financing_cost_dependency','lines','quantity','closing_cash','maximum_cash_deficit','no_modeled_cash_shortfall'):
             result.pop(k,None)
         return result
     code=semantic_reason(request)
@@ -209,7 +209,7 @@ class Session:
         if set(mapping) != {*expected, 'basis'} or not mapping['basis'] or any(
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
-        for value in (request['finance']['loan']['annual_rate_bps'],):
+        for value in (request['finance']['loan'].get('annual_rate_bps'),):
             if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
         clear_regional_parcel_area(response, request)
@@ -270,13 +270,13 @@ class Session:
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
         # PF evidence can only be introduced by the server-owned adoption command.
-        value = replacement['finance']['loan']['annual_rate_bps']
-        previous = self.request['finance']['loan']['annual_rate_bps']
+        value = replacement['finance']['loan'].get('annual_rate_bps')
+        previous = self.request['finance']['loan'].get('annual_rate_bps')
         if 'interest_rate' not in trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
             new_finance, old_finance = replacement['finance'], self.request['finance']
             from services.review_ui.pf_adoption import is_reference
             if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
-                    or (not is_reference(value) and any(new_finance['loan'][k] != old_finance['loan'][k]
+                    or (not is_reference(value) and any(new_finance['loan'].get(k) != old_finance['loan'].get(k)
                                                        for k in ('facility_id', 'borrower_id')))):
                 raise ValueError('invalid_pf_adoption_edit')
         # 시장 가격 근거는 서버의 채택 명령만 만들 수 있다. 클라이언트가 보낸 근거 키는 모두 버린다.

@@ -347,3 +347,27 @@ def test_interest_rate_axis_in_explicit_mode_reports_unsupported_and_no_loan_lim
     assert rate_point['metrics'] is None
     with pytest.raises(SessionError, match='invalid_risk_request'):
         store.run_risk(baseline, 'limit', 'loan_limit', [200])
+
+
+def test_gocheok_r5_or_opening_balance_rate_preserves_prefinancing_risk_metrics():
+    def r5_like_factory(case):
+        p = build_pipeline(case, calculate=False)
+        p.request['finance']['loan']['interest_mode'] = 'opening_balance_rate'
+        for row in p.request['finance']['schedule']:
+            row['interest_paid'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store, sid = setup_store(r5_like_factory)
+    baseline = store.risk_baseline(sid)
+    group = store.run_risk(baseline, 'prefin', 'sale_price', [9, 10])
+    pt = group['points'][0]
+    assert pt['state'] == 'calculated'
+    assert pt['metrics']['revenue'] == dict(baseline=1000, alternative=900, delta=-100, reason=None)
+    assert pt['metrics']['scoped_margin_before_finance'] == dict(baseline=420, alternative=320, delta=-100, reason=None)
+    assert pt['metrics']['pre_financing_max_cash_shortfall']['baseline'] == 190
+    assert pt['metrics']['scoped_margin_after_finance']['alternative'] is None
+    assert pt['metrics']['finance_cost']['alternative'] is None
+    rate_pt = store.run_risk(baseline, 'rate-blocked', 'interest_rate', [600])['points'][0]
+    assert rate_pt['state'] == 'not_calculable'
+    assert rate_pt['reason'] == 'financing_cost_requires_debt_schedule'

@@ -4,7 +4,7 @@ from copy import deepcopy
 import pytest
 
 from services.review_ui.atlas_parcels import InventoryUnavailable
-from services.review_ui.pf_adoption import apply_candidate, evaluate, validate_bound
+from services.review_ui.pf_adoption import _evaluate, apply_candidate, evaluate, validate_bound
 from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.pipeline import verify_saved_evidence
 from services.x1_consumer.session import RESTORE_UNVERIFIED_NOTE
@@ -25,10 +25,13 @@ def adopted(target='interest_rate', field='interest_rate', value='24', unit='per
     selection.update(target=target, mode='user_confirmed_reference', information_cutoff='2026-04-01',
                      revision=pipeline.revision)
     envelope = {'session_id': 'origin', 'event_version': 0, 'view': pipeline.view()}
-    preview = evaluate(envelope, selection, loader=loader)
+    preview = _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=True)
     assert preview['state'] == 'eligible', preview['reasons']
-    pipeline.adopt_pf(pipeline.revision, apply_candidate(envelope, {
-        'selection': selection, 'confirmed': True, 'confirmation_token': preview['confirmation_token']}, loader=loader))
+    candidate = preview['candidate']
+    candidate['provenance']['user_confirmed'] = True
+    from services.review_ui.pf_adoption import provenance_note
+    candidate['note'] = provenance_note(candidate['provenance'])
+    pipeline.adopt_pf(pipeline.revision, candidate)
     return deepcopy(pipeline.request), item, loader
 
 

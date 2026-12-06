@@ -56,10 +56,12 @@ class ComparisonTests(unittest.TestCase):
             baseline=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
                           scoped_margin_before_finance=420,scoped_margin_after_finance=412,
                           additional_funding_required=0,remaining_funds=412,
+                          pre_financing_max_cash_shortfall=190,
                           closing_cash=422,maximum_cash_deficit=183),
             alternative=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
                              scoped_margin_before_finance=420,scoped_margin_after_finance=412,
                              additional_funding_required=0,remaining_funds=412,
+                             pre_financing_max_cash_shortfall=190,
                              closing_cash=None,maximum_cash_deficit=None)))
 
     def test_comparison_result_and_inputs_are_isolated(self):

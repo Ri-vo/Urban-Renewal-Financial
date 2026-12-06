@@ -57,6 +57,13 @@ export function currentCalculationMatches(project: unknown, calculation: unknown
       token.source_version !== plan.source_version || token.scenario_id !== scenario.scenario_id || token.scenario_version !== scenario.version ||
       token.model_version !== MANAGEMENT_MODEL) return false;
   if (result.status === 'blocked_missing_inputs') return result.economics === null && result.periods === null;
+  const legacyResultKeys = ['closing_debt', 'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid', 'peak_debt_before_repayment'];
+  if (legacyResultKeys.some(key => key in result)) return false;
+  if (Array.isArray(result.periods) && result.periods.some(row => {
+    const p = asRecord(row);
+    return p !== null && ['opening_debt', 'debt_draw', 'interest_accrued', 'principal_repayment', 'closing_debt', 'equity_injection', 'equity_cf', 'equity_distribution', 'maturity_unpaid'].some(k => k in p);
+  })) return false;
+  if (asRecord(asRecord(input.finance)?.loan)?.interest_mode === 'opening_balance_rate') return false;
   return result.status === 'calculated' && result.actual_project_verified === false && result.product_contract_approved === false &&
     result.currency === 'KRW' && result.period_unit === 'month';
 }

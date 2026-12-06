@@ -42,6 +42,8 @@ test('blocked result is recognized but cannot carry financial outputs', () => {
   assert.equal(currentCalculationMatches(project, { ...calc, result: blocked }), true);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...blocked, economics: { profit: 1 } } }), false);
   assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, status: 'stale' } }), false);
+  assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, closing_debt: 0 } }), false);
+  assert.equal(currentCalculationMatches(project, { ...calc, result: { ...result, financing_sufficient: true } }), false);
 });
 
 test('baseline comparison accepts only a historical result bound to the exact current baseline input', () => {

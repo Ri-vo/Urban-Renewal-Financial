@@ -148,8 +148,10 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         validate_bound(baseline)
     except Exception:
         return dict(point, reason='pf_evidence_changed_or_unavailable')
-    if variable == 'interest_rate' and request['finance']['loan']['interest_mode'] != 'opening_balance_rate':
-        return dict(point, reason='interest_rate_not_used_by_current_mode')
+    if variable == 'interest_rate':
+        mode = request['finance']['loan']['interest_mode']
+        return dict(point, reason='financing_cost_requires_debt_schedule'
+                    if mode == 'opening_balance_rate' else 'interest_rate_not_used_by_current_mode')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         request = _replace_path(request, path, value)
@@ -219,7 +221,10 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative))
         scoped = baseline['result']['periods'] is None or result['periods'] is None
         if scoped:
-            candidates = ('revenue', 'cost_before_finance', 'finance_cost')
+            candidates = (
+                'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
+                'pre_financing_max_cash_shortfall', 'finance_cost',
+            )
             extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
             if not any(item['reason'] is None for item in extra.values()):
                 return dict(point, reason='missing_financial_inputs')

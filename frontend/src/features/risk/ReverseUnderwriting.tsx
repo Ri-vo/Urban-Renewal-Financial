@@ -12,7 +12,6 @@ const variables: Record<string, string> = {
   sale_price_krw: '일반분양 단가 (원/세대)',
   construction_rate_krw_m2: '공사비 단가 (원/㎡)',
   construction_total_krw: '공사 계약 총액 (원)',
-  annual_rate_bps: '연 대출 금리 (bp)',
 };
 const metricNames: Record<string, string> = {
   revenue: '일반분양 수입(R) (원)', cost_before_finance: '직접공사비(C) (원)',
@@ -23,8 +22,9 @@ const metricNames: Record<string, string> = {
   construction_and_financing_cost_coverage_ratio: '공사·금융비 커버리지 비율(R/(C+F))',
   additional_funding_required: '범위 내 추가 조달 필요액 (원)',
   remaining_funds: '범위 내 잔여 자금 (원)',
+  pre_financing_max_cash_shortfall: '금융 전 최대 누적 부족액 (원)',
   closing_cash: '종료 현금 (원)', maximum_cash_deficit: '최대 미충당 부족액 (원)',
-  financing_sufficient: '월말 자금 충분',
+  no_modeled_cash_shortfall: '모형상 월말 자금 부족 없음 (실제 조달 가능성 미판정)',
 };
 const statusLabel: Record<string, string> = {
   solved: '검증 후보 있음', all_feasible: '평가한 모든 지점이 조건을 충족했습니다.',
@@ -32,7 +32,7 @@ const statusLabel: Record<string, string> = {
   unsupported_metric: '이 기준의 회계 범위에서 지원하지 않는 지표입니다.', cancelled: '계산을 취소했습니다.',
   running: '계산 중', failed: '요청을 완료하지 못했습니다.',
 };
-const boolMetric = (key: string) => key === 'financing_sufficient';
+const boolMetric = (key: string) => key === 'no_modeled_cash_shortfall';
 function formatted(v: ReverseValue | undefined): string {
   if (v == null) return '미산정';
   if (typeof v === 'boolean') return v ? '예' : '아니요';

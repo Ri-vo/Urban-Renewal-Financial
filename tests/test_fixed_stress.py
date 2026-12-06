@@ -649,6 +649,36 @@ def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
     assert delay_reply['state'] == 'calculated'
     assert delay_reply['stress']['revenue'] == 1000
     assert delay_reply['stress']['direct_construction'] is None
+    assert 'construction' not in delay_reply['streams']['baseline']
+    assert 'construction' not in delay_reply['streams']['stress']
+
+    # Semantic validation failure on revenue blocks delay/combined stress,
+    # while cost_only remains runnable when construction cost is valid.
+    def rev_semantic_err(req):
+        req['finance']['opening_cash'].update(value=None, status='unknown')
+        req['semantic_scope']['revenue_kinds'] = {'unclassified_receipt': 'unknown'}
+
+    rev_store = _partial_store(rev_semantic_err)
+    rev_session = rev_store.create()
+    assert rev_session['view']['result']['semantic_reason'] == 'refundability_unresolved'
+    rev_ref = rev_store.risk_baseline(rev_session['session_id'])
+    assert rev_store.run_fixed_stress(rev_ref, 'rev-combined-blocked', terms())['result']['reason'] == 'risk_baseline_not_calculable'
+    assert rev_store.run_fixed_stress(
+        rev_ref,
+        'rev-delay-blocked',
+        {**terms(), 'mode': 'delay_only', 'construction_increase_percent': 0, 'receipt_delay_months': 1},
+    )['result']['reason'] == 'risk_baseline_not_calculable'
+    cost_reply = rev_store.run_fixed_stress(
+        rev_ref,
+        'rev-cost-ok',
+        {**terms(), 'mode': 'cost_only', 'construction_increase_percent': 10, 'receipt_delay_months': 0,
+         'sales_start': {}, 'streams': []},
+    )['result']
+    assert cost_reply['state'] == 'calculated'
+    assert cost_reply['stress']['direct_construction'] == 638
+    assert cost_reply['stress']['revenue'] is None
+    assert 'general_sale' not in cost_reply['streams']['baseline']
+    assert 'general_sale' not in cost_reply['streams']['stress']
 
     # Stale baseline (after edit) remains rejected.
     stale_store = _partial_store(lambda req: req['finance']['opening_cash'].update(value=None, status='unknown'))

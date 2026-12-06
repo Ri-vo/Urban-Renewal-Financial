@@ -22,10 +22,11 @@ def test_manual_is_incomplete_and_has_no_assumed_financial_inputs():
     assert request['scenario']['price_rows'] is None
     assert request['finance']['opening_cash']['value'] is None
     assert request['finance']['opening_balance_date'] is None
-    assert request['finance']['loan']['available_from'] is None
+    assert request['finance']['loan']['interest_mode'] == 'explicit_schedule'
+    assert request['finance']['loan']['annual_rate_bps']['value'] is None
     result = calculate(p)
     assert result['status'] == 'blocked_missing_inputs'
-    assert 'finance.loan.maturity' in result['missing_inputs']
+    assert 'finance.schedule' in result['missing_inputs']
     assert result['economics'] is None and result['periods'] is None
 
 

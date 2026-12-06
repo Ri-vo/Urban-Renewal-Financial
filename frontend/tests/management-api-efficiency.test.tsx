@@ -26,7 +26,7 @@ const calculated = (profit: number) => ({ status: 'calculated', binding: token, 
     construction_and_financing_cost_coverage_ratio: { numerator: 1, denominator: 1 },
     additional_funding_required: 0, remaining_funds: Math.max(0, profit ?? 0) },
   periods: [{ month: '2026-01', receipts: 100, payments: 80, interest_paid: 20,
-    closing_cash: 0, cash_deficit: 0 }], closing_cash: 0, maximum_cash_deficit: 0 });
+    closing_cash: 0, cash_deficit: 0 }], closing_cash: 0, maximum_cash_deficit: 0, no_modeled_cash_shortfall: true });
 type Calc = { id: string; input: unknown; binding: Record<string, unknown>; result: Record<string, unknown> };
 const calc = (id: string, forecastVersion: number, change: Partial<Calc> = {}): Calc => ({ id, input,
   binding: { project_id: pid, baseline_version: 1, forecast_version: forecastVersion, model_version: MANAGEMENT_MODEL, x1_binding: token },

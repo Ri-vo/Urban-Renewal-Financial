@@ -8,16 +8,16 @@ import { applyConstructionRateInput } from './construction-input';
 import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
-function ConditionRow({ label, baseline, value, children, rate = false }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode; rate?: boolean }) {
+function ConditionRow({ label, baseline, value, children }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value));
   const valid = draft !== '' && baseline != null && Number.isFinite(Number(draft)) && Number.isFinite(Number(baseline));
   const change = valid ? Number(draft) - Number(baseline) : null;
-  const delta = change == null ? '—' : change === 0 ? '—' : rate ? `${change > 0 ? '+' : ''}${formatBaseline(change)}bp` : Number(baseline) === 0 ? `${change > 0 ? '+' : ''}${formatBaseline(change)}` : `${change > 0 ? '+' : ''}${(change / Number(baseline) * 100).toFixed(1)}%`;
+  const delta = change == null ? '—' : change === 0 ? '—' : Number(baseline) === 0 ? `${change > 0 ? '+' : ''}${formatBaseline(change)}` : `${change > 0 ? '+' : ''}${(change / Number(baseline) * 100).toFixed(1)}%`;
   const match= /^(.*?)\s*\(([^)]+)\)$/.exec(label);
   return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(rawNumber(input.value)); }}>
     <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
     <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
-    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{!rate && valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{!rate && valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}{rate && draft!=='' && /^\d+$/.test(draft) && <small className="pf-input-unit">연 {Number(draft)/100}%</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
 const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준</span><span>대안</span><span>증감</span></div>;
@@ -66,7 +66,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   const appliedRate = current.finance.loan.annual_rate_bps?.value ?? null;
   const plan = request.plan as Record<string, any>;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
-  const baseConstruction = (request.budget.base_evidence as Record<string, Record<string, unknown> | undefined>).construction;
+  const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
@@ -82,7 +82,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   const base = projectFinance.safeParse(baseline).data;
   return <form id={formId} onInput={event => {
     const draft = read(event.currentTarget);
-    onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid, rate: NaN });
+    onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid });
   }} onSubmit={event => {
     event.preventDefault();
     const { values, valid, dirty } = read(event.currentTarget);
@@ -122,12 +122,7 @@ const fields = [
 export type CompositionDraft = {
   valid: boolean;
   dirty: boolean;
-  rate: number;
 };
-
-export function reviewInterestRate(request: ReviewRequest) {
-  return projectFinance.safeParse(request).data?.finance.loan.annual_rate_bps?.value ?? null;
-}
 
 export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false, baseline, externalSubmit }: {
   baseline?: ReviewRequest | null;
@@ -213,7 +208,6 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
         if (applied == null) return input.value !== '' || input.validity.badInput;
         return input.value === '' || Number(rawNumber(input.value)) !== Number(applied);
       }),
-      rate: NaN,
     });
   }}>
     <fieldset disabled={busy}>

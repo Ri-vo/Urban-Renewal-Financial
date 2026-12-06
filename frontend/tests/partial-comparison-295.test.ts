@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { comparisonSchema, sessionSchema, type Session } from '../src/contracts';
 import { DecisionBrief } from '../src/features/decision-brief/DecisionBrief';
+import { exportTarget } from '../src/features/investment-export/export-contract';
 import { ScenarioComparison } from '../src/features/scenario-comparison/ScenarioComparison';
 import { readProposalRuns, recordProposalRun } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
@@ -38,7 +39,7 @@ const calculated = { status: 'calculated', binding,
     { month: '2026-02', receipts: 300, payments: 145, interest_paid: 3, fees_paid: 0, closing_cash: -31, cash_deficit: 31 },
     { month: '2026-03', receipts: 600, payments: 145, interest_paid: 2, fees_paid: 0, closing_cash: 422, cash_deficit: 0 },
   ],
-  closing_cash: 422, maximum_cash_deficit: 183 };
+  closing_cash: 422, maximum_cash_deficit: 183, no_modeled_cash_shortfall: false };
 const missingCashPartial = { status: 'blocked_missing_inputs', binding, economics: null, periods: null,
   reason: 'missing_opening_cash', missing_inputs: ['opening_cash'],
   scoped_metrics: { revenue: 1350, cost_before_finance: 780, scoped_margin_before_finance: 570, finance_cost: 8,
@@ -225,4 +226,27 @@ test('#295 the app path accepts a calculated + partial pair and still rejects an
   assert.equal(kept?.state, 'comparable');
   alt.view.calculation_state = 'error';
   assert.equal(reviewState.currentComparison(fullReply(baselineValues, partialValues), base, alt), null);
+});
+
+test('#295 eligible partial calculation produces an exportTarget while violated or semantic-blocked stays null', () => {
+  const sessionId = 'a'.repeat(32);
+  const partialSession = session(sessionId, missingCashPartial);
+  const partialTarget = exportTarget(partialSession);
+  assert.equal(partialTarget?.session_id, sessionId);
+  assert.equal(partialTarget?.binding.input_hash, hash);
+
+  const semanticBlocked = session(sessionId, { ...missingCashPartial, semantic_reason: 'refundability_unresolved' });
+  assert.equal(exportTarget(semanticBlocked), null);
+
+  const violated = session(sessionId, {
+    ...missingCashPartial,
+    financing_constraints: { state: 'violated', violations: ['unsupported_interest_mode'] },
+  });
+  assert.equal(exportTarget(violated), null);
+
+  const emptyPartial = session(sessionId, {
+    status: 'blocked_missing_inputs', binding, economics: null, periods: null,
+    reason: 'missing_all', missing_inputs: ['construction_rate'],
+  });
+  assert.equal(exportTarget(emptyPartial), null);
 });

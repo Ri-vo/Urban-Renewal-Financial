@@ -488,12 +488,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
     : undefined;
   const planVersion = session?.view.request.plan.version;
-  const pendingRate = false;
-  const rateChanged = false;
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty;
+  const draftBlocked = pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
   const { hidden: hideCurrent, session: displayedSession } = displayedReview(session,
     { draftBlocked, needsRefresh, busy, redevelopment: financeMode === 'redevelopment' });
@@ -674,7 +672,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             const fields: RebindField[] = [];
             const plan = request.plan as Record<string, any>;
             const budget = request.budget as Record<string, any>;
-            const finance = request.finance as Record<string, any>;
             const priceRows = request.scenario.price_rows as Array<{price_krw?: number | null}> | null;
             if (budget.base_evidence?.general_sale?.status === 'assumed' && priceRows?.length === 1 && priceRows[0].price_krw != null && window.confirm('현재 일반분양 단가 가정을 새 사업지로 가져올까요? 대상의 동일 주택형 가격이 미입력인 경우에만 가능합니다.')) fields.push('sale_price');
             if (plan.evidence_status === 'assumed' && plan.areas?.building_footprint_m2 != null && window.confirm('현재 건축면적 가정을 새 사업지로 가져올까요?')) fields.push('footprint');
@@ -787,7 +784,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}>현재 조건을 기준안으로 설정</button>}
       </div>
       {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>사업지를 연결하거나 직접 조건을 입력한 뒤 산정하세요. 확인되지 않은 조건은 임의로 채우지 않습니다.</span></div>}
-      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비·금리를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·금융비용 일정을 확인한 뒤 산정하세요.</p>}
+      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·금융비용 일정을 확인한 뒤 산정하세요.</p>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 검토 대상을 변경할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {session && project && <GatedFinanceEvidence project={project} session={session} />}
@@ -820,8 +817,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <section hidden={!detailsOpen} id="finance-detailed-inputs" className="cv-stack cv-finance-inputs pf-details" aria-label="상세 사업비 및 자금조달 조건">
         <div className="cv-head-row"><h3 className="cv-h2">사업비·자금수지 계획</h3><button type="button" onClick={() => setDetailsOpen(false)}>닫기</button></div>
         <FinanceAssumptionNotice session={session} />
-        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id}
-          disabled={busy || needsRefresh || !!draftBlocked} onApply={reply => { setDecisionInherited(true); publish(reply, session); setMessage('선택한 공시 조건을 참조 가정으로 적용했습니다. 재계산하면 반영됩니다.'); }} />
+        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
         <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
         <FinanceScheduleEditor key={'schedule:' + editKey} session={session} project={project} benchmark={benchmark}
           onApplyDurationBenchmark={params => void task(async () => {
@@ -847,8 +843,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">민감도 분석</h3><p>현재 기준 계산에서 한 변수씩 독립 적용합니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /><button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button></section>}
       <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
       <ScenarioComparison onInputs={() => document.getElementById("finance-inputs")?.focus()} comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
-        lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
-        recalculate={null}
+        lastRun={lastRun} calculating={calculating}
         baselineConfigured={!!baseline.current}
         ready={canCompare}
         onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />

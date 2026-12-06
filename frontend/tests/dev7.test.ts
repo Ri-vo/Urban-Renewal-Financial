@@ -47,7 +47,7 @@ function session(profit: number | null = 0) {
         additional_funding_required: 0, remaining_funds: Math.max(0, profit ?? 0) },
       periods: [{ month: '2026-01', receipts: 100, payments: 80,
         interest_paid: 20, closing_cash: 0, cash_deficit: 0 }],
-      closing_cash: 0, maximum_cash_deficit: 0 } } });
+      closing_cash: 0, maximum_cash_deficit: 0, no_modeled_cash_shortfall: true } } });
 }
 test('summary displays provider amounts, valid zero and supported period without inventing ratios', () => {
   const html = renderToStaticMarkup(createElement(Finance, { session: session() }));

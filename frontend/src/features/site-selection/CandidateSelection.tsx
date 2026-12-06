@@ -353,7 +353,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           </div>
         </div>
         {section === 'evidence' && <div className="atlas-evidence-search">
-          <PfEvidenceSearch api={api} readOnly disabled={false} />
+          <PfEvidenceSearch api={api} readOnly />
           <RetainedConstructionEvidence search={api.retainedContracts} />
         </div>}
         {section === 'sources' && source && <SiteSourceMatrix key={source.snapshot_id}

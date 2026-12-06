@@ -458,5 +458,86 @@ class X1Tests(unittest.TestCase):
             self.session.edit(1,bad)
         self.assertEqual(self.session.view(),before)
 
+    def test_pr_a_partial_independence_unknown_definitions_and_state_transitions(self):
+        from .api import build_pipeline
+        from .finance_safety import finance_safety
+        from services.review_ui.project_review import catalog_only_request
+
+        # 1. Catalog-only / unknown construction starts in explicit_schedule & not_yet_calculated
+        cat_req = catalog_only_request('catalog:synthetic:1', '2026-11-05', 'synthetic:1')
+        self.assertEqual(cat_req['finance']['loan']['interest_mode'], 'explicit_schedule')
+        manual_pipe = build_pipeline('manual', calculate=False)
+        self.assertEqual(manual_pipe.view()['calculation_status'], 'not_yet_calculated')
+
+        # 2. Revenue-only without schedule or semantic_scope computes R without bogus semantic error
+        base = build_pipeline(calculate=False).request
+        rev_only = deepcopy(base)
+        rev_only['scenario']['construction_rate_krw_m2'] = None
+        rev_only['budget']['base_evidence']['construction'].update(
+            status='unknown', source_ref='user-input-construction', note='Unavailable')
+        rev_only.pop('semantic_scope', None)
+        rev_only['scenario']['periods'] = None
+        rev_only['finance']['schedule'] = []
+        s_rev = Session(self.response, rev_only, self.mapping)
+        self.assertTrue(s_rev.accept(Session.execute(s_rev.begin())))
+        v_rev = s_rev.view()
+        self.assertEqual(v_rev['calculation_status'], 'partially_calculated')
+        self.assertEqual(v_rev['finance_safety']['support'], 'partial')
+        self.assertIsNone(v_rev['result'].get('semantic_reason'))
+        self.assertEqual(v_rev['result']['scoped_metrics']['revenue'], 1000)
+        self.assertIn('cost_before_finance', v_rev['result']['unavailable_metrics'])
+
+        # 3. Active construction with unknown VAT or unresolved finance inclusion keeps R independent
+        vat_unknown = deepcopy(base)
+        vat_unknown['budget']['base_evidence']['construction']['vat_basis'] = 'unknown'
+        vat_unknown['semantic_scope']['cost_finance']['construction']['vat_basis'] = 'unknown'
+        s_vat = Session(self.response, vat_unknown, self.mapping)
+        self.assertTrue(s_vat.accept(Session.execute(s_vat.begin())))
+        r_vat = s_vat.view()['result']
+        self.assertEqual(r_vat['scoped_metrics']['revenue'], 1000)
+        self.assertNotIn('cost_before_finance', r_vat['scoped_metrics'])
+        self.assertIn('construction.vat_basis', r_vat['unavailable_metrics']['cost_before_finance']['missing_inputs'])
+
+        # 4. R & C calculate R-C and R/C without schedules/financing; explicit 0 != unknown; edit/Undo -> recalculation_required
+        rc_only = deepcopy(base)
+        rc_only['scenario']['periods'] = None
+        rc_only['finance']['schedule'] = []
+        rc_only['semantic_scope']['cost_finance']['construction']['periods'] = []
+        s_rc = Session(self.response, rc_only, self.mapping)
+        self.assertTrue(s_rc.accept(Session.execute(s_rc.begin())))
+        sm = s_rc.view()['result']['scoped_metrics']
+        self.assertEqual((sm['revenue'], sm['cost_before_finance'], sm['scoped_margin_before_finance']), (1000, 580, 420))
+        self.assertEqual(sm['construction_cost_coverage_ratio'], {'numerator': 50, 'denominator': 29})
+
+        zero_c = deepcopy(rc_only)
+        zero_c['scenario']['construction_rate_krw_m2'] = None
+        zero_c['p33_construction_total'] = {
+            'value': 0, 'unit': 'KRW', 'status': 'assumed',
+            'source_ref': 'user-confirmed-construction', 'as_of': '2026-11-05', 'note': 'explicit_zero',
+        }
+        s_zero = Session(self.response, zero_c, self.mapping)
+        self.assertTrue(s_zero.accept(Session.execute(s_zero.begin())))
+        self.assertEqual(s_zero.view()['result']['scoped_metrics']['cost_before_finance'], 0)
+
+        edited = deepcopy(self.request)
+        edited['scenario']['construction_rate_krw_m2'] = '35000'
+        s_rc.edit(s_rc.revision, edited)
+        self.assertEqual(s_rc.view()['calculation_status'], 'recalculation_required')
+        self.assertIsNone(s_rc.view()['result'])
+        s_rc.undo(s_rc.revision)
+        self.assertEqual(s_rc.view()['calculation_status'], 'recalculation_required')
+        self.assertNotEqual(finance_safety({'calculation_state': 'stale', 'request_sequence': 1})['calculation_status'], 'stale')
+
+    def test_pipeline_pf_invalidation_sets_recalculation_required(self):
+        from .api import build_pipeline
+        from .sessions import SessionError
+        p = build_pipeline(calculate=True)
+        with patch('services.review_ui.pf_adoption.validate_calculation_bound', side_effect=SessionError('pf_evidence_changed', 409)):
+            v = p.view()
+        self.assertIsNone(v['result'])
+        self.assertEqual(v['calculation_state'], 'stale')
+        self.assertEqual(v['calculation_status'], 'recalculation_required')
+        self.assertEqual(v['finance_safety']['calculation_status'], 'recalculation_required')
+
 
 if __name__ == '__main__': unittest.main()

@@ -3,10 +3,10 @@ import test from 'node:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sessionSchema, type Session } from '../src/contracts';
-import { Finance } from '../src/features/finance/FinanceResults';
+import { Finance, FinanceSafetyDisclosure, ScopedFinanceResults } from '../src/features/finance/FinanceResults';
 import { DecisionBrief } from '../src/features/decision-brief/DecisionBrief';
 import { recordProposalRun } from '../src/features/deal-pipeline/pipeline';
-import { reviewState } from '../src/state';
+import { hideResult, reviewState } from '../src/state';
 
 // #296 (가): 계산 완료 + 의미 오류 Run은 영향 없는 합계를 표시만 하고 결정 경로에는 쓰지 않는다.
 // 손계산(서버 test_session.py와 같은 fixture): 수입 1,350 · 금융 전 비용 780 · 기간 3개월.
@@ -78,4 +78,22 @@ test('#296 Decision Brief and calculation history do not use display-only totals
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => { map.set(key, value); } };
   assert.equal(recordProposalRun(storage, '00000000-0000-4000-8000-000000000296', current), 'skipped');
+});
+
+test('PR A partial support, calculation_status, unavailable_metrics, and hideResult status', () => {
+  const partialSession = session('p', {
+    status: 'blocked_missing_inputs', binding, economics: null, periods: null,
+    reason: 'partial_inputs_available', scoped_metrics: { revenue: 1000 },
+    unavailable_metrics: { cost_before_finance: { reason: 'missing_required_inputs', missing_inputs: ['construction'] } },
+  });
+  partialSession.view.calculation_status = 'partially_calculated';
+  partialSession.view.finance_safety = { ...partialSession.view.finance_safety, support: 'partial', reason: 'partial_inputs_available', calculation_status: 'partially_calculated' };
+  const html = renderToStaticMarkup(createElement(FinanceSafetyDisclosure, { session: partialSession, current: true }))
+    + renderToStaticMarkup(createElement(ScopedFinanceResults, { session: partialSession }));
+  assert.match(html, /확인된 항목만 부분 범위로 계산/);
+  assert.match(html, /미산정 지표 및 누락 입력/);
+  assert.match(html, /construction/);
+  const invalidated = hideResult(partialSession);
+  assert.equal(invalidated.view.calculation_status, 'recalculation_required');
+  assert.equal(invalidated.view.finance_safety.calculation_status, 'recalculation_required');
 });

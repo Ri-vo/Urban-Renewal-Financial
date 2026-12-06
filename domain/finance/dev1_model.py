@@ -112,6 +112,46 @@ def _independent(scenario, lines, periods):
     return scoped, priced_sale_rows, project_cash_flow, pre_financing_summary
 
 
+def _unavailable_metrics(scoped, missing, project_cash_flow):
+    """Derive per-metric unavailability directly from recorded missing inputs and scoped outputs."""
+    rev = [m for m in missing if m in ('general_sale', 'general_sale.vat_basis')]
+    cost = [m for m in missing if m in ('construction', 'construction.vat_basis')]
+    fin = [
+        m for m in missing
+        if m in ('scenario.periods', 'finance.schedule', 'financing_cost_requires_debt_schedule')
+        or m.endswith(('.interest_paid', '.fees_paid'))
+    ]
+    sched = [m for m in missing if m in ('scenario.periods', 'general_sale.weights', 'construction.weights')]
+    deps_by_metric = {
+        'revenue': rev,
+        'cost_before_finance': cost,
+        'scoped_margin_before_finance': rev + cost,
+        'construction_cost_coverage_ratio': rev + cost,
+        'finance_cost': fin,
+        'scoped_margin_after_finance': rev + cost + fin,
+        'project_cash_flow': rev + cost + sched,
+        'periods': list(missing),
+    }
+    unavailable = {}
+    for metric, deps in deps_by_metric.items():
+        if metric in scoped and scoped[metric] is not None:
+            continue
+        if metric == 'project_cash_flow' and project_cash_flow is not None:
+            continue
+        items = list(dict.fromkeys(deps))
+        if metric == 'construction_cost_coverage_ratio' and not items and (scoped.get('cost_before_finance') or 0) <= 0:
+            unavailable[metric] = {'reason': 'nonpositive_construction_cost', 'missing_inputs': []}
+        elif items:
+            if items == ['financing_cost_requires_debt_schedule']:
+                reason = 'financing_cost_requires_debt_schedule'
+            elif metric == 'project_cash_flow' and 'general_sale.weights' in items and not rev and not cost:
+                reason = 'general_sale_payment_schedule_incomplete'
+            else:
+                reason = 'missing_required_inputs'
+            unavailable[metric] = {'reason': reason, 'missing_inputs': items}
+    return unavailable
+
+
 def _loan_terms_error(code, scenario, lines, periods):
     """Raise as before for direct callers; X1 alone reads the carried finance-independent totals (#296)."""
     error = ContractError(code)
@@ -286,12 +326,15 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
             meta = dict(construction_total, vat_basis=meta['vat_basis'])
             meta.pop('value', None)
             meta.pop('unit')
-        if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
+        if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable', 'unknown'):
             raise ContractError('explicit_vat_basis_required:' + key)
         val = valuation[field]
         # C1 source and snapshot retained along with explicit valuation assumptions.
         evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
                  'KRW', key, missing)
+        if meta['vat_basis'] == 'unknown' and val is not None:
+            val = None
+            missing.append(key + '.vat_basis')
         provenance = dict(**meta, c1_binding=token)
         if key == 'general_sale' and general_sale_weights is not None:
             provenance['payment_basis'] = 'user_monthly_installment_assumption'
@@ -379,8 +422,10 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                     remaining_funds=max(0, r - c - f),
                 )
         rate_dependency = loan['interest_mode'] == 'opening_balance_rate'
+        unavailable = _unavailable_metrics(scoped, missing, project_cash_flow)
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
                     scoped_metrics={key: value for key, value in scoped.items() if value is not None},
+                    unavailable_metrics=unavailable,
                     priced_sale_rows=priced_sale_rows,
                     **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}),
                     **({'pre_financing_summary': pre_financing_summary} if pre_financing_summary is not None else {}),

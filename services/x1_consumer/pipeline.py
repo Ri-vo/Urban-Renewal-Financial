@@ -190,8 +190,9 @@ class Pipeline(Session):
             try:
                 validate_calculation_bound(value)
             except (SessionError, InventoryUnavailable):
+                from .finance_safety import derive_calculation_status, finance_safety
                 value.update(result=None, calculation_state='stale', calculation_error='pf_evidence_changed_or_unavailable')
-                from .finance_safety import finance_safety
+                value['calculation_status'] = derive_calculation_status(value)
                 value['finance_safety'] = finance_safety(value)
                 value['claim_boundary'] = claim_boundary(value)
         return value

@@ -68,8 +68,8 @@ export function hideResult(session: Session): Session {
   return {
     ...session,
     view: {
-      ...view, result: null, calculation_state: 'stale', calculation_error: null,
-      finance_safety: { ...view.finance_safety, ...stale, support: 'not_calculable', warnings: [] },
+      ...view, result: null, calculation_state: 'stale', calculation_status: 'recalculation_required', calculation_error: null,
+      finance_safety: { ...view.finance_safety, ...stale, support: 'not_calculable', calculation_status: 'recalculation_required', warnings: [] },
       claim_boundary: {
         ...boundary, missing_inputs: [], axes: {
           ...boundary.axes,

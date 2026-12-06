@@ -14,6 +14,7 @@ from domain.finance.construction_benchmarks import (
     select_direct_contracts_from_project,
 )
 from domain.quantity import c1_engine as c1
+from services.x1_consumer.finance_input import sync_construction_semantic_scope
 from services.x1_consumer.sessions import SessionError
 
 MONTH_RE = re.compile(r'^(?!0000)\d{4}-(0[1-9]|1[0-2])$')
@@ -236,11 +237,13 @@ def build_cost_adoption_request(
         'vat_basis': 'excluded',
         'note': json.dumps(provenance_payload, ensure_ascii=False),
     }
-    scope = next_req.get('semantic_scope')
-    if isinstance(scope, dict):
-        cf = scope.get('cost_finance')
-        if isinstance(cf, dict) and isinstance(cf.get('construction'), dict):
-            cf['construction']['vat_basis'] = 'excluded'
+    sync_construction_semantic_scope(
+        next_req,
+        includes_finance=False,
+        preserve_includes_finance=False,
+        evidence_ref=cost['source_ref'],
+        create_if_missing=True,
+    )
 
     existing_meta = deepcopy(next_req.get('construction_benchmark') or {})
     existing_meta['benchmark_version'] = BENCHMARK_VERSION

@@ -124,8 +124,10 @@ def claim_boundary(view):
                      'filter_empty' if state == 'empty' else state)
     result = view.get('result') if view['calculation_state'] == 'current' else None
     capabilities = analytical_capabilities(result)
+    calc_status = view.get('calculation_status')
     finance_reason = ('scenario_only' if result and result['status'] == 'calculated' else
                       'not_calculable' if result and result['status'] == 'blocked_missing_inputs' else
+                      'not_yet_calculated' if calc_status == 'not_yet_calculated' else
                       view['calculation_state'])
     finance_action = finance_safety(view)['next_action']
     scoped_result = bool(result and result.get('scoped_metrics'))

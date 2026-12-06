@@ -1,0 +1,124 @@
+import type { ReviewRequest } from '../../contracts';
+
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Convert KRW/pyeong to KRW/m2 using 1 pyeong = 400/121 m2 (* 0.3025). */
+export function pyeongRateToKrwPerM2(raw: string | number): string {
+  const n = Number(String(raw).trim());
+  if (!Number.isFinite(n) || n <= 0) throw new Error('유효한 평당 공사비 숫자가 아닙니다.');
+  return Number((n * 0.3025).toFixed(6)).toString();
+}
+
+function updateConstructionCost(
+  request: ReviewRequest,
+  {
+    rate,
+    totalKrw,
+    vatBasis,
+    includesFinance,
+    preserveIncludesFinance = true,
+    sourceRef,
+    asOf,
+    note,
+    evidenceNote,
+    basis,
+    basisAreaM2,
+    markPlanAssumed,
+  }: {
+    rate?: string | null;
+    totalKrw?: number;
+    vatBasis?: string;
+    includesFinance?: boolean | null;
+    preserveIncludesFinance?: boolean;
+    sourceRef?: string;
+    asOf?: string;
+    note?: string;
+    evidenceNote?: string;
+    basis?: 'total_gfa_m2' | 'explicit';
+    basisAreaM2?: string | null;
+    markPlanAssumed?: boolean;
+  },
+): ReviewRequest {
+  const next = structuredClone(request) as any;
+  const today = todayIso();
+  const prevEv = next.budget.base_evidence.construction ?? {};
+
+  if (totalKrw !== undefined) {
+    next.scenario.construction_rate_krw_m2 = null;
+    next.p33_construction_total = {
+      unit: 'KRW',
+      status: 'assumed',
+      value: totalKrw,
+      as_of: asOf ?? today,
+      ...(sourceRef ? { source_ref: sourceRef } : {}),
+      note: note ?? '사용자가 직접공사비 총액 가정을 입력했습니다.',
+    };
+  } else if (rate !== undefined) {
+    delete next.p33_construction_total;
+    next.scenario.construction_rate_krw_m2 = rate;
+  }
+
+  if (basis !== undefined) {
+    next.plan.construction_basis = basis;
+    next.plan.construction_basis_area_m2 = basis === 'total_gfa_m2' ? null : (basisAreaM2 ?? next.plan.construction_basis_area_m2 ?? null);
+    if (markPlanAssumed !== false) next.plan.evidence_status = 'assumed';
+  } else if (basisAreaM2 !== undefined) {
+    next.plan.construction_basis = 'explicit';
+    next.plan.construction_basis_area_m2 = basisAreaM2;
+    if (markPlanAssumed !== false) next.plan.evidence_status = 'assumed';
+  }
+
+  const isCleared = totalKrw === undefined && rate === null;
+  const resolvedVat = vatBasis ?? String(prevEv.vat_basis || 'unknown');
+  const resolvedRef = sourceRef ?? (isCleared ? 'user-input-construction' : String(prevEv.source_ref || 'user-confirmed-construction'));
+  next.budget.base_evidence.construction = isCleared
+    ? { status: 'unknown', source_ref: resolvedRef, as_of: today, note: 'Unavailable', vat_basis: resolvedVat }
+    : {
+        ...prevEv,
+        status: 'assumed',
+        source_ref: resolvedRef,
+        as_of: asOf ?? today,
+        vat_basis: resolvedVat,
+        note: evidenceNote ?? note ?? String(prevEv.note || '사용자가 직접공사비 가정을 입력했습니다.'),
+      };
+
+  const prevEntry = next.semantic_scope?.cost_finance?.construction;
+  const hasExplicitFinance = includesFinance !== undefined;
+  const resolvedFinance =
+    preserveIncludesFinance && prevEntry && 'includes_finance' in prevEntry
+      ? prevEntry.includes_finance
+      : (hasExplicitFinance ? includesFinance : null);
+
+  if (next.semantic_scope || (!isCleared && typeof resolvedFinance === 'boolean')) {
+    const periods = Array.isArray(next.scenario?.periods) ? [...next.scenario.periods] : [];
+    const hasRevenues = next.budget?.revenues && Object.keys(next.budget.revenues).length > 0;
+    next.semantic_scope = {
+      version: 'x1-finance-input-1',
+      source_ref: next.semantic_scope?.source_ref || resolvedRef,
+      revenue_kinds: hasRevenues ? { ...(next.semantic_scope?.revenue_kinds ?? {}) } : {},
+      cost_finance: {
+        construction: {
+          includes_finance: resolvedFinance,
+          evidence_ref: resolvedRef,
+          periods,
+          vat_basis: resolvedVat,
+        },
+      },
+    };
+  }
+  return next;
+}
+
+export function applyConstructionRateInput(
+  request: ReviewRequest,
+  options: Omit<Parameters<typeof updateConstructionCost>[1], 'totalKrw' | 'evidenceNote'>,
+): ReviewRequest {
+  return updateConstructionCost(request, options);
+}
+
+export function applyConstructionTotalInput(
+  request: ReviewRequest,
+  options: Omit<Parameters<typeof updateConstructionCost>[1], 'rate' | 'basis' | 'basisAreaM2' | 'markPlanAssumed'>,
+): ReviewRequest {
+  return updateConstructionCost(request, { ...options, preserveIncludesFinance: options.preserveIncludesFinance ?? false });
+}

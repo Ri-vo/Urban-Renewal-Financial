@@ -84,6 +84,19 @@ def build_rebound(source, origin, fields, destination=None):
             raise SessionError('rebind_field_ineligible', 422)
         target['scenario']['construction_rate_krw_m2'] = value
         target['budget']['base_evidence']['construction'] = deepcopy(evidence)
+        from services.x1_consumer.finance_input import sync_construction_semantic_scope
+        origin_includes = (
+            origin.get('semantic_scope', {})
+            .get('cost_finance', {})
+            .get('construction', {})
+            .get('includes_finance')
+        ) if isinstance(origin.get('semantic_scope'), dict) else None
+        sync_construction_semantic_scope(
+            target,
+            includes_finance=origin_includes if isinstance(origin_includes, bool) else None,
+            preserve_includes_finance=False,
+            create_if_missing=False,
+        )
     if 'interest_rate' in fields:
         value = origin['finance']['loan']['annual_rate_bps']
         if value.get('status') != 'assumed' or value.get('value') is None or target['finance']['loan']['annual_rate_bps'].get('value') is not None:

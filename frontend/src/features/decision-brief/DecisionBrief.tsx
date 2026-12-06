@@ -17,7 +17,6 @@ import { ComparisonSummary, comparisonAmount } from '../scenario-comparison/Scen
 import type { ComparisonView } from '../scenario-comparison/ScenarioComparison';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
-import { reviewInterestRate } from '../finance/FinanceAssumptionForm';
 import { priceSummary } from '../finance/price-rows';
 import { FinanceSafetyDisclosure, fundingSummary, semanticReasonText } from '../finance/FinanceResults';
 
@@ -114,7 +113,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const currentPair = (a || reviewState.currentScopedResult(baseline)) && (result || scoped) &&
     comparison?.state === 'comparable' ? comparison : null;
   // Partial run: show only X1 scoped values with the same definition (no finance_cost→paid interest mapping).
-  const scopedAmount = (key: 'revenue' | 'scoped_margin_after_finance' | 'peak_debt_before_repayment') => {
+  const scopedAmount = (key: 'revenue' | 'scoped_margin_after_finance' | 'pre_financing_max_cash_shortfall') => {
     const value = scoped?.scoped_metrics?.[key];
     return typeof value === 'number' ? value : null;
   };
@@ -140,10 +139,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const facts = [
     ['사업지', siteLabel, session ? modeLabel(session.view.mode) : '출처·판본 미확인'],
     ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', quantitySummary],
-    [project ? '사업수지 자료' : '계산에 사용한 가정', project ? (project.status === 'catalog_only' ? '미확인' : '부분 자료') : request ? '분양가·공사비·대출 금리' : '미확인',
+    [project ? '사업수지 자료' : '계산에 사용한 가정', project ? (project.status === 'catalog_only' ? '미확인' : '부분 자료') : request ? '분양가·공사비' : '미확인',
       project ? '금융 약정·사업비 확인 필요' : '아래 가정 항목에서 입력값을 확인할 수 있습니다'],
   ];
-  const rateBps = request && reviewInterestRate(request);
   const unitCost = request?.scenario.construction_rate_krw_m2;
   const recordedSaleUnits = recorded(project?.spatial, key => key === 'general_sale_units', label => label === '일반분양')[0];
   const constructionPeriod = recorded(project?.finance, key => key === 'construction_period_months', label => label.includes('공사기간'))[0];
@@ -152,7 +150,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const assumptions: readonly (readonly [string, unknown, string, string, string?])[] = [
     ...(project ? [] : [priceAssumption(request)]),
     ['공사비 단가', typeof unitCost === 'string' || typeof unitCost === 'number' ? unitCost : null, '원/m²', '가정'],
-    ['PF 금리', rateBps == null ? null : String(Number(rateBps) / 100), '%', '가정'],
     ['공사기간', constructionPeriod?.value, constructionPeriod?.unit ?? '개월', constructionPeriod ? '공시 기록' : '미확인'],
     ['일반분양 세대수', quantityForPlan(session)?.values.general_sale_units ?? recordedSaleUnits?.value, '세대', recordedSaleUnits ? '기록·계산 물량' : '계산 물량'],
     ['건축면적', footprint, 'm²', recordedFootprint.some(row => row.applied &&
@@ -160,7 +157,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   ];
   const baselineResults = [
     ['일반분양 수입', amount(result ? result.economics.revenue : scopedAmount('revenue')), exactWon(result ? result.economics.revenue : scopedAmount('revenue'))], ['금융 후 부분 수지', amount(result ? result.economics.scoped_margin_after_finance : scopedAmount('scoped_margin_after_finance')), exactWon(result ? result.economics.scoped_margin_after_finance : scopedAmount('scoped_margin_after_finance'))],
-    ['상환 전 최대 차입잔액', amount(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment')), exactWon(funding ? funding.peakDebt : scopedAmount('peak_debt_before_repayment'))], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
+    ['금융 전 최대 누적 부족액', amount(result ? result.pre_financing_summary?.maximum_cash_shortfall ?? null : scopedAmount('pre_financing_max_cash_shortfall')), exactWon(result ? result.pre_financing_summary?.maximum_cash_shortfall ?? null : scopedAmount('pre_financing_max_cash_shortfall'))], ['누적 지급 이자', amount(funding?.paidInterest), exactWon(funding?.paidInterest)],
     ['최대 월말 부족액', amount(result?.maximum_cash_deficit), exactWon(result?.maximum_cash_deficit)],
     ['첫 월말 자금 부족', result ? result.periods.find(period => period.cash_deficit > 0)?.month ?? '계산 기간 내 없음' : '미산정'],
   ];
@@ -239,9 +236,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status, text], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') && !text ? exactWon(value) : undefined}>{text ?? (value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit)}</strong><span><span className="cv-badge cv-b-sand">{value == null && !text ? '미확인' : status}</span></span></div>)}</div>
-          <details><summary>금융 가정 출처와 원 단위 확인</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit, , text]) => <div key={label}><dt>{label}</dt><dd>{text ?? exactWon(value) + unit.slice(1)}</dd></div>)}</dl></details>
+          <details><summary>참고 금융 가정 출처와 원 단위 확인 (금리 계산 미반영)</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit, , text]) => <div key={label}><dt>{label}</dt><dd>{text ?? exactWon(value) + unit.slice(1)}</dd></div>)}</dl></details>
           <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다. 금융 계산 기간 {result?.periods[0]?.month ?? '미확인'} ~ {result?.periods.at(-1)?.month ?? '미확인'}.</p>
-          <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비·대출 조건은 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
+          <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비는 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
         </section>
         <section aria-labelledby="dc-result" className="cv-stack">
           <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">결과</h3><span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : scoped ? '현재 입력으로 산출 가능한 지표만 · 부분 범위' + (scoped.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '') : '현재 입력의 결과 미산정'}</span></div>

@@ -317,13 +317,14 @@ def build_duration_adoption_request(
     finance = next_req['finance']
     old_schedule = {row['month']: row for row in (finance.get('schedule') or []) if isinstance(row, dict)}
     today = date.today().isoformat()
-    flow_keys = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid')
+    is_rate = isinstance(finance.get('loan'), dict) and finance['loan'].get('interest_mode') == 'opening_balance_rate'
+    flow_keys = ('fees_paid',) if is_rate else ('fees_paid', 'interest_paid')
     new_schedule = []
     for m in new_periods:
         if m in old_schedule:
             new_schedule.append(old_schedule[m])
         else:
-            row = {'month': m, 'interest_paid': None}
+            row = {'month': m, **({'interest_paid': None} if is_rate else {})}
             for k in flow_keys:
                 row[k] = {
                     'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': today,

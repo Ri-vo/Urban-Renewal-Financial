@@ -12,7 +12,7 @@ from .pipeline import Pipeline
 from .project_schedule import general_sale_weights
 from .sessions import SessionError
 
-BOOL_METRICS = {'financing_sufficient', 'maturity_unpaid', 'terminal_debt_unpaid'}
+BOOL_METRICS = {'no_modeled_cash_shortfall'}
 
 
 def integer(value):
@@ -74,8 +74,8 @@ def evaluate_candidate(model, baseline_request):
 
 
 def impact(result):
-    fields = ('month','receipts','payments','closing_cash','cash_deficit','debt_draw',
-              'principal_repayment','closing_debt','interest_paid','fees_paid','maturity_unpaid')
+    fields = ('month', 'receipts', 'payments', 'project_cf', 'financing_cf',
+              'closing_cash', 'cash_deficit', 'interest_paid', 'fees_paid')
     return dict(metrics={name: exact(engine.metric(result,name)) for name in sorted(engine.METRICS)},
                 periods=[{key:exact(row[key]) for key in fields} for row in (result['periods'] or [])],
                 binding=result['binding'])
@@ -119,15 +119,13 @@ class ReverseOperations:
         variable = 'construction_total_krw' if model['construction_total'] is not None else 'construction_rate_krw_m2'
         value = model['construction_total']['value'] if model['construction_total'] is not None else raw['scenario']['construction_rate_krw_m2']
         variables = {variable: exact(value)}
-        if raw['finance']['loan']['interest_mode'] == 'opening_balance_rate':
-            variables['annual_rate_bps'] = exact(raw['finance']['loan']['annual_rate_bps']['value'])
         return dict(baseline=ref, variables=variables, rows=[
             dict(id=row['row_id'], value=exact(row['price_krw']), units=row['units'])
             for row in raw['scenario']['price_rows'] or []], current=impact(view['result']),
             coverage=raw['budget']['coverage'], assumptions=raw['budget']['scope_note'],
             provenance=dict(revenue=raw['budget']['base_evidence']['general_sale'],
                             construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
-                            interest=raw['finance']['loan']['annual_rate_bps']))
+                            interest=raw['finance']['loan'].get('annual_rate_bps')))
 
     def dispatch(self, session_id, action, body, *, wait_for=None):
         if action == 'run':
@@ -268,8 +266,7 @@ class ReverseOperations:
                 alternative = engine.candidate(model,body['variable'],chosen,body['price_row'])
                 detail = evaluate_candidate(alternative, view['request'])
                 chosen_point = next(p for p in result['evaluations'] if p['value']==chosen)
-                if detail.get('financing_constraints', {}).get('state') == 'violated' or any(
-                        engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
+                if any(engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
                     raise SessionError('p33_candidate_replay_failed',409)
                 result.update(candidate=impact(detail),candidate_hash=digest(alternative))
             result['best'] = exact(chosen)

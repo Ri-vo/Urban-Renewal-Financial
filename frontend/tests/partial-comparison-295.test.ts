@@ -34,19 +34,15 @@ const calculated = { status: 'calculated', binding,
     construction_and_financing_cost_coverage_ratio: { numerator: 675, denominator: 394 },
     additional_funding_required: 0, remaining_funds: 562 },
   periods: [
-    { month: '2026-01', receipts: 110, payments: 490, opening_debt: 0, debt_draw: 300, principal_repayment: 0,
-      interest_paid: 0, fees_paid: 3, closing_cash: 27, closing_debt: 300, cash_deficit: 0 },
-    { month: '2026-02', receipts: 390, payments: 145, opening_debt: 300, debt_draw: 0, principal_repayment: 100,
-      interest_paid: 3, fees_paid: 0, closing_cash: 169, closing_debt: 200, cash_deficit: 0 },
-    { month: '2026-03', receipts: 770, payments: 145, opening_debt: 200, debt_draw: 0, principal_repayment: 200,
-      interest_paid: 2, fees_paid: 0, closing_cash: 192, closing_debt: 0, cash_deficit: 0 },
+    { month: '2026-01', receipts: 100, payments: 290, interest_paid: 0, fees_paid: 3, closing_cash: -183, cash_deficit: 183 },
+    { month: '2026-02', receipts: 300, payments: 145, interest_paid: 3, fees_paid: 0, closing_cash: -31, cash_deficit: 31 },
+    { month: '2026-03', receipts: 600, payments: 145, interest_paid: 2, fees_paid: 0, closing_cash: 422, cash_deficit: 0 },
   ],
-  closing_cash: 192, closing_debt: 0, maximum_cash_deficit: 0 };
-const limitBreach = { status: 'blocked_missing_inputs', binding, economics: null, periods: null,
-  reason: 'loan_limit_exceeded', missing_inputs: [],
-  financing_constraints: { state: 'violated', violations: ['loan_limit_exceeded'] },
+  closing_cash: 422, maximum_cash_deficit: 183 };
+const missingCashPartial = { status: 'blocked_missing_inputs', binding, economics: null, periods: null,
+  reason: 'missing_opening_cash', missing_inputs: ['opening_cash'],
   scoped_metrics: { revenue: 1350, cost_before_finance: 780, scoped_margin_before_finance: 570, finance_cost: 8,
-    closing_debt: 0, peak_debt_before_repayment: 300, terminal_debt_unpaid: false, duration: 3 } };
+    duration: 3, pre_financing_max_cash_shortfall: 190 } };
 
 function session(id: string, result: unknown): Session {
   return sessionSchema.parse({ session_id: id, event_version: 0, view: {
@@ -67,16 +63,16 @@ function session(id: string, result: unknown): Session {
 
 const keys = ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
   'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds', 'closing_cash',
-  'maximum_cash_deficit', 'peak_debt_before_repayment'] as const;
+  'maximum_cash_deficit'] as const;
 type Values = Record<(typeof keys)[number], number | null>;
 const baselineValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
   scoped_margin_before_finance: 570, scoped_margin_after_finance: 562,
   additional_funding_required: 0, remaining_funds: 562,
-  closing_cash: 192, maximum_cash_deficit: 0, peak_debt_before_repayment: 300 };
-const breachValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
+  closing_cash: 422, maximum_cash_deficit: 183 };
+const partialValues: Values = { revenue: 1350, cost_before_finance: 780, finance_cost: 8,
   scoped_margin_before_finance: 570, scoped_margin_after_finance: null,
   additional_funding_required: null, remaining_funds: null,
-  closing_cash: null, maximum_cash_deficit: null, peak_debt_before_repayment: 300 };
+  closing_cash: null, maximum_cash_deficit: null };
 
 /** Same shape as services/x1_consumer/comparison.py: a one-sided metric has null values and a reason. */
 function reply(a: Values, b: Values, options: { independent?: boolean } = {}) {
@@ -111,34 +107,34 @@ const briefHtml = (current: Session, baseline: Session, comparison: ReturnType<t
   }));
 
 test('#295 zod keeps independent_values and still parses a reply without them', () => {
-  const kept = reply(baselineValues, breachValues);
+  const kept = reply(baselineValues, partialValues);
   assert.equal(kept.state, 'comparable');
   if (kept.state !== 'comparable') return;
-  assert.deepEqual(kept.independent_values, { baseline: baselineValues, alternative: breachValues });
-  const legacy = reply(baselineValues, breachValues, { independent: false });
+  assert.deepEqual(kept.independent_values, { baseline: baselineValues, alternative: partialValues });
+  const legacy = reply(baselineValues, partialValues, { independent: false });
   assert.equal(legacy.state === 'comparable' && legacy.independent_values, undefined);
 });
 
 test('#295 comparison shows a partial alternative: own values kept, unmatched delta 미산정', () => {
   const base = session('base', calculated);
-  const alt = session('alt', limitBreach);
+  const alt = session('alt', missingCashPartial);
   assert.ok(reviewState.currentResult(base) && reviewState.currentScopedResult(alt));
-  const html = comparisonHtml(base, alt, reply(baselineValues, breachValues));
-  // Both produced: values and delta (1,350 - 1,350 = 0; 300 - 300 = 0).
+  const html = comparisonHtml(base, alt, reply(baselineValues, partialValues));
+  // Both produced: values and delta (1,350 - 1,350 = 0; 8 - 8 = 0).
   assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
-  assert.deepEqual(row(html, '상환 전 최대 차입잔액'), ['300', '300', '0']);
-  // Baseline only: baseline value shown, alternative and delta 미산정 (valid zero stays 0).
+  assert.deepEqual(row(html, '금융비용'), ['8', '8', '0']);
+  // Baseline only: baseline value shown, alternative and delta 미산정.
   assert.deepEqual(row(html, '금융 후 부분 수지'), ['562', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '최대 월말 부족액'), ['0', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '기말 현금잔액'), ['192', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(html, '최대 월말 부족액'), ['183', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(html, '기말 현금잔액'), ['422', '미산정', '미산정 · 필수 값 미확인']);
   // No monthly ledger for a partial run.
   assert.doesNotMatch(html, /월별 차이 \(원\)/);
   assert.match(html, /월별 원장에 필요한 입력을 확인하세요/);
 });
 
 test('#295 a reply without independent_values never invents a one-sided value', () => {
-  const html = comparisonHtml(session('base', calculated), session('alt', limitBreach),
-    reply(baselineValues, breachValues, { independent: false }));
+  const html = comparisonHtml(session('base', calculated), session('alt', missingCashPartial),
+    reply(baselineValues, partialValues, { independent: false }));
   assert.deepEqual(row(html, '금융 후 부분 수지'), ['미산정', '미산정', '미산정 · 필수 값 미확인']);
   assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
 });
@@ -147,7 +143,7 @@ test('#295 two calculated runs keep every existing comparison value (no regressi
   const base = session('base', calculated);
   const html = comparisonHtml(base, session('alt', calculated), reply(baselineValues, baselineValues));
   for (const [label, value] of [['일반분양 수입', '1,350'], ['직접공사비', '780'], ['금융비용', '8'],
-    ['금융 후 부분 수지', '562'], ['기말 현금잔액', '192'], ['최대 월말 부족액', '0'], ['상환 전 최대 차입잔액', '300'],
+    ['금융 후 부분 수지', '562'], ['기말 현금잔액', '422'], ['최대 월말 부족액', '183'],
     // Paid interest 0 + 3 + 2 = 5 from the monthly ledger.
     ['누적 지급 이자', '5']]) assert.deepEqual(row(html, label), [value, value, '0']);
   assert.match(html, /월별 원장에 필요한 입력을 확인하세요|월별 차이/);
@@ -155,12 +151,12 @@ test('#295 two calculated runs keep every existing comparison value (no regressi
 
 test('#295 semantic error: reason is visible and the error-side total stays 미산정', () => {
   // Revenue-side declaration error: X1 drops revenue and the margin, keeps cost and the finance path.
-  const semantic = structuredClone(limitBreach) as Record<string, unknown> & { scoped_metrics: Record<string, unknown> };
+  const semantic = structuredClone(missingCashPartial) as Record<string, unknown> & { scoped_metrics: Record<string, unknown> };
   delete semantic.scoped_metrics.revenue;
   delete semantic.scoped_metrics.scoped_margin_before_finance;
   semantic.semantic_reason = 'refundability_unresolved';
   const alt = session('alt', semantic);
-  const values = { ...breachValues, revenue: null };
+  const values = { ...partialValues, revenue: null };
   const comparison = reply(baselineValues, values);
   const html = comparisonHtml(session('base', calculated), alt, comparison);
   assert.match(html, /금융 의미 확인 필요 · 환급 여부 미확인/);
@@ -170,28 +166,28 @@ test('#295 semantic error: reason is visible and the error-side total stays 미�
   const brief = briefHtml(alt, session('base', calculated), comparison);
   assert.match(brief, /금융 의미 확인 필요 · 환급 여부 미확인/);
   assert.match(brief, /<th scope="row">일반분양 수입<\/th><td title="미산정">미산정<\/td>/);
-  assert.match(brief, /<th scope="row">상환 전 최대 차입잔액<\/th><td title="300원">/);
+  assert.match(brief, /<dt>직접공사비\(C\)<\/dt><dd>780원<\/dd>/);
 });
 
 test('#295 Decision Brief shows a partial run: scoped values and the comparison table', () => {
-  const alt = session('alt', limitBreach);
-  const html = briefHtml(alt, session('base', calculated), reply(baselineValues, breachValues));
+  const alt = session('alt', missingCashPartial);
+  const html = briefHtml(alt, session('base', calculated), reply(baselineValues, partialValues));
   // Same-definition scoped values only; profit, paid interest and deficit stay 미산정.
   assert.match(html, /<th scope="row">일반분양 수입<\/th><td title="1,350원">/);
-  assert.match(html, /<th scope="row">상환 전 최대 차입잔액<\/th><td title="300원">/);
+  assert.match(html, /<th scope="row">금융 전 최대 누적 부족액<\/th><td title="190원">/);
   assert.match(html, /<th scope="row">금융 후 부분 수지<\/th><td title="미산정">미산정<\/td>/);
   assert.match(html, /<th scope="row">누적 지급 이자<\/th><td title="미산정">미산정<\/td>/);
   assert.match(html, /부분 범위/);
   assert.doesNotMatch(html, /현재 수정안으로 비교를 실행해 주세요/);
   const pair = html.slice(html.indexOf('판단에 사용한 기준안과 수정안의 사업수지'));
-  assert.deepEqual(row(pair, '상환 전 최대 차입잔액'), ['300', '300', '0']);
-  assert.deepEqual(row(pair, '최대 월말 부족액'), ['0', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(pair, '기말 현금잔액'), ['422', '미산정', '미산정 · 필수 값 미확인']);
+  assert.deepEqual(row(pair, '최대 월말 부족액'), ['183', '미산정', '미산정 · 필수 값 미확인']);
 });
 
 test('#295 stale or errored runs still block the comparison table', () => {
-  const alt = session('alt', limitBreach);
+  const alt = session('alt', missingCashPartial);
   alt.view.calculation_state = 'error';
-  const html = comparisonHtml(session('base', calculated), alt, reply(baselineValues, breachValues));
+  const html = comparisonHtml(session('base', calculated), alt, reply(baselineValues, partialValues));
   assert.doesNotMatch(html, /월별 원장에 필요한 입력을 확인하세요/);
   assert.equal(row(html, '일반분양 수입')?.[1], '미산정');
 });
@@ -200,14 +196,14 @@ test('#295 run history keeps semantic_reason; a metric-less semantic run is stil
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => { map.set(key, value); } };
   const id = '00000000-0000-4000-8000-000000000295';
-  const semantic = structuredClone(limitBreach) as Record<string, unknown> & { scoped_metrics: Record<string, unknown> };
+  const semantic = structuredClone(missingCashPartial) as Record<string, unknown> & { scoped_metrics: Record<string, unknown> };
   delete semantic.scoped_metrics.revenue;
   delete semantic.scoped_metrics.scoped_margin_before_finance;
   semantic.semantic_reason = 'refundability_unresolved';
   assert.equal(recordProposalRun(storage, id, session('alt', semantic)), 'recorded');
   const [run] = readProposalRuns(storage, id).runs;
   assert.equal(run.semanticReason, 'refundability_unresolved');
-  assert.equal(run.metrics?.peak_debt_before_repayment, 300);
+  assert.equal(run.metrics?.cost_before_finance, 780);
   assert.equal(run.metrics?.revenue, undefined);
   // Complete input with a semantic error: X1 returns no scoped metrics or lines, so nothing is recorded.
   const blocked = { status: 'blocked_missing_inputs', binding: { ...binding, input_hash: 'b'.repeat(64) },
@@ -224,9 +220,9 @@ test('#295 run history keeps semantic_reason; a metric-less semantic run is stil
 
 test('#295 the app path accepts a calculated + partial pair and still rejects an errored run', () => {
   const base = session('base', calculated);
-  const alt = session('alt', limitBreach);
-  const kept = reviewState.currentComparison(fullReply(baselineValues, breachValues), base, alt);
+  const alt = session('alt', missingCashPartial);
+  const kept = reviewState.currentComparison(fullReply(baselineValues, partialValues), base, alt);
   assert.equal(kept?.state, 'comparable');
   alt.view.calculation_state = 'error';
-  assert.equal(reviewState.currentComparison(fullReply(baselineValues, breachValues), base, alt), null);
+  assert.equal(reviewState.currentComparison(fullReply(baselineValues, partialValues), base, alt), null);
 });

@@ -22,6 +22,9 @@ cases=importlib.import_module('experiments.finance-combined-stress.cases')
 def factory(_):
  t=build_pipeline()
  r=convert_legacy_request(cases.synthetic())
+ r['finance']['loan']['interest_mode']='explicit_schedule'
+ for row,amt in zip(r['finance']['schedule'],(0,3,2,0,0,0)):
+  row['interest_paid']=dict(value=amt,status='assumed',unit='KRW',as_of=r['finance']['opening_balance_date'],note='Explicit synthetic schedule')
 ${mutatePy}
  r['semantic_scope']=fixture_scope(r)
  p=Pipeline(t.response,r,t.mapping,t.screening_service)
@@ -358,6 +361,9 @@ from services.x1_consumer.api import decimal_json
 cases=importlib.import_module('experiments.finance-combined-stress.cases')
 def factory(_):
  t=build_pipeline(); r=convert_legacy_request(cases.synthetic()); r['semantic_scope']=fixture_scope(r)
+ r['finance']['loan']['interest_mode']='explicit_schedule'
+ for row,amt in zip(r['finance']['schedule'],(0,3,2,0,0,0)):
+  row['interest_paid']=dict(value=amt,status='assumed',unit='KRW',as_of=r['finance']['opening_balance_date'],note='Explicit synthetic schedule')
  p=Pipeline(t.response,r,t.mapping,t.screening_service)
  p.attach_screening(p.revision,t.screening_input,t.rule_id,t.screening_mapping)
  assert p.accept(Pipeline.execute(p.begin(),p.screening_service))
@@ -382,7 +388,7 @@ server.serve_forever()
     const baseline = await api.riskBaseline(actualSession);
     const reply = await api.fixedStress(actualSession, baseline, 'loopback', fixture.terms);
     assert.equal(reply.result.state, 'calculated');
-    if (reply.result.state === 'calculated') assert.equal(reply.result.stress.maximum_cash_deficit, '536');
+    if (reply.result.state === 'calculated') assert.equal(reply.result.stress.maximum_cash_deficit, '636');
   } finally {
     lines.close();
     child.kill();
@@ -466,11 +472,7 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
  r['scenario']['receipt_weights']=None
  r['scenario']['payment_weights']=None
  r['finance']['opening_cash'].update(value=None,status='unknown')
- r['finance']['opening_debt'].update(value=None,status='unknown')
- r['finance']['loan']['limit'].update(value=None,status='unknown')
  r['finance']['loan']['annual_rate_bps'].update(value=None,status='unknown')
- r['finance']['loan']['available_from']=None
- r['finance']['loan']['maturity']=None
  r['finance']['schedule']=None`,
     "dict(version='fixed-stress-1',mode='cost_only',construction_increase_percent=10,receipt_delay_months=0,sales_start={},streams=[],financing_fixed=False)",
     'partial-cost',
@@ -521,7 +523,7 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   assert.equal(stressBaselineSupported(semanticBlocked), false);
   const violated = structuredClone(partialSession);
   if (violated.view.result && violated.view.result.status === 'blocked_missing_inputs') {
-    violated.view.result.financing_constraints = { state: 'violated', violations: ['loan_limit_exceeded'] };
+    violated.view.result.reason = 'unsupported_interest_mode';
   }
   assert.equal(stressBaselineSupported(violated), false);
 
@@ -556,5 +558,5 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
     canCheck: false, enabled: true, baselineRunId: null,
   }));
   assert.doesNotMatch(fullControlsHtml, /조합원·임대·기타 수입은 지연되지 않음을 확인합니다/);
-  assert.match(fullControlsHtml, /대출·상환·출자 등 자금 일정은 고정됨을 확인합니다/);
+  assert.match(fullControlsHtml, /기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다/);
 });

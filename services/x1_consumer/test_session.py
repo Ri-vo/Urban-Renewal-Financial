@@ -13,7 +13,7 @@ class X1Tests(unittest.TestCase):
     def setUp(self):
         self.response = DataService(now='2026-11-05T10:00:00+00:00').query('sites',mode='mock')
         from .finance_input import convert_legacy_request, fixture_scope
-        self.request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
+        self.request = convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/synthetic_financed.json').read_text()))
         self.request['semantic_scope']=fixture_scope(self.request)
         site = self.response['records'][0]
         self.mapping = dict(site_id=site['site_id'],site_version=site['version'],
@@ -25,7 +25,7 @@ class X1Tests(unittest.TestCase):
         ticket = self.session.begin()
         self.assertTrue(self.session.accept(Session.execute(ticket)))
         v = self.session.view()
-        self.assertEqual(v['result']['closing_cash'],522)
+        self.assertEqual(v['result']['closing_cash'],422)
         self.assertEqual(v['result']['economics']['scoped_margin_after_finance'],412)
         self.assertEqual(v['legal_status'],'needs_expert')
         self.assertEqual(v['mode'],'mock')
@@ -56,12 +56,21 @@ class X1Tests(unittest.TestCase):
         from .finance_input import convert_legacy_request, fixture_scope
         r=convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8')))
         out=calculate(r,binding(r))
-        self.assertEqual(out['reason'],'semantic_classification_required')
+        self.assertEqual(out['semantic_reason'],'semantic_classification_required')
         self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
         r['semantic_scope']=fixture_scope(r)
         r['semantic_scope']['revenue_kinds']={'unexpected':'refundable'}
-        self.assertEqual(calculate(r,binding(r))['reason'],'refundability_unresolved')
+        self.assertEqual(calculate(r,binding(r))['semantic_reason'],'refundability_unresolved')
         r['semantic_scope']['revenue_kinds']={}
+        blocked=calculate(r,binding(r))
+        self.assertEqual(blocked['status'],'blocked_missing_inputs')
+        self.assertEqual(blocked['reason'],'financing_cost_requires_debt_schedule')
+        self.assertEqual(blocked['financing_cost_dependency'],'opening_balance_rate_requires_removed_debt_schedule')
+        self.assertEqual(blocked['scoped_metrics']['revenue'],800_000_000)
+        self.assertIsNotNone(blocked['pre_financing_summary'])
+        r['finance']['loan']['interest_mode']='explicit_schedule'
+        for row,amt in zip(r['finance']['schedule'],(0,1_000_000,1_000_000,750_000)):
+            row['interest_paid']=dict(value=amt,status='assumed',unit='KRW',as_of='2026-11-06',note='explicit test interest')
         out=calculate(r,binding(r))
         self.assertEqual(out['economics']['revenue'],800_000_000)
         self.assertEqual(out['economics']['scoped_margin_after_finance'],295_250_000)
@@ -73,6 +82,9 @@ class X1Tests(unittest.TestCase):
         from .session import binding, calculate
         from .finance_input import convert_legacy_request, fixture_scope
         r=convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9/S1.json').read_text(encoding='utf-8')))
+        r['finance']['loan']['interest_mode']='explicit_schedule'
+        for row,amt in zip(r['finance']['schedule'],(0,1_000_000,1_000_000,750_000)):
+            row['interest_paid']=dict(value=amt,status='assumed',unit='KRW',as_of='2026-11-06',note='explicit test interest')
         r['semantic_scope']=fixture_scope(r)
         item=r['semantic_scope']['cost_finance']['construction']
         item['includes_finance']=True
@@ -83,7 +95,7 @@ class X1Tests(unittest.TestCase):
         item['includes_finance']=False;item['evidence_ref']='separate-permit-cost-assumption'
         out=calculate(r,binding(r))
         self.assertEqual(out['economics']['scoped_margin_after_finance'],295_250_000)
-        self.assertEqual(out['closing_cash'],400_250_000)
+        self.assertEqual(out['closing_cash'],300_250_000)
         item['vat_basis']='included'
         self.assertEqual(calculate(r,binding(r))['reason'],'finance_cost_scope_unresolved')
 
@@ -120,57 +132,79 @@ class X1Tests(unittest.TestCase):
                                           'scoped_margin_before_finance': None, **kept})
                 self.assertEqual(out['semantic_reason'], code)
                 self.assertEqual(out['scoped_metrics']['finance_cost'], 8)
-                self.assertEqual(out['scoped_metrics']['peak_debt_before_repayment'], 300)
+                self.assertNotIn('peak_debt_before_repayment', out['scoped_metrics'])
 
-    def test_loan_limit_violation_keeps_independent_revenue_and_cost(self):
-        """#296 acceptance: a limit breach blocks finance results, not sale revenue or cost."""
-        from .api import build_pipeline
-        from .session import binding, calculate
-        request = build_pipeline(calculate=False).request
-        request['finance']['loan']['limit']['value'] = 200  # First-month draw 300 > 200.
-        out = calculate(request, binding(request))
-        self.assertEqual(out['status'], 'blocked_missing_inputs')
-        self.assertEqual(out['reason'], 'loan_limit_exceeded')
-        self.assertEqual(out['financing_constraints'], {'state': 'violated', 'violations': ['loan_limit_exceeded']})
-        self.assertEqual(out['missing_inputs'], [])
-        self.assertNotIn('semantic_reason', out)
-        self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
-        # 1000 - 580 = 420; no profit or cash balance is produced.
-        self.assertEqual({k: out['scoped_metrics'][k] for k in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance')},
-                         {'revenue': 1000, 'cost_before_finance': 580, 'scoped_margin_before_finance': 420})
+    def test_legacy_saved_session_with_opening_balance_rate_preserves_prefinancing(self):
+        """Legacy saved payloads with removed fields remain readable and block opening_balance_rate cleanly."""
+        from .finance_input import convert_legacy_request, fixture_scope
+        legacy = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
+        legacy['semantic_scope'] = fixture_scope(legacy)
+        site = self.response['records'][0]
+        mapping = dict(site_id=site['site_id'], site_version=site['version'],
+                       snapshot_id=self.response['snapshot_id'], plan_site_id=legacy['plan']['site_id'],
+                       basis='Legacy session compatibility verification')
+        session = Session(self.response, legacy, mapping)
+        self.assertTrue(session.accept(Session.execute(session.begin())))
+        res = session.view()['result']
+        self.assertEqual(res['status'], 'blocked_missing_inputs')
+        self.assertEqual(res['reason'], 'financing_cost_requires_debt_schedule')
+        self.assertEqual(res['financing_cost_dependency'], 'opening_balance_rate_requires_removed_debt_schedule')
+        self.assertIsNone(res['economics'])
+        self.assertEqual(res['scoped_metrics']['pre_financing_max_cash_shortfall'], 190)
+        self.assertEqual(res['pre_financing_summary']['max_shortfall_month'], '2026-11')
 
     def test_invalid_loan_terms_keep_only_finance_independent_totals(self):
-        """#296: a malformed loan window or interest mode blocks finance results, not sale revenue or cost."""
+        """#296: an unsupported interest mode blocks finance results, not sale revenue or cost."""
         from .api import build_pipeline
         from .session import binding, calculate
         base = build_pipeline(calculate=False).request
-        # Revenue 100 units x 10 = 1000. Cost 0.02 x 29000 = 580; margin 1000 - 580 = 420; 3 months.
+        # Revenue 100 units x 10 = 1000. Cost 0.02 x 29000 = 580; margin 1000 - 580 = 420; 3 months; shortfall 190.
         independent = {
             'revenue': 1000, 'cost_before_finance': 580, 'scoped_margin_before_finance': 420,
             'construction_cost_coverage_ratio': {'numerator': 50, 'denominator': 29}, 'duration': 3,
+            'pre_financing_max_cash_shortfall': 190,
         }
-        cases = (
-            ('interest_mode', 'bad', 'unsupported_interest_mode'),
-            ('available_from', '2030-12', 'invalid_loan_window_or_revolving'),  # After maturity 2027-01.
-            ('revolving', 'yes', 'invalid_loan_window_or_revolving'),
-        )
-        for field, value, code in cases:
-            with self.subTest(field=field):
-                request = deepcopy(base)
-                request['finance']['loan'][field] = value
-                out = calculate(request, binding(request))
-                self.assertEqual(out['status'], 'blocked_missing_inputs')
-                self.assertEqual(out['reason'], code)
-                self.assertEqual(out['missing_inputs'], [])
-                self.assertNotIn('semantic_reason', out)
-                self.assertEqual(out['financing_constraints'], {'state': 'violated', 'violations': [code]})
-                self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
-                # Exactly the finance-independent totals: no finance cost, debt path, cash or profit.
-                self.assertEqual(out['scoped_metrics'], independent)
-                self.assertEqual(out['priced_sale_rows'], [dict(row_id='synthetic-S60', type_id='S60', units=100,
-                                                                price_krw=10, amount_krw=1000)])
-                for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient'):
-                    self.assertNotIn(key, out)
+        request = deepcopy(base)
+        request['finance']['loan']['interest_mode'] = 'bad'
+        out = calculate(request, binding(request))
+        self.assertEqual(out['status'], 'blocked_missing_inputs')
+        self.assertEqual(out['reason'], 'unsupported_interest_mode')
+        self.assertEqual(out['missing_inputs'], [])
+        self.assertNotIn('semantic_reason', out)
+        self.assertIsNone(out['economics']);self.assertIsNone(out['periods'])
+        self.assertEqual(out['scoped_metrics'], independent)
+        self.assertEqual(out['priced_sale_rows'], [dict(row_id='synthetic-S60', type_id='S60', units=100,
+                                                        price_krw=10, amount_krw=1000)])
+        for key in ('lines', 'closing_cash', 'closing_debt', 'maximum_cash_deficit', 'financing_sufficient', 'no_modeled_cash_shortfall'):
+            self.assertNotIn(key, out)
+
+    def test_unused_loan_metadata_optional_and_legacy_result_invalidated(self):
+        from .api import build_pipeline
+        from .client import valid_view
+        from .session import binding, calculate
+        pipeline = build_pipeline(calculate=False)
+        template = pipeline.view()
+        req = deepcopy(pipeline.request)
+        for key in ('facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps'):
+            req['finance']['loan'].pop(key, None)
+        out = calculate(req, binding(req))
+        self.assertEqual(out['status'], 'calculated')
+        self.assertEqual(out['no_modeled_cash_shortfall'], False)
+        pipeline.edit(pipeline.revision, req)
+        mapping = deepcopy(template['screening_mapping'])
+        mapping['plan_version'] = pipeline.request['plan']['version']
+        pipeline.attach_screening(pipeline.revision, template['screening_input'], template['rule_id'], mapping)
+        self.assertTrue(pipeline.accept(pipeline.execute(pipeline.begin(), pipeline.screening_service)))
+        view = pipeline.view()
+        self.assertTrue(valid_view(view))
+        stale = deepcopy(view)
+        stale['result']['financing_sufficient'] = stale['result'].pop('no_modeled_cash_shortfall')
+        stale['result']['closing_debt'] = 0
+        self.assertFalse(valid_view(stale))
+        stale_closing_cash = deepcopy(view)
+        stale_closing_cash['result'].pop('no_modeled_cash_shortfall', None)
+        stale_closing_cash['result']['closing_cash'] = 0
+        self.assertFalse(valid_view(stale_closing_cash))
 
     def test_invalid_loan_terms_with_semantic_error_keep_no_totals(self):
         """#296: a loan-term error with a semantic error on top stays as before (no totals), so no gate newly opens."""
@@ -200,15 +234,15 @@ class X1Tests(unittest.TestCase):
                 self.assertNotIn('priced_sale_rows', out)
                 self.assertIsNone(out['economics'])
 
-    def test_direct_dev1_callers_still_receive_the_loan_term_error(self):
-        """#296: only X1 reads the carried totals; direct DEV1 callers keep the same exception."""
+    def test_direct_dev1_callers_receive_unsupported_interest_mode(self):
+        """Direct DEV1 callers still fail cleanly on unsupported interest modes while tolerating removed fields."""
         from domain.finance.dev1_model import ContractError, binding, calculate
         from .finance_input import convert_legacy_request
-        request = convert_legacy_request(json.loads((ROOT/'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text()))
-        request['finance']['loan']['available_from'] = '2030-12'
+        request = convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/synthetic_financed.json').read_text()))
+        request['finance']['loan']['interest_mode'] = 'bad'
         with self.assertRaises(ContractError) as raised:
             calculate(request, binding(request))
-        self.assertEqual(str(raised.exception), 'invalid_loan_window_or_revolving')
+        self.assertEqual(str(raised.exception), 'unsupported_interest_mode')
 
     def test_calculated_semantic_error_keeps_only_independent_display_totals(self):
         """#296 (가): a fully calculated Run with a semantic error shows the unaffected totals, display only."""
@@ -276,7 +310,7 @@ class X1Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'missing_financial_inputs'):
             baseline_reference(dict(view=view, session_id='s', event_version=1))
         model = dict(request=request, construction_total=None)
-        self.assertEqual(search(model, 'annual_rate_bps', 0, 100, 50,
+        self.assertEqual(search(model, 'construction_rate_krw_m2', 0, 100, 50,
                                 [('maximum_cash_deficit', '<=', 0)], evaluator=lambda _: result)['status'],
                          'incomplete')
         p35 = evaluate(result, [dict(id='c', metric='cost_before_finance', scope='project', unit='KRW',
@@ -307,19 +341,23 @@ class X1Tests(unittest.TestCase):
         from .finance_input import convert_legacy_request
         requests={name:convert_legacy_request(json.loads((ROOT/'services/x1_consumer/fixtures/r9'/f'{name}.json').read_text(encoding='utf-8'))) for name in ('S1','S2')}
         original=deepcopy(requests['S1'])
-        result=calculate(original,binding(original))
-        self.assertEqual(result['status'],'calculated')
+        blocked=calculate(original,binding(original))
+        self.assertEqual(blocked['status'],'blocked_missing_inputs')
+        self.assertEqual(blocked['reason'],'financing_cost_requires_debt_schedule')
+        self.assertEqual(blocked['financing_cost_dependency'],'opening_balance_rate_requires_removed_debt_schedule')
+        self.assertIsNotNone(blocked['pre_financing_summary'])
         request=deepcopy(requests['S2'])
         result=calculate(request,binding(request))
-        self.assertEqual(result['maximum_cash_deficit'],0)
+        self.assertEqual(result['status'],'calculated')
         s=finance_safety(dict(calculation_state='current',result=result))
-        self.assertEqual(set(s['warnings']),{'maturity_unpaid'})
+        self.assertEqual(s['warnings'],['cash_deficit'])
         self.assertEqual(s['distribution_eligibility'],'not_assessed')
         for row in result['periods']:
-            self.assertEqual(row['closing_cash'],row['opening_cash']+row['project_cf']+row['financing_cf']+row['equity_cf'])
-            self.assertEqual(row['closing_debt'],row['opening_debt']+row['debt_draw']-row['principal_repayment'])
+            self.assertEqual(row['closing_cash'],row['opening_cash']+row['project_cf']+row['financing_cf'])
+            for removed_key in ('opening_debt','debt_draw','principal_repayment','closing_debt','equity_injection','equity_cf'):
+                self.assertNotIn(removed_key,row)
         for section,key,value in [('loan','tranches',[{}]),('loan','covenants',{}),('finance','waterfall',[])]:
-            unsupported=deepcopy(requests['S1'])
+            unsupported=deepcopy(requests['S2'])
             target=unsupported['finance']['loan'] if section=='loan' else unsupported['finance']
             target[key]=value
             with self.assertRaises(ValueError):calculate(unsupported,binding(unsupported))

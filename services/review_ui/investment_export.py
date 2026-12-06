@@ -125,8 +125,18 @@ def _current(store, ref):
         mapping, source = view['mapping'], view['source']
         request = view['request']
         plan, scenario = request['plan'], request['scenario']
+        result = view['result']
+        calculable = (
+            (result['status'] == 'calculated' and bool(result.get('periods')))
+            or (
+                result['status'] == 'blocked_missing_inputs'
+                and not result.get('semantic_reason')
+                and (result.get('financing_constraints') or {}).get('state') != 'violated'
+                and bool(result.get('scoped_metrics') or result.get('project_cash_flow'))
+            )
+        )
         if (view['calculation_state'] != 'current' or not valid_view(view)
-                or view['result']['status'] != 'calculated' or not view['result']['periods']
+                or not calculable
                 or source['state'] not in ('ready', 'partial', 'missing_fields')
                 or source.get('freshness', {}).get('retrieval') in ('stale', 'expired')
                 or view['source_state'] != source['state']

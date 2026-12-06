@@ -25,21 +25,28 @@ type PaymentDraft = { kind: typeof paymentKinds[number]; month: string; bps: str
 const evidence = z.looseObject({ value: z.int().nonnegative().nullable(), status: z.string(), unit: z.literal('KRW'), as_of: z.string(), note: z.string().optional() });
 const weights = z.array(z.string().nullable());
 export const flowFields = [
-  ['equity_injection', '자본 투입'], ['debt_draw', '차입'], ['principal_repayment', '원금 상환'],
   ['fees_paid', '금융 수수료'],
+  ['interest_paid', '지급 이자'],
 ] as const;
-const flow = z.looseObject({ month, equity_injection: evidence, debt_draw: evidence,
-  principal_repayment: evidence, fees_paid: evidence, interest_paid: z.null() });
+export function flowFieldsFor(mode: 'opening_balance_rate' | 'explicit_schedule') {
+  return mode === 'explicit_schedule' ? flowFields : ([['fees_paid', '금융 수수료']] as const);
+}
+const flow = z.looseObject({ month, fees_paid: evidence, interest_paid: evidence.nullable() });
 const schema = z.looseObject({
   scenario: z.looseObject({ periods: z.array(month), receipt_weights: weights, payment_weights: weights }),
-  finance: z.looseObject({ opening_cash: evidence, opening_debt: evidence,
-    loan: z.looseObject({ limit: evidence, available_from: z.union([month, z.literal('')]), maturity: z.union([month, z.literal('')]), interest_mode: z.literal('opening_balance_rate') }),
+  finance: z.looseObject({ opening_cash: evidence,
+    loan: z.looseObject({ interest_mode: z.enum(['opening_balance_rate', 'explicit_schedule']) }),
     schedule: z.array(flow) }),
   semantic_scope: z.looseObject({ cost_finance: z.record(z.string(), z.looseObject({ periods: z.array(month) })) }),
   project_schedule: projectSchedule.optional(),
 });
 type Context = z.infer<typeof schema>;
-export type ScheduleDraft = { months: string[]; values: Record<string, string>; payments?: PaymentDraft[] };
+export type ScheduleDraft = {
+  months: string[];
+  values: Record<string, string>;
+  payments?: PaymentDraft[];
+  interestMode?: 'opening_balance_rate' | 'explicit_schedule';
+};
 function allocationRows(c: Context) {
   return [
     { key: 'receipt', label: '월별 수납 배분', weights: c.scenario.receipt_weights },
@@ -53,8 +60,6 @@ export function scheduleContext(request: ReviewRequest) {
   candidate.scenario.receipt_weights ??= candidate.scenario.periods.map(() => null);
   candidate.scenario.payment_weights ??= candidate.scenario.periods.map(() => null);
   candidate.finance.schedule ??= [];
-  candidate.finance.loan.available_from ??= '';
-  candidate.finance.loan.maturity ??= '';
   candidate.semantic_scope ??= { cost_finance: {} };
   const parsed = schema.safeParse(candidate);
   if (!parsed.success) return null;
@@ -62,25 +67,25 @@ export function scheduleContext(request: ReviewRequest) {
   return (!c.finance.schedule.length || c.finance.schedule.map(r => r.month).join() === c.scenario.periods.join()) &&
     allocationRows(c).every(r => r.weights.length === c.scenario.periods.length) ? c : null;
 }
-function known(e: z.infer<typeof evidence>) { return e.status === 'unknown' || e.value === null ? '' : String(e.value); }
+function known(e: z.infer<typeof evidence> | null | undefined) { return !e || e.status === 'unknown' || e.value === null ? '' : String(e.value); }
 export function scheduleDraft(c: Context): ScheduleDraft {
   const values: Record<string, string> = {
-    opening_cash: known(c.finance.opening_cash), opening_debt: known(c.finance.opening_debt), limit: known(c.finance.loan.limit),
-    available_from: c.finance.loan.available_from, maturity: c.finance.loan.maturity,
+    opening_cash: known(c.finance.opening_cash),
   };
-  for (const row of c.finance.schedule) for (const [field] of flowFields) values[`${row.month}.${field}`] = known(row[field]);
+  for (const row of c.finance.schedule) for (const [field] of flowFieldsFor(c.finance.loan.interest_mode)) values[`${row.month}.${field}`] = known(row[field]);
   for (const row of allocationRows(c)) c.scenario.periods.forEach((m, i) => { values[`${row.key}.${m}`] = row.weights[i] ?? ''; });
   for (const [key] of milestones) values[key] = c.project_schedule?.[key] ?? '';
   const payments = c.project_schedule?.payments?.map(payment => ({
     kind: payment.kind, month: payment.month ?? '', bps: String(payment.bps ?? ''),
   }));
-  return { months: [...c.scenario.periods], values, payments };
+  return { months: [...c.scenario.periods], values, payments, interestMode: c.finance.loan.interest_mode };
 }
 // Explicit user action only: never infer zero for an existing or unknown month.
 export function fillNewMonthBlanks(context: Context, draft: ScheduleDraft, target: string) {
   if (context.scenario.periods.includes(target) || !draft.months.includes(target)) throw Error('새로 추가한 월만 일괄 입력할 수 있습니다.');
   const values = { ...draft.values }; let count = 0;
-  const keys = [...flowFields.map(([field]) => `${target}.${field}`), ...allocationRows(context).map(row => `${row.key}.${target}`)];
+  const activeMode = draft.interestMode ?? context.finance.loan.interest_mode;
+  const keys = [...flowFieldsFor(activeMode).map(([field]) => `${target}.${field}`), ...allocationRows(context).map(row => `${row.key}.${target}`)];
   for (const key of keys) if (values[key] === undefined || values[key] === '') { values[key] = '0'; count++; }
   return { draft: { ...draft, values }, count };
 }
@@ -92,11 +97,17 @@ export function periodRange(start: string, end: string): string[] {
   if (count > 120) throw Error('이 편집 화면은 최대 120개월을 지원합니다.');
   return Array.from({ length: count }, (_, i) => { const n = y * 12 + m - 1 + i; return `${String(Math.floor(n / 12)).padStart(4, '0')}-${String(n % 12 + 1).padStart(2, '0')}`; });
 }
-function won(raw: string | undefined, label: string) {
-  if (!raw || !/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw Error(`${label}: 0 이상의 정수 금액을 원 단위로 입력하세요. 빈칸은 0원이 아닙니다.`);
+function optionalWon(raw: string | undefined, label: string): number | null {
+  if (!raw || !raw.trim()) return null;
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw))) throw Error(`${label}: 0 이상의 정수 금액을 원 단위로 입력하세요.`);
   return Number(raw);
 }
-function assumed(original: z.infer<typeof evidence>, value: number) {
+function assumedOrUnknown(original: z.infer<typeof evidence>, value: number | null) {
+  if (value === null) {
+    if (original.status === 'unknown' && original.value === null) return original;
+    const { source_ref: _source, ...rest } = original;
+    return { ...rest, value: null, status: 'unknown', as_of: new Date().toISOString().slice(0, 10), note: '미입력 금융 항목(빈칸을 0으로 간주하지 않음).' };
+  }
   if (original.status !== 'unknown' && original.value === value) return original;
   const { source_ref: _source, ...rest } = original;
   return { ...rest, value, status: 'assumed', as_of: new Date().toISOString().slice(0, 10), note: '사용자가 직접 입력한 미검증 금융 가정. 실제 금융약정 또는 확인된 자료가 아닙니다.' };
@@ -145,7 +156,6 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   if (!draft.months.length || periodRange(draft.months[0], draft.months.at(-1)!).join() !== draft.months.join()) throw Error('계산 월이 연속되어야 합니다.');
   const terms = scheduleTerms(draft);
   const v = draft.values;
-  if (!month.safeParse(v.available_from).success || !month.safeParse(v.maturity).success || v.available_from > v.maturity) throw Error('차입 가능 시작 월과 만기를 순서대로 입력하세요.');
   const result = structuredClone(c);
   result.scenario.periods = [...draft.months];
   for (const row of allocationRows(c)) {
@@ -161,19 +171,23 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     else result.scenario.payment_weights = w;
   }
   const openingEvidence = (e: z.infer<typeof evidence>) => draft.months[0] === c.scenario.periods[0] ? e : { ...e, value: null, status: 'unknown' };
-  result.finance.opening_cash = assumed(openingEvidence(c.finance.opening_cash), won(v.opening_cash, '시작 현금'));
-  result.finance.opening_debt = assumed(openingEvidence(c.finance.opening_debt), won(v.opening_debt, '시작 차입잔액'));
+  result.finance.opening_cash = assumedOrUnknown(openingEvidence(c.finance.opening_cash), optionalWon(v.opening_cash, '시작 현금'));
   result.scenario.opening_cash_krw = result.finance.opening_cash.value;
   result.finance.opening_balance_date = `${draft.months[0]}-01`;
-  result.finance.loan.limit = assumed(c.finance.loan.limit, won(v.limit, '대출 한도'));
-  result.finance.loan.available_from = v.available_from; result.finance.loan.maturity = v.maturity;
+  const nextMode = draft.interestMode ?? c.finance.loan.interest_mode;
+  if (nextMode === 'opening_balance_rate' && c.finance.loan.interest_mode !== 'opening_balance_rate') {
+    throw Error('월초 잔액 기준 이자 방식은 더 이상 선택할 수 없습니다. 월별 명시 가정을 사용하세요.');
+  }
+  result.finance.loan.interest_mode = nextMode;
+  const modeFields = flowFieldsFor(nextMode);
+  const unknownBase = { value: null, status: 'unknown', unit: 'KRW', as_of: new Date().toISOString().slice(0,10) };
   result.finance.schedule = draft.months.map(m => {
     const original = c.finance.schedule.find(r => r.month === m);
-    const row = { ...(original ?? c.finance.schedule[0]), month: m, interest_paid: null } as Context['finance']['schedule'][number];
-    for (const [field, label] of flowFields) {
-      const value = won(v[`${m}.${field}`], `${m} ${label}`);
-      // A newly added month always gets explicitly entered assumption evidence, even for zero.
-      row[field] = assumed(original?.[field] ?? { value: null, status: 'unknown', unit: 'KRW', as_of: new Date().toISOString().slice(0,10) }, value);
+    const row = { month: m, interest_paid: nextMode === 'opening_balance_rate' ? null : (original?.interest_paid ?? unknownBase), fees_paid: original?.fees_paid ?? unknownBase } as Context['finance']['schedule'][number];
+    for (const [field, label] of modeFields) {
+      const value = optionalWon(v[`${m}.${field}`], `${m} ${label}`);
+      const baseEv = (original?.[field] ?? unknownBase) as z.infer<typeof evidence>;
+      row[field] = assumedOrUnknown(baseEv, value);
     }
     return row;
   });
@@ -218,7 +232,7 @@ export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, pr
   }) => void;
 }) {
   const context = scheduleContext(session.view.request);
-  return <details><summary>기간·월별 차입·상환 가정 수정</summary>
+  return <details><summary>기간·수납·지급·금융비용 가정 수정</summary>
     {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} onApplyDurationBenchmark={onApplyDurationBenchmark} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </details>;
@@ -236,7 +250,9 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
   const [durationSource, setDurationSource] = useState<'p50' | 'p75' | 'recent_p50' | 'recent_p75'>('p50');
+  const activeMode = draft.interestMode ?? context.finance.loan.interest_mode;
   const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
+    activeMode !== (initialDraft.interestMode ?? context.finance.loan.interest_mode) ||
     draft.months.join() !== initialDraft.months.join() ||
     JSON.stringify(draft.payments) !== JSON.stringify(initialDraft.payments) ||
     Object.entries(draft.values).some(([key, value]) => {
@@ -250,13 +266,14 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     setDraft(d => ({ ...d, payments: d.payments?.map((row, i) => i === index ? { ...row, ...update } : row) }));
     setError('');
   };
-  const input = (key: string, label: string, type = 'number', step = '1') => type==='number' ? <GroupedNumberInput aria-label={label} decimals={step.includes('.')?step.split('.')[1].length:0} required value={draft.values[key] ?? ''} onRawChange={value=>change(key,value)}/> : <input aria-label={label} type={type} required value={draft.values[key] ?? ''} onChange={e=>change(key,e.target.value)}/>;
+  const input = (key: string, label: string, type = 'number', step = '1', required = true) => type==='number' ? <GroupedNumberInput aria-label={label} decimals={step.includes('.')?step.split('.')[1].length:0} required={required} value={draft.values[key] ?? ''} onRawChange={value=>change(key,value)}/> : <input aria-label={label} type={type} required={required} value={draft.values[key] ?? ''} onChange={e=>change(key,e.target.value)}/>;
+  const activeFlowFields = flowFieldsFor(activeMode);
   return <form noValidate onSubmit={e => { e.preventDefault(); try {
     if (start !== draft.months[0] || end !== draft.months.at(-1)) throw Error('기간을 바꿨다면 먼저 월별 입력란을 갱신하세요.');
     const edited = applySchedule(request, draft, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
-    <fieldset disabled={busy}><legend>기간과 자금 일정 · 미검증 가정</legend>
-      <p>실제 사업기간을 추정하거나 필요한 차입을 자동 계산하지 않습니다. 새 월의 빈칸을 직접 입력하세요. 기간 밖 월은 적용 시 제외되며, 취소하려면 적용하지 않고 원래 기간으로 돌아가세요.</p>
+    <fieldset disabled={busy}><legend>기간과 수납·지급 일정 · 미검증 가정</legend>
+      <p>실제 사업기간을 추정하거나 필요한 차입을 자동 계산하지 않습니다. 빈칸은 미확인 상태로 유지되며 0원으로 처리하지 않습니다. 기간 밖 월은 적용 시 제외됩니다.</p>
       <div className="fields"><label>사업 시뮬레이션 시작 월<input type="month" required value={start} onChange={e => setStart(e.target.value)} /></label>
         <label>사업 시뮬레이션 종료 월<input type="month" required value={end} onChange={e => setEnd(e.target.value)} /></label>
         {milestones.map(([key, label]) => <label key={key}>{label}<input type="month" value={draft.values[key] ?? ''} onChange={e => change(key, e.target.value)} /></label>)}</div>
@@ -330,12 +347,26 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           }}>{m} 빈칸 모두 0 입력</button>)}</div>
       </section>}
       <p role="status" aria-live="polite" aria-atomic="true">{notice}</p>
-      <div className="fields">{[['opening_cash','시작 현금 (원)'],['opening_debt','시작 차입잔액 (원)'],['limit','대출 한도 (원)']].map(([key,label]) => <label key={key}>{label}{input(key,label)}</label>)}
-        <label>차입 가능 시작 월{input('available_from','차입 가능 시작 월','month')}</label><label>대출 만기 월{input('maturity','대출 만기 월','month')}</label></div>
-      <p>원금 상환액은 사용자가 지정하는 금액입니다. 이자는 기존 연 금리와 월초 차입잔액으로 계산합니다. 자금이 부족해도 입력한 상환액이 계산되므로 부족액과 잔액을 함께 확인하세요.</p>
-      <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 자금 일정 가정 입력"><table><caption>월별 자금 일정 · 모든 금액은 원</caption>
-        <thead><tr><th scope="col">계산 월</th>{flowFields.map(([key,label]) => <th scope="col" key={key}>{label} (원)</th>)}</tr></thead>
-        <tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{flowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`)}</td>)}</tr>)}</tbody></table></div>
+      <div className="fields">
+        <label>시작 현금 (원, 선택){input('opening_cash','시작 현금 (원)','number','1',false)}</label>
+        <label>이자 산정 방식
+          <select aria-label="이자 산정 방식" value={activeMode} onChange={e => {
+            const nextMode = e.target.value as 'opening_balance_rate' | 'explicit_schedule';
+            if (nextMode === 'opening_balance_rate') return;
+            setDraft(d => ({ ...d, interestMode: nextMode }));
+            setError('');
+          }}>
+            <option value="explicit_schedule">월별 명시 가정 (지급 이자 직접 입력)</option>
+            <option value="opening_balance_rate" disabled>월초 잔액 기준 (차입 일정 제거로 이자 미산정)</option>
+          </select>
+        </label>
+      </div>
+      <p>{activeMode === 'opening_balance_rate'
+        ? '월초 차입잔액 기준 이자 모드는 제거된 차입·상환 일정에 의존하므로 이자와 차입 후 현금흐름을 산정하지 않습니다. 이자·수수료를 반영하려면 위에서 월별 명시 가정으로 전환해 월별 금액을 입력하세요.'
+        : '명시된 월별 이자·수수료와 보유 현금 기준으로 현금흐름을 계산합니다.'}</p>
+      <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
+        <thead><tr><th scope="col">계산 월</th>{activeFlowFields.map(([key,label]) => <th scope="col" key={key}>{label} (원)</th>)}</tr></thead>
+        <tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div>
       <details><summary>수납·비용별 지급 시점 배분 · 기간 변경 시 필수 확인</summary>
         <p>각 항목의 비중 합계를 1로 입력하세요. 0.5는 해당 총액의 50%입니다. 총액·VAT·비용 분류는 변경하지 않습니다. 금액 입력과 달리 아래 값은 원 단위가 아닙니다.</p>
         {allocationRows(context).map(row => <fieldset key={row.key}><legend>{row.label} · 배분 비중</legend><div className="fields">{draft.months.map(m => <label key={m}>{m}{input(`${row.key}.${m}`,`${row.label} ${m} 배분 비중`,'number','0.000001')}</label>)}</div></fieldset>)}

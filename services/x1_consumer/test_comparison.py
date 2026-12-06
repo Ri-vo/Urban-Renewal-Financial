@@ -43,8 +43,8 @@ class ComparisonTests(unittest.TestCase):
 
     def test_baseline_only_values_survive_beside_suppressed_deltas(self):
         """#295: when only the baseline is fully calculated, keep its own values."""
-        b=self.alternative(lambda r:r['finance']['loan']['limit'].update(value=200))
-        self.assertEqual(b['result']['reason'],'loan_limit_exceeded')
+        b=self.alternative(lambda r:r['finance']['opening_cash'].update(value=None,status='unknown'))
+        self.assertEqual(b['result']['missing_inputs'],['opening_cash'])
         result=compare(self.a,b)
         self.assertEqual(result['state'],'comparable')
         self.validator.validate(result)
@@ -56,11 +56,13 @@ class ComparisonTests(unittest.TestCase):
             baseline=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
                           scoped_margin_before_finance=420,scoped_margin_after_finance=412,
                           additional_funding_required=0,remaining_funds=412,
-                          closing_cash=522,maximum_cash_deficit=0,peak_debt_before_repayment=300),
+                          pre_financing_max_cash_shortfall=190,
+                          closing_cash=422,maximum_cash_deficit=183),
             alternative=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
                              scoped_margin_before_finance=420,scoped_margin_after_finance=412,
                              additional_funding_required=0,remaining_funds=412,
-                             closing_cash=None,maximum_cash_deficit=None,peak_debt_before_repayment=300)))
+                             pre_financing_max_cash_shortfall=190,
+                             closing_cash=None,maximum_cash_deficit=None)))
 
     def test_comparison_result_and_inputs_are_isolated(self):
         b=deepcopy(self.a)
@@ -77,20 +79,22 @@ class ComparisonTests(unittest.TestCase):
             bad=deepcopy(self.a);bad[key]=value
             self.assertEqual(compare(self.a,bad)['reason'],'invalid_run_binding')
 
-    def test_interest_delta_is_separate_from_operating_economics(self):
-        b=self.alternative(lambda r:r['finance']['loan']['annual_rate_bps'].update(value=2400))
+    def test_explicit_fee_delta_is_separate_from_operating_economics(self):
+        def add_fee(r):
+            r['finance']['schedule'][0]['fees_paid']['value'] = 8
+        b=self.alternative(add_fee)
         result=compare(self.a,b)
         self.assertEqual(result['metrics']['revenue']['delta'],0)
         self.assertEqual(result['metrics']['finance_cost']['delta'],5)
         self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],-5)
-        self.assertEqual(result['metrics']['peak_debt_before_repayment']['delta'],0)
+        self.assertNotIn('peak_debt_before_repayment', result['metrics'])
 
     def test_delay_preserves_revenue_profit_but_worsens_early_cash(self):
         b=self.alternative(lambda r:r['scenario'].update(receipt_weights=['0','0','1']))
         result=compare(self.a,b)
         self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],0)
         self.assertEqual(result['metrics']['closing_cash']['delta'],0)
-        self.assertEqual(result['metrics']['maximum_cash_deficit']['delta'],131)
+        self.assertEqual(result['metrics']['maximum_cash_deficit']['delta'],248)
         self.assertEqual([r['metrics']['closing_cash']['delta'] for r in result['periods']],[-100,-400,0])
 
     def test_stale_error_and_missing_cost_never_create_zero_delta(self):

@@ -698,3 +698,19 @@ complete/cancel과 유효한 Undo를 허용한다. 이 복구 명령도 멱등 �
 작업을 정리한다. 새 baseline 또는 새 세션으로 용량을 회복할 수 있다. 두 실행 슬롯,
 120개월·6초 계산 예산은 유지한다. 화면 이동·컴포넌트 종료는 전송 취소와 함께
 원래 baseline/operation의 서버 cancel을 요청한다. 완료된 결과의 탐색 복원은 유지한다.
+
+## Monthly Finance Analysis Simplification (Pre-Financing Feasibility Scope)
+
+예비 도급타당성 검토 목적에 맞춰 상세 자금조달(차입·상환·출자) 계획·실행 관련 6개 기능을 활성 계약에서 제거했다.
+
+- **제거 항목**: (1) 월별 차입 실행(`debt_draw`), (2) 월별 원금 상환(`principal_repayment`), (3) 월별 출자금 납입(`equity_injection`, `equity_cf`, `investor_cf`), (4) 대출 한도 입력 및 한도 초과 검증(`finance.loan.limit`, Risk `loan_limit` 축, `loan_limit_exceeded`), (5) 대출 만기·인출기간 입력 및 만기 미상환 검증(`finance.loan.available_from`, `finance.loan.maturity`, `pf_maturity_adoption`, `maturity_unpaid`, `draw_outside_loan_window`), (6) 기말 차입금 잔액 계산·표시(`opening_debt`, `closing_debt`, `terminal_debt_unpaid`, `peak_debt_before_repayment`, `peak_borrowing_balance`, 투자 내보내기 `'debt'` 시트).
+- **보존 및 신규 노출**: 일반분양 수입(`revenue`), 직접공사비(`cost_before_finance`), 공사기간(`duration`), 금융 전 월별 현금흐름(`project_cash_flow[]`: `receipts`, `payments`, `project_cf`, `cumulative_project_cf`, `cash_shortfall`), 금융 전 최대 누적 부족액 및 발생 월(`pre_financing_summary`: `maximum_cash_shortfall`, `first_shortfall_month`, `max_shortfall_month`, `shortfall_months`, `scoped_metrics.pre_financing_max_cash_shortfall`), 일반분양 납부·공사비 지급 일정(`project_schedule`), 추정 금융비용(`fees_paid`, `interest_paid`, `finance_cost`, `explicit_schedule` 모드)과 공사비·수납지연 스트레스 테스트(`fixed_stress`)는 유지한다.
+- **`opening_balance_rate` 의존성 보고**: 기존 `opening_balance_rate` 이자 모드는 제거된 차입 잔액 롤포워드에 의존하므로 대체 추정 모델을 임의로 도입하지 않고, `status='blocked_missing_inputs'`, `reason='financing_cost_requires_debt_schedule'`, `financing_cost_dependency='opening_balance_rate_requires_removed_debt_schedule'`로 명시적으로 차단한다. 이 상태에서도 `project_cash_flow`, `pre_financing_summary`, `scoped_metrics.pre_financing_max_cash_shortfall`는 정상 계산한다. UI 일정 편집기(`FinanceScheduleEditor`)에서 `opening_balance_rate` ↔ `explicit_schedule` 전환을 제공한다.
+- **레거시 호환성 및 사전 결과 무효화**: 기존 저장 세션/요청 JSON에 남아 있는 제거 필드(`opening_debt`, `limit`, `available_from`, `maturity`, `revolving`, `equity_injection`, `debt_draw`, `principal_repayment`, `equity_distribution`, `pf_maturity_adoption`)는 DEV1·X1·P33·restore 검증 시 파괴적 마이그레이션 없이 선택 필드로 허용·무시한다. `loan.facility_id`, `borrower_id`, `purpose`, `terms_note`, `annual_rate_bps` 누락·공백은 입력 제출이나 계산을 차단하지 않으며, 단순화 이전 계산 결과(`closing_debt`, `financing_sufficient`, `opening_balance_rate`의 `calculated` 등)는 `valid_view`, Management `saved_results`/`calculation`, 프론트엔드 `boundRun`/`currentCalculationMatches`에서 현행 결과로 취급하지 않고 무효화(`stale`)한다.
+- **PF 채택 및 시맨틱 보정**: `pf_adoption.evaluate()`는 계산에 영향을 주지 않는 `interest_rate` 채택을 차단하면서 공시 검색·열람·원천 검증(`validate_bound`)은 보존한다. `dev1_model`·`p33_underwriting`·`investment_projection`·UI의 `financing_sufficient`는 모형상 월말 부족 부재를 뜻하는 `no_modeled_cash_shortfall`로 교정했다.
+- **부분 결과 게이트 완화 (`Risk`, `Policy`, `Comparison`, `Export`)**:
+  - `comparison.py` / `comparison.schema.json`: `closing_debt`, `principal_repayment`, `peak_debt_before_repayment` 제거, `pre_financing_max_cash_shortfall` 비교 포함.
+  - `risk.py` / `RiskWorkspace`: 금융비용 미산정(`scoped`) 상태에서도 `scoped_margin_before_finance`, `pre_financing_max_cash_shortfall` 산출; 계산 미반영 `interest_rate` 민감도 실행 차단.
+  - `fixed_stress.py`: `closing_debt`, `peak_debt_before_repayment`, `maturity_unpaid_months`, `debt_draw`, `principal_repayment`, `equity_injection`, `equity_cf`, `investor_cf` 제거, `cumulative_project_cf` 및 `pre_financing_*` 지표 포함.
+  - `p33_underwriting.py` / `p35_policy.py`: `terminal_debt_unpaid`, `maturity_unpaid`, `closing_debt`, `peak_debt_before_repayment` 조건 제거, `revenue`, `cost_before_finance`, `pre_financing_max_cash_shortfall` 지원 추가, `no_modeled_cash_shortfall` 반영.
+  - `investment_export.py` / `investment_projection.py` / `investment_xlsx.py`: `debt` 시트 제거, 금융비용 미산정 시에도 유효한 금융 전 현금흐름·부분 수지 내보내기 허용(미산정 항목은 0 대체 없이 공란/`산정 불가` 유지), `annual_rate_bps`·미사용 메타데이터를 계산 반영 입력과 분리해 참고 정보로 구분.

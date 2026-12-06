@@ -12,21 +12,21 @@ import { riskChange, riskValues } from './risk-input';
 import type { InputMode } from './risk-input';
 import { reviewState } from '../../state';
 
-const axes = {
+const axes: Partial<Record<RiskVariable, { label: string; unit: string }>> = {
   sale_price: { label: '일반분양 단가 · 대상 가격 행', unit: '원/세대' },
   construction_cost: { label: '직접 공사비 단가', unit: '원/㎡' },
-  interest_rate: { label: '연 대출 금리', unit: 'bp/년' },
-  loan_limit: { label: '대출 한도', unit: '원' },
 };
 // Explicit-total baselines vary the total itself (same input as P33 and Fixed Stress).
 const constructionTotalAxis = { label: '직접 공사비 총액', unit: '원' };
 const axisCopy = (variable: RiskVariable, unit: string) =>
-  variable === 'construction_cost' && unit === 'KRW' ? constructionTotalAxis : axes[variable];
+  variable === 'construction_cost' && unit === 'KRW'
+    ? constructionTotalAxis
+    : (axes[variable] ?? { label: '연 대출 금리 (미지원)', unit: 'bp/년' });
 const goalLabels = { scoped_margin_after_finance: '금융 후 부분 수지 이상', maximum_cash_deficit: '최대 부족액 이하' };
 const reasonLabels: Record<string, string> = {
   partial_coverage: '부분 비용 범위',
-  loan_limit_below_scheduled_borrowing: '한도가 예정된 차입잔액보다 작습니다. 인출·상환 일정을 함께 조정해야 합니다.',
   pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
+  financing_cost_requires_debt_schedule: '월초 잔액 기준 금리는 제거된 차입 일정에 의존해 계산에 반영되지 않습니다.',
   interest_rate_not_used_by_current_mode: '이자를 직접 입력한 일정에는 금리 변화를 적용할 수 없습니다.',
   duplicate_point: '같은 절대값의 앞선 조건을 확인하세요.',
   risk_target_row_unavailable: '대상 가격 행이 없거나 세대수가 확정되지 않았습니다. 가격 행을 다시 선택하세요.',
@@ -135,7 +135,9 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
               : metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
             {group.points.some(point => point.metrics?.revenue) && <td>{([
               ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
-              ['이자·수수료', metrics?.finance_cost], ['상환 전 차입', metrics?.peak_debt_before_repayment],
+              ['금융 전 부분 수지', metrics?.scoped_margin_before_finance],
+              ['금융 전 최대 누적 부족액', metrics?.pre_financing_max_cash_shortfall],
+              ['이자·수수료', metrics?.finance_cost],
             ] as const).filter(([, metric]) => metric?.reason === null).map(([label, metric]) => <div key={label}>{label} {metricText(metric)}</div>)}</td>}
             {goal && <td>{goalMet === null ? '미산정' : goalMet ? '충족' : '미충족'}</td>}
           </tr>;
@@ -232,8 +234,6 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
 
   return <>
     <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
-    <p>만기와 인출 시점 변경은 <button type="button" onClick={() => document.getElementById('finance-detailed-inputs')?.scrollIntoView({behavior:'smooth'})}>상세 금융 가정의 월별 일정 열기</button>에서 수정 후 재계산하고 기준안과 비교하세요. 인출 지연은 입력한 단일 대출 일정의 시나리오이며 실제 본PF 전환이나 차환 현금흐름을 추정하지 않습니다. 사업관리의 브릿지 만기·본PF 예정일은 별도 일정 위험 조건입니다.</p>
-    <p>기준 만기 미상환 월: {result.periods?.filter(row => row.maturity_unpaid).map(row => row.month).join(', ') || (result.periods ? '없음' : '미산정')} · 종료 차입잔액 {comparisonAmount(result.status === 'calculated' ? result.closing_debt : Number(result.scoped_metrics?.closing_debt ?? NaN))}원</p>
     <details><summary>기준 금융 가정과 근거</summary>
       <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly disabled={false}
         siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
@@ -250,6 +250,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       {pfError && <p role="alert">{pfError}</p>}
     </details>
     <dl aria-label="민감도 기준 지표">
+      <div><dt>기준 금융 전 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_before_finance ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_before_finance === 'number' ? result.scoped_metrics.scoped_margin_before_finance : null))}</dd></div>
+      <div><dt>기준 금융 전 최대 누적 부족액 (원)</dt><dd>{comparisonAmount(result.pre_financing_summary?.maximum_cash_shortfall ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.pre_financing_max_cash_shortfall === 'number' ? result.scoped_metrics.pre_financing_max_cash_shortfall : null))}</dd></div>
       <div><dt>기준 금융 후 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_after_finance ?? null)}</dd></div>
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
       <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
@@ -263,7 +265,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         <div className="fields">
           <label><span id="risk-variable-label">변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
             setVariable(event.target.value as RiskVariable); setMode('absolute'); setRaw('');
-          }}>{(Object.keys(axes) as RiskVariable[]).map(value => <option key={value} value={value}>{axisCopy(value, riskUnit(session, value)).label}</option>)}</select></label>
+          }}>{(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => <option key={value} value={value}>{axisCopy(value, riskUnit(session, value)).label}</option>)}</select></label>
           {variable === 'sale_price' && rowOptions.length > 1 && <label><span id="risk-row-label">대상 가격 행</span>
             <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
               // A different row has its own baseline price: drop the conditions and the shown result.
@@ -277,8 +279,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         </div>
         <p>현재 기준값 · {original === null ? '미산정 · 입력 미지원' : `${original} ${unit}`}</p>
         {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
-        {variable === 'interest_rate' && baseline.run.comparison_basis.interest_mode === 'explicit_schedule' &&
-          <p className="muted">이 시나리오의 이자는 고정 납부 일정으로 계산됩니다. 금리 변경은 그 일정을 바꾸지 않습니다.</p>}
+        <p className="muted">현재 모형에서는 대출 잔액 일정이 제거되고 월별 명시 이자 일정을 사용하므로 연 대출 금리는 민감도 변수에서 제외됩니다.</p>
         <label>실험 조건 ({modeLabel})
           <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
             aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />

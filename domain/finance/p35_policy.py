@@ -8,6 +8,12 @@ from fractions import Fraction
 
 
 METRICS = {
+    'revenue': dict(unit='KRW', scope='project', period='modeled_horizon',
+                   source='economics.revenue', p33=True,
+                   definition='Modeled general-sale residential revenue for the horizon'),
+    'cost_before_finance': dict(unit='KRW', scope='project', period='modeled_horizon',
+                               source='economics.cost_before_finance', p33=True,
+                               definition='Modeled direct construction cost before financing'),
     'finance_cost': dict(unit='KRW', scope='project', period='modeled_horizon',
                          source='economics.finance_cost', p33=True,
                          definition='Modeled loan interest plus fees for the horizon'),
@@ -29,18 +35,15 @@ METRICS = {
     'remaining_funds': dict(unit='KRW', scope='project', period='modeled_horizon',
                             source='economics.remaining_funds', p33=True,
                             definition='Remaining funds within modeled scope: max(0, R - C - F)'),
-    'peak_debt_before_repayment': dict(unit='KRW', scope='project', period='modeled_horizon',
-                          source='periods.opening_debt+periods.debt_draw', p33=False,
-                          definition='Largest opening debt plus new draw before repayment'),
+    'pre_financing_max_cash_shortfall': dict(unit='KRW', scope='project', period='modeled_horizon',
+                                             source='pre_financing_summary.maximum_cash_shortfall', p33=True,
+                                             definition='Maximum cumulative cash shortfall before financing and opening cash'),
     'closing_cash': dict(unit='KRW', scope='project', period='end_of_horizon',
                          source='closing_cash', p33=True,
                          definition='Cash balance at the end of the modeled horizon'),
     'maximum_cash_deficit': dict(unit='KRW', scope='project', period='modeled_horizon',
                                  source='maximum_cash_deficit', p33=True,
                                  definition='Largest monthly unfunded cash shortfall'),
-    'closing_debt': dict(unit='KRW', scope='project', period='end_of_horizon',
-                         source='closing_debt', p33=False,
-                         definition='Outstanding loan principal at the end of the modeled horizon'),
     'duration': dict(unit='month', scope='project', period='modeled_horizon',
                      source='periods', p33=False,
                      definition='Number of modeled monthly periods'),
@@ -92,8 +95,6 @@ def _condition(result, item):
         answer['reason'] = 'unsupported_metric'
         return answer
     answer['evidence'] = dict(spec, status='scenario_only')
-    if isinstance(result, dict) and result.get('financing_constraints', {}).get('state') == 'violated':
-        answer['evidence']['financing_constraint'] = 'violated'
     if item.get('scope') != spec['scope'] or item.get('unit') != spec['unit']:
         answer['reason'] = 'incompatible_scope_or_unit'
         return answer
@@ -129,19 +130,17 @@ def _condition(result, item):
         if name in RATIO_METRICS and isinstance(value, dict):
             n, d = value.get('numerator'), value.get('denominator')
             value = Fraction(n, d) if type(n) is int and type(d) is int and d > 0 else None
-    elif name in ('finance_cost', 'scoped_margin_before_finance', 'scoped_margin_after_finance',
-                  'additional_funding_required', 'remaining_funds'):
+    elif name in ('revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
+                  'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds'):
         economics = result.get('economics')
         value = economics.get(name) if isinstance(economics, dict) else None
+    elif name == 'pre_financing_max_cash_shortfall':
+        pre = result.get('pre_financing_summary')
+        value = pre.get('maximum_cash_shortfall') if isinstance(pre, dict) else None
     elif name in RATIO_METRICS:
         economics = result.get('economics')
         ratio = economics.get(name) if isinstance(economics, dict) else None
         value = Fraction(ratio['numerator'], ratio['denominator']) if isinstance(ratio, dict) and type(ratio.get('numerator')) is int and type(ratio.get('denominator')) is int and ratio['denominator'] > 0 else None
-    elif name == 'peak_debt_before_repayment':
-        periods = result.get('periods')
-        value = (max(row['opening_debt'] + row['debt_draw'] for row in periods)
-                 if isinstance(periods, list) and periods and all(isinstance(row, dict) and
-                    type(row.get('opening_debt')) is int and type(row.get('debt_draw')) is int for row in periods) else None)
     elif name == 'duration':
         periods = result.get('periods')
         value = len(periods) if isinstance(periods, list) and periods else None

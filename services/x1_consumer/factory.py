@@ -36,8 +36,6 @@ def build_pipeline(case='synthetic', *, calculate=True):
             request['plan']['source_version'] = 'independent-manual-v1'
             request['budget']['scope_note'] = 'Independent analysis; no model inputs supplied.'
             request['finance']['opening_balance_date'] = None
-            request['finance']['loan']['available_from'] = None
-            request['finance']['loan']['maturity'] = None
         else:
             from .finance_input import VERSION, convert_legacy_request
             request = convert_legacy_request(json.loads((HERE / 'presets/illustrative_development.json').read_text(encoding='utf-8')))

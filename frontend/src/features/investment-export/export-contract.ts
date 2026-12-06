@@ -8,7 +8,7 @@ export const exportVersion = 'p34-export-1';
 export const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const labels = {
   summary: '심사 요약', assumptions: '분석 가정', economics: '사업수지',
-  cashflow: '월별 현금흐름', debt: '차입 및 상환', comparison: '대안 비교',
+  cashflow: '월별 현금흐름', comparison: '대안 비교',
   risk: '위험 및 제약', sources: '출처 및 판본',
 } as const;
 export type Section = keyof typeof labels;

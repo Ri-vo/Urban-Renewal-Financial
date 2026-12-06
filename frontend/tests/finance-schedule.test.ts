@@ -12,14 +12,18 @@ function fixture(): ReviewRequest {
   r.budget.revenues = {}; r.budget.costs = {};
   r.scenario.commercial_price_krw_m2 = null;
   for (const row of r.finance.schedule) delete row.equity_distribution;
+  r.finance.loan.interest_mode = 'explicit_schedule';
+  for (const row of r.finance.schedule) {
+    row.interest_paid = { value: 0, status: 'assumed', unit: 'KRW', as_of: '2026-11-05', note: 'test' };
+  }
   r.semantic_scope = {version:'x1-finance-input-1', source_ref:'test-only', revenue_kinds:{},
     cost_finance:{construction:{periods:r.scenario.periods,includes_finance:false,evidence_ref:'test',vat_basis:'included'}}};
   return r;
 }
 test('month expansion preserves existing amounts and independent allocations; new months stay missing',()=>{
   const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
-  assert.equal(d.values['2026-12.principal_repayment'],'100');
-  assert.equal(d.values['2027-02.principal_repayment'],undefined);
+  assert.equal(d.values['2026-11.fees_paid'],'3');
+  assert.equal(d.values['2027-02.fees_paid'],undefined);
   assert.throws(()=>applySchedule(r,d,true),/배분 비중/);
   assert.deepEqual(r.scenario.periods,['2026-11','2026-12','2027-01']);
 });
@@ -28,30 +32,36 @@ test('extended period explicitly updates all allocations, matching schedule, ope
   const allocationKeys=Object.keys(d.values).filter(k=>k.endsWith('.2026-11')).map(k=>k.slice(0,-8));
   for(const key of allocationKeys) d.values[`${key}.2027-02`]='0';
   for(const [key] of flowFields) d.values[`2027-02.${key}`]='0';
-  d.values.maturity='2027-02'; d.values.limit='50000000000'; d.values.opening_cash='1000000000';
+  d.values.opening_cash='1000000000';
   const changed=applySchedule(r,d,true); const after=scheduleContext(changed)!;
   assert.equal(after.finance.schedule.length,4);
-  assert.equal(after.finance.schedule[3].principal_repayment.value,0);
-  assert.equal(after.finance.schedule[3].principal_repayment.status,'assumed');
+  assert.equal(after.finance.schedule[3].fees_paid.value,0);
+  assert.equal(after.finance.schedule[3].fees_paid.status,'assumed');
+  assert.equal(after.finance.schedule[3].interest_paid?.value,0);
   assert.equal(after.finance.opening_cash.value,1000000000);
   assert.equal(after.scenario.opening_cash_krw,1000000000);
   assert.equal(after.finance.opening_balance_date,'2026-11-01');
   for(const entry of Object.values(after.semantic_scope.cost_finance)) assert.deepEqual(entry.periods,d.months);
-  assert.equal(c.finance.loan.limit.value,500);
   assert.throws(()=>applySchedule(r,d,false),/확인/);
 });
-test('exact decimal weights, missing values and unsafe won inputs fail instead of becoming zero or silently normalized',()=>{
+test('exact decimal weights, blanks kept unknown and unsafe won inputs fail instead of becoming zero or silently normalized',()=>{
   const r=fixture(); const d=scheduleDraft(scheduleContext(r)!);
   d.values['receipt.2026-11']='0.100001'; assert.throws(()=>applySchedule(r,d,true),/합은 1/);
-  d.values['receipt.2026-11']='0.1'; d.values.limit='9007199254740992'; assert.throws(()=>applySchedule(r,d,true),/정수 금액/);
-  d.values.limit=''; assert.throws(()=>applySchedule(r,d,true),/빈칸은 0원/);
-  d.values.limit='500'; d.values['2026-12.principal_repayment']=''; assert.throws(()=>applySchedule(r,d,true),/2026-12 원금 상환/);
+  d.values['receipt.2026-11']='0.1'; d.values.opening_cash='9007199254740992'; assert.throws(()=>applySchedule(r,d,true),/정수 금액/);
+  d.values.opening_cash='';
+  d.values['2026-12.fees_paid']='';
+  const updated=applySchedule(r,d,true) as unknown as { finance: { opening_cash: { value: unknown; status: string }; schedule: Array<{ fees_paid: { value: unknown; status: string } }> } };
+  assert.equal(updated.finance.opening_cash.value,null);
+  assert.equal(updated.finance.opening_cash.status,'unknown');
+  assert.equal(updated.finance.schedule[1].fees_paid.value,null);
+  assert.equal(updated.finance.schedule[1].fees_paid.status,'unknown');
 });
-test('unsupported explicit-interest contract and unknown evidence are preserved without fabricating input',()=>{
+test('unknown evidence and both interest modes are preserved without fabricating zero',()=>{
   const r=fixture(); const c=scheduleContext(r)!; c.finance.opening_cash.status='unknown'; c.finance.opening_cash.value=null;
   r.finance=c.finance; assert.equal(scheduleDraft(scheduleContext(r)!).values.opening_cash,'');
-  r.finance={...c.finance,loan:{...c.finance.loan,interest_mode:'explicit_schedule'}};
-  assert.equal(scheduleContext(r),null);
+  r.finance={...c.finance,loan:{...c.finance.loan,interest_mode:'opening_balance_rate'},
+    schedule:c.finance.schedule.map(row=>({...row,interest_paid:null}))};
+  assert.ok(scheduleContext(r));
   assert.throws(()=>periodRange('2027-01','2026-11'),/순서/);
   assert.throws(()=>periodRange('2026-01','2037-01'),/120개월/);
 });
@@ -90,13 +100,13 @@ test('general-sale installment drafts keep commercial weights and reject obsolet
 
 test('explicit bulk zero fills only blank fields in the selected NEW month and preserves prior inputs',()=>{
   const c=scheduleContext(fixture())!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-03');
-  d.values['2027-02.equity_injection']='123'; d.values['receipt.2027-02']='0.25';
+  d.values['2027-02.fees_paid']='123'; d.values['receipt.2027-02']='0.25';
   const before=JSON.stringify(d); const filled=fillNewMonthBlanks(c,d,'2027-02');
-  assert.ok(filled.count>0); assert.equal(filled.draft.values['2027-02.equity_injection'],'123');
+  assert.ok(filled.count>0); assert.equal(filled.draft.values['2027-02.fees_paid'],'123');
   assert.equal(filled.draft.values['receipt.2027-02'],'0.25');
-  assert.equal(filled.draft.values['2027-02.principal_repayment'],'0');
-  assert.equal(filled.draft.values['2026-12.principal_repayment'],'100');
-  assert.equal(filled.draft.values['2027-03.principal_repayment'],undefined);
+  assert.equal(filled.draft.values['2027-02.interest_paid'],'0');
+  assert.equal(filled.draft.values['2026-12.fees_paid'],'0');
+  assert.equal(filled.draft.values['2027-03.fees_paid'],undefined);
   assert.equal(JSON.stringify(d),before);
   assert.equal(fillNewMonthBlanks(c,filled.draft,'2027-02').count,0);
   assert.throws(()=>fillNewMonthBlanks(c,d,'2027-01'),/새로 추가/);
@@ -106,12 +116,12 @@ test('explicit bulk zero fills only blank fields in the selected NEW month and p
 test('management finance fields preserve untouched snapshot and validate numeric changes', () => {
   const r = fixture(); const c = compositionInputs(r)!;
   const before = { finance_input: r, other: { preserved: 0 } };
-  const unchanged = { price: String(c.scenario.price_rows[0].price_krw), cost: String(c.scenario.construction_rate_krw_m2 ?? ''), rate: String(c.finance.loan.annual_rate_bps.value ?? '') };
+  const unchanged = { price: String(c.scenario.price_rows[0].price_krw), cost: String(c.scenario.construction_rate_krw_m2 ?? ''), rate: String(c.finance.loan.annual_rate_bps?.value ?? '') };
   assert.deepEqual(applyManagementFinance(before, unchanged), before);
   const changed = applyManagementFinance(before, { ...unchanged, price: '123', rate: '0' });
   const actual = changed.finance_input as ReviewRequest;
   assert.equal(compositionInputs(actual)!.scenario.price_rows[0].price_krw, 123);
-  assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps.value, 0);
+  assert.equal(compositionInputs(actual)!.finance.loan.annual_rate_bps?.value, 0);
   assert.deepEqual(actual.budget, r.budget);
   assert.deepEqual((changed as Record<string, unknown>).other, before.other);
   assert.throws(() => applyManagementFinance(before, { ...unchanged, rate: '-1' }), /유효한/);
@@ -150,4 +160,28 @@ test('retainedDurations and addMonthsToYearMonth extract calendar and relative d
     id: 'opendart:test:20261130800436', issuer: 'GS건설', projectName: '송파한양2차',
     relationship: 'candidate', startMonth: null, endMonth: null, durationMonths: 49,
   });
+});
+
+test('interest_mode transitions from opening_balance_rate to explicit_schedule and tolerates omitted annual_rate_bps', () => {
+  const r = fixture();
+  const c = scheduleContext(r)!;
+  r.finance = {
+    ...c.finance,
+    loan: { interest_mode: 'opening_balance_rate' },
+    schedule: c.finance.schedule.map(row => ({ ...row, interest_paid: null })),
+  } as typeof r.finance;
+  assert.ok(compositionInputs(r));
+  const draft = scheduleDraft(scheduleContext(r)!);
+  assert.equal(draft.interestMode, 'opening_balance_rate');
+  draft.interestMode = 'explicit_schedule';
+  draft.values['2026-11.interest_paid'] = '0';
+  draft.values['2026-12.interest_paid'] = '3';
+  draft.values['2027-01.interest_paid'] = '2';
+  const switched = applySchedule(r, draft, true) as unknown as { finance: { loan: { interest_mode: string }; schedule: Array<{ interest_paid: { value: number } }> } };
+  assert.equal(switched.finance.loan.interest_mode, 'explicit_schedule');
+  assert.deepEqual(switched.finance.schedule.map(row => row.interest_paid.value), [0, 3, 2]);
+  assert.throws(
+    () => applySchedule(switched as unknown as typeof r, { ...scheduleDraft(scheduleContext(switched as unknown as typeof r)!), interestMode: 'opening_balance_rate' }, true),
+    /선택할 수 없습니다/,
+  );
 });

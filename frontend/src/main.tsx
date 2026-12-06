@@ -8,7 +8,7 @@ import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
 import { CandidateSummary } from './features/screening/ScreeningSummary';
 import type { Source } from './features/site-selection/CandidateSelection';
-import { Composition, compositionInputs, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
+import { Composition, compositionInputs } from './features/finance/FinanceAssumptionForm';
 import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
 import { Finance } from './features/finance/FinanceResults';
@@ -488,10 +488,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
     : undefined;
   const planVersion = session?.view.request.plan.version;
-  const appliedRate = session && reviewInterestRate(session.view.request);
-  const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
-  const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
-  const rateChanged = lastRate !== null && (pendingRate || appliedRate !== lastRate);
+  const pendingRate = false;
+  const rateChanged = false;
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
@@ -511,7 +509,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const stress = useFixedStress(api, displayedSession, stressEnabled);
   useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const exportSession = currentResult && !busy && !needsRefresh ? displayedSession : null;
+  const exportSession = (currentResult || (scopedResult && !scopedResult.semantic_reason &&
+    (scopedResult.scoped_metrics || scopedResult.project_cash_flow))) && !busy && !needsRefresh ? displayedSession : null;
   const currentPolicyTarget = policyTarget && analysisSession && policyTarget.sessionId === analysisSession.session_id &&
     policyTarget.event === analysisSession.event_version ? policyTarget : null;
   const disclosure = exportSession && policyDisclosure?.sessionId === exportSession.session_id && policyDisclosure.event === exportSession.event_version ? policyDisclosure.policy : null;
@@ -532,7 +531,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     atlas: ['Atlas', undefined],
     screening: ['확인 항목 점검', undefined],
     spatial: ['물량 편집', undefined],
-    finance: ['사업수지 및 자금수지', '사업비와 자금조달 조건을 바탕으로 사업손익, 월별 자금수지 및 최대 차입잔액을 검토합니다'],
+    finance: ['사업수지 및 자금수지', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],
     reverse: ['사업수지 및 자금수지', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
     decision: ['판단과 근거', undefined],
   };
@@ -679,7 +678,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             if (budget.base_evidence?.general_sale?.status === 'assumed' && priceRows?.length === 1 && priceRows[0].price_krw != null && window.confirm('현재 일반분양 단가 가정을 새 사업지로 가져올까요? 대상의 동일 주택형 가격이 미입력인 경우에만 가능합니다.')) fields.push('sale_price');
             if (plan.evidence_status === 'assumed' && plan.areas?.building_footprint_m2 != null && window.confirm('현재 건축면적 가정을 새 사업지로 가져올까요?')) fields.push('footprint');
             if (budget.base_evidence?.construction?.status === 'assumed' && request.scenario.construction_rate_krw_m2 != null && window.confirm('현재 공사비 단가 가정을 새 사업지로 가져올까요?')) fields.push('construction_rate');
-            if (finance.loan?.annual_rate_bps?.status === 'assumed' && finance.loan.annual_rate_bps.value != null && window.confirm('현재 금리 가정을 새 사업지로 가져올까요?')) fields.push('interest_rate');
             if (fields.length) {
               const intent = rebindIntent(session, selection.source_case, original, selection.site_id, selection.use_fallback, crypto.randomUUID(), fields, selection.catalog_id);
               if (!intent) throw new ApiError('binding_mismatch');
@@ -788,7 +786,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}>현재 조건을 기준안으로 설정</button>}
       </div>
       {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>사업지를 연결하거나 직접 조건을 입력한 뒤 산정하세요. 확인되지 않은 조건은 임의로 채우지 않습니다.</span></div>}
-      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비·금리를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·차입 일정을 확인한 뒤 산정하세요.</p>}
+      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비·금리를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·금융비용 일정을 확인한 뒤 산정하세요.</p>}
       {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 검토 대상을 변경할 수 있습니다.</p>
         <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
       {session && project && <GatedFinanceEvidence project={project} session={session} />}

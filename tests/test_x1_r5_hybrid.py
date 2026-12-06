@@ -36,11 +36,12 @@ def test_r5_explicit_offline_entry_runs_without_promoting_site_or_finance():
     assert view['actual_project_verified'] is False
     assert view['mapping']['plan_site_id'] == 'gocheok4'
     assert view['mapping']['site_id'] != 'gocheok4'
-    assert view['result']['status'] == 'calculated'
-    assert view['result']['closing_cash'] == 280_118_500_000
-    assert view['result']['economics']['scope'] == 'partial'
-    assert 'project_profit' not in view['result']['economics']
-    assert view['result']['economics']['scoped_margin_after_finance'] == 584_993_500_000 - view['result']['economics']['cost_before_finance'] - view['result']['economics']['finance_cost']
+    assert view['result']['status'] == 'blocked_missing_inputs'
+    assert view['result']['reason'] == 'financing_cost_requires_debt_schedule'
+    assert view['result']['financing_cost_dependency'] == 'opening_balance_rate_requires_removed_debt_schedule'
+    assert view['result']['economics'] is None
+    assert view['result']['scoped_metrics']['revenue'] == 584_993_500_000
+    assert view['result']['pre_financing_summary']['maximum_cash_shortfall'] == 7_500_000_000
 
     store = SessionStore(lambda case: build_pipeline(case, calculate=False))
     created = store.create('r5_gocheok_hybrid')
@@ -49,13 +50,13 @@ def test_r5_explicit_offline_entry_runs_without_promoting_site_or_finance():
     # The API uses calculate=False for new sessions; establish the baseline
     # through the store's normal existing calculation command.
     result = store.command(sid, dict(operation='calculate', operation_id='r5-calc', revision=created['view']['revision']))
-    assert result['view']['result']['status'] == 'calculated'
+    assert result['view']['result']['status'] == 'blocked_missing_inputs'
+    assert result['view']['result']['reason'] == 'financing_cost_requires_debt_schedule'
     baseline = store.risk_baseline(sid)
-    group = store.run_risk(baseline, 'r5-rate', 'interest_rate', [500, 700])
+    group = store.run_risk(baseline, 'r5-cost', 'construction_cost', ['3000000', '3300000'])
     assert [point['state'] for point in group['points']] == ['calculated', 'calculated']
-    delta = group['points'][1]['metrics']['maximum_cash_deficit']
-    assert delta['alternative'] == 0
-    assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] is None
+    assert group['points'][1]['metrics']['cost_before_finance']['delta'] == 30_000_000_000
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] == 'missing_or_invalid_numeric_value'
 
 
 def test_r5_classification_rejects_a_modified_fixed_fixture(monkeypatch, tmp_path):
@@ -115,8 +116,8 @@ def test_r5_first_row_alternative_provenance_is_assumed_not_original_notice():
     with patch.object(Pipeline, 'execute', side_effect=execute):
         point, = store.run_risk(baseline, 'r5-first-row', 'sale_price', [1_053_470_000])['points']
     assert point['state'] == 'calculated'
-    assert point['metrics']['maximum_cash_deficit']['alternative'] == 0
-    assert point['metrics']['scoped_margin_after_finance']['reason'] is None
+    assert point['metrics']['revenue']['delta'] == 95_770_000
+    assert point['metrics']['scoped_margin_after_finance']['reason'] == 'missing_or_invalid_numeric_value'
     line = next(item for item in capture[0]['lines'] if item['id'] == 'general_sale')
     assert line['economic_total'] == 585_089_270_000
     assert line['provenance']['status'] == 'assumed'

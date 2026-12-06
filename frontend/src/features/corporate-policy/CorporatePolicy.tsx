@@ -5,14 +5,18 @@ import { cloneProfile, evaluationMatches, importProfile, newId, newProfile, prof
 
 const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
 const names = {
+  revenue: '일반분양 수입(R)',
+  cost_before_finance: '직접공사비(C)',
   scoped_margin_before_finance: '금융 전 부분 수지 (R−C)',
   scoped_margin_after_finance: '금융 후 부분 수지 (R−C−F)',
   construction_cost_coverage_ratio: '공사비 커버리지 비율 (R/C)',
   construction_and_financing_cost_coverage_ratio: '공사·금융비 커버리지 비율 (R/(C+F))',
   additional_funding_required: '범위 내 추가 조달 필요액',
   remaining_funds: '범위 내 잔여 자금',
-  finance_cost: '금융비용 (이자·수수료)', peak_debt_before_repayment: '상환 전 최대 차입', closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
-  closing_debt: '종료 차입잔액', duration: '사업 기간' };
+  finance_cost: '금융비용 (이자·수수료)',
+  pre_financing_max_cash_shortfall: '금융 전 최대 누적 부족액',
+  closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
+  duration: '사업 기간' };
 const reasons: Record<string, string> = { condition_met: '설정한 경계를 충족', condition_not_met: '설정한 경계를 벗어남',
   metric_unavailable: '현재 회계 범위에서 미산정', incompatible_scope_or_unit: '범위 또는 단위가 일치하지 않음',
   unsupported_metric: '지원하지 않는 지표', run_unavailable: '현재 Run 없음', incompatible_run: 'Run 단위 불일치',

@@ -83,13 +83,13 @@ def validate_monthly_ledger(snapshot):
 
 
 def validate_finance_evidence(project, request):
-    from services.review_ui.pf_adoption import validate_bound
+    from services.review_ui.pf_adoption import validate_calculation_bound
     from services.review_ui.atlas_parcels import InventoryUnavailable
     from services.x1_consumer.sessions import SessionError
 
     captured = project.get('registration_decision') or {}
     try:
-        validate_bound({'revision': 0, 'request': request, 'claim_boundary': {
+        validate_calculation_bound({'revision': 0, 'request': request, 'claim_boundary': {
             'verified_site_identity': captured.get('verified_site_identity'),
             'reviewed_project_binding': captured.get('reviewed_project_binding')}})
     except SessionError as error:
@@ -132,7 +132,10 @@ class ManagementService:
         result.pop('pf_schedule', None)
         result.pop('registration_decision', None)
         result['calculations'] = {key: {'id': key, 'binding': item['binding'],
-            'status': 'current' if item['binding']['baseline_version'] == p['baseline_version'] and item['binding']['forecast_version'] == p['forecast_version'] else 'stale'}
+            'status': 'current' if (item['binding']['baseline_version'] == p['baseline_version']
+                                    and item['binding']['forecast_version'] == p['forecast_version']
+                                    and not dev1_model.is_legacy_pre_simplification_result(
+                                        item.get('result'), item.get('input'))) else 'stale'}
             for key, item in p['calculations'].items()}
         return result
 
@@ -542,7 +545,12 @@ class ManagementService:
             item = p['calculations'].get(calculation_id)
             if item is None:
                 raise ManagementError('not_found',404)
-            if not historical and (item['binding']['project_id'] != project_id or item['binding']['baseline_version'] != p['baseline_version'] or item['binding']['forecast_version'] != p['forecast_version']):
+            if not historical and (
+                item['binding']['project_id'] != project_id
+                or item['binding']['baseline_version'] != p['baseline_version']
+                or item['binding']['forecast_version'] != p['forecast_version']
+                or dev1_model.is_legacy_pre_simplification_result(item.get('result'), item.get('input'))
+            ):
                 raise ManagementError('stale_result',409)
             if not historical:
                 validate_finance_evidence(p, item['input'])

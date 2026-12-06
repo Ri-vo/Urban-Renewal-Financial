@@ -15,8 +15,8 @@ DIRECTIONS = {
 METRICS = {
     'revenue', 'cost_before_finance', 'scoped_margin_before_finance', 'scoped_margin_after_finance',
     'finance_cost', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio',
-    'additional_funding_required', 'remaining_funds', 'maximum_cash_deficit', 'closing_cash',
-    'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid',
+    'additional_funding_required', 'remaining_funds', 'pre_financing_max_cash_shortfall',
+    'maximum_cash_deficit', 'closing_cash', 'no_modeled_cash_shortfall',
 }
 RATIO_METRICS = {'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio'}
 
@@ -52,8 +52,9 @@ def metric(result, name):
         return result['economics'][name]
     if name in RATIO_METRICS:
         return _fraction(result['economics'].get(name))
-    if name == 'maturity_unpaid':
-        return any(row['maturity_unpaid'] for row in result['periods'])
+    if name == 'pre_financing_max_cash_shortfall':
+        pre = result.get('pre_financing_summary') or {}
+        return pre.get('maximum_cash_shortfall')
     return result[name]
 
 
@@ -78,7 +79,7 @@ def _set_candidate(updated, variable, value, price_row):
         scope['construction'].update(status='assumed', note=note)
     else:
         target = (updated['construction_total'] if variable == 'construction_total_krw' else
-                  request['finance']['loan']['annual_rate_bps'])
+                  (request['finance']['loan'].get('annual_rate_bps') if variable == 'annual_rate_bps' else None))
         if not isinstance(target, dict):
             raise dev1.ContractError('variable_evidence_unavailable')
         target.update(value=value, status='assumed', note=note)
@@ -93,7 +94,7 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     if not targets or any(name not in METRICS or op not in ('>=', '<=') for name, op, _ in targets):
         raise dev1.ContractError('invalid_targets')
     for name, _, threshold in targets:
-        if name in ('financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid'):
+        if name == 'no_modeled_cash_shortfall':
             valid = type(threshold) is bool
         elif name in RATIO_METRICS:
             valid = type(threshold) in (int, Fraction)
@@ -105,8 +106,12 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     if (variable == 'construction_total_krw' and not explicit or
             variable == 'construction_rate_krw_m2' and explicit):
         raise dev1.ContractError('unsupported_construction_variable')
-    if variable == 'annual_rate_bps' and model['request']['finance']['loan']['interest_mode'] != 'opening_balance_rate':
-        raise dev1.ContractError('rate_does_not_drive_interest')
+    if variable == 'annual_rate_bps':
+        raise dev1.ContractError(
+            'financing_cost_requires_debt_schedule'
+            if model['request']['finance']['loan'].get('interest_mode') == 'opening_balance_rate'
+            else 'rate_does_not_drive_interest'
+        )
     baseline = evaluator(model)
     if baseline['status'] != 'calculated' and not baseline.get('scoped_metrics'):
         return dict(status='incomplete', best=None, evaluations=[], regions=[])
@@ -120,15 +125,8 @@ def search(model, variable, lower, upper, step, targets, *, price_row=0, checkpo
     def evaluate(value):
         if checkpoint is not None:
             checkpoint()
-        try:
-            _set_candidate(working, variable, value, price_row)
-            result = evaluator(working)
-        except dev1.ContractError as ex:
-            if str(ex) in ('loan_limit_exceeded', 'draw_outside_loan_window', 'repayment_exceeds_debt'):
-                return dict(value=value, state='infeasible', reason=str(ex))
-            raise
-        if result.get('financing_constraints', {}).get('state') == 'violated':
-            return dict(value=value, state='infeasible', reason=result['reason'])
+        _set_candidate(working, variable, value, price_row)
+        result = evaluator(working)
         values = {name: metric(result, name) for name, _, _ in targets}
         if any(v is None for v in values.values()):
             return dict(value=value, state='unknown', metrics=values)

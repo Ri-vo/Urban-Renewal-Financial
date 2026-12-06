@@ -14,7 +14,7 @@ from .pf_evidence import OBSERVATIONS
 from .pf_validation import assess, replaces_facility, exposure_scope
 from .source_geo_postgres import connection
 
-TARGETS = {'opening_debt', 'loan_limit', 'interest_rate', 'maturity'}
+TARGETS = {'interest_rate'}
 MODES = ('project_specific', 'user_confirmed_reference')
 NOTE_PREFIX = 'PF provenance: '
 LEGACY_CARRY_NOTE = '사용자 가정: 전일 잔액과 개시일 사이 변동 없음'
@@ -56,7 +56,7 @@ def lookup(observation_id, *, connect=connection):
     return item
 
 
-def evaluate(envelope, selection, *, loader=lookup):
+def _evaluate(envelope, selection, *, loader=lookup, allow_disabled_adoption=False):
     required = {'observation_id', 'target', 'revision', 'event_version', 'carry_forward_confirmed'}
     if (not isinstance(selection, dict) or not required <= selection.keys()
             or selection.keys() - required - {'mode', 'information_cutoff'}
@@ -83,6 +83,7 @@ def evaluate(envelope, selection, *, loader=lookup):
     assessment = assess(item, purpose=target, as_of=assessment_date, require_site=not reference,
                         information_cutoff=cutoff, carry_forward=carry, reference=reference)
     reasons = list(assessment['reasons'])
+    loan = finance['loan']
     loan_binding = project = None
     if not reference:
         claims = view.get('claim_boundary') or {}
@@ -99,7 +100,6 @@ def evaluate(envelope, selection, *, loader=lookup):
             bound = bool(official and len(matching) == 1 and matching == verified_sites)
         if not bound or (claims.get('axes') or {}).get('official_identity', {}).get('reason') == 'project_identity_conflict':
             reasons.append('verified_site_binding_required')
-        loan = finance['loan']
         facility = item.get('facility_id')
         borrowers = {value for value in (row.get('borrower'), row.get('borrower_corp_code')) if value}
         can_bind = project and bound and facility and borrowers
@@ -114,39 +114,20 @@ def evaluate(envelope, selection, *, loader=lookup):
                for rel in item.get('relationships', [])):
             reasons.append('facility_replaced_before_calculation')
     value = row.get('value')
-    if target == 'interest_rate' and finance['loan'].get('interest_mode', 'opening_balance_rate') != 'opening_balance_rate':
-        reasons.append('interest_rate_not_used_by_current_mode')
-    if target == 'interest_rate':
-        try:
-            rate = Decimal(str(value)) * 100
-            if isinstance(value, bool) or not rate.is_finite() or rate < 0 or rate != rate.to_integral_value() or rate > 2**53 - 1:
-                raise ValueError
-            value = int(rate)
-        except (InvalidOperation, ValueError, TypeError):
-            reasons.append('unsupported_finance_value')
-    elif target == 'maturity':
-        try:
-            value = date.fromisoformat(value).isoformat()[:7]
-        except (ValueError, TypeError):
-            reasons.append('unsupported_finance_value')
-    elif type(value) is not int or value < 0 or value > 2**53 - 1:
+    interest_mode = loan.get('interest_mode', 'opening_balance_rate')
+    if target == 'interest_rate' and not allow_disabled_adoption:
+        reasons.append(
+            'financing_cost_requires_debt_schedule'
+            if interest_mode == 'opening_balance_rate'
+            else 'interest_rate_not_used_by_current_mode'
+        )
+    try:
+        rate = Decimal(str(value)) * 100
+        if isinstance(value, bool) or not rate.is_finite() or rate < 0 or rate != rate.to_integral_value() or rate > 2**53 - 1:
+            raise ValueError
+        value = int(rate)
+    except (InvalidOperation, ValueError, TypeError):
         reasons.append('unsupported_finance_value')
-    # Conditions from identified, different facilities cannot silently become one loan.
-    for existing_target, existing in (('opening_debt', finance.get('opening_debt')), ('loan_limit', finance['loan'].get('limit')),
-                     ('interest_rate', finance['loan'].get('annual_rate_bps')), ('maturity', view['request'].get('pf_maturity_adoption'))):
-        if existing_target == target:
-            continue
-        if not isinstance(existing, dict):
-            continue
-        note = existing.get('note')
-        try:
-            previous = json.loads(note[len(NOTE_PREFIX):]) if isinstance(note, str) and note.startswith(NOTE_PREFIX) else {}
-        except (ValueError, TypeError):
-            previous = {}
-        prior_facility = previous.get('facility_id')
-        if item.get('facility_id') and prior_facility and item['facility_id'] != prior_facility:
-            reasons.append('different_pf_facility')
-            break
     candidate = None
     if not reasons:
         provenance = {
@@ -171,6 +152,10 @@ def evaluate(envelope, selection, *, loader=lookup):
     return {'state': 'eligible' if candidate else 'ineligible', 'reasons': reasons,
             'candidate': candidate, 'confirmation_token': token,
             'evidence_status': assessment['evidence_status'], 'model_validity': 'not_assessed'}
+
+
+def evaluate(envelope, selection, *, loader=lookup):
+    return _evaluate(envelope, selection, loader=loader, allow_disabled_adoption=False)
 
 
 def apply_candidate(envelope, command, *, loader=lookup):
@@ -207,17 +192,15 @@ def bound_values(view):
     if not isinstance(finance, dict):
         return []
     loan = finance.get('loan') if isinstance(finance.get('loan'), dict) else {}
-    maturity = view.get('request', {}).get('pf_maturity_adoption')
     return [(target, value) for target, value in (
-        ('opening_debt', finance.get('opening_debt')), ('loan_limit', loan.get('limit')),
-        ('interest_rate', loan.get('annual_rate_bps')), ('maturity', maturity))
+        ('interest_rate', loan.get('annual_rate_bps')),)
         if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:')]
 
 
 def validate_bound_target(view, target, value, *, loader=lookup):
     """Re-read one bound PF value; raises like validate_bound when it no longer matches."""
-    loan = view['request']['finance'].get('loan')
-    loan = loan if isinstance(loan, dict) else {}
+    if target not in TARGETS:
+        raise SessionError('pf_evidence_changed', 409)
     parts = value['source_ref'].split(':', 2)
     if len(parts) != 3:
         raise SessionError('pf_evidence_changed', 409)
@@ -232,10 +215,11 @@ def validate_bound_target(view, target, value, *, loader=lookup):
             selection.update(mode=saved['mode'], information_cutoff=saved['information_cutoff'])
     except (ValueError, KeyError, AttributeError):
         raise SessionError('pf_evidence_changed', 409) from None
-    result = evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection, loader=loader)
+    result = _evaluate({'session_id': 'calculation', 'event_version': 0, 'view': view}, selection,
+                       loader=loader, allow_disabled_adoption=True)
     candidate = result['candidate']
-    expected_unit = 'bps_per_year' if target == 'interest_rate' else ('month' if target == 'maturity' else 'KRW')
-    if not candidate or value.get('unit') != expected_unit or (target == 'maturity' and loan.get('maturity') != value.get('value')):
+    expected_unit = 'bps_per_year'
+    if not candidate or value.get('unit') != expected_unit:
         raise SessionError('pf_evidence_changed', 409)
     expected = {key: candidate[key] for key in ('value', 'as_of', 'source_ref', 'status')}
     if modern:
@@ -251,10 +235,20 @@ def validate_bound_target(view, target, value, *, loader=lookup):
         raise SessionError('pf_evidence_changed', 409)
 
 
+ACTIVE_CALCULATION_TARGETS = frozenset()
+
+
 def validate_bound(view, *, loader=lookup):
-    """Re-read bound evidence before and after a calculation."""
+    """Re-read bound evidence for provenance checks and restoration."""
     for target, value in bound_values(view):
         validate_bound_target(view, target, value, loader=loader)
+
+
+def validate_calculation_bound(view, *, loader=lookup):
+    """Re-read only bound PF evidence that affects simplified DEV1 calculations."""
+    for target, value in bound_values(view):
+        if target in ACTIVE_CALCULATION_TARGETS:
+            validate_bound_target(view, target, value, loader=loader)
 
 
 

@@ -81,11 +81,29 @@ export function hideResult(session: Session): Session {
   };
 }
 
+const LEGACY_RESULT_KEYS = ['closing_debt', 'financing_sufficient', 'terminal_debt_unpaid', 'maturity_unpaid', 'peak_debt_before_repayment'] as const;
+const LEGACY_PERIOD_KEYS = ['opening_debt', 'debt_draw', 'interest_accrued', 'principal_repayment', 'closing_debt', 'equity_injection', 'equity_cf', 'equity_distribution', 'maturity_unpaid'] as const;
+
+export function isLegacyPreSimplificationResult(result: unknown, request?: unknown) {
+  if (!result || typeof result !== 'object' || Array.isArray(result)) return false;
+  const raw = result as Record<string, unknown>;
+  if (raw.status !== 'calculated') return false;
+  if (LEGACY_RESULT_KEYS.some(key => key in raw)) return true;
+  if ('closing_cash' in raw && typeof raw.no_modeled_cash_shortfall !== 'boolean') return true;
+  if (Array.isArray(raw.periods) && raw.periods.some(row =>
+    !!row && typeof row === 'object' && LEGACY_PERIOD_KEYS.some(key => key in (row as Record<string, unknown>)))) {
+    return true;
+  }
+  const loan = (request as { finance?: { loan?: { interest_mode?: unknown } } } | undefined)?.finance?.loan;
+  return loan?.interest_mode === 'opening_balance_rate';
+}
+
 function boundRun(session: Session) {
   const { view } = session;
   const { request, result } = view;
   if (view.calculation_state !== 'current' ||
       !['ready', 'partial', 'missing_fields'].includes(view.source_state) || (!result || result.status === 'stale')) return null;
+  if (isLegacyPreSimplificationResult(result, request)) return null;
   const binding = result.binding;
   return binding.contract_version === request.contract_version &&
     binding.site_id === request.plan.site_id && binding.plan_id === request.plan.plan_id &&

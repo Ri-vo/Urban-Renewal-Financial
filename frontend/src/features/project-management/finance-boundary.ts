@@ -1,3 +1,5 @@
+import { isLegacyPreSimplificationResult } from '../../state';
+
 export const MANAGEMENT_MODEL = 'dev1-monthly-2.0';
 
 type RecordValue = Record<string, unknown>;
@@ -57,6 +59,7 @@ export function currentCalculationMatches(project: unknown, calculation: unknown
       token.source_version !== plan.source_version || token.scenario_id !== scenario.scenario_id || token.scenario_version !== scenario.version ||
       token.model_version !== MANAGEMENT_MODEL) return false;
   if (result.status === 'blocked_missing_inputs') return result.economics === null && result.periods === null;
+  if (isLegacyPreSimplificationResult(result, input)) return false;
   return result.status === 'calculated' && result.actual_project_verified === false && result.product_contract_approved === false &&
     result.currency === 'KRW' && result.period_unit === 'month';
 }

@@ -28,7 +28,9 @@ def valid_view(view):
         if view['calculation_state'] in ('stale','calculating','error'):
             if result is not None: return False
         elif view['calculation_state']=='current':
+            from domain.finance.dev1_model import is_legacy_pre_simplification_result
             if not isinstance(result,dict) or result.get('binding')!=binding(view['request']): return False
+            if is_legacy_pre_simplification_result(result, view['request']): return False
             from .finance_input import reason as semantic_reason
             if result.get('status')=='calculated' and semantic_reason(view['request']): return False
         else:

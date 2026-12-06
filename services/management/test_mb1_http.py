@@ -200,16 +200,15 @@ def test_mb1_workflow(http):
         assert risk[key] == action[key]
     assert verify(exchange, 'GET', path + '/financial-comparison')['finance']['current']['status'] == 'stale'
     revised = deepcopy(request)
-    revised['finance']['schedule'][0]['debt_draw']['value'] = 0
-    revised['finance']['schedule'][1]['debt_draw']['value'] = 300
+    revised['finance']['schedule'][0]['fees_paid']['value'] = 10
     verify(exchange, 'POST', path + '/forecast', body=dict(
-        expected_version=5, reason='shift draw', snapshot=dict(finance_input=revised, monthly_ledger=[{**row, 'value': 135}]),
+        expected_version=5, reason='revise fee', snapshot=dict(finance_input=revised, monthly_ledger=[{**row, 'value': 135}]),
     ))
     latest = verify(exchange, 'POST', path + '/calculations', body={**calc, 'forecast_version': 6, 'input': revised})
     summary = verify(exchange, 'GET', path + '/financial-comparison')
     assert summary['rows'][0]['delta']['forecast_minus_baseline']['value'] == 15
     assert summary['finance']['current']['binding']['calculation_id'] == latest['id']
-    assert summary['finance']['current']['first_shortfall_amount']['value'] == 83
+    assert summary['finance']['current']['first_shortfall_amount']['value'] == 190
     assert verify(exchange, 'GET', path + '/registration-decision') == original
 
 

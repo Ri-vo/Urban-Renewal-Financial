@@ -12,8 +12,18 @@ cases = importlib.import_module('experiments.finance-combined-stress.cases')
 oracle = importlib.import_module('experiments.finance-combined-stress.oracle')
 
 
+def explicit_case(raw, interests=(0, 3, 2, 0, 0, 0)):
+    req = convert_legacy_request(raw)
+    req['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    for row, amt in zip(req['finance']['schedule'], interests):
+        row['interest_paid'] = dict(
+            value=int(amt), status='assumed', unit='KRW',
+            as_of=req['finance']['opening_balance_date'], note='Explicit synthetic interest')
+    return req
+
+
 def view():
-    request = convert_legacy_request(cases.synthetic())
+    request = explicit_case(cases.synthetic())
     request['semantic_scope'] = fixture_scope(request)
     result = calculate(request, binding(request))
     return dict(request=request, result=result)
@@ -32,26 +42,65 @@ def oracle_request(req):
     return copy
 
 
+def expected_explicit(req, area, linked, cost, delay):
+    out = oracle.expected(oracle_request(req), area, linked, cost, delay)
+    opening_cash = req['finance']['opening_cash']['value']
+    cash = opening_cash
+    cumulative = 0
+    rows = []
+    for row in out['rows']:
+        project_cf = row['receipts'] - row['payments']
+        cumulative += project_cf
+        financing_cf = -row['interest_paid'] - row['fees_paid']
+        closing = cash + project_cf + financing_cf
+        rows.append({
+            'month': row['month'],
+            'opening_cash': cash,
+            'receipts': row['receipts'],
+            'payments': row['payments'],
+            'project_cf': project_cf,
+            'cumulative_project_cf': cumulative,
+            'financing_cf': financing_cf,
+            'closing_cash': closing,
+            'cash_deficit': max(0, -closing),
+            'interest_paid': row['interest_paid'],
+            'fees_paid': row['fees_paid'],
+        })
+        cash = closing
+    shortfalls = [(i, -r['cumulative_project_cf'], r['month']) for i, r in enumerate(rows) if r['cumulative_project_cf'] < 0]
+    first_short = next((r['month'] for r in rows if r['cash_deficit'] > 0), None)
+    metrics = dict(out['metrics'])
+    for dropped in ('project_profit', 'peak_debt_before_repayment', 'closing_debt', 'maturity_unpaid_months'):
+        metrics.pop(dropped, None)
+    metrics.update(
+        closing_cash=cash,
+        maximum_cash_deficit=max(r['cash_deficit'] for r in rows),
+        first_shortfall_month=first_short,
+        pre_financing_max_cash_shortfall=max((amt for _, amt, _ in shortfalls), default=0),
+        pre_financing_first_shortfall_month=shortfalls[0][2] if shortfalls else None,
+        pre_financing_max_shortfall_month=max(shortfalls, key=lambda item: (item[1], -item[0]))[2] if shortfalls else None,
+    )
+    return dict(metrics=metrics, rows=rows, lines=out['lines'])
+
+
 @pytest.mark.parametrize('cost,delay', [(False, False), (True, False), (False, True), (True, True)])
 def test_four_scenarios_against_independent_oracle(cost, delay):
     baseline = view()
     original = deepcopy(baseline)
     reply = run(baseline, terms(), cost, delay)
-    expected = oracle.expected(oracle_request(baseline['request']), '29000', ('general_sale',), cost, delay)
+    expected = expected_explicit(baseline['request'], '29000', ('general_sale',), cost, delay)
     assert reply['state'] == 'calculated'
     for key, value in expected['metrics'].items():
-        if key != 'project_profit':
-            assert reply['stress'][key] == value
+        assert reply['stress'][key] == value
     assert reply['stress']['scoped_margin_after_finance'] == reply['stress']['revenue'] - reply['stress']['cost_before_finance'] - reply['stress']['finance_cost']
-    expected_rows = [{k: v for k, v in row.items() if k != 'equity_distribution'} for row in expected['rows']]
-    assert reply['monthly']['stress'] == expected_rows
+    assert reply['monthly']['stress'] == expected['rows']
     assert reply['streams']['stress'] == {k: v for k, v in expected['lines'].items() if k != 'commercial'}
     assert baseline == original
 
 
 def test_overflow_reports_amounts_and_months():
     baseline = view()
-    baseline['request'] = convert_legacy_request(cases.synthetic(tail=False))
+    baseline['request'] = explicit_case(cases.synthetic(tail=False), (0, 3, 2))
     baseline['request']['semantic_scope'] = fixture_scope(baseline['request'])
     baseline['result'] = calculate(baseline['request'], binding(baseline['request']))
     response = run(baseline, terms())
@@ -79,7 +128,7 @@ def test_http_binding_and_stale_run(server):
 
     def factory(_):
         template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
+        request = explicit_case(cases.synthetic())
         request['scenario']['price_rows'][0]['price_krw'] = 100000000000001
         request['semantic_scope'] = fixture_scope(request)
         instance = Pipeline(template.response, request, template.mapping, template.screening_service)
@@ -150,9 +199,8 @@ def test_operation_retry_conflict_and_baseline_change():
 def test_complete_baseline_ledger_and_partial_coverage():
     baseline = view()
     reply = run(baseline, terms())
-    expected = oracle.expected(oracle_request(baseline['request']), '29000', ('general_sale',), False, False)
-    expected_rows = [{k: v for k, v in row.items() if k != 'equity_distribution'} for row in expected['rows']]
-    assert reply['monthly']['baseline'] == expected_rows
+    expected = expected_explicit(baseline['request'], '29000', ('general_sale',), False, False)
+    assert reply['monthly']['baseline'] == expected['rows']
     assert reply['streams']['baseline'] == {k: v for k, v in expected['lines'].items() if k != 'commercial'}
     assert 'project_profit' not in reply['stress']
     assert reply['stress']['scoped_margin_after_finance'] == reply['stress']['revenue'] - reply['stress']['cost_before_finance'] - reply['stress']['finance_cost']
@@ -165,7 +213,7 @@ def test_precision_rejection_and_zero_sales():
     with pytest.raises(ValueError, match='rate_precision_unrepresentable'):
         run(precision, terms())
     empty = view()
-    empty['request'] = convert_legacy_request(cases.synthetic(res=False, com=False))
+    empty['request'] = explicit_case(cases.synthetic(res=False, com=False))
     empty['request']['semantic_scope'] = fixture_scope(empty['request'])
     empty['result'] = calculate(empty['request'], binding(empty['request']))
     assert empty['result']['status'] == 'calculated'
@@ -252,19 +300,19 @@ def test_http_concurrent_retry_and_edit(server, monkeypatch):
 @pytest.mark.parametrize('name', ['gocheok_p33_aligned_tail', 'sindang_p33_aligned_tail'])
 def test_site_scenarios_match_independent_full_ledger(name):
     case = next(item for item in cases.all_cases() if item.name == name)
-    req = convert_legacy_request(case.request)
+    base_oracle = oracle.expected(oracle_request(convert_legacy_request(case.request)), case.area, case.linked, False, False)
+    interests = [row['interest_paid'] for row in base_oracle['rows']]
+    req = explicit_case(case.request, interests)
     base = dict(request=req, result=calculate(req, binding(req)))
     assumptions = dict(version='fixed-stress-1', sales_start={'general_sale': req['scenario']['periods'][0]},
                        streams=['general_sale'], other_revenues_unaffected=True, financing_fixed=True)
     result = run(base, assumptions)
-    expected = oracle.expected(oracle_request(req), case.area, case.linked, True, True)
+    expected = expected_explicit(req, case.area, case.linked, True, True)
     assert result['state'] == 'calculated'
-    expected_rows = [{k: v for k, v in row.items() if k != 'equity_distribution'} for row in expected['rows']]
-    assert result['monthly']['stress'] == expected_rows
+    assert result['monthly']['stress'] == expected['rows']
     assert result['streams']['stress'] == {k: v for k, v in expected['lines'].items() if k != 'commercial'}
     for key, value in expected['metrics'].items():
-        if key != 'project_profit':
-            assert result['stress'][key] == value
+        assert result['stress'][key] == value
 
 def test_unknown_cash_cost_blocks_cost_stress_only_and_allows_delay():
     from services.x1_consumer.factory import build_pipeline
@@ -273,7 +321,7 @@ def test_unknown_cash_cost_blocks_cost_stress_only_and_allows_delay():
 
     def factory(_):
         template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
+        request = explicit_case(cases.synthetic())
         request['scenario']['construction_rate_krw_m2'] = None
         request['semantic_scope'] = fixture_scope(request)
         pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
@@ -314,7 +362,7 @@ def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
 
     def factory(_):
         template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
+        request = explicit_case(cases.synthetic())
         request['semantic_scope'] = fixture_scope(request)
         pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
         pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
@@ -337,7 +385,7 @@ def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
     assert call(server, path + '/fixed-stress', body) == failed
     recovered = call(server, path + '/fixed-stress', dict(body, operation_id='recovered'))
     assert recovered['result']['state'] == 'calculated'
-    assert recovered['result']['stress']['maximum_cash_deficit'] == '536'
+    assert recovered['result']['stress']['maximum_cash_deficit'] == '636'
     assert server.sessions.get(session['session_id']) == session
 
 
@@ -355,7 +403,7 @@ def test_generalized_stress_modes_and_gocheok_source_preservation(server):
 
     def factory(_):
         template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
+        request = explicit_case(cases.synthetic())
         request['semantic_scope'] = fixture_scope(request)
         pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
         pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
@@ -436,7 +484,7 @@ def _partial_store(mutator):
 
     def factory(_):
         template = build_pipeline()
-        request = convert_legacy_request(cases.synthetic())
+        request = explicit_case(cases.synthetic())
         request['semantic_scope'] = fixture_scope(request)
         mutator(request)
         pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
@@ -453,11 +501,7 @@ def test_partial_direct_construction_only_supports_cost_stress():
         req['scenario']['receipt_weights'] = None
         req['scenario']['payment_weights'] = None
         req['finance']['opening_cash'].update(value=None, status='unknown')
-        req['finance']['opening_debt'].update(value=None, status='unknown')
-        req['finance']['loan']['limit'].update(value=None, status='unknown')
         req['finance']['loan']['annual_rate_bps'].update(value=None, status='unknown')
-        req['finance']['loan']['available_from'] = None
-        req['finance']['loan']['maturity'] = None
         req['finance']['schedule'] = None
 
     store = _partial_store(only_cost)
@@ -478,19 +522,19 @@ def test_partial_direct_construction_only_supports_cost_stress():
     assert cost_only['stress']['revenue'] is None
     assert cost_only['stress']['scoped_margin_before_finance'] is None
     assert cost_only['stress']['maximum_cash_deficit'] is None
-    assert cost_only['stress']['peak_debt_before_repayment'] is None
+    assert cost_only['stress']['pre_financing_max_cash_shortfall'] is None
     assert cost_only['metric_reasons']['revenue'] == 'missing_general_sale_revenue'
     assert cost_only['metric_reasons']['maximum_cash_deficit'] == 'missing_cash_flow_ledger_inputs'
     assert cost_only['metric_reasons']['first_shortfall_month'] == 'missing_cash_flow_ledger_inputs'
     assert 'direct_construction' not in cost_only['metric_reasons']
 
-    # Complete baseline with no cash shortfall keeps first_shortfall_month None without a missing-input reason.
+    # Complete baseline with shortfall preserves first_shortfall_month without missing reason.
     full = run(view(), {
         'version': 'fixed-stress-1', 'mode': 'cost_only',
         'construction_increase_percent': 10, 'receipt_delay_months': 0,
         'sales_start': {}, 'streams': [], 'financing_fixed': True,
     })
-    assert full['stress']['first_shortfall_month'] is None
+    assert full['stress']['first_shortfall_month'] == '2026-11'
     assert full['metric_reasons'] == {}
 
     combined = store.run_fixed_stress(baseline, 'combined-blocked', {
@@ -506,11 +550,7 @@ def test_partial_direct_construction_only_supports_cost_stress():
 def test_partial_sales_and_schedules_support_delay_and_project_cf_without_financing():
     def missing_financing(req):
         req['finance']['opening_cash'].update(value=None, status='unknown')
-        req['finance']['opening_debt'].update(value=None, status='unknown')
-        req['finance']['loan']['limit'].update(value=None, status='unknown')
         req['finance']['loan']['annual_rate_bps'].update(value=None, status='unknown')
-        req['finance']['loan']['available_from'] = None
-        req['finance']['loan']['maturity'] = None
         req['finance']['schedule'] = None
 
     store = _partial_store(missing_financing)
@@ -529,11 +569,13 @@ def test_partial_sales_and_schedules_support_delay_and_project_cf_without_financ
     assert delay_only['stress']['direct_construction'] == 580
     assert delay_only['stress']['scoped_margin_before_finance'] == 420
     assert delay_only['delta']['scoped_margin_before_finance'] == 0
+    assert delay_only['stress']['pre_financing_max_cash_shortfall'] == 580
+    assert delay_only['stress']['pre_financing_max_shortfall_month'] == '2027-01'
     assert delay_only['stress']['finance_cost'] is None
-    assert delay_only['stress']['peak_debt_before_repayment'] is None
     assert delay_only['stress']['maximum_cash_deficit'] is None
     assert delay_only['monthly']['stress'][4]['receipts'] == delay_only['monthly']['baseline'][1]['receipts']
     assert delay_only['monthly']['stress'][4]['project_cf'] is not None
+    assert delay_only['monthly']['stress'][4]['cumulative_project_cf'] is not None
     assert delay_only['monthly']['stress'][4]['closing_cash'] is None
 
     combined = store.run_fixed_stress(baseline, 'combined-no-finance', {
@@ -545,15 +587,46 @@ def test_partial_sales_and_schedules_support_delay_and_project_cf_without_financ
     assert combined['state'] == 'calculated'
     assert combined['delta']['direct_construction'] == 58
     assert combined['delta']['scoped_margin_before_finance'] == -58
+    assert combined['stress']['pre_financing_max_cash_shortfall'] == 638
     assert combined['stress']['maximum_cash_deficit'] is None
     assert combined['metric_reasons']['finance_cost'] == 'missing_financing_terms_or_schedule'
+
+
+def test_opening_balance_rate_stress_reports_dependency_with_prefinancing():
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionStore
+
+    def with_rate_dependency(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    store = SessionStore(with_rate_dependency)
+    session = store.create()
+    res = session['view']['result']
+    assert res['status'] == 'blocked_missing_inputs'
+    assert res['reason'] == 'financing_cost_requires_debt_schedule'
+    baseline = store.risk_baseline(session['session_id'])
+    reply = store.run_fixed_stress(baseline, 'rate-dependency-stress', terms())['result']
+    assert reply['state'] == 'calculated'
+    assert reply['stress']['revenue'] == 1000
+    assert reply['stress']['direct_construction'] == 638
+    assert reply['stress']['pre_financing_max_cash_shortfall'] == 638
+    assert reply['stress']['finance_cost'] is None
+    assert reply['stress']['closing_cash'] is None
+    assert reply['metric_reasons']['finance_cost'] == 'financing_cost_requires_debt_schedule'
 
 
 def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
     from services.x1_consumer.sessions import SessionError
 
     # Violated financing contract remains rejected even when scoped_metrics exist.
-    violated_store = _partial_store(lambda req: req['finance']['loan']['limit'].update(value=1))
+    violated_store = _partial_store(lambda req: req['finance']['loan'].update(interest_mode='bad'))
     violated_session = violated_store.create()
     violated_ref = violated_store.risk_baseline(violated_session['session_id'])
     assert violated_store.run_fixed_stress(violated_ref, 'violated', terms())['result']['reason'] == 'risk_baseline_not_calculable'

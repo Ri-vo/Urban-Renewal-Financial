@@ -22,6 +22,8 @@ def _next_action(reason, calculation_error):
         return 'Wait for the current version-bound calculation; do not reuse a previous run'
     if reason == 'scenario_only_declared_scope':
         return 'Review declared assumptions and modeled scope; distribution eligibility requires separate model/policy review, not this calculation'
+    if reason == 'financing_cost_requires_debt_schedule':
+        return 'Switch interest mode to explicit_schedule or review pre-financing cash flow; opening_balance_rate depended on the removed debt schedule'
     return 'Supply missing required finance values or explicit semantic declarations, then recalculate; unresolved values are not zero'
 
 
@@ -33,8 +35,6 @@ def finance_safety(view):
     if calculated:
         if any(p['cash_deficit'] > 0 for p in result['periods']):
             reasons.append('cash_deficit')
-        if any(p['maturity_unpaid'] for p in result['periods']):
-            reasons.append('maturity_unpaid')
     # Free descriptions do not establish refundability, account identity or covenant
     # compliance. Same amounts alone are not evidence of a duplicate economic fee.
     reason = ('scenario_only_declared_scope' if calculated else

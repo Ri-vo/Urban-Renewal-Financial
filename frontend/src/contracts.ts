@@ -520,10 +520,26 @@ export const claimSchema = z.looseObject({
     finance_input: claimAxis, scenario: claimAxis,
   }),
 });
+export const calculationStatusSchema = z.enum([
+  'not_yet_calculated',
+  'partially_calculated',
+  'calculated',
+  'recalculation_required',
+  'missing_or_conflicting_inputs',
+  'calculation_failed',
+  'calculating',
+]);
+
+export const unavailableMetricSchema = z.object({
+  reason: z.string(),
+  missing_inputs: z.array(z.string()),
+});
+
 export const financeSafetySchema = z.looseObject({
   version: z.literal('x1-finance-safety-1'),
-  support: z.enum(['limited', 'not_calculable']),
+  support: z.enum(['limited', 'partial', 'not_calculable']),
   reason: id,
+  calculation_status: calculationStatusSchema.optional(),
   semantic_validation: z.literal('not_assessed'),
   unsupported: z.array(z.string()),
   warnings: z.array(z.string()),
@@ -566,6 +582,7 @@ const resultLine = z.object({
 const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding: bindingSchema,
+    unavailable_metrics: z.record(z.string(), unavailableMetricSchema).optional(),
     actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
     currency: z.literal('KRW'), period_unit: z.literal('month'),
     economics: z.looseObject({
@@ -593,6 +610,7 @@ const result = z.discriminatedUnion('status', [
     lines: z.array(resultLine).optional(),
     reason: z.string().optional(),
     semantic_reason: z.string().optional(),
+    unavailable_metrics: z.record(z.string(), unavailableMetricSchema).optional(),
     // #296: display-only totals of a calculated Run with a semantic error; never a gate input.
     display_only_metrics: z.record(z.string(), z.int()).optional(),
   }),
@@ -621,6 +639,7 @@ export const viewSchema = z.looseObject({
   request: requestSchema,
   result: result.nullable(),
   calculation_state: z.enum(['current', 'stale', 'calculating', 'error']),
+  calculation_status: calculationStatusSchema.optional(),
   calculation_error: z.object({ code: id, retryable: z.literal(true) }).nullable(),
   screening_state: id,
   screening: screening.nullable(), screening_mapping: object.nullable(), screening_input: object.nullable(), rule_id: id.nullable(),

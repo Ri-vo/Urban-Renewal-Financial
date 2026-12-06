@@ -98,6 +98,12 @@ def calculate(request,expected):
             result['scoped_metrics'].pop(key, None)
         result.pop('project_cash_flow', None)
         result.pop('pre_financing_summary', None)
+        unavailable = result.setdefault('unavailable_metrics', {})
+        for key in unsupported | {'project_cash_flow'}:
+            if key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance',
+                       'construction_cost_coverage_ratio', 'finance_cost',
+                       'scoped_margin_after_finance', 'project_cash_flow'):
+                unavailable[key] = {'reason': code, 'missing_inputs': ['semantic_scope']}
     return result
 
 def display_only_metrics(request, result):
@@ -222,11 +228,30 @@ class Session:
         self.restore_verification = None
 
     def view(self):
+        calc_state = (
+            'error' if self.calculation_error
+            else ('current' if self.current is not None
+                  else ('calculating' if self.pending else 'stale'))
+        )
+        if calc_state == 'error':
+            calc_status = 'calculation_failed'
+        elif calc_state == 'calculating':
+            calc_status = 'calculating'
+        elif calc_state == 'stale':
+            calc_status = 'recalculation_required' if self.sequence > 0 else 'not_yet_calculated'
+        elif self.current.get('status') == 'calculated':
+            calc_status = 'calculated'
+        elif (self.current.get('scoped_metrics') or self.current.get('project_cash_flow')
+              or self.current.get('priced_sale_rows')):
+            calc_status = 'partially_calculated'
+        else:
+            calc_status = 'missing_or_conflicting_inputs'
         value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
-            calculation_state='error' if self.calculation_error else ('current' if self.current is not None else ('calculating' if self.pending else 'stale')),
+            calculation_state=calc_state,
+            calculation_status=calc_status,
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
         if self.restore_verification is not None:
@@ -339,6 +364,13 @@ class Session:
                     'benchmark_version': previous_benchmark.get('benchmark_version'),
                     **kept_benchmark,
                 }
+        scope = replacement.get('semantic_scope')
+        if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
+            entry = scope['cost_finance'].get('construction')
+            prev_periods = self.request['scenario'].get('periods') or []
+            new_periods = replacement['scenario'].get('periods') or []
+            if isinstance(entry, dict) and entry.get('periods') == prev_periods and new_periods != prev_periods:
+                entry['periods'] = list(new_periods)
         return replacement
 
     def restore(self, expected_revision, saved, *, verify):

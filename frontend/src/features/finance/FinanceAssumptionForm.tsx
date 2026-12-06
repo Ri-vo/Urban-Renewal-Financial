@@ -4,6 +4,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
+import { applyConstructionRateInput } from './construction-input';
 import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
@@ -63,6 +64,9 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   const appliedCost = current.scenario.construction_rate_krw_m2;
   const explicitCost = !!request.p33_construction_total;
   const appliedRate = current.finance.loan.annual_rate_bps?.value ?? null;
+  const plan = request.plan as Record<string, any>;
+  const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
+  const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
   function read(form: HTMLFormElement) {
     const cost = form.elements.namedItem('cost') as HTMLInputElement;
     const values = { cost: rawNumber(cost.value) || null };
@@ -79,9 +83,9 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     event.preventDefault();
     const { values, valid, dirty } = read(event.currentTarget);
     if (blocked || !valid) return;
-    const next = {
-      ...request, scenario: { ...request.scenario, construction_rate_krw_m2: values.cost },
-    };
+    const next = dirty
+      ? applyConstructionRateInput(request, { rate: values.cost })
+      : request;
     onCalculate(next, dirty);
   }}>
     <fieldset disabled={busy}>
@@ -91,6 +95,7 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
       </div>
+      {missingBasisArea && <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 상세 조건의 공사비 산정 기준에서 기준면적을 선택하세요.{observedGfa ? ` (문서 총연면적 ${groupNumber(observedGfa)}㎡ 참고 가능)` : ''}</p>}
       {appliedRate !== null && <p className="muted">참고 저장 연 금리 {groupNumber(appliedRate)} bps (현재 모형 계산 미반영 · 이자는 월별 일정에서만 반영)</p>}
       {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
       {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
@@ -169,11 +174,13 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
       return;
     }
 
+    const costChanged = values.cost === null || Number(cost) !== Number(values.cost);
+    const baseEdited = costChanged ? applyConstructionRateInput(request, { rate: cost }) : request;
     const edited = {
-      ...request,
-      plan: { ...request.plan, areas: { ...current.plan.areas, building_footprint_m2: footprint } },
+      ...baseEdited,
+      plan: { ...baseEdited.plan, areas: { ...(baseEdited.plan.areas as Record<string, unknown>), building_footprint_m2: footprint } },
       scenario: {
-        ...request.scenario, construction_rate_krw_m2: cost,
+        ...baseEdited.scenario,
         price_rows: [{ ...current.scenario.price_rows[0], price_krw: Number(price) }, ...current.scenario.price_rows.slice(1)],
       },
     };

@@ -22,6 +22,10 @@ def _next_action(reason, calculation_error):
         return 'Wait for the current version-bound calculation; do not reuse a previous run'
     if reason == 'scenario_only_declared_scope':
         return 'Review declared assumptions and modeled scope; distribution eligibility requires separate model/policy review, not this calculation'
+    if reason == 'not_yet_calculated':
+        return 'Run calculation to evaluate the current inputs within the declared model scope'
+    if reason == 'partial_inputs_available':
+        return 'Partial metrics calculated; supply missing inputs for full monthly cash flow, or review available scoped metrics'
     if reason == 'financing_cost_requires_debt_schedule':
         return 'Switch interest mode to explicit_schedule or review pre-financing cash flow; opening_balance_rate depended on the removed debt schedule'
     return 'Supply missing required finance values or explicit semantic declarations, then recalculate; unresolved values are not zero'
@@ -31,17 +35,42 @@ def finance_safety(view):
     current = view['calculation_state'] == 'current'
     result = view.get('result') if current else None
     calculated = bool(result and result.get('status') == 'calculated')
+    partial = bool(
+        result
+        and result.get('status') == 'blocked_missing_inputs'
+        and (result.get('scoped_metrics') or result.get('project_cash_flow') or result.get('priced_sale_rows'))
+    )
     reasons = []
     if calculated:
         if any(p['cash_deficit'] > 0 for p in result['periods']):
             reasons.append('cash_deficit')
+    calc_status = view.get('calculation_status')
+    if not calc_status:
+        if view.get('calculation_state') == 'error':
+            calc_status = 'calculation_failed'
+        elif view.get('calculation_state') == 'calculating':
+            calc_status = 'calculating'
+        elif view.get('calculation_state') == 'stale':
+            calc_status = 'stale'
+        elif calculated:
+            calc_status = 'calculated'
+        elif partial:
+            calc_status = 'partially_calculated'
+        else:
+            calc_status = 'missing_or_conflicting_inputs'
     # Free descriptions do not establish refundability, account identity or covenant
     # compliance. Same amounts alone are not evidence of a duplicate economic fee.
-    reason = ('scenario_only_declared_scope' if calculated else
-              result.get('reason', 'missing_financial_inputs')
-              if result and result.get('status') == 'blocked_missing_inputs'
-              else view['calculation_state'])
-    return dict(version=VERSION, support='limited' if calculated else 'not_calculable',
+    if calculated:
+        reason = 'scenario_only_declared_scope'
+    elif result and result.get('status') == 'blocked_missing_inputs':
+        reason = result.get('reason') or ('partial_inputs_available' if partial else 'missing_financial_inputs')
+    elif calc_status == 'not_yet_calculated':
+        reason = 'not_yet_calculated'
+    else:
+        reason = view['calculation_state']
+    support = 'limited' if calculated else ('partial' if partial else 'not_calculable')
+    return dict(version=VERSION, support=support,
+                calculation_status=calc_status,
                 reason=reason,
                 semantic_validation='not_assessed', unsupported=list(UNSUPPORTED),
                 warnings=reasons, distribution_eligibility='not_assessed',

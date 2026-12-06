@@ -68,7 +68,7 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
     finance = dict(opening_cash=unknown(), opening_balance_date=None, schedule=[],
                    loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable',
                              annual_rate_bps=unknown('bps_per_year'),
-                             interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
+                             interest_mode='explicit_schedule', terms_note='Terms unavailable.'))
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
 
@@ -215,6 +215,10 @@ def inspect_project(catalog_id):
         for key in ('available_from', 'maturity'):
             if key in finance['loan']:
                 finance['loan'][key] = None
+        if (finance['loan'].get('interest_mode') == 'opening_balance_rate'
+                and not finance.get('schedule')
+                and (finance['loan'].get('annual_rate_bps') or {}).get('status') == 'unknown'):
+            finance['loan']['interest_mode'] = 'explicit_schedule'
     source = dict(contract_version='b1-data-v1', source='sites', mode='recorded', state='partial',
                   source_version=fields.get('source_version', catalog_id.rsplit(':', 1)[0]),
                   freshness=dict(retrieval='recorded', reference='unverified'), records=[site], total_count=1,

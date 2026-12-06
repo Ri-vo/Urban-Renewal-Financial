@@ -714,3 +714,16 @@ complete/cancel과 유효한 Undo를 허용한다. 이 복구 명령도 멱등 �
   - `fixed_stress.py`: `closing_debt`, `peak_debt_before_repayment`, `maturity_unpaid_months`, `debt_draw`, `principal_repayment`, `equity_injection`, `equity_cf`, `investor_cf` 제거, `cumulative_project_cf` 및 `pre_financing_*` 지표 포함.
   - `p33_underwriting.py` / `p35_policy.py`: `terminal_debt_unpaid`, `maturity_unpaid`, `closing_debt`, `peak_debt_before_repayment` 조건 제거, `revenue`, `cost_before_finance`, `pre_financing_max_cash_shortfall` 지원 추가, `no_modeled_cash_shortfall` 반영.
   - `investment_export.py` / `investment_projection.py` / `investment_xlsx.py`: `debt` 시트 제거, 금융비용 미산정 시에도 유효한 금융 전 현금흐름·부분 수지 내보내기 허용(미산정 항목은 0 대체 없이 공란/`산정 불가` 유지), `annual_rate_bps`·미사용 메타데이터를 계산 반영 입력과 분리해 참고 정보로 구분.
+
+## Finance Core Stabilization (PR A)
+
+- **입력·증거 채택 경로 통합**:
+  - `ProjectFinanceInputs`, `ConstructionPricing`, `construction_benchmarks.build_cost_adoption_request`, `selection.build_rebound` 모두 공사비 단가/총액·`budget.base_evidence.construction`·`semantic_scope.cost_finance.construction`·`plan.construction_basis`를 일관되게 갱신한다.
+  - 단가(`원/평` 또는 `원/㎡`) 입력·채택 시 총액 방식 잔존 `construction_total`과 상충하지 않도록 상호 배타 정합성을 유지하며, 평당 도급공사비 변경 관측(`원/평`)도 `1평 = 3.3058㎡` 환산(`원/㎡`)으로 원천·기준일·판본·범위 한계(`assumed`, `assumed_from_amendment_rate`)를 보존한 명시 가정으로 채택할 수 있다.
+- **초기화·시맨틱 검증 정상화**:
+  - `catalog_only_request` 및 DB 초기 검토 스냅샷(`inspect_project`에서 구조적 자리표시자만 있는 경우)은 제거된 `opening_balance_rate` 대신 `explicit_schedule`로 초기화한다(단, 기존 `snapshot_id` 결속은 유지하며 명시적 `opening_balance_rate` 이력/테스트 입력은 계속 명시 차단).
+  - 제거된 항목이나 미입력(`unknown`) 공사비, 그리고 사용자 직접 입력·벤치마크/근거 채택·확인 메모(`explicit_user_entry`, `assumed_from_...`, `adopted_from_...`)로 정의가 확립된 공사비에 대해 불필요한 `semantic_classification_required`로 독립 지표를 제거하지 않는다. 금융비 포함 여부(`includes_finance=true` 또는 `null`)가 실제 미해결인 경우에만 공사비 의존 지표(`C`, `R-C`, `R/C`)를 제한하고 독립 가능한 `R`, `F`는 유지한다.
+- **부분 산정 및 상태 계약 확장 (`x1-session-candidate-1` / `x1-finance-safety-1`)**:
+  - `view.calculation_status` 및 `finance_safety.calculation_status`: `'not_yet_calculated' | 'partially_calculated' | 'calculated' | 'recalculation_required' | 'missing_or_conflicting_inputs' | 'calculation_failed' | 'calculating'`.
+  - `finance_safety.support`: 부분 지표가 산정된 경우 `'not_calculable'` 대신 `'partial'`을 반환하며, 기존 `'limited'` / `'not_calculable'`과 구분한다.
+  - `result.unavailable_metrics`: `{ [metric]: { reason, missing_inputs[] } }` 형식으로 미산정 지표별 부족 입력·제한 사유를 명시한다.

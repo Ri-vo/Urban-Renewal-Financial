@@ -4,6 +4,11 @@ import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../
 import { ConstructionObservation } from './RetainedConstructionEvidence';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import {
+  applyConstructionRateInput,
+  applyConstructionTotalInput,
+  pyeongRateToKrwPerM2,
+} from './construction-input';
+import {
   classificationLabels,
   formatBenchmarkWarning,
   type BenchmarkRecommendation,
@@ -41,6 +46,44 @@ function retainedTotals(project: ProjectReview | undefined): RedevelopmentObserv
   });
 }
 
+function financeUnitRates(project: ProjectReview | undefined): RedevelopmentObservation[] {
+  const existingKeys = new Set(
+    (project?.observations ?? []).map(obs => `${obs.source_url}::${obs.value}::${obs.unit}`),
+  );
+  return (project?.finance ?? []).flatMap(row => {
+    const raw = String(row.value ?? '').trim();
+    if (
+      (row.unit !== '원/평' && row.unit !== '원/㎡') ||
+      !String(row.label ?? '').includes('공사비') ||
+      !/^\d{1,12}(\.\d{1,6})?$/.test(raw) ||
+      Number(raw) <= 0 ||
+      !row.date ||
+      !row.url
+    ) {
+      return [];
+    }
+    const dedupeKey = `${row.url}::${row.value}::${row.unit}`;
+    if (existingKeys.has(dedupeKey)) return [];
+    existingKeys.add(dedupeKey);
+    return [{
+      field: 'construction_cost_amendment',
+      label: row.label,
+      value: raw,
+      unit: row.unit,
+      document_id: row.version || `${row.date}-rate`,
+      edition: row.version || row.date,
+      reference_date: row.date,
+      source_url: row.url,
+      source_sha256: row.sha256 ?? null,
+      verification: 'reviewed',
+      kind: 'contract_amendment',
+      scope: '계약상 산정 기준면적(총연면적/도급면적) 및 VAT 기준 별도 확인 필요',
+      limitation_detail: '단위면적당 공사비 관측치로 ㎡ 환산 및 기준면적 가정이 필요합니다.',
+      vat_basis: 'unknown',
+    }];
+  });
+}
+
 function explicitConstructionAmount(item: RedevelopmentObservation) {
   const raw = String(item.value), amount = Number(raw);
   const wholeContract = item.classification === 'disclosed_whole_contract' ||
@@ -54,13 +97,72 @@ function explicitConstructionAmount(item: RedevelopmentObservation) {
 export function adoptConstructionReference(request: ReviewRequest, item: RedevelopmentObservation): ReviewRequest {
   const amount = explicitConstructionAmount(item);
   if (amount == null) throw Error('호환되는 공시 총액이 아닙니다.');
-  const next = structuredClone(request); next.scenario.construction_rate_krw_m2 = null;
-  next.p33_construction_total = {unit:'KRW',status:'assumed',value:amount,as_of:item.reference_date,source_ref:item.source_url,
-    note:JSON.stringify({confirmation:'user',document_id:item.document_id,edition:item.edition,kind:item.kind,scope:item.scope,unit:item.unit,vat_basis:item.vat_basis,source_sha256:item.source_sha256,source_refs:item.source_refs ?? []})};
-  const budget = next.budget as any; budget.base_evidence.construction = {...budget.base_evidence.construction,vat_basis:item.vat_basis};
-  const scope = next.semantic_scope as any;
-  if (scope?.cost_finance?.construction) scope.cost_finance.construction.vat_basis = item.vat_basis;
-  return next;
+  return applyConstructionTotalInput(request, {
+    totalKrw: amount,
+    vatBasis: item.vat_basis!,
+    includesFinance: false,
+    preserveIncludesFinance: false,
+    sourceRef: item.source_url,
+    asOf: item.reference_date ?? undefined,
+    note: JSON.stringify({
+      confirmation: 'user',
+      document_id: item.document_id,
+      edition: item.edition,
+      kind: item.kind,
+      scope: item.scope,
+      unit: item.unit,
+      vat_basis: item.vat_basis,
+      source_sha256: item.source_sha256,
+      source_refs: item.source_refs ?? [],
+    }),
+    evidenceNote: `${item.label} (${item.edition}) 총액 가정 채택`,
+  });
+}
+
+export function eligibleConstructionUnitRate(item: RedevelopmentObservation): boolean {
+  const raw = String(item.value).trim();
+  const validNum = /^\d{1,12}(\.\d{1,6})?$/.test(raw) && Number(raw) > 0;
+  return (
+    ['construction_contract', 'construction_cost_amendment'].includes(item.field) &&
+    (item.unit === '원/평' || item.unit === '원/㎡') &&
+    validNum &&
+    Boolean(item.reference_date) &&
+    Boolean(item.source_url)
+  );
+}
+
+export function adoptConstructionUnitRate(request: ReviewRequest, item: RedevelopmentObservation): ReviewRequest {
+  if (!eligibleConstructionUnitRate(item)) throw Error('호환되는 공사비 단가 관측이 아닙니다.');
+  const raw = String(item.value).trim();
+  const convertedRate = item.unit === '원/평' ? pyeongRateToKrwPerM2(raw) : raw;
+  const vatBasis = item.vat_basis === 'included' || item.vat_basis === 'excluded' ? item.vat_basis : 'not_applicable';
+  return applyConstructionRateInput(request, {
+    rate: convertedRate,
+    vatBasis,
+    includesFinance: false,
+    preserveIncludesFinance: false,
+    sourceRef: item.source_url,
+    asOf: item.reference_date ?? undefined,
+    note: JSON.stringify({
+      confirmation: 'user',
+      assumption_kind: 'source_backed_unit_rate',
+      document_id: item.document_id,
+      edition: item.edition,
+      kind: item.kind,
+      scope: item.scope,
+      original_value: item.value,
+      original_unit: item.unit,
+      converted_unit: 'KRW/m2',
+      converted_rate_krw_m2: convertedRate,
+      conversion_rule: item.unit === '원/평' ? '1pyeong=400/121m2' : 'identity_m2',
+      reference_date: item.reference_date,
+      published_on: item.published_on,
+      decision_date: item.decision_date,
+      vat_basis_source: item.vat_basis,
+      limitation_detail: item.limitation_detail,
+      source_sha256: item.source_sha256,
+    }),
+  });
 }
 
 export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark }: {
@@ -76,28 +178,49 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const original = String((explicit ? record.value : request.scenario.construction_rate_krw_m2) ?? '');
   const baseConstruction = (request.budget.base_evidence as Record<string, Record<string, unknown>>).construction;
   const initialVat = String(baseConstruction?.vat_basis ?? 'not_applicable');
-  const initialFinance = String((request.semantic_scope as any)?.cost_finance?.construction?.includes_finance ?? 'unknown');
+  const existingCostScope = (request.semantic_scope as any)?.cost_finance?.construction;
+  const initialFinance = existingCostScope
+    ? String(existingCostScope.includes_finance ?? 'unknown')
+    : 'false';
+  const plan = request.plan as Record<string, any>;
+  const initialBasis = plan.construction_basis === 'total_gfa_m2' ? 'total_gfa_m2' : 'explicit';
+  const initialBasisArea = String(plan.construction_basis_area_m2 ?? '');
+  const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
+  const assumedGfa = plan.areas?.assumed_total_gfa_m2 as string | null | undefined;
+  const availableTotalGfa = observedGfa ?? assumedGfa ?? null;
   const [value,setValue] = useState(original);
   const [note,setNote] = useState('');
   const [vatBasis, setVatBasis] = useState(initialVat);
   const [includesFinance, setIncludesFinance] = useState(initialFinance);
-  const dirty = mode !== (explicit ? 'total' : 'rate') || value !== original || Boolean(note.trim()) || vatBasis !== initialVat || includesFinance !== initialFinance;
+  const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(initialBasis);
+  const [basisArea, setBasisArea] = useState(initialBasisArea);
+  const basisChanged = mode === 'rate' && (basisMode !== initialBasis || (basisMode === 'explicit' && basisArea !== initialBasisArea));
+  const dirty = mode !== (explicit ? 'total' : 'rate') || value !== original || Boolean(note.trim()) || vatBasis !== initialVat || includesFinance !== initialFinance || basisChanged;
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   const amountChanged = mode !== (explicit ? 'total' : 'rate') || value !== original;
-  const canSave = mode === 'total'
+  const basisAreaValid = mode !== 'rate' || basisMode !== 'explicit' || basisArea === '' || /^\d{1,16}(\.\d{1,8})?$/.test(basisArea) && Number(basisArea) > 0;
+  const canSave = basisAreaValid && (mode === 'total'
     ? /^(0|[1-9]\d{0,14})$/.test(value) && (Boolean(note.trim()) || !amountChanged)
-    : (!amountChanged || /^\d{1,12}(\.\d{1,6})?$/.test(value)) && (amountChanged ? (explicit || value !== original) : dirty);
+    : (!amountChanged || value === '' || /^\d{1,12}(\.\d{1,6})?$/.test(value)) && (amountChanged ? (explicit || value !== original) : dirty));
   return <details>
     <summary>공사비 산정 기준</summary>
     <p>현재 {explicit ? '입력한 공사비 총액' : '면적 × 단가'} 방식을 사용합니다. 저장 후 재계산하면 새 기준 Run에서 역산할 수 있습니다.</p>
     {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)),
+      ...financeUnitRates(project),
       ...retainedTotals(project)].map((item, i) => {
       const eligible = explicitConstructionAmount(item) != null;
+      const eligibleRate = eligibleConstructionUnitRate(item);
+      const convertedPreview = eligibleRate && item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
       return <section key={item.document_id + i}><ConstructionObservation item={item} />
         {eligible && <button type="button" disabled={disabled || dirty} onClick={() => {
           if (!window.confirm('이 공시 범위의 과거 계약 총액을 현재 공사비 총액 가정으로 사용합니다. 후속 변경과 실제 공사비는 확인되지 않았습니다. 기존 공사비를 대체할까요?')) return;
           onEdit(adoptConstructionReference(request, item));
         }}>이 총액을 가정으로 채택</button>}
+        {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
+          const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
+          if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT 포함 여부는 별도 확인이 필요합니다.`)) return;
+          onEdit(adoptConstructionUnitRate(request, item));
+        }}>이 단가를 가정으로 채택</button>}
       </section>;
     })}
     {benchmark?.cost && <section aria-label="R1-R3 공사비 단가 벤치마크">
@@ -128,6 +251,12 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           <option value="rate">면적 × 단가</option><option value="total">공사비 총액 가정</option></select></label>
         <label>{mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'}<GroupedNumberInput decimals={mode==='total'?0:6}
           value={value} onRawChange={setValue}/></label>
+        {mode==='rate' && <label>공사비 기준면적 기준<select value={basisMode} onChange={e=>setBasisMode(e.target.value as 'total_gfa_m2' | 'explicit')}>
+          <option value="explicit">별도 공사비 기준면적 (㎡)</option>
+          <option value="total_gfa_m2">총연면적 기준{availableTotalGfa ? ` (${Number(availableTotalGfa).toLocaleString('ko-KR', {maximumFractionDigits: 4})}㎡ 가정)` : ''}</option>
+        </select></label>}
+        {mode==='rate' && basisMode==='explicit' && <label>별도 공사비 기준면적 (㎡)<GroupedNumberInput decimals={8}
+          value={basisArea} onRawChange={setBasisArea}/></label>}
         {mode==='total' && <label>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
         <label>직접공사비 VAT 기준<select value={vatBasis} onChange={e=>setVatBasis(e.target.value)}>
           <option value="not_applicable">해당 없음</option>
@@ -140,42 +269,36 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           <option value="true">금융비 포함</option>
         </select></label>
         <button type="button" disabled={!canSave} onClick={()=>{
-          const next = structuredClone(request) as any;
-          const today = new Date().toISOString().slice(0,10);
-          if (amountChanged) {
-            if (mode==='total') {
-              next.scenario.construction_rate_krw_m2=null;
-              next.p33_construction_total={unit:'KRW',status:'assumed',value:Number(value),
-                as_of:today,note:note.trim()};
-            } else {
-              delete next.p33_construction_total;
-              next.scenario.construction_rate_krw_m2=value;
-            }
+          const parsedFinance = includesFinance === 'unknown' ? null : includesFinance === 'true';
+          if (mode === 'total') {
+            const next = applyConstructionTotalInput(request, {
+              ...(amountChanged ? { totalKrw: Number(value), note: note.trim(), sourceRef: 'user-confirmed-construction' } : {}),
+              vatBasis,
+              includesFinance: parsedFinance,
+              preserveIncludesFinance: false,
+            });
+            onEdit(next);
+            return;
           }
-          const prevEv = next.budget.base_evidence.construction;
-          next.budget.base_evidence.construction = {
-            ...prevEv,
-            vat_basis: vatBasis,
-            ...(prevEv.status === 'unknown' || prevEv.vat_basis !== vatBasis ? {
-              status: 'assumed', source_ref: 'user-confirmed-construction', as_of: today,
+          const rateVal = value === '' ? null : value;
+          const prevEv = baseConstruction ?? {};
+          const next = applyConstructionRateInput(request, {
+            rate: rateVal,
+            vatBasis,
+            includesFinance: parsedFinance,
+            preserveIncludesFinance: false,
+            basis: basisMode,
+            basisAreaM2: basisMode === 'explicit' ? (basisArea || null) : null,
+            markPlanAssumed: basisChanged,
+            ...(amountChanged || prevEv.status === 'unknown' || prevEv.vat_basis !== vatBasis ? {
+              sourceRef: 'user-confirmed-construction',
               note: '사용자가 확인한 직접공사비 산정 범위',
-            } : {}),
-          };
-          const periods = Array.isArray(next.scenario.periods) ? next.scenario.periods : [];
-          const scope = structuredClone(next.semantic_scope ?? {
-            version: 'x1-finance-input-1', source_ref: 'user-confirmed-construction-scope',
-            revenue_kinds: {}, cost_finance: {},
+            } : {
+              sourceRef: String(prevEv.source_ref || 'user-confirmed-construction'),
+              asOf: String(prevEv.as_of || new Date().toISOString().slice(0, 10)),
+              note: String(prevEv.note || '사용자가 확인한 직접공사비 산정 범위'),
+            }),
           });
-          scope.revenue_kinds = {};
-          scope.cost_finance = {
-            construction: {
-              includes_finance: includesFinance === 'unknown' ? null : includesFinance === 'true',
-              evidence_ref: 'user-confirmed-construction',
-              periods,
-              vat_basis: vatBasis,
-            },
-          };
-          next.semantic_scope = scope;
           onEdit(next);
         }}>공사비 기준 저장</button>
       </div>

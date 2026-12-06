@@ -112,6 +112,125 @@ def _independent(scenario, lines, periods):
     return scoped, priced_sale_rows, project_cash_flow, pre_financing_summary
 
 
+def _unavailable_metrics(request, q, s, valuation, scoped, lines, periods, parsed, cash, missing, weights, construction_total, loan):
+    """Describe why each core metric is unavailable without guessing or zeroing."""
+    unavailable = {}
+    revenue = scoped.get('revenue')
+    cost = scoped.get('cost_before_finance')
+    finance_cost = scoped.get('finance_cost')
+
+    rev_missing = []
+    if revenue is None:
+        if not request['plan'].get('products'):
+            rev_missing.append('plan.products')
+        if not s.get('price_rows'):
+            rev_missing.append('scenario.price_rows')
+        elif any(row.get('price_krw') is None or row.get('units') is None for row in s['price_rows']):
+            rev_missing.append('scenario.price_rows')
+        if request['budget']['base_evidence']['general_sale'].get('status') == 'unknown':
+            rev_missing.append('budget.base_evidence.general_sale')
+        if not rev_missing:
+            rev_missing.append('general_sale')
+        unavailable['revenue'] = {'reason': 'missing_required_inputs', 'missing_inputs': rev_missing}
+
+    cost_missing = []
+    if cost is None:
+        if construction_total is not None:
+            cost_missing.append('p33_construction_total')
+        else:
+            if s.get('construction_rate_krw_m2') is None:
+                cost_missing.append('scenario.construction_rate_krw_m2')
+            if q['values'].get('construction_basis_area_m2') is None:
+                cost_missing.append('plan.construction_basis_area_m2')
+            if request['budget']['base_evidence']['construction'].get('status') == 'unknown':
+                cost_missing.append('budget.base_evidence.construction')
+            if not cost_missing:
+                cost_missing.append('construction')
+        unavailable['cost_before_finance'] = {'reason': 'missing_required_inputs', 'missing_inputs': cost_missing}
+
+    if scoped.get('scoped_margin_before_finance') is None:
+        unavailable['scoped_margin_before_finance'] = {
+            'reason': 'missing_required_inputs',
+            'missing_inputs': list(dict.fromkeys(rev_missing + cost_missing)),
+        }
+
+    if scoped.get('construction_cost_coverage_ratio') is None:
+        if revenue is not None and cost is not None and cost <= 0:
+            unavailable['construction_cost_coverage_ratio'] = {
+                'reason': 'nonpositive_construction_cost',
+                'missing_inputs': [],
+            }
+        else:
+            unavailable['construction_cost_coverage_ratio'] = {
+                'reason': 'missing_required_inputs',
+                'missing_inputs': list(dict.fromkeys(rev_missing + cost_missing)),
+            }
+
+    fin_missing = []
+    fin_reason = 'missing_required_inputs'
+    if finance_cost is None:
+        if loan['interest_mode'] == 'opening_balance_rate':
+            fin_reason = 'financing_cost_requires_debt_schedule'
+            fin_missing = ['opening_balance_rate_requires_removed_debt_schedule']
+        else:
+            if not periods:
+                fin_missing.append('scenario.periods')
+            if not request['finance'].get('schedule'):
+                fin_missing.append('finance.schedule')
+            else:
+                fin_missing.extend(
+                    item for item in missing
+                    if item.endswith('.interest_paid') or item.endswith('.fees_paid')
+                )
+            if not fin_missing:
+                fin_missing.append('finance.schedule')
+        unavailable['finance_cost'] = {'reason': fin_reason, 'missing_inputs': fin_missing}
+
+    if scoped.get('scoped_margin_after_finance') is None:
+        combined = list(dict.fromkeys(rev_missing + cost_missing + fin_missing))
+        unavailable['scoped_margin_after_finance'] = {
+            'reason': fin_reason if (fin_reason == 'financing_cost_requires_debt_schedule' and not rev_missing and not cost_missing) else 'missing_required_inputs',
+            'missing_inputs': combined,
+        }
+
+    gs_line = next((row for row in lines if row['id'] == 'general_sale'), None)
+    con_line = next((row for row in lines if row['id'] == 'construction'), None)
+    cf_missing = []
+    if not (periods and gs_line and con_line and gs_line['allocations'] is not None and con_line['allocations'] is not None):
+        cf_missing.extend(rev_missing)
+        cf_missing.extend(cost_missing)
+        if not periods:
+            cf_missing.append('scenario.periods')
+        if gs_line is None or gs_line['allocations'] is None:
+            if 'general_sale.weights' in missing:
+                cf_missing.append('general_sale.weights')
+        if con_line is None or con_line['allocations'] is None:
+            if 'construction.weights' in missing:
+                cf_missing.append('construction.weights')
+        cf_missing = list(dict.fromkeys(cf_missing))
+        cf_reason = (
+            'general_sale_payment_schedule_incomplete'
+            if weights is not None and 'general_sale.weights' in missing and not rev_missing and not cost_missing
+            else 'missing_required_inputs'
+        )
+        unavailable['project_cash_flow'] = {'reason': cf_reason, 'missing_inputs': cf_missing}
+
+    cash_missing = []
+    if cash is None:
+        cash_missing.append('opening_cash')
+    if request['finance'].get('opening_balance_date') is None:
+        cash_missing.append('finance.opening_balance_date')
+    if s.get('opening_cash_krw') is None:
+        cash_missing.append('scenario.opening_cash_krw')
+    periods_missing = list(dict.fromkeys(cf_missing + cash_missing + fin_missing))
+    if periods_missing:
+        unavailable['periods'] = {
+            'reason': fin_reason if (fin_reason == 'financing_cost_requires_debt_schedule' and not cf_missing and not cash_missing) else 'missing_required_inputs',
+            'missing_inputs': periods_missing,
+        }
+    return unavailable
+
+
 def _loan_terms_error(code, scenario, lines, periods):
     """Raise as before for direct callers; X1 alone reads the carried finance-independent totals (#296)."""
     error = ContractError(code)
@@ -379,8 +498,13 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                     remaining_funds=max(0, r - c - f),
                 )
         rate_dependency = loan['interest_mode'] == 'opening_balance_rate'
+        unavailable = _unavailable_metrics(
+            request, q, s, valuation, scoped, lines, periods, parsed, cash,
+            missing, weights, construction_total, loan,
+        )
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
                     scoped_metrics={key: value for key, value in scoped.items() if value is not None},
+                    unavailable_metrics=unavailable,
                     priced_sale_rows=priced_sale_rows,
                     **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}),
                     **({'pre_financing_summary': pre_financing_summary} if pre_financing_summary is not None else {}),

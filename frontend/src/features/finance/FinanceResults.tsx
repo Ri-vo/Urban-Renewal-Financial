@@ -18,6 +18,10 @@ const reasons: Record<string, string> = {
   finance_cost_scope_unresolved: '금융비 포함범위·근거·기간·VAT 확인 필요',
   scenario_only_declared_scope: '명시한 분류·포함범위에 따른 가정 계산',
   cash_deficit: '월말 자금 부족',
+  not_yet_calculated: '아직 계산 전 (현재 입력으로 산정 가능)',
+  partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료',
+  recalculation_required: '입력 변경으로 재산정 필요',
+  nonpositive_construction_cost: '직접공사비 단가·면적 또는 총액 확인 필요',
 };
 
 /** X1 `semantic_reason` 문구. Finance·비교·Brief가 같은 문구를 쓴다(#295). */
@@ -36,8 +40,13 @@ const money = new Intl.NumberFormat('ko-KR');
 export function FinanceSafetyDisclosure({ session, current }: { session: Session | null; current: boolean }) {
   const safety = reviewState.financeSupport(session);
   if (!safety || (safety.support === 'limited' && !current)) return null;
+  const supportLabel = safety.support === 'limited'
+    ? '일부 항목을 가정으로 계산'
+    : safety.support === 'partial'
+      ? '확인된 항목만 부분 범위로 계산'
+      : '현재 조건으로 계산할 수 없음';
   return <>
-    <p className="bad">금융 지원 범위 · {safety.support === 'limited' ? '일부 항목을 가정으로 계산' : '현재 조건으로 계산할 수 없음'} · {reasons[safety.reason] ?? '입력과 자료를 확인하세요'}</p>
+    <p className="bad">금융 지원 범위 · {supportLabel} · {reasons[safety.reason] ?? '입력과 자료를 확인하세요'}</p>
     {safety.unsupported.length > 0 && <p>계산에서 제외한 항목 · {safety.unsupported.map(item => ({
       refundable_liability_schedule: '환급금 지급 일정',
       finance_inclusive_cost_reconciliation: '금융비가 포함된 사업비 정산',
@@ -83,6 +92,10 @@ const calculationRemedies: Record<string, string> = {
   general_sale_payment_schedule_incomplete: '일반분양 시작 월, 납부 월과 비율 합계 10,000 bps를 입력하세요.',
   financing_cost_requires_debt_schedule: '월초 차입잔액 기준 이자 산정은 제거된 차입·상환 일정에 의존하므로 금융비용 및 차입 반영 후 자금수지를 산정할 수 없습니다. 월별 명시 가정(explicit_schedule)을 사용하거나 아래 금융 반영 전 현금흐름을 확인하세요.',
   unsupported_interest_mode: '이 금융 가정의 이자 계산 방식을 지원하지 않습니다.',
+  not_yet_calculated: '초기 입력이 준비되었습니다. 산정 버튼을 누르면 현재 범위에서 가능한 지표를 계산합니다.',
+  partial_inputs_available: '확인된 범위의 부분 지표를 표시합니다. 나머지 지표를 보려면 누락된 입력을 채우세요.',
+  nonpositive_construction_cost: '직접공사비(단가와 기준면적 또는 공사 총액)를 입력하거나 근거를 채택하세요.',
+  recalculation_required: '입력이 변경되었습니다. 재산정 버튼을 눌러 결과를 갱신하세요.',
 };
 const draftLineSchema = z.array(z.looseObject({ id: z.string(), economic_total: z.int().nullable() }));
 
@@ -126,7 +139,8 @@ export function ScopedFinanceResults({ session, visual = false }: { session: Ses
   if (!result) return null;
   const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key]);
   const lines = (result.lines ?? []).filter(line => line.economic_total !== null || line.cash_total !== null);
-  if (!metrics.length && !lines.length && !result.priced_sale_rows?.length) return null;
+  const unavailableMetrics = Object.entries(result.unavailable_metrics ?? {});
+  if (!metrics.length && !lines.length && !result.priced_sale_rows?.length && !unavailableMetrics.length) return null;
   const chartMetrics = metrics.flatMap(([key,value]) => typeof value === 'number' && key !== 'duration' ? [{key,label:scopedMetricLabels[key],value}] : []);
   const chartRows = chartMetrics.length ? chartMetrics : lines.flatMap(line=>line.economic_total===null?[]:[{key:line.id,label:({general_sale:'일반분양',construction:'직접공사비'} as Record<string,string>)[line.id]??line.id,value:line.economic_total}]);
   const chartMax = Math.max(1,...chartRows.map(row=>Math.abs(row.value)));
@@ -154,6 +168,11 @@ export function ScopedFinanceResults({ session, visual = false }: { session: Ses
       <table><thead><tr><th>월</th><th>일반분양 수납</th><th>직접공사비 지급</th><th>월별 사업현금흐름</th><th>누적 사업현금흐름</th><th>누적 자금부족액</th></tr></thead>
         <tbody>{result.project_cash_flow.map(row => <tr key={row.month}><th scope="row">{row.month}</th>
           <td>{exactWon(row.receipts)}</td><td>{exactWon(row.payments)}</td><td>{exactWon(row.project_cf)}</td><td>{exactWon(row.cumulative_project_cf)}</td><td>{exactWon(row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf))}</td></tr>)}</tbody></table>
+    </details>}
+    {!!unavailableMetrics.length && <details><summary>미산정 지표 및 누락 입력</summary>
+      <ul>{unavailableMetrics.map(([metric, item]) => <li key={metric}>
+        {scopedMetricLabels[metric] ?? metric} · {reasons[item.reason] ?? item.reason} ({item.missing_inputs.join(', ')})
+      </li>)}</ul>
     </details>}
   </section>;
 }
@@ -241,7 +260,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <FinanceSafetyDisclosure session={session} current={false} />
       <p className="peak-notice" role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
-        : calculationRemedies[scopedResult?.reason ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
+        : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
       {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
         {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
           <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}

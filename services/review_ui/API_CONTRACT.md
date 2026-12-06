@@ -239,20 +239,6 @@ X1은 입력 전체를 계산에 결속합니다. 기간·납부조건 변경과
 - `POST /api/x1/sessions/{session_id}/construction-benchmarks/apply-duration`: 사용자 확인(`confirmed: true`) 후 `construction_start`(`YYYY-MM`)과 선택한 분위 공사기간을 `project_schedule` 및 `scenario.periods`에 반영합니다. 기존 지급 비중·자금 가정과 새로 추가된 월의 `unknown` 상태는 그대로 유지됩니다.
 - 채택된 벤치마크 판본(`urf-r3-consolidated-lookup-rules-v1`), 출처, 기준시점, 표본수(`n`), 분위수 범위(`P25–P75`), 경고 및 추정 제한은 `request.construction_benchmark`, 계산 결과 `limitations`, 투자검토 내보내기(`investment_projection.py` / XLSX)에 보존됩니다.
 
-## 고척4 계약 속도·수납 시차 A/B
-
-`POST /api/x1/sessions/{session_id}/sales-timing` accepts `event_version` and `inputs` for the current recorded Gocheok 4 review. The request contains shared `funding` and separate `baseline` and `alternative` scenarios. Each scenario supplies a month-to-new-contract-count map, an assumed second-deposit month offset, a normal move-in balance month, a nullable catch-up rule and a nullable installment deferral (number, share in basis points, and months). The catch-up rule must be explicit when a nonzero cohort contracts after a payment month.
-
-Both cases use the 2025-05 to 2028-08 monthly horizon and the pinned initial notice inventory. Cumulative whole-won rounding applies the published inventory mix proportionally to the entered counts and reconciles the residual in the balance. The service applies the notice's next-banking-day rule to the six published dates, then resolves catch-up, then defers the selected share. It reports actual model collections by month and out-of-horizon principal separately. The fixed documented dates are a versioned calendar projection. Contract-relative terms are monthly assumptions.
-
-Shared funding supplies opening cash, a month-to-KRW construction payment map, annual basis points, and either no loan or one draw with full repayment in a chosen month. Other cash flows, including opening debt, are zero in this partial scenario. The current DEV1 engine uses exact whole-won allocation overrides for construction and sale collections. Existing run requests and bindings are compatible. Peak borrowing uses opening debt plus draw before repayment, and interest uses opening debt. The comparison cannot create an automatic draw.
-
-The response echoes inputs, session/event and source snapshot and includes source dates and conditions, outcome metrics, both scenario ledgers and diligence items. It is read-only with respect to existing sessions. An event mismatch returns 409, invalid inputs or ineligible Site return 422, and a calculation failure returns 500. The frontend clears current timing results on edits or workflow changes. This calculation is `scenario_only` and is scoped to the A/B review and Decision Brief.
-
-For each nonzero contracting cohort, the balance month must be at or after the second deposit and the last normal installment after banking-day adjustment and catch-up. An earlier balance returns HTTP 422 with `sales_timing_balance_before_normal_payments_baseline` or `sales_timing_balance_before_normal_payments_alternative`, which identifies the field to correct. Collection delay runs after this validation and may move installment receipts past the balance month or horizon.
-
-Regression check: `python -m pytest tests/test_sales_timing.py -q`.
-
 ## FS6 / FS9 D11 in Deal Studio
 
 The production Review entry passes the selected X1 session to the D11 mode. D11 uses the current-result selector, B1 snapshot binding and DEV1 `general_sale` / `construction` cost-and-revenue lines, C1 assumed GFA, and DEV1 monthly cash flow. The project values retain model scope. D11 has no cross-perspective delta. Unapplied inputs, a stale binding or an unavailable source suppress dependent amounts.
@@ -452,7 +438,7 @@ Multi-floor housing types and the two adoption paths are asymmetric. The geograp
 
 P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계약은 [P32-FS 통합 계약](../market_intelligence/P32_FS_VALIDATION.md)을 참조한다.
 
-## 고정 복합 스트레스 API · Task B 인계
+## 일반화 스트레스 테스트 API
 
 `POST /api/x1/sessions/{id}/fixed-stress`는 `GET /api/x1/sessions/{id}/risk/baseline`의
 현재 baseline 전체를 사용한다. 요청은 정확히 `baseline`, `operation_id`, `terms`를
@@ -464,18 +450,18 @@ P32의 필터·제품 판본 바인딩·명시적 가격 채택 및 오류 계�
   "operation_id": "stress-1",
   "terms": {
     "version": "fixed-stress-1",
-    "sales_start": {"general_sale": "2026-11", "commercial": "2026-11"},
-    "streams": ["general_sale", "commercial"],
+    "mode": "combined",
+    "construction_increase_percent": 10,
+    "receipt_delay_months": 3,
+    "sales_start": {"general_sale": "2026-11"},
+    "streams": ["general_sale"],
     "other_revenues_unaffected": true,
     "financing_fixed": true
   }
 }
 ```
 
-시작월과 해당 수납 계정은 확인된 가정으로 제출한다. 현재 공유 수납 가중치의
-양수 일반분양·상가 계정 전체를 포함해야 한다. 수납 없는 계정은 streams에서
-제외한다. 나머지 수입이 영향을 받지 않고 조달 일정이 고정된다는 명시 확인이
-필요하다. 기존 원가·수납·대출 조건, VAT 및 사업 범위는 기준 Run에서 가져온다.
+`mode`는 `cost_only`(공사비 단독), `delay_only`(수납 지연 단독), `combined`(복합, 기본값 +10%·3개월) 중 하나를 선택한다. 비활성 충격 파라미터는 `0`이어야 하며(`cost_only`일 때 `receipt_delay_months=0`, `delay_only`일 때 `construction_increase_percent=0`), 기존 레거시 요청(`mode`·수치 필드 생략)도 하위 호환성을 위해 `combined`(+10%·3개월)로 유지된다. `streams`와 `sales_start`는 지연이 활성화된 모드(`delay_only`, `combined`)에서 필수이며, 나머지 수입이 영향을 받지 않고 조달 일정이 고정된다는 명시 확인이 필요하다. 기존 원가·수납·대출 조건, VAT 및 사업 범위는 기준 Run에서 가져온다.
 
 응답은 `contract`, 요청과 같은 `baseline`, `operation_id`, `result`를 포함한다.
 `baseline`의 세션·이벤트·Run·binding·source snapshot 및 비교 범위를 현재 화면과

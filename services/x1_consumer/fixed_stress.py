@@ -1,6 +1,6 @@
 """Conditional fixed stress on an immutable, current X1 finance view."""
 from copy import deepcopy
-from decimal import Decimal, localcontext
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from datetime import datetime, timezone
 
 from domain.quantity.c1_engine import number, ContractError
@@ -8,6 +8,56 @@ from services.data_adapter.service import digest
 from .session import binding, calculate
 
 VERSION = 'fixed-stress-1'
+MODES = ('cost_only', 'delay_only', 'combined')
+
+
+def _parse_terms(terms, *, cost_default=True, delay_default=True):
+    base_keys = {'version', 'sales_start', 'streams', 'other_revenues_unaffected', 'financing_fixed'}
+    ext_keys = {'mode', 'construction_increase_percent', 'receipt_delay_months'}
+    if not isinstance(terms, dict) or terms.get('version') != VERSION:
+        raise ValueError('stress_confirmation_required')
+    keys = set(terms)
+    if keys == base_keys:
+        mode = 'combined' if (cost_default and delay_default) else ('cost_only' if cost_default else 'delay_only')
+        pct = Decimal('10') if cost_default else Decimal('0')
+        delay_months = 3 if delay_default else 0
+    elif keys == base_keys | ext_keys:
+        mode = terms['mode']
+        if mode not in MODES:
+            raise ValueError('stress_confirmation_required')
+        raw_pct = terms['construction_increase_percent']
+        raw_delay = terms['receipt_delay_months']
+        if isinstance(raw_pct, bool) or not isinstance(raw_pct, (int, float)):
+            raise ValueError('stress_confirmation_required')
+        if type(raw_delay) is not int or not 0 <= raw_delay <= 60:
+            raise ValueError('stress_confirmation_required')
+        try:
+            pct = Decimal(str(raw_pct))
+        except InvalidOperation:
+            raise ValueError('stress_confirmation_required') from None
+        if not pct.is_finite() or pct < 0 or pct > 200 or pct.as_tuple().exponent < -2:
+            raise ValueError('stress_confirmation_required')
+        delay_months = raw_delay
+        if mode == 'cost_only' and (pct <= 0 or delay_months != 0):
+            raise ValueError('stress_confirmation_required')
+        if mode == 'delay_only' and (pct != 0 or delay_months < 1):
+            raise ValueError('stress_confirmation_required')
+        if mode == 'combined' and (pct <= 0 or delay_months < 1):
+            raise ValueError('stress_confirmation_required')
+    else:
+        raise ValueError('stress_confirmation_required')
+
+    if terms['other_revenues_unaffected'] is not True or terms['financing_fixed'] is not True:
+        raise ValueError('stress_dependencies_unconfirmed')
+    starts, streams = terms['sales_start'], terms['streams']
+    if (not isinstance(starts, dict) or not isinstance(streams, list)
+            or any(not isinstance(item, str) for item in streams) or len(set(streams)) != len(streams)):
+        raise ValueError('stress_confirmation_required')
+    if any(k != 'general_sale' for k in streams) or set(starts) != set(streams):
+        raise ValueError('stress_confirmation_required')
+    if delay_months > 0 and not streams:
+        raise ValueError('stress_confirmation_required')
+    return mode, pct, delay_months
 
 
 def add_months(value, count):
@@ -42,17 +92,8 @@ def metrics(result):
 
 def run(view, terms, cost=True, delay=True):
     """Terms are explicit user assumptions bound externally to the baseline run."""
-    required = {'version', 'sales_start', 'streams', 'other_revenues_unaffected', 'financing_fixed'}
-    if not isinstance(terms, dict) or set(terms) != required or terms['version'] != VERSION:
-        raise ValueError('stress_confirmation_required')
-    if terms['other_revenues_unaffected'] is not True or terms['financing_fixed'] is not True:
-        raise ValueError('stress_dependencies_unconfirmed')
+    mode, pct, delay_months = _parse_terms(terms, cost_default=cost, delay_default=delay)
     starts, streams = terms['sales_start'], terms['streams']
-    if (not isinstance(starts, dict) or not isinstance(streams, list)
-            or any(not isinstance(item, str) for item in streams) or len(set(streams)) != len(streams)):
-        raise ValueError('stress_confirmation_required')
-    if any(k != 'general_sale' for k in streams) or set(starts) != set(streams):
-        raise ValueError('stress_confirmation_required')
     base = view['result']
     if base is None or base['status'] != 'calculated':
         raise ValueError('risk_baseline_not_calculable')
@@ -63,7 +104,7 @@ def run(view, terms, cost=True, delay=True):
     active = {name for name in ('general_sale',) if lines[name]['cash_total'] > 0}
     project_schedule = request.get('project_schedule') or {}
     installments = project_schedule.get('payments')
-    if delay:
+    if delay_months > 0:
         if not active:
             raise ValueError('no_eligible_sales_cash')
         if set(streams) != active:
@@ -79,25 +120,25 @@ def run(view, terms, cost=True, delay=True):
             if any(amount and month < start for month, amount in
                    zip(periods, lines[name]['allocations'], strict=True)):
                 raise ValueError('receipts_before_sales_start')
-            target = add_months(start, 3)
+            target = add_months(start, delay_months)
             if target > periods[-1]:
                 start_overflow = True
             for month, amount in zip(periods, lines[name]['allocations'], strict=True):
-                if amount and add_months(month, 3) > periods[-1]:
-                    overflow.append(dict(stream=name, month=add_months(month, 3), amount=str(amount)))
+                if amount and add_months(month, delay_months) > periods[-1]:
+                    overflow.append(dict(stream=name, month=add_months(month, delay_months), amount=str(amount)))
         if overflow:
             return dict(state='not_calculable', reason='receipt_horizon_overflow', overflow=overflow)
         if start_overflow:
             raise ValueError('sale_start_horizon_overflow')
         if installments is None:
             weights = scenario['receipt_weights']
-            if len(weights) < 4 or any(Decimal(x) != 0 for x in weights[-3:]):
+            if len(weights) <= delay_months or any(Decimal(x) != 0 for x in weights[-delay_months:]):
                 raise ValueError('shared_weight_tail_not_zero')
-            scenario['receipt_weights'] = ['0', '0', '0'] + weights[:-3]
+            scenario['receipt_weights'] = ['0'] * delay_months + weights[:-delay_months]
         if 'general_sale' in streams and project_schedule.get('sale_start'):
-            project_schedule['sale_start'] = add_months(starts['general_sale'], 3)
+            project_schedule['sale_start'] = add_months(starts['general_sale'], delay_months)
             for payment in installments or ():
-                target = add_months(payment['month'], 3)
+                target = add_months(payment['month'], delay_months)
                 if target > periods[-1]:
                     # A positive ratio can round to zero won in the baseline.
                     raise ValueError('shared_weight_tail_not_zero')
@@ -105,17 +146,19 @@ def run(view, terms, cost=True, delay=True):
         for name in streams:
             evidence = request['budget']['base_evidence'][name]
             evidence.update(status='assumed', note=(evidence.get('note') or '') +
-                            ' Stress assumption: linked receipts delayed three months; source is baseline.')
-    if cost:
+                            f' Stress assumption: linked receipts delayed {delay_months} months; source is baseline.')
+    if pct > 0:
+        factor = (Decimal('100') + pct) / Decimal('100')
+        pct_text = format(pct.normalize(), 'f')
         total = request.get('p33_construction_total')
         if total is not None:
-            total['value'] = (total['value'] * 11 + 5) // 10
+            total['value'] = int((Decimal(total['value']) * factor).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
             total.update(status='assumed', note=(total.get('note') or '') +
-                         ' Stress assumption: direct construction increased 10%; source is baseline.')
+                         f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
         else:
             with localcontext() as ctx:
                 ctx.prec = 80
-                rate = format((Decimal(scenario['construction_rate_krw_m2']) * Decimal('1.1')).normalize(), 'f')
+                rate = format((Decimal(scenario['construction_rate_krw_m2']) * factor).normalize(), 'f')
             try:
                 number(rate, 'construction_rate_krw_m2')
             except ContractError:
@@ -123,7 +166,7 @@ def run(view, terms, cost=True, delay=True):
             scenario['construction_rate_krw_m2'] = rate
         evidence = request['budget']['base_evidence']['construction']
         evidence.update(status='assumed', note=(evidence.get('note') or '') +
-                        ' Stress assumption: direct construction increased 10%; source is baseline.')
+                        f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
     result = calculate(request, binding(request))
     if result['status'] != 'calculated':
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
@@ -146,7 +189,10 @@ def run(view, terms, cost=True, delay=True):
                 assumption_provenance=dict(version=VERSION, status='assumed',
                     source='user_confirmation', actor='session_user', created_at=datetime.now(timezone.utc).isoformat(),
                     baseline_input_hash=base['binding']['input_hash'],
-                    shifted_sales_start={name: add_months(start, 3) if delay else start
+                    mode=mode,
+                    construction_increase_percent=format(pct.normalize(), 'f'),
+                    receipt_delay_months=delay_months,
+                    shifted_sales_start={name: add_months(start, delay_months) if delay_months > 0 else start
                                          for name, start in starts.items()}),
                 delta=differences, binding=result['binding'], terms=deepcopy(terms),
                 run_id=digest(dict(version=VERSION, baseline=base['binding'], request=request, terms=terms)),

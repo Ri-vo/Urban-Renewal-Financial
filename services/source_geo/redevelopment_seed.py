@@ -57,7 +57,7 @@ def research_rows(key, fields):
 
 
 def gocheok_inputs(source, request):
-    from services.review_ui.sales_timing import notice
+    from .gocheok_notice import notice
     notices = source.get('legal_notice_evidence', {}).get('notices', [])
     permit = next((item for item in notices if item['number'] == '구로구 고시 제2025-134호'), None)
     spatial = []

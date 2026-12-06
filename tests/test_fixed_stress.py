@@ -69,6 +69,7 @@ def test_http_binding_and_stale_run(server):
     from services.x1_consumer.factory import build_pipeline
     from services.x1_consumer.pipeline import Pipeline
     from services.x1_consumer.sessions import SessionStore
+    from tests.test_bf1_rebinding import call
     from tests.test_bf1_rebinding import call, command, session_path
 
     def factory(_):
@@ -84,7 +85,7 @@ def test_http_binding_and_stale_run(server):
 
     server.sessions = SessionStore(factory)
     session = server.sessions.create()
-    path = session_path(session)
+    path = f"/api/x1/sessions/{session['session_id']}"
     baseline = call(server, path + '/risk/baseline')
     reply = call(server, path + '/fixed-stress', {'baseline': baseline, 'terms': terms(), 'operation_id': 'stress-1'})
     assert reply['result']['state'] == 'calculated'
@@ -285,6 +286,7 @@ def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
     from services.x1_consumer.factory import build_pipeline
     from services.x1_consumer.pipeline import Pipeline
     from services.x1_consumer.sessions import SessionStore
+    from tests.test_bf1_rebinding import call
     from tests.test_bf1_rebinding import call, session_path
     import services.x1_consumer.fixed_stress as stress
 
@@ -299,7 +301,7 @@ def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
 
     server.sessions = SessionStore(factory)
     session = server.sessions.create()
-    path = session_path(session)
+    path = f"/api/x1/sessions/{session['session_id']}"
     baseline = call(server, path + '/risk/baseline')
     body = {'baseline': baseline, 'terms': terms(), 'operation_id': 'failed'}
     original = stress.run
@@ -315,3 +317,91 @@ def test_http_confirmed_failure_replay_and_success(server, monkeypatch):
     assert recovered['result']['state'] == 'calculated'
     assert recovered['result']['stress']['maximum_cash_deficit'] == '536'
     assert server.sessions.get(session['session_id']) == session
+
+
+def test_generalized_stress_modes_and_gocheok_source_preservation(server):
+    from services.source_geo.gocheok_notice import NOMINAL, UNITS, notice
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.fixed_stress import run as run_stress
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionStore
+    from tests.test_bf1_rebinding import call
+
+    sale = notice()
+    assert sale['eligible_units'] == UNITS
+    assert sale['nominal_krw'] == NOMINAL
+
+    def factory(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    server.sessions = SessionStore(factory)
+    session = server.sessions.create()
+    path = f"/api/x1/sessions/{session['session_id']}"
+    # Dedicated /sales-timing endpoint is removed (returns 404).
+    call(server, path + '/sales-timing', {'event_version': 0, 'inputs': {}}, status=404)
+
+    baseline = call(server, path + '/risk/baseline')
+    view = server.sessions.get(session['session_id'])['view']
+    legacy = run_stress(view, terms())
+
+    # Generalized combined mode with default 10% and 3 months matches legacy output.
+    combined_default = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-default',
+        'terms': dict(terms(), mode='combined', construction_increase_percent=10, receipt_delay_months=3),
+    })['result']
+    assert combined_default['state'] == 'calculated'
+    assert combined_default['stress']['direct_construction'] == str(legacy['stress']['direct_construction'])
+    assert combined_default['stress']['maximum_cash_deficit'] == str(legacy['stress']['maximum_cash_deficit'])
+
+    # Cost-only mode: increases construction cost without shifting sales receipts.
+    cost_only = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-cost-only',
+        'terms': {
+            'version': 'fixed-stress-1', 'mode': 'cost_only',
+            'construction_increase_percent': 20, 'receipt_delay_months': 0,
+            'sales_start': {}, 'streams': [],
+            'other_revenues_unaffected': True, 'financing_fixed': True,
+        },
+    })['result']
+    assert cost_only['state'] == 'calculated'
+    assert cost_only['stress']['revenue'] == cost_only['baseline']['revenue']
+    assert cost_only['streams']['stress']['general_sale']['allocations'] == cost_only['streams']['baseline']['general_sale']['allocations']
+    assert int(cost_only['stress']['direct_construction']) > int(cost_only['baseline']['direct_construction'])
+
+    # Delay-only mode: shifts receipts while preserving total sales revenue and direct construction.
+    delay_only = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-delay-only',
+        'terms': dict(terms(), mode='delay_only', construction_increase_percent=0, receipt_delay_months=2),
+    })['result']
+    assert delay_only['state'] == 'calculated'
+    assert delay_only['stress']['direct_construction'] == delay_only['baseline']['direct_construction']
+    assert delay_only['stress']['revenue'] == delay_only['baseline']['revenue']
+
+    # Custom combined mode (e.g. 15% and 2 months) and overflow rejection.
+    custom = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-custom',
+        'terms': dict(terms(), mode='combined', construction_increase_percent=15, receipt_delay_months=2),
+    })['result']
+    assert custom['state'] == 'calculated'
+    assert int(custom['stress']['direct_construction']) > int(combined_default['stress']['direct_construction'])
+
+    overflow = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-overflow',
+        'terms': dict(terms(), mode='delay_only', construction_increase_percent=0, receipt_delay_months=12),
+    })['result']
+    assert overflow['state'] == 'not_calculable'
+    assert overflow['reason'] == 'receipt_horizon_overflow'
+
+    # Invalid mode/parameter combinations are rejected explicitly.
+    bad = call(server, path + '/fixed-stress', {
+        'baseline': baseline, 'operation_id': 'gen-bad',
+        'terms': dict(terms(), mode='cost_only', construction_increase_percent=10, receipt_delay_months=3),
+    })['result']
+    assert bad['state'] == 'not_calculable'
+    assert bad['reason'] == 'stress_confirmation_required'

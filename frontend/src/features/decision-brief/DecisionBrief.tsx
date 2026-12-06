@@ -20,8 +20,6 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { reviewInterestRate } from '../finance/FinanceAssumptionForm';
 import { priceSummary } from '../finance/price-rows';
 import { FinanceSafetyDisclosure, fundingSummary, semanticReasonText } from '../finance/FinanceResults';
-import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
-import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 
 const KEY = 'urban-review-react-context';
 const PREVIOUS_DRAFT_KEY = 'urban-review-context';
@@ -86,7 +84,7 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   </section>;
 }
 
-export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
+export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, session, baseline, comparison, review, onChange, busy, editable,
   historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null }, policySlot }: {
   stress?: StressState;
   policySlot?: ReactNode;
@@ -97,7 +95,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   session: Session | null;
   baseline: Session | null;
   comparison: ComparisonView | null;
-  timing?: TimingReply | null;
   review: ReviewNote;
   onChange: (review: ReviewNote, reason?: 'undo') => void;
   historicalDecision?: boolean;
@@ -257,7 +254,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           </div>}
           <StressResult value={stress} />
           <details><summary>같은 사업지 기준안과 수정안 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">현재 수정안으로 비교를 실행해 주세요.</p>}</details>
-          {timing && <details><summary>일반분양 수납 검토 근거</summary><p>가정에 따른 계산 · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>
         {policySlot}
         <section aria-labelledby="dc-limit" className="cv-stack"><h3 id="dc-limit" className="cv-h2">제약</h3>

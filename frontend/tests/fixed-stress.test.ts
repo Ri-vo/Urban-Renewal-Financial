@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
 import { sessionSchema } from '../src/contracts';
-import { replySchema, formatMoney } from '../src/features/fixed-stress/contract';
+import { replySchema, termsSchema, formatMoney } from '../src/features/fixed-stress/contract';
 import { StressResult } from '../src/features/fixed-stress/FixedStress';
 import { contextKey } from '../src/features/fixed-stress/useFixedStress';
 
@@ -146,6 +146,34 @@ test('pending replay uses the same operation and stale replies cannot restore re
   await act(async () => { renderer.unmount(); });
 });
 
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
+});
+
 test('ambiguous network failure retains operation for replay; confirmed failure uses new ID', async () => {
   const React = await import('react');
   const { act, create } = await import('react-test-renderer');
@@ -179,6 +207,34 @@ test('ambiguous network failure retains operation for replay; confirmed failure 
   assert.notEqual(ids[1], ids[2]);
   assert.equal(String(state.value.state), 'calculated');
   await act(async () => { renderer.unmount(); });
+});
+
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
 });
 
 test('unsupported and partial states have distinct explanations', () => {
@@ -300,4 +356,32 @@ test('an in-flight replay cannot overwrite a completed calculation', async () =>
     result: { state: 'calculating', reason: null } }); await replay; });
   assert.equal(String(state.value.state), 'calculated');
   await act(async () => { renderer.unmount(); });
+});
+
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
 });

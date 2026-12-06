@@ -55,9 +55,7 @@ import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
-import { SalesTiming } from './features/scenario-comparison/SalesTiming';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
-import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -155,9 +153,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [developmentDirty, setDevelopmentDirty] = useState(false);
   const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
-  const [timing, setTiming] = useState<TimingReply | null>(liveReview?.timing ?? null);
-  const [timingDraft, setTimingDraft] = useState(false);
-  const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
@@ -170,9 +165,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current, timing, restoreCarry: carry.current } : undefined;
+      screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
   }
-  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, timing]);
+  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
   useEffect(() => () => {
     const live = liveSessions.current;
     if (transferred.current || !live) return;
@@ -269,7 +264,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setScheduleDirty(false);
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
     setPricingDirty(false);
-    setTiming(null); setTimingDraft(false); setTimingError('');
     setEntryMode(entry);
     setSaved(null);
     if (!preserveJudgment) setReview(blankNote);
@@ -365,7 +359,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   function publish(reply: Session, previous: Session) {
     if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
-    setTiming(null); setTimingError('');
     setPricingDirty(false);
     setNeedsRefresh(false);
     setDraft(null);
@@ -507,7 +500,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const displayedQuantities = quantityForPlan(displayedSession)?.values;
   const appliedUnits = displayedQuantities?.general_sale_units;
   const displayedFootprint = displayedQuantities?.building_footprint_m2 ?? appliedFootprint;
-  const displayedTiming = hideCurrent || needsRefresh ? null : timing;
   const currentResult = reviewState.currentResult(displayedSession);
   // Historical display only: never feed stale results into export, comparison or underwriting.
   const historicalFinance = !currentResult && !reviewState.currentScopedResult(displayedSession) && lastRun && session?.session_id === lastRun.session_id && reviewState.currentResult(lastRun) ? lastRun : null;
@@ -552,7 +544,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       onOpenIndependent?.();
     }
   }
-  const switchDraftBlocked = draftBlocked || timingDraft;
+  const switchDraftBlocked = draftBlocked;
   const switchBlocked = busy || switchDraftBlocked || needsRefresh;
   useEffect(() => { onUnappliedChange?.(switchDraftBlocked); }, [switchDraftBlocked, onUnappliedChange]);
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
@@ -574,13 +566,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
   function discardDraft() {
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
-    setTimingDraft(false); setTimingError('');
     resetDraft(reset => reset + 1);
   }
   function applyMarketPrice(next: Session, previous: Session) {
     if (pair) void release(pair.baseline);
     publish(next, previous);
-    setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
+    setPair(null); setLastRun(null);
     setDecisionInherited(true);
     setMessage('선택한 가격 가정을 반영했습니다. 사업수지에서 재계산하세요.');
   }
@@ -632,7 +623,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         applyMarketPrice(next, previous);
         setMarket(null);
       }}
-      onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
+      onAdoptionError={() => { setNeedsRefresh(true); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
     <RestoreVerificationNotice verification={session?.view.restore_verification} />
     {runHistoryNotice && <p className="peak-notice peak-error" role="status">{runHistoryNotice}</p>}
@@ -730,7 +721,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             applyMarketPrice(next, previous);
             setScreeningTab('status');
           }}
-          onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
+          onAdoptionError={() => { setNeedsRefresh(true); }} />}
       </div>
       {session && screeningTab === 'market' && <div className="actions"><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
@@ -776,7 +767,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
       {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><span><small>검토 대상</small><strong>{reviewLabel} / 개발안 v{planVersion}</strong></span><div className="pf-target-menu"><button type="button" aria-expanded={targetMenuOpen} aria-controls="pf-target-options" disabled={switchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)}>검토 대상 변경 ▾</button>{targetMenuOpen && <div id="pf-target-options" className="pf-target-options"><button type="button" disabled={switchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) navigate('atlas'); else onOpenCandidate?.();}}>사업지 기반 분석</button><button type="button" disabled={switchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else onOpenIndependent?.();}}>직접 조건 입력</button></div>}</div><span className="pf-calc-state">{draftBlocked ? '재산정 필요' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>{lastRun || currentResult ? "재산정" : "산정"}</button>}</div></div>}
       <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
-      {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교 및 계약·수납 시차</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>아래 대안 조건을 직접 수정하고 재산정하세요.</small></div>}</div>}
+      {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>아래 대안 조건을 직접 수정하고 재산정하세요.</small></div>}</div>}
       <div className="pf-summary-controls">
       {!session && <p className="pf-entry-note">검토할 사업지를 선택하세요. 확인된 사업지 조건으로 기준안과 대안을 시작합니다.</p>}
       <div className="cv-finance-toolbar">
@@ -858,19 +849,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
         recalculate={null}
         ready={canCompare}
-        onCompare={() => { if (session) void task(async () => { await compare(session); }); }}
-        timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
-          <SalesTiming key={[session.session_id, draftReset].join(':')} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
-            onDirty={() => { setTiming(null); setTimingDraft(true); setTimingError(''); }}
-            onRun={inputs => void task(async () => {
-              try {
-                setTiming(await api.salesTiming(session, inputs));
-                setTimingDraft(false); setTimingError('');
-                setMessage('계약·수납 시차 비교 결과를 확인하세요.');
-              } catch (error) {
-                setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
-              }
-            })} />} />
+        onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />
 
     </div>
     </div>
@@ -913,7 +892,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         onReverse={target => { if (!analysisSession) return; setPolicyTarget({ ...target, sessionId: analysisSession.session_id,
           event: analysisSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} />}
         stress={stress.value} proposalId={proposalId} onCaptureProposal={onCapture && !switchBlocked && !storageUnavailable ? () => captureReview() : undefined} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
-        comparison={comparison} timing={displayedTiming} review={review}
+        comparison={comparison} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}
         onReconfirm={!busy && !needsRefresh && session ? () => {

@@ -125,6 +125,14 @@ test('F13, F14, F15, F17 are removed and F10 renders the estimated rights value 
   assert.equal(simReply.simulation?.outputs?.estimated_rights_value_krw, 23);
   assert.equal(simReply.simulation?.outputs?.estimated_member_contribution_krw, -15);
   assert.equal(simReply.simulation?.outputs?.contribution_direction, 'refund_direction');
+
+  // Obsolete async response whose binding no longer matches the active session must be rejected
+  await assert.rejects(
+    createApiClient({
+      fetch: async () => Response.json({ ...simReply, binding: { ...simReply.binding, event_version: simReply.binding.event_version + 1 } }),
+    }).redevelopmentSimulation(simCurrent),
+    { kind: 'binding_mismatch' },
+  );
 });
 
 

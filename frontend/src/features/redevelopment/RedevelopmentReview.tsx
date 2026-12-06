@@ -6,7 +6,7 @@ import { CashFlowTable } from '../finance/FinanceResults';
 import { exactWon } from '../finance/money-format';
 import { ContributionSimulationCard } from './ContributionSimulationCard';
 import { viewMeta, type View } from './model';
-import type { ContributionSimulationReply } from './simulation-contract';
+import { isCurrentSimulationReply, type ContributionSimulationReply } from './simulation-contract';
 import { studioD11 } from './studio-model';
 
 const views: View[] = ['project', 'association', 'contractor', 'stage'];
@@ -158,7 +158,7 @@ export function Redevelopment({
             </dd>
           </div>)}</dl>}
         {selected.id === 'F06' && evidenceIsCurrent && result && <CashFlowTable periods={result.periods}/>}
-        {selected.id === 'F10' && evidenceIsCurrent && simReply?.simulation?.outputs && (
+        {selected.id === 'F10' && evidenceIsCurrent && isCurrentSimulationReply(simReply, session, pendingInput) && simReply?.simulation?.outputs && (
           <dl className="cv-project-facts">
             <div><dt>조합원 분양가</dt><dd><strong>{exactWon(simReply.simulation.outputs.association_member_sale_price_krw)}</strong></dd></div>
             <div><dt>조합원 분양수입</dt><dd><strong>{exactWon(simReply.simulation.outputs.association_member_sale_revenue_krw)}</strong></dd></div>

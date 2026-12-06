@@ -28,6 +28,7 @@ import { evaluationSchema, type PolicyCondition } from './features/corporate-pol
 import {
   contributionSimulationReplySchema,
   type ContributionAssumptions,
+  type ContributionSimulationReply,
 } from './features/redevelopment/simulation-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
@@ -65,6 +66,21 @@ function sameSession(a: Session, b: Session) {
     previous.plan.plan_id === current.plan.plan_id && previous.plan.source_version === current.plan.source_version &&
     previous.scenario.scenario_id === current.scenario.scenario_id &&
     matchesRegulatorySourceBinding(b.view.source);
+}
+
+function checkSimulationBinding(reply: ContributionSimulationReply, session: Session) {
+  const b = reply.binding;
+  checkBinding(
+    b.session_id === session.session_id &&
+      b.event_version === session.event_version &&
+      b.site_id === session.view.mapping.site_id &&
+      b.site_version === session.view.mapping.site_version &&
+      b.source_snapshot === session.view.snapshot_id &&
+      b.plan_id === session.view.request.plan.plan_id &&
+      b.plan_version === session.view.request.plan.version &&
+      b.scenario_id === session.view.request.scenario.scenario_id &&
+      b.scenario_version === session.view.request.scenario.version,
+  );
 }
 
 export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: configuredTimeout }: ClientOptions = {}) {
@@ -174,18 +190,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         sessionPath(session) + '/redevelopment/contribution-simulation',
         signal,
       );
-      const b = reply.binding;
-      checkBinding(
-        b.session_id === session.session_id &&
-          b.event_version === session.event_version &&
-          b.site_id === session.view.mapping.site_id &&
-          b.site_version === session.view.mapping.site_version &&
-          b.source_snapshot === session.view.snapshot_id &&
-          b.plan_id === session.view.request.plan.plan_id &&
-          b.plan_version === session.view.request.plan.version &&
-          b.scenario_id === session.view.request.scenario.scenario_id &&
-          b.scenario_version === session.view.request.scenario.version,
-      );
+      checkSimulationBinding(reply, session);
       return reply;
     },
     async runRedevelopmentSimulation(session: Session, assumptions: ContributionAssumptions, signal?: AbortSignal) {
@@ -196,18 +201,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         'POST',
         { event_version: session.event_version, assumptions },
       );
-      const b = reply.binding;
-      checkBinding(
-        b.session_id === session.session_id &&
-          b.event_version === session.event_version &&
-          b.site_id === session.view.mapping.site_id &&
-          b.site_version === session.view.mapping.site_version &&
-          b.source_snapshot === session.view.snapshot_id &&
-          b.plan_id === session.view.request.plan.plan_id &&
-          b.plan_version === session.view.request.plan.version &&
-          b.scenario_id === session.view.request.scenario.scenario_id &&
-          b.scenario_version === session.view.request.scenario.version,
-      );
+      checkSimulationBinding(reply, session);
       return reply;
     },
     async marketEvidence(query: URLSearchParams, session: Session | null, signal?: AbortSignal) {

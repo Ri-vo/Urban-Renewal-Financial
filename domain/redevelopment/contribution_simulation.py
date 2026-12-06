@@ -1,9 +1,4 @@
-"""Deterministic assumption-based estimated rights value and member contribution simulator.
-
-This module implements F10 (Estimated Rights Value and Contribution Simulation) within the
-Redevelopment domain. It does not determine actual individual ownership rights or legally
-established member contributions, and it never alters DEV1 Finance contracts or results.
-"""
+"""Deterministic F10 Estimated Rights Value and Member Contribution simulator."""
 
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
@@ -19,61 +14,64 @@ DISCLAIMERS = (
 
 
 class SimulationInputError(ValueError):
-    """Raised when simulation inputs are malformed or violate plan unit consistency."""
+    """Raised when simulation inputs are malformed or violate plan unit conservation."""
 
 
 def _round_krw(value: Decimal) -> int:
     return int(value.quantize(Decimal('1'), rounding=ROUND_HALF_UP))
 
 
-def _nonneg_int(value, field: str, *, allow_non_positive_check: bool = False):
+def _nonneg_int(value, field: str, *, allow_non_positive: bool = False):
     if value is None:
         return None
     if type(value) is not int:
         raise SimulationInputError(f'invalid_integer:{field}')
-    if not allow_non_positive_check and value < 0:
+    if not allow_non_positive and value < 0:
         raise SimulationInputError(f'negative_not_allowed:{field}')
     return value
 
 
-def _ratio_pct(value, field: str = 'member_sale_price_ratio_pct'):
+def _ratio_pct(value):
     if value is None:
         return None
-    if isinstance(value, bool) or isinstance(value, float) or not isinstance(value, (int, str, Decimal)):
-        raise SimulationInputError(f'invalid_decimal:{field}')
+    if isinstance(value, (bool, float)) or not isinstance(value, (int, str, Decimal)):
+        raise SimulationInputError('invalid_decimal:member_sale_price_ratio_pct')
     try:
         parsed = Decimal(value)
     except InvalidOperation as exc:
-        raise SimulationInputError(f'invalid_decimal:{field}') from exc
+        raise SimulationInputError('invalid_decimal:member_sale_price_ratio_pct') from exc
     if not parsed.is_finite() or parsed < 0 or parsed > MAX_RATIO_PCT:
-        raise SimulationInputError(f'out_of_range:{field}')
+        raise SimulationInputError('out_of_range:member_sale_price_ratio_pct')
     return parsed
 
 
-def _validate_housing_type_rows(rows):
+def _parse_housing_rows(rows):
     if rows is None:
         return None
     if not isinstance(rows, list):
         raise SimulationInputError('invalid_housing_type_allocations')
-    seen = set()
-    normalized = []
+    seen, parsed = set(), []
     for row in rows:
-        if not isinstance(row, dict):
+        if not isinstance(row, dict) or not isinstance(row.get('type_id'), str) or not row['type_id'].strip():
             raise SimulationInputError('invalid_housing_type_row')
-        type_id = row.get('type_id')
-        if not isinstance(type_id, str) or not type_id.strip():
-            raise SimulationInputError('invalid_housing_type_id')
-        if type_id in seen:
+        tid = row['type_id']
+        if tid in seen:
             raise SimulationInputError('duplicate_housing_type_id')
-        seen.add(type_id)
-        price = _nonneg_int(row.get('general_sale_price_krw'), f'housing_type.{type_id}.general_sale_price_krw')
-        units = _nonneg_int(row.get('member_units'), f'housing_type.{type_id}.member_units')
-        normalized.append({
-            'type_id': type_id,
-            'general_sale_price_krw': price,
-            'member_units': units,
+        seen.add(tid)
+        parsed.append({
+            'type_id': tid,
+            'general_sale_price_krw': _nonneg_int(row.get('general_sale_price_krw'), f'housing_type.{tid}.price'),
+            'member_units': _nonneg_int(row.get('member_units'), f'housing_type.{tid}.member_units'),
         })
-    return normalized
+    return parsed
+
+
+def _uncalculable(reason, missing_inputs, pricing_mode, units):
+    return {
+        'contract_version': CONTRACT_VERSION, 'status': 'uncalculable', 'reason': reason,
+        'missing_inputs': missing_inputs, 'pricing_mode': pricing_mode, 'units': units,
+        'housing_type_breakdown': None, 'outputs': None, 'disclaimers': list(DISCLAIMERS),
+    }
 
 
 def simulate_contribution(payload: dict) -> dict:
@@ -82,207 +80,138 @@ def simulate_contribution(payload: dict) -> dict:
         raise SimulationInputError('payload_must_be_dict')
 
     ratio_pct = _ratio_pct(payload.get('member_sale_price_ratio_pct'))
-    housing_rows = _validate_housing_type_rows(payload.get('housing_type_allocations'))
-    selected_housing_type = payload.get('selected_housing_type')
-    if selected_housing_type is not None and (not isinstance(selected_housing_type, str) or not selected_housing_type.strip()):
+    housing_rows = _parse_housing_rows(payload.get('housing_type_allocations'))
+    selected_type = payload.get('selected_housing_type')
+    if selected_type is not None and (not isinstance(selected_type, str) or not selected_type.strip()):
         raise SimulationInputError('invalid_selected_housing_type')
 
-    representative_price = _nonneg_int(
-        payload.get('representative_general_sale_price_krw'),
-        'representative_general_sale_price_krw',
-    )
-    confirmed_member_units = _nonneg_int(payload.get('confirmed_member_units'), 'confirmed_member_units')
+    rep_price = _nonneg_int(payload.get('representative_general_sale_price_krw'), 'representative_general_sale_price_krw')
+    confirmed_units = _nonneg_int(payload.get('confirmed_member_units'), 'confirmed_member_units')
     reserved_units = _nonneg_int(payload.get('reserved_units'), 'reserved_units')
-    c1_member_including_reserved = _nonneg_int(
-        payload.get('c1_member_including_reserved_units'),
-        'c1_member_including_reserved_units',
-    )
+    c1_member_total = _nonneg_int(payload.get('c1_member_including_reserved_units'), 'c1_member_including_reserved_units')
     rental_units = _nonneg_int(payload.get('rental_units'), 'rental_units')
 
-    general_sale_revenue = _nonneg_int(payload.get('general_sale_revenue_krw'), 'general_sale_revenue_krw')
-    other_revenue = _nonneg_int(payload.get('other_revenue_krw'), 'other_revenue_krw')
-    direct_construction_cost = _nonneg_int(payload.get('direct_construction_cost_krw'), 'direct_construction_cost_krw')
-    financing_cost = _nonneg_int(payload.get('financing_cost_krw'), 'financing_cost_krw')
-    other_project_costs = _nonneg_int(payload.get('other_project_costs_krw'), 'other_project_costs_krw')
+    gs_rev = _nonneg_int(payload.get('general_sale_revenue_krw'), 'general_sale_revenue_krw')
+    other_rev = _nonneg_int(payload.get('other_revenue_krw'), 'other_revenue_krw')
+    con_cost = _nonneg_int(payload.get('direct_construction_cost_krw'), 'direct_construction_cost_krw')
+    fin_cost = _nonneg_int(payload.get('financing_cost_krw'), 'financing_cost_krw')
+    other_costs = _nonneg_int(payload.get('other_project_costs_krw'), 'other_project_costs_krw')
+    agg_val = _nonneg_int(payload.get('aggregate_prior_asset_valuation_krw'), 'aggregate_prior_asset_valuation_krw', allow_non_positive=True)
+    indiv_val = _nonneg_int(payload.get('individual_prior_asset_valuation_krw'), 'individual_prior_asset_valuation_krw')
 
-    aggregate_prior_valuation = _nonneg_int(
-        payload.get('aggregate_prior_asset_valuation_krw'),
-        'aggregate_prior_asset_valuation_krw',
-        allow_non_positive_check=True,
-    )
-    individual_prior_valuation = _nonneg_int(
-        payload.get('individual_prior_asset_valuation_krw'),
-        'individual_prior_asset_valuation_krw',
-    )
-
-    if c1_member_including_reserved is not None:
-        if reserved_units is not None and reserved_units > c1_member_including_reserved:
+    # P1-3: Enforce C1 member allocation conservation when C1 total is known.
+    if c1_member_total is not None:
+        if reserved_units is not None and reserved_units > c1_member_total:
             raise SimulationInputError('reserved_units_exceed_c1_allocation')
-        if confirmed_member_units is not None and confirmed_member_units > c1_member_including_reserved:
+        if confirmed_units is not None and confirmed_units > c1_member_total:
             raise SimulationInputError('member_units_exceed_c1_allocation')
-        if (
-            confirmed_member_units is not None
-            and reserved_units is not None
-            and confirmed_member_units + reserved_units > c1_member_including_reserved
-        ):
-            raise SimulationInputError('member_units_exceed_c1_allocation')
+        if reserved_units is not None and confirmed_units is None:
+            confirmed_units = c1_member_total - reserved_units
+        elif confirmed_units is not None and reserved_units is None:
+            reserved_units = c1_member_total - confirmed_units
+        elif confirmed_units is not None and reserved_units is not None and confirmed_units + reserved_units != c1_member_total:
+            raise SimulationInputError('member_allocation_conservation_mismatch')
 
     use_type_mode = bool(housing_rows and any(row['member_units'] is not None for row in housing_rows))
     pricing_mode = 'by_housing_type' if use_type_mode else 'representative_price'
+    missing = ['member_sale_price_ratio_pct'] if ratio_pct is None else []
 
-    missing_inputs = []
-    if ratio_pct is None:
-        missing_inputs.append('member_sale_price_ratio_pct')
-
-    total_member_units = confirmed_member_units
+    selected_row = None
     if use_type_mode:
         if any(row['member_units'] is None for row in housing_rows):
-            missing_inputs.append('housing_type_member_units')
+            missing.append('housing_type_member_units')
         else:
-            row_unit_sum = sum(row['member_units'] for row in housing_rows)
-            if confirmed_member_units is not None and row_unit_sum != confirmed_member_units:
+            row_sum = sum(row['member_units'] for row in housing_rows)
+            if confirmed_units is not None and row_sum != confirmed_units:
                 raise SimulationInputError('member_type_units_mismatch_confirmed_units')
-            if c1_member_including_reserved is not None:
-                if row_unit_sum > c1_member_including_reserved:
-                    raise SimulationInputError('member_units_exceed_c1_allocation')
-                if reserved_units is not None and row_unit_sum + reserved_units > c1_member_including_reserved:
-                    raise SimulationInputError('member_units_exceed_c1_allocation')
-            total_member_units = row_unit_sum
+            if c1_member_total is not None:
+                expected = c1_member_total - (reserved_units or 0)
+                if row_sum != expected:
+                    raise SimulationInputError('member_allocation_conservation_mismatch')
+            confirmed_units = row_sum
         if any(row['general_sale_price_krw'] is None for row in housing_rows if (row['member_units'] or 0) > 0):
-            missing_inputs.append('housing_type_general_sale_price_krw')
-
-        selected_row = None
-        if selected_housing_type is not None:
-            selected_row = next((row for row in housing_rows if row['type_id'] == selected_housing_type), None)
+            missing.append('housing_type_general_sale_price_krw')
+        if selected_type is not None:
+            selected_row = next((r for r in housing_rows if r['type_id'] == selected_type), None)
             if selected_row is None:
                 raise SimulationInputError('unknown_selected_housing_type')
         elif len(housing_rows) == 1:
             selected_row = housing_rows[0]
-
-        if selected_row is None:
-            if representative_price is None:
-                missing_inputs.append('selected_housing_type')
-        elif selected_row['general_sale_price_krw'] is None and representative_price is None:
-            missing_inputs.append('selected_housing_type_general_sale_price_krw')
+        if selected_row is None and rep_price is None:
+            missing.append('selected_housing_type')
+        elif selected_row is not None and selected_row['general_sale_price_krw'] is None and rep_price is None:
+            missing.append('selected_housing_type_general_sale_price_krw')
     else:
-        if confirmed_member_units is None:
-            missing_inputs.append('confirmed_member_units')
-        if representative_price is None:
-            missing_inputs.append('representative_general_sale_price_krw')
+        if confirmed_units is None:
+            missing.append('confirmed_member_units')
+        if rep_price is None:
+            missing.append('representative_general_sale_price_krw')
 
-    for name, value in (
-        ('general_sale_revenue_krw', general_sale_revenue),
-        ('other_revenue_krw', other_revenue),
-        ('direct_construction_cost_krw', direct_construction_cost),
-        ('financing_cost_krw', financing_cost),
-        ('other_project_costs_krw', other_project_costs),
-        ('aggregate_prior_asset_valuation_krw', aggregate_prior_valuation),
-        ('individual_prior_asset_valuation_krw', individual_prior_valuation),
+    for name, val in (
+        ('general_sale_revenue_krw', gs_rev), ('other_revenue_krw', other_rev),
+        ('direct_construction_cost_krw', con_cost), ('financing_cost_krw', fin_cost),
+        ('other_project_costs_krw', other_costs),
+        ('aggregate_prior_asset_valuation_krw', agg_val), ('individual_prior_asset_valuation_krw', indiv_val),
     ):
-        if value is None:
-            missing_inputs.append(name)
+        if val is None:
+            missing.append(name)
 
-    base_units = {
-        'total_confirmed_member_units': total_member_units,
+    units_summary = {
+        'total_confirmed_member_units': confirmed_units,
         'reserved_units': reserved_units,
-        'c1_member_including_reserved_units': c1_member_including_reserved,
+        'c1_member_including_reserved_units': c1_member_total,
         'rental_units_excluded': rental_units,
     }
-
-    if aggregate_prior_valuation is not None and aggregate_prior_valuation <= 0:
-        return {
-            'contract_version': CONTRACT_VERSION,
-            'status': 'uncalculable',
-            'reason': 'non_positive_aggregate_prior_asset_valuation',
-            'missing_inputs': missing_inputs,
-            'pricing_mode': pricing_mode,
-            'units': base_units,
-            'housing_type_breakdown': None,
-            'outputs': None,
-            'disclaimers': list(DISCLAIMERS),
-        }
-
-    if missing_inputs:
-        return {
-            'contract_version': CONTRACT_VERSION,
-            'status': 'uncalculable',
-            'reason': 'missing_required_inputs',
-            'missing_inputs': missing_inputs,
-            'pricing_mode': pricing_mode,
-            'units': base_units,
-            'housing_type_breakdown': None,
-            'outputs': None,
-            'disclaimers': list(DISCLAIMERS),
-        }
+    if agg_val is not None and agg_val <= 0:
+        return _uncalculable('non_positive_aggregate_prior_asset_valuation', missing, pricing_mode, units_summary)
+    if missing:
+        return _uncalculable('missing_required_inputs', missing, pricing_mode, units_summary)
 
     with localcontext() as ctx:
         ctx.prec = 80
-        ratio_factor = ratio_pct / Decimal('100')
+        factor = ratio_pct / Decimal('100')
         breakdown = None
         if use_type_mode:
-            breakdown = []
-            member_sale_revenue = 0
-            selected_member_sale_price = None
+            breakdown, member_rev, selected_member_price = [], 0, None
             for row in housing_rows:
-                base_price = row['general_sale_price_krw']
-                member_price = _round_krw(Decimal(base_price) * ratio_factor) if base_price is not None else None
-                units = row['member_units']
-                row_rev = units * member_price if member_price is not None else 0
-                member_sale_revenue += row_rev
-                breakdown.append({
-                    'type_id': row['type_id'],
-                    'member_units': units,
-                    'general_sale_price_krw': base_price,
-                    'member_sale_price_krw': member_price,
-                    'member_sale_revenue_krw': row_rev if member_price is not None else None,
-                })
+                p = row['general_sale_price_krw']
+                m_price = _round_krw(Decimal(p) * factor) if p is not None else None
+                r_rev = row['member_units'] * m_price if m_price is not None else 0
+                member_rev += r_rev
+                breakdown.append({'type_id': row['type_id'], 'member_units': row['member_units'],
+                                  'general_sale_price_krw': p, 'member_sale_price_krw': m_price,
+                                  'member_sale_revenue_krw': r_rev if m_price is not None else None})
                 if selected_row is not None and row['type_id'] == selected_row['type_id']:
-                    selected_member_sale_price = member_price
-            if selected_member_sale_price is None:
-                selected_member_sale_price = _round_krw(Decimal(representative_price) * ratio_factor)
-            member_sale_price = selected_member_sale_price
+                    selected_member_price = m_price
+            member_price = selected_member_price if selected_member_price is not None else _round_krw(Decimal(rep_price) * factor)
         else:
-            member_sale_price = _round_krw(Decimal(representative_price) * ratio_factor)
-            member_sale_revenue = confirmed_member_units * member_sale_price
+            member_price = _round_krw(Decimal(rep_price) * factor)
+            member_rev = confirmed_units * member_price
 
-        total_revenue = general_sale_revenue + member_sale_revenue + other_revenue
-        total_project_cost = direct_construction_cost + financing_cost + other_project_costs
-        net_balance = total_revenue - total_project_cost
-        exact_rate_pct = Decimal(net_balance) / Decimal(aggregate_prior_valuation) * Decimal('100')
-        display_rate_pct = exact_rate_pct.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
-        estimated_rights_value = _round_krw(Decimal(individual_prior_valuation) * exact_rate_pct / Decimal('100'))
-        estimated_member_contribution = member_sale_price - estimated_rights_value
-
-    rate_direction = 'shortfall' if exact_rate_pct < 0 else ('zero' if exact_rate_pct == 0 else 'surplus')
-    contribution_direction = (
-        'refund_direction'
-        if estimated_member_contribution < 0
-        else ('zero' if estimated_member_contribution == 0 else 'additional_payment')
-    )
+        total_rev = gs_rev + member_rev + other_rev
+        total_cost = con_cost + fin_cost + other_costs
+        net_balance = total_rev - total_cost
+        exact_rate = Decimal(net_balance) / Decimal(agg_val) * Decimal('100')
+        display_rate = exact_rate.quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+        rights_value = _round_krw(Decimal(indiv_val) * exact_rate / Decimal('100'))
+        contribution = member_price - rights_value
 
     return {
-        'contract_version': CONTRACT_VERSION,
-        'status': 'calculated',
-        'reason': None,
-        'missing_inputs': [],
-        'pricing_mode': pricing_mode,
-        'units': base_units,
-        'housing_type_breakdown': breakdown,
+        'contract_version': CONTRACT_VERSION, 'status': 'calculated', 'reason': None, 'missing_inputs': [],
+        'pricing_mode': pricing_mode, 'units': units_summary, 'housing_type_breakdown': breakdown,
         'outputs': {
-            'association_member_sale_price_krw': member_sale_price,
-            'association_member_sale_revenue_krw': member_sale_revenue,
-            'estimated_total_revenue_krw': total_revenue,
-            'estimated_total_project_cost_krw': total_project_cost,
+            'association_member_sale_price_krw': member_price,
+            'association_member_sale_revenue_krw': member_rev,
+            'estimated_total_revenue_krw': total_rev,
+            'estimated_total_project_cost_krw': total_cost,
             'net_project_balance_krw': net_balance,
-            'estimated_proportional_rate_pct': format(display_rate_pct, 'f'),
-            'estimated_proportional_rate_exact_pct': format(
-                exact_rate_pct.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), 'f'
-            ),
-            'estimated_rights_value_krw': estimated_rights_value,
-            'estimated_member_contribution_krw': estimated_member_contribution,
-            'is_project_shortfall': exact_rate_pct < 0,
-            'proportional_rate_direction': rate_direction,
-            'contribution_direction': contribution_direction,
+            'estimated_proportional_rate_pct': format(display_rate, 'f'),
+            'estimated_proportional_rate_exact_pct': format(exact_rate.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP), 'f'),
+            'estimated_rights_value_krw': rights_value,
+            'estimated_member_contribution_krw': contribution,
+            'is_project_shortfall': exact_rate < 0,
+            'proportional_rate_direction': 'shortfall' if exact_rate < 0 else ('zero' if exact_rate == 0 else 'surplus'),
+            'contribution_direction': 'refund_direction' if contribution < 0 else ('zero' if contribution == 0 else 'additional_payment'),
         },
         'disclaimers': list(DISCLAIMERS),
     }

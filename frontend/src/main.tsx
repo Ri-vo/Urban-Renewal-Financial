@@ -275,7 +275,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setPair(null);
     setDraft(null);
     setFootprintDraft(null);
-    setLastRun(reviewState.currentResult(active) ? active : null);
+    setLastRun(reviewState.currentResult(active) || reviewState.currentScopedResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
     setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '');
@@ -567,6 +567,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
   function discardDraft() {
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setDevelopmentDirty(false); setHousingPricesDirty(false);
     resetDraft(reset => reset + 1);
   }
   function applyMarketPrice(next: Session, previous: Session) {
@@ -767,7 +768,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
       {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><span><small>검토 대상</small><strong>{reviewLabel} / 개발안 v{planVersion}</strong></span><div className="pf-target-menu"><button type="button" aria-expanded={targetMenuOpen} aria-controls="pf-target-options" disabled={switchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)}>검토 대상 변경 ▾</button>{targetMenuOpen && <div id="pf-target-options" className="pf-target-options"><button type="button" disabled={switchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) navigate('atlas'); else onOpenCandidate?.();}}>사업지 기반 분석</button><button type="button" disabled={switchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else onOpenIndependent?.();}}>직접 조건 입력</button></div>}</div><span className="pf-calc-state">{draftBlocked || session.view.calculation_status === 'recalculation_required' ? '재산정 필요' : session.view.calculation_status === 'partially_calculated' ? '부분 산정' : session.view.calculation_status === 'calculated' ? '산정 완료' : session.view.calculation_status === 'calculation_failed' ? '산정 실패' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>{lastRun || currentResult ? "재산정" : "산정"}</button>}</div></div>}
       <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
-      {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>아래 대안 조건을 직접 수정하고 재산정하세요.</small></div>}</div>}
+      {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>{!(currentResult || scopedResult) ? '먼저 상단에서 수정안의 사업수지를 산정하세요.' : !baseline.current ? '‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.' : comparison?.state === 'comparable' ? '조건을 추가 수정해 재산정하면 비교가 자동 갱신됩니다.' : '조건을 수정해 재산정하거나 아래에서 비교를 실행하세요.'}</small></div>}</div>}
       <div className="pf-summary-controls">
       {!session && <p className="pf-entry-note">검토할 사업지를 선택하세요. 확인된 사업지 조건으로 기준안과 대안을 시작합니다.</p>}
       <div className="cv-finance-toolbar">
@@ -777,7 +778,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <button type="button" data-testid="market-open-finance" onClick={event =>
           setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
 
-        {currentResult && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
+        {(currentResult || scopedResult) && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
           if (pair) void release(pair.baseline);
           baseline.current = structuredClone(session!.view.request);
           baselinePlan.current = capturePlan(session!, baseline.current);
@@ -842,12 +843,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
       </section>}
       {session && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
-      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
+      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} />}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">민감도 분석</h3><p>현재 기준 계산에서 한 변수씩 독립 적용합니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /><button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button></section>}
       <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
       <ScenarioComparison onInputs={() => document.getElementById("finance-inputs")?.focus()} comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
         recalculate={null}
+        baselineConfigured={!!baseline.current}
         ready={canCompare}
         onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />
 
@@ -883,7 +885,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 setFinanceTab('scenario'); setScenarioTab('comparison');
                 navigate('finance');
                 setMessage('역산 결과를 수정안으로 만들었습니다. 비교 화면에서 확인하세요.');
-              })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>)}
+              })} /> : <p>{draftBlocked
+                ? '적용되지 않은 입력 변경이 있습니다. 입력을 적용하고 재산정한 뒤 투자조건 역산을 실행할 수 있습니다.'
+                : needsRefresh
+                  ? '세션 상태를 다시 불러온 뒤 재산정하세요.'
+                  : '목표 충족 조건을 찾으려면 먼저 상단에서 기준안의 사업수지를 산정(또는 재산정)해 주세요.'}</p>)}
     </div>
     <div hidden={page !== 'decision'}>
       <DecisionBrief policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}

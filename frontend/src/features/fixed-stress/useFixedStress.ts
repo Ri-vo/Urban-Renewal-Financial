@@ -32,6 +32,31 @@ export function stressCapabilities(session: Session | null) {
   return { eligible: hasCost || hasDelay, hasCost, hasDelay, hasFinancing };
 }
 
+export function stressBlockReason(
+  session: Session | null,
+  { busy = false, needsRefresh = false, draftBlocked = false }: { busy?: boolean; needsRefresh?: boolean; draftBlocked?: boolean } = {},
+): string | null {
+  if (!session) return '검토할 사업지를 선택하거나 직접 조건을 입력한 뒤 사업수지를 산정하세요.';
+  if (draftBlocked) return '적용되지 않은 입력 변경이 있습니다. 상단 또는 상세 조건에서 입력을 적용하고 재산정한 뒤 스트레스를 실행할 수 있습니다.';
+  if (needsRefresh) return '세션 상태를 다시 불러온 뒤 재산정하면 스트레스를 실행할 수 있습니다.';
+  if (busy) return '계산이 진행 중입니다. 완료 후 스트레스 조건을 실행하세요.';
+  const full = reviewState.currentResult(session);
+  const scoped = full ? null : reviewState.currentScopedResult(session);
+  const active = full ?? scoped;
+  if (!active) return '먼저 상단에서 사업수지 산정(또는 재산정)을 실행해 기준 결과를 만드세요.';
+  if (scoped?.semantic_reason) {
+    return '직접공사비의 VAT 기준 또는 금융비 포함 여부가 미확인 상태입니다. 상세 조건 → 공사비 산정 기준에서 확인한 뒤 재산정하세요.';
+  }
+  if (scoped?.reason === 'unsupported_interest_mode') {
+    return '현재 이자 산정 방식은 지원하지 않습니다. 상세 조건 → 기간·수납·지급·금융비용 가정 수정에서 월별 명시 일정으로 변경하세요.';
+  }
+  const { eligible } = stressCapabilities(session);
+  if (!eligible) {
+    return '공사비 증가 스트레스를 위한 직접공사비(상세 조건 → 공사비 산정 기준) 또는 수납 지연 스트레스를 위한 일반분양 수납 일정(상세 조건 → 기간·수납·지급 일정) 중 하나 이상이 먼저 산정되어야 합니다.';
+  }
+  return null;
+}
+
 export function stressBaselineSupported(session: Session | null): boolean {
   return stressCapabilities(session).eligible;
 }

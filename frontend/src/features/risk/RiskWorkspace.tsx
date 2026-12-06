@@ -34,18 +34,19 @@ const reasonLabels: Record<string, string> = {
   calculation_timeout: '이 조건의 계산 시간이 초과되었습니다. 새 계산으로 다시 시도하세요.',
   calculation_failed: '이 조건의 계산이 실패했습니다. 새 계산으로 다시 시도하세요.',
   invalid_run_binding: '이 조건을 기준 Run에 연결할 수 없습니다.',
-  risk_baseline_changed: 'Finance에서 현재 세션을 다시 조회하고 재계산하세요.',
-  risk_baseline_not_calculable: 'Finance에서 가정과 계산 지원 범위를 확인하세요.',
-  binding_mismatch: '기준 또는 결과의 연결을 확인할 수 없습니다. Finance에서 현재 세션을 다시 조회하고 재계산하세요.',
-  session_not_found: '세션을 사용할 수 없습니다. 검토 대상 또는 가정 경제성을 다시 선택하세요.',
+  risk_baseline_changed: '기준 조건이 바뀌었습니다. 상단에서 현재 조건을 재산정한 뒤 다시 실행하세요.',
+  risk_baseline_not_calculable: '기준 산정 결과에 유효한 수입 또는 직접공사비 입력이 없거나 VAT·금융비 범위가 미확인입니다. 상세 조건에서 확인 후 재산정하세요.',
+  binding_mismatch: '기준 또는 결과의 연결이 최신 상태와 다릅니다. 상단에서 현재 조건을 다시 계산하세요.',
+  session_not_found: '세션을 사용할 수 없습니다. 검토 대상 또는 직접 조건 입력을 다시 선택하세요.',
   risk_operation_not_found: '이 계산을 조회할 수 없습니다. 새 계산으로 다시 시도하세요.',
+  missing_or_invalid_numeric_value: '기초 현금 또는 금융·수납 일정이 없어 이 범위에서 미산정',
   timeout: '응답 시간이 초과되었습니다. 동일 작업을 다시 요청할 수 있습니다.',
   network: '연결을 확인한 뒤 다시 시도하세요.',
 };
 
 function errorMessage(error: unknown) {
   const code = error instanceof ApiError ? error.message : 'invalid_response';
-  return { code, message: reasonLabels[code] ?? '결과를 확인할 수 없습니다. 다시 시도하거나 Finance에서 재계산하세요.' };
+  return { code, message: reasonLabels[code] ?? '민감도 조건이나 기준 입력을 완료할 수 없습니다. 상세 조건에서 입력을 확인하고 다시 산정하세요.' };
 }
 
 type Finished = Extract<RiskGroup, { state: 'finished' }>;
@@ -83,8 +84,10 @@ function boundaryText(group: Finished) {
   return `경계 후보 · 조건 ${group.points.indexOf(ordered[index - 1]) + 1} ↔ ${group.points.indexOf(ordered[index]) + 1}. 검증한 두 Run 사이에서 목표 충족 여부가 바뀌었습니다. 정확한 손익분기점은 미산정입니다.`;
 }
 
-function Bars({ group, metric, label }: { group: Finished; metric: MetricName; label: string }) {
-  const values = group.points.map(point => point.metrics?.[metric].alternative ?? null);
+type ChartMetric = MetricName | 'scoped_margin_before_finance' | 'cost_before_finance' | 'revenue';
+
+function Bars({ group, metric, label }: { group: Finished; metric: ChartMetric; label: string }) {
+  const values = group.points.map(point => point.metrics?.[metric]?.alternative ?? null);
   if (values.every(value => value === null)) return <p>{label} · 표시할 유효 지점 없음</p>;
   const min = Math.min(0, ...values.flatMap(value => value === null ? [] : [value]));
   const max = Math.max(0, ...values.flatMap(value => value === null ? [] : [value]));
@@ -124,10 +127,10 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
           const change = point.baseline_value === null ? null : riskChange(point.baseline_value, point.value);
           const goalMet = goal && meetsGoal(metrics?.[goal.metric].alternative ?? null, goal);
           return <tr key={index}>
-            <th scope="row">{index + 1} · {conditions[index].trim()} {attempt.modeLabel}</th>
+            <th scope="row">{index + 1} · {conditions[index]?.trim() ?? String(point.value)} {attempt.modeLabel}</th>
             <td>{point.baseline_value ?? '미산정'} → {point.value} {unit}<br />Δ {change ?? '미산정'}</td>
-            <td>{point.state === 'calculated' ? '계산 완료' : '결과 확인 필요'}
-              {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '이 조건의 계산 결과를 확인할 수 없습니다'}</span>}</td>
+            <td>{point.state === 'calculated' ? '계산 완료' : '계산 불가'}
+              {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '입력 범위나 기준 조건을 확인하세요.'}</span>}</td>
             <td>{metricText(metrics?.scoped_margin_after_finance)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
             <td>{metrics?.first_shortfall_status
@@ -146,14 +149,25 @@ function Results({ group, attempt }: { group: Finished; attempt: Attempt }) {
     </div>
     {boundary && <p>{boundary}</p>}
     <div className="risk-charts">
-      <Bars group={group} metric="scoped_margin_after_finance" label="금융 후 부분 수지" />
-      <Bars group={group} metric="maximum_cash_deficit" label="최대 부족액" />
+      {group.points.some(point => typeof point.metrics?.scoped_margin_after_finance?.alternative === 'number')
+        ? <>
+          <Bars group={group} metric="scoped_margin_after_finance" label="금융 후 부분 수지" />
+          <Bars group={group} metric="maximum_cash_deficit" label="최대 부족액" />
+        </>
+        : <>
+          {group.points.some(point => typeof point.metrics?.scoped_margin_before_finance?.alternative === 'number') &&
+            <Bars group={group} metric="scoped_margin_before_finance" label="금융 전 부분 수지" />}
+          {group.points.some(point => typeof point.metrics?.cost_before_finance?.alternative === 'number') &&
+            <Bars group={group} metric="cost_before_finance" label="직접공사비" />}
+          {group.points.some(point => typeof point.metrics?.revenue?.alternative === 'number') &&
+            <Bars group={group} metric="revenue" label="일반분양 수입" />}
+        </>}
     </div>
   </section>;
 }
 
 function metricText(metric: NonNullable<Finished['points'][number]['metrics']>[MetricName] | undefined) {
-  if (!metric || metric.reason) return metric?.reason ? `미산정 · ${metric.reason}` : '미산정';
+  if (!metric || metric.reason) return metric?.reason ? `미산정 (${reasonLabels[metric.reason] ?? '일부 입력 미확인'})` : '미산정';
   return [metric.baseline, metric.alternative, metric.delta].map(comparisonAmount).join(' / ');
 }
 
@@ -181,6 +195,25 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   const [pfError,setPfError] = useState('');
 
   useEffect(() => {
+    if (!session || !result) return;
+    const saleAvailable = baselineRiskValue(session, 'sale_price', priceRowOptions(session)[0]?.row_id ?? null) !== null;
+    const costAvailable = baselineRiskValue(session, 'construction_cost') !== null;
+    if (variable === 'sale_price' && !saleAvailable && costAvailable) {
+      setVariable('construction_cost');
+      setMode('absolute');
+      setRaw('');
+    } else if (variable === 'construction_cost' && !costAvailable && saleAvailable) {
+      setVariable('sale_price');
+      setMode('absolute');
+      setRaw('');
+    }
+    if (goalMetric && result.status !== 'calculated') {
+      setGoalMetric('');
+      setGoalTarget('');
+    }
+  }, [session?.session_id, session?.event_version, result?.binding?.input_hash]);
+
+  useEffect(() => {
     if (session && result) {
       void loader.run(signal => api.riskBaseline(session, signal), outcome => {
         if ('value' in outcome) setBaseline(outcome.value);
@@ -191,11 +224,11 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   }, [api, loader, reload, result, runner, session]);
 
   if (!session || !result) return <>
-    <p role="status">기준 Run 미산정 또는 만료 · Finance에서 현재 입력으로 재계산하세요.</p>
+    <p role="status">민감도 분석을 실행하려면 먼저 상단에서 사업수지를 산정(또는 재산정)하세요.</p>
     <FinanceSafetyDisclosure session={session} current={false} />
   </>;
   if (!baseline) return loadError ? <>
-    <p role="status" className="bad">{loadError.code} · {loadError.message}</p>
+    <p role="status" className="bad">{loadError.message}</p>
     <button type="button" onClick={() => { setLoadError(null); setReload(value => value + 1); }}>기준 다시 조회</button>
   </> : <p role="status">기준 Run 조회 중</p>;
 
@@ -213,7 +246,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     ...(targetRowId === null ? {} : { row_id: targetRowId }) });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
   const stale = !!runError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(runError.code);
-  if (stale) return <p role="alert" className="bad">{runError.code} · {runError.message}</p>;
+  if (stale) return <p role="alert" className="bad">{runError.message}</p>;
   const retry = !!runError && ['timeout', 'network', 'risk_operation_failed'].includes(runError.code);
 
   function execute(next: Attempt, lookup = false) {
@@ -265,7 +298,10 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         <div className="fields">
           <label><span id="risk-variable-label">변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
             setVariable(event.target.value as RiskVariable); setMode('absolute'); setRaw('');
-          }}>{(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => <option key={value} value={value}>{axisCopy(value, riskUnit(session, value)).label}</option>)}</select></label>
+          }}>{(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
+            const hasBaseline = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
+            return <option key={value} value={value} disabled={!hasBaseline}>{axisCopy(value, riskUnit(session, value)).label}{hasBaseline ? '' : ' · 기준 입력 미확인'}</option>;
+          })}</select></label>
           {variable === 'sale_price' && rowOptions.length > 1 && <label><span id="risk-row-label">대상 가격 행</span>
             <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
               // A different row has its own baseline price: drop the conditions and the shown result.
@@ -277,7 +313,11 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
               <option value="percent">기준 대비 증감 (%)</option>}
           </select></label>
         </div>
-        <p>현재 기준값 · {original === null ? '미산정 · 입력 미지원' : `${original} ${unit}`}</p>
+        <p>현재 기준값 · {original === null
+          ? (variable === 'sale_price'
+            ? '미산정 · 상세 조건 → 일반분양 주택형별 가격에서 분양가·세대수를 입력하세요.'
+            : '미산정 · 요약 또는 상세 조건 → 공사비 산정 기준에서 공사비 단가·총액을 입력하세요.')
+          : `${original} ${unit}`}</p>
         {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
         <p className="muted">현재 모형에서는 대출 잔액 일정이 제거되고 월별 명시 이자 일정을 사용하므로 연 대출 금리는 민감도 변수에서 제외됩니다.</p>
         <label>실험 조건 ({modeLabel})
@@ -290,7 +330,10 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         <div className="fields">
           <label><span id="risk-goal-label">목표 지표 (선택)</span><select aria-labelledby="risk-goal-label" value={goalMetric} onChange={event => setGoalMetric(event.target.value as typeof goalMetric)}>
             <option value="">목표 없음</option>
-            {Object.entries(goalLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {Object.entries(goalLabels).map(([value, label]) => {
+              const goalSupported = result.status === 'calculated';
+              return <option key={value} value={value} disabled={!goalSupported}>{label}{goalSupported ? '' : ' · 부분 계산 미지원(금융·일정 필요)'}</option>;
+            })}
           </select></label>
           {goalMetric && <label>목표 금액 (원)<GroupedNumberInput required min={goalMetric === 'maximum_cash_deficit' ? 0 : -Number.MAX_SAFE_INTEGER}
             value={goalTarget} onRawChange={setGoalTarget} /></label>}
@@ -302,7 +345,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     </form>
     <p role="status">{calculating ? '민감도 계산 중' : group?.state === 'calculating' ? '서버에서 계산 중입니다. 결과를 다시 조회하세요.' :
       group?.state === 'finished' ? `계산 응답 · ${group.points.filter(point => point.state === 'calculated').length}/${group.points.length}개 유효` : ''}</p>
-    {runError && <p role="alert" className="bad">{runError.code} · {runError.message}</p>}
+    {runError && <p role="alert" className="bad">{runError.message}</p>}
     {attempt && (retry || group?.state === 'calculating') && <button type="button" disabled={calculating}
       onClick={() => execute(attempt, !retry)}>{retry ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}</button>}
     {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} />}

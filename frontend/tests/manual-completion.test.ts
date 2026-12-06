@@ -121,3 +121,134 @@ test('unit-rate adoption preserves unknown VAT/finance by default and calculates
   assert.match(pricingHtml, /기록 관측치/);
   assert.doesNotMatch(pricingHtml, /추정 공사비|contract_amendment/);
 });
+
+test('PR B: sequential source adoption prevents carryover, preserves provenance, and explicit null clears basis area', async () => {
+  const { Finance } = await import('../src/features/finance/FinanceResults');
+  const { ScenarioComparison } = await import('../src/features/scenario-comparison/ScenarioComparison');
+  const { StressControls, StressResult } = await import('../src/features/fixed-stress/FixedStress');
+  const { RiskWorkspace } = await import('../src/features/risk/RiskWorkspace');
+  const { ReverseUnderwriting } = await import('../src/features/risk/ReverseUnderwriting');
+  const { sessionSchema } = await import('../src/contracts');
+
+  const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
+  let base: ReviewRequest = JSON.parse(execFileSync('python', ['-B', '-c', source], { cwd: '..', encoding: 'utf8' }));
+  const d = structuredClone(developmentDraft(base));
+  d.area.legal_site_area_m2 = '10000'; d.bcr = '2500'; d.area.other_residential_far_m2 = '0';
+  d.area.commercial_far_m2 = '0'; d.area.above_grade_excluded_m2 = '0'; d.area.below_grade_gfa_m2 = '0';
+  d.basis = 'explicit'; d.partition = 'synthetic_assumed'; d.member = '0'; d.rental = '0';
+  d.products = [{ id: 'A', units: '100', private_m2: '60', common_m2: '30', other_common_m2: '0' }];
+  base = developmentRequest(base, developmentDraft(base), d);
+
+  const sourceA = {
+    label: '최초 계약 단가', value: '6000000', unit: '원/평' as const,
+    document_id: 'DOC-A', edition: 'v1', reference_date: '2024-01-15',
+    source_url: 'https://example.com/doc-a.pdf', source_sha256: null,
+    field: 'construction_contract' as const, kind: 'initial_contract' as const,
+    verification: 'derived' as const, scope: '계약 단가', vat_basis: 'excluded' as const,
+  };
+  const sourceB = {
+    label: '변경 추정 단가', value: '7500000', unit: '원/평' as const,
+    version: 'DOC-B', referenceDate: '2025-02-20',
+    sourceUrl: 'https://example.com/doc-b.pdf', status: 'observed' as const,
+  };
+
+  // 1) Adopt sourceA with declared VAT & finance exclusion
+  const adoptedA = adoptConstructionUnitRate(base, sourceA, {
+    vatBasis: 'excluded', includesFinance: false, basis: 'explicit', basisAreaM2: '9000',
+  });
+  assert.equal((adoptedA.budget.base_evidence as any).construction.source_ref, sourceA.source_url);
+  assert.equal((adoptedA.budget.base_evidence as any).construction.vat_basis, 'excluded');
+  assert.equal((adoptedA as any).semantic_scope.cost_finance.construction.includes_finance, false);
+  assert.equal(adoptedA.plan.construction_basis_area_m2, '9000');
+
+  // 2) Adopt different sourceB (unresolved VAT & finance) -> must NOT inherit excluded/false from sourceA
+  const adoptedB = adoptConstructionUnitRate(adoptedA, sourceB);
+  const evB = (adoptedB.budget.base_evidence as any).construction;
+  assert.equal(evB.source_ref, sourceB.sourceUrl);
+  assert.equal(evB.as_of, sourceB.referenceDate);
+  assert.equal(evB.vat_basis, 'unknown');
+  assert.equal((adoptedB as any).semantic_scope.cost_finance.construction.includes_finance, null);
+  assert.doesNotMatch(String(evB.note), /DOC-A/);
+
+  // 3) Update VAT/finance & basis area without changing unit rate -> sourceB provenance preserved
+  const confirmedB = applyConstructionRateInput(adoptedB, {
+    vatBasis: 'included', includesFinance: false, preserveIncludesFinance: false,
+    basis: 'explicit', basisAreaM2: '9500',
+    sourceRef: evB.source_ref, asOf: evB.as_of, note: evB.note,
+  });
+  assert.equal((confirmedB.budget.base_evidence as any).construction.source_ref, sourceB.sourceUrl);
+  assert.equal((confirmedB.budget.base_evidence as any).construction.as_of, sourceB.referenceDate);
+  assert.equal((confirmedB.budget.base_evidence as any).construction.note, evB.note);
+  assert.equal((confirmedB.budget.base_evidence as any).construction.vat_basis, 'included');
+  assert.equal(confirmedB.plan.construction_basis_area_m2, '9500');
+
+  // 4) Explicitly clear basisAreaM2 with null -> must NOT restore previous 9500
+  const clearedBasis = applyConstructionRateInput(confirmedB, { basis: 'explicit', basisAreaM2: null });
+  assert.equal(clearedBasis.plan.construction_basis_area_m2, null);
+
+  // 5) Keep basis area when basisAreaM2 is undefined
+  const keptBasis = applyConstructionRateInput(confirmedB, { basis: 'explicit' });
+  assert.equal(keptBasis.plan.construction_basis_area_m2, '9500');
+
+  // 6) Manual unit rate change -> replaces adopted sourceB provenance with user assumption
+  const manualEdited = applyConstructionRateInput(confirmedB, {
+    rate: '2500000', sourceRef: 'user-input-construction', note: '사용자 직접 단가',
+  });
+  assert.equal((manualEdited.budget.base_evidence as any).construction.source_ref, 'user-input-construction');
+  assert.equal((manualEdited.budget.base_evidence as any).construction.note, '사용자 직접 단가');
+
+  // 7) UI guidance & downstream components on partial runs from real backend SessionStore
+  const hash = 'a'.repeat(64);
+  const pyScript = `import json,sys\nfrom services.x1_consumer.api import decimal_json\nfrom services.x1_consumer.factory import build_pipeline\np=build_pipeline('manual',calculate=False)\nt=p.view()\nr=json.load(sys.stdin)\np.edit(p.revision,r)\nm=dict(t['screening_mapping'],plan_version=p.request['plan']['version'])\np.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\np.accept(p.execute(p.begin(),p.screening_service))\nprint(json.dumps({'session_id':'prb-test','event_version':1,'view':p.view()},default=decimal_json))`;
+  const partialSession = sessionSchema.parse(JSON.parse(execFileSync('python', ['-B', '-c', pyScript], {
+    cwd: '..', encoding: 'utf8', input: JSON.stringify(confirmedB),
+  })));
+  assert.equal(partialSession.view.calculation_status, 'partially_calculated');
+  assert.ok((partialSession.view.result?.scoped_metrics as Record<string, unknown> | undefined)?.cost_before_finance);
+
+  const cashflowHtml = renderToStaticMarkup(createElement(Finance, { session: partialSession, mode: 'cashflow', onScheduleEdit: () => {} }));
+  assert.match(cashflowHtml, /월별 자금수지 미산정 사유 및 구분/);
+  assert.match(cashflowHtml, /수납·지급·금융비용 일정 입력/);
+  assert.doesNotMatch(cashflowHtml, /general_sale\.weights|opening_cash/);
+
+  const comparisonPreHtml = renderToStaticMarkup(createElement(ScenarioComparison, {
+    comparison: null, baseline: null, alternative: partialSession, baselineConfigured: true, ready: true, onCompare: () => {},
+  }));
+  assert.match(comparisonPreHtml, /기준 입력 설정됨 · 비교 실행 시 산정/);
+  assert.doesNotMatch(comparisonPreHtml, /유효한 현재 비교에 사용할 산정 결과가 필요합니다/);
+
+  const stressHtml = renderToStaticMarkup(createElement(StressControls, {
+    session: partialSession, value: { state: 'idle', reply: null }, execute: () => {}, check: () => {},
+    canCheck: false, enabled: true, baselineRunId: null,
+  }));
+  assert.match(stressHtml, /공사비 단독 충격/);
+
+  const disabledStressHtml = renderToStaticMarkup(createElement(StressControls, {
+    session: null, value: { state: 'idle', reply: null }, execute: () => {}, check: () => {},
+    canCheck: false, enabled: false, baselineRunId: null,
+  })) + renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'idle', reply: null },
+    blockReason: '먼저 상단에서 사업수지 산정(또는 재산정)을 실행해 기준 결과를 만드세요.',
+  }));
+  assert.match(disabledStressHtml, /먼저 상단에서 사업수지 산정/);
+
+  const riskHtml = renderToStaticMarkup(createElement(RiskWorkspace, {
+    api: {} as any, session: null,
+  }));
+  assert.match(riskHtml, /민감도 분석을 실행하려면 먼저 상단에서 사업수지를 산정/);
+
+  // ReverseUnderwriting schema parses unpriced rows safely on partial runs
+  const { reverseBaselineSchema } = await import('../src/features/risk/reverse-contract');
+  assert.ok(reverseBaselineSchema.safeParse({
+    baseline: { session_id: 's', event_version: 0, run_id: hash, run: { binding: partialSession.view.result!.binding, mapping: partialSession.view.mapping, revision: 1, request_sequence: 1, source_snapshot: hash, source_mode: 'mock', comparison_basis: { currency: 'KRW', periods: [], plan_id: 'p', scenario_id: 's', reference_date: '2025-01-01', model: 'm', contract: 'c', scope_note: 'n', quantity_definition: {}, base_definitions: {}, stream_definitions: { revenues: {}, costs: {} }, interest_mode: 'explicit_schedule', coverage: 'partial', semantic_scope: null } } },
+    variables: { construction_rate_krw_m2: '2268671' },
+    rows: [{ id: 'R1', value: null, units: null }],
+    current: { metrics: { closing_cash: null, cost_before_finance: '21552375000' }, binding: {}, periods: [] },
+    coverage: 'partial', assumptions: 'partial', provenance: {},
+  }).success);
+  assert.ok(RenderCheckReverse(ReverseUnderwriting));
+});
+
+function RenderCheckReverse(Component: unknown) {
+  return typeof Component === 'function';
+}

@@ -62,11 +62,11 @@ function ConstructionBasis({ baseline, alternative }: { baseline: Session | null
           return <td key={index}>{definition ? definitions[definition] : '미확인'}</td>;
         })}</tr>
         <tr><th scope="row">적용 면적 (㎡)</th>{[baseline, alternative].map((session, index) => {
-          const parsed = quantity.safeParse(reviewState.currentResult(session)?.quantity);
+          const parsed = quantity.safeParse((reviewState.currentResult(session) ?? reviewState.currentScopedResult(session))?.quantity);
           return <td key={index}>{parsed.data?.values.construction_basis_area_m2 ?? '미확인'}</td>;
         })}</tr>
         <tr><th scope="row">근거 상태</th>{[baseline, alternative].map((session, index) => {
-          const parsed = quantity.safeParse(reviewState.currentResult(session)?.quantity);
+          const parsed = quantity.safeParse((reviewState.currentResult(session) ?? reviewState.currentScopedResult(session))?.quantity);
           const status = parsed.data?.evidence_status;
           return <td key={index}>{status ? evidenceLabels[status] : '근거 미확인'}</td>;
         })}</tr>
@@ -124,8 +124,8 @@ function runStatus(session: Session | null, previousRun?: Session | null) {
   if (session.view.calculation_state === 'calculating') return '계산 중';
   if (session.view.calculation_error) return '계산 오류 · 다시 계산하세요';
   if (session.view.result?.status === 'blocked_missing_inputs') return '필수 입력 부족 · 입력을 확인하세요';
-  if (previousRun?.session_id === session.session_id) return '이전 결과 만료 · 현재 조건으로 다시 계산하세요';
-  return '현재 결과 미산정 · 입력과 자료를 확인한 뒤 다시 계산하세요';
+  if (previousRun?.session_id === session.session_id) return '이전 결과 만료 · 상단에서 현재 조건으로 재산정하세요';
+  return '현재 결과 미산정 · 상단에서 산정(또는 재산정)을 실행하세요';
 }
 
 function unchangedQuantity(alternative: Session | null, lastRun: Session | null, draftFootprint?: number) {
@@ -138,7 +138,7 @@ function unchangedQuantity(alternative: Session | null, lastRun: Session | null,
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  draftFootprint, rateChanged, recalculate, ready, onCompare, calculating, onInputs }: {
+  draftFootprint, rateChanged, recalculate, ready, onCompare, calculating, onInputs, baselineConfigured = false }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
@@ -150,6 +150,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   onCompare: () => void;
   onInputs?: () => void;
   calculating?: boolean;
+  baselineConfigured?: boolean;
 }) {
   const a = reviewState.currentResult(baseline);
   const b = reviewState.currentResult(alternative);
@@ -170,9 +171,9 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
     <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '동일 사업지의 자금조달 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
     <section className="run-validity" aria-labelledby="run-validity-heading">
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
-      <dl><div><dt>기준안</dt><dd>{runStatus(baseline)}</dd></div>
+      <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '기준 입력 설정됨 · 비교 실행 시 산정' : '기준안 미설정 · 상단의 ‘현재 조건을 기준안으로 설정’으로 지정하세요'}</dd></div>
         <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
-      {alternative && !b && !rateChanged && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재계산</a>}
+      {alternative && !hasB && !rateChanged && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재산정</a>}
     </section>
     <button disabled={!ready} onClick={onCompare}>기준안과 수정안 비교하기</button>
     {rateChanged && <div className="comparison-status">
@@ -181,10 +182,16 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
     </div>}
     {retainedGfa !== null && !b && <p>수정안 건축연면적 가정 · {retainedGfa} ㎡</p>}
     {blocked && !basisMismatch && <p className="bad" role="status">
-      {blockedReasons[blocked] ?? '현재 자료로 두 안을 비교할 수 없습니다.'}
+      {blockedReasons[blocked] ?? '산정 기준, 기간 또는 필수 금융 입력이 맞지 않아 두 안을 비교할 수 없습니다.'}
     </p>}
     {!rateChanged && !comparison && <p className="muted">
-      {hasA && hasB ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.' : '유효한 현재 비교에 사용할 산정 결과가 필요합니다.'}
+      {hasA && hasB
+        ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.'
+        : hasB && baselineConfigured
+          ? '기준안 입력이 저장되어 있습니다. ‘기준안과 수정안 비교하기’를 누르면 기준안을 계산해 비교합니다.'
+          : hasB
+            ? '상단의 ‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.'
+            : '비교하려면 먼저 수정안의 사업수지를 산정(또는 재산정)하세요.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}

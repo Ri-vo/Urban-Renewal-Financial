@@ -80,6 +80,23 @@ def _view_blocker(view):
     return None
 
 
+def _comparable_basis(basis):
+    """Strip provenance timestamps/refs so scenarios with identical accounting rules compare across edits."""
+    normalized = deepcopy(basis)
+    normalized['base_definitions'] = {
+        k: vat for k, (_as_of, vat) in (normalized.get('base_definitions') or {}).items()
+    }
+    scope = normalized.get('semantic_scope')
+    if isinstance(scope, dict):
+        scope.pop('source_ref', None)
+        cost_finance = scope.get('cost_finance')
+        if isinstance(cost_finance, dict):
+            for entry in cost_finance.values():
+                if isinstance(entry, dict):
+                    entry.pop('evidence_ref', None)
+    return normalized
+
+
 def _pair_blocker(a, b, *, baseline_basis=None):
     if (a['mapping']['site_id'], a['request']['plan']['site_id']) != (
             b['mapping']['site_id'], b['request']['plan']['site_id']):
@@ -87,11 +104,12 @@ def _pair_blocker(a, b, *, baseline_basis=None):
     if (a['snapshot_id'], a['mode'], a['source']['source_version'], a['mapping']['site_version']) != (
             b['snapshot_id'], b['mode'], b['source']['source_version'], b['mapping']['site_version']):
         return 'different_source_snapshot'
-    if baseline_basis is None:
-        baseline_basis = _basis(a)
     if (a['request'].get('p33_construction_total') is None) != (b['request'].get('p33_construction_total') is None):
         return 'incompatible_definition_unit_or_horizon'
-    if baseline_basis != _basis(b):
+    if baseline_basis is None:
+        if _comparable_basis(_basis(a)) != _comparable_basis(_basis(b)):
+            return 'incompatible_definition_unit_or_horizon'
+    elif baseline_basis != _basis(b):
         return 'incompatible_definition_unit_or_horizon'
     return None
 

@@ -84,7 +84,7 @@ def assess_project(project, binding, *, packet_unavailable=False):
     construction_refs = [source_ref(item, day='publication_date', record='record_id') for item in external['contracts']]
     finance = retained(project['finance']) + observed([item for item in observations if item['field'] in (
         'association_revenue', 'association_expenditure', 'pre_development_valuation', 'post_development_valuation',
-        'official_proportional_rate', 'official_contribution')])
+        'official_proportional_rate')])
     pf = related('pf:')
     region = [basic['fields'].get(key) for key in ('시도', '시군구')]
 

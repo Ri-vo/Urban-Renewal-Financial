@@ -42,6 +42,7 @@ MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
+REDEVELOPMENT_SIMULATION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/redevelopment/contribution-simulation')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
@@ -511,6 +512,35 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'export_generation_failed'})
 
+    def redevelopment_simulation_request(self, session_id, *, read=False):
+        from .redevelopment_simulation import run_simulation
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            store = self.store()
+            if read:
+                envelope = store.get(session_id)
+                return self.respond(200, run_simulation(envelope))
+            body = self.read_body()
+            if (not isinstance(body, dict)
+                    or not {'event_version'} <= set(body) <= {'event_version', 'assumptions'}
+                    or type(body['event_version']) is not int):
+                raise SessionError('invalid_redevelopment_simulation_input', 422)
+            envelope = store.get(session_id)
+            if envelope['event_version'] != body['event_version']:
+                raise SessionError('redevelopment_simulation_session_changed', 409)
+            result = run_simulation(envelope, body.get('assumptions'))
+            if store.get(session_id)['event_version'] != envelope['event_version']:
+                raise SessionError('redevelopment_simulation_session_changed', 409)
+            return self.respond(200, result)
+        except ConnectionError:
+            return
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except Exception:
+            return self.respond(500, {'error': 'redevelopment_simulation_failed'})
+
     def do_POST(self):
         if urlsplit(self.path).path == '/api/atlas/spatial-summary':
             from .spatial_summary import summary_body
@@ -565,6 +595,8 @@ class Handler(ApiHandler):
         if match := CONSTRUCTION_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
             from .construction_benchmarks import dispatch
             return dispatch(self, *match.groups())
+        if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.redevelopment_simulation_request(match[1])
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.risk_request(match)
         if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()
@@ -839,6 +871,8 @@ class Handler(ApiHandler):
             return self.reverse_request(match, read=True)
         if match := RISK_ROUTE.fullmatch(parsed.path):
             return self.risk_request(match, read=True)
+        if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(parsed.path):
+            return self.redevelopment_simulation_request(match[1], read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.
         if parsed.path in ('/sp2.html', '/api/atlas/sp2-synthetic-reference'):
             if os.environ.get('SP2_ENABLE_SYNTHETIC_REFERENCE') != '1':

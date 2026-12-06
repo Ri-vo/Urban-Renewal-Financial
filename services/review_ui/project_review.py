@@ -21,8 +21,10 @@ from .project_assessment import assess_project
 
 EVIDENCE_FIELDS = ('project_type', 'development_stage', 'association_revenue', 'association_expenditure',
                    'pre_development_valuation', 'post_development_valuation', 'official_proportional_rate',
-                   'official_contribution', 'construction_contract', 'construction_cost_amendment',
+                   'construction_contract', 'construction_cost_amendment',
                    'approval_history', 'development_plan', 'pre_development_buildings', 'post_development_buildings')
+# Keep the existing snapshot address compatible with saved reviews that predated F17 removal.
+SNAPSHOT_EVIDENCE_FIELDS = EVIDENCE_FIELDS[:7] + ('official_contribution',) + EVIDENCE_FIELDS[7:]
 
 CATALOG_ID = re.compile(EDITION_PATTERN + r':[1-9][0-9]{0,8}')
 
@@ -169,7 +171,7 @@ def inspect_project(catalog_id):
     if project['notices']:
         available.add('approval_history')
     # Keep the existing snapshot address compatible with saved reviews.
-    project['unavailable_fields'] = [field for field in EVIDENCE_FIELDS if field not in available]
+    project['unavailable_fields'] = [field for field in SNAPSHOT_EVIDENCE_FIELDS if field not in available]
     site = fields.get('site')
     if site is None:
         provenance = dict(status='unverified', reference_date=catalog_date, source_url=row['url'],

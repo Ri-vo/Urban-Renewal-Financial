@@ -62,13 +62,18 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
   const [lookup, setLookup] = useState<{ source?: Source; error?: 'unavailable' | 'failed' }>({});
+  const [extraRegional, setExtraRegional] = useState<NonNullable<Source['project_review']>[]>([]);
   const [adoptSupply, setAdoptSupply] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [retry, setRetry] = useState(0);
-  const evidenceCatalogId = record?.regional_catalog_id ?? catalogId;
+  const evidenceCatalogIds = record?.regional_catalog_ids?.length
+    ? record.regional_catalog_ids
+    : record?.regional_catalog_id ? [record.regional_catalog_id] : [];
+  const evidenceCatalogId = evidenceCatalogIds[0] ?? catalogId;
   const [membershipRetry, setMembershipRetry] = useState(0);
   useEffect(() => {
     const request = new AbortController();
+    setExtraRegional([]);
     if (!catalogId && (!siteId || connectLock)) return;
     void api.projectSource(evidenceCatalogId ?? { siteId: siteId! }, request.signal).then(
       reply => {
@@ -80,12 +85,22 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
           ? project?.catalog_id === catalogId || linked
           : reply.response.records?.some(row => row.site_id === siteId && row.version === siteVersion);
         setLookup(matched ? { source: reply.response } : { error: 'failed' });
+        if (matched && evidenceCatalogIds.length > 1) {
+          void Promise.all(evidenceCatalogIds.slice(1).map(id =>
+            api.projectSource(id, request.signal).then(res => res.response.project_review).catch(() => undefined),
+          )).then(items => {
+            if (!request.signal.aborted) {
+              setExtraRegional(items.filter((item): item is NonNullable<Source['project_review']> =>
+                !!item && item.catalog_id === catalogId && !!item.regional_evidence));
+            }
+          });
+        }
       },
       error => { if (!request.signal.aborted) setLookup({ error: error instanceof ApiError && error.status === 404
         ? 'unavailable' : 'failed' }); },
     );
     return () => request.abort();
-  }, [api, catalogId, evidenceCatalogId, siteId, siteVersion, connectLock, retry]);
+  }, [api, catalogId, evidenceCatalogId, evidenceCatalogIds.join(','), siteId, siteVersion, connectLock, retry]);
   useEffect(() => {
     heading.current?.focus();
     if (!catalogId) return;
@@ -197,6 +212,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       item.status === 'missing' || item.status === 'unavailable').length}개 항목 확인 필요</summary>
       <ProjectEvidenceStatus project={project} /></details>}
     {project && <RegionalEvidence project={project} />}
+    {extraRegional.map(item => <RegionalEvidence key={item.regional_evidence?.catalog_id ?? item.catalog_id} project={item} />)}
     {project?.identification && <details><summary>연결된 자료 확인 · {project.identification.state === 'ready'
       ? `${project.identification.relationships.length}건` : '조회 불가'}</summary>
       <p>사업지 연결 근거입니다. 후보·참고 자료는 공식 경계나 금융 약정의 확인이 아닙니다.</p>

@@ -10,6 +10,7 @@ const recordSchema = z.object({
   households: z.number().int().nonnegative().nullable(), pnu: z.null(), geometry: z.null(), coordinates: z.null(),
   regional_source: z.record(z.string(), z.unknown()).optional(),
   regional_catalog_id: z.string().optional(),
+  regional_catalog_ids: z.array(z.string().min(1)).min(1).optional(),
   regional_record_id: z.string().optional(),
   representative_location: z.record(z.string(), z.unknown()).optional(),
   canonical_catalog_id: z.string().nullable().optional(),
@@ -36,9 +37,18 @@ export const catalogSchema = z.object({
   for (const s of sources) {
     const edition = sourceEdition(s);
     if (s.edition_id && edition !== `${s.source_id}:${s.sha256}`) return false;
+    if (allowed.has(edition)) return false;
     allowed.set(edition, s);
   }
-  if (reply.editions && (reply.editions.length !== allowed.size || reply.editions.some(ed => !allowed.has(ed)))) return false;
+  const primaryEdition = sourceEdition(reply.source);
+  const primary = allowed.get(primaryEdition);
+  if (!primary || primary.sha256 !== reply.source.sha256 || primary.edition_id !== reply.source.edition_id) return false;
+  if (reply.editions) {
+    const editionSet = new Set(reply.editions);
+    if (editionSet.size !== reply.editions.length || editionSet.size !== allowed.size || reply.editions.some(ed => !allowed.has(ed))) {
+      return false;
+    }
+  }
   return reply.total <= reply.total_snapshot_records && reply.records.length <= reply.page_size && ids.size === reply.records.length && reply.records.every(row => {
     const rowEdition = sourceEdition(row.source_snapshot);
     const expected = allowed.get(rowEdition);
@@ -71,7 +81,21 @@ export const atlasProjectsSchema = z.object({
     catalog_id: z.string(), kind: z.literal('reference'),
     source_edition: z.string(), source_record: z.string(),
   })),
-});
+}).refine(reply => {
+  if (reply.catalog_editions) {
+    const set = new Set(reply.catalog_editions);
+    if (set.size !== reply.catalog_editions.length || reply.catalog_edition !== reply.catalog_editions.join(',')) return false;
+  }
+  const allowed = reply.catalog_editions ?? (reply.catalog_edition ? reply.catalog_edition.split(',') : []);
+  const seen = new Set<string>();
+  for (const project of reply.projects) {
+    const id = project.record.catalog_id;
+    if (seen.has(id)) return false;
+    seen.add(id);
+    if (allowed.length && !allowed.some(ed => id.startsWith(ed + ':'))) return false;
+  }
+  return true;
+}, 'Invalid atlas projects contract');
 export type AtlasProjects = z.infer<typeof atlasProjectsSchema>;
 export const locationLabels = { verified: '확인된 사업지 위치', representative: '주소 기반 대표 위치', reference: '기록 필지 기반 참조 위치' };
 export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];

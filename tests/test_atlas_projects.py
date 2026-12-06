@@ -169,8 +169,8 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
                 return SimpleNamespace(fetchall=lambda: [(r,) for r in args[1] if r in nat_rows])
             if 'SELECT count(*)' in sql:
                 has_q = 'strpos' in sql
-                excluded = set(args[6] if has_q else args[2])
-                q_str = args[7].lower() if has_q else None
+                excluded = set(args[2])
+                q_str = args[3].lower() if has_q else None
                 cnt = 0
                 for r, raw in nat_rows.items():
                     if not q_str or q_str in raw['구역명칭'].lower() or (r == 2 and q_str in reg_rows[2]['구역명칭'].lower()):
@@ -181,8 +181,8 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
                 return SimpleNamespace(fetchone=lambda: (cnt,))
             if 'SELECT p.snapshot_id, p.source_row, p.attributes' in sql:
                 has_q = 'strpos' in sql
-                excluded = set(args[6] if has_q else args[2])
-                q_str = args[7].lower() if has_q else None
+                excluded = set(args[2])
+                q_str = args[3].lower() if has_q else None
                 limit, offset = args[-2], args[-1]
                 out = []
                 for r, raw in sorted(nat_rows.items()):
@@ -305,3 +305,70 @@ def test_unified_map_preserves_national_location_and_falls_back_to_regional_keep
     assert by_id[f'{nat_edition}:3']['location']['basis'] == 'regional_representative_parcel'
     assert by_id[f'{nat_edition}:3']['site_id'] == 'site-3'
     assert by_id[f'{nat_edition}:3']['record']['regional_catalog_id'] == f'{reg_edition}:3'
+
+
+def test_many_to_one_aliases_preserve_all_regional_ids_and_search_without_duplicates():
+    from services.review_ui.source_geo_postgres import catalog
+
+    nat_sha = '3' * 64
+    reg_sha = '4' * 64
+    nat_edition = f'molit:15160169:{nat_sha}'
+    reg_edition = f'urf:regional-catalog:{reg_sha}'
+
+    nat_source = {
+        'file': 'molit.csv', 'url': 'https://example.com/molit.csv', 'sha256': nat_sha,
+        'reference_date': '2026-06-30', 'retrieved_at': '2026-07-01T00:00:00Z',
+        'encoding': 'utf-8', 'record_count': 1,
+    }
+    reg_source = {
+        'file': 'regional.jsonl', 'url': None, 'sha256': reg_sha,
+        'reference_date': None, 'retrieved_at': None,
+        'encoding': 'utf-8', 'edition_id': reg_edition, 'source_id': 'urf:regional-catalog',
+        'record_count': 2,
+        'aliases': {
+            '2': {'status': 'confirmed_identity_only', 'catalog_id': f'{nat_edition}:2', 'evidence': {}},
+            '3': {'status': 'confirmed_identity_only', 'catalog_id': f'{nat_edition}:2', 'evidence': {}},
+        },
+    }
+    nat_rows = {2: {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당제10', '현 사업추진단계': '시행', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': '10'}}
+    reg_rows = {
+        2: {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당10별칭A', '현 사업추진단계': '시행', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': ''},
+        3: {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당10별칭B', '현 사업추진단계': '시행', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': ''},
+    }
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            if 'SET TRANSACTION' in sql:
+                return SimpleNamespace(fetchall=lambda: [])
+            if 'SELECT source_row FROM catalog.redevelopment_projects' in sql:
+                return SimpleNamespace(fetchall=lambda: [(r,) for r in args[1] if r in nat_rows])
+            if 'SELECT count(*)' in sql:
+                excluded = set(args[2])
+                q_str = args[3].lower() if 'EXISTS' in sql else None
+                cnt = 0
+                for r, raw in nat_rows.items():
+                    if not q_str or q_str in raw['구역명칭'].lower() or any(q_str in reg_rows[rr]['구역명칭'].lower() for rr in reg_rows):
+                        cnt += 1
+                for r, raw in reg_rows.items():
+                    if r not in excluded:
+                        cnt += 1
+                return SimpleNamespace(fetchone=lambda: (cnt,))
+            if 'SELECT p.snapshot_id, p.source_row, p.attributes' in sql:
+                return SimpleNamespace(fetchall=lambda: [(nat_edition, 2, nat_rows[2])])
+            raise AssertionError(f'Unexpected SQL: {sql}')
+
+    @contextmanager
+    def fake_conn():
+        yield FakeDb()
+
+    def fake_snapshot(db, *, selection=None, regional=False):
+        return ([], reg_source, reg_edition, {}) if regional else ([], nat_source, nat_edition, {})
+
+    with patch('services.review_ui.source_geo_postgres.connection', fake_conn), \
+            patch('services.review_ui.source_geo_postgres.catalog_snapshot', fake_snapshot):
+        res = catalog('q=신당10별칭B')
+        assert res['total'] == 1
+        assert len(res['records']) == 1
+        assert res['records'][0]['catalog_id'] == f'{nat_edition}:2'
+        assert res['records'][0]['regional_catalog_id'] == f'{reg_edition}:2'
+        assert res['records'][0]['regional_catalog_ids'] == [f'{reg_edition}:2', f'{reg_edition}:3']

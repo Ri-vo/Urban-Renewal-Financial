@@ -164,13 +164,20 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const catalogRows = state === 'ready' ? (records ?? []).map(catalogRow).filter(matchesAttributes)
     : state === 'error' ? [...byId.values()].map(marker => catalogRow(marker.record)).filter(row => matchesLocal(row) && matchesAttributes(row)) : [];
   const catalogSiteIds = new Set(catalogRows.flatMap(row => row.registered ? [row.registered.siteId] : []));
+  const hasCatalogQuery = !!(query.q?.trim() || query.province || query.city || query.type || query.stage);
+  const allCatalogMatchedKnown = !!reply && reply.total <= reply.page_size;
   const registeredRows = registered.filter(site => {
     const marker = bySite.get(site.siteId);
     const binding = bindings[site.siteId];
     const includedInCatalog = marker && state === 'ready' && !!edition &&
       projects?.catalog_edition === edition && matchesCatalog(marker.record, query);
-    const exactCatalogBound = !!binding && byCatalogSite.get(binding) === site.siteId && state === 'ready';
-    return !exactCatalogBound && !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
+    const onCurrentPage = !!binding && catalogRows.some(row => row.id === binding);
+    const boundInUnfilteredCatalog = !!binding && byCatalogSite.get(binding) === site.siteId &&
+      state === 'ready' && !hasCatalogQuery && !location && !review;
+    const boundInCompleteResult = !!binding && byCatalogSite.get(binding) === site.siteId &&
+      state === 'ready' && allCatalogMatchedKnown && onCurrentPage;
+    return !onCurrentPage && !boundInUnfilteredCatalog && !boundInCompleteResult &&
+      !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
   })
     .map<DiscoveryRow>(site => {
       const marker = bySite.get(site.siteId);

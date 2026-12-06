@@ -289,7 +289,7 @@ def query(edition=None):
                 if mode == 'pinned_unified':
                     raise
             if reg_snapshot:
-                reg_to_nat, nat_to_reg = _active_aliases(db, snapshot, reg_source)
+                reg_to_nat, nat_to_regs = _active_aliases(db, snapshot, reg_source)
                 reg_rows = db.execute("""SELECT p.source_row,p.attributes,r.payload
                     FROM catalog.redevelopment_projects p JOIN evidence.source_records r
                       ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
@@ -297,9 +297,9 @@ def query(edition=None):
                 if len(reg_rows) != reg_source['record_count']:
                     raise InventoryUnavailable('catalog_snapshot_mismatch')
             else:
-                reg_to_nat, nat_to_reg = {}, {}
+                reg_to_nat, nat_to_regs = {}, {}
         else:
-            reg_to_nat, nat_to_reg = {}, {}
+            reg_to_nat, nat_to_regs = {}, {}
     try:
         with connection() as db:
             boundary_metadata = boundaries(db, snapshot, linked)
@@ -313,17 +313,18 @@ def query(edition=None):
         if ordinal in points:
             point, location = points[ordinal]
             position = json.loads(point)['coordinates']
-        elif ordinal in nat_to_reg:
-            _, reg_payload = reg_by_ordinal[nat_to_reg[ordinal]]
-            loc = _regional_location(reg_payload)
+        elif ordinal in nat_to_regs:
+            loc = next((_regional_location(reg_by_ordinal[reg_row][1]) for reg_row in nat_to_regs[ordinal]), None)
             if not loc:
                 continue
             position, location = loc
         else:
             continue
         record = catalog_record(ordinal, raw, source, reviews)
-        if ordinal in nat_to_reg:
-            record['regional_catalog_id'] = f'{reg_snapshot}:{nat_to_reg[ordinal]}'
+        if ordinal in nat_to_regs:
+            linked_ids = [f'{reg_snapshot}:{reg_row}' for reg_row in nat_to_regs[ordinal]]
+            record['regional_catalog_id'] = linked_ids[0]
+            record['regional_catalog_ids'] = linked_ids
         projects.append(dict(record=record, position=position,
                              location=location, site_id=registered_sites.get(record['catalog_id'])))
     for ordinal, raw, reg_payload in reg_rows:

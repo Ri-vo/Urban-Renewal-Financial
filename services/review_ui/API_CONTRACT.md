@@ -324,7 +324,7 @@ Atlas building and planning layer clients may request `view=map` to receive disp
 
 ### GET /api/atlas/catalog
 
-PostgreSQL에서 `edition`을 생략하면 활성 전국 판본과 활성 지역 판본을 하나의 논리적 질의 범위로 통합 조회하며, 확인된 동일 사업(`confirmed_identity_only`이면서 현재 활성 전국 판본과 일치하는 대상)만 중복 제거하고 전국 정규 ID를 유지한 채 `regional_catalog_id`를 연결한다. 통합 질의에서 `q` 검색은 연결된 지역 사업명·지역명도 함께 검색한다. `edition=regional`은 활성 지역 판본을, 단일 정규 판본 ID는 해당 보관 판본을, 쉼표로 구분된 `<national>,<regional>`은 통합 페이지네이션·지도 연동을 위한 고정 판본 조합을 조회한다. 통합 응답은 `sources`와 `editions`로 허용 판본 집합을 선언한다.
+PostgreSQL에서 `edition`을 생략하면 활성 전국 판본과 활성 지역 판본을 하나의 논리적 질의 범위로 통합 조회하며, 확인된 동일 사업(`confirmed_identity_only`이면서 현재 활성 전국 판본에 대상 행이 존재하는 별칭)만 중복 제거하고 전국 정규 ID를 유지한 채 `regional_catalog_id`(및 다대일 별칭이 있을 때 전체 목록 `regional_catalog_ids`)를 연결한다. 통합 질의에서 `q` 검색은 연결된 모든 지역 별칭의 시도·시군구·사업명도 함께 검색한다. 반면 기존 명시적 단일 지역 판본 질의(`edition=regional` 또는 단일 `urf:regional-catalog:<sha>`)는 하위 호환성을 위해 전국 판본을 함께 조회하지 않고 해당 판본 메타데이터의 모든 `aliases`를 지역 목록에서 제외한다(확인된 별칭은 `/api/review/project-source?catalog_id=...`로 직접 열람 가능). 쉼표로 구분된 `<national>,<regional>`은 통합 페이지네이션·지도 연동을 위한 고정 판본 조합을 조회하며, 통합 응답은 `sources`와 `editions`로 허용 판본 집합을 선언한다.
 같은 `edition`(또는 통합 `editions` 조합)을 `GET /api/atlas/projects`에 전달하면 동일한 판본 조합의 지도 위치(전국 위치 우선, 전국 위치 부재 시 확인된 지역 대표점 보완)를 반환한다.
 대표점의 PNU는 Spatial 조회의 선택 대상으로 사용할 수 있으며 별도의 활성 필지 판본에서 집계한다.
 확인된 동일 사업은 지역 목록에서 중복을 제거하고 지역 대표점에는 기존 전국 ID를 유지한다.

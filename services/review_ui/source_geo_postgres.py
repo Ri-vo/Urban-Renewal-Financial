@@ -418,12 +418,12 @@ def _active_aliases(db, nat_snapshot, reg_source):
         'SELECT source_row FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND source_row=ANY(%s)',
         (nat_snapshot, [nat_row for _, nat_row in candidates])).fetchall()}
     reg_to_nat = {}
-    nat_to_reg = {}
+    nat_to_regs = {}
     for reg_row, nat_row in sorted(candidates):
         if nat_row in existing:
             reg_to_nat[reg_row] = nat_row
-            nat_to_reg.setdefault(nat_row, reg_row)
-    return reg_to_nat, nat_to_reg
+            nat_to_regs.setdefault(nat_row, []).append(reg_row)
+    return reg_to_nat, nat_to_regs
 
 
 def _clean_source(source):
@@ -514,10 +514,11 @@ def catalog(query, *, today=None):
             if mode == 'pinned_unified':
                 raise
 
-        reg_to_nat, nat_to_reg = _active_aliases(db, nat_snapshot, reg_source) if reg_snapshot else ({}, {})
+        reg_to_nat, nat_to_regs = _active_aliases(db, nat_snapshot, reg_source) if reg_snapshot else ({}, {})
         excluded_reg_rows = sorted(reg_to_nat)
-        alias_nat_rows = list(nat_to_reg)
-        alias_reg_rows = [nat_to_reg[n] for n in alias_nat_rows]
+        alias_pairs = [(nat_row, reg_row) for nat_row, reg_rows in nat_to_regs.items() for reg_row in reg_rows]
+        alias_nat_rows = [nat_row for nat_row, _ in alias_pairs]
+        alias_reg_rows = [reg_row for _, reg_row in alias_pairs]
 
         if reg_snapshot:
             scope_sql = '(p.snapshot_id=%s OR (p.snapshot_id=%s AND NOT (p.source_row=ANY(%s))))'
@@ -526,25 +527,21 @@ def catalog(query, *, today=None):
             scope_sql = 'p.snapshot_id=%s'
             scope_args = [nat_snapshot]
 
-        joins = ''
-        join_args = []
         conditions = [scope_sql]
         args = list(scope_args)
         if values.get('q'):
             q_val = values['q'].casefold()
             if reg_snapshot and alias_nat_rows:
-                joins = (' LEFT JOIN unnest(%s::integer[], %s::integer[]) AS a(nat_row, reg_row)'
-                         ' ON p.snapshot_id=%s AND p.source_row=a.nat_row'
-                         ' LEFT JOIN catalog.redevelopment_projects rp'
-                         ' ON rp.snapshot_id=%s AND rp.source_row=a.reg_row')
-                join_args = [alias_nat_rows, alias_reg_rows, nat_snapshot, reg_snapshot]
                 conditions.append(
                     '(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0'
                     ' OR strpos(lower(p.project_name),lower(%s))>0'
-                    ' OR (rp.source_row IS NOT NULL AND (strpos(lower(rp.province),lower(%s))>0'
-                    ' OR strpos(lower(rp.district),lower(%s))>0 OR strpos(lower(rp.project_name),lower(%s))>0)))'
+                    ' OR (p.snapshot_id=%s AND EXISTS ('
+                    ' SELECT 1 FROM unnest(%s::integer[], %s::integer[]) AS a(nat_row, reg_row)'
+                    ' JOIN catalog.redevelopment_projects rp ON rp.snapshot_id=%s AND rp.source_row=a.reg_row'
+                    ' WHERE a.nat_row=p.source_row AND (strpos(lower(rp.province),lower(%s))>0'
+                    ' OR strpos(lower(rp.district),lower(%s))>0 OR strpos(lower(rp.project_name),lower(%s))>0))))'
                 )
-                args.extend([q_val] * 6)
+                args.extend([q_val] * 3 + [nat_snapshot, alias_nat_rows, alias_reg_rows, reg_snapshot] + [q_val] * 3)
             else:
                 conditions.append('(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0 OR strpos(lower(p.project_name),lower(%s))>0)')
                 args.extend([q_val] * 3)
@@ -555,16 +552,16 @@ def catalog(query, *, today=None):
 
         where = ' AND '.join(conditions)
         total, = db.execute(
-            f'SELECT count(*) FROM catalog.redevelopment_projects p{joins} WHERE {where}',
-            [*join_args, *args]).fetchone()
+            f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}',
+            args).fetchone()
         offset = (page - 1) * size
         rows = [] if offset >= total else db.execute(
             f'''SELECT p.snapshot_id, p.source_row, p.attributes
-                FROM catalog.redevelopment_projects p{joins}
+                FROM catalog.redevelopment_projects p
                 WHERE {where}
                 ORDER BY (p.snapshot_id != %s), p.source_row, p.snapshot_id
                 LIMIT %s OFFSET %s''',
-            [*join_args, *args, nat_snapshot, size, offset]).fetchall()
+            [*args, nat_snapshot, size, offset]).fetchall()
         reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
         payloads = {}
         if reg_snapshot and reg_ordinals:
@@ -584,8 +581,10 @@ def catalog(query, *, today=None):
     for snap, ordinal, raw in rows:
         if snap == nat_snapshot:
             item = catalog_record(ordinal, raw, nat_source, nat_reviews)
-            if ordinal in nat_to_reg:
-                item['regional_catalog_id'] = f'{reg_snapshot}:{nat_to_reg[ordinal]}'
+            if ordinal in nat_to_regs:
+                linked_ids = [f'{reg_snapshot}:{reg_row}' for reg_row in nat_to_regs[ordinal]]
+                item['regional_catalog_id'] = linked_ids[0]
+                item['regional_catalog_ids'] = linked_ids
             output.append(item)
         else:
             output.append(catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}']))

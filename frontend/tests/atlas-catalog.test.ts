@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { createApiClient, LatestRequest } from '../src/api';
 import { projectIndex } from '../src/features/site-selection/NationwideCatalog';
-import { catalogSchema, type AtlasProjects } from '../src/features/site-selection/catalog-contract';
+import { atlasProjectsSchema, catalogSchema, type AtlasProjects } from '../src/features/site-selection/catalog-contract';
 const data = JSON.parse(execFileSync('python', ['-c', "import json; from services.review_ui.atlas_catalog import search; print(json.dumps(search('page_size=3'), ensure_ascii=True))"], { cwd: '..', encoding: 'utf8' }));
 test('actual catalog response validates and rejects fabricated geometry', async () => {
   const parsed = catalogSchema.parse(data);
@@ -101,6 +101,49 @@ test('unified multi-edition catalog validates records from both editions and rej
   const dup = structuredClone(unified);
   dup.records[1].catalog_id = dup.records[0].catalog_id;
   assert.equal(catalogSchema.safeParse(dup).success, false);
+
+  // Rejects duplicate sources, missing primary source, and duplicate editions
+  const dupSources = structuredClone(unified);
+  dupSources.sources.push(structuredClone(regSource));
+  assert.equal(catalogSchema.safeParse(dupSources).success, false);
+
+  const missingPrimary = structuredClone(unified);
+  missingPrimary.sources = [regSource];
+  missingPrimary.editions = [regEdition];
+  missingPrimary.records = [regRecord];
+  missingPrimary.total = 1;
+  assert.equal(catalogSchema.safeParse(missingPrimary).success, false);
+
+  const dupEditions = structuredClone(unified);
+  dupEditions.editions = [natEdition, natEdition];
+  assert.equal(catalogSchema.safeParse(dupEditions).success, false);
+});
+
+test('atlasProjectsSchema enforces catalog_edition and catalog_editions consistency', () => {
+  const [first] = catalogSchema.parse(data).records;
+  const natEdition = 'molit:15160169:' + first.source_snapshot.sha256;
+  const regSha = 'f'.repeat(64);
+  const regEdition = 'urf:regional-catalog:' + regSha;
+  const location = {
+    kind: 'representative', basis: 'regional_representative_parcel', pnu: '1153010600102310000',
+    parcel_edition: null, source_edition: 'ed', source_url: null, source_record: '2', reference_date: null, address: null,
+  } as const;
+  const valid: AtlasProjects = {
+    state: 'ok',
+    catalog_edition: `${natEdition},${regEdition}`,
+    catalog_editions: [natEdition, regEdition],
+    projects: [{ record: first, location, position: [126.87, 37.51], site_id: null }],
+    boundaries: [],
+  };
+  assert.equal(atlasProjectsSchema.safeParse(valid).success, true);
+
+  const mismatch = structuredClone(valid);
+  mismatch.catalog_edition = natEdition;
+  assert.equal(atlasProjectsSchema.safeParse(mismatch).success, false);
+
+  const dupProj = structuredClone(valid);
+  dupProj.projects.push(structuredClone(valid.projects[0]));
+  assert.equal(atlasProjectsSchema.safeParse(dupProj).success, false);
 });
 
 test('projectIndex associates markers across unified multi-edition responses', () => {

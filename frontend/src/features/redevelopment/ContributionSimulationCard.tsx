@@ -135,10 +135,13 @@ export function ContributionSimulationCard({
   const [geoNote, setGeoNote] = useState('');
 
   const epochRef = useRef(0);
+  const geoEpochRef = useRef(0);
   const activeBindingRef = useRef(bindingKey);
   activeBindingRef.current = bindingKey;
   const activeSitePlanRef = useRef(sitePlanKey);
   activeSitePlanRef.current = sitePlanKey;
+  const latestDraftRef = useRef(draft);
+  latestDraftRef.current = draft;
   const actionAbortRef = useRef<AbortController | null>(null);
   const geoAbortRef = useRef<AbortController | null>(null);
 
@@ -149,9 +152,11 @@ export function ContributionSimulationCard({
     actionAbortRef.current?.abort();
     geoAbortRef.current?.abort();
     epochRef.current += 1;
+    geoEpochRef.current += 1;
     setDraft(makeDraft(c1.memberIncl != null, {}));
     setAppliedSignature('');
     setReply(null);
+    setGeoLoading(false);
     setGeoNote('');
     setError('');
   }, [sitePlanKey]);
@@ -214,12 +219,12 @@ export function ContributionSimulationCard({
     const assumptions: ContributionAssumptions = {
       member_sale_price_ratio_pct: ratioTrim || null,
       selected_housing_type: draft.selectedType || null,
-      individual_prior_asset_valuation_krw: nums.individualValuation,
       use_official_aggregate_valuation: draft.useOfficialAggregate,
       existing_reference_area_m2: areaTrim || null,
       other_revenue_krw: nums.otherRevenue,
       other_project_costs_krw: nums.otherCosts,
     };
+    if (nums.individualValuation !== null) assumptions.individual_prior_asset_valuation_krw = nums.individualValuation;
     if (!draft.useOfficialAggregate || reply?.official_valuation.status !== 'eligible') assumptions.aggregate_prior_asset_valuation_krw = nums.aggregateValuation;
     if (nums.reservedUnits !== null) assumptions.reserved_units = nums.reservedUnits;
     if (c1.memberIncl == null && nums.confirmedMemberUnits !== null) assumptions.confirmed_member_units = nums.confirmedMemberUnits;
@@ -291,12 +296,21 @@ export function ContributionSimulationCard({
     geoAbortRef.current?.abort();
     const controller = new AbortController();
     geoAbortRef.current = controller;
+    const expectedGeoEpoch = ++geoEpochRef.current;
     const expectedSitePlan = sitePlanKey;
+    const expectedArea = areaTrim;
+    const expectedIndiv = draft.individualValuation;
     setGeoLoading(true);
     setGeoNote('');
     try {
       const geo = await api.geographicMarket(new URLSearchParams({ region, scope: 'district', months: '24' }), controller.signal);
-      if (controller.signal.aborted || activeSitePlanRef.current !== expectedSitePlan) return;
+      if (
+        controller.signal.aborted
+        || geoEpochRef.current !== expectedGeoEpoch
+        || activeSitePlanRef.current !== expectedSitePlan
+        || latestDraftRef.current.existingReferenceAreaM2.trim() !== expectedArea
+        || latestDraftRef.current.individualValuation !== expectedIndiv
+      ) return;
       const summary = geo.analysis.summary as Record<string, unknown> | null;
       const medPerM2 = (summary?.transaction_weighted_krw_per_exclusive_m2 as { median?: number } | undefined)?.median;
       const complexCount = typeof summary?.complex_count === 'number' ? summary.complex_count : 0;
@@ -308,9 +322,11 @@ export function ContributionSimulationCard({
       setGeoNote(`${region} 기존 아파트 ㎡당 중위 실거래가(${exactWon(medPerM2)}/㎡) × 입력 전용 ${areaTrim}㎡ 참고 적용 · 공식 감정평가액 아님`);
     } catch (err) {
       if (controller.signal.aborted || (err as { name?: string })?.name === 'AbortError') return;
-      if (activeSitePlanRef.current === expectedSitePlan) setGeoNote('주변 실거래 자료를 조회할 수 없습니다. 직접 금액을 입력하세요.');
+      if (geoEpochRef.current === expectedGeoEpoch && activeSitePlanRef.current === expectedSitePlan) {
+        setGeoNote('주변 실거래 자료를 조회할 수 없습니다. 직접 금액을 입력하세요.');
+      }
     } finally {
-      if (activeSitePlanRef.current === expectedSitePlan) setGeoLoading(false);
+      if (geoEpochRef.current === expectedGeoEpoch && activeSitePlanRef.current === expectedSitePlan) setGeoLoading(false);
     }
   }
 
@@ -498,9 +514,12 @@ export function ContributionSimulationCard({
               <button type="submit" className="d11-primary" disabled={loading}>{loading ? '계산 중...' : '시뮬레이션 실행'}</button>
               <button type="button" className="d11-secondary" disabled={loading} onClick={() => {
                 actionAbortRef.current?.abort();
+                geoAbortRef.current?.abort();
                 epochRef.current += 1;
+                geoEpochRef.current += 1;
                 setAppliedSignature('');
                 setDraft(makeDraft(c1.memberIncl != null, typePrices));
+                setGeoLoading(false);
                 setGeoNote('');
                 setError('');
               }}>가정 초기화</button>

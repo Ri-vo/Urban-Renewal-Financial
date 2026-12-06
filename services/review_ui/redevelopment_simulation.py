@@ -256,9 +256,9 @@ def run_simulation(envelope, assumptions=None):
     else:
         agg_val, agg_prov = None, 'unknown'
 
-    if 'individual_prior_asset_valuation_krw' in assumptions:
+    if assumptions.get('individual_prior_asset_valuation_krw') is not None:
         indiv_val = assumptions['individual_prior_asset_valuation_krw']
-        indiv_prov = 'user_assumption' if indiv_val is not None else 'unknown'
+        indiv_prov = 'user_assumption'
     elif market_ref['state'] == 'eligible':
         indiv_val, indiv_prov = market_ref['suggested_krw'], 'market_reference'
     else:

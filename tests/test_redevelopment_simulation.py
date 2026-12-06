@@ -109,8 +109,9 @@ def test_p1_1_market_eligibility_and_p2_1_official_valuation_eligibility(monkeyp
     assert no_area['market_reference']['state'] == 'area_required'
     assert no_area['provenance']['individual_prior_asset_valuation_krw']['value'] is None
 
-    # With explicit existing_reference_area_m2: uses convert_indicative on indicative_basis (10M * 50 = 500M)
-    with_area = run_simulation(envelope, {'confirmed_member_units': 10, 'aggregate_prior_asset_valuation_krw': 1000, 'existing_reference_area_m2': '50', 'other_revenue_krw': 0, 'other_project_costs_krw': 0})
+    # With explicit existing_reference_area_m2 (even if null sent for individual valuation): applies eligible market_reference on first request
+    with_area = run_simulation(envelope, {'confirmed_member_units': 10, 'aggregate_prior_asset_valuation_krw': 1000, 'existing_reference_area_m2': '50', 'individual_prior_asset_valuation_krw': None, 'other_revenue_krw': 0, 'other_project_costs_krw': 0})
+    assert with_area['status'] == 'calculated'
     assert with_area['market_reference']['state'] == 'eligible'
     assert with_area['market_reference']['suggested_krw'] == 500_000_000
     assert with_area['provenance']['individual_prior_asset_valuation_krw']['source_kind'] == 'market_reference'

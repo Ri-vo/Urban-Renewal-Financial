@@ -33,14 +33,6 @@ export function catalogFacts(record: CatalogRecord): Facts {
   };
 }
 
-function matchesCatalog(record: CatalogRecord, query: CatalogQuery) {
-  const raw = record.raw_fields;
-  const text = query.q?.trim().toLowerCase();
-  const values = { province: raw['시도'], city: raw['시군구'], type: raw['사업유형'], stage: raw['현 사업추진단계'] };
-  return (!text || [raw['시도'], raw['시군구'], raw['구역명칭']].some(value => value?.toLowerCase().includes(text))) &&
-    filters.every(([key]) => !query[key] || values[key]?.trim() === query[key]);
-}
-
 export function projectIndex(reply?: AtlasProjects, edition?: string) {
   const projects = new Map<string, AtlasProject>();
   const registered = new Map<string, AtlasProject>();
@@ -91,32 +83,35 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const [compareOpen, setCompareOpen] = useState(false);
 
   const requestedEdition = pinnedEdition;
-  const scansCatalog = (!!location || !!review) && review !== 'unavailable' && review !== 'unknown';
-  const serverPage = scansCatalog ? 1 : page;
+  const bindingCounts = new Map<string, number>();
+  Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
+  const registeredById = new Map(registered.map(site => [site.siteId, site]));
+  const checkIdsKey = Object.values(bindings).filter(id => bindingCounts.get(id) === 1).sort().join(',');
+  const eligibleIdsKey = Object.entries(bindings)
+    .filter(([siteId, id]) => bindingCounts.get(id) === 1 && registeredById.get(siteId)?.eligibility === 'eligible')
+    .map(([, id]) => id)
+    .sort()
+    .join(',');
 
   useEffect(() => {
     if (!active) return;
     setState('loading');
     void request.run(async signal => {
-      const cacheKey = JSON.stringify([query, requestedEdition ?? '', serverPage, scansCatalog]);
+      const cacheKey = JSON.stringify([query, requestedEdition ?? '', page, location, review, eligibleIdsKey, checkIdsKey]);
       const cached = cache.current.get(cacheKey);
       if (cached) return cached;
-      const first = await api.catalog({ ...query, edition: requestedEdition, page: serverPage,
-        page_size: scansCatalog ? 100 : pageSize, include_filters: 1 }, signal);
-      if (!scansCatalog || first.total <= first.page_size) {
-        const value = { first, rows: first.records };
-        cache.current.set(cacheKey, value);
-        return value;
-      }
-      const edition = (first.editions ?? [first.source.edition_id ?? 'molit:15160169:' + first.source.sha256]).join(',');
-      const rows = [...first.records];
-      const lastPage = Math.ceil(first.total / first.page_size);
-      for (let next = 2; next <= lastPage; next += 2) {
-        const pages = await Promise.all(Array.from({ length: Math.min(2, lastPage - next + 1) }, (_, offset) =>
-          api.catalog({ ...query, edition, page: next + offset, page_size: first.page_size }, signal)));
-        for (const result of pages) rows.push(...result.records);
-      }
-      const value = { first, rows };
+      const first = await api.catalog({
+        ...query,
+        edition: requestedEdition,
+        page,
+        page_size: pageSize,
+        include_filters: 1,
+        ...(location ? { location } : {}),
+        ...(review ? { review } : {}),
+        ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
+        ...(checkIdsKey ? { check_ids: checkIdsKey } : {}),
+      }, signal);
+      const value = { first, rows: first.records };
       cache.current.set(cacheKey, value);
       return value;
     }, result => {
@@ -137,18 +132,15 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       onCatalogEdition(nextEdition);
     });
     return () => request.invalidate();
-  }, [active, api, onCatalogEdition, requestedEdition, query, retry, request, scansCatalog, serverPage]);
+  }, [active, api, checkIdsKey, eligibleIdsKey, location, onCatalogEdition, page, query, requestedEdition, request, retry, review]);
 
   const replyEditions = reply ? (reply.editions ?? [reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256]) : [];
   const edition = reply ? replyEditions.join(',') : undefined;
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projects, edition), [projects, edition]);
   const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
     && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
-  const bindingCounts = new Map<string, number>();
-  Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
   const byCatalogSite = new Map(Object.entries(bindings).filter(([, id]) =>
     bindingCounts.get(id) === 1 && replyEditions.some(ed => id.startsWith(ed + ':'))).map(([site, id]) => [id, site]));
-  const registeredById = new Map(registered.map(site => [site.siteId, site]));
   const text = query.q?.trim().toLowerCase();
   const matchesLocal = (facts: Facts) => (!text || [facts.name, facts.region, facts.type].some(value => value?.toLowerCase().includes(text))) &&
     (!query.province || facts.region?.includes(query.province)) && (!query.city || facts.region?.includes(query.city)) &&
@@ -161,35 +153,25 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       location: marker ? 'located' : usableLocation ? 'unlocated' : 'unknown', eligibility: siteId && registeredById.get(siteId)?.eligibility === 'eligible' ? 'eligible' : 'catalog' };
   };
   const matchesAttributes = (row: DiscoveryRow) => (!location || location === row.location) && (!review || review === row.eligibility);
-  const catalogRows = state === 'ready' ? (records ?? []).map(catalogRow).filter(matchesAttributes)
+  const catalogRows = state === 'ready' ? (records ?? []).map(catalogRow)
     : state === 'error' ? [...byId.values()].map(marker => catalogRow(marker.record)).filter(row => matchesLocal(row) && matchesAttributes(row)) : [];
   const catalogSiteIds = new Set(catalogRows.flatMap(row => row.registered ? [row.registered.siteId] : []));
-  const hasCatalogQuery = !!(query.q?.trim() || query.province || query.city || query.type || query.stage);
-  const allCatalogMatchedKnown = !!reply && reply.total <= reply.page_size;
+  const matchedCheckIds = new Set(reply?.matched_check_ids ?? []);
   const registeredRows = registered.filter(site => {
-    const marker = bySite.get(site.siteId);
     const binding = bindings[site.siteId];
-    const includedInCatalog = marker && state === 'ready' && !!edition &&
-      projects?.catalog_edition === edition && matchesCatalog(marker.record, query);
-    const onCurrentPage = !!binding && catalogRows.some(row => row.id === binding);
-    const boundInUnfilteredCatalog = !!binding && byCatalogSite.get(binding) === site.siteId &&
-      state === 'ready' && !hasCatalogQuery && !location && !review;
-    const boundInCompleteResult = !!binding && byCatalogSite.get(binding) === site.siteId &&
-      state === 'ready' && allCatalogMatchedKnown && onCurrentPage;
-    return !onCurrentPage && !boundInUnfilteredCatalog && !boundInCompleteResult &&
-      !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
+    const includedInCatalog = state === 'ready' && !!binding && matchedCheckIds.has(binding);
+    return !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
   })
     .map<DiscoveryRow>(site => {
       const marker = bySite.get(site.siteId);
       return marker ? catalogRow(marker.record) : { ...site, registered: site, id: site.siteId, location: 'unknown' };
     }).filter(matchesAttributes);
-  const count = location || review ? catalogRows.length : reply?.total ?? 0;
+  const count = reply?.total ?? 0;
   const pageCount = state === 'ready' ? Math.ceil(count / pageSize) : 0;
-  const rows = [...(page === 1 ? registeredRows : []),
-    ...((location || review) && state === 'ready' ? catalogRows.slice((page - 1) * pageSize, page * pageSize) : catalogRows)];
+  const rows = [...(page === 1 ? registeredRows : []), ...catalogRows];
 
   function goToPage(next: number) {
-    if (!scansCatalog) setPinnedEdition(edition);
+    setPinnedEdition(edition);
     setPage(next);
   }
 

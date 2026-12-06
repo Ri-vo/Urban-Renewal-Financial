@@ -430,15 +430,80 @@ def _clean_source(source):
     return {key: value for key, value in source.items() if key != 'aliases'}
 
 
+def _parse_id_list(raw):
+    from services.source_geo.regional_catalog import EDITION_PATTERN
+
+    if not raw:
+        return []
+    parts = [part.strip() for part in raw.split(',') if part.strip()]
+    if len(parts) > 100:
+        raise ValueError()
+    pattern = EDITION_PATTERN + r':[1-9][0-9]{0,8}'
+    parsed = []
+    for part in parts:
+        if not re.fullmatch(pattern, part):
+            raise ValueError()
+        snap, _, ordinal = part.rpartition(':')
+        parsed.append((snap, int(ordinal)))
+    return parsed
+
+
+def _id_set_condition(id_pairs, *, negate=False):
+    if not id_pairs:
+        return ('TRUE', []) if negate else ('FALSE', [])
+    snaps = [snap for snap, _ in id_pairs]
+    rows = [row for _, row in id_pairs]
+    expr = '(p.snapshot_id,p.source_row) IN (SELECT * FROM unnest(%s::text[],%s::integer[]))'
+    return (f'NOT ({expr})' if negate else expr), [snaps, rows]
+
+
+def _location_filter_condition(location_filter, located_ids, usable_location):
+    if not location_filter:
+        return None, []
+    pairs = [(cid.rpartition(':')[0], int(cid.rpartition(':')[2])) for cid in sorted(located_ids)]
+    if location_filter == 'located':
+        return _id_set_condition(pairs, negate=False)
+    if location_filter == 'unlocated':
+        return _id_set_condition(pairs, negate=True) if usable_location else ('FALSE', [])
+    if location_filter == 'unknown':
+        return ('FALSE', []) if usable_location else _id_set_condition(pairs, negate=True)
+    raise ValueError()
+
+
+def _review_filter_condition(review_filter, eligible_pairs):
+    if not review_filter:
+        return None, []
+    if review_filter == 'eligible':
+        return _id_set_condition(eligible_pairs, negate=False)
+    if review_filter == 'catalog':
+        return _id_set_condition(eligible_pairs, negate=True)
+    if review_filter in ('unavailable', 'unknown'):
+        return 'FALSE', []
+    raise ValueError()
+
+
 def catalog(query, *, today=None):
     from .atlas_catalog import filter_options
+    from .atlas_projects import located_catalog_ids
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        if set(params) - {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition'} or any(
-                len(v) != 1 or len(v[0]) > (200 if k == 'edition' else 100) for k, v in params.items()):
+        allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition',
+                   'location', 'review', 'eligible_ids', 'check_ids'}
+        limits = {'edition': 200, 'eligible_ids': 10000, 'check_ids': 10000}
+        if set(params) - allowed or any(
+                len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
             raise ValueError()
         values = {k: v[0].strip() for k, v in params.items()}
         mode, sel1, sel2 = _parse_catalog_edition(values.get('edition'))
+        location_filter = values.get('location') or None
+        if location_filter and location_filter not in {'located', 'unlocated', 'unknown'}:
+            raise ValueError()
+        review_filter = values.get('review') or None
+        if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
+            raise ValueError()
+        eligible_pairs = _parse_id_list(values.get('eligible_ids'))
+        check_pairs = _parse_id_list(values.get('check_ids'))
+        has_check_ids = 'check_ids' in values
         page, size = int(values.get('page', '1')), int(values.get('page_size', '20'))
         if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
@@ -450,27 +515,59 @@ def catalog(query, *, today=None):
         db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
         if mode in ('single_national', 'single_regional'):
             select_regional = mode == 'single_regional'
-            _, source, snapshot, reviews = catalog_snapshot(db, selection=sel1, regional=select_regional)
-            conditions = ['snapshot_id=%s']
+            manifest, source, snapshot, reviews = catalog_snapshot(db, selection=sel1, regional=select_regional)
+            conditions = ['p.snapshot_id=%s']
             args = [snapshot]
             if values.get('q'):
-                conditions.append('(strpos(lower(province),lower(%s))>0 OR strpos(lower(district),lower(%s))>0 OR strpos(lower(project_name),lower(%s))>0)')
+                conditions.append('(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0 OR strpos(lower(p.project_name),lower(%s))>0)')
                 args.extend([values['q'].casefold()] * 3)
             for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
                 if values.get(key):
-                    conditions.append(f'btrim({column})=%s')
+                    conditions.append(f'btrim(p.{column})=%s')
                     args.append(values[key])
             regional = 'edition_id' in source
             aliases = [int(key) for key in source.get('aliases', {})]
             if aliases:
-                conditions.append('NOT (source_row=ANY(%s))')
+                conditions.append('NOT (p.source_row=ANY(%s))')
                 args.append(aliases)
+            if location_filter:
+                if regional:
+                    reg_located = {
+                        f'{snapshot}:{row}' for row, in db.execute(
+                            """SELECT p.source_row FROM catalog.redevelopment_projects p
+                               JOIN evidence.source_records r
+                                 ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
+                               WHERE p.snapshot_id=%s AND r.status='observed'
+                                 AND r.payload->'address'->'location'->'location' IS NOT NULL
+                                 AND jsonb_typeof(r.payload->'address'->'location'->'location')='object'""",
+                            (snapshot,),
+                        ).fetchall()
+                    }
+                    loc_cond, loc_args = _location_filter_condition(location_filter, reg_located, True)
+                else:
+                    loc_ids, usable_loc = located_catalog_ids(db, snapshot, source, manifest)
+                    loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
+                conditions.append(loc_cond)
+                args.extend(loc_args)
+            rev_cond, rev_args = _review_filter_condition(review_filter, eligible_pairs)
+            if rev_cond:
+                conditions.append(rev_cond)
+                args.extend(rev_args)
             where = ' AND '.join(conditions)
-            total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects WHERE {where}', args).fetchone()
+            total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}', args).fetchone()
             offset = (page-1)*size
             rows = [] if offset >= total else db.execute(
-                f'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE {where} ORDER BY source_row LIMIT %s OFFSET %s',
+                f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY p.source_row LIMIT %s OFFSET %s',
                 [*args, size, offset]).fetchall()
+            matched_checks = []
+            if has_check_ids and check_pairs and total > 0:
+                chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
+                matched_checks = [
+                    f'{snap}:{row}' for snap, row in db.execute(
+                        f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
+                        [*args, *chk_args],
+                    ).fetchall()
+                ]
             payloads = {}
             if regional and rows:
                 payloads = dict(db.execute(
@@ -503,9 +600,11 @@ def catalog(query, *, today=None):
                     'Representative points preserve research provenance and do not establish project boundaries.']
             if options is not None:
                 response['filter_options'] = options
+            if has_check_ids:
+                response['matched_check_ids'] = matched_checks
             return response
 
-        _, nat_source, nat_snapshot, nat_reviews = catalog_snapshot(db, selection=sel1, regional=False)
+        manifest, nat_source, nat_snapshot, nat_reviews = catalog_snapshot(db, selection=sel1, regional=False)
         reg_source = reg_snapshot = None
         reg_reviews = {}
         try:
@@ -549,6 +648,18 @@ def catalog(query, *, today=None):
             if values.get(key):
                 conditions.append(f'btrim(p.{column})=%s')
                 args.append(values[key])
+        if location_filter:
+            loc_ids, usable_loc = located_catalog_ids(
+                db, nat_snapshot, nat_source, manifest,
+                reg_snapshot=reg_snapshot, nat_to_regs=nat_to_regs, reg_to_nat=reg_to_nat,
+            )
+            loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
+            conditions.append(loc_cond)
+            args.extend(loc_args)
+        rev_cond, rev_args = _review_filter_condition(review_filter, eligible_pairs)
+        if rev_cond:
+            conditions.append(rev_cond)
+            args.extend(rev_args)
 
         where = ' AND '.join(conditions)
         total, = db.execute(
@@ -562,6 +673,15 @@ def catalog(query, *, today=None):
                 ORDER BY (p.snapshot_id != %s), p.source_row, p.snapshot_id
                 LIMIT %s OFFSET %s''',
             [*args, nat_snapshot, size, offset]).fetchall()
+        matched_checks = []
+        if has_check_ids and check_pairs and total > 0:
+            chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
+            matched_checks = [
+                f'{snap}:{row}' for snap, row in db.execute(
+                    f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
+                    [*args, *chk_args],
+                ).fetchall()
+            ]
         reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
         payloads = {}
         if reg_snapshot and reg_ordinals:
@@ -618,6 +738,8 @@ def catalog(query, *, today=None):
     }
     if options is not None:
         response['filter_options'] = options
+    if has_check_ids:
+        response['matched_check_ids'] = matched_checks
     return response
 
 

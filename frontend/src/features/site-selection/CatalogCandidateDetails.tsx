@@ -62,7 +62,11 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const [membership, setMembership] = useState<Membership>();
   const [failed, setFailed] = useState(false);
   const [lookup, setLookup] = useState<{ source?: Source; error?: 'unavailable' | 'failed' }>({});
-  const [extraRegional, setExtraRegional] = useState<NonNullable<Source['project_review']>[]>([]);
+  const [extraRegional, setExtraRegional] = useState<{
+    items: NonNullable<Source['project_review']>[];
+    failedCount: number;
+    loading: boolean;
+  }>({ items: [], failedCount: 0, loading: false });
   const [adoptSupply, setAdoptSupply] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -73,7 +77,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const [membershipRetry, setMembershipRetry] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    setExtraRegional([]);
+    setExtraRegional({ items: [], failedCount: 0, loading: false });
     if (!catalogId && (!siteId || connectLock)) return;
     void api.projectSource(evidenceCatalogId ?? { siteId: siteId! }, request.signal).then(
       reply => {
@@ -86,13 +90,25 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
           : reply.response.records?.some(row => row.site_id === siteId && row.version === siteVersion);
         setLookup(matched ? { source: reply.response } : { error: 'failed' });
         if (matched && evidenceCatalogIds.length > 1) {
-          void Promise.all(evidenceCatalogIds.slice(1).map(id =>
-            api.projectSource(id, request.signal).then(res => res.response.project_review).catch(() => undefined),
-          )).then(items => {
-            if (!request.signal.aborted) {
-              setExtraRegional(items.filter((item): item is NonNullable<Source['project_review']> =>
-                !!item && item.catalog_id === catalogId && !!item.regional_evidence));
+          setExtraRegional({ items: [], failedCount: 0, loading: true });
+          void Promise.allSettled(evidenceCatalogIds.slice(1).map(async id => {
+            const res = await api.projectSource(id, request.signal);
+            const item = res.response.project_review;
+            if (!item || item.catalog_id !== catalogId ||
+                item.regional_evidence?.catalog_id !== id ||
+                item.regional_evidence?.identity_relationship.catalog_id !== catalogId) {
+              throw new Error('regional_evidence_mismatch');
             }
+            return item;
+          })).then(results => {
+            if (request.signal.aborted) return;
+            const items: NonNullable<Source['project_review']>[] = [];
+            let failedCount = 0;
+            for (const result of results) {
+              if (result.status === 'fulfilled') items.push(result.value);
+              else failedCount += 1;
+            }
+            setExtraRegional({ items, failedCount, loading: false });
           });
         }
       },
@@ -212,7 +228,12 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       item.status === 'missing' || item.status === 'unavailable').length}개 항목 확인 필요</summary>
       <ProjectEvidenceStatus project={project} /></details>}
     {project && <RegionalEvidence project={project} />}
-    {extraRegional.map(item => <RegionalEvidence key={item.regional_evidence?.catalog_id ?? item.catalog_id} project={item} />)}
+    {extraRegional.loading && <p role="status">연결된 추가 지역 근거를 불러오는 중입니다.</p>}
+    {extraRegional.items.map(item => <RegionalEvidence key={item.regional_evidence?.catalog_id ?? item.catalog_id} project={item} />)}
+    {extraRegional.failedCount > 0 && <p role="status" className="cv-note-sand">
+      연결된 지역 근거 {extraRegional.failedCount}건을 불러오지 못했습니다.{' '}
+      <button type="button" className="cv-link-button" onClick={() => setRetry(count => count + 1)}>다시 조회</button>
+    </p>}
     {project?.identification && <details><summary>연결된 자료 확인 · {project.identification.state === 'ready'
       ? `${project.identification.relationships.length}건` : '조회 불가'}</summary>
       <p>사업지 연결 근거입니다. 후보·참고 자료는 공식 경계나 금융 약정의 확인이 아닙니다.</p>

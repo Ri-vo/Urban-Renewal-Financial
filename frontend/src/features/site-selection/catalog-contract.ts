@@ -24,6 +24,7 @@ export const catalogSchema = z.object({
   total_snapshot_records: z.number().int().positive(), total: z.number().int().nonnegative(),
   page: z.number().int().positive(), page_size: z.number().int().min(1).max(100),
   records: z.array(recordSchema).max(100), limitations: z.array(z.string()),
+  matched_check_ids: z.array(z.string()).optional(),
   filter_options: z.object({
     provinces: z.array(z.string()),
     cities: z.array(z.object({ province: z.string(), name: z.string() })),
@@ -99,4 +100,11 @@ export const atlasProjectsSchema = z.object({
 export type AtlasProjects = z.infer<typeof atlasProjectsSchema>;
 export const locationLabels = { verified: '확인된 사업지 위치', representative: '주소 기반 대표 위치', reference: '기록 필지 기반 참조 위치' };
 export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];
-export type CatalogQuery = { q?: string; province?: string; city?: string; type?: string; stage?: string; page?: number; page_size?: number; include_filters?: 1; edition?: string };
+export type CatalogQuery = {
+  q?: string; province?: string; city?: string; type?: string; stage?: string;
+  page?: number; page_size?: number; include_filters?: 1; edition?: string;
+  location?: 'located' | 'unlocated' | 'unknown';
+  review?: 'eligible' | 'catalog' | 'unavailable' | 'unknown';
+  eligible_ids?: string;
+  check_ids?: string;
+};

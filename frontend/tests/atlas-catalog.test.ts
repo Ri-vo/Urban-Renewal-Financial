@@ -146,6 +146,13 @@ test('atlasProjectsSchema enforces catalog_edition and catalog_editions consiste
   assert.equal(atlasProjectsSchema.safeParse(dupProj).success, false);
 });
 
+test('catalogSchema accepts matched_check_ids for authoritative membership evaluation', () => {
+  const withChecks = structuredClone(data);
+  withChecks.matched_check_ids = [withChecks.records[0].catalog_id];
+  const parsed = catalogSchema.parse(withChecks);
+  assert.deepEqual(parsed.matched_check_ids, [withChecks.records[0].catalog_id]);
+});
+
 test('projectIndex associates markers across unified multi-edition responses', () => {
   const [first] = catalogSchema.parse(data).records;
   const natEdition = 'molit:15160169:' + first.source_snapshot.sha256;

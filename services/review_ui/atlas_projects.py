@@ -314,7 +314,11 @@ def query(edition=None):
             point, location = points[ordinal]
             position = json.loads(point)['coordinates']
         elif ordinal in nat_to_regs:
-            loc = next((_regional_location(reg_by_ordinal[reg_row][1]) for reg_row in nat_to_regs[ordinal]), None)
+            loc = next(
+                (item for reg_row in nat_to_regs[ordinal]
+                 if (item := _regional_location(reg_by_ordinal[reg_row][1])) is not None),
+                None,
+            )
             if not loc:
                 continue
             position, location = loc
@@ -347,3 +351,44 @@ def query(edition=None):
     if mode in ('unified', 'pinned_unified'):
         result['catalog_editions'] = editions
     return result
+
+
+def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=None, nat_to_regs=None, reg_to_nat=None):
+    """Return (located_catalog_ids, usable_location) for backend location filtering."""
+    usable = True
+    try:
+        repository = recorded_membership().repository
+    except InventoryUnavailable:
+        repository = None
+        usable = False
+    workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
+    if workbook is None:
+        usable = False
+    nat_rows = db.execute(
+        'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
+        (nat_snapshot,),
+    ).fetchall()
+    points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+    located = {f'{nat_snapshot}:{ordinal}' for ordinal in points}
+    if reg_snapshot:
+        reg_located = {
+            row for row, in db.execute(
+                """SELECT p.source_row
+                   FROM catalog.redevelopment_projects p
+                   JOIN evidence.source_records r
+                     ON r.snapshot_id=p.snapshot_id AND r.record_key='regional:' || p.source_row::text
+                   WHERE p.snapshot_id=%s AND r.status='observed'
+                     AND r.payload->'address'->'location'->'location' IS NOT NULL
+                     AND jsonb_typeof(r.payload->'address'->'location'->'location')='object'""",
+                (reg_snapshot,),
+            ).fetchall()
+        }
+        for nat_ordinal, reg_rows in (nat_to_regs or {}).items():
+            if nat_ordinal not in points and any(r in reg_located for r in reg_rows):
+                located.add(f'{nat_snapshot}:{nat_ordinal}')
+        for reg_ordinal in reg_located:
+            if reg_ordinal not in (reg_to_nat or {}):
+                located.add(f'{reg_snapshot}:{reg_ordinal}')
+    if len(located) > 5000:
+        usable = False
+    return located, usable

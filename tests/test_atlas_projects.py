@@ -372,3 +372,140 @@ def test_many_to_one_aliases_preserve_all_regional_ids_and_search_without_duplic
         assert res['records'][0]['catalog_id'] == f'{nat_edition}:2'
         assert res['records'][0]['regional_catalog_id'] == f'{reg_edition}:2'
         assert res['records'][0]['regional_catalog_ids'] == [f'{reg_edition}:2', f'{reg_edition}:3']
+
+
+def test_many_to_one_skips_unlocated_first_alias_and_selects_subsequent_valid_location():
+    nat_sha = '5' * 64
+    reg_sha = '6' * 64
+    nat_edition = f'molit:15160169:{nat_sha}'
+    reg_edition = f'urf:regional-catalog:{reg_sha}'
+
+    nat_source = {'file': 'molit.csv', 'url': 'https://example.com/molit.csv', 'sha256': nat_sha,
+                  'reference_date': '2026-06-30', 'retrieved_at': '2026-07-01T00:00:00Z', 'encoding': 'utf-8', 'record_count': 1}
+    reg_source = {'file': 'regional.jsonl', 'url': None, 'sha256': reg_sha,
+                  'reference_date': None, 'retrieved_at': None, 'encoding': 'utf-8',
+                  'edition_id': reg_edition, 'source_id': 'urf:regional-catalog', 'record_count': 2,
+                  'aliases': {
+                      '2': {'status': 'confirmed_identity_only', 'catalog_id': f'{nat_edition}:2', 'evidence': {}},
+                      '3': {'status': 'confirmed_identity_only', 'catalog_id': f'{nat_edition}:2', 'evidence': {}},
+                  }}
+    nat_rows = [(2, {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당제10', '현 사업추진단계': '시행', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': '10'})]
+    reg_rows = [
+        (2, {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당10무위치'}, {
+            'record_id': 'r2', 'source': {'source_name': 's', 'edition': 'e', 'source_url': None, 'source_record': '2', 'reference_date': '2026-06-30'},
+            'address': {'raw': 'addr2', 'normalized_lot': None, 'location': {'status': 'unlocated', 'location': None}},
+        }),
+        (3, {'시도': '서울특별시', '시군구': '중구', '구역명칭': '신당10유위치'}, {
+            'record_id': 'r3', 'source': {'source_name': 's', 'edition': 'e', 'source_url': None, 'source_record': '3', 'reference_date': '2026-06-30'},
+            'address': {'raw': 'addr3', 'normalized_lot': None, 'location': {'status': 'confirmed_representative', 'location': {'pnu': '1114010100100010000', 'point': [127.01, 37.56]}}},
+        }),
+    ]
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            if 'SET TRANSACTION' in sql:
+                return SimpleNamespace(fetchall=lambda: [])
+            if 'ORDER BY source_row' in sql:
+                return SimpleNamespace(fetchall=lambda: nat_rows)
+            if 'SELECT source_row FROM catalog.redevelopment_projects' in sql:
+                return SimpleNamespace(fetchall=lambda: [(2,)])
+            if 'evidence.source_records' in sql:
+                return SimpleNamespace(fetchall=lambda: reg_rows)
+            return SimpleNamespace(fetchall=lambda: [])
+
+    @contextmanager
+    def fake_conn():
+        yield FakeDb()
+
+    def fake_snapshot(db, *, selection=None, regional=False):
+        return ([], reg_source, reg_edition, {}) if regional else ([{'file': 'seoul.xlsx'}], nat_source, nat_edition, {})
+
+    bindings = {'site-nat-2': f'{nat_edition}:2'}
+    with patch('services.review_ui.atlas_projects.database_mode', return_value=True), \
+            patch('services.review_ui.atlas_projects.recorded_membership', side_effect=InventoryUnavailable('no_r8')), \
+            patch('services.review_ui.atlas_projects.connection', fake_conn), \
+            patch('services.review_ui.atlas_projects.catalog_snapshot', fake_snapshot), \
+            patch('services.review_ui.atlas_projects.project_locations', return_value=({}, bindings, [])), \
+            patch('services.review_ui.atlas_projects.boundaries', return_value=[]):
+        res = query()
+
+    assert len(res['projects']) == 1
+    proj = res['projects'][0]
+    assert proj['record']['catalog_id'] == f'{nat_edition}:2'
+    assert proj['record']['regional_catalog_ids'] == [f'{reg_edition}:2', f'{reg_edition}:3']
+    assert proj['site_id'] == 'site-nat-2'
+    assert proj['location']['pnu'] == '1114010100100010000'
+    assert proj['location']['source_record'] == '3'
+
+
+def test_catalog_location_review_filters_and_check_ids_membership():
+    from services.review_ui.source_geo_postgres import catalog
+
+    nat_sha = '7' * 64
+    nat_edition = f'molit:15160169:{nat_sha}'
+    nat_source = {'file': 'molit.csv', 'url': 'https://example.com/molit.csv', 'sha256': nat_sha,
+                  'reference_date': '2026-06-30', 'retrieved_at': '2026-07-01T00:00:00Z', 'encoding': 'utf-8', 'record_count': 2}
+    nat_rows = {
+        2: {'시도': '서울특별시', '시군구': '구로구', '구역명칭': '고척4', '현 사업추진단계': '시행', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': '10'},
+        3: {'시도': '서울특별시', '시군구': '종로구', '구역명칭': '종로1', '현 사업추진단계': '추진', '사업유형': '재개발', '사업시행자': '', '공급 예정 세대수': '20'},
+    }
+    located_set = {f'{nat_edition}:2'}
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            if 'SET TRANSACTION' in sql:
+                return SimpleNamespace(fetchall=lambda: [])
+            # Determine matching rows based on location/review predicates in SQL
+            matched = sorted(nat_rows)
+            if 'NOT ((p.snapshot_id,p.source_row) IN' in sql:
+                if f'{nat_edition}:2' in located_set and 'FALSE' not in sql:
+                    excluded = {row for snap, row in zip(args[1], args[2]) if snap == nat_edition}
+                    matched = [r for r in matched if r not in excluded]
+            elif '(p.snapshot_id,p.source_row) IN' in sql:
+                allowed = {row for snap, row in zip(args[1], args[2]) if snap == nat_edition}
+                matched = [r for r in matched if r in allowed]
+            if ' AND FALSE' in sql:
+                matched = []
+            if 'SELECT count(*)' in sql:
+                return SimpleNamespace(fetchone=lambda: (len(matched),))
+            if 'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects' in sql:
+                return SimpleNamespace(fetchall=lambda: [(nat_edition, r) for r in matched])
+            if 'SELECT p.snapshot_id, p.source_row, p.attributes' in sql:
+                return SimpleNamespace(fetchall=lambda: [(nat_edition, r, nat_rows[r]) for r in matched])
+            raise AssertionError(f'Unexpected SQL: {sql}')
+
+    @contextmanager
+    def fake_conn():
+        yield FakeDb()
+
+    def fake_snapshot(db, *, selection=None, regional=False):
+        if regional:
+            raise InventoryUnavailable('no_reg')
+        return [], nat_source, nat_edition, {}
+
+    with patch('services.review_ui.source_geo_postgres.connection', fake_conn), \
+            patch('services.review_ui.source_geo_postgres.catalog_snapshot', fake_snapshot), \
+            patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located_set, True)):
+        r_loc = catalog(f'location=located&check_ids={nat_edition}:2,{nat_edition}:3')
+        assert r_loc['total'] == 1
+        assert [r['catalog_id'] for r in r_loc['records']] == [f'{nat_edition}:2']
+        assert r_loc['matched_check_ids'] == [f'{nat_edition}:2']
+
+        r_unloc = catalog('location=unlocated')
+        assert r_unloc['total'] == 1
+        assert [r['catalog_id'] for r in r_unloc['records']] == [f'{nat_edition}:3']
+
+        # Unknown returns 0 when usable_location is True
+        r_unk = catalog('location=unknown')
+        assert r_unk['total'] == 0
+
+        # Review unavailable returns 0 catalog records
+        r_rev_unavail = catalog('review=unavailable')
+        assert r_rev_unavail['total'] == 0
+
+    # Incomplete location evidence classifies non-located as unknown, NEVER unlocated
+    with patch('services.review_ui.source_geo_postgres.connection', fake_conn), \
+            patch('services.review_ui.source_geo_postgres.catalog_snapshot', fake_snapshot), \
+            patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located_set, False)):
+        assert catalog('location=unlocated')['total'] == 0
+        assert catalog('location=unknown')['total'] == 1

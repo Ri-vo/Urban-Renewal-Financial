@@ -72,8 +72,10 @@ def search(query, *, today=None):
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition'}
-    if set(params) - allowed or any(len(v) != 1 or len(v[0]) > 100 for v in params.values()):
+    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition',
+               'location', 'review', 'eligible_ids', 'check_ids'}
+    limits = {'edition': 200, 'eligible_ids': 10000, 'check_ids': 10000}
+    if set(params) - allowed or any(len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
     try:
@@ -81,11 +83,19 @@ def search(query, *, today=None):
         size = int(values.get('page_size', '20'))
         if page < 1 or not 1 <= size <= 100 or values.get('include_filters', '0') not in {'0', '1'}:
             raise ValueError()
+        location_filter = values.get('location') or None
+        if location_filter and location_filter not in {'located', 'unlocated', 'unknown'}:
+            raise ValueError()
+        review_filter = values.get('review') or None
+        if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
+            raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
     manifest, source, records = _source_catalog()
     if values.get('edition') and values['edition'] != 'molit:15160169:' + source['sha256']:
         raise ValueError('catalog_edition_unavailable')
+    eligible_set = {item.strip() for item in values.get('eligible_ids', '').split(',') if item.strip()}
+    check_set = {item.strip() for item in values.get('check_ids', '').split(',') if item.strip()}
     reviews = R6.load_review_registry(records, manifest=manifest)
     fields = R6.FIELDS
     def matches(record):
@@ -93,8 +103,19 @@ def search(query, *, today=None):
         text = values.get('q', '').casefold()
         if text and not any(text in row[f].casefold() for f in fields[:3]):
             return False
-        return all(not values.get(key) or values[key] == row[field].strip() for key, field in
-                   [('province', fields[0]), ('city', fields[1]), ('type', fields[4]), ('stage', fields[3])])
+        if not all(not values.get(key) or values[key] == row[field].strip() for key, field in
+                   [('province', fields[0]), ('city', fields[1]), ('type', fields[4]), ('stage', fields[3])]):
+            return False
+        if location_filter in ('located', 'unlocated'):
+            return False
+        cid = f"molit:15160169:{source['sha256']}:{record['source_row']}"
+        if review_filter == 'eligible' and cid not in eligible_set:
+            return False
+        if review_filter == 'catalog' and cid in eligible_set:
+            return False
+        if review_filter in ('unavailable', 'unknown'):
+            return False
+        return True
     matched = [r for r in records if matches(r)]
     output = []
     for record in matched[(page-1)*size:page*size]:
@@ -124,4 +145,10 @@ def search(query, *, today=None):
             (r['raw'][fields[0]], r['raw'][fields[1]], r['raw'][fields[4]], r['raw'][fields[3]])
             for r in records
         )
+    if 'check_ids' in values:
+        response['matched_check_ids'] = [
+            f"molit:15160169:{source['sha256']}:{r['source_row']}"
+            for r in matched
+            if f"molit:15160169:{source['sha256']}:{r['source_row']}" in check_set
+        ]
     return response

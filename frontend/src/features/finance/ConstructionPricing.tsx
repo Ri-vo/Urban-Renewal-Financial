@@ -109,7 +109,9 @@ export function adoptConstructionReference(request: ReviewRequest, item: Redevel
   return applyConstructionTotalInput(request, {
     totalKrw: amount,
     vatBasis: item.vat_basis!,
-    preserveIncludesFinance: true,
+    includesFinance: null,
+    preserveIncludesFinance: false,
+    isSourceAdoption: true,
     sourceRef: item.source_url,
     asOf: item.reference_date ?? undefined,
     note: JSON.stringify({
@@ -171,6 +173,7 @@ export function adoptConstructionUnitRate(
     vatBasis,
     includesFinance: declared?.includesFinance ?? null,
     preserveIncludesFinance: false,
+    isSourceAdoption: true,
     basis: declared?.basis,
     basisAreaM2: declared?.basisAreaM2,
     sourceRef: sourceUrl,
@@ -243,8 +246,6 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
           onEdit(adoptConstructionUnitRate(request, item, {
-            ...(vatBasis !== 'unknown' ? { vatBasis: vatBasis as 'included' | 'excluded' | 'not_applicable' } : {}),
-            ...(includesFinance !== 'unknown' ? { includesFinance: includesFinance === 'true' } : {}),
             ...(basisMode === 'total_gfa_m2' ? { basis: 'total_gfa_m2' } : {}),
           }));
         }}>이 단가를 가정으로 채택</button>}
@@ -259,8 +260,6 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
           onEdit(adoptConstructionUnitRate(request, item, {
-            ...(vatBasis !== 'unknown' ? { vatBasis: vatBasis as 'included' | 'excluded' | 'not_applicable' } : {}),
-            ...(includesFinance !== 'unknown' ? { includesFinance: includesFinance === 'true' } : {}),
             ...(basisMode === 'total_gfa_m2' ? { basis: 'total_gfa_m2' } : {}),
           }));
         }}>이 단가를 가정으로 채택</button>
@@ -314,9 +313,22 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         </select></label>
         <button type="button" disabled={!canSave} onClick={()=>{
           const parsedFinance = includesFinance === 'unknown' ? null : includesFinance === 'true';
+          const prevEv = baseConstruction ?? {};
+          const today = new Date().toISOString().slice(0, 10);
+          const preservedSource = !amountChanged && prevEv.source_ref
+            ? {
+                sourceRef: String(prevEv.source_ref),
+                asOf: String(prevEv.as_of || today),
+                note: note.trim() || String(prevEv.note || '사용자가 확인한 직접공사비 산정 범위'),
+              }
+            : {
+                sourceRef: 'user-input-construction',
+                asOf: today,
+                note: note.trim() || '사용자가 확인한 직접공사비 산정 범위',
+              };
           if (mode === 'total') {
             const next = applyConstructionTotalInput(request, {
-              ...(amountChanged ? { totalKrw: Number(value), note: note.trim(), sourceRef: 'user-confirmed-construction' } : {}),
+              ...(amountChanged ? { totalKrw: Number(value), sourceRef: 'user-confirmed-construction', asOf: today, note: note.trim() } : preservedSource),
               vatBasis,
               includesFinance: parsedFinance,
               preserveIncludesFinance: false,
@@ -325,7 +337,6 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
             return;
           }
           const rateVal = value === '' ? null : value;
-          const prevEv = baseConstruction ?? {};
           const next = applyConstructionRateInput(request, {
             rate: rateVal,
             vatBasis,
@@ -334,14 +345,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
             basis: basisMode,
             basisAreaM2: basisMode === 'explicit' ? (basisArea || null) : null,
             markPlanAssumed: basisChanged,
-            ...(amountChanged || prevEv.status === 'unknown' || prevEv.vat_basis !== vatBasis ? {
-              sourceRef: 'user-confirmed-construction',
-              note: '사용자가 확인한 직접공사비 산정 범위',
-            } : {
-              sourceRef: String(prevEv.source_ref || 'user-confirmed-construction'),
-              asOf: String(prevEv.as_of || new Date().toISOString().slice(0, 10)),
-              note: String(prevEv.note || '사용자가 확인한 직접공사비 산정 범위'),
-            }),
+            ...preservedSource,
           });
           onEdit(next);
         }}>공사비 기준 저장</button>

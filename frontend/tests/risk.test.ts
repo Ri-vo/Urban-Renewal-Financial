@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { baselineRiskValue, riskRunRequest, riskUnit, salePriceScope } from '../src/features/risk/risk-contract';
 import type { Session } from '../src/contracts';
-import { percentageFraction, percentageText } from '../src/features/risk/ReverseUnderwriting';
+import { percentageFraction, percentageText, isValidReverseRule, ratioMetric, serializeReverseTargets } from '../src/features/risk/ReverseUnderwriting';
+import { isRiskGoalSupported } from '../src/features/risk/RiskWorkspace';
 import { riskChange, riskValues } from '../src/features/risk/risk-input';
 
 test('percent and bp inputs produce exact ordered absolute values, including zero', () => {
@@ -78,6 +79,24 @@ test('reverse profit-margin percentages keep exact API fractions', () => {
   assert.equal(percentageText('1/3').approximate, true);
   assert.equal(percentageText('-1/3').approximate, true);
   assert.doesNotMatch(percentageFraction('0.00000000000001'), /^-?\d{1,16}\/[1-9]\d{0,15}$/);
+
+  assert.equal(ratioMetric('construction_cost_coverage_ratio'), true);
+  assert.equal(ratioMetric('construction_and_financing_cost_coverage_ratio'), true);
+  assert.equal(ratioMetric('profit_margin'), false);
+  const rules = [
+    { metric: 'construction_cost_coverage_ratio', op: '>=', value: percentageFraction('12.5'), percentDraft: '12.5' },
+    { metric: 'construction_and_financing_cost_coverage_ratio', op: '<=', value: percentageFraction('25'), percentDraft: '25' },
+  ];
+  assert.equal(rules.every(isValidReverseRule), true);
+  assert.deepEqual(serializeReverseTargets(rules), [
+    { metric: 'construction_cost_coverage_ratio', op: '>=', value: { numerator: '1', denominator: '8' } },
+    { metric: 'construction_and_financing_cost_coverage_ratio', op: '<=', value: { numerator: '1', denominator: '4' } },
+  ]);
+  assert.equal(isValidReverseRule({ metric: 'construction_cost_coverage_ratio', op: '>=', value: percentageFraction('abc'), percentDraft: 'abc' }), false);
+
+  assert.equal(isRiskGoalSupported({ status: 'blocked_missing_inputs', scoped_metrics: { scoped_margin_after_finance: 100 } } as any, 'scoped_margin_after_finance'), true);
+  assert.equal(isRiskGoalSupported({ status: 'blocked_missing_inputs', scoped_metrics: { scoped_margin_after_finance: 100 } } as any, 'maximum_cash_deficit'), false);
+  assert.equal(isRiskGoalSupported({ status: 'calculated', economics: { scoped_margin_after_finance: 100 }, maximum_cash_deficit: 0 } as any, 'maximum_cash_deficit'), true);
 });
 
 test('reverse regions describe only evaluated points within the search', () => {

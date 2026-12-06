@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Session } from '../../contracts';
 import { formatMoney, metricReasonText, reasonText, type CalculatedStress, type StressMode, type StressTerms } from './contract';
-import { stressCapabilities, type StressState } from './useFixedStress';
+import { stressBlockReason, stressCapabilities, type StressState } from './useFixedStress';
 
 type Stream = 'general_sale';
 const labels: Record<string, string> = {
@@ -52,14 +52,14 @@ export function appliedAssumptions(result: CalculatedStress) {
   return { mode, pct, delay };
 }
 
-export function StressResult({ value }: { value: StressState }) {
+export function StressResult({ value, blockReason = null }: { value: StressState; blockReason?: string | null }) {
   if (value.state !== 'calculated' || !value.reply || value.reply.result.state !== 'calculated') {
     const detail = value.reply && value.reply.result.state !== 'calculating' ? value.reply.result : null;
     const reason = detail?.reason ?? (value.state === 'error' ? value.message : value.state);
     return <div role="status">
-      <p>{value.state === 'idle' ? '스트레스 미산정 · Finance에서 가정을 확인하세요.' :
+      <p>{value.state === 'idle' ? (blockReason ?? '상단의 충격 조건을 선택한 뒤 ‘스트레스 계산’을 누르세요.') :
         value.state === 'calculating' ? '스트레스 계산 중입니다.' :
-        reasonText[reason ?? ''] ?? '현재 스트레스 결과가 없습니다. Finance에서 기준과 가정을 확인하세요.'}</p>
+        reasonText[reason ?? ''] ?? '기준 입력 또는 충격 조건이 유효하지 않아 스트레스를 계산하지 못했습니다. 상단 안내와 상세 조건을 확인하세요.'}</p>
       {detail?.overflow && detail.overflow.length > 0 && <ul>{detail.overflow.map(item =>
         <li key={item.stream + item.month}>{labels[item.stream] ?? item.stream} · {item.month} · {formatMoney(item.amount)}</li>)}</ul>}
     </div>;
@@ -132,7 +132,8 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   session: Session | null; value: StressState; execute: (terms: StressTerms) => void;
   check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null;
 }) {
-  const { hasCost, hasDelay, hasFinancing } = stressCapabilities(session);
+  const { eligible, hasCost, hasDelay, hasFinancing } = stressCapabilities(session);
+  const blockReason = !enabled ? stressBlockReason(session) : null;
   const schedule = session?.view.request.project_schedule as { sale_start?: string } | undefined;
   const periods = session?.view.request.scenario.periods as string[] | null | undefined;
   const verifiedSaleStart = schedule?.sale_start || '';
@@ -149,12 +150,12 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   const needsCost = mode === 'cost_only' || mode === 'combined';
   const needsDelay = mode === 'delay_only' || mode === 'combined';
   const modeAvailable = (mode === 'cost_only' && hasCost) || (mode === 'delay_only' && hasDelay) || (mode === 'combined' && hasCost && hasDelay);
-  const unavailableReason = modeAvailable ? null : mode === 'combined'
-    ? (!hasCost && !hasDelay ? '복합 스트레스에는 직접 공사비와 일반분양 매출·수납 일정이 모두 필요합니다.'
-      : !hasCost ? '직접 공사비가 입력되지 않아 복합 스트레스의 공사비 충격을 적용할 수 없습니다. 수납 지연 단독 모드를 선택하거나 공사비를 입력하세요.'
-      : '일반분양 매출 또는 수납 일정이 없어 복합 스트레스의 수납 지연 충격을 적용할 수 없습니다. 공사비 단독 모드를 선택하거나 분양·수납 일정을 입력하세요.')
-    : mode === 'cost_only' ? '직접 공사비가 입력되지 않아 공사비 단독 스트레스를 계산할 수 없습니다.'
-    : '일반분양 매출 또는 수납 일정이 없어 수납 지연 단독 스트레스를 계산할 수 없습니다.';
+  const unavailableReason = !eligible || modeAvailable ? null : mode === 'combined'
+    ? (!hasCost && !hasDelay ? '복합 스트레스에는 직접공사비(상세 조건 → 공사비 산정 기준)와 일반분양 매출·수납 일정(상세 조건 → 일반분양 주택형별 가격 및 기간·수납·지급 일정)이 모두 필요합니다.'
+      : !hasCost ? '직접공사비가 산정되지 않아 복합 스트레스를 실행할 수 없습니다. ‘분양 수납 지연 단독 충격’을 선택하거나 상세 조건 → 공사비 산정 기준에서 공사비를 입력하세요.'
+      : '일반분양 매출 또는 수납 일정이 없어 복합 스트레스를 실행할 수 없습니다. ‘공사비 단독 충격’을 선택하거나 상세 조건 → 기간·수납·지급 가정 수정에서 분양 수납 일정을 입력하세요.')
+    : mode === 'cost_only' ? '직접공사비가 산정되지 않아 공사비 단독 스트레스를 실행할 수 없습니다. 상세 조건 → 공사비 산정 기준에서 단가·기준면적·VAT·금융비 포함 여부를 확인하세요.'
+    : '일반분양 매출 또는 수납 일정이 없어 수납 지연 단독 스트레스를 실행할 수 없습니다. 상세 조건 → 일반분양 주택형별 가격 및 기간·수납·지급 일정을 입력하세요.';
   const parsedCost = needsCost ? Number(costPercent) : 0;
   const parsedDelay = needsDelay ? Number(delayMonths) : 0;
   const costValid = !needsCost || (/^\d+(?:\.\d{1,2})?$/.test(costPercent.trim()) && parsedCost > 0 && parsedCost <= 200);
@@ -194,6 +195,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
 
   return <div className="cv-stack">
     <p>가정 조건 · 공사비 상승과 일반분양 수납 지연을 단독 또는 복합으로 설정합니다 (기본 복합 가정: +10% · 3개월).</p>
+    {blockReason && <p className="cv-note-sand" role="status">{blockReason}</p>}
     <fieldset disabled={!enabled || value.state === 'calculating'}><legend>충격 조건 설정</legend>
       <div className="fields">
         <label>분석 모드
@@ -230,6 +232,6 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
         <button type="button" className="peak-button" onClick={check}>진행 중인 계산 확인</button>}
     </div>
     {changed && <p role="status">입력 중인 가정이 마지막 계산과 다릅니다. 아래 결과는 마지막으로 확인한 가정의 결과입니다.</p>}
-    <StressResult value={value} />
+    <StressResult value={value} blockReason={blockReason} />
   </div>;
 }

@@ -66,6 +66,10 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
   const appliedRate = current.finance.loan.annual_rate_bps?.value ?? null;
   const plan = request.plan as Record<string, any>;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
+  const baseConstruction = (request.budget.base_evidence as Record<string, Record<string, unknown> | undefined>).construction;
+  const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
+  const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
+  const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
   const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
   function read(form: HTMLFormElement) {
     const cost = form.elements.namedItem('cost') as HTMLInputElement;
@@ -84,7 +88,11 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     const { values, valid, dirty } = read(event.currentTarget);
     if (blocked || !valid) return;
     const next = dirty
-      ? applyConstructionRateInput(request, { rate: values.cost })
+      ? applyConstructionRateInput(request, {
+          rate: values.cost,
+          sourceRef: 'user-input-construction',
+          note: '사용자가 직접공사비 단가 가정을 입력했습니다.',
+        })
       : request;
     onCalculate(next, dirty);
   }}>
@@ -95,7 +103,9 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
       </div>
+      {!explicitCost && appliedCost === null && <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상세 조건 → 공사비 산정 기준에서 근거·벤치마크를 채택하세요.</p>}
       {missingBasisArea && <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 상세 조건의 공사비 산정 기준에서 기준면적을 선택하세요.{observedGfa ? ` (문서 총연면적 ${groupNumber(observedGfa)}㎡ 참고 가능)` : ''}</p>}
+      {(appliedCost !== null || explicitCost) && (constructionVatUnknown || constructionFinanceUnknown) && <p className="muted">직접공사비의 {constructionVatUnknown && constructionFinanceUnknown ? 'VAT 기준과 금융비 포함 여부' : constructionVatUnknown ? 'VAT 기준' : '금융비 포함 여부'}가 미확인입니다. 상세 조건 → 공사비 산정 기준에서 확인 후 저장해야 직접공사비 합계가 산정됩니다.</p>}
       {appliedRate !== null && <p className="muted">참고 저장 연 금리 {groupNumber(appliedRate)} bps (현재 모형 계산 미반영 · 이자는 월별 일정에서만 반영)</p>}
       {explicitCost && <p>총액 가정이 적용 중입니다. 아래 공사비 산정 기준에서 단가 방식으로 변경할 수 있습니다.</p>}
       {!externalSubmit && <Button kind="primary" type="submit" disabled={blocked} loading={busy} loadingLabel="재계산 중…">재계산</Button>}
@@ -175,7 +185,13 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
     }
 
     const costChanged = values.cost === null || Number(cost) !== Number(values.cost);
-    const baseEdited = costChanged ? applyConstructionRateInput(request, { rate: cost }) : request;
+    const baseEdited = costChanged
+      ? applyConstructionRateInput(request, {
+          rate: cost,
+          sourceRef: 'user-input-construction',
+          note: '사용자가 직접공사비 단가 가정을 입력했습니다.',
+        })
+      : request;
     const edited = {
       ...baseEdited,
       plan: { ...baseEdited.plan, areas: { ...(baseEdited.plan.areas as Record<string, unknown>), building_footprint_m2: footprint } },

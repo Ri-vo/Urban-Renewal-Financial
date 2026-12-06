@@ -539,5 +539,200 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(v['calculation_status'], 'recalculation_required')
         self.assertEqual(v['finance_safety']['calculation_status'], 'recalculation_required')
 
+    def test_pr_b_gocheok4_step_by_step_partial_downstream_and_full_flow(self):
+        """PR B §9.1: Gocheok 4 recorded session init (with observed site_id/sources) + synthetic financial assumptions step-by-step partial downstream and full flow."""
+        from copy import deepcopy
+        from services.review_ui.sources import inspect as inspect_source
+        from services.review_ui.selection import build_selected, select_source
+        from services.review_ui.construction_benchmarks import build_duration_adoption_request, recommend_for_session
+        from .sessions import SessionStore
+        from .p33 import ReverseOperations
+        from .comparison import compare
+
+        recorded = inspect_source('recorded')['response']
+        selected_source, _ = select_source(dict(
+            source_case='recorded', source_snapshot=recorded['snapshot_id'],
+            site_id=recorded['records'][0]['site_id'], use_fallback=False, confirm_assumptions=True,
+        ))
+        store = SessionStore(lambda _: build_selected(selected_source))
+        p33 = ReverseOperations(store)
+        created = store.create('recorded')
+        sid = created['session_id']
+        v0 = created['view']
+        self.assertEqual(v0['calculation_status'], 'not_yet_calculated')
+        self.assertNotIn('no_modeled_cash_shortfall', v0['result'] or {})
+        self.assertEqual(v0['source']['mode'], 'recorded')
+        self.assertEqual(v0['request']['plan']['site_id'], recorded['records'][0]['site_id'])
+
+        # Step 1-2: Supply development plan + general-sale price row and calculate partial revenue
+        req = deepcopy(v0['request'])
+        req['plan'].update(
+            evidence_status='assumed', area_partition='synthetic_assumed', construction_basis='total_gfa_m2',
+            total_units=100, allocations={'general_sale': 100, 'member_including_reserved': 0, 'rental': 0},
+        )
+        req['plan']['areas'].update(
+            legal_site_area_m2='10000', assumed_bcr_percent='25', other_residential_far_m2='0',
+            commercial_far_m2='0', above_grade_excluded_m2='0', below_grade_gfa_m2='0',
+        )
+        req['plan']['products'] = [dict(
+            type_id='59A', permit_type_id='59A', units=100,
+            private_m2='59', common_m2='25', supply_m2='84',
+            other_common_m2='0', contract_m2='84', allocation='general_sale',
+        )]
+        req['budget']['base_evidence']['general_sale'].update(
+            status='assumed', vat_basis='excluded', source_ref='user-input-gs', note='test gs'
+        )
+        req['scenario']['price_rows'] = [
+            dict(row_id='S-59', type_id='59A', units=100, price_krw=900_000_000)
+        ]
+        def run_calc(view_after_edit, idx):
+            m = deepcopy(v0['screening_mapping'])
+            m['plan_version'] = view_after_edit['request']['plan']['version']
+            attached = store.command(sid, {
+                'operation': 'attach_screening', 'operation_id': f'a{idx}',
+                'revision': view_after_edit['revision'],
+                'input': v0['screening_input'], 'rule_id': v0['rule_id'], 'mapping': m,
+            })
+            return store.command(sid, {
+                'operation': 'calculate', 'operation_id': f'c{idx}',
+                'revision': attached['view']['revision'],
+            })
+
+        e1 = store.command(sid, {'operation': 'edit', 'operation_id': 'e1', 'revision': created['view']['revision'], 'request': req})
+        calc1 = run_calc(e1['view'], 1)
+        self.assertEqual(calc1['view']['calculation_status'], 'partially_calculated')
+        self.assertEqual(calc1['view']['result']['scoped_metrics']['revenue'], 90_000_000_000)
+        self.assertNotIn('cost_before_finance', calc1['view']['result']['scoped_metrics'])
+
+        # Step 3-4: Adopt construction unit rate with unknown VAT -> excluded from cost; then declare VAT + finance
+        req2 = deepcopy(calc1['view']['request'])
+        req2['scenario']['construction_rate_krw_m2'] = '2500000'
+        req2['plan']['evidence_status'] = 'assumed'
+        req2['plan']['construction_basis'] = 'explicit'
+        req2['plan']['construction_basis_area_m2'] = '10000'
+        req2['budget']['base_evidence']['construction'] = {
+            'status': 'assumed', 'vat_basis': 'unknown', 'source_ref': 'https://example.com/g4-rate.pdf',
+            'as_of': '2024-10-30', 'note': 'unit rate source',
+        }
+        e2 = store.command(sid, {'operation': 'edit', 'operation_id': 'e2', 'revision': calc1['view']['revision'], 'request': req2})
+        calc2 = run_calc(e2['view'], 2)
+        self.assertEqual(calc2['view']['result']['semantic_reason'], 'semantic_classification_required')
+        self.assertNotIn('cost_before_finance', calc2['view']['result'].get('scoped_metrics', {}))
+
+        # Declare VAT excluded & finance excluded while preserving source provenance
+        req3 = deepcopy(calc2['view']['request'])
+        req3['budget']['base_evidence']['construction']['vat_basis'] = 'excluded'
+        req3['semantic_scope'] = {
+            'version': 'x1-finance-input-1', 'source_ref': 'https://example.com/g4-rate.pdf',
+            'revenue_kinds': {},
+            'cost_finance': {'construction': {
+                'includes_finance': False, 'evidence_ref': 'https://example.com/g4-rate.pdf',
+                'periods': list(req3['scenario']['periods'] or []), 'vat_basis': 'excluded',
+            }},
+        }
+        e3 = store.command(sid, {'operation': 'edit', 'operation_id': 'e3', 'revision': calc2['view']['revision'], 'request': req3})
+        self.assertEqual(e3['view']['request']['budget']['base_evidence']['construction']['source_ref'], 'https://example.com/g4-rate.pdf')
+        calc3 = run_calc(e3['view'], 3)
+        self.assertEqual(calc3['view']['calculation_status'], 'partially_calculated')
+        self.assertIsNone(calc3['view']['result'].get('semantic_reason'))
+        self.assertEqual(calc3['view']['result']['scoped_metrics']['cost_before_finance'], 25_000_000_000)
+        self.assertEqual(calc3['view']['result']['scoped_metrics']['scoped_margin_before_finance'], 65_000_000_000)
+
+        # Step 5: Fixed stress (cost_only), Sensitivity (construction_cost), and Reverse (scoped_margin_before_finance) work on partial Gocheok 4
+        b_ref = store.risk_baseline(sid)
+        stress_cost = store.run_fixed_stress(b_ref, 'stress-cost-1', {
+            'version': 'fixed-stress-1', 'mode': 'cost_only', 'construction_increase_percent': 10,
+            'receipt_delay_months': 0, 'streams': [], 'sales_start': {}, 'other_revenues_unaffected': True, 'financing_fixed': False,
+        })
+        self.assertEqual(stress_cost['result']['state'], 'calculated')
+        self.assertEqual(stress_cost['result']['delta']['cost_before_finance'], 2_500_000_000)
+
+        risk_reply = store.run_risk(b_ref, 'risk-cost-1', 'construction_cost', ['2500000', '3000000'])
+        self.assertEqual(risk_reply['state'], 'finished')
+        self.assertEqual(risk_reply['points'][1]['state'], 'calculated')
+        self.assertLess(risk_reply['points'][1]['metrics']['scoped_margin_before_finance']['delta'], 0)
+
+        p33_base = p33.baseline(sid)
+        self.assertIsNone(p33_base['current']['metrics']['closing_cash'])
+        self.assertEqual(p33_base['current']['metrics']['scoped_margin_before_finance'], '65000000000')
+        p33_run = p33.dispatch(sid, 'run', {
+            'baseline': b_ref, 'operation_id': 'p33-partial-1', 'variable': 'construction_rate_krw_m2',
+            'lower': '2000000', 'upper': '3000000', 'step': '500000', 'price_row': 0,
+            'targets': [{'metric': 'scoped_margin_before_finance', 'op': '>=', 'value': '1'}],
+        })
+        self.assertIn(p33_run['status'], ('solved', 'all_feasible'))
+
+        # Step 6: Partial baseline vs manual unit-rate edit (changed as_of & source_ref, same VAT/finance) is comparable
+        baseline_view = deepcopy(calc3['view'])
+        req4 = deepcopy(calc3['view']['request'])
+        req4['scenario']['construction_rate_krw_m2'] = '2800000'
+        req4['budget']['base_evidence']['construction'].update(as_of='2026-12-06', source_ref='user-input-construction')
+        req4['semantic_scope']['source_ref'] = 'user-input-construction'
+        req4['semantic_scope']['cost_finance']['construction']['evidence_ref'] = 'user-input-construction'
+        e4 = store.command(sid, {'operation': 'edit', 'operation_id': 'e4', 'revision': calc3['view']['revision'], 'request': req4})
+        calc4 = run_calc(e4['view'], 4)
+        comp_partial = compare(baseline_view, calc4['view'])
+        self.assertEqual(comp_partial['state'], 'comparable')
+        self.assertEqual(comp_partial['metrics']['cost_before_finance']['delta'], 3_000_000_000)
+
+        # Step 7: Duration benchmark + receipt/cost schedule -> pre-financing monthly cash flow (even before financing schedule)
+        bench = recommend_for_session(calc4['view'], contract_regime='new_2024_2026')
+        if bench['duration']['classification'] in ('supported_benchmark', 'reference_only'):
+            req5 = build_duration_adoption_request(calc4['view']['request'], bench, construction_start='2026-01', duration_source='p50')
+        else:
+            req5 = deepcopy(calc4['view']['request'])
+        if not req5['scenario']['periods']:
+            req5['scenario']['periods'] = ['2026-01', '2026-02']
+        req5['finance']['opening_balance_date'] = req5['scenario']['periods'][0] + '-01'
+        req5['finance']['loan']['available_from'] = req5['scenario']['periods'][0]
+        req5['finance']['loan']['maturity'] = req5['scenario']['periods'][-1]
+        n = len(req5['scenario']['periods'])
+        req5['scenario']['receipt_weights'] = ['1'] + ['0'] * (n - 1)
+        req5['scenario']['payment_weights'] = ['1'] + ['0'] * (n - 1)
+        req5['semantic_scope']['cost_finance']['construction']['periods'] = list(req5['scenario']['periods'])
+        e5 = store.command(sid, {'operation': 'edit', 'operation_id': 'e5', 'revision': calc4['view']['revision'], 'request': req5})
+        calc5 = run_calc(e5['view'], 5)
+        self.assertEqual(calc5['view']['calculation_status'], 'partially_calculated')
+        self.assertEqual(len(calc5['view']['result']['project_cash_flow']), n)
+
+        # Step 8: Explicit financing schedule -> full calculated + combined fixed stress
+        req6 = deepcopy(calc5['view']['request'])
+        req6['finance']['loan']['interest_mode'] = 'explicit_schedule'
+        req6['scenario']['opening_cash_krw'] = 0
+        req6['finance']['opening_cash'] = {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-01-01', 'note': 'test'}
+        req6['finance']['schedule'] = [
+            {'month': m,
+             'interest_paid': {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-01-01', 'note': 'zero'},
+             'fees_paid': {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-01-01', 'note': 'zero'}}
+            for m in req6['scenario']['periods']
+        ]
+        e6 = store.command(sid, {'operation': 'edit', 'operation_id': 'e6', 'revision': calc5['view']['revision'], 'request': req6})
+        calc6 = run_calc(e6['view'], 6)
+        self.assertEqual(
+            calc6['view']['calculation_status'],
+            'calculated',
+            msg=f"result={calc6['view']['result']}",
+        )
+        self.assertEqual(len(calc6['view']['result']['periods']), n)
+        b_full = store.risk_baseline(sid)
+        stress_comb = store.run_fixed_stress(b_full, 'stress-comb-1', {
+            'version': 'fixed-stress-1', 'mode': 'combined', 'construction_increase_percent': 10,
+            'receipt_delay_months': 1, 'streams': ['general_sale'], 'sales_start': {'general_sale': req6['scenario']['periods'][0]},
+            'other_revenues_unaffected': True, 'financing_fixed': True,
+        })
+        self.assertEqual(stress_comb['result']['state'], 'calculated')
+
+        # Step 9 (§9.2): Clearing construction_basis_area_m2 invalidates cost_before_finance on recalculation, and Undo reverts cleanly
+        req7 = deepcopy(calc6['view']['request'])
+        req7['plan']['construction_basis'] = 'explicit'
+        req7['plan']['construction_basis_area_m2'] = None
+        e7 = store.command(sid, {'operation': 'edit', 'operation_id': 'e7', 'revision': calc6['view']['revision'], 'request': req7})
+        calc7 = run_calc(e7['view'], 7)
+        self.assertEqual(calc7['view']['calculation_status'], 'partially_calculated')
+        self.assertNotIn('cost_before_finance', calc7['view']['result']['scoped_metrics'])
+        undone = store.command(sid, {'operation': 'undo', 'operation_id': 'u1', 'revision': calc7['view']['revision']})
+        self.assertEqual(undone['view']['calculation_status'], 'recalculation_required')
+        self.assertEqual(undone['view']['request']['plan']['construction_basis_area_m2'], '10000')
+
 
 if __name__ == '__main__': unittest.main()

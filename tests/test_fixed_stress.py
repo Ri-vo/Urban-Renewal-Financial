@@ -631,7 +631,8 @@ def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
     violated_ref = violated_store.risk_baseline(violated_session['session_id'])
     assert violated_store.run_fixed_stress(violated_ref, 'violated', terms())['result']['reason'] == 'risk_baseline_not_calculable'
 
-    # Semantic validation failure remains rejected.
+    # Semantic validation failure on construction blocks cost/combined stress,
+    # while delay_only remains runnable when general_sale revenue and receipt schedules are valid.
     def semantic_err(req):
         req['finance']['opening_cash'].update(value=None, status='unknown')
         req['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
@@ -640,6 +641,14 @@ def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
     semantic_session = semantic_store.create()
     semantic_ref = semantic_store.risk_baseline(semantic_session['session_id'])
     assert semantic_store.run_fixed_stress(semantic_ref, 'semantic-err', terms())['result']['reason'] == 'risk_baseline_not_calculable'
+    delay_reply = semantic_store.run_fixed_stress(
+        semantic_ref,
+        'semantic-delay-ok',
+        {**terms(), 'mode': 'delay_only', 'construction_increase_percent': 0, 'receipt_delay_months': 1},
+    )['result']
+    assert delay_reply['state'] == 'calculated'
+    assert delay_reply['stress']['revenue'] == 1000
+    assert delay_reply['stress']['direct_construction'] is None
 
     # Stale baseline (after edit) remains rejected.
     stale_store = _partial_store(lambda req: req['finance']['opening_cash'].update(value=None, status='unknown'))

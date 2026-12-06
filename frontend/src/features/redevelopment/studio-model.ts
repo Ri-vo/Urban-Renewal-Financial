@@ -112,6 +112,8 @@ export function studioD11(session: Session | null, pendingInput: boolean, task: 
   const sourceStatus = source && sourceErrors.includes(source) ? sourceError
     : source === 'stale' || source === 'version_changed' || view?.freshness.retrieval === 'stale' ? stale : null;
   const result = pendingInput || sourceStatus ? null : reviewState.currentResult(session);
+  const scopedResult = pendingInput || sourceStatus || result ? null : reviewState.currentScopedResult(session);
+  const activeResult = result ?? (scopedResult && !scopedResult.semantic_reason ? scopedResult : null);
   const calculation = view?.calculation_state;
   const financeReason = view?.finance_safety.reason;
   const unsupported = financeReason === 'refundable_amount_unsupported' || financeReason === 'finance_inclusive_cost_unsupported';
@@ -119,7 +121,7 @@ export function studioD11(session: Session | null, pendingInput: boolean, task: 
     (view?.result?.status === 'calculated' && !result) ? stale : unsupported ? {
       text: '표시하지 않음', status: '미지원', note: '현재 금융 구조는 가정 계산 범위를 벗어납니다.',
     } : missing);
-  const quantity = area.safeParse(result?.quantity).data?.values.total_gfa_m2;
+  const quantity = area.safeParse(activeResult?.quantity).data?.values.total_gfa_m2;
   const isProjectConnectionProblem = runStatus === stale || runStatus === sourceError;
   const project = view?.source.project_review;
   const activeSite = view?.source.records?.find(site => site.site_id === view.mapping.site_id);
@@ -142,10 +144,10 @@ export function studioD11(session: Session | null, pendingInput: boolean, task: 
         };
         break;
       case 'F04':
-        state = result ? accountValue(result.lines, 'general_sale', 'revenue', field.note) : runStatus;
+        state = activeResult ? accountValue(activeResult.lines, 'general_sale', 'revenue', field.note) : runStatus;
         break;
       case 'F05':
-        state = result ? accountValue(result.lines, 'construction', 'cost', field.note) : runStatus;
+        state = activeResult ? accountValue(activeResult.lines, 'construction', 'cost', field.note) : runStatus;
         break;
       case 'F06':
         state = result ? {
@@ -180,7 +182,11 @@ export function studioD11(session: Session | null, pendingInput: boolean, task: 
     source: `${view.source.source_version} · ${view.snapshot_id}`,
     plan: `${view.request.plan.plan_id} · v${view.request.plan.version}`,
     scenario: `${view.request.scenario.scenario_id} · v${view.request.scenario.version}`,
-    run: result ? `${view.revision} / ${view.request_sequence} · ${result.binding.model_version}` : runStatus.status,
+    run: result
+      ? `${view.revision} / ${view.request_sequence} · ${result.binding.model_version}`
+      : scopedResult
+        ? `${view.revision} / ${view.request_sequence} · 부분 산정 (${scopedResult.binding.model_version})`
+        : runStatus.status,
   } : null;
   return { rows, result, relatedContract, context, rulePrimary: task === 'stage' };
 }

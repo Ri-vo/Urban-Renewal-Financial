@@ -33,6 +33,8 @@ const statusLabel: Record<string, string> = {
   running: '계산 중', failed: '요청을 완료하지 못했습니다.',
 };
 const boolMetric = (key: string) => key === 'no_modeled_cash_shortfall';
+export const ratioMetric = (key: string) =>
+  key === 'construction_cost_coverage_ratio' || key === 'construction_and_financing_cost_coverage_ratio';
 function formatted(v: ReverseValue | undefined): string {
   if (v == null) return '미산정';
   if (typeof v === 'boolean') return v ? '예' : '아니요';
@@ -55,14 +57,40 @@ function summaryValue(v: ReverseValue | undefined) {
   return formatted(v);
 }
 
+const failureMessages: Record<string, string> = {
+  p33_invalid_integer: '목표값과 범위는 정수 원 단위로 입력하세요.',
+  p33_invalid_target: '지원되는 목표 지표와 비교 조건(>= 또는 <=)을 확인하세요.',
+  p33_boolean_required: '현금 부족 없음 목표는 예/아니요 값만 지원합니다.',
+  p33_ratio_required: '비율 목표값 형식을 확인하세요.',
+  p33_session_busy: '다른 역산 계산이 진행 중입니다. 완료 또는 취소 후 다시 시도하세요.',
+  p33_evaluation_capacity: '서버 실행 대기열이 가득 찼습니다. 잠시 후 다시 시도하세요.',
+  p33_result_expired: '이전 역산 결과가 만료되었습니다. 투자조건 계산을 다시 실행하세요.',
+  unsupported_construction_variable: '현재 공사비 산정 방식(단가 vs 총액)과 일치하는 역산 변수를 선택하세요.',
+};
+
 function failure(e: unknown) {
   const code = e instanceof ApiError ? e.message : 'invalid_response';
-  if (code === 'risk_baseline_changed' || code === 'binding_mismatch') return '기준 Run이 바뀌었습니다. 현재 Finance를 다시 계산하세요.';
+  if (code === 'risk_baseline_changed' || code === 'binding_mismatch') return '기준 Run이 바뀌었습니다. 상단에서 현재 사업수지를 재산정하세요.';
   if (code.includes('capacity') || code.includes('busy')) return '다른 계산이 진행 중이거나 실행 한도를 넘었습니다. 범위를 줄이거나 잠시 후 다시 시도하세요.';
   if (code === 'p33_budget_exhausted') return '계산 시간 한도에 도달했습니다. 평가 범위나 지점 수를 줄이세요.';
-  if (code === 'risk_baseline_not_calculable') return '현재 기준 Run의 필수 금융 입력이나 자료 범위를 확인하세요.';
-  return '역산을 완료하지 못했습니다. ' + code;
+  if (code === 'risk_baseline_not_calculable') return '현재 기준에서 역산 가능한 수입·공사비 또는 범위 선언이 확인되지 않았습니다. 상세 조건에서 입력을 확인하고 재산정하세요.';
+  return failureMessages[code] ?? '역산 요청을 완료하지 못했습니다. 목표 지표·변수·범위를 확인하고 다시 시도하세요.';
 }
+
+const DEFAULT_METRIC_PRIORITY = [
+  'closing_cash',
+  'scoped_margin_after_finance',
+  'scoped_margin_before_finance',
+  'construction_cost_coverage_ratio',
+  'revenue',
+  'cost_before_finance',
+  'finance_cost',
+  'additional_funding_required',
+  'remaining_funds',
+  'pre_financing_max_cash_shortfall',
+  'maximum_cash_deficit',
+  'no_modeled_cash_shortfall',
+] as const;
 
 type Rule = { metric: string; op: string; value: string; percentDraft?: string };
 
@@ -90,9 +118,30 @@ export function percentageText(value: string): { text: string; approximate: bool
 }
 
 function ruleDisplay(rule: Rule): string {
-  if (rule.metric !== 'profit_margin') return rule.value;
+  if (!ratioMetric(rule.metric)) return rule.value;
   const value = percentageText(rule.value);
   return (value.approximate ? '약 ' : '') + (rule.percentDraft ?? value.text) + '%';
+}
+
+export function isValidReverseRule(rule: Rule): boolean {
+  if (boolMetric(rule.metric)) return ['true', 'false'].includes(rule.value);
+  if (ratioMetric(rule.metric)) return /^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value);
+  return /^-?(0|[1-9]\d{0,15})$/.test(rule.value);
+}
+
+export function serializeReverseTargets(rules: readonly Rule[]): ReverseQuery['targets'] {
+  return rules.map(({ metric, op, value }) => {
+    const [numerator, denominator] = value.split('/');
+    return {
+      metric,
+      op,
+      value: boolMetric(metric)
+        ? value === 'true'
+        : ratioMetric(metric)
+          ? { numerator, denominator }
+          : value,
+    };
+  });
 }
 type Props = {
   api: ReturnType<typeof createApiClient>; session: Session;
@@ -122,10 +171,28 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     const controller = new AbortController();
     api.reverseBaseline(session,controller.signal).then(info => {
       setBase(info);
-      if (!info.rows.length) setAxis(Object.keys(info.variables)[0] ?? '');
-      const initial = info.current.metrics.closing_cash;
+      const validRowIndex = info.rows.findIndex(r => r.value !== null && r.units !== null && r.units > 0);
+      const firstValidVar = Object.entries(info.variables).find(([, val]) => val !== null)?.[0] ?? '';
+      if (validRowIndex < 0 && firstValidVar) {
+        setAxis(firstValidVar);
+      } else if (validRowIndex >= 0) {
+        setRow(validRowIndex);
+      } else if (!info.rows.length) {
+        setAxis(Object.keys(info.variables)[0] ?? '');
+      }
       if (initialTarget) { setRule(initialTarget); touched.current = true; }
-      else if (typeof initial === 'string') setRule({metric:'closing_cash',op:'>=',value:initial});
+      else {
+        const chosenMetric = DEFAULT_METRIC_PRIORITY.find(m => info.current.metrics[m] != null)
+          ?? Object.keys(metricNames).find(m => info.current.metrics[m] != null);
+        if (chosenMetric) {
+          const val = info.current.metrics[chosenMetric];
+          setRule({
+            metric: chosenMetric,
+            op: chosenMetric === 'maximum_cash_deficit' || chosenMetric.endsWith('unpaid') ? '<=' : '>=',
+            value: typeof val === 'object' && val ? val.numerator + '/' + val.denominator : String(val ?? '0'),
+          });
+        }
+      }
       let saved: string | null = null;
       try { saved = sessionStorage.getItem('p33:' + info.baseline.run_id); } catch { /* Optional restoration. */ }
       if (saved) api.reverse(session,info.baseline,saved,'result',undefined,controller.signal).then(previous => {
@@ -162,7 +229,10 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     return () => removeEventListener('hashchange', leave);
   }, []);
 
+  const validRows = base?.rows.filter(r => r.value !== null && r.units !== null && r.units > 0) ?? [];
   const axes = base ? [...(base.rows.length ? ['sale_price_krw'] : []), ...Object.keys(base.variables)] : [];
+  const axisSupported = (k: string) => k === 'sale_price_krw' ? validRows.length > 0 : base?.variables[k] != null;
+  const anyMetricSupported = base ? Object.values(base.current.metrics).some(v => v != null) : false;
   function configurationChanged() {
     touched.current = true;
     setResult(null); setConfirm(false); setMessage('');
@@ -172,9 +242,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     (BigInt(bounds.upper)-BigInt(bounds.lower)) % BigInt(bounds.step) === 0n &&
     (BigInt(bounds.upper)-BigInt(bounds.lower)) / BigInt(bounds.step) <= 256n;
   const allRules = [rule,...rules];
-  const validRules = allRules.every(r => base?.current.metrics[r.metric] != null && (boolMetric(r.metric)
-    ? ['true','false'].includes(r.value) : r.metric === 'profit_margin'
-      ? /^-?\d{1,16}\/[1-9]\d{0,15}$/.test(r.value) : /^-?(0|[1-9]\d{0,15})$/.test(r.value)));
+  const validRules = allRules.every(r => base?.current.metrics[r.metric] != null && isValidReverseRule(r));
   async function run() {
     if (!base || active.current || !gridValid || !validRules) return;
     const id = crypto.randomUUID();
@@ -185,11 +253,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       void api.reverse(session,base.baseline,id,'cancel').catch(() => {});
     }};
     setBusy(true); configurationChanged();
-    const targets: ReverseQuery['targets'] = allRules.map(({metric,op,value}) => {
-      const [numerator,denominator] = value.split('/');
-      return {metric,op,value:boolMetric(metric) ? value === 'true' :
-        metric === 'profit_margin' ? {numerator,denominator} : value};
-    });
+    const targets = serializeReverseTargets(allRules);
     try {
       const reply = await api.reverse(session,base.baseline,id,'run',{variable:axis,price_row:row,...bounds,targets},controller.signal);
       if (active.current?.id === id && !controller.signal.aborted) {
@@ -237,7 +301,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <option value=">=">이상</option><option value="<=">이하</option></select></label>
           {boolMetric(rule.metric) ? <label>목표값<select value={rule.value} onChange={e => {setRule({...rule,value:e.target.value}); configurationChanged();}}>
             <option value="true">예</option><option value="false">아니요</option></select></label> :
-            rule.metric === 'profit_margin' ? <label>목표값 (%)<GroupedNumberInput formatOnly decimals={6} value={rule.percentDraft ?? percentageText(rule.value).text}
+            ratioMetric(rule.metric) ? <label>목표값 (%)<GroupedNumberInput formatOnly decimals={6} value={rule.percentDraft ?? percentageText(rule.value).text}
               onRawChange={value => {setRule({...rule, percentDraft:value, value:percentageFraction(value)});configurationChanged();}} />
               {rule.percentDraft !== undefined && !/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value) &&
                 <small>지원되는 범위의 백분율을 입력하세요. 정확한 분자·분모는 각각 16자리 이내여야 합니다.</small>}
@@ -253,16 +317,18 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
         <legend><span className="cv-step">2</span>바꿔 볼 변수와 범위</legend>
         <div className="cv-reverse-grid">
           <label className="is-wide">역산 변수<select value={axis} onChange={e => {setAxis(e.target.value);configurationChanged();}}>
-            {axes.map(k=><option key={k} value={k}>{variables[k]}</option>)}</select></label>
+            {axes.map(k=><option key={k} value={k} disabled={!axisSupported(k)}>{variables[k]}{axisSupported(k) ? '' : ' · 기준 입력 미확인'}</option>)}</select></label>
           {axis==='sale_price_krw' && <label className="is-wide">분양 가격 행<select value={row} onChange={e=>{setRow(Number(e.target.value));configurationChanged();}}>
-            {base.rows.map((r,i)=><option key={r.id} value={i}>{r.id} · {r.units}세대</option>)}</select></label>}
+            {base.rows.map((r,i)=><option key={r.id} value={i} disabled={r.value == null || r.units == null || r.units <= 0}>{r.id} · {r.units != null ? `${r.units}세대` : '세대수 미확인'}{r.value == null ? ' · 단가 미확인' : ''}</option>)}</select></label>}
           {([['lower','최솟값'],['upper','최댓값'],['step','간격']] as const).map(([k,label]) =>
             <label key={k}>{label}<GroupedNumberInput name={"reverse-"+k} formatOnly value={bounds[k]} onRawChange={value=>{setBounds({...bounds,[k]:value});configurationChanged();}}/></label>)}
         </div>
         <p className="cv-small">현재 값 {currentValue ?? '미산정'} · 최대 257점 · 선택한 변수 외 입력은 고정됩니다</p>
+        {!anyMetricSupported && <p className="bad" role="status">현재 기준 결과에 역산 가능한 지표가 없습니다. 사업수지 상세 조건에서 분양가 또는 공사비를 입력하고 재산정하세요.</p>}
+        {axis && !axisSupported(axis) && <p className="bad" role="status">선택한 변수의 기준 입력이 비어 있어 역산할 수 없습니다. 상세 조건에서 입력하거나 다른 변수를 선택하세요.</p>}
       </fieldset>
       <div className="cv-reverse-run">
-        <button type="button" className="primary" disabled={busy || !gridValid || !validRules || !axis} onClick={() => void run()}>{busy ? '계산 중' : '투자조건 계산'}</button>
+        <button type="button" className="primary" disabled={busy || !gridValid || !validRules || !axis || !axisSupported(axis)} onClick={() => void run()}>{busy ? '계산 중' : '투자조건 계산'}</button>
         {busy && <button type="button" onClick={() => void cancel()}>역산 취소</button>}
       </div>
       <p>{base.coverage === 'partial' ? '입력 자료에서 확인 가능한 일부 수입과 비용만 계산에 포함합니다.' : '입력한 수입과 비용 범위를 기준으로 계산합니다.'}</p>
@@ -290,7 +356,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             const baselineValue=result.baseline_impact?.metrics[k];
             const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
             return <tr key={k}><th>{metricNames[k]}</th>
-              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+r.value).join(' · ') || '—'}</td>
+              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+ruleDisplay(r)).join(' · ') || '—'}</td>
               <td title={formatted(v)}>{summaryValue(v)}</td><td title={delta === null ? undefined : formatted(delta)}>{delta===null?'—':displayWon(delta)}</td></tr>;
           })}</tbody></table>
         <details><summary>월별 현금·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th></tr></thead>

@@ -198,7 +198,7 @@ def run(view, terms, cost=True, delay=True):
         raise ValueError('risk_baseline_not_calculable')
     if base.get('status') not in ('calculated', 'blocked_missing_inputs'):
         raise ValueError('risk_baseline_not_calculable')
-    if base.get('semantic_reason') or (base.get('financing_constraints') or {}).get('state') == 'violated':
+    if (base.get('financing_constraints') or {}).get('state') == 'violated' or base.get('reason') == 'unsupported_interest_mode':
         raise ValueError('risk_baseline_not_calculable')
     mode, pct, delay_months = _parse_terms(
         terms,
@@ -206,6 +206,17 @@ def run(view, terms, cost=True, delay=True):
         delay_default=delay,
         require_financing_confirmation=_has_financing_baseline(base),
     )
+    semantic_code = base.get('semantic_reason')
+    cost_semantic_block = semantic_code in (
+        'semantic_classification_required',
+        'semantic_scope_unverified',
+        'finance_cost_scope_unresolved',
+        'finance_inclusive_cost_unsupported',
+    )
+    rev_semantic_block = semantic_code in ('refundability_unresolved', 'refundable_amount_unsupported')
+    if (pct > 0 and cost_semantic_block) or (delay_months > 0 and rev_semantic_block) or (
+            semantic_code and not cost_semantic_block and not rev_semantic_block):
+        raise ValueError('risk_baseline_not_calculable')
     starts, streams = terms['sales_start'], terms['streams']
     request = deepcopy(view['request'])
     scenario = request['scenario']
@@ -213,10 +224,15 @@ def run(view, terms, cost=True, delay=True):
     lines = {line['id']: line for line in (base.get('lines') or [])}
     gs_line = lines.get('general_sale') or {}
     con_line = lines.get('construction') or {}
-    has_cost = con_line.get('economic_total') is not None
+    scoped_metrics = base.get('scoped_metrics') or {}
+    has_cost = (
+        not cost_semantic_block
+        and con_line.get('economic_total') is not None
+        and (base['status'] == 'calculated' or scoped_metrics.get('cost_before_finance') is not None)
+    )
     gs_cash = gs_line.get('cash_total')
     gs_alloc = gs_line.get('allocations')
-    has_delay = (bool(periods) and gs_line.get('economic_total') is not None
+    has_delay = (not rev_semantic_block and bool(periods) and gs_line.get('economic_total') is not None
                  and gs_cash is not None and gs_cash > 0 and gs_alloc is not None)
     if delay_months > 0:
         if gs_line.get('economic_total') is not None and gs_cash == 0:
@@ -303,7 +319,8 @@ def run(view, terms, cost=True, delay=True):
     result = calculate(request, binding(request))
     if result.get('status') not in ('calculated', 'blocked_missing_inputs'):
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
-    if result.get('semantic_reason'):
+    if result.get('semantic_reason') and (
+            pct > 0 or result.get('semantic_reason') in ('refundability_unresolved', 'refundable_amount_unsupported')):
         return dict(state='not_calculable', reason=result.get('reason') or result.get('semantic_reason') or 'invalid_stress_input', overflow=[])
     if base['status'] == 'calculated' and result['status'] != 'calculated':
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])

@@ -32,7 +32,7 @@ const observationStatus: Record<RedevelopmentObservation['kind'], string> = {
 const evidenceFields: Record<string, string[]> = {
   F02: ['project_type', 'development_stage'], F03: ['development_plan'], F07: ['pre_development_valuation'],
   F08: ['post_development_valuation'], F09: ['official_proportional_rate'], F11: ['association_revenue', 'association_expenditure'],
-  F12: ['construction_contract', 'construction_cost_amendment', 'contractor_backlog'], F17: ['official_contribution'],
+  F12: ['construction_contract', 'construction_cost_amendment', 'contractor_backlog'],
   F18: ['pre_development_buildings', 'post_development_buildings'],
 };
 
@@ -88,8 +88,8 @@ const sourceErrors = ['auth_error', 'timeout', 'malformed_response', 'source_fai
 
 const primary: Record<View, readonly string[]> = {
   project: ['F04', 'F05', 'F06'],
-  association: ['F07', 'F08', 'F09', 'F10', 'F11', 'F14', 'F17'],
-  contractor: ['F12', 'F13'],
+  association: ['F07', 'F08', 'F09', 'F10', 'F11'],
+  contractor: ['F12'],
   stage: ['F02', 'F16', 'F18'],
 };
 
@@ -153,9 +153,15 @@ export function studioD11(session: Session | null, pendingInput: boolean, task: 
           note: result.maximum_cash_deficit === 0 ? '명시된 유효 0 · 결과의 범위 확인 필요' : '최대 월말 부족액',
         } : runStatus;
         break;
+      case 'F10':
+        state = sourceStatus ?? (runStatus === stale ? stale : {
+          text: '추정 시뮬레이션',
+          status: '가정 시뮬레이션',
+          note: 'C1·Finance·시장 참고값과 사용자 가정 기반 추정; 실제 소유권·확정 분담금 아님',
+        });
+        break;
       default:
-        state = field.rights === 'restricted' || field.support === 'unsupported' || field.support === 'concept'
-          ? presentation(field, 'baseline') : { ...(sourceStatus ?? missing), note: sourceStatus?.note ?? field.note };
+        state = { ...(sourceStatus ?? missing), note: sourceStatus?.note ?? field.note };
     }
     if (project && canRead) {
       const evidence = documentDetails(project, field.id);

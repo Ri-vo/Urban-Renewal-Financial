@@ -51,10 +51,9 @@ def verify(out: Path) -> None:
             page.get_by_role('button',name='상태 시안 적용').hover()
             assert page.get_by_role('button',name='상태 시안 적용').evaluate('e => getComputedStyle(e).color')=='rgb(11, 13, 17)'
             page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='조합·권리').click()
-            assert page.get_by_text('열람 제한').count()>=1
             assert page.locator('.d11-a .d11-field').filter(has_text='비례율').locator('.d11-field__value strong').inner_text()=='값 미확인'
-            assert page.locator('.d11-a .d11-field').filter(has_text='개별 권리가액·분담금').locator('.d11-field__value strong').inner_text()=='열람 제한'
-            opener=page.get_by_role('button',name='F10 개별 권리가액·분담금 근거 보기').first
+            assert page.locator('.d11-a .d11-field').filter(has_text='추정 권리가액·분담금 시뮬레이션').locator('.d11-field__value strong').inner_text()=='180,000,000 원'
+            opener=page.get_by_role('button',name='F10 추정 권리가액·분담금 시뮬레이션 근거 보기').first
             opener.focus();opener.click()
             assert page.get_by_role('dialog',name='F10 근거 상세').is_visible()
             page.keyboard.press('Escape')
@@ -74,7 +73,7 @@ def verify(out: Path) -> None:
             page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='관점 비교').click()
             assert page.get_by_role('navigation',name='업무 관점').get_by_role('button',name='관점 비교').get_attribute('aria-current')=='page'
             assert page.locator('.d11-app.d11-variant-b .d11-column').count()==4
-            assert page.locator('.d11-column .d13-badge').count()==16
+            assert page.locator('.d11-column .d13-badge').count()==13
             assert page.locator('body').evaluate('el => el.scrollWidth <= innerWidth')
             page.screenshot(path=str(out/'d11-b-four-views-1440-react.png'),full_page=True)
             assert not errors,errors

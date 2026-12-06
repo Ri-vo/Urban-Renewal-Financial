@@ -153,6 +153,41 @@
         "error"
       ]
     },
+    "calculation_status": {
+      "enum": [
+        "not_yet_calculated",
+        "partially_calculated",
+        "calculated",
+        "recalculation_required",
+        "missing_or_conflicting_inputs",
+        "calculation_failed",
+        "calculating"
+      ]
+    },
+    "restore_verification": {
+      "description": "Present only on sessions initialised by the restore command: per-target re-verification of saved PF and market evidence at that restore.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["revision", "items"],
+      "properties": {
+        "revision": {"type": "integer", "minimum": 1},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "target", "row_id", "state", "reason"],
+            "properties": {
+              "kind": {"enum": ["pf", "market_price"]},
+              "target": {"enum": ["interest_rate", "price_row"]},
+              "row_id": {"type": ["string", "null"]},
+              "state": {"enum": ["verified", "unverified"]},
+              "reason": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
     "calculation_error": {
       "oneOf": [
         {
@@ -253,7 +288,19 @@
         "support": {
           "enum": [
             "limited",
+            "partial",
             "not_calculable"
+          ]
+        },
+        "calculation_status": {
+          "enum": [
+            "not_yet_calculated",
+            "partially_calculated",
+            "calculated",
+            "recalculation_required",
+            "missing_or_conflicting_inputs",
+            "calculation_failed",
+            "calculating"
           ]
         },
         "semantic_validation": {

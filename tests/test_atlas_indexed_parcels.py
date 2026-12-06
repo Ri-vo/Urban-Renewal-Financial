@@ -51,3 +51,17 @@ def test_low_zoom_does_not_load_membership():
         raise AssertionError('membership should not be loaded')
     status, body = viewport_response(None, (126.8, 37.4, 127.0, 37.6), 1, fail)
     assert status == 200 and body['state'] == 'zoom_in_required'
+    assert body['reason'] == 'insufficient_zoom'
+
+
+def test_feature_limit_is_distinct_from_low_zoom(monkeypatch):
+    monkeypatch.setenv('ATLAS_PARCEL_CAP', '1')
+
+    class Inventory:
+        def viewport(self, bounds, limit):
+            return ([{}, {}], 'partial', [])
+
+    status, body = viewport_response(Inventory(), (126.8, 37.4, 127.0, 37.6), 18)
+    assert status == 200
+    assert body['state'] == 'zoom_in_required'
+    assert body['reason'] == 'feature_limit'

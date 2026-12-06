@@ -5,7 +5,7 @@ Approved field and safety boundary: P22 https://app.notion.com/p/39e974d21a6d834
 
 Run `npm --prefix frontend ci`, `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, `npm --prefix frontend run build`; preview `/redevelopment-review.html`. The D11 CI workflow also opens the built React page in Chrome at 1440px and uploads A, B, and stale PNGs.
 
-This is an authored, synthetic design candidate. A uses a selected accounting perspective and evidence rail; B compares all four scopes at once and opens a selected dossier. Both keep P22 F01–F16 boundaries and D13 provisional state labels. The full design research, copy comparisons, critique, T1–T10 mapping, adoption decision, and handoff live in the D11 Notion task. No legal, member-rights, distribution, contractor-margin, or real-project calculation is introduced. The source fonts are OFL-licensed and subset/renamed for this preview only.
+This is an authored, synthetic design candidate. A uses a selected accounting perspective and evidence rail; B compares all four scopes at once and opens a selected dossier. Both maintain the 4-tab structure with 14 review items (F13, F14, F15, F17 removed) and F10 represented as an assumption-based estimated rights value and member contribution simulation without legal entitlement determination. The full design research, copy comparisons, critique, T1–T10 mapping, adoption decision, and handoff live in the D11 Notion task. The source fonts are OFL-licensed and subset/renamed for this preview only.
 
 ## 2026-11-12 visual revision
 

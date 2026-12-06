@@ -2,9 +2,9 @@
 from datetime import datetime
 
 MODEL_VERSION = 'explicit_monthly_ledger_0.1'
-FLOW_FIELDS = ('sale_receipts', 'member_other_receipts', 'project_payments',
+FLOW_FIELDS = ('sale_receipts', 'project_payments',
                'equity_injection', 'debt_draw', 'principal_repayment',
-               'interest_paid', 'fees_paid', 'equity_distribution')
+               'interest_paid', 'fees_paid')
 
 def evaluate(scenario):
     missing = []
@@ -50,9 +50,9 @@ def evaluate(scenario):
         next_debt = debt+f['debt_draw']-f['principal_repayment']
         if next_debt < 0:
             raise ValueError('repayment_exceeds_available_debt: '+month)
-        project_cf = f['sale_receipts']+f['member_other_receipts']-f['project_payments']
+        project_cf = f['sale_receipts']-f['project_payments']
         funding_cf = (f['equity_injection']+f['debt_draw']-f['principal_repayment']
-                      -f['interest_paid']-f['fees_paid']-f['equity_distribution'])
+                      -f['interest_paid']-f['fees_paid'])
         next_cash = cash+project_cf+funding_cf
         periods.append(dict(month=month, opening_cash=cash, opening_debt=debt,
             **f, project_cf=project_cf, funding_cf=funding_cf, closing_cash=next_cash,

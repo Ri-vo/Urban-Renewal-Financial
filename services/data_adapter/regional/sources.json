@@ -1,0 +1,257 @@
+{
+  "version": "regional-fields-v1",
+  "sources": {
+    "seoul-20260630.xlsx": {
+      "format": "xlsx",
+      "path": "experiments/regional-catalog-trials/raw/seoul-20260630.xlsx",
+      "sheet": "`26.6월말 기준_재개발, 재건축 추진현황",
+      "columns": 26,
+      "reference_date": "2026-06-30",
+      "source_url": "https://data.seoul.go.kr/dataList/OA-22856/F/1/datasetView.do",
+      "fields": {
+        "households": {
+          "column": 24,
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "planned_supply_total"
+        }
+      },
+      "text_fields": {
+        "source_project_id": 1,
+        "district": 3,
+        "project_name": 4,
+        "address": 5,
+        "development_type": 9,
+        "stage": 10
+      }
+    },
+    "gg-main.xlsx": {
+      "format": "xlsx",
+      "path": "experiments/regional-catalog-trials/trial-3-5/raw/gg-main.xlsx",
+      "sheet": "일반정비구역",
+      "columns": 36,
+      "reference_date": "2026-06-30",
+      "source_url": "https://www.gg.go.kr/cmmn/download.do?idx=898836",
+      "fields": {
+        "area_m2": {
+          "column": 7,
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "redevelopment_zone_area"
+        },
+        "households": {
+          "column": 16,
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "project_implementation_households"
+        },
+        "far_percent": {
+          "column": 33,
+          "kind": "percent_excel",
+          "unit": "percent",
+          "semantic": "new_build_far"
+        }
+      },
+      "text_fields": {
+        "district": 2,
+        "stage": 3,
+        "development_type": 4,
+        "project_name": 5,
+        "address": 6
+      }
+    },
+    "gg-special.xlsx": {
+      "format": "xlsx",
+      "path": "experiments/regional-catalog-trials/trial-3-5/raw/gg-special.xlsx",
+      "sheet": "촉진구역",
+      "columns": 37,
+      "reference_date": "2026-06-30",
+      "source_url": "https://www.gg.go.kr/cmmn/download.do?idx=898837",
+      "fields": {
+        "area_m2": {
+          "column": 8,
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "redevelopment_zone_area"
+        },
+        "households": {
+          "column": 17,
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "project_implementation_households"
+        },
+        "far_percent": {
+          "column": 34,
+          "kind": "percent_excel",
+          "unit": "percent",
+          "semantic": "new_build_far"
+        }
+      },
+      "text_fields": {
+        "district": 3,
+        "stage": 4,
+        "development_type": 5,
+        "project_name": 6,
+        "address": 7
+      }
+    },
+    "incheon.csv": {
+      "format": "csv",
+      "encoding": "cp949",
+      "path": "experiments/regional-catalog-trials/raw/incheon.csv",
+      "reference_date": "2026-10-31",
+      "source_url": "https://www.data.go.kr/data/15055212/fileData.do",
+      "fields": {
+        "area_m2": {
+          "column": "면적(제곱미터)",
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "redevelopment_zone_area"
+        }
+      },
+      "text_fields": {
+        "district": "구명",
+        "project_name": "구역명",
+        "address": "위치",
+        "development_type": "사업유형",
+        "stage": "진행단계"
+      }
+    },
+    "daegu.xlsx": {
+      "format": "xlsx",
+      "path": "experiments/regional-catalog-trials/raw/daegu.xlsx",
+      "sheet": "추진현황(188개소)",
+      "columns": 46,
+      "reference_date": "2026-08-31",
+      "source_url": "https://www.daegu.go.kr/build/index.do?bbsId=BBS_00153&menu_id=00001338&menu_link=/icms/bbs/selectBoardArticle.do&nttId=823561",
+      "fields": {
+        "area_m2": {
+          "column": 7,
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "zone_or_site_area_unspecified",
+          "compatibility": "ambiguous_scope"
+        },
+        "far_percent": {
+          "column": 10,
+          "kind": "percent_excel",
+          "unit": "percent",
+          "semantic": "reference_far",
+          "compatibility": "not_approved_far"
+        }
+      },
+      "text_fields": {
+        "district": 2,
+        "source_project_id": 3,
+        "project_name": 4,
+        "development_type": 8,
+        "stage": 46
+      }
+    },
+    "gangwon.xlsx": {
+      "format": "xlsx",
+      "path": "experiments/regional-catalog-trials/raw/gangwon.xlsx",
+      "sheet": "강원특별자치도",
+      "columns": 14,
+      "reference_date": "2026-03",
+      "reference_date_precision": "month",
+      "source_url": "https://state.gwd.go.kr/portal/administration/opendata/advanceInfo/list?articleSeq=132557",
+      "fields": {
+        "households": {
+          "column": 14,
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "planned_supply"
+        }
+      },
+      "text_fields": {
+        "district": 2,
+        "project_name": 3,
+        "address": 4,
+        "development_type": 5
+      }
+    },
+    "busan-detail-*.json": {
+      "format": "json",
+      "path_prefix": "experiments/regional-catalog-trials/trial-3-5/raw/",
+      "reference_date": null,
+      "source_url_template": "https://dynamice.busan.go.kr/dnmc/portal/bnscrntst/getPopupData.do?busi_ara_id={source_id}",
+      "fields": {
+        "area_m2": {
+          "column": "areaUnit",
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "source_area_definition_unverified",
+          "compatibility": "unverified_area_scope"
+        },
+        "households": {
+          "column": "generationJoo",
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "source_households_definition_unverified"
+        }
+      },
+      "text_fields": {
+        "source_project_id": "busiAraId",
+        "district": "sigunGbnNm",
+        "project_name": "busiAraNm",
+        "address": "lctnBunji",
+        "development_type": "cdNm",
+        "stage": "busiProcStepName"
+      },
+      "record_id": "busiAraId"
+    },
+    "plan-plus-sample.json": {
+      "format": "json",
+      "path": "experiments/regional-catalog-trials/package-bc-normalization/plan-plus/sample.json",
+      "records_path": [
+        "vnBsnsNmtn",
+        "row"
+      ],
+      "record_id": "BASIC_INFO_SEQ",
+      "reference_date": null,
+      "source_url": "https://data.seoul.go.kr/dataList/OA-23112/S/1/datasetView.do",
+      "text_fields": {
+        "source_project_id": "BASIC_INFO_SEQ",
+        "district": "SITE_CODE_NM",
+        "project_name": "BSNS_NAME",
+        "address": "BSNS_ADDR",
+        "development_type": "CLASSIFY_L_NM",
+        "stage": "PROPEL_CD_NM"
+      },
+      "fields": {
+        "area_m2": {
+          "column": "BSNS_AREA",
+          "kind": "number",
+          "unit": "m2",
+          "semantic": "source_business_area",
+          "compatibility": "unverified_area_scope",
+          "unit_basis": "api_field_unit_not_explicit_inferred_pending_validation"
+        },
+        "bcr_percent": {
+          "column": "BLDGLND_RT",
+          "kind": "number",
+          "unit": "percent",
+          "semantic": "source_building_coverage_ratio",
+          "compatibility": "approval_scope_unverified",
+          "unit_basis": "api_field_unit_not_explicit_inferred_pending_validation"
+        },
+        "far_percent": {
+          "column": "FLAR_RT",
+          "kind": "number",
+          "unit": "percent",
+          "semantic": "source_floor_area_ratio",
+          "compatibility": "approval_scope_unverified",
+          "unit_basis": "api_field_unit_not_explicit_inferred_pending_validation"
+        },
+        "households": {
+          "column": "SUPLY_HSHLD",
+          "kind": "integer",
+          "unit": "households",
+          "semantic": "source_supply_households",
+          "unit_basis": "api_field_unit_not_explicit_inferred_pending_validation"
+        }
+      }
+    }
+  }
+}

@@ -147,3 +147,16 @@ def test_repository_protocol_substitution_produces_same_api():
     for route, params in [('membership', {'pnu': CROSSING}), ('candidate-outlines', {'site_id': SITE}),
                           ('address-search', {'pnu': CROSSING})]:
         assert get(route, handler=AlternateHandler, **params) == get(route, **params)
+
+
+def test_display_http_is_separate_from_membership_and_preserves_detail():
+    class NoMembershipForDisplay(InProcessHandler):
+        def atlas_membership(self):
+            raise AssertionError('display should not load membership')
+    status, data = get('display-parcels', handler=NoMembershipForDisplay,
+                       bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=15)
+    assert status == 200 and data['state'] == 'ok' and data['geometry_role'] == 'display_only'
+    assert {item['properties']['pnu'] for item in data['features']} == {CANDIDATE, CROSSING}
+    assert all('membership' not in item['properties'] and item['properties']['source_edition'] == EDITION
+               for item in data['features'])
+    assert get('display-parcels', bbox='bad', zoom=15)[0] == 400

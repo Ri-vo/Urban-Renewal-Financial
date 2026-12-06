@@ -8,7 +8,7 @@ export const exportVersion = 'p34-export-1';
 export const xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 export const labels = {
   summary: '심사 요약', assumptions: '분석 가정', economics: '사업수지',
-  cashflow: '월별 현금흐름', debt: '차입 및 상환', comparison: '대안 비교',
+  cashflow: '월별 현금흐름', comparison: '대안 비교',
   risk: '위험 및 제약', sources: '출처 및 판본',
 } as const;
 export type Section = keyof typeof labels;
@@ -53,7 +53,14 @@ export const exportManifestSchema = z.strictObject({
 export type ExportManifest = z.infer<typeof exportManifestSchema>;
 
 export function exportTarget(session: Session) {
-  const binding = reviewState.currentResult(session)?.binding;
+  const full = reviewState.currentResult(session);
+  const fullEligible = !!full && full.periods.length > 0;
+  const scoped = full ? null : reviewState.currentScopedResult(session);
+  const scopedEligible = !!scoped && !scoped.semantic_reason
+    && (scoped as { financing_constraints?: { state?: string } }).financing_constraints?.state !== 'violated'
+    && (Boolean(scoped.scoped_metrics && Object.keys(scoped.scoped_metrics).length > 0)
+      || Boolean(scoped.project_cash_flow?.length));
+  const binding = fullEligible ? full.binding : (scopedEligible ? scoped.binding : undefined);
   if (!binding) return null;
   const view = session.view;
   const parsed = target.safeParse({

@@ -1,8 +1,8 @@
-"""Live VWorld planning boundaries and parcel-bound topology for Atlas review."""
+"""Planning boundaries and parcel-bound topology for Atlas review."""
 from datetime import datetime, timezone
 from functools import lru_cache
 from hashlib import sha256
-from math import ceil, cos, radians
+from math import ceil, isfinite
 from time import monotonic
 from urllib.parse import parse_qs
 
@@ -11,7 +11,7 @@ from shapely.geometry import box, mapping, shape
 from shapely.errors import GEOSException
 import requests
 
-from .atlas_parcels import collection, parse_bounds
+from .atlas_parcels import collection, parse_bounds, InventoryUnavailable
 from .atlas_designations import atlas_credentials, count
 
 LAYERS = {
@@ -76,25 +76,38 @@ ENDPOINT = 'https://api.vworld.kr/req/data'
 SERVICE_WINDOW = box(124, 32, 132, 40)
 
 
-def parse_request(query):
+def parse_request(query, *, map_view=False):
     params = parse_qs(query, keep_blank_values=True)
-    if set(params) != {'bbox', 'layer'} or any(len(values) != 1 for values in params.values()):
+    if (not {'bbox', 'layer'} <= set(params) <= ({'bbox', 'layer', 'zoom'} if map_view else {'bbox', 'layer'})
+            or any(len(values) != 1 for values in params.values())):
         raise ValueError('invalid_planning_query')
     layer = params['layer'][0]
     if layer not in LAYERS:
         raise ValueError('invalid_planning_layer')
-    return layer, parse_bounds(params['bbox'][0])
+    bounds = parse_bounds(params['bbox'][0])
+    if map_view:
+        try:
+            zoom = float(params['zoom'][0]) if 'zoom' in params else None
+        except ValueError:
+            raise ValueError('invalid_planning_zoom') from None
+        if zoom is not None and (not isfinite(zoom) or not 7 <= zoom <= 24):
+            raise ValueError('invalid_planning_zoom')
+        return layer, bounds, zoom
+    return layer, bounds
 
 
 def parse_page(body, page):
     data = body['response']
     state = data['status']
     if state not in ('OK', 'NOT_FOUND'):
-        raise ValueError('planning_provider_error')
+        code = data.get('error', {}).get('code', '')
+        raise ValueError('planning_auth_failed' if code in ('INVALID_KEY', 'INVALID_DOMAIN', 'AUTHORIZATION_FAILED') else 'planning_provider_error')
     total, current = (count(data['record'][key]) for key in ('total', 'current'))
     page_count = count(data['page']['total'])
     if state == 'NOT_FOUND' and page == 1 and total == current == 0 and page_count <= 1:
         return [], 0, 0
+    if page_count > PAGE_LIMIT or total > PAGE_SIZE * PAGE_LIMIT:
+        raise ValueError('planning_feature_limit')
     if state != 'OK' or not total or not 1 <= page_count <= PAGE_LIMIT:
         raise ValueError('planning_incomplete')
     features = data['result']['featureCollection']['features']
@@ -136,6 +149,9 @@ def feature_properties(layer, raw, geometry):
 @lru_cache(maxsize=64)
 def retrieve(layer, bounds, time_bucket):
     key, domain = atlas_credentials()
+    if not key:
+        import os
+        key = os.environ.get('VWORLD_API_KEY')
     if not key:
         raise ValueError('planning_unconfigured')
     parameters = {
@@ -179,22 +195,21 @@ def retrieve(layer, bounds, time_bucket):
     raise ValueError('planning_incomplete')
 
 
-def response_for(layer, bounds):
-    left, bottom, right, top = bounds
-    area_km2 = (right - left) * (top - bottom) * 111**2 * cos(radians((bottom + top) / 2))
+def response_for(layer, bounds, zoom=None, *, map_view=False):
+    # Older map clients did not send scale. Keep narrow requests compatible and
+    # generalize their broad requests using the width of the acquired window.
+    if map_view and zoom is None:
+        span = max(bounds[2] - bounds[0], bounds[3] - bounds[1])
+        zoom = 7 if span > 1 else 11 if span > .25 else 13 if span > .09 else None
     metadata = dict(layer=layer, label=LAYERS[layer], source=SOURCE, extent=bounds, coverage='unknown',
                     source_url=PLAN_CATALOG if layer == 'LT_C_UPISUQ161' else CATALOG,
                     observed_at=None, reference_date=None)
-    if not SERVICE_WINDOW.covers(box(*bounds)):
-        return collection(state='outside', **metadata)
-    if area_km2 > 9.5:
-        return collection(state='zoom_in', **metadata)
     try:
-        features, observed_at, omitted = retrieve(layer, tuple(bounds), int(monotonic() // 60))
-        state = 'partial' if omitted else 'ok' if features else 'no_result'
-        return collection(features, state=state, omitted_features=omitted,
-                          **dict(metadata, observed_at=observed_at))
-    except (requests.RequestException, ValueError, TypeError, KeyError, AttributeError, GEOSException):
+        from .planning_postgres import query
+        result = query([layer], geometry=mapping(box(*bounds)), map_view=map_view, zoom=zoom)[0]
+        result['extent'] = bounds
+        return result
+    except InventoryUnavailable:
         return collection(state='unavailable', **metadata)
 
 
@@ -208,18 +223,10 @@ def intersection(parcel, boundary):
     return None
 
 
-def parcel_intersections(geometry):
-    parcel = shape(geometry)
-    west, south, east, north = parcel.bounds
-    bounds = (west - 0.00001, south - 0.00001, east + 0.00001, north + 0.00001)
-    result = []
-    for layer in LAYERS:
-        response = response_for(layer, bounds)
-        features = response.pop('features')
-        response['matches'] = [
-            dict(feature['properties'], relation=relation)
-            for feature in features
-            if (relation := intersection(parcel, shape(feature['geometry']))) is not None
-        ]
-        result.append(response)
-    return result
+def parcel_intersections(geometry, pnu=None, parcel_edition=None):
+    from .planning_postgres import query
+    responses = (query(LAYERS, pnu=pnu, parcel_edition=parcel_edition)
+                 if pnu is not None and parcel_edition is not None else query(LAYERS, geometry=geometry))
+    for response in responses:
+        response['matches'] = [feature['properties'] for feature in response.pop('features')]
+    return responses

@@ -71,6 +71,15 @@ verifies those historical files from local Git commit
 `0442c66851233c1e8ffe16c9a95d77825525616d` and checks the active copies against
 the same hashes. The pinned commit must be available for offline replay.
 
+The active C1 engine has since changed (80803a3, a00da06). Its current digest is
+pinned separately in `active_runtime_lock.json`; `source_lock.json` is unchanged.
+`reports/` remains the original 2026-11-05 evidence and is never rewritten.
+`validate.py` now writes to `reports_active_runtime/` by default, the edition
+replayed with the active engine. `tests/test_r5.py` checks that this edition
+equals `reports/` except for `quantity.values.member_units` and
+`quantity.values.rental_units` in the three result reports (259 and 148, the
+Gocheok 4 dataset split) and the `active_runtime` record in `validation.json` (#354).
+
 ## One new representative scenario
 
 Horizon: May 2025–August 2028 (40 months). This R5 request is newly constructed
@@ -148,7 +157,8 @@ python urban-renewal-data/scripts/run_dev1.py experiments/r5-input-validation/re
 The offline replay makes **zero public-data API calls**. It checks snapshot locks,
 actual B1 field schema, DEV1 input/output schema, actual C1/DEV1 runtime and writes
 input/binding/result JSON, monthly CSV, crosswalk, missing/stale/rejection evidence
-and comparison. CI compares every generated artifact with the saved files.
+and comparison. CI compares every generated artifact with the saved
+`reports_active_runtime/` edition and fails if `reports/` was modified.
 Dependency installation uses the package registry; no live data is acquired.
 
 Optional independent official-document check (not routine CI): download the S01

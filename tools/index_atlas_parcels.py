@@ -11,7 +11,7 @@ from tempfile import NamedTemporaryFile
 from shapely import to_wkb
 
 from services.review_ui.atlas_parcels import display_address
-from tools.import_atlas_parcels import Inventory, REGIONS, iter_parcels, sha256
+from tools.import_atlas_parcels import Inventory, add_region_arguments, iter_parcels, resolve_region, sha256
 
 SCHEMA = """
 CREATE TABLE edition (region TEXT PRIMARY KEY, edition TEXT NOT NULL, digest TEXT NOT NULL,
@@ -96,9 +96,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path)
     parser.add_argument('--output', required=True, type=Path)
-    parser.add_argument('--region', required=True, choices=REGIONS)
+    add_region_arguments(parser)
     args = parser.parse_args()
-    print(json.dumps(build(args.source, args.output, REGIONS[args.region])), flush=True)
+    print(json.dumps(build(args.source, args.output, resolve_region(parser, args))), flush=True)
 
 
 if __name__ == '__main__':

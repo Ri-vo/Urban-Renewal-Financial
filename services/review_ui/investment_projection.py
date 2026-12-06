@@ -11,7 +11,7 @@ from services.x1_consumer.sessions import SessionError
 
 SECTIONS = {
     'summary': '심사 요약', 'assumptions': '분석 가정', 'economics': '사업수지',
-    'cashflow': '월별 현금흐름', 'debt': '차입 및 상환', 'comparison': '대안 비교',
+    'cashflow': '월별 현금흐름', 'comparison': '대안 비교',
     'risk': '위험 및 제약', 'sources': '출처 및 판본',
 }
 STATUS = {
@@ -31,6 +31,8 @@ STATUS = {
     'comparable': '비교 가능', 'general_sale': '일반분양',
     'total_gfa_m2': '건축연면적 기준', 'explicit': '별도 지정 면적 기준',
     'opening_balance_rate': '월초 차입잔액에 약정 금리 적용', 'explicit_schedule': '월별 명시 가정',
+    'supported_benchmark': '지원 벤치마크(가정)', 'reference_only': '참고용(경고 확인 필요)',
+    'direct_contract_evidence': '직접 계약 공시',
 }
 REASONS = {
     'partial_coverage': '부분 비용 범위에서는 사업이익을 산정할 수 없습니다.',
@@ -60,21 +62,20 @@ REASONS = {
     'scenario_only': '입력 가정과 설정된 기간의 모형 결과입니다.',
 }
 MONEY = {
-    'revenue': '가정 매출', 'cost_before_finance': '금융비용 제외 사업비', 'finance_cost': '금융비용',
-    'project_profit': '범위 내 사업이익', 'scoped_margin_before_finance': '산정 범위 내 금융비용 차감 전 손익',
-    'scoped_margin_after_finance': '산정 범위 내 금융비용 차감 후 손익',
-    'peak_debt_before_repayment': '상환 전 최대 차입잔액', 'maximum_cash_deficit': '최대 월말 자금 부족액',
-    'closing_cash': '분석 종료 시 현금잔액', 'closing_debt': '분석 종료 시 차입잔액',
+    'revenue': '일반분양 수입(R)', 'cost_before_finance': '직접공사비(C)', 'finance_cost': '금융비용(F)',
+    'scoped_margin_before_finance': '금융비용 전 부분 수지(R−C)',
+    'scoped_margin_after_finance': '금융비용 후 부분 수지(R−C−F)',
+    'additional_funding_required': '범위 내 추가 조달 필요액',
+    'remaining_funds': '범위 내 잔여 자금',
+    'maximum_cash_deficit': '최대 월말 자금 부족액',
+    'pre_financing_max_cash_shortfall': '금융 전 최대 누적 부족액',
+    'closing_cash': '분석 종료 시 현금잔액',
     'interest_paid': '누적 지급 이자',
 }
 CASHFLOW = {
     'month': '기준 월', 'opening_cash': '월초 현금잔액', 'receipts': '수납액', 'payments': '지급액',
-    'project_cf': '순사업 현금흐름', 'debt_draw': '신규 차입액', 'principal_repayment': '원금 상환액',
-    'interest_paid': '지급 이자', 'fees_paid': '지급 금융수수료', 'financing_cf': '순금융 현금흐름',
-    'equity_injection': '자기자본 투입액', 'equity_distribution': '자기자본 분배액',
-    'equity_cf': '순자기자본 현금흐름', 'investor_cf': '투자자 관점 현금흐름', 'closing_cash': '월말 현금잔액',
-    'cash_deficit': '월말 자금 부족액', 'opening_debt': '월초 차입잔액', 'closing_debt': '월말 차입잔액',
-    'maturity_unpaid': '만기 미상환 여부',
+    'project_cf': '순사업 현금흐름', 'interest_paid': '지급 이자', 'fees_paid': '지급 금융수수료',
+    'financing_cf': '순금융 현금흐름', 'closing_cash': '월말 현금잔액', 'cash_deficit': '월말 자금 부족액',
 }
 AREAS = {
     'legal_site_area_m2': '사업지 면적(입력 기준)', 'building_footprint_m2': '건축면적',
@@ -84,16 +85,12 @@ AREAS = {
     'below_grade_gfa_m2': '지하 연면적', 'observed_total_gfa_m2': '자료상 건축연면적',
 }
 LINES = {
-    'general_sale': '일반분양 수입', 'commercial': '상가 수입', 'revenue.member': '조합원 관련 수입',
-    'revenue.rental': '임대 수입', 'revenue.other': '기타 수입', 'construction': '직접공사비',
-    'cost.land_rights': '토지·권리 비용', 'cost.relocation': '이주 비용', 'cost.indirect': '간접비',
-    'cost.tax': '세금', 'cost.contingency': '예비비', 'cost.other': '기타 비용',
+    'general_sale': '일반분양 수입', 'construction': '직접공사비',
 }
 INPUTS = {
-    'commercial_price_krw_m2': '상가 분양 단가', 'construction_rate_krw_m2': '직접공사비 단가',
+    'construction_rate_krw_m2': '직접공사비 단가',
     'construction_total': '직접공사비 총액(가정)', 'opening_cash': '분석 시작 시 현금잔액',
-    'opening_debt': '분석 시작 시 차입잔액', 'annual_rate_bps': '연 대출 금리', 'limit': '가정 대출 한도',
-    'available_from': '차입 가능 시작 월', 'maturity': '가정 대출 만기', 'revolving': '상환액 재차입 가능 여부',
+    'annual_rate_bps': '연 대출 금리',
     'interest_mode': '이자 산정 방식', 'receipt_weights': '분양대금 수납 비중', 'payment_weights': '공사비 지급 비중',
 }
 AXES = {
@@ -236,11 +233,14 @@ def _check_output_values(view, source, record):
         basis = request['budget']['base_evidence']
         streams = (item for key in ('revenues', 'costs') for item in request['budget'][key].values() if item)
         finance = request['finance']
-        evidence = [*basis.values(), finance['opening_cash'], finance['opening_debt'],
-                    finance['loan']['limit'], finance['loan']['annual_rate_bps']]
+        evidence = [*basis.values()]
+        if finance.get('opening_cash'):
+            evidence.append(finance['opening_cash'])
+        if rate_meta := finance['loan'].get('annual_rate_bps'):
+            evidence.append(rate_meta)
         for item in streams:
             evidence.extend((item['economic_total'], item['cash_total']))
-        evidence.extend(item for row in finance['schedule'] for key, item in row.items() if key != 'month' and item)
+        evidence.extend(item for row in (finance.get('schedule') or []) for key, item in row.items() if key != 'month' and item)
         if request['plan']['evidence_status'] != 'assumed' or any(
                 item and item.get('status') != 'assumed' for item in evidence):
             raise SessionError('export_output_restricted', 403)
@@ -248,17 +248,24 @@ def _check_output_values(view, source, record):
 
 def _loan_rows(finance):
     loan = finance['loan']
-    for key, unit in (('limit', '원'), ('annual_rate_bps', '%')):
-        meta = loan[key]
+    mode = loan['interest_mode']
+    if mode == 'explicit_schedule':
+        yield ('계산 반영 입력', INPUTS['interest_mode'], label(mode), '', '가정', None, '월별 명시 입력 이자·수수료만 계산 반영')
+    else:
+        yield ('참고 정보 (계산 미반영)', INPUTS['interest_mode'], label(mode), '', '참고', None,
+               '차입 일정 제거로 이자·차입 후 수지 미산정 (월별 명시 입력 전환 필요)')
+    meta = loan.get('annual_rate_bps')
+    if meta:
         value = meta['value']
-        yield (INPUTS[key], Decimal(value) / 10000 if key == 'annual_rate_bps' else value,
-               unit, label(meta['status']), '계산에 반영된 금융 입력')
-    for key, value, unit in (
-        ('available_from', month(loan['available_from']), '월'), ('maturity', month(loan['maturity']), '월'),
-        ('revolving', '가능' if loan['revolving'] else '불가', ''),
-        ('interest_mode', label(loan['interest_mode']), ''),
-    ):
-        yield (INPUTS[key], value, unit, '가정', '계산에 반영된 대출 조건')
+        yield ('참고 정보 (계산 미반영)', INPUTS['annual_rate_bps'],
+               Decimal(value) / 10000 if value is not None else None, '%',
+               '참고' if meta['status'] != 'unknown' else '미확인', day(meta['as_of']),
+               '참고용 저장값 (현재 모형 계산 미반영)')
+    for field, title in (('facility_id', '참고 시설 식별자'), ('borrower_id', '참고 차주 식별자'),
+                         ('purpose', '참고 조달 목적'), ('terms_note', '참고 약정 메모')):
+        if isinstance(loan.get(field), str) and loan[field].strip():
+            yield ('참고 정보 (계산 미반영)', title, safe_text(loan[field]), '', '참고', None,
+                   '참고용 저장 메타데이터 (현재 모형 계산 미반영)')
 
 
 def _housing(plan, scenario):
@@ -285,31 +292,44 @@ def _assumptions(request, result, loan_rows):
     plan, scenario, finance, budget = (request[k] for k in ('plan', 'scenario', 'finance', 'budget'))
     scope = '부분 비용 범위' if budget['coverage'] == 'partial' else label(budget['coverage'])
     general = [
-        ('사업비', '사업비 산정 범위', scope, '', '가정', day(plan['reference_date']), '입력자가 지정한 비용 포함 범위'),
-        ('분양', INPUTS['commercial_price_krw_m2'], amount(scenario['commercial_price_krw_m2']), '원/㎡',
-         label(budget['base_evidence']['commercial']['status']), day(budget['base_evidence']['commercial']['as_of']), '상가 면적 기준'),
+        ('사업비', '사업비 산정 범위', scope, '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '일반분양 수입·직접공사비·금융비용 범위'),
     ]
     general.extend(('사업비', '사업비 범위 설명', part, '', '가정', None, None)
                    for part in note_parts(budget['scope_note'], 20))
-    for key in ('opening_cash', 'opening_debt'):
-        meta = finance[key]
-        general.append(('금융', INPUTS[key], meta['value'], '원', label(meta['status']), day(meta['as_of']), '분석 시작 월의 월초 잔액'))
-    for key in ('limit', 'annual_rate_bps'):
-        meta = finance['loan'][key]
-        entry = next(row for row in loan_rows if row[0] == INPUTS[key])
-        general.append(('차입', entry[0], entry[1], entry[2], entry[3], day(meta['as_of']), entry[4]))
-    general.extend(('차입', name, value, unit, status, None, source) for name, value, unit, status, source in loan_rows[2:])
-    quantity = result['quantity']['values']
+    for key in ('opening_cash',):
+        meta = finance.get(key)
+        general.append(('계산 반영 금융 입력', INPUTS[key], meta['value'] if meta else None, '원',
+                        label(meta['status']) if meta else '미확인', day(meta['as_of']) if meta else None,
+                        '분석 시작 월의 월초 잔액'))
+    for row in loan_rows:
+        general.append(row)
+    quantity = (result.get('quantity') or {}).get('values') or {}
     explicit = request.get('p33_construction_total')
-    cost = next(line for line in result['lines'] if line['id'] == 'construction')
+    cost = next((line for line in (result.get('lines') or []) if line['id'] == 'construction'), None)
     construction = [
         ('직접공사비 총액(가정)', None, None, explicit['value'], label(explicit['status']))
-        if explicit else ('면적 × 단가', quantity['construction_basis_area_m2'],
-                          amount(scenario['construction_rate_krw_m2']), cost['economic_total'],
+        if explicit else ('면적 × 단가', quantity.get('construction_basis_area_m2'),
+                          amount(scenario.get('construction_rate_krw_m2')),
+                          cost['economic_total'] if cost else None,
                           label(budget['base_evidence']['construction']['status']))
     ]
     general.append(('공사비', '공사비 산정 면적 기준', '총액 직접 입력' if explicit else label(plan['construction_basis']),
-                    '', '가정', day(plan['reference_date']), '선택한 직접공사비 산정 방식'))
+                    '', '가정', None if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date']), '선택한 직접공사비 산정 방식'))
+    benchmark = request.get('construction_benchmark') or {}
+    if isinstance(benchmark.get('cost'), dict):
+        bc = benchmark['cost']
+        general.append(('공사비 벤치마크', '벤치마크 판본·구분', f"{bc.get('benchmark_version', '')} · {bc.get('selected_key', '')}", '',
+                        label(bc.get('classification', 'assumed')), day(bc.get('as_of')),
+                        f"표본 n={bc.get('sample_n', '—')} · P25–P75 {bc.get('p25_krw_m2', '—')}–{bc.get('p75_krw_m2', '—')}원/㎡ · 기준 {bc.get('reference_month', '')} (KICT {bc.get('reference_index_value', '')}) · VAT {label(bc.get('vat_basis'))}"))
+        for w in bc.get('warnings') or []:
+            general.append(('공사비 벤치마크', '벤치마크 경고', str(w), '', label(bc.get('classification', 'assumed')), None, '추정 제한 및 주의사항'))
+    if isinstance(benchmark.get('duration'), dict):
+        bd = benchmark['duration']
+        general.append(('공사기간 벤치마크', '적용 공사기간·규칙', f"{bd.get('adopted_months', '—')}개월 ({bd.get('construction_start', '')}~{bd.get('construction_end', '')})", '개월',
+                        label(bd.get('classification', 'assumed')), day(bd.get('as_of')),
+                        f"판본 {bd.get('benchmark_version', '')} · {bd.get('rule_id', '')} ({bd.get('cell_key', '')}) · n={bd.get('sample_n', '—')} · P25–P75 {bd.get('p25_months', '—')}–{bd.get('p75_months', '—')}개월"))
+        for w in bd.get('warnings') or []:
+            general.append(('공사기간 벤치마크', '벤치마크 경고', str(w), '', label(bd.get('classification', 'assumed')), None, '추정 제한 및 주의사항'))
     monthly = []
     monthly_provenance = []
     budget_totals, budget_weights = [], []
@@ -326,16 +346,24 @@ def _assumptions(request, result, loan_rows):
                                   day(cash['as_of']), definition))
             budget_weights.extend((month(period), name, amount(value))
                                   for period, value in zip(scenario['periods'], item['weights']))
-    schedule_keys = ('debt_draw', 'principal_repayment', 'equity_injection', 'equity_distribution', 'interest_paid', 'fees_paid')
-    for i, row in enumerate(finance['schedule']):
-        monthly.append((month(row['month']), amount(scenario['receipt_weights'][i]), amount(scenario['payment_weights'][i]),
-                        *(row[key]['value'] if row[key] else None for key in schedule_keys)))
+    schedule_keys = ('interest_paid', 'fees_paid')
+    schedule = finance.get('schedule') or []
+    schedule_by_month = {row['month']: row for row in schedule if isinstance(row, dict) and 'month' in row}
+    periods = scenario.get('periods') or [row['month'] for row in schedule]
+    receipt_weights = scenario.get('receipt_weights') or []
+    payment_weights = scenario.get('payment_weights') or []
+    for i, period_month in enumerate(periods):
+        row = schedule_by_month.get(period_month, {})
+        rw = receipt_weights[i] if i < len(receipt_weights) else None
+        pw = payment_weights[i] if i < len(payment_weights) else None
+        monthly.append((month(period_month), amount(rw), amount(pw),
+                        *(row[key]['value'] if row.get(key) else None for key in schedule_keys)))
         for key in schedule_keys:
-            item = row[key]
-            monthly_provenance.append((month(row['month']), CASHFLOW[key],
-                                      label(item['status']) if item else '자료에서 산출',
+            item = row.get(key)
+            monthly_provenance.append((month(period_month), CASHFLOW[key],
+                                      label(item['status']) if item else '미확인',
                                       day(item['as_of']) if item else None,
-                                      '월별 입력 가정' if item else '월초 차입잔액과 연 대출 금리에서 산정'))
+                                      '월별 입력 가정' if item else '월별 입력 필요'))
     return [
         table('주요 입력', ['구분', '항목', '값', '단위', '상태', '기준일', '근거'], general, formats={'unit': 3}),
         table('주택형별 일반분양 단가', ['주택형', '공급 구분', '세대수', '전용면적(㎡)', '공용면적(㎡)', '공급면적(㎡)',
@@ -349,20 +377,15 @@ def _assumptions(request, result, loan_rows):
             for key, name in AREAS.items()
         ]),
         table('직접공사비', ['산정 방식', '적용 면적(㎡)', '단가(원/㎡)', '총액(원)', '근거'], construction),
-        table('월별 금융 가정', ['월', INPUTS['receipt_weights'], INPUTS['payment_weights'], '차입(원)', '상환(원)',
-                               '자기자본 투입(원)', '분배(원)', '이자(원)', '수수료(원)'], monthly,
+        table('월별 금융 가정', ['월', INPUTS['receipt_weights'], INPUTS['payment_weights'], '이자(원)', '수수료(원)'], monthly,
               formats={'month': [0], 'percent': [1, 2]}),
         table('월별 가정의 근거', ['월', '항목', '상태', '기준일', '근거'], monthly_provenance, formats={'month': [0]}),
-        table('추가 수입·비용 입력 (원)', ['항목', '경제 인식액', '현금액', '부가가치세', '인식액 상태',
-                                      '인식액 기준일', '현금액 상태', '현금액 기준일', '산정 근거'], budget_totals),
-        table('추가 수입·비용 배분 비중', ['월', '항목', '배분 비중'], budget_weights,
-              formats={'month': [0], 'percent': [2]}),
     ]
 
 
-def _economics(result, metrics, scope):
+def _economics(result, metrics, scope, periods):
     rows, allocations, details = [], [], []
-    for line in result['lines']:
+    for line in (result.get('lines') or []):
         key, meta = line['id'], line['provenance']
         if key not in LINES:
             continue
@@ -374,11 +397,11 @@ def _economics(result, metrics, scope):
         if 'cash_total' in meta:
             cash = meta['cash_total']
             details.append((LINES[key], label(cash['status']), day(cash['as_of']), '월별 현금액 배분의 기준'))
-        allocations.extend((month(row['month']), side, LINES[key], value)
-                           for row, value in zip(result['periods'], line['allocations']))
+        allocations.extend((month(period_month), side, LINES[key], value)
+                           for period_month, value in zip(periods, line.get('allocations') or []))
     return [
         table('사업수지 지표 (원)', ['지표', '금액', '상태', '산정 범위'],
-              [(name, value, state, scope if value is not None else note) for name, value, unit, state, note in metrics[:6]]),
+              [(name, value, state, scope if value is not None else note) for name, value, unit, state, note in metrics[:7]]),
         table('수입·비용 항목 (원)', ['구분', '항목', '산정 총액', '기간 내 현금액', '부가가치세', '근거 상태',
                                    '기준일', '출처', '비고'], rows),
         table('현금액 입력의 근거', ['항목', '상태', '기준일', '산정 근거'], details),
@@ -387,53 +410,51 @@ def _economics(result, metrics, scope):
 
 
 def _flow_value(row, key):
-    if key == 'month':
-        return month(row[key])
-    return occurrence(row[key]) if key == 'maturity_unpaid' else row[key]
+    return month(row[key]) if key == 'month' else row.get(key)
 
 
-def _cashflow(rows):
-    totals = []
-    for key in CASHFLOW:
-        if key == 'month':
-            value = '분석 기간 요약'
-        elif key.startswith('opening_'):
-            value = rows[0][key]
-        elif key.startswith('closing_'):
-            value = rows[-1][key]
-        elif key == 'cash_deficit':
-            value = max(row[key] for row in rows)
-        elif key == 'maturity_unpaid':
-            value = occurrence(any(row[key] for row in rows))
-        else:
-            value = sum(row[key] for row in rows)
-        totals.append(value)
-    return [
-        table('기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 / 만기 미상환 발생 (원)',
-              list(CASHFLOW.values()), [totals]),
-        table('전체 월별 현금흐름 (원)', list(CASHFLOW.values()),
-              [tuple(_flow_value(row, key) for key in CASHFLOW) for row in rows], formats={'month': [0]}),
+def _cashflow(result):
+    rows = result.get('periods') or []
+    if rows:
+        totals = []
+        for key in CASHFLOW:
+            if key == 'month':
+                value = '분석 기간 요약'
+            elif key.startswith('opening_'):
+                value = rows[0][key]
+            elif key.startswith('closing_'):
+                value = rows[-1][key]
+            elif key == 'cash_deficit':
+                value = max(row[key] for row in rows)
+            else:
+                value = sum(row[key] for row in rows)
+            totals.append(value)
+        return [
+            table('기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 (원)',
+                  list(CASHFLOW.values()), [totals]),
+            table('전체 월별 현금흐름 (원)', list(CASHFLOW.values()),
+                  [tuple(_flow_value(row, key) for key in CASHFLOW) for row in rows], formats={'month': [0]}),
+        ]
+    pre_rows = result.get('project_cash_flow') or []
+    totals = [
+        '분석 기간 요약 (금융 반영 전)' if key == 'month'
+        else sum(row[key] for row in pre_rows) if key in ('receipts', 'payments', 'project_cf') and pre_rows
+        else None
+        for key in CASHFLOW
     ]
-
-
-def _debt(rows, loan_rows, metrics, interest_basis):
     return [
-        table('대출 가정', ['항목', '값', '단위', '상태', '근거'], loan_rows, formats={'unit': 2}),
-        table('차입·상환 주요 지표', ['지표', '금액(원)', '상태', '발생 월·비고'],
-              [(metrics[i][0], metrics[i][1], metrics[i][3], metrics[i][4]) for i in (6, 9, 10)],
-              formats={'month': [3]}),
-        table('월별 차입 원장 (원)', ['월', '월초 차입잔액', '신규 차입액', '상환 전 잔액', '원금 상환액',
-                                  '지급 이자', '금융수수료', '월말 차입잔액', '만기 미상환', '산정 근거'],
-              [(month(row['month']), row['opening_debt'], row['debt_draw'], row['opening_debt'] + row['debt_draw'],
-                row['principal_repayment'], row['interest_paid'], row['fees_paid'], row['closing_debt'],
-                occurrence(row['maturity_unpaid']), interest_basis) for row in rows], formats={'month': [0]}),
+        table('기간 요약 · 금융 반영 전 사업현금흐름 (금융비용·기초현금 제외, 미산정 항목 공란)',
+              list(CASHFLOW.values()), [totals]),
+        table('금융 반영 전 월별 현금흐름 (원 · 금융비용·기초현금·월말부족 미산정)', list(CASHFLOW.values()),
+              [tuple(_flow_value(row, key) if key in ('month', 'receipts', 'payments', 'project_cf') else None for key in CASHFLOW)
+               for row in pre_rows], formats={'month': [0]}),
     ]
 
 
 def _comparison_inputs(request):
     plan, scenario, finance, budget = (request[k] for k in ('plan', 'scenario', 'finance', 'budget'))
     fields = {}
-    for key, unit in (('commercial_price_krw_m2', '원/㎡'), ('construction_rate_krw_m2', '원/㎡')):
+    for key, unit in (('construction_rate_krw_m2', '원/㎡'),):
         fields[INPUTS[key], unit] = amount(scenario[key])
     explicit = request.get('p33_construction_total')
     fields[INPUTS['construction_total'], '원'] = explicit['value'] if explicit else None
@@ -442,10 +463,10 @@ def _comparison_inputs(request):
         if key in plan['areas']:
             fields[name, '㎡'] = amount(plan['areas'][key])
     fields['공사비 산정 적용 면적(별도 지정)', '㎡'] = amount(plan.get('construction_basis_area_m2'))
-    for key in ('opening_cash', 'opening_debt'):
-        fields[INPUTS[key], '원'] = finance[key]['value']
-    for name, value, unit, _, _ in _loan_rows(finance):
-        fields[name, unit] = value
+    fields[INPUTS['opening_cash'], '원'] = finance['opening_cash']['value'] if finance.get('opening_cash') else None
+    for _, name, value, unit, _, _, _ in _loan_rows(finance):
+        tag = name if name.startswith('참고') else f'참고(계산 미반영) · {name}' if name == INPUTS['annual_rate_bps'] or (name == INPUTS['interest_mode'] and finance['loan']['interest_mode'] == 'opening_balance_rate') else name
+        fields[tag, unit] = value
     for i, row in enumerate(scenario['price_rows'], 1):
         key = safe_text(row['type_id'])
         fields[f'주택형별 일반분양 단가 · {key} · {i}', '원/세대'] = row['price_krw']
@@ -455,13 +476,21 @@ def _comparison_inputs(request):
         for key, area in (('private_m2', '전용면적'), ('common_m2', '공용면적'), ('supply_m2', '공급면적'),
                           ('other_common_m2', '기타 공용면적'), ('contract_m2', '계약면적')):
             fields[f'{area} · {name}', '㎡'] = amount(product.get(key))
-    for i, row in enumerate(finance['schedule']):
+    schedule = finance.get('schedule') or []
+    schedule_by_month = {row['month']: row for row in schedule if isinstance(row, dict) and 'month' in row}
+    periods = scenario.get('periods') or [row['month'] for row in schedule]
+    receipt_weights = scenario.get('receipt_weights') or []
+    payment_weights = scenario.get('payment_weights') or []
+    for i, period_month in enumerate(periods):
+        row = schedule_by_month.get(period_month, {})
+        weights_map = {'receipt_weights': receipt_weights, 'payment_weights': payment_weights}
         for key in ('receipt_weights', 'payment_weights'):
-            fields[f'{INPUTS[key]} · {row["month"]}', '%'] = amount(scenario[key][i])
+            seq = weights_map[key]
+            fields[f'{INPUTS[key]} · {period_month}', '%'] = amount(seq[i] if i < len(seq) else None)
         for key in CASHFLOW:
             if key not in row or key == 'month':
                 continue
-            fields[f'{CASHFLOW[key]} · {row["month"]}', '원'] = row[key]['value'] if row[key] else None
+            fields[f'{CASHFLOW[key]} · {period_month}', '원'] = row[key]['value'] if row[key] else None
     for collection, prefix in (('revenues', 'revenue'), ('costs', 'cost')):
         for key, row in budget[collection].items():
             name = LINES[f'{prefix}.{key}']
@@ -473,9 +502,14 @@ def _comparison_inputs(request):
 
 
 def _comparison(comparison, baseline, request):
-    def values(metric):
-        return tuple(metric[key] for key in ('baseline', 'alternative', 'delta')) + (
-            '원', explanation(metric['reason']) if metric['reason'] else '비교 가능',)
+    def values(metric, own=None):
+        # A suppressed delta keeps each run's own value when the comparison provides it (#295).
+        sides = tuple(metric[key] if metric[key] is not None or own is None else own[key]
+                      for key in ('baseline', 'alternative'))
+        return sides + (metric['delta'], '원', explanation(metric['reason']) if metric['reason'] else '비교 가능',)
+    independent = comparison.get('independent_values')
+    def own(key):
+        return None if independent is None else {side: independent[side][key] for side in ('baseline', 'alternative')}
     a, b = _comparison_inputs(baseline['request']), _comparison_inputs(request)
     changed = [(key, a.get((key, unit)), b.get((key, unit)), unit, '가정 변경') for key, unit in
                dict.fromkeys([*a, *b]) if a.get((key, unit)) != b.get((key, unit))]
@@ -483,7 +517,7 @@ def _comparison(comparison, baseline, request):
         changed.append(('근거·판본 등 비수치 변경', None, None, '', '비교 계산 판본과 분석 가정을 함께 확인하세요.'))
     return [
         table('기준 A / 대안 B 요약', ['지표', '기준 A', '대안 B', '차이 B−A', '단위', '상태·사유'],
-              [(MONEY[key], *values(comparison['metrics'][key])) for key in SUMMARY]),
+              [(MONEY[key], *values(comparison['metrics'][key], own(key))) for key in SUMMARY]),
         table('월별 대안 비교', ['월', '지표', '기준 A', '대안 B', '차이 B−A', '단위', '상태·사유'],
               [(month(row['month']), CASHFLOW[key], *values(row['metrics'][key]))
                for row in comparison['periods'] for key in MONTHLY], formats={'month': [0]}),
@@ -492,19 +526,26 @@ def _comparison(comparison, baseline, request):
 
 
 def _risk(view, result):
-    rows = result['periods']
-    warnings = set(view['finance_safety']['warnings'])
+    pre = result.get('pre_financing_summary') or {}
+    pre_shortfall = pre.get('maximum_cash_shortfall', (result.get('scoped_metrics') or {}).get('pre_financing_max_cash_shortfall'))
+    if result['status'] == 'calculated':
+        risk_rows = [
+            (MONEY['maximum_cash_deficit'], result['maximum_cash_deficit'], '원', occurrence(not result['no_modeled_cash_shortfall']),
+             '모형에서 계산한 월말 부족액입니다. 실제 자금 조달 가능성이나 금융 충분성 판정이 아닙니다.'),
+            (MONEY['pre_financing_max_cash_shortfall'], pre_shortfall, '원',
+             occurrence(pre_shortfall > 0) if pre_shortfall is not None else '미확인',
+             '기초 현금과 금융비용을 제외한 월별 누적 사업현금흐름 기준 부족액입니다.'),
+        ]
+    else:
+        risk_rows = [
+            (MONEY['maximum_cash_deficit'], None, '원', '산정 불가',
+             '금융비용 또는 기초 현금 미확보로 산정하지 않았습니다. 실제 조달 가능성은 별도 검토가 필요합니다.'),
+            (MONEY['pre_financing_max_cash_shortfall'], pre_shortfall, '원',
+             occurrence(pre_shortfall > 0) if pre_shortfall is not None else '미확인',
+             '기초 현금과 금융비용을 제외한 월별 누적 사업현금흐름 기준 부족액입니다.'),
+        ]
     return [
-        table('금융 위험', ['검토 항목', '지표값', '단위', '발생 여부', '해석'], [
-            (MONEY['maximum_cash_deficit'], result['maximum_cash_deficit'], '원', occurrence(not result['financing_sufficient']),
-             '모형에서 계산한 월말 부족액입니다. 실제 조달 가능성은 별도 검토가 필요합니다.'),
-            ('만기 미상환', sum(row['maturity_unpaid'] for row in rows), '개월', occurrence('maturity_unpaid' in warnings),
-             '대출 만기 이후 차입잔액이 남은 월입니다.'),
-            ('분석 종료 시 차입금 잔존', result['closing_debt'], '원', occurrence(result['terminal_debt_unpaid']),
-             '마지막 분석 월의 월말 차입잔액입니다.'),
-            ('자금 부족 또는 만기 미상환 중 자기자본 분배', None, '', occurrence('distribution_during_funding_shortfall' in warnings),
-             '해당 조건에서 배분 입력이 적용됐는지 확인합니다.'),
-        ]),
+        table('금융 위험', ['검토 항목', '지표값', '단위', '발생 여부', '해석'], risk_rows),
         table('근거와 법적 제약', ['검토 항목', '확인 상태', '근거', '분석 범위', '다음 확인 사항'], [
             (name, label(view['claim_boundary']['axes'][key]['state']),
              explanation(view['claim_boundary']['axes'][key]['reason']), scope, next_step)
@@ -521,7 +562,9 @@ def _risk(view, result):
 def project(view, export, comparison, baseline, comparison_reason, limitations):
     request, result, source = (view[k] for k in ('request', 'result', 'source'))
     plan, finance = request['plan'], request['finance']
-    rows = result['periods']
+    rows = result.get('periods') or []
+    pre_rows = result.get('project_cash_flow') or []
+    horizon = [r['month'] for r in rows] or [r['month'] for r in pre_rows] or request['scenario']['periods']
     record = next(row for row in source['records'] if row['site_id'] == view['mapping']['site_id'])
     _check_output_values(view, source, record)
     if comparison:
@@ -538,33 +581,55 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
             choices[key] = dict(included=False, reason='not_selected')
         else:
             choices[key] = dict(included=True, reason=comparison_reason if key == 'comparison' and not comparison else None)
-    scope = '부분 비용 범위' if result['economics']['scope'] == 'partial' else label(result['economics']['scope'])
+    calculated = result['status'] == 'calculated'
+    economics_scope = result['economics']['scope'] if calculated else request['budget']['coverage']
+    scope = '부분 비용 범위' if economics_scope == 'partial' else label(economics_scope)
     if scope == '부분 비용 범위':
         limitations = [*limitations, '부분 비용 범위이므로 범위 내 손익만 비교할 수 있으며 사업이익은 산정하지 않았습니다.']
-    date_ref = day(plan['reference_date'])
+    if not calculated:
+        limitations = [*limitations, '금융비용 또는 기초 현금이 미확보되어 금융 반영 후 지표는 산정 불가(공란)로 표시하며 0으로 대체하지 않습니다.']
+    benchmark = request.get('construction_benchmark') or {}
+    for section in ('cost', 'duration'):
+        for note in (benchmark.get(section) or {}).get('limitations') or []:
+            if isinstance(note, str) and note not in limitations:
+                limitations = [*limitations, note]
+    date_ref = (month(horizon[0]) if horizon else None) if plan['source_version'] == 'independent-manual-v1' else day(plan['reference_date'])
+    if date_ref is None:
+        date_ref = day(plan['reference_date'])
     site_field = record['fields'].get('site_name')
-    site = '사업지 미연결 · 가정 검토' if plan['site_id'] == 'synthetic' else '선택 후보 · 공식 식별은 근거 상태 참조'
+    site = '사업지 미연결 · 가정 검토' if plan['site_id'] in ('synthetic', 'independent-manual', 'illustrative-scenario') else '선택 후보 · 공식 식별은 근거 상태 참조'
     if site_field and plan['site_id'] != 'synthetic' and _rights(source, record, site_field['evidence']) in ALLOWED_RIGHTS:
         site = safe_text(site_field['value']) or site
     scenario_name = '가정 금융 시나리오'
     if view['claim_boundary']['axes']['official_identity']['state'] == 'eligible':
         site = '공식 대응 근거가 있는 선택 후보' if site == '선택 후보 · 공식 식별은 근거 상태 참조' else site
-    financial = {**result['economics'], **summary_values(view)}
-    financial['closing_debt'] = result['closing_debt']
-    financial['interest_paid'] = sum(row['interest_paid'] for row in rows)
-    peak = max(rows, key=lambda row: row['opening_debt'] + row['debt_draw'])
-    metrics = [(caption, financial[key], '원', '산정 완료' if financial[key] is not None else '산정 불가',
-                month(peak['month']) if key == 'peak_debt_before_repayment' else
-                explanation('partial_coverage') if financial[key] is None else scope)
-               for key, caption in MONEY.items()]
-    shortage_month = first_shortfall(view)
+    scoped_metrics = result.get('scoped_metrics') or {}
+    summary = summary_values(view)
+    financial = {**(result['economics'] if calculated else scoped_metrics), **summary}
+    financial['interest_paid'] = sum(row['interest_paid'] for row in rows) if rows else None
+    metrics = [
+        (caption, financial.get(key), '원',
+         '산정 완료' if financial.get(key) is not None else '산정 불가',
+         (explanation('partial_coverage') if calculated else '금융 입력 또는 이자 일정 미확보')
+         if financial.get(key) is None else scope)
+        for key, caption in MONEY.items()
+    ]
+    shortage_month = first_shortfall(view) if calculated else None
+    pre_summary = result.get('pre_financing_summary') or {}
+    pre_shortfall_month = pre_summary.get('first_shortfall_month')
     summary_rows = [(name, Decimal(value) / 100_000_000 if value is not None else None,
                      '억원', status, note) for name, value, _, status, note in metrics]
-    summary_rows.extend([
-        ('최초 월말 자금 부족 월', month(shortage_month), '월', '발생' if shortage_month else '해당 없음', '월말 현금잔액 기준'),
-        ('분석 기간 내 월말 자금 부족 발생 여부', occurrence(not result['financing_sufficient']), '', '산정 완료', '실제 조달 가능성은 미판정'),
-        ('분석 종료 시 차입금 잔존 여부', occurrence(result['terminal_debt_unpaid']), '', '산정 완료', '마지막 분석 월 기준'),
-    ])
+    if calculated:
+        summary_rows.extend([
+            ('최초 월말 자금 부족 월', month(shortage_month), '월', '발생' if shortage_month else '해당 없음', '월말 현금잔액 기준'),
+            ('모형상 월말 자금 부족 여부', occurrence(not result['no_modeled_cash_shortfall']), '', '산정 완료', '실제 자금 조달 가능성·금융 충분성 미판정'),
+        ])
+    else:
+        summary_rows.extend([
+            ('금융 전 최초 누적 부족 월', month(pre_shortfall_month), '월', '발생' if pre_shortfall_month else '해당 없음', '금융비용·기초현금 제외'),
+            ('최초 월말 자금 부족 월', None, '월', '산정 불가', '금융 반영 후 월별 현금흐름 미산정'),
+            ('모형상 월말 자금 부족 여부', '미확인', '', '산정 불가', '실제 자금 조달 가능성·금융 충분성 미판정'),
+        ])
     decision = export['decision']
     coverage = [(SECTIONS[key], '포함' if item['included'] else '제외',
                  explanation(item['reason']) if item['reason'] else None) for key, item in choices.items()]
@@ -574,11 +639,12 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
             table('검토 대상', ['항목', '내용'], [
                 ('사업지', site), ('개발안', f'선택 개발안 · 판본 {plan["version"]}'),
                 ('금융 시나리오', f'{scenario_name} · 판본 {request["scenario"]["version"]}'),
-                ('분석 기준일', date_ref), ('분석 기간 시작', month(rows[0]['month'])),
-                ('분석 기간 종료', month(rows[-1]['month'])), ('분석 개월 수', len(rows)),
+                ('분석 기준일', date_ref), ('분석 기간 시작', month(horizon[0]) if horizon else None),
+                ('분석 기간 종료', month(horizon[-1]) if horizon else None), ('분석 개월 수', len(horizon)),
                 ('자료 상태', f'{label(source["mode"])} · {label(source["state"])}'),
                 ('자료 판본', safe_text(source['source_version'])),
-                ('사업비 분석 범위', scope), ('금융 분석 범위', '가정 범위 내 분석'),
+                ('사업비 분석 범위', scope),
+                ('금융 분석 범위', '가정 범위 내 분석' if calculated else '금융비용 제외 부분 산정'),
             ], formats={'month_rows': ['분석 기간 시작', '분석 기간 종료']}),
             table('핵심 검토 지표', ['검토 항목', '결과', '단위', '상태', '산정 범위·비고'], summary_rows,
                   formats={'unit': 2, 'month': [4]}),
@@ -592,11 +658,9 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
         'assumptions': _assumptions(request, result, loan_rows),
     }
     if 'economics' in selected:
-        sheets['economics'] = _economics(result, metrics, scope)
+        sheets['economics'] = _economics(result, metrics, scope, horizon)
     if 'cashflow' in selected:
-        sheets['cashflow'] = _cashflow(rows)
-    if 'debt' in selected:
-        sheets['debt'] = _debt(rows, loan_rows, metrics, label(finance['loan']['interest_mode']))
+        sheets['cashflow'] = _cashflow(result)
     if 'comparison' in selected:
         sheets['comparison'] = (_comparison(comparison, baseline, request) if comparison else [
             table('대안 비교 상태', ['상태', '사유'], [('비교 불가', explanation(comparison_reason))]),
@@ -604,15 +668,19 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     if 'risk' in selected:
         sheets['risk'] = _risk(view, result)
     evidence = _evidence(source, record)
+    rate_meta = finance['loan'].get('annual_rate_bps')
     sheets['sources'] = [
         table('근거 색인', ['근거 ID', '대상 시트', '항목', '출처', '자료 상태', '기준일', '조회일', '판본',
                          '원문 위치', '링크', '권리'], evidence),
         table('핵심 금액의 원 단위 값', ['검토 항목', '금액(원)', '상태'], [(name, value, status)
               for name, value, _, status, _ in metrics]),
         table('출력 범위', ['섹션', '포함 여부', '제외 또는 제한 사유'], coverage),
-        table('입력 원본 단위', ['항목', '단위', '입력값'], [(INPUTS['annual_rate_bps'], 'bp', finance['loan']['annual_rate_bps']['value'])]),
+        table('참고 입력 원본 단위 (계산 미반영)', ['항목', '단위', '입력값'], [
+            (INPUTS['annual_rate_bps'], 'bp', rate_meta['value'] if rate_meta else None),
+        ]),
     ]
     return dict(reference_date=date_ref.isoformat(), sections=choices, sheets=sheets, limitations=limitations,
+                has_closing_cash_chart=bool(rows),
                 comparison=dict(pair_id=comparison['pair_id'], baseline=export['comparison']['baseline']) if comparison else None,
                 rights=dict(status='limited', evidence_rows=len(evidence),
                             permitted_rows=sum(row[-1] in ('공개 이용 허용', '메타데이터 출력 허용') for row in evidence)))

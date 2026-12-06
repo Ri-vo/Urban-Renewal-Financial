@@ -43,6 +43,36 @@ test('unavailable/empty/stale source clears candidates; quant rights are never i
   }
 });
 
+test('comparison uses exact project assessments and preserves an unresolved catalog zero', () => {
+  const current = source();
+  const rows = matrixSelection(current, ['a', 'b']);
+  const snapshots = { a: 'a'.repeat(64), b: 'b'.repeat(64) };
+  const evidence = Object.fromEntries(rows.map((row, index) => {
+    const sid = row.site_id as keyof typeof snapshots;
+    const project: NonNullable<SiteSource['project_review']> = {
+      catalog_id: `catalog-edition:${index + 1}`, catalog_date: '2026-05-18',
+      key: sid, official_project_id: sid, identity_url: null, status: 'partial', spatial: [], finance: [],
+      assessment_binding: { catalog_id: `catalog-edition:${index + 1}`, catalog_edition: 'catalog-edition',
+        site_id: sid, site_version: row.version, source_version: 'catalog-edition',
+        source_snapshot: snapshots[sid], assessment_digest: 'c'.repeat(64) },
+      basic_information: { catalog_edition: 'catalog-edition', fields: { '공급 예정 세대수': index ? '0' : '315' },
+        source_url: 'https://example.test/catalog', reference_date: '2026-05-18', status: 'observed' },
+      assessment: { identity: { status: 'verified', reason: 'reviewed_project_link',
+        sources: [], coverage: 'record_scope', use: 'inspection', count: 1 } },
+    };
+    return [sid, { ...current, mode: 'recorded' as const, source_version: 'catalog-edition',
+      snapshot_id: snapshots[sid], project_review: project, records: [row] }];
+  }));
+  const render = () => renderToStaticMarkup(createElement(SiteSourceMatrixTable, {
+    source: current, rows, busy: false, projectEvidence: evidence, inspectableIds: new Set<string>(), onInspect: () => {},
+  }));
+  assert.match(render(), /출처 범위 확인 · 기록된 사업 연결 확인/);
+  assert.match(render(), /315세대/);
+  assert.match(render(), /0 표기 · 실제 수량 미확인/);
+  evidence.a.records = [{ ...rows[0], version: 'different' }];
+  assert.doesNotMatch(render(), /315세대/);
+});
+
 test('synthetic B1 response renders current facts in the selected candidate columns', async () => {
   const observation = (value: unknown) => ({ value, evidence: { status: 'assumed' } });
   const response: SiteSource = { ...source(), source_version: 'synthetic-b1-matrix', records: [

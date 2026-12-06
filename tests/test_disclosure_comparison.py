@@ -5,6 +5,7 @@ import pytest
 from services.review_ui.disclosure_comparison import review_site_evidence
 from services.review_ui.selection import build_selected
 from services.review_ui.sources import inspect
+from services.x1_consumer.factory import build_pipeline
 from services.x1_consumer.pipeline import Pipeline
 
 
@@ -12,6 +13,15 @@ from services.x1_consumer.pipeline import Pipeline
 def context():
     catalog = inspect('recorded')['response']
     pipeline = build_selected(catalog)
+    initial = pipeline.view()
+    # Supply the synthetic F05 inputs explicitly. The recorded catalog selection can be empty.
+    request = build_pipeline('synthetic', calculate=False).request
+    for key in ('site_id', 'plan_id'):
+        request['plan'][key] = pipeline.request['plan'][key]
+        request['scenario'][key] = pipeline.request['plan'][key]
+    pipeline.edit(pipeline.revision, request)
+    mapping = dict(initial['screening_mapping'], plan_version=pipeline.request['plan']['version'])
+    pipeline.attach_screening(pipeline.revision, initial['screening_input'], initial['rule_id'], mapping)
     assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
     session = dict(session_id='fixture', event_version=2, view=pipeline.view())
     site = catalog['records'][0]

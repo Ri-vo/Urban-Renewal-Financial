@@ -27,7 +27,7 @@ class ClientTests(unittest.TestCase):
         self.assertTrue(self.client.accept(complete))
         self.assertFalse(self.client.accept(pending))
         self.assertEqual(self.client.view()['calculation_state'],'current')
-        self.assertEqual(self.client.view()['result']['closing_cash'],192)
+        self.assertEqual(self.client.view()['result']['closing_cash'],422)
 
     def test_late_idempotent_replay_does_not_undo_edit(self):
         calculated=self.cmd('calculate','calc')

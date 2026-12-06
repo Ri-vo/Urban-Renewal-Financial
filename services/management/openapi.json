@@ -624,6 +624,133 @@
         ]
       }
     },
+    "/api/management/projects/{id}/baselines/{version}/calculations": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaselineCalculations"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "411": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "405": {
+            "$ref": "#/components/responses/MethodNotAllowed"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/management/projects/{id}/baselines": {
       "post": {
         "responses": {
@@ -3079,10 +3206,10 @@
         ],
         "properties": {
           "contract_version": {
-            "const": "dev1-financial-1.0"
+            "const": "dev1-financial-2.0"
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "plan": {
             "type": "object",
@@ -3116,14 +3243,10 @@
                 "type": "object",
                 "required": [
                   "general_sale",
-                  "commercial",
                   "construction"
                 ],
                 "properties": {
                   "general_sale": {
-                    "$ref": "#/components/schemas/Dev1_base_metadata"
-                  },
-                  "commercial": {
                     "$ref": "#/components/schemas/Dev1_base_metadata"
                   },
                   "construction": {
@@ -3134,54 +3257,10 @@
               },
               "revenues": {
                 "type": "object",
-                "required": [
-                  "member",
-                  "rental",
-                  "other"
-                ],
-                "properties": {
-                  "member": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "rental": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               },
               "costs": {
                 "type": "object",
-                "required": [
-                  "land_rights",
-                  "relocation",
-                  "indirect",
-                  "tax",
-                  "contingency",
-                  "other"
-                ],
-                "properties": {
-                  "land_rights": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "relocation": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "indirect": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "tax": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "contingency": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               }
             },
@@ -3191,7 +3270,6 @@
             "type": "object",
             "required": [
               "opening_cash",
-              "opening_debt",
               "opening_balance_date",
               "loan",
               "schedule"
@@ -3224,29 +3302,17 @@
               "loan": {
                 "type": "object",
                 "required": [
-                  "facility_id",
-                  "borrower_id",
-                  "purpose",
-                  "limit",
-                  "annual_rate_bps",
-                  "available_from",
-                  "maturity",
-                  "revolving",
-                  "interest_mode",
-                  "terms_note"
+                  "interest_mode"
                 ],
                 "properties": {
                   "facility_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "borrower_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "purpose": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "limit": {
                     "anyOf": [
@@ -3286,8 +3352,7 @@
                     ]
                   },
                   "terms_note": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   }
                 },
                 "additionalProperties": false
@@ -3300,11 +3365,7 @@
                       "type": "object",
                       "required": [
                         "month",
-                        "equity_injection",
-                        "debt_draw",
-                        "principal_repayment",
                         "fees_paid",
-                        "equity_distribution",
                         "interest_paid"
                       ],
                       "properties": {
@@ -3455,7 +3516,7 @@
             "minimum": 1
           },
           "model": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "input": {
             "$ref": "#/components/schemas/FinanceInput"
@@ -3485,7 +3546,7 @@
             "minimum": 1
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "input_hash": {
             "type": "string",
@@ -3568,6 +3629,26 @@
           "id",
           "binding",
           "status"
+        ],
+        "additionalProperties": false
+      },
+      "BaselineCalculations": {
+        "type": "object",
+        "description": "Calculations bound to the requested baseline version whose input equals that baseline finance_input and whose result is calculated; newest forecast_version first. Historical context only; clients re-validate each item.",
+        "properties": {
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          },
+          "calculations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Calculation"
+            }
+          }
+        },
+        "required": [
+          "baseline",
+          "calculations"
         ],
         "additionalProperties": false
       },
@@ -3931,10 +4012,10 @@
         ],
         "properties": {
           "contract_version": {
-            "const": "dev1-financial-1.0"
+            "const": "dev1-financial-2.0"
           },
           "model_version": {
-            "const": "dev1-monthly-1.0"
+            "const": "dev1-monthly-2.0"
           },
           "plan": {
             "type": "object",
@@ -3968,14 +4049,10 @@
                 "type": "object",
                 "required": [
                   "general_sale",
-                  "commercial",
                   "construction"
                 ],
                 "properties": {
                   "general_sale": {
-                    "$ref": "#/components/schemas/Dev1_base_metadata"
-                  },
-                  "commercial": {
                     "$ref": "#/components/schemas/Dev1_base_metadata"
                   },
                   "construction": {
@@ -3986,54 +4063,10 @@
               },
               "revenues": {
                 "type": "object",
-                "required": [
-                  "member",
-                  "rental",
-                  "other"
-                ],
-                "properties": {
-                  "member": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "rental": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               },
               "costs": {
                 "type": "object",
-                "required": [
-                  "land_rights",
-                  "relocation",
-                  "indirect",
-                  "tax",
-                  "contingency",
-                  "other"
-                ],
-                "properties": {
-                  "land_rights": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "relocation": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "indirect": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "tax": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "contingency": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  },
-                  "other": {
-                    "$ref": "#/components/schemas/Dev1_stream"
-                  }
-                },
                 "additionalProperties": false
               }
             },
@@ -4043,7 +4076,6 @@
             "type": "object",
             "required": [
               "opening_cash",
-              "opening_debt",
               "opening_balance_date",
               "loan",
               "schedule"
@@ -4076,29 +4108,17 @@
               "loan": {
                 "type": "object",
                 "required": [
-                  "facility_id",
-                  "borrower_id",
-                  "purpose",
-                  "limit",
-                  "annual_rate_bps",
-                  "available_from",
-                  "maturity",
-                  "revolving",
-                  "interest_mode",
-                  "terms_note"
+                  "interest_mode"
                 ],
                 "properties": {
                   "facility_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "borrower_id": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "purpose": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   },
                   "limit": {
                     "anyOf": [
@@ -4138,8 +4158,7 @@
                     ]
                   },
                   "terms_note": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": ["string", "null"]
                   }
                 },
                 "additionalProperties": false
@@ -4152,11 +4171,7 @@
                       "type": "object",
                       "required": [
                         "month",
-                        "equity_injection",
-                        "debt_draw",
-                        "principal_repayment",
                         "fees_paid",
-                        "equity_distribution",
                         "interest_paid"
                       ],
                       "properties": {
@@ -4319,10 +4334,8 @@
             "then": {
               "required": [
                 "closing_cash",
-                "closing_debt",
                 "maximum_cash_deficit",
-                "financing_sufficient",
-                "terminal_debt_unpaid",
+                "no_modeled_cash_shortfall",
                 "input_snapshot",
                 "lines",
                 "quantity"
@@ -4473,14 +4486,16 @@
           "finance_cost",
           "scoped_margin_before_finance",
           "scoped_margin_after_finance",
-          "project_profit",
+          "construction_cost_coverage_ratio",
+          "construction_and_financing_cost_coverage_ratio",
+          "additional_funding_required",
+          "remaining_funds",
           "profit_basis"
         ],
         "properties": {
           "scope": {
             "enum": [
-              "partial",
-              "declared_complete"
+              "partial"
             ]
           },
           "revenue": {
@@ -4501,15 +4516,33 @@
           "scoped_margin_after_finance": {
             "type": "integer"
           },
-          "project_profit": {
+          "construction_cost_coverage_ratio": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "object"
               },
               {
                 "type": "null"
               }
             ]
+          },
+          "construction_and_financing_cost_coverage_ratio": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "additional_funding_required": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "remaining_funds": {
+            "type": "integer",
+            "minimum": 0
           },
           "profit_basis": {
             "type": "string"
@@ -4523,22 +4556,13 @@
           "opening_cash",
           "receipts",
           "payments",
-          "equity_injection",
-          "debt_draw",
-          "principal_repayment",
           "interest_paid",
           "fees_paid",
-          "equity_distribution",
           "project_cf",
           "financing_cf",
-          "equity_cf",
-          "investor_cf",
           "closing_cash",
-          "opening_debt",
-          "closing_debt",
           "cash_deficit",
           "month",
-          "maturity_unpaid",
           "interest_provenance"
         ],
         "properties": {
@@ -4551,43 +4575,22 @@
           "payments": {
             "type": "integer"
           },
-          "equity_injection": {
-            "type": "integer"
-          },
-          "debt_draw": {
-            "type": "integer"
-          },
-          "principal_repayment": {
-            "type": "integer"
-          },
           "interest_paid": {
             "type": "integer"
           },
           "fees_paid": {
             "type": "integer"
           },
-          "equity_distribution": {
+          "project_cf": {
             "type": "integer"
           },
-          "project_cf": {
+          "cumulative_project_cf": {
             "type": "integer"
           },
           "financing_cf": {
             "type": "integer"
           },
-          "equity_cf": {
-            "type": "integer"
-          },
-          "investor_cf": {
-            "type": "integer"
-          },
           "closing_cash": {
-            "type": "integer"
-          },
-          "opening_debt": {
-            "type": "integer"
-          },
-          "closing_debt": {
             "type": "integer"
           },
           "cash_deficit": {
@@ -4595,9 +4598,6 @@
           },
           "month": {
             "type": "string"
-          },
-          "maturity_unpaid": {
-            "type": "boolean"
           },
           "interest_provenance": {
             "type": "object",
@@ -5020,7 +5020,7 @@
           },
           "model_version": {
             "enum": [
-              "dev1-monthly-1.0"
+              "dev1-monthly-2.0"
             ]
           },
           "input_hash": {
@@ -5057,25 +5057,10 @@
           "opening_cash": {
             "type": "integer"
           },
-          "opening_debt": {
-            "type": "integer"
-          },
           "receipts": {
             "type": "integer"
           },
           "payments": {
-            "type": "integer"
-          },
-          "equity_injection": {
-            "type": "integer"
-          },
-          "equity_distribution": {
-            "type": "integer"
-          },
-          "debt_draw": {
-            "type": "integer"
-          },
-          "principal_repayment": {
             "type": "integer"
           },
           "interest_paid": {
@@ -5087,9 +5072,6 @@
           "closing_cash": {
             "type": "integer"
           },
-          "closing_debt": {
-            "type": "integer"
-          },
           "cash_deficit": {
             "type": "integer"
           }
@@ -5097,17 +5079,11 @@
         "required": [
           "month",
           "opening_cash",
-          "opening_debt",
           "receipts",
           "payments",
-          "equity_injection",
-          "equity_distribution",
-          "debt_draw",
-          "principal_repayment",
           "interest_paid",
           "fees_paid",
           "closing_cash",
-          "closing_debt",
           "cash_deficit"
         ],
         "additionalProperties": false
@@ -5115,6 +5091,11 @@
       "FinanceProjection": {
         "type": "object",
         "properties": {
+          "scoped_metrics": {
+            "type": "object",
+            "description": "Independently available scenario measurements.",
+            "additionalProperties": {"type": ["integer", "boolean"]}
+          },
           "status": {
             "enum": [
               "calculated",
@@ -5150,7 +5131,7 @@
               "minLength": 1
             }
           },
-          "project_profit": {
+          "scoped_margin_after_finance": {
             "type": "object",
             "properties": {
               "status": {
@@ -5191,7 +5172,7 @@
               },
               "definition": {
                 "enum": [
-                  "dev1_economics_project_profit"
+                  "dev1_economics_scoped_margin_after_finance"
                 ]
               }
             },
@@ -5398,88 +5379,6 @@
               }
             }
           },
-          "peak_borrowing_balance": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "enum": [
-                  "confirmed",
-                  "missing",
-                  "not_calculated",
-                  "unsupported",
-                  "stale",
-                  "not_applicable"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "unit": {
-                "enum": [
-                  "KRW"
-                ]
-              },
-              "definition": {
-                "enum": [
-                  "maximum_month_end_closing_debt"
-                ]
-              }
-            },
-            "required": [
-              "status",
-              "value",
-              "reason",
-              "unit",
-              "definition"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "confirmed"
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "value": {
-                  "type": "integer"
-                },
-                "reason": {
-                  "type": "null"
-                }
-              }
-            },
-            "else": {
-              "properties": {
-                "value": {
-                  "type": "null"
-                },
-                "reason": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
           "periods": {
             "type": "object",
             "properties": {
@@ -5573,10 +5472,9 @@
           "status",
           "reason",
           "binding",
-          "project_profit",
+          "scoped_margin_after_finance",
           "first_shortfall_month",
           "first_shortfall_amount",
-          "peak_borrowing_balance",
           "periods"
         ],
         "additionalProperties": false
@@ -5649,7 +5547,7 @@
               },
               "definition": {
                 "enum": [
-                  "current_project_profit_minus_baseline_project_profit"
+                  "current_scoped_margin_after_finance_minus_baseline_scoped_margin_after_finance"
                 ]
               }
             },
@@ -6155,6 +6053,22 @@
           },
           "result": {
             "$ref": "#/components/schemas/Dev1_result"
+          },
+          "verified_site_identity": {
+            "type": ["object", "null"],
+            "description": "Server-captured legacy X1 identity for revalidating PF evidence."
+          },
+          "reviewed_project_binding": {
+            "type": "object",
+            "description": "Server-captured reviewed catalog association for PF evidence revalidation.",
+            "additionalProperties": false,
+            "properties": {
+              "catalog_id": {"type": "string", "minLength": 1},
+              "site_id": {"type": "string", "minLength": 1},
+              "catalog_raw_digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+              "evidence_snapshot": {"type": "string", "minLength": 1}
+            },
+            "required": ["catalog_id", "site_id", "catalog_raw_digest", "evidence_snapshot"]
           }
         },
         "required": [

@@ -1,7 +1,7 @@
 import {useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {StatusBadge} from '../../shared/ui/StatusBadge';
-import {byView,fields,presentation,stages,viewMeta,type Field,type Fixture,type View} from '../../features/redevelopment/model';
+import {byView,fields,presentation,viewMeta,type Field,type Fixture,type View} from '../../features/redevelopment/model';
 import '../evidence-and-claims/tokens.css';
 import '../evidence-and-claims/product.css';
 import '../../features/redevelopment/product.css';
@@ -37,9 +37,7 @@ function FieldRow({field,fixture}:{field:Field;fixture:Fixture}){
     <EvidenceButton field={field} fixture={fixture}/></div>;
 }
 
-function StageStrip(){return <div className="d11-stage-strip" role="list" aria-label="정비 단계 2D 개념표">{stages.map(stage=><div className="d11-stage" role="listitem" key={stage.step}><span>{stage.step}</span><strong>{stage.name}</strong><small>{stage.source}</small><em>{stage.edition}</em></div>)}</div>}
-
-const highlights:Record<View,string[]>={project:['F04','F05','F06'],association:['F07','F10','F14'],contractor:['F12','F13'],stage:['F02','F15','F16']};
+const highlights:Record<View,string[]>={project:['F04','F05','F06'],association:['F07','F09','F10'],contractor:['F12'],stage:['F02','F16']};
 function ScopeHighlights({view,fixture}:{view:View;fixture:Fixture}){
   return <div className="d11-metrics" aria-label={`${viewMeta[view].label} 핵심 상태`}>{highlights[view].map(id=>{
     const field=fields.find(item=>item.id===id)!;
@@ -58,21 +56,20 @@ function App(){
   return <div className={`d13-app d13-product d11-app d11-variant-${variant}`}><a href="#d11-main" className="d11-skip">본문으로 건너뛰기</a>
     <header className="d13-top"><div className="d13-top__inner"><a href="evidence-and-claims.html" className="d13-brand__mark" aria-label="peak 근거 상태 홈">peak</a><nav className="d13-global-nav" aria-label="주 메뉴"><span>Opportunity</span><span aria-current="page">Deal Studio</span><span>Decision</span></nav><label className="d13-project">프로젝트 <select aria-label="프로젝트 선택" defaultValue="synthetic"><option value="synthetic">합성 사업 예시</option></select></label></div></header>
     <main id="d11-main" className="d13-page d11-page">
-      <div className="d11-heading"><div><p className="d11-breadcrumb">Deal Studio / Redevelopment</p><h1>정비사업 검토</h1><p>사업 수지·조합 권리·시공사·정비 단계를 주체별로 검토합니다. 합성 가정이며 분배액·마진·법적 적합성 판정이 아닙니다.</p></div><span className="d11-heading-note">합성 예시 · 법적 판정 아님</span></div>
+      <div className="d11-heading"><div><p className="d11-breadcrumb">Deal Studio / Redevelopment</p><h1>정비사업 검토</h1><p>사업 수지·조합 권리·시공사·정비 단계를 주체별로 검토합니다. 합성 가정이며 법적 권리·적합성 판정이 아닙니다.</p></div><span className="d11-heading-note">합성 예시 · 법적 판정 아님</span></div>
       <nav className="d11-perspectives" aria-label="업무 관점">{views.map(key=><button type="button" key={key} aria-current={variant==='a'&&view===key?'page':undefined} onClick={()=>{setView(key);setVariant('a')}}>{key==='contractor'?'시공사':viewMeta[key].label}</button>)}<button type="button" aria-current={variant==='b'?'page':undefined} onClick={()=>setVariant('b')}>관점 비교</button></nav>
       <section className="d11-workbar" aria-label="시안 Fixture 선택"><div><label htmlFor="d11-fixture">검토할 상태</label><select id="d11-fixture" value={draft} onChange={e=>setDraft(e.target.value as Fixture)}>{Object.entries(fixtureLabels).map(([key,value])=><option key={key} value={key}>{value}</option>)}</select><button className="d11-primary" onClick={apply}>상태 시안 적용</button><button className="d11-secondary" onClick={()=>{setDraft('baseline');setFixture('baseline');setNotice('합성 기본 시안으로 복귀했습니다.')}}>기본으로 복귀</button></div><p role="status" aria-live="polite">{notice}</p></section>
       <div className="d11-a">
         <div className="d11-workspace">
           <section className="d11-board" aria-labelledby="d11-question"><span className="d11-overline">{viewMeta[view].label} · {fixtureLabels[fixture]}</span><h2 id="d11-question">{viewMeta[view].question}</h2><p>{viewMeta[view].intro}</p>
             <ScopeHighlights view={view} fixture={fixture}/>
-            {view==='stage'&&<StageStrip/>}
             <div className="d11-field-list">{byView(view).map(field=><FieldRow key={field.id} field={field} fixture={fixture}/>)}</div></section>
           <aside className="d11-aside"><span className="d11-overline">다음 확인</span><h2>{viewMeta[view].next}</h2><p>지원되지 않는 계산을 화면의 결과나 결론으로 바꾸지 않습니다.</p><div className="d11-alert"><StatusBadge label="법적 Rule OFF"/><p>공식 적용성·권리 판정은 전문가와 원문으로 별도 확인합니다.</p></div><h3>현재 연결</h3><dl><div><dt>Site</dt><dd>s-demo · 합성</dd></div><div><dt>Plan</dt><dd>{fixture==='stale'?'v4':'v3'} · 가정</dd></div><div><dt>Run</dt><dd>{fixture==='stale'?'r3 · 이전 판본':'r3 · 가정'}</dd></div></dl><p className="d11-aside__end">실제 프로젝트·원문 조회와 저장 기능은 없습니다.</p></aside></div>
       </div>
       <div className="d11-b"><div className="d11-b__intro"><span className="d11-overline">관점 비교</span><h2>한 행에 한 회계·권리 범위</h2><p>네 관점의 경계와 다음 행동을 동시에 대조합니다. 세부 필드는 아래에서 선택합니다.</p></div><div className="d11-columns">{views.map((key,index)=><section key={key} className={view===key?'d11-column is-active':'d11-column'}><span className="d11-overline">0{index+1} · {viewMeta[key].label}</span><h3>{viewMeta[key].label}</h3><p>{viewMeta[key].intro}</p><div className="d11-column__fields">{byView(key).map(field=><div key={field.id}><span>{field.id} · {field.label}</span><StatusBadge label={presentation(field,fixture).status}/></div>)}</div><button type="button" className="d11-secondary" aria-pressed={view===key} onClick={()=>setView(key)}>{viewMeta[key].label} 세부 확인</button></section>)}</div>
-        <section className="d11-ledger" aria-label={`${viewMeta[view].label} 세부 필드`}><div className="d11-ledger__title"><div><span className="d11-overline">선택한 관점</span><h2>{viewMeta[view].label} · 판본과 범위</h2></div><p>{viewMeta[view].question}</p></div><ScopeHighlights view={view} fixture={fixture}/>{view==='stage'&&<StageStrip/>}<div className="d11-field-list">{byView(view).map(field=><FieldRow key={field.id} field={field} fixture={fixture}/>)}</div></section>
+        <section className="d11-ledger" aria-label={`${viewMeta[view].label} 세부 필드`}><div className="d11-ledger__title"><div><span className="d11-overline">선택한 관점</span><h2>{viewMeta[view].label} · 판본과 범위</h2></div><p>{viewMeta[view].question}</p></div><ScopeHighlights view={view} fixture={fixture}/><div className="d11-field-list">{byView(view).map(field=><FieldRow key={field.id} field={field} fixture={fixture}/>)}</div></section>
       </div>
-      <section className="d11-bottom" aria-label="판정 금지와 인계"><span className="d11-overline">검토 범위</span><h2>다른 주체의 값을 합산하거나 확정하지 않습니다.</h2><div><p><b>프로젝트</b> 지원 계정의 가정 현금흐름만. 0은 명시된 Run에서만 유효.</p><p><b>조합·권리</b> 종전·종후·비례율·분담금은 권한과 판본이 있는 원문만 읽기 전용.</p><p><b>시공사</b> 시행자 비용은 도급자 매출과 주체가 다름. 내부 마진은 미지원.</p><p><b>정비 단계</b> 2D 개념표는 실제 인가 도형이나 3D 장면이 아님.</p></div><small>D13 승인 토큰과 peak 상단 틀을 사용합니다. 제품 API/법적 판정·신규 재무 산식은 연결되지 않았습니다.</small></section>
+      <section className="d11-bottom" aria-label="판정 금지와 인계"><span className="d11-overline">검토 범위</span><h2>다른 주체의 값을 합산하거나 확정하지 않습니다.</h2><div><p><b>프로젝트</b> 지원 계정의 가정 현금흐름만. 0은 명시된 Run에서만 유효.</p><p><b>조합·권리</b> 종전·종후·공식 비례율은 원문 읽기 전용, F10은 가정 기반 추정 시뮬레이션.</p><p><b>시공사</b> 시행자 비용은 도급자 매출과 주체가 다름. 계약금액 범위만 확인.</p><p><b>정비 단계</b> 고시·인가 판본별 행정 단계와 정비 전후 건축계획만 확인.</p></div><small>D13 승인 토큰과 peak 상단 틀을 사용합니다. 실제 개인 권리 확정·법적 적합성 판정을 수행하지 않습니다.</small></section>
     </main></div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

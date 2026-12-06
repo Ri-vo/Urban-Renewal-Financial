@@ -3,6 +3,7 @@ import argparse
 import json
 import re
 from urllib.error import HTTPError
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 
@@ -41,6 +42,11 @@ def check(base):
     assert catalog['total_snapshot_records'] == 1566 and len(catalog['records']) == 1
     source = request(base, '/api/review/source?case=recorded')['response']
     assert source['mode'] == 'recorded' and source['legal_notice_evidence']['official_project_id'] == '530900000056X73'
+    for code, project in (('1081', 'gocheok4'), ('2065', 'sindang10')):
+        query = urlencode({'site_id': f'seoul:OA-22856:{code}'})
+        reviewed = request(base, '/api/review/project-source?' + query)['response']
+        assert reviewed['project_review']['key'] == project
+        assert reviewed['project_review']['spatial'] and reviewed['project_review']['finance']
     finance = request(base, '/api/x1/examples?case=synthetic')['result']['economics']
     # The existing X1 synthetic contract expects revenue less modeled cost to equal 562.
     assert finance['project_profit'] == 562

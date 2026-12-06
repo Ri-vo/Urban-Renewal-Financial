@@ -3,8 +3,20 @@ import { LatestRequest, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { cloneProfile, evaluationMatches, importProfile, newId, newProfile, profileSchema, readProfileVersion, restoreProfiles, reverseTargets, type Evaluation, type PolicyCondition, type PolicyDisclosure, type Profile } from './policy-contract';
 
-const names = { project_profit: '사업 이익', profit_margin: '사업 이익률 (분자/분모)', finance_cost: '금융비용 (이자·수수료)', peak_debt_before_repayment: '상환 전 최대 차입', closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
-  closing_debt: '종료 차입잔액', duration: '사업 기간' };
+const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
+const names = {
+  revenue: '일반분양 수입(R)',
+  cost_before_finance: '직접공사비(C)',
+  scoped_margin_before_finance: '금융 전 부분 수지 (R−C)',
+  scoped_margin_after_finance: '금융 후 부분 수지 (R−C−F)',
+  construction_cost_coverage_ratio: '공사비 커버리지 비율 (R/C)',
+  construction_and_financing_cost_coverage_ratio: '공사·금융비 커버리지 비율 (R/(C+F))',
+  additional_funding_required: '범위 내 추가 조달 필요액',
+  remaining_funds: '범위 내 잔여 자금',
+  finance_cost: '금융비용 (이자·수수료)',
+  pre_financing_max_cash_shortfall: '금융 전 최대 누적 부족액',
+  closing_cash: '종료 현금', maximum_cash_deficit: '최대 자금 부족',
+  duration: '사업 기간' };
 const reasons: Record<string, string> = { condition_met: '설정한 경계를 충족', condition_not_met: '설정한 경계를 벗어남',
   metric_unavailable: '현재 회계 범위에서 미산정', incompatible_scope_or_unit: '범위 또는 단위가 일치하지 않음',
   unsupported_metric: '지원하지 않는 지표', run_unavailable: '현재 Run 없음', incompatible_run: 'Run 단위 불일치',
@@ -25,6 +37,8 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
   const [active, setActive] = useState<string | null>(routeId);
+  const activeRef = useRef(active);
+  activeRef.current = active;
   const [version, setVersion] = useState(1);
   const [draft, setDraft] = useState<Profile['versions'][number] | null>(null);
   const [result, setResult] = useState<Evaluation | null>(null);
@@ -41,7 +55,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   function cancelPending() { pending.current.invalidate(); setBusy(false); }
   function invalidate() { cancelPending(); setResult(null); onDisclosure(null); }
   useEffect(() => { if (!restored.valid) return; try { sessionStorage.setItem(key, JSON.stringify(profiles)); } catch { setMessage('이 탭에 기준을 저장할 수 없습니다. 파일로 내보내세요.'); } }, [key, profiles, restored.valid]);
-  useEffect(() => { const changed = () => { fileSequence.current++; const id = routeId(); if (id) { try { sessionStorage.setItem(key + ':active', id); } catch { /* optional */ } } setActive(id); invalidate(); setDraft(null); };
+  useEffect(() => { const changed = () => { const id = routeId(); if (!id) return; fileSequence.current++; try { sessionStorage.setItem(key + ':active', id); } catch { /* optional */ } if (activeRef.current !== id) { activeRef.current = id; invalidate(); setDraft(null); setActive(id); } };
     addEventListener('hashchange', changed); return () => removeEventListener('hashchange', changed); }, []);
   useEffect(() => { invalidate(); setCompared([]); }, [runKey]);
   useEffect(() => { setVersion(readProfileVersion(sessionStorage, storageKey, profile));
@@ -121,17 +135,19 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
         <label>관점 <select value={draft.perspective} onChange={e => setDraft({ ...draft, perspective: e.target.value as 'contractor' | 'developer' | 'unspecified' })}><option value="unspecified">미지정</option><option value="contractor">시공사</option><option value="developer">시행사</option></select></label>
         <label>기준 출처 <select value={draft.origin} onChange={e => setDraft({ ...draft, origin: e.target.value as 'user_defined' | 'illustrative' })}><option value="user_defined">사용자 정의</option><option value="illustrative">가상 예시</option></select></label></div>
         {draft.conditions.map((c, i) => <div key={c.id} className="cv-policy-cond">
-          <label>지표 <select value={c.metric} onChange={e => { const metric = e.target.value as PolicyCondition['metric']; const reset = (b: typeof c.lower) => b ? { ...b, value: metric === 'profit_margin' ? '0/1' : '0' } : undefined; updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : metric === 'profit_margin' ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) }); }}>
+          <label>지표 <select value={c.metric} onChange={e => { const metric = e.target.value as PolicyCondition['metric']; const reset = (b: typeof c.lower) => b ? { ...b, value: ratioMetrics.has(metric) ? '0/1' : '0' } : undefined; updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : ratioMetrics.has(metric) ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) }); }}>
             {Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
           <label className="cv-check"><input type="checkbox" checked={c.required} onChange={e => updateCondition(i, { ...c, required: e.target.checked })} /> 필수</label>
           <label className="cv-check"><input type="checkbox" checked={c.applicable !== false} onChange={e => updateCondition(i, { ...c, applicable: e.target.checked })} /> 적용</label>
-          {(['lower', 'upper'] as const).map(side => <span key={side} className="cv-policy-bound"><label className="cv-check"><input type="checkbox" checked={!!c[side]} onChange={e => updateCondition(i, { ...c, [side]: e.target.checked ? { value: c.metric === 'profit_margin' ? '0/1' : '0', inclusive: true } : undefined })} /> {side === 'lower' ? '하한' : '상한'} 사용</label>
+          {(['lower', 'upper'] as const).map(side => <span key={side} className="cv-policy-bound"><label className="cv-check"><input type="checkbox" checked={!!c[side]} onChange={e => updateCondition(i, { ...c, [side]: e.target.checked ? { value: ratioMetrics.has(c.metric) ? '0/1' : '0', inclusive: true } : undefined })} /> {side === 'lower' ? '하한' : '상한'} 사용</label>
             {c[side] && <><input aria-label={side === 'lower' ? '하한 값' : '상한 값'} value={c[side]?.value} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, value: e.target.value } })} />
               <label className="cv-check"><input type="checkbox" checked={c[side]?.inclusive} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, inclusive: e.target.checked } })} /> 경계 포함</label></>}</span>)}
           <button type="button" className="cv-link-button" onClick={() => setDraft({ ...draft, conditions: draft.conditions.filter((_, j) => i !== j) })}>삭제</button></div>)}
         <div className="cv-policy-actions"><button type="button" onClick={() => setDraft({ ...draft, conditions: [...draft.conditions, { id: newId(), metric: 'closing_cash', scope: 'project', unit: 'KRW', required: true, lower: { value: '0', inclusive: true } }] })}>조건 추가</button>
           <span className="cv-policy-spacer" /><button type="button" onClick={() => setDraft(null)}>편집 취소</button><button type="button" className="primary" onClick={save}>새 판본 저장</button></div></fieldset>
       : currentResult ? <div aria-live="polite" className="cv-policy-result">
+        {currentResult.conditions.some(condition => condition.evidence?.financing_constraint === 'violated') &&
+          <p role="alert">현재 가정에 금융 조건 위반이 있습니다. 개별 지표 충족 여부와 함께 확인하세요.</p>}
         <div className="cv-policy-summary">
           <span className={`cv-badge ${count(currentResult.conditions, true, 'not_met') ? 'cv-tone-bad' : 'cv-tone-ok'}`}>필수 미충족 {count(currentResult.conditions, true, 'not_met')}</span>
           <span className={`cv-badge ${count(currentResult.conditions, true, 'unknown') ? 'cv-tone-sand' : 'cv-tone-muted'}`}>필수 확인 필요 {count(currentResult.conditions, true, 'unknown')}</span>

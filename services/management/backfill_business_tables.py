@@ -1,4 +1,4 @@
-"""Copy legacy business state into 0003 tables and verify the copy atomically."""
+"""Copy legacy business state into 0004 tables and verify the copy atomically."""
 from datetime import date, datetime, timezone
 from decimal import Decimal
 import os
@@ -113,13 +113,14 @@ def _insert_rows(conn, table, rows, *, ignore_conflicts=False):
         cur.executemany(f"INSERT INTO management.{table} ({fields}) VALUES ({placeholders}){conflict}", rows)
 
 
-def _verify_rows(conn, expected, project_id=None):
+def _verify_rows(conn, expected, project_ids):
     verified = {}
+    if not project_ids:
+        return {table: [] for table in _COLUMNS}
     for table, columns in _COLUMNS.items():
         fields = ", ".join(columns.split())
         query = f"SELECT {fields} FROM management.{table}"
-        observed = list(conn.execute(query if project_id is None else query + " WHERE project_id = %s",
-                                     () if project_id is None else (project_id,)))
+        observed = list(conn.execute(query + " WHERE project_id = ANY(%s)", (list(project_ids),)))
         if _ordered(table, observed) != _ordered(table, expected[table]):
             raise ValueError(f"Backfill parity failed for {table}")
         verified[table] = observed
@@ -137,7 +138,7 @@ def _iso(value):
 
 def read_verified_business_tables(conn, state):
     """Read the five projections after verifying parity with the rollback copy."""
-    rows = _verify_rows(conn, _rows(state))
+    rows = _verify_rows(conn, _rows(state), state["projects"])
     projects = state["projects"]
     for pid, mid, name, category, status, forecast, actual, owner, evidence in rows["milestones"]:
         projects[pid]["milestones"][mid] = dict(
@@ -178,7 +179,7 @@ def sync_changed_projects(conn, before, state):
             continue
         old_rows = _rows({"projects": {pid: previous} if previous else {}})
         new_rows = _rows({"projects": {pid: project}})
-        _verify_rows(conn, old_rows, pid)
+        _verify_rows(conn, old_rows, [pid])
         for table, rows in new_rows.items():
             if _ordered(table, rows) == _ordered(table, old_rows[table]):
                 continue
@@ -186,19 +187,22 @@ def sync_changed_projects(conn, before, state):
             _insert_rows(conn, table, rows)
 
 
-def copy_and_verify(connect):
+def copy_and_verify(connect, *, workspace=""):
     """Return copied totals. Any mismatch rolls back the whole copy."""
+    repository = PostgresRepository(connect, workspace=workspace)
     with connect() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")
         conn.execute("SET LOCAL lock_timeout = '2s'")
         conn.execute("SET LOCAL statement_timeout = '15s'")
+        conn.execute("SELECT set_config('peak.workspace_scope', %s, true)", ('scope:' + workspace,))
         conn.execute("LOCK TABLE management.projects IN SHARE ROW EXCLUSIVE MODE")
         tables = ", ".join(f"management.{table}" for table in _COLUMNS)
         conn.execute(f"LOCK TABLE {tables} IN SHARE ROW EXCLUSIVE MODE")
-        expected = _rows(PostgresRepository._load(conn))
+        state = repository._load(conn)
+        expected = _rows(state)
         for table, values in expected.items():
             _insert_rows(conn, table, values, ignore_conflicts=True)
-        _verify_rows(conn, expected)
+        _verify_rows(conn, expected, state["projects"])
         return {table: len(values) for table, values in expected.items()}
 
 
@@ -208,7 +212,8 @@ def main():
         raise SystemExit("Configure PEAK_MANAGEMENT_BACKFILL_DSN for the approved target")
     import psycopg
 
-    totals = copy_and_verify(lambda: psycopg.connect(dsn, connect_timeout=5))
+    totals = copy_and_verify(lambda: psycopg.connect(dsn, connect_timeout=5),
+                             workspace=os.environ.get("PEAK_MANAGEMENT_BACKFILL_WORKSPACE", ""))
     for table, count in totals.items():
         print(f"{table}: {count}")
 

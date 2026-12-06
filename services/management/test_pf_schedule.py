@@ -145,12 +145,12 @@ def test_delay_assign_action_and_recalculate(monkeypatch):
         assert service.get(pid)['risks'] == {rid: assigned}
     revised_input = deepcopy(request)
     november, december, _ = revised_input['finance']['schedule']
-    november['debt_draw']['value'] = 0
-    december['debt_draw']['value'] = 300
-    service.revise(pid, dict(expected_version=6, snapshot={'finance_input': revised_input}, reason='draw delayed'))
+    november['fees_paid']['value'] = 0
+    december['fees_paid']['value'] = 3
+    service.revise(pid, dict(expected_version=6, snapshot={'finance_input': revised_input}, reason='fee delayed'))
     refreshed = service.calculate(pid, {**calculation, 'forecast_version': 7, 'input': revised_input})
     assert service.financial_comparison(pid)['finance']['current']['binding']['calculation_id'] == refreshed['id']
-    assert refreshed['result']['periods'][0]['cash_deficit'] == 273
+    assert refreshed['result']['periods'][0]['cash_deficit'] == 180
     assert service.calculation(pid, previous['id'], historical=True) == previous
 
 

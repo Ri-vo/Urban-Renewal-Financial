@@ -1,5 +1,7 @@
 """Reviewed historical notice observations for the Recorded Gocheok 4 Site."""
 from pathlib import Path
+from hashlib import sha256
+import json
 import logging
 
 from services.data_adapter.service import digest, read_json
@@ -14,6 +16,42 @@ GAZETTE = 'https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=667&key=1795&ntt
 NOTICE_2025_SHA256 = '2396e2b0d5bdf58442096a6dfa5c516b1a2188b890783b3358e31ee047500b8a'
 RESTRICTED = ('denied', 'revoked', 'expired', 'restricted')
 LOGGER = logging.getLogger(__name__)
+
+
+def retained_approval_history(official_id, relationships):
+    """Read dated observations from the pinned administrative context."""
+    official_ids = ({official_id} if official_id else set())
+    official_ids.update(identifier['value'] for row in relationships
+                        if row['status'] in ('verified', 'supported')
+                        for identifier in row.get('official_identifiers') or ()
+                        if identifier['authority'] == 'r8:official_registry')
+    if len(official_ids) != 1:
+        return []
+    from .legal_packets import HASHES
+    path = 'services/review_ui/data/administrative_context.json'
+    data = (ROOT / path).read_bytes()
+    edition = HASHES[path]
+    if sha256(data).hexdigest() != edition:
+        raise ValueError('administrative_context_edition_mismatch')
+    official, = official_ids
+    rows = []
+    for site in json.loads(data)['sites'].values():
+        if site['official_project_id'] != official:
+            continue
+        for item in site.get('amendments', []):
+            rows.append(dict(document_id=item['id'], official_project_id=official,
+                             event_type=item['event'], reference_date=item['reference_date'],
+                             publication_date=None, source_url=item['source_uri'], source_sha256=item['sha256'],
+                             edition='review:administrative_context:' + edition,
+                             status='observed_metadata', limitation=site['anchor_scope']))
+        for item in site['notice_evidence']:
+            rows.append(dict(document_id=site['notice_id'], official_project_id=official,
+                             event_type=None, reference_date=item.get('reference_date'),
+                             publication_date=item.get('publication_date'), source_url=item['source_uri'],
+                             source_sha256=item['sha256'], edition='review:administrative_context:' + edition,
+                             status='observed_notice_reference', limitation=site['anchor_scope']))
+    return rows
+
 
 def _diagnose(error, stage):
     code = str(error) if isinstance(error, InventoryUnavailable) else ''
@@ -41,10 +79,14 @@ def attach_legal_notices(source):
         # A missing or inconsistent evidence packet must leave catalog selection usable.
         return source
     if payload is not None:
-        evidence = dict(payload, site_id=row['site_id'], site_version=row['version'],
-                        source_version=source['source_version'], source_snapshot=source['snapshot_id'])
-        source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
+        bind_notice_evidence(source, row, payload)
     return source
+
+
+def bind_notice_evidence(source, row, payload):
+    evidence = dict(payload, site_id=row['site_id'], site_version=row['version'],
+                    source_version=source['source_version'], source_snapshot=source['snapshot_id'])
+    source['legal_notice_evidence'] = dict(evidence, version=digest(evidence))
 
 
 def _reviewed_notices(row):
@@ -54,9 +96,15 @@ def _reviewed_notices(row):
         documents = database_documents(base_names)
         def reader(path):
             name = Path(path).relative_to(ROOT).as_posix()
+            if name not in documents:
+                documents.update(database_documents([key for key in HASHES if key not in documents]))
             return documents[name]
     else:
         reader = read_json
+    return reviewed_notices(row, reader=reader)
+
+
+def reviewed_notices(row, *, reader, captures=None):
     context = reader(ROOT / 'services/review_ui/data/administrative_context.json')
     reviewed = context['sites']['gocheok4']
     catalog = row['fields']['source_code']
@@ -136,9 +184,7 @@ def _reviewed_notices(row):
         },
     }
     try:
-        if database_mode():
-            documents.update(database_documents([name for name in HASHES if name not in documents]))
-        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change, reader=reader)
+        evidence['history'] = gocheok_history(row['site_id'], [first, *evidence['notices']], change, reader=reader, captures=captures)
     except (OSError, ValueError, KeyError, TypeError, ArithmeticError, InventoryUnavailable) as error:
         _diagnose(error, 'history')
         # Extended observations can fail independently of the legacy two notices.

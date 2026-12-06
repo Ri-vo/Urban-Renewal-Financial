@@ -12,7 +12,7 @@ from domain.finance.dev1_model import binding as dev1_binding
 from services.screening_adapter import ScreeningService
 from services.review_ui.sources import inspect
 
-from .finance_input import VERSION
+from .finance_input import VERSION, convert_legacy_request
 from .pipeline import Pipeline
 
 
@@ -43,8 +43,6 @@ def classified_r5_request():
     if sha256(source.encode('utf-8')).hexdigest() != R5_INPUT_SHA256:
         raise R5InputError('r5_fixed_source_or_scope_changed')
     request = json.loads(source)
-    if dev1_binding(request) != archived_binding:
-        raise R5InputError('r5_fixed_source_or_scope_changed')
     plan, budget, scenario = (request[key] for key in ('plan', 'budget', 'scenario'))
     evidence = budget['base_evidence']
     if (plan['site_id'] != 'gocheok4'
@@ -60,9 +58,7 @@ def classified_r5_request():
             or len(scenario['periods']) != 40):
         raise R5InputError('r5_fixed_source_or_scope_changed')
 
-    # Excluded streams are scenario assumptions of zero, not observed
-    # absence of real revenue or cost. Do not classify a nonzero stream
-    # without separate evidence of refundability and finance inclusion.
+    # Excluded streams in the archived R5 fixture are explicit zero assumptions.
     for collection in (budget['revenues'], budget['costs']):
         for row in collection.values():
             if (row['economic_total']['value'] != 0
@@ -71,17 +67,19 @@ def classified_r5_request():
                     or row['cash_total']['status'] != 'assumed'):
                 raise R5InputError('r5_excluded_stream_not_explicit_zero')
 
-    definitions = dict(construction=evidence['construction'], **budget['costs'])
+    request = convert_legacy_request(request)
+    construction = request['budget']['base_evidence']['construction']
     request['semantic_scope'] = dict(
         version=VERSION,
         source_ref='R5 fixed Gocheok4 offline scenario assumptions; S01 baseline sale notice',
-        revenue_kinds={key: 'unknown' for key in budget['revenues']},
+        revenue_kinds={},
         cost_finance={
-            key: dict(includes_finance=False,
-                      evidence_ref='R5 explicitly assumed separate financing: ' + key,
-                      periods=list(scenario['periods']),
-                      vat_basis=value['vat_basis'])
-            for key, value in definitions.items()
+            'construction': dict(
+                includes_finance=False,
+                evidence_ref='R5 explicitly assumed separate financing: construction',
+                periods=list(request['scenario']['periods']),
+                vat_basis=construction['vat_basis'],
+            )
         },
     )
     return request

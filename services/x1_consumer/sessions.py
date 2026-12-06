@@ -1,6 +1,6 @@
 """Bounded in-memory command store for offline X1/B2 sessions."""
 from copy import deepcopy
-from threading import RLock
+from threading import Event, RLock
 from uuid import uuid4
 from services.data_adapter.service import digest
 from .pipeline import Pipeline, ScreeningSnapshotChanged
@@ -21,6 +21,7 @@ class SessionStore:
         self._rebinds = {}
         self._stress = {}
         self._lock = RLock()
+        self._inflight = {}
         from .p33 import ReverseOperations
         self.reverse = ReverseOperations(self)
 
@@ -29,17 +30,21 @@ class SessionStore:
             if len(self._sessions) >= self.max_sessions:
                 raise SessionError('session_capacity',503)
             pipeline = self.factory(case) if build is None else build()
-            session_id=uuid4().hex
             view = pipeline.view()
-            self._sessions[session_id]=pipeline
-            self._commands[session_id]={}
-            self._jobs[session_id]={}
-            self._events[session_id]=0
-            self._risk[session_id]={}
-            self._stress[session_id]={}
-            if build is None and case == 'synthetic':
-                self._rebinds[session_id] = {}
-            return dict(session_id=session_id,event_version=0,view=view)
+            return self._insert(pipeline, view, rebindable=build is None and case in ('synthetic', 'manual', 'illustrative'))
+
+    def _insert(self, pipeline, view, *, rebindable=False):
+        """Register a server-owned, already validated pipeline while holding _lock."""
+        if len(self._sessions) >= self.max_sessions:
+            raise SessionError('session_capacity', 503)
+        session_id = uuid4().hex
+        self._sessions[session_id] = pipeline
+        self._commands[session_id], self._jobs[session_id] = {}, {}
+        self._events[session_id] = 0
+        self._risk[session_id], self._stress[session_id] = {}, {}
+        if rebindable:
+            self._rebinds[session_id] = {}
+        return dict(session_id=session_id, event_version=0, view=view)
 
     def rebind(self, origin_id, origin_event, operation_id, selection, build):
         """Create once from the confirmed input event, with no mutation of the origin."""
@@ -141,9 +146,12 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk[session_id][operation_id][1])
 
-    def run_risk(self, baseline, operation_id, variable, values, *, goal=None):
-        """Run one axis off a current baseline; retries are scoped to that baseline."""
-        from .risk import AXES, GOALS, boundary_candidate, point_value, prepare_baseline, run_point
+    def run_risk(self, baseline, operation_id, variable, values, *, goal=None, row_id=None):
+        """Run one axis off a current baseline; retries are scoped to that baseline.
+
+        ``row_id`` names the sale-price row to vary (#299); omitted, the first row stays the target.
+        """
+        from .risk import AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline, run_point, target_row
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
                 or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
@@ -151,11 +159,15 @@ class SessionStore:
                 or (goal is not None and (not isinstance(goal, dict) or set(goal) != {'metric', 'target'}
                     or not isinstance(goal['metric'], str) or goal['metric'] not in GOALS
                     or type(goal['target']) is not int
-                    or (goal['metric'] == 'maximum_cash_deficit' and goal['target'] < 0)))):
+                    or (goal['metric'] == 'maximum_cash_deficit' and goal['target'] < 0)))
+                or (row_id is not None and (variable != 'sale_price' or not isinstance(row_id, str)
+                    or not row_id.strip() or len(row_id) > 128))):
             raise SessionError('invalid_risk_request')
         baseline, values, goal = deepcopy((baseline, values, goal))
         try:
-            fingerprint = digest(dict(variable=variable, values=values, goal=goal))
+            # Requests without a row keep their previous fingerprint; a named row is part of the operation.
+            fingerprint = digest(dict(variable=variable, values=values, goal=goal,
+                                      **({} if row_id is None else {'row_id': row_id})))
         except (ValueError, TypeError):
             raise SessionError('invalid_risk_request') from None
         with self._lock:
@@ -173,23 +185,25 @@ class SessionStore:
             baseline_context = prepare_baseline(view)
             screening_service = self._get(session_id).screening_service
             reply = dict(baseline=baseline, operation_id=operation_id, variable=variable, goal=goal,
+                         row_id=row_id, target_row=target_row(view['request'], variable, row_id),
                          state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
             groups[operation_id] = (fingerprint, reply)
 
         points, seen = [], {}
+        unit = axis(variable, view['request'])[1]
         for index, value in enumerate(values):
             try:
-                canonical = point_value(variable, value)
+                canonical = point_value(variable, value, unit)
             except ValueError:
                 canonical = None
             if canonical is not None and canonical in seen:
                 points.append(dict(run_id=None, value=value, baseline_value=seen[canonical],
-                                   unit=AXES[variable][1], state='not_calculable', reason='duplicate_point',
+                                   unit=unit, state='not_calculable', reason='duplicate_point',
                                    run=None, metrics=None, monthly_deficits=None))
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))
             point = run_point(view, screening_service, variable, value, run_id,
-                              baseline_context=baseline_context)
+                              baseline_context=baseline_context, row_id=row_id)
             if canonical is not None:
                 seen[canonical] = point['baseline_value']
             points.append(point)
@@ -245,6 +259,12 @@ class SessionStore:
                 'shared_weights_cannot_isolate_stream': 'Confirm the linked streams or provide a separately supported exact schedule.',
                 'shared_weight_tail_not_zero': 'Provide a supported receipt schedule that preserves all amounts.',
                 'rate_precision_unrepresentable': 'Provide an exact supported construction pricing basis.',
+                'missing_construction_cost': 'Provide a valid direct construction cost basis before running cost stress.',
+                'missing_sales_revenue': 'Provide valid general-sale revenue before running receipt delay stress.',
+                'missing_receipt_schedule': 'Provide a complete general-sale receipt schedule before running receipt delay stress.',
+                'combined_cost_shock_unavailable': 'Combined stress requires a valid direct construction cost; run delay-only stress or supply construction cost.',
+                'combined_delay_shock_unavailable': 'Combined stress requires valid general-sale revenue and receipt schedule; run cost-only stress or supply sales inputs.',
+                'missing_combined_stress_inputs': 'Combined stress requires valid construction cost and general-sale receipt schedule inputs.',
                 'calculation_failed': 'Retry with a new operation ID after checking the current run.',
             }
             if result['state'] != 'calculated':
@@ -264,16 +284,49 @@ class SessionStore:
                     self._stress[sid].pop(operation_id, None)
             raise
 
-    def command(self, session_id, body, *, market_price_resolver=None):
+    def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None, wait_for=None):
+        body = deepcopy(body)
+        if not isinstance(body, dict) or not isinstance(body.get('operation_id'), str):
+            raise SessionError('invalid_command')
+        try:
+            fingerprint = digest(body)
+        except (TypeError, ValueError):
+            raise SessionError('invalid_command') from None
+        identity = (session_id, body['operation_id'])
+        while True:
+            with self._lock:
+                self._get(session_id)
+                pending = self._inflight.get(identity)
+                if pending is None:
+                    event = Event()
+                    self._inflight[identity] = (fingerprint, event)
+                    break
+                if pending[0] != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+            (wait_for or (lambda event: event.wait()))(pending[1])
+        try:
+            return self._command(session_id, body, market_price_resolver=market_price_resolver,
+                                 pf_resolver=pf_resolver, benchmark_resolver=benchmark_resolver)
+        finally:
+            with self._lock:
+                self._inflight.pop(identity, None)
+                event.set()
+
+    def _command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None):
+        calculation = None
         with self._lock:
             pipeline=self._get(session_id)
             if not isinstance(body,dict):
                 raise SessionError('invalid_command')
             operation, key=body.get('operation'), body.get('operation_id')
-            fields={'edit':{'request'}, 'undo':set(), 'attach_screening':{'input','rule_id','mapping'},
+            fields={'edit':{'request'}, 'restore':{'request'}, 'undo':set(), 'attach_screening':{'input','rule_id','mapping'},
                     'begin':set(), 'complete':{'job_id'}, 'cancel':{'job_id'}, 'calculate':set()}
+            if pf_resolver is not None:
+                fields['adopt_pf'] = {'selection', 'confirmed', 'confirmation_token'}
             if market_price_resolver is not None:
                 fields['adopt_market_price'] = {'selection', 'confirmed', 'confirmation_token'}
+            if benchmark_resolver is not None:
+                fields['adopt_construction_benchmark'] = {'action', 'params'}
             if (not isinstance(operation,str) or operation not in fields or not isinstance(key,str) or not key.strip() or len(key)>128
                     or set(body) != {'operation','operation_id','revision'} | fields[operation]
                     or type(body.get('revision')) is not int):
@@ -287,7 +340,8 @@ class SessionStore:
                 if previous[0] != fingerprint:
                     raise SessionError('operation_id_conflict',409)
                 return deepcopy(previous[1])
-            if len(self._commands[session_id]) >= self.max_commands:
+            if (len(self._commands[session_id]) >= self.max_commands
+                    and operation not in ('complete', 'cancel', 'undo')):
                 raise SessionError('command_capacity',503)
             try:
                 pipeline._check(body['revision'])
@@ -295,9 +349,20 @@ class SessionStore:
                 if operation=='edit':
                     pipeline.edit(body['revision'],body['request'])
                     self._jobs[session_id].clear()
+                elif operation=='restore':
+                    pipeline.restore(body['revision'],body['request'])
+                    self._jobs[session_id].clear()
+                elif operation == 'adopt_pf':
+                    candidate = pf_resolver(self.get(session_id), body)
+                    pipeline.adopt_pf(body['revision'], candidate)
+                    self._jobs[session_id].clear()
                 elif operation == 'adopt_market_price':
                     candidate = market_price_resolver(self.get(session_id), body)
                     pipeline.adopt_market_price(body['revision'], candidate)
+                    self._jobs[session_id].clear()
+                elif operation == 'adopt_construction_benchmark':
+                    next_request = benchmark_resolver(self.get(session_id), body)
+                    pipeline.adopt_construction_benchmark(body['revision'], next_request)
                     self._jobs[session_id].clear()
                 elif operation=='undo':
                     pipeline.undo(body['revision'])
@@ -323,29 +388,50 @@ class SessionStore:
                     if operation=='cancel':
                         pipeline.abort(ticket,'calculation_cancelled')
                     else:
-                        self._execute(pipeline,ticket)
-                    self._jobs[session_id].clear()
+                        calculation = ticket
+                    if calculation is None:
+                        self._jobs[session_id].clear()
                 elif operation=='calculate':
                     ticket=pipeline.begin()
-                    self._execute(pipeline,ticket)
-                    self._jobs[session_id].clear()
+                    calculation = ticket
             except SessionError:
                 raise
             except ValueError as error:
                 code=str(error)
                 allowed={'revision_conflict','no_undo_history','screening_attachment_required',
                          'explicit_screening_mapping_required','invalid_screening_attachment',
-                         'plan_identity_not_editable','source_state_requires_explicit_refresh_or_fallback_selection'}
-                raise SessionError(code if code in allowed else 'invalid_session_input',
+                         'plan_identity_not_editable','source_state_requires_explicit_refresh_or_fallback_selection',
+                         'restore_requires_new_session'}
+                raise SessionError(code if code in allowed or code.startswith('project_schedule_') else 'invalid_session_input',
                                    409 if code=='revision_conflict' else 422) from None
             except (KeyError,TypeError,AttributeError):
                 raise SessionError('invalid_session_input',422) from None
-            self._events[session_id]+=1
-            self._risk[session_id].clear()
-            self._stress[session_id].clear()
-            result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
-            self._commands[session_id][key]=(fingerprint,deepcopy(result))
-            return result
+            if calculation is not None:
+                detached = pipeline._execution_snapshot()
+            else:
+                return self._record_command(session_id, key, fingerprint, extra)
+
+        # Run Finance, Screening acceptance and external evidence checks on an owned
+        # snapshot. Mutations, cancellation and unrelated sessions remain available.
+        self._execute(detached, calculation)
+        with self._lock:
+            if self._get(session_id) is not pipeline or not pipeline.is_pending(calculation):
+                raise SessionError('outdated_job', 409)
+            # Calculation owns these output fields, never the canonical inputs
+            # or the Undo history retained by the session.
+            for field in ('pending', 'current', 'flow_pending', 'screening_result', 'calculation_error'):
+                setattr(pipeline, field, getattr(detached, field))
+            self._jobs[session_id].clear()
+            return self._record_command(session_id, key, fingerprint, extra)
+
+    def _record_command(self, session_id, key, fingerprint, extra):
+        pipeline = self._get(session_id)
+        self._events[session_id]+=1
+        self._risk[session_id].clear()
+        self._stress[session_id].clear()
+        result=dict(session_id=session_id,event_version=self._events[session_id],operation_id=key,view=pipeline.view(),**extra)
+        self._commands[session_id][key]=(fingerprint,deepcopy(result))
+        return result
 
     @staticmethod
     def _execute(pipeline,ticket):

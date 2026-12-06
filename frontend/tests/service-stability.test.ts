@@ -38,3 +38,17 @@ test('a success status with a mismatched risk acknowledgement is rejected', asyn
   const record: Project = { ...project, risks: { [risk.id]: risk } };
   await assert.rejects(saveAssignment(record, risk.id, 'team', '2026-12-01'), /management_assignment_mismatch/);
 });
+
+test('P07: registration equivalence is checked against the JSON actually sent, not the caller object', async context => {
+  // #244 P07 keeps the stringify/parse round trip: undefined keys and Date values exist only in the
+  // caller object, so comparing the server echo with that object would reject a committed registration.
+  const url: string[] = [];
+  const sent = { ...registration, owner: undefined, site: { id: 'site-A', note: undefined },
+    provenance: { observed_at: new Date('2026-11-25T00:00:00Z') } };
+  context.mock.method(globalThis, 'fetch', async (path: string, init: RequestInit) => {
+    url.push(path);
+    return json({ ...project, registration: JSON.parse(String(init.body)) }, 201);
+  });
+  assert.equal((await registerManagement(sent)).id, id);
+  assert.deepEqual(url, ['/api/management/projects'], 'a matching acknowledgement needs no verification read');
+});

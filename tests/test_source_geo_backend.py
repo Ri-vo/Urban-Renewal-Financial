@@ -1,6 +1,9 @@
 """Focused mode, failure and snapshot-integrity boundaries for DB-L5."""
 from contextlib import contextmanager
 import json
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
@@ -51,6 +54,55 @@ def test_editions_must_match_pinned_sources():
         pg.editions(Database(), 'parcel_editions', {'one': 'right'})
 
 
+def test_source_geo_pool_reuses_connections_and_bounds_parallel_wait():
+    import psycopg
+
+    db = Mock(closed=False, broken=False)
+    driver = SimpleNamespace(connect=Mock(return_value=db), OperationalError=psycopg.OperationalError)
+    pool = pg.SourceGeoPool(size=1, wait=0.02)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        with pool.borrow(driver, 'fixture') as first:
+            def busy_checkout():
+                with pool.borrow(driver, 'fixture'):
+                    pytest.fail('checkout exceeded the connection limit')
+            with pytest.raises(InventoryUnavailable, match='source_geo_unavailable'):
+                worker.submit(busy_checkout).result(timeout=1)
+    for _ in range(19):
+        with pool.borrow(driver, 'fixture') as reused:
+            assert reused is first
+    assert db.rollback.call_count == 20
+    driver.connect.assert_called_once_with('fixture', connect_timeout=5, options=pg.READ_OPTIONS)
+    for option in ('default_transaction_read_only=on', 'statement_timeout=15000',
+                   'lock_timeout=3000', 'idle_in_transaction_session_timeout=20000'):
+        assert option in pg.READ_OPTIONS
+    pool.close_idle()
+    db.close.assert_called_once()
+
+
+def test_source_geo_pool_replaces_failed_connections_and_dsn_changes():
+    import psycopg
+
+    lost, failed_rollback, previous_dsn, recovered = [Mock(closed=False, broken=False) for _ in range(4)]
+    failed_rollback.rollback.side_effect = psycopg.OperationalError()
+    driver = SimpleNamespace(connect=Mock(side_effect=[lost, failed_rollback, previous_dsn, recovered]),
+                             OperationalError=psycopg.OperationalError)
+    pool = pg.SourceGeoPool(size=1)
+    with pytest.raises(psycopg.OperationalError):
+        with pool.borrow(driver, 'fixture'):
+            raise psycopg.OperationalError()
+    with pytest.raises(ValueError):
+        with pool.borrow(driver, 'fixture'):
+            raise ValueError('query handling failed')
+    with pool.borrow(driver, 'fixture') as db:
+        assert db is previous_dsn
+    with pool.borrow(driver, 'changed') as db:
+        assert db is recovered
+    for db in (lost, failed_rollback, previous_dsn):
+        db.close.assert_called_once()
+    recovered.rollback.assert_called_once()
+    pool.close_idle()
+
+
 def test_zoom_gate_does_not_require_a_database(monkeypatch):
     monkeypatch.delenv('URF_SOURCE_GEO_POSTGRES_DSN', raising=False)
     result = pg.buildings('bbox=126.97,37.57,126.98,37.58&zoom=14')
@@ -59,12 +111,13 @@ def test_zoom_gate_does_not_require_a_database(monkeypatch):
 
 
 def test_building_limit_counts_intersections_not_candidates(monkeypatch):
+    from services.source_geo.edition_refs import EditionRef
     from services.review_ui import atlas_buildings
     monkeypatch.setattr(atlas_buildings, 'MAX_FEATURES', 1)
-    monkeypatch.setattr(pg, 'editions', lambda *args: None)
+    edition = EditionRef('building', 'building:36', 'AL_D010_36_20261109')
+    monkeypatch.setattr(pg, 'spatial_inventory',
+                        lambda *args: {'building': {'36': (edition, {'shards': [edition.edition_id]})}})
     monkeypatch.setattr(pg, 'native_bounds', lambda bounds: bounds)
-    outside = {'type': 'Polygon', 'coordinates': [[[127.02, 37.5], [127.021, 37.5],
-                [127.021, 37.501], [127.02, 37.501], [127.02, 37.5]]]}
     inside = {'type': 'Polygon', 'coordinates': [[[127, 37.5], [127.001, 37.5],
                [127.001, 37.501], [127, 37.501], [127, 37.5]]]}
 
@@ -72,18 +125,22 @@ def test_building_limit_counts_intersections_not_candidates(monkeypatch):
         def __enter__(self): return self
         def __exit__(self, *args): pass
         def execute(self, sql, args):
-            assert 'LIMIT' not in sql
+            assert 'ST_Intersects' in sql and 'geom &&' in sql and 'LIMIT %s' in sql
+            assert args[-1] == 2 and args[-6:-2] == (126.999, 37.499, 127.01, 37.51)
+            assert args[0] == [edition.edition_id]
         def __iter__(self):
-            return iter([({'id': 'outside'}, json.dumps(outside)),
-                         ({'id': 'inside'}, json.dumps(inside))])
+            return iter([({'id': 'one'}, json.dumps(inside)), ({'id': 'two'}, json.dumps(inside))])
     class Database:
+        def execute(self, sql):
+            assert sql == 'SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY'
+
         def cursor(self, name): return Cursor()
     @contextmanager
     def connect(): yield Database()
     monkeypatch.setattr(pg, 'connection', connect)
     result = pg.buildings('bbox=126.999,37.499,127.01,37.51&zoom=18')
-    assert [f['properties']['id'] for f in result['features']] == ['inside']
-    assert 'feature_limit' not in result['partial_reasons']
+    assert [f['properties']['id'] for f in result['features']] == ['one']
+    assert 'feature_limit' in result['partial_reasons']
 
 
 def test_catalog_rejects_bad_query_before_connecting(monkeypatch):

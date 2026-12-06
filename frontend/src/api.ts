@@ -1,26 +1,33 @@
+import { geographicMarketSchema, geographicPricePreviewSchema, type GeographicPriceIntent } from './features/market/geographic-contract';
+import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
+import { pfResultsSchema, pfScheduleRiskSchema } from './features/finance/pf-contract';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
-  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, sessionSchema, sourceSchema, viewSchema,
+  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
-import { matchesComparison } from './state';
+import { matchesComparison, matchesRegulatorySourceBinding } from './state';
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
 import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
-import { timingReplySchema } from './features/scenario-comparison/sales-timing-contract';
-import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
+import { benchmarkRecommendationSchema } from './features/finance/construction-benchmark-contract';
 import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
 import type { ReverseQuery } from './features/risk/reverse-contract';
 import { managementFetch, projectSchema, read as readManagement, type Project } from './features/project-management/live';
 import { sameJson } from './features/project-management/finance-boundary';
 import { parseProjects } from './shared/design/management-model';
 import { evaluationSchema, type PolicyCondition } from './features/corporate-policy/policy-contract';
+import {
+  contributionSimulationReplySchema,
+  type ContributionAssumptions,
+  type ContributionSimulationReply,
+} from './features/redevelopment/simulation-contract';
 
 type Failure = 'http' | 'network' | 'timeout' | 'cancelled' | 'invalid_response' | 'binding_mismatch';
 
@@ -55,16 +62,33 @@ function sameSession(a: Session, b: Session) {
     a.view.source_state === b.view.source_state && a.view.mode === b.view.mode &&
     previous.contract_version === current.contract_version && previous.model_version === current.model_version &&
     previous.plan.plan_id === current.plan.plan_id && previous.plan.source_version === current.plan.source_version &&
-    previous.scenario.scenario_id === current.scenario.scenario_id;
+    previous.scenario.scenario_id === current.scenario.scenario_id &&
+    matchesRegulatorySourceBinding(b.view.source);
 }
 
-export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10_000 }: ClientOptions = {}) {
+function checkSimulationBinding(reply: ContributionSimulationReply, session: Session) {
+  const b = reply.binding;
+  checkBinding(
+    b.session_id === session.session_id &&
+      b.event_version === session.event_version &&
+      b.site_id === session.view.mapping.site_id &&
+      b.site_version === session.view.mapping.site_version &&
+      b.source_snapshot === session.view.snapshot_id &&
+      b.plan_id === session.view.request.plan.plan_id &&
+      b.plan_version === session.view.request.plan.version &&
+      b.scenario_id === session.view.request.scenario.scenario_id &&
+      b.scenario_version === session.view.request.scenario.version,
+  );
+}
+
+export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: configuredTimeout }: ClientOptions = {}) {
+  const timeoutMs = configuredTimeout ?? 10_000;
   async function request<T>(
     schema: z.ZodType<T>, path: string, signal?: AbortSignal,
-    method = 'GET', body?: object,
+    method = 'GET', body?: object, requestTimeoutMs = timeoutMs,
   ): Promise<T> {
     const deadline = new AbortController();
-    const timer = setTimeout(() => deadline.abort(), timeoutMs);
+    const timer = setTimeout(() => deadline.abort(), requestTimeoutMs);
     const combined = signal ? AbortSignal.any([deadline.signal, signal]) : deadline.signal;
     function checkCancellation() {
       if (signal?.aborted) throw new ApiError('cancelled');
@@ -74,7 +98,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkCancellation();
       const response = await send(path, {
         method, signal: combined, cache: 'no-store',
-        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        headers: workspaceHeaders(body ? { 'Content-Type': 'application/json' } : undefined),
         body: body ? JSON.stringify(body) : undefined,
       });
       const raw = await response.text();
@@ -112,7 +136,35 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
     return group;
   }
 
+  const projectTimeoutMs = configuredTimeout ?? 25_000;
   return {
+    retainedContracts(filter: string, value: string) {
+      return request(z.object({scope: z.literal('reference'), items: z.array(retainedContractSchema), truncated: z.boolean()}),
+        '/api/review/contract-disclosures?' + new URLSearchParams({mode: 'retained', [filter]: value}));
+    },
+    pfScheduleRisk(maturity: string, draw: string) { return request(pfScheduleRiskSchema, '/api/pf/schedule-risk?' + new URLSearchParams({bridge_maturity:maturity,first_pf_expected_draw:draw})); },
+    pfSearch(query: URLSearchParams) { return request(pfResultsSchema, '/api/pf/search?' + query.toString()); },
+    pfSite(id: string, candidates = false, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + (candidates ? '/candidates' : '') + '?limit=30&offset=' + offset); },
+    pfEvents(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events?limit=30&offset=' + offset); },
+    pfFacility(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
+    pfDisclosure(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
+    recommendConstructionBenchmarks(session: Session, contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026', signal?: AbortSignal) {
+      return request(benchmarkRecommendationSchema, sessionPath(session) + '/construction-benchmarks/recommend', signal, 'POST', { contract_regime: contractRegime });
+    },
+    async applyConstructionCostBenchmark(session: Session, percentile: 'p50' | 'p75', contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026') {
+      const reply = await request(sessionSchema, sessionPath(session) + '/construction-benchmarks/apply-cost', undefined, 'POST', {
+        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, percentile, contract_regime: contractRegime,
+      });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
+    async applyConstructionDurationBenchmark(session: Session, params: {
+      construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
+    }) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/construction-benchmarks/apply-duration', undefined, 'POST', {
+        operation_id: crypto.randomUUID(), revision: session.view.revision, confirmed: true, ...params,
+      });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
       conditions: PolicyCondition[], signal?: AbortSignal) {
       checkBinding(matchesRiskBaseline(baseline, session));
@@ -123,6 +175,26 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
         reply.conditions.every((item, i) => { const c = conditions[i]; return item.id === c.id && item.metric === c.metric &&
           item.required === c.required && item.scope === c.scope && item.unit === c.unit && item.applicable === (c.applicable ?? true) &&
           sameJson(item.lower, c.lower ?? null) && sameJson(item.upper, c.upper ?? null); }));
+      return reply;
+    },
+    async redevelopmentSimulation(session: Session, signal?: AbortSignal) {
+      const reply = await request(
+        contributionSimulationReplySchema,
+        sessionPath(session) + '/redevelopment/contribution-simulation',
+        signal,
+      );
+      checkSimulationBinding(reply, session);
+      return reply;
+    },
+    async runRedevelopmentSimulation(session: Session, assumptions: ContributionAssumptions, signal?: AbortSignal) {
+      const reply = await request(
+        contributionSimulationReplySchema,
+        sessionPath(session) + '/redevelopment/contribution-simulation',
+        signal,
+        'POST',
+        { event_version: session.event_version, assumptions },
+      );
+      checkSimulationBinding(reply, session);
       return reply;
     },
     async marketEvidence(query: URLSearchParams, session: Session | null, signal?: AbortSignal) {
@@ -136,6 +208,19 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       } else {
         checkBinding(!reply.binding && reply.site.key === query.get('site'));
       }
+      return reply;
+    },
+    geographicMarket(query: URLSearchParams, signal?: AbortSignal) {
+      return request(geographicMarketSchema, '/api/p32/geographic-market?' + query.toString(), signal);
+    },
+    geographicPricePreview(session: Session, input: GeographicPriceIntent, signal?: AbortSignal) {
+      return request(geographicPricePreviewSchema, sessionPath(session) + '/market-price/preview', signal, 'POST', input);
+    },
+    async applyGeographicPrice(session: Session, input: GeographicPriceIntent, confirmationToken: string, operationId: string) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/market-price/apply', undefined, 'POST', {
+        ...input, operation_id: operationId, confirmed: true, confirmation_token: confirmationToken,
+      });
+      checkBinding(sameSession(session, reply));
       return reply;
     },
     marketPricePreview(session: Session, input: PriceIntent, signal?: AbortSignal) {
@@ -162,7 +247,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       const deadline = AbortSignal.timeout(timeoutMs);
       const response = await send(sessionPath(session) + '/investment-export/download', {
         method: 'POST', signal: AbortSignal.any([signal, deadline]), cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
+        headers: workspaceHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ operation_id: manifest.operation_id, export_id: manifest.export_id }),
       });
       if (!response.ok) {
@@ -269,14 +354,6 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       }
       return reply;
     },
-    async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {
-      const reply = await request(timingReplySchema, sessionPath(session) + '/sales-timing', signal, 'POST', {
-        event_version: session.event_version, inputs,
-      });
-      checkBinding(reply.session_id === session.session_id && reply.event_version === session.event_version &&
-        reply.source_snapshot === session.view.snapshot_id && JSON.stringify(reply.inputs) === JSON.stringify(inputs));
-      return reply;
-    },
     async fixedStress(session: Session, baseline: RiskBaseline, operationId: string, terms: StressTerms, signal?: AbortSignal) {
       checkBinding(matchesRiskBaseline(baseline, session));
       const reply = await request(replySchema, sessionPath(session) + '/fixed-stress', signal, 'POST', {
@@ -288,14 +365,19 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
         const result = reply.result;
         const fixed = ['contract_version', 'model_version', 'quantity_model_version', 'site_id', 'plan_id',
           'plan_version', 'source_version', 'scenario_id', 'scenario_version', 'quantity_hash'] as const;
+        const hasAllocations = Object.values(result.streams.baseline).some(line => line.allocations !== null) ||
+          Object.values(result.streams.stress).some(line => line.allocations !== null);
         checkBinding(sameJson(result.terms, terms) &&
           result.assumption_provenance.baseline_input_hash === baseline.run.binding.input_hash &&
           fixed.every(key => result.binding[key] === baseline.run.binding[key]) &&
-          sameJson(result.monthly.baseline.map(row => row.month), baseline.run.comparison_basis.periods) &&
-          sameJson(result.monthly.stress.map(row => row.month), baseline.run.comparison_basis.periods) &&
+          result.monthly.baseline.length === result.monthly.stress.length &&
+          (hasAllocations
+            ? sameJson(result.monthly.baseline.map(row => row.month), baseline.run.comparison_basis.periods) &&
+              sameJson(result.monthly.stress.map(row => row.month), baseline.run.comparison_basis.periods)
+            : result.monthly.baseline.length === 0 && result.monthly.stress.length === 0) &&
           sameJson(Object.keys(result.streams.baseline).sort(), Object.keys(result.streams.stress).sort()) &&
-          Object.values(result.streams.baseline).every(line => line.allocations.length === result.monthly.baseline.length) &&
-          Object.values(result.streams.stress).every(line => line.allocations.length === result.monthly.stress.length) &&
+          Object.values(result.streams.baseline).every(line => line.allocations === null || line.allocations.length === result.monthly.baseline.length) &&
+          Object.values(result.streams.stress).every(line => line.allocations === null || line.allocations.length === result.monthly.stress.length) &&
           (Object.keys(result.delta) as (keyof typeof result.delta)[]).every(key => {
             const before = result.baseline[key], after = result.stress[key], change = result.delta[key];
             if (typeof before === 'string' && typeof after === 'string' && typeof change === 'string' &&
@@ -330,26 +412,44 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
       checkBinding(reply.fixture_case === sourceCase);
       return reply;
     },
+    async projectSource(reference: string | { siteId: string }, signal?: AbortSignal) {
+      const byCatalog = typeof reference === 'string';
+      const query = new URLSearchParams(byCatalog ? [['catalog_id', reference]] : [['site_id', reference.siteId]]);
+      const reply = await request(sourceSchema, '/api/review/project-source?' + query,
+        signal, 'GET', undefined, projectTimeoutMs);
+      const source = reply.response;
+      const project = source.project_review;
+      const regional = project?.regional_evidence;
+      const linked = regional?.catalog_id === reference &&
+        regional?.identity_relationship.catalog_id === project?.catalog_id;
+      checkBinding(reply.fixture_case === 'recorded' && !reply.simulated && source.mode === 'recorded' &&
+        project && source.records?.length === 1 &&
+        (byCatalog ? project.catalog_id === reference || linked : source.records[0].site_id === reference.siteId) &&
+        matchesRegulatorySourceBinding(source));
+      return reply;
+    },
     async create(exampleCase: ExampleCase, signal?: AbortSignal) {
       const reply = await request(sessionSchema, '/api/x1/sessions', signal, 'POST', { case: exampleCase });
       checkBinding(reply.event_version === 0);
       return reply;
     },
     async select(selection: SourceSelection, signal?: AbortSignal) {
-      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection);
+      const reply = await request(sessionSchema, '/api/review/sessions', signal, 'POST', selection,
+        selection.catalog_id ? projectTimeoutMs : timeoutMs);
       const context = reply.source_selection;
       checkBinding(reply.event_version === 0 && context &&
         context.site_id === selection.site_id && context.source_snapshot === selection.source_snapshot &&
-        context.source_case === selection.source_case && context.use_fallback === selection.use_fallback &&
+        context.source_case === selection.source_case && context.catalog_id === selection.catalog_id && context.use_fallback === selection.use_fallback &&
         context.selected_mode === reply.view.mode &&
-        reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id);
+        reply.view.snapshot_id === selection.source_snapshot && reply.view.mapping.site_id === selection.site_id &&
+        matchesRegulatorySourceBinding(reply.view.source));
       return reply;
     },
     async rebind(intent: RebindIntent) {
       const reply = await request(rebindReplySchema, '/api/review/sessions', undefined, 'POST', {
         ...intent.selection, rebinding: intent.rebinding,
       });
-      checkBinding(matchesRebind(reply, intent));
+      checkBinding(matchesRebind(reply, intent) && matchesRegulatorySourceBinding(reply.view.source));
       return reply;
     },
     async refresh(session: Session, signal?: AbortSignal) {
@@ -368,7 +468,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs = 10
         ...command, operation_id: operationId, revision: session.view.revision,
       });
       const { operation } = command;
-      const edits = operation === 'edit' || operation === 'undo' || operation === 'attach_screening';
+      const edits = operation === 'edit' || operation === 'restore' || operation === 'undo' || operation === 'attach_screening';
       const starts = operation === 'begin' || operation === 'calculate';
       checkBinding(sameSession(session, reply) && reply.operation_id === operationId &&
         reply.event_version === session.event_version + 1 &&

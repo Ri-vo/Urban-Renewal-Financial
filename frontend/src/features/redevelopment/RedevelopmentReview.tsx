@@ -1,16 +1,29 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CashFlowTable } from '../finance/FinanceResults';
-import { stages, viewMeta, type View } from './model';
+import { exactWon } from '../finance/money-format';
+import { ContributionSimulationCard } from './ContributionSimulationCard';
+import { viewMeta, type View } from './model';
+import { isCurrentSimulationReply, type ContributionSimulationReply } from './simulation-contract';
 import { studioD11 } from './studio-model';
 
 const views: View[] = ['project', 'association', 'contractor', 'stage'];
 const contextLabels = { site: 'Site', source: '원천 스냅샷', plan: 'Plan', scenario: 'Scenario', run: 'Run' };
 
-export function Redevelopment({ session, pendingInput }: { session: Session | null; pendingInput: boolean }) {
+export function Redevelopment({
+  session,
+  pendingInput,
+  api,
+}: {
+  session: Session | null;
+  pendingInput: boolean;
+  api?: ReturnType<typeof createApiClient>;
+}) {
   const [task, setTask] = useState<View>('project');
   const [item, setItem] = useState<{ id: string; related: boolean; context: string } | null>(null);
+  const [simReply, setSimReply] = useState<ContributionSimulationReply | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const historyEntry = useRef(false);
@@ -23,7 +36,7 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
   const evidenceIsCurrent = item?.context === contextKey;
   const selected = rows.find(row => row.id === item?.id);
   const evidence = evidenceIsCurrent ? (item?.related ? relatedContract : selected?.state) : {
-    text: '표시 보류', status: '이전 판본', note: '현재 연결을 확인한 뒤 근거를 다시 여세요.',
+    text: '표시 보류', status: '이전 판본', note: '현재 연결을 확인한 뒤 근거를 다시 여세요.', evidence: undefined,
   };
 
   function restore() {
@@ -79,18 +92,31 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
     <div className="d11-workspace">
       <section className="d11-board" aria-label={viewMeta[task].label}>
         <h2>{viewMeta[task].question}</h2><p>{viewMeta[task].intro}</p>
-        {task === 'stage' && <div className="d11-stage-strip" role="list" aria-label="정비 단계 2D 개념표">
-          {stages.map(stage => <div key={stage.step} role="listitem" className="d11-stage"><strong>{stage.name}</strong></div>)}
-        </div>}
         <div className="d11-field-list">
           {[...rows.filter(row => row.primary), ...rows.filter(row => !row.primary)].map(row =>
             <div key={row.id} className="d11-field" data-priority={row.primary ? 'primary' : 'supporting'}>
               <div className="d11-field__name"><span className="d11-overline">{row.subject}</span><h3>{row.label}</h3></div>
-              <div className="d11-field__value"><strong>{row.state.text}</strong><StatusBadge label={row.state.status}/>
-                <p>{row.state.note}</p>
-                {row.id === 'F05' && <p>
-                  도급 계약금액 / 공사비 · {relatedContract.status} · {relatedContract.note}
-                </p>}
+              <div className="d11-field__value">
+                {row.id === 'F10' ? (
+                  <ContributionSimulationCard
+                    session={session}
+                    pendingInput={pendingInput}
+                    fallbackStatus={row.state.status}
+                    fallbackNote={row.state.note}
+                    api={api}
+                    onReplyChange={setSimReply}
+                  />
+                ) : (
+                  <>
+                    <strong>{row.state.text}</strong><StatusBadge label={row.state.status}/>
+                    <p>{row.state.note}</p>
+                    {(row.id === 'F03' || (row.state.evidence?.length ?? 0) > 1) && row.state.evidence?.slice(0, row.id === 'F11' ? 2 : 1).map(fact =>
+                      <p key={fact.key}>{fact.label}{fact.value ? ` · ${fact.value}` : ''} · {fact.status}</p>)}
+                    {row.id === 'F05' && <p>
+                      도급 계약금액 / 공사비 · {relatedContract.status} · {relatedContract.note}
+                    </p>}
+                  </>
+                )}
               </div>
               <div className="d11-field-actions">
                 <button type="button" className="d11-link" aria-label={`${row.label} 근거 보기`}
@@ -121,7 +147,28 @@ export function Redevelopment({ session, pendingInput }: { session: Session | nu
           {evidence.asOf && <div><dt>기준일</dt><dd>{evidence.asOf}</dd></div>}
           {evidence.coverage && <div><dt>범위</dt><dd>{evidence.coverage}</dd></div>}
         </dl>}
+        {!!evidence.evidence?.length && <dl className="cv-project-facts">{evidence.evidence.map(fact =>
+          <div key={fact.key}>
+            <dt>{fact.label}</dt><dd>
+              {fact.value && <strong>{fact.value}</strong>}
+              <p>{fact.status}{fact.sources.length > 0 && ` · ${fact.asOf ?? '기준일 미확인'}`}</p>
+              {fact.scope && <p>{fact.scope}</p>}{fact.note && <p>{fact.note}</p>}
+              {fact.sources.map(source => <p key={source.label}>{source.url
+                ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.label}</a> : source.label}</p>)}
+            </dd>
+          </div>)}</dl>}
         {selected.id === 'F06' && evidenceIsCurrent && result && <CashFlowTable periods={result.periods}/>}
+        {selected.id === 'F10' && evidenceIsCurrent && isCurrentSimulationReply(simReply, session, pendingInput) && simReply?.simulation?.outputs && (
+          <dl className="cv-project-facts">
+            <div><dt>조합원 분양가</dt><dd><strong>{exactWon(simReply.simulation.outputs.association_member_sale_price_krw)}</strong></dd></div>
+            <div><dt>조합원 분양수입</dt><dd><strong>{exactWon(simReply.simulation.outputs.association_member_sale_revenue_krw)}</strong></dd></div>
+            <div><dt>추정 총수입</dt><dd><strong>{exactWon(simReply.simulation.outputs.estimated_total_revenue_krw)}</strong></dd></div>
+            <div><dt>추정 총사업비</dt><dd><strong>{exactWon(simReply.simulation.outputs.estimated_total_project_cost_krw)}</strong></dd></div>
+            <div><dt>추정 비례율</dt><dd><strong>{simReply.simulation.outputs.estimated_proportional_rate_pct}%</strong></dd></div>
+            <div><dt>추정 권리가액</dt><dd><strong>{exactWon(simReply.simulation.outputs.estimated_rights_value_krw)}</strong></dd></div>
+            <div><dt>추정 분담금</dt><dd><strong>{exactWon(simReply.simulation.outputs.estimated_member_contribution_krw)}</strong></dd></div>
+          </dl>
+        )}
         <button type="button" className="d11-secondary" onClick={close}>닫고 검토로 돌아가기</button>
       </>}
     </dialog>

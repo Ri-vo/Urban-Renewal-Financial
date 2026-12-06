@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { mergeParcels, officialParcelIds, ViewportRequests, viewportStatus } from '../src/features/site-selection/atlas-viewport';
+import { parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
+import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
+import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
+
+const feature = (pnu: string, edition = 'v1') => ({
+  type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] },
+  properties: { pnu, source_edition: edition },
+}) as ParcelFeature;
+const view: AtlasViewport = { bounds: [126, 37, 127, 38], zoom: 17.2 };
+const reply: Awaited<ReturnType<typeof import('../src/features/site-selection/parcel-data').loadViewportParcels>> = { type: 'FeatureCollection', state: 'ok', coverage: 'full', features: [] };
+
+test('viewport requests pass exact bounds and zoom, deduplicate, abort and reject stale results', async () => {
+  const pending: Array<{ signal: AbortSignal; resolve: (value: typeof reply) => void }> = [];
+  const received: unknown[] = [];
+  const requests = new ViewportRequests(async (bounds, zoom, signal) => {
+    received.push([bounds, zoom]);
+    return new Promise(resolve => pending.push({ signal, resolve }));
+  });
+  const published: unknown[] = [];
+  const first = requests.request(view, value => published.push(value));
+  await requests.request(view, value => published.push(value));
+  assert.equal(pending.length, 1);
+  const next = { ...view, zoom: 18 };
+  const second = requests.request(next, value => published.push(value));
+  assert.equal(pending[0].signal.aborted, true);
+  pending[0].resolve(reply);
+  pending[1].resolve({ ...reply, coverage: 'partial' });
+  await Promise.all([first, second]);
+  assert.deepEqual(received, [[view.bounds, 17.2], [view.bounds, 18]]);
+  assert.equal(published.length, 1);
+  assert.equal((published[0] as { coverage: string }).coverage, 'partial');
+  requests.invalidate();
+  const third = requests.request(next, () => {});
+  assert.equal(pending.length, 3);
+  pending[2].resolve(reply);
+  await third;
+});
+
+test('candidate merge rejects edition conflicts and preserves independent selected and membership styling', () => {
+  const reference = feature('a');
+  const visible = feature('a');
+  const general = feature('b');
+  assert.deepEqual(mergeParcels([reference], [visible, general]).features, [visible, general]);
+  const conflict = mergeParcels([reference], [feature('a', 'v2'), general]);
+  assert.deepEqual(conflict.features, [general]);
+  assert.deepEqual([...conflict.conflicts], ['a']);
+  const result = parcelGeoJSON([reference], new Set(['a']), new Set(['a']), new Set(['a']));
+  assert.deepEqual(result.features[0].properties, { pnu: 'a', selected: true, reference: true, official: true, search: false });
+});
+
+test('viewport statuses distinguish limits, coverage, empty results and failures', () => {
+  assert.match(viewportStatus(null), /失敗|실패/);
+  assert.match(viewportStatus({ ...reply, features: [], coverage: 'outside' }), /지원 범위 밖/);
+  assert.match(viewportStatus(reply), /0건/);
+  assert.match(viewportStatus({ ...reply, state: 'partial', coverage: 'partial', reason: 'feature_limit', features: [feature('a')] }), /일부 필지/);
+  assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'insufficient_zoom' }), /확대가 필요/);
+  assert.match(viewportStatus({ ...reply, state: 'zoom_in_required', reason: 'feature_limit' }), /건수 한도/);
+});
+
+test('official classification uses parcel-edition-bound recorded evidence', () => {
+  const row = { pnu: 'a', site_id: 'site', site_name: 'Site', source_version: 'v1',
+    pnu_identity: { status: 'success' as const }, official_membership: { status: 'success' as const } };
+  const evidence = { mode: 'recorded' as const, state: 'incomplete', relationships: [row] };
+  const parcel = { ...feature('a'), properties: { ...feature('a').properties, membership: evidence } };
+  assert.deepEqual([...officialParcelIds([parcel], 'site', 'v1', new Set(['a']))], ['a']);
+  assert.equal(officialParcelIds([parcel], 'other', 'v1', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds([parcel], 'site', 'v2', new Set(['a'])).size, 0);
+  assert.equal(officialParcelIds([parcel], 'site', 'v1', new Set()).size, 0);
+  const blocked = { ...parcel, properties: { ...parcel.properties, membership: { ...evidence,
+    relationships: [{ ...row, official_membership: { status: 'blocked' as const } }] } } };
+  assert.equal(officialParcelIds([blocked], 'site', 'v1', new Set(['a'])).size, 0);
+});
+
+
+test('display endpoint accepts partial zoom-15 features without membership', async () => {
+  const { loadViewportParcels } = await import('../src/features/site-selection/parcel-data');
+  const original = globalThis.fetch;
+  const pnu = '1153010600101480001';
+  try {
+    globalThis.fetch = async (input) => {
+      assert.match(String(input), /display-parcels\?bbox=.*zoom=15/);
+      return new Response(JSON.stringify({ ...reply, state: 'partial', coverage: 'partial',
+        reason: 'feature_limit', features: [feature(pnu)] }), { status: 200 });
+    };
+    const data = await loadViewportParcels([126.8, 37.4, 126.81, 37.41], 15, new AbortController().signal);
+    assert.equal(data.state, 'partial');
+    assert.equal(data.features[0].properties.pnu, pnu);
+    assert.equal(data.features[0].properties.source_edition, 'v1');
+    assert.equal(data.features[0].properties.membership, undefined);
+    assert.equal(parcelGeoJSON(data.features, new Set([pnu])).features.length, 1);
+  } finally { globalThis.fetch = original; }
+});
+
+
+test('buffered parcel acquisitions reuse geometry on small pans and revisits', async () => {
+  const view: AtlasViewport = { bounds: [126.8, 37.48, 126.81, 37.49], zoom: 17 };
+  const nearby: AtlasViewport = { bounds: [126.801, 37.48, 126.811, 37.49], zoom: 17 };
+  const far: AtlasViewport = { bounds: [126.9, 37.48, 126.91, 37.49], zoom: 17 };
+  const fetched: AtlasViewport['bounds'][] = [];
+  let edition = 'v1';
+  const requests = new ViewportRequests(async bounds => {
+    fetched.push(bounds);
+    return { ...reply, features: [feature('a', edition)] };
+  });
+  const received: Array<typeof reply | null> = [];
+  const receive = (data: typeof reply | null) => received.push(data);
+  for (const next of [view, nearby, far, view]) await requests.request(next, receive);
+  assert.equal(fetched.length, 2);
+  assert.ok(fetched[0][0] < view.bounds[0] && fetched[0][2] > nearby.bounds[2]);
+  assert.equal(received[0], received[1]);
+  assert.equal(received[0], received[3]);
+  edition = 'v2';
+  await requests.request({ ...far, zoom: 16 }, receive);
+  await requests.request(view, receive);
+  assert.equal(fetched.length, 4);
+  assert.equal(received.at(-1)?.features[0].properties.source_edition, 'v2');
+});
+
+test('truncated buffered parcels retry the visible bounds and cannot satisfy a nearby pan', async () => {
+  const view: AtlasViewport = { bounds: [126.8, 37.48, 126.81, 37.49], zoom: 17 };
+  const fetched: AtlasViewport['bounds'][] = [];
+  const requests = new ViewportRequests(async bounds => {
+    fetched.push(bounds);
+    return { ...reply, state: 'partial', coverage: 'partial', reason: 'feature_limit', features: [feature('a')] };
+  });
+  await requests.request(view, () => {});
+  assert.deepEqual(fetched[1], view.bounds);
+  await requests.request({ ...view, bounds: [126.801, 37.48, 126.811, 37.49] }, () => {});
+  assert.equal(fetched.length, 4);
+});

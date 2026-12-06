@@ -1,5 +1,6 @@
 import unittest
 from datetime import date
+from pathlib import Path
 from unittest.mock import patch
 from services.review_ui import atlas_catalog as catalog
 
@@ -43,9 +44,26 @@ class CatalogTest(unittest.TestCase):
         for query in ['page=0', 'page_size=101', 'page=x', 'foo=x', 'q=a&q=b', 'bad']:
             with self.subTest(query=query), self.assertRaises(ValueError):
                 catalog.search(query)
-        with patch.object(catalog.R6, 'sha', return_value='wrong'):
+        read_bytes = Path.read_bytes
+
+        def corrupt_catalog(path):
+            raw = read_bytes(path)
+            return raw + b'\n' if path == catalog.ROOT / 'raw/molit.csv' else raw
+
+        with patch.object(Path, 'read_bytes', corrupt_catalog):
             with self.assertRaisesRegex(ValueError, 'integrity'):
                 catalog.search('')
+        self.assertEqual(len(catalog.search('page_size=1')['records']), 1)
+
+    def test_reuses_parsed_snapshot_without_sharing_response_fields(self):
+        catalog._parse_snapshot.cache_clear()
+        with patch.object(catalog.R6, 'parse', wraps=catalog.R6.parse) as parse:
+            first = catalog.search('page_size=1')['records'][0]
+            original_fields = first['raw_fields'].copy()
+            first['raw_fields'].clear()
+            second = catalog.search('page_size=1')['records'][0]
+            self.assertEqual(second['raw_fields'], original_fields)
+            self.assertEqual(parse.call_count, 1)
 
 if __name__ == '__main__':
     unittest.main()

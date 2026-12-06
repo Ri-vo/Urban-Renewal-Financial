@@ -71,15 +71,19 @@ def run(output):
         field = page.get_by_role('textbox', name='지번 또는 도로명주소', exact=True)
         expect(field).to_be_visible()
         section = page.get_by_role('region', name='지도에서 필지 찾기')
-        choices = section.get_by_role('list', name='도로명 주소 후보')
-        status = section.get_by_role('status')
-        submit = section.get_by_role('button', name='주소 검색', exact=True)
-        cancel = section.get_by_role('button', name='주소 검색 취소', exact=True)
+        address = page.get_by_role('region', name='필지 주소 검색')
+        choices = address.get_by_role('list', name='도로명 주소 후보')
+        status = address.get_by_role('status')
+        submit = address.get_by_role('button', name='주소 검색', exact=True)
+        cancel = address.get_by_role('button', name='주소 검색 취소', exact=True)
         def search(query=ROAD):
             field.fill(query)
             submit.click()
+        selected_details = section.locator('details.cv-parcel')
+        def selected(pnu):
+            return selected_details.get_by_text(pnu, exact=True)
         def unselected():
-            expect(section.locator('polygon[fill="#F4A983"]')).to_have_count(0)
+            expect(selected_details).to_have_count(0)
         search()
         expect(choices.get_by_role('button')).to_have_count(2)
         for button in choices.get_by_role('button').all():
@@ -89,18 +93,21 @@ def run(output):
         section.scroll_into_view_if_needed()
         page.screenshot(path=str(output / 'fixture-candidates-1440.png'))
         choices.get_by_role('button').nth(1).click()
-        expect(section.locator(f'polygon[data-pnu="{RELATED}"][fill="#F4A983"]')).to_have_count(1)
-        expect(section.locator(f'polygon[data-pnu="{GYEONGGI}"][fill="#F4A983"]')).to_have_count(0)
+        expect(selected(RELATED)).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(0)
         expect(section.get_by_text('1필지', exact=True)).to_be_visible()
         section.scroll_into_view_if_needed()
         page.screenshot(path=str(output / 'fixture-selected-1440.png'))
         search('경기도 광명시 예시로 19')
-        expect(section.locator(f'polygon[data-pnu="{GYEONGGI}"][fill="#F4A983"]')).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(1)
         expect(choices).to_have_count(0)
         search()
         expect(choices).to_be_visible()
         cancel.click()
         expect(choices).to_have_count(0)
+        expect(selected(RELATED)).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(1)
+        section.get_by_role('button', name='선택 해제', exact=True).click()
         unselected()
         # Late provider response after re-search.
         AddressHandler.entered.clear(); AddressHandler.release.clear()
@@ -130,19 +137,24 @@ def run(output):
         choices.get_by_role('button').first.click()
         assert AddressHandler.entered.wait(5)
         choices.get_by_role('button').nth(1).click()
-        expect(section.locator(f'polygon[data-pnu="{RELATED}"][fill="#F4A983"]')).to_have_count(1)
+        expect(selected(RELATED)).to_have_count(1)
         AddressHandler.release.set()
         page.wait_for_timeout(300)
-        expect(section.locator(f'polygon[data-pnu="{RELATED}"][fill="#F4A983"]')).to_have_count(1)
-        expect(section.locator(f'polygon[data-pnu="{GYEONGGI}"][fill="#F4A983"]')).to_have_count(0)
+        expect(selected(RELATED)).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(0)
         AddressHandler.mode = ''
+        section.get_by_role('button', name='선택 해제', exact=True).click()
         for number, message in [(99, '조회 실패'), (98, '서비스 사용 불가'), (97, '호출 제한'), (96, '인증 실패'), (95, '선택 가능한 정확 후보가 없습니다'), (94, '선택 가능한 정확 후보가 없습니다'), (93, '인증 키 미설정')]:
             search(f'경기도 광명시 예시로 {number}')
             expect(status).to_contain_text(message)
             unselected()
             if number in (95, 94):
                 expect(choices.get_by_role('button')).to_be_disabled()
-        for mode, message in [('inventory', '인벤토리 미설정'), ('stale', '판본 불일치')]:
+        for mode, message in [('inventory', '현재 지적 자료가 연결되지 않아'), ('stale', '판본 불일치')]:
+            if mode == 'stale':
+                # Exercise the provider conflict with a fresh parcel detail cache.
+                page.reload()
+                expect(field).to_be_visible()
             AddressHandler.mode = mode
             search(); expect(choices).to_be_visible()
             choices.get_by_role('button').first.click()
@@ -155,10 +167,10 @@ def run(output):
         AddressHandler.mode = ''
         choices.get_by_role('button').first.focus()
         page.keyboard.press('Enter')
-        expect(section.locator(f'polygon[data-pnu="{GYEONGGI}"][fill="#F4A983"]')).to_have_count(1)
+        expect(selected(GYEONGGI)).to_have_count(1)
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors, errors
-        (output / 'summary.json').write_text(json.dumps({'evidence': 'synthetic HTTP + built React, not Live', 'viewport': [1440,1000], 'passed': ['multiple explicit selection', 'unique automatic selection', 'PNU highlight isolation', 'cancel', 're-search stale response', 'cancel stale PNU', 'candidate race', 'zero', 'provider failure', '429', '403', 'missing PNU', 'different road', 'missing credentials', 'inventory 503', 'edition 409', 'retry keyboard', 'multiline candidate layout'], 'page_errors': errors, 'atlas_requests': AddressHandler.requests}, ensure_ascii=False, indent=2), encoding='utf-8')
+        (output / 'summary.json').write_text(json.dumps({'evidence': 'synthetic HTTP + built React, not Live', 'viewport': [1440,1000], 'passed': ['multiple explicit selection', 'unique automatic selection', 'PNU selection isolation', 'cancel', 're-search stale response', 'cancel stale PNU', 'candidate race', 'zero', 'provider failure', '429', '403', 'missing PNU', 'different road', 'missing credentials', 'inventory 503', 'edition 409', 'retry keyboard', 'multiline candidate layout'], 'page_errors': errors, 'atlas_requests': AddressHandler.requests}, ensure_ascii=False, indent=2), encoding='utf-8')
         browser.close()
         server.shutdown()
         print('PASS Atlas address selection: 18 browser checks; synthetic HTTP, 1440px; no page errors')

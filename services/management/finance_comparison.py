@@ -1,13 +1,12 @@
 """Financial projections over saved X1/DEV1 results."""
-from domain.finance.dev1_model import MODEL
+from domain.finance.dev1_model import MODEL, is_legacy_pre_simplification_result
 
 from .comparison import cell, valid_amount
 
 
 PERIOD_FIELDS = (
-    'month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
-    'equity_injection', 'equity_distribution', 'debt_draw', 'principal_repayment',
-    'interest_paid', 'fees_paid', 'closing_cash', 'closing_debt', 'cash_deficit',
+    'month', 'opening_cash', 'receipts', 'payments',
+    'interest_paid', 'fees_paid', 'closing_cash', 'cash_deficit',
 )
 UNSUPPORTED = {
     'pf_limit_excess_shortfall': 'pf_limit_excess_not_modeled',
@@ -20,10 +19,9 @@ UNSUPPORTED = {
     'actual_lender_approval': 'lender_approval_not_assessed',
 }
 METRICS = {
-    'project_profit': ('KRW', 'dev1_economics_project_profit'),
+    'scoped_margin_after_finance': ('KRW', 'dev1_economics_scoped_margin_after_finance'),
     'first_shortfall_month': ('month', 'first_positive_month_end_cash_deficit'),
     'first_shortfall_amount': ('KRW', 'cash_deficit_at_first_shortfall_month'),
-    'peak_borrowing_balance': ('KRW', 'maximum_month_end_closing_debt'),
     'periods': ('KRW', 'dev1_monthly_finance_path'),
 }
 
@@ -43,23 +41,24 @@ def projection(calculation, status, reason):
         output.update({name: metric(name, state, reason=reason) for name in METRICS})
         if calculation is not None and status == 'not_calculated':
             output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
+            if metrics := calculation['result'].get('scoped_metrics'):
+                output['scoped_metrics'] = metrics
         return output
 
     result = calculation['result']
     rows = result['periods']
     first = next((row for row in rows if row['cash_deficit'] > 0), None)
-    profit = result['economics']['project_profit']
+    margin = result['economics']['scoped_margin_after_finance']
     output.update(
-        project_profit=(
-            metric('project_profit', 'confirmed', profit) if profit is not None else
-            metric('project_profit', 'not_calculated', reason='incomplete_profit_scope')
+        scoped_margin_after_finance=(
+            metric('scoped_margin_after_finance', 'confirmed', margin) if margin is not None else
+            metric('scoped_margin_after_finance', 'not_calculated', reason='incomplete_scope')
         ),
         first_shortfall_month=(
             metric('first_shortfall_month', 'confirmed', first['month']) if first else
             metric('first_shortfall_month', 'not_applicable', reason='no_shortfall')
         ),
         first_shortfall_amount=metric('first_shortfall_amount', 'confirmed', first['cash_deficit'] if first else 0),
-        peak_borrowing_balance=metric('peak_borrowing_balance', 'confirmed', max(row['closing_debt'] for row in rows)),
         periods=metric('periods', 'confirmed', [
             {key: row[key] for key in PERIOD_FIELDS} for row in rows
         ]),
@@ -71,6 +70,16 @@ def saved_results(project, snapshot, canonical_json, *, current):
     finance_input = snapshot.get('finance_input')
     if not isinstance(finance_input, dict):
         return projection(None, 'not_calculated', 'finance_input_missing'), None
+    from services.review_ui.pf_adoption import validate_calculation_bound
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    from services.x1_consumer.sessions import SessionError
+    try:
+        captured = project.get('registration_decision') or {}
+        validate_calculation_bound({'revision': 0, 'request': finance_input, 'claim_boundary': {
+            'verified_site_identity': captured.get('verified_site_identity'),
+            'reviewed_project_binding': captured.get('reviewed_project_binding')}})
+    except (SessionError, InventoryUnavailable):
+        return projection(None, 'stale', 'pf_evidence_changed_or_unavailable'), None
     serialized = canonical_json(finance_input)
     calculations = [
         calc for calc in project['calculations'].values()
@@ -89,6 +98,10 @@ def saved_results(project, snapshot, canonical_json, *, current):
         ):
             continue
         result = calc['result']
+        if is_legacy_pre_simplification_result(result, calc.get('input')):
+            if current and forecast_version == project['forecast_version']:
+                return projection(None, 'stale', 'stale_pre_simplification_calculation'), None
+            continue
         if result['status'] == 'calculated':
             return projection(calc, 'calculated', None), calc
         return projection(calc, 'not_calculated', result.get('reason') or 'missing_finance_inputs'), None
@@ -98,7 +111,7 @@ def saved_results(project, snapshot, canonical_json, *, current):
 
 
 def profit_delta(baseline, current, base_view, current_view):
-    meta = dict(unit='KRW', definition='current_project_profit_minus_baseline_project_profit')
+    meta = dict(unit='KRW', definition='current_scoped_margin_after_finance_minus_baseline_scoped_margin_after_finance')
     if not baseline or not current:
         status = 'stale' if current_view['status'] == 'stale' else 'not_calculated'
         return dict(cell(status, reason='comparable_finance_calculations_required'), **meta)
@@ -112,10 +125,10 @@ def profit_delta(baseline, current, base_view, current_view):
         or left['economics']['profit_basis'] != right['economics']['profit_basis']
     ):
         return dict(cell('not_calculated', reason='finance_comparison_basis_mismatch'), **meta)
-    lhs = base_view['project_profit']['value']
-    rhs = current_view['project_profit']['value']
+    lhs = base_view['scoped_margin_after_finance']['value']
+    rhs = current_view['scoped_margin_after_finance']['value']
     if lhs is None or rhs is None:
-        return dict(cell('not_calculated', reason='incomplete_profit_scope'), **meta)
+        return dict(cell('not_calculated', reason='incomplete_scope'), **meta)
     amount = rhs - lhs
     if not valid_amount(amount):
         return dict(cell('unsupported', reason='amount_out_of_range'), **meta)
@@ -129,7 +142,7 @@ def finance_comparison(project, canonical_json):
     )
     decision = project.get('registration_decision')
     if (
-        baseline_calc is None and decision
+        baseline_calc is None and baseline['status'] != 'stale' and decision
         and decision['baseline_version'] == project['baseline_version']
         and canonical_json(snapshot.get('finance_input')) == canonical_json(decision['result']['input_snapshot'])
     ):
@@ -142,7 +155,15 @@ def finance_comparison(project, canonical_json):
                 x1_binding=token, kind='registration_decision',
             ),
         )
-        baseline = projection(baseline_calc, 'calculated', None)
+        if decision['result']['status'] == 'calculated' and not is_legacy_pre_simplification_result(
+                decision['result'], decision['result'].get('input_snapshot')):
+            baseline = projection(baseline_calc, 'calculated', None)
+        elif decision['result']['status'] == 'calculated':
+            baseline = projection(baseline_calc, 'stale', 'stale_pre_simplification_calculation')
+            baseline_calc = None
+        else:
+            baseline = projection(baseline_calc, 'not_calculated', 'missing_finance_inputs')
+            baseline_calc = None
     current, current_calc = saved_results(project, project['forecast'], canonical_json, current=True)
     return dict(
         scope='scenario_only', actual_pf_eligibility='not_assessed', distribution_eligibility='not_assessed',

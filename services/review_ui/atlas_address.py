@@ -2,37 +2,27 @@
 import json
 import os
 import re
-import unicodedata
 from urllib.parse import parse_qs, urlencode
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from domain.gwangju_jeonnam import EFFECTIVE_DATE, alternate_address, alternate_pnu
+from domain.korean_identifiers import legacy_address_normalize, legacy_lot_address, build_pnu
+
 from .atlas_parcels import InventoryUnavailable, collection
 
-PNU = re.compile(r'(?:11|41)[0-9]{8}[12][0-9]{8}')
+PNU = re.compile(r'[0-9]{10}[12][0-9]{8}')
 LOT = re.compile(r'(.+[동읍면리]) (산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?')
 ROAD = re.compile(r'(?:.+ )?(\S+(?:대로|로|길)) ?[0-9]+(?:-[0-9]+)?')
 LIMIT = 20
 
 
 def normalize(value):
-    if not isinstance(value, str):
-        return ''
-    parts = unicodedata.normalize('NFKC', value).split()
-    if not parts:
-        return ''
-    parts[0] = {'서울': '서울특별시', '서울시': '서울특별시', '경기': '경기도'}.get(parts[0], parts[0])
-    return ' '.join(parts)
+    return legacy_address_normalize(value)
 
 
 def lot_address(value):
-    match = LOT.fullmatch(normalize(value))
-    if not match:
-        return None
-    locality, mountain, main, sub = match.groups()
-    if not int(main):
-        return None
-    return f'{locality} {"산" if mountain else ""}{int(main)}' + (f'-{int(sub)}' if sub and int(sub) else '')
+    return legacy_lot_address(value)
 
 
 def parse_search(query):
@@ -47,11 +37,11 @@ def parse_search(query):
 
 def primary_pnu(row):
     code, mountain, main, sub = (str(row.get(key, '')) for key in ('admCd', 'mtYn', 'lnbrMnnm', 'lnbrSlno'))
-    if (not re.fullmatch(r'(?:11|41)[0-9]{8}', code) or mountain not in {'0', '1'}
+    if (not re.fullmatch(r'[0-9]{10}', code) or mountain not in {'0', '1'}
             or not re.fullmatch(r'[0-9]{1,4}', main) or not int(main)
             or not re.fullmatch(r'[0-9]{1,4}', sub)):
         return None
-    return code + ('2' if mountain == '1' else '1') + main.zfill(4) + sub.zfill(4)
+    return build_pnu(code, '2' if mountain == '1' else '1', int(main), int(sub))
 
 
 def official_address_search(keyword):
@@ -74,7 +64,17 @@ def matches_road(keyword, row):
 
 
 def resolve_parcel(inventory, pnu):
-    return parcel_response(inventory, pnus=[pnu])
+    status, result = parcel_response(inventory, pnus=[pnu])
+    alternate = alternate_pnu(pnu) if result['state'] == 'unmatched' else None
+    if not alternate:
+        return status, result
+    status, result = parcel_response(inventory, pnus=[alternate])
+    if result['state'] == 'matched':
+        result['administrative_lookup'] = {
+            'requested_pnu': pnu, 'matched_pnu': alternate, 'effective_date': EFFECTIVE_DATE,
+            'basis': 'legal_dong_code_change',
+        }
+    return status, result
 
 
 def parcel_response(inventory, **lookup):
@@ -93,7 +93,9 @@ def parcel_response(inventory, **lookup):
 def search_response(inventory, keyword, provider=official_address_search):
     lot = lot_address(keyword)
     if lot is not None:
-        return parcel_response(inventory, lot=lot)
+        status, result = parcel_response(inventory, lot=lot)
+        alternate = alternate_address(lot) if result['state'] == 'unmatched' else None
+        return parcel_response(inventory, lot=alternate) if alternate else (status, result)
     keyword = keyword.split(' (', 1)[0]
     road = ROAD.fullmatch(keyword)
     if road is None:

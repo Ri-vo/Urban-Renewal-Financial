@@ -82,6 +82,22 @@ def validate_monthly_ledger(snapshot):
         raise ManagementError(str(error)) from None
 
 
+def validate_finance_evidence(project, request):
+    from services.review_ui.pf_adoption import validate_calculation_bound
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+    from services.x1_consumer.sessions import SessionError
+
+    captured = project.get('registration_decision') or {}
+    try:
+        validate_calculation_bound({'revision': 0, 'request': request, 'claim_boundary': {
+            'verified_site_identity': captured.get('verified_site_identity'),
+            'reviewed_project_binding': captured.get('reviewed_project_binding')}})
+    except SessionError as error:
+        raise ManagementError(error.code, 409) from None
+    except InventoryUnavailable:
+        raise ManagementError('pf_evidence_database_unavailable', 503) from None
+
+
 class ManagementService:
     def __init__(self, repository):
         self.repository = repository
@@ -116,12 +132,15 @@ class ManagementService:
         result.pop('pf_schedule', None)
         result.pop('registration_decision', None)
         result['calculations'] = {key: {'id': key, 'binding': item['binding'],
-            'status': 'current' if item['binding']['baseline_version'] == p['baseline_version'] and item['binding']['forecast_version'] == p['forecast_version'] else 'stale'}
+            'status': 'current' if (item['binding']['baseline_version'] == p['baseline_version']
+                                    and item['binding']['forecast_version'] == p['forecast_version']
+                                    and not dev1_model.is_legacy_pre_simplification_result(
+                                        item.get('result'), item.get('input'))) else 'stale'}
             for key, item in p['calculations'].items()}
         return result
 
     def history(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id, history=True) as state:
             return deepcopy(self.project(state, project_id)['changes'])
 
     def register(self, body, *, resolve_session=None):
@@ -181,7 +200,9 @@ class ManagementService:
         request = view.get('request')
         if (
             envelope['session_id'] != reference['session_id'] or envelope['event_version'] != version
-            or view.get('calculation_state') != 'current' or result.get('status') != 'calculated'
+            or view.get('calculation_state') != 'current'
+            or (result.get('status') != 'calculated' and not (
+                result.get('status') == 'blocked_missing_inputs' and result.get('scoped_metrics')))
             or binding.get('input_hash') != reference['input_hash']
             or binding.get('site_id') != registration['site'].get('id')
             or binding.get('plan_id') != registration['plan_ref']
@@ -195,31 +216,34 @@ class ManagementService:
                    for key in ('decision', 'note'))
         ):
             raise ManagementError('decision_reference_conflict', 409)
+        claims = view.get('claim_boundary') or {}
         return deepcopy(dict(
             **reference, id=ident(), project_id=project['id'], baseline_version=1,
             registered_at=baseline['timestamp'], site=registration['site'], plan_ref=registration['plan_ref'],
             scenario_ref=registration['scenario_ref'], source_snapshot=source,
             calculation_binding=binding, result=result,
+            verified_site_identity=claims.get('verified_site_identity'),
+            **({'reviewed_project_binding': claims['reviewed_project_binding']} if 'reviewed_project_binding' in claims else {}),
         ))
 
     def registration_decision(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             snapshot = self.project(state, project_id).get('registration_decision')
             if snapshot is None:
                 return dict(status='unsupported', snapshot=None, reason='registration_decision_not_captured')
             return dict(status='captured', snapshot=deepcopy(snapshot), reason=None)
 
     def get(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             return self.view(self.project(state, project_id))
 
     def financial_comparison(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             project = self.project(state, project_id)
             return dict(monthly_comparison(project), finance=finance_comparison(project, json_value))
 
     def pf_schedule(self, project_id):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             return schedule_view(self.project(state, project_id))
 
     def revise_pf_schedule(self, project_id, body):
@@ -259,23 +283,46 @@ class ManagementService:
             return schedule_view(project)
 
     def listing(self, proposal_id=None):
-        with self.repository.transaction() as state:
+        with self.repository.read(proposal_id=proposal_id) as state:
             values = state['projects'].values()
             return [self.view(p) for p in values if proposal_id is None or p['registration']['proposal_id'] == proposal_id]
 
     def baseline(self, project_id, version):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
+            return self.baseline_view(self.project(state, project_id), version)
+
+    @staticmethod
+    def baseline_view(p, version):
+        baseline = next((b for b in p['baselines'] if b['version'] == version), None)
+        if baseline is None:
+            raise ManagementError('not_found', 404)
+        result = deepcopy(baseline)
+        result['milestone_dates'] = {}
+        for mid, item in p['milestones'].items():
+            record = next((entry for entry in item['baseline_history'] if entry['version'] == version), None)
+            if record is not None:
+                result['milestone_dates'][mid] = record['date']
+        return result
+
+    def baseline_calculations(self, project_id, version):
+        """Historical calculations reusable as the baseline result, newest forecast first.
+
+        Server-side narrowing only; clients still apply their own binding checks to each item.
+        """
+        with self.repository.read(project_id) as state:
             p = self.project(state, project_id)
-            baseline = next((b for b in p['baselines'] if b['version'] == version), None)
-            if baseline is None:
-                raise ManagementError('not_found', 404)
-            result = deepcopy(baseline)
-            result['milestone_dates'] = {}
-            for mid, item in p['milestones'].items():
-                record = next((entry for entry in item['baseline_history'] if entry['version'] == version), None)
-                if record is not None:
-                    result['milestone_dates'][mid] = record['date']
-            return result
+            baseline = self.baseline_view(p, version)
+            finance_input = baseline['snapshot'].get('finance_input')
+            candidates = [
+                item for item in p['calculations'].values()
+                if item['binding']['project_id'] == project_id and item['binding']['baseline_version'] == version
+                and type(item['binding']['forecast_version']) is int
+                and 1 <= item['binding']['forecast_version'] <= p['forecast_version']
+                and finance_input is not None and item['input'] == finance_input
+                and item['result'].get('status') == 'calculated'
+            ]
+            candidates.sort(key=lambda item: item['binding']['forecast_version'], reverse=True)
+            return dict(baseline=baseline, calculations=deepcopy(candidates))
 
     @staticmethod
     def dependency_impacts(project, milestone_id):
@@ -473,6 +520,7 @@ class ManagementService:
                     token['scenario_id'] != registration['scenario_ref'] or
                     not source_matches):
                     raise ManagementError('finance_binding_mismatch', 409)
+                validate_finance_evidence(p, request)
                 result = x1_session.calculate(request, token)
             except ManagementError:
                 raise
@@ -492,11 +540,18 @@ class ManagementService:
             return deepcopy(calculation)
 
     def calculation(self, project_id, calculation_id, historical=False):
-        with self.repository.transaction() as state:
+        with self.repository.read(project_id) as state:
             p = self.project(state,project_id)
             item = p['calculations'].get(calculation_id)
             if item is None:
                 raise ManagementError('not_found',404)
-            if not historical and (item['binding']['project_id'] != project_id or item['binding']['baseline_version'] != p['baseline_version'] or item['binding']['forecast_version'] != p['forecast_version']):
+            if not historical and (
+                item['binding']['project_id'] != project_id
+                or item['binding']['baseline_version'] != p['baseline_version']
+                or item['binding']['forecast_version'] != p['forecast_version']
+                or dev1_model.is_legacy_pre_simplification_result(item.get('result'), item.get('input'))
+            ):
                 raise ManagementError('stale_result',409)
+            if not historical:
+                validate_finance_evidence(p, item['input'])
             return deepcopy(item)

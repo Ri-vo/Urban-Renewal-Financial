@@ -1,66 +1,111 @@
-import { useFixedStress } from './features/fixed-stress/useFixedStress';
-import { MarketDialog } from './features/market/MarketDialog';
-import { useEffect, useId, useRef, useState } from 'react';
+import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
+import { useFixedStress, stressBaselineSupported } from './features/fixed-stress/useFixedStress';
+import type { MarketLocation } from './features/market/geographic-contract';
+import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ApiError, createApiClient } from './api';
 import { CandidateSelection } from './features/site-selection/CandidateSelection';
 import { CandidateSummary } from './features/screening/ScreeningSummary';
 import type { Source } from './features/site-selection/CandidateSelection';
-import { Composition, reviewInterestRate } from './features/finance/FinanceAssumptionForm';
-import type { CompositionDraft } from './features/finance/FinanceAssumptionForm';
+import { Composition, compositionInputs } from './features/finance/FinanceAssumptionForm';
+import { ProjectFinanceInputs, type CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
 import { Finance } from './features/finance/FinanceResults';
 import { InvestmentExport } from './features/investment-export/InvestmentExport';
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
-import { RecordedRebind } from './features/recorded-rebind/RecordedRebind';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
-import { capturePlan, planFootprint, validFootprint } from './features/spatial-studio/studio-model';
+import { DevelopmentEditor } from './features/spatial-studio/DevelopmentEditor';
+import { HousingPrices } from './features/finance/HousingPrices';
+import { SpatialAnalysisPanel, type ParcelAreaReference } from './features/spatial-studio/SpatialAnalysisPanel';
+import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
+import { DevelopmentPlanEvidence } from './features/site-selection/ProjectReviewEvidence';
+import { GatedFinanceEvidence } from './features/finance/GatedFinanceEvidence';
+import { capturePlan, planFootprint, quantityForPlan, validFootprint, withFootprintAssumption } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
+import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing } from './features/finance/ConstructionPricing';
+import type { BenchmarkRecommendation } from './features/finance/construction-benchmark-contract';
+import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
+import { migrateLegacySelection } from './features/finance/analysis-restoration';
+import { persistedRestoreRequest, restoreCarry, type RestoreCarry } from './features/finance/restore-carry';
+import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
 import { ScenarioComparison } from './features/scenario-comparison/ScenarioComparison';
-import { DecisionBrief, readReview, saveReview } from './features/decision-brief/DecisionBrief';
+import { DecisionBrief, readReviewState, saveReview } from './features/decision-brief/DecisionBrief';
+import { RestoreVerificationNotice, restoreMessage, unverifiedRestoreItems } from './features/finance/RestoreVerification';
 import type { ReviewNote } from './features/decision-brief/DecisionBrief';
 import { judgmentEvidence } from './features/evidence/evidence-reader';
 import { selectable, selectionSchema } from './contracts';
 import type { Command, Comparison, ReviewRequest, Session, SourceSelection } from './contracts';
-import { hideResult, reviewState } from './state';
+import { displayedReview, hideResult, reviewState } from './state';
 import '@fontsource-variable/noto-sans-kr';
 import './shared/design/legacy.css';
 import './previews/evidence-and-claims/tokens.css';
 import './previews/evidence-and-claims/product.css';
 import './shared/design/canvas.css';
+import './features/finance/workspace.css';
+import './features/spatial-studio/workspace.css';
+import { proposalRunNotice, recordProposalRun } from './features/deal-pipeline/pipeline';
 import { PipelineWorkspace } from './features/deal-pipeline/PipelineWorkspace';
 import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
-import { SalesTiming } from './features/scenario-comparison/SalesTiming';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
-import type { TimingReply } from './features/scenario-comparison/sales-timing-contract';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
 
+function projectMarketLocation(project?: Session['view']['source']['project_review']): MarketLocation | undefined {
+  const regional = project?.regional_evidence?.address.location.location;
+  if (regional && project?.regional_evidence?.catalog_id === project?.catalog_id) {
+    return { pnus: [regional.pnu], label: '지역 사업 대표 필지 주변 시장' };
+  }
+  const fields = project?.basic_information?.fields;
+  const region = [fields?.['시도'], fields?.['시군구']].filter(Boolean).join(' ');
+  return region ? { region } : undefined;
+}
+
 function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
   return saved.contract_version === current.contract_version && saved.model_version === current.model_version &&
     saved.plan.site_id === current.plan.site_id && saved.plan.plan_id === current.plan.plan_id &&
-    saved.plan.source_version === current.plan.source_version && saved.scenario.site_id === current.scenario.site_id &&
+    (saved.plan.source_version === current.plan.source_version ||
+      (saved.plan.source_version.startsWith('assumed-plan@') && current.plan.source_version === 'catalog-only')) && saved.scenario.site_id === current.scenario.site_id &&
     saved.scenario.plan_id === current.scenario.plan_id && saved.scenario.scenario_id === current.scenario.scenario_id &&
     saved.scenario.plan_version === saved.plan.version;
 }
 
-function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, onRebound, proposalId, memoRevision }: ReviewWorkspaceProps) {
-  const { page, navigate, setProject, managementAtlasProjectId, reloadManagement } = useWorkspace();
-  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string } | null>(null);
+function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, onUnappliedChange, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
+  liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
+  const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
+  const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
   const [session, setSession] = useState<Session | null>(liveReview?.session ?? null);
+  const [benchmark, setBenchmark] = useState<BenchmarkRecommendation | null>(null);
+  useEffect(() => {
+    if (!session) { setBenchmark(null); return; }
+    const ac = new AbortController();
+    api.recommendConstructionBenchmarks(session, 'new_2024_2026', ac.signal)
+      .then(setBenchmark)
+      .catch(err => { if (!ac.signal.aborted && (err as { name?: string })?.name !== 'AbortError') setBenchmark(null); });
+    return () => ac.abort();
+  }, [session?.session_id, session?.view.revision]);
+  const [spatialSelection, setSpatialSelection] = useState('');
+  const [selectedParcelArea, setSelectedParcelArea] = useState<{ reference: ParcelAreaReference; selection: string }>();
+  const updateSpatialSelection = useCallback((selection: string) => {
+    setSpatialSelection(selection);
+    setSelectedParcelArea(previous => previous?.selection === selection ? previous : undefined);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
+  const [financeTab, setFinanceTab] = useState<'summary' | 'cashflow' | 'scenario'>('summary');
+  const [scenarioTab, setScenarioTab] = useState<'comparison' | 'stress' | 'risk' | 'reverse' | 'redevelopment'>('comparison');
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [targetMenuOpen, setTargetMenuOpen] = useState(false);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
   const [showPolicy, setShowPolicy] = useState(() => /^#\/decision\/policy\/[a-f0-9]{32}$/.test(location.hash));
   const [policyTarget, setPolicyTarget] = useState<{metric: string; op: string; value: string; sessionId: string; event: number; nonce: string} | null>(null);
@@ -75,12 +120,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const id = sessionStorage.getItem(key + ':active'); if (id && /^[a-f0-9]{32}$/.test(id)) location.hash = '#/decision/policy/' + id;
     } catch { /* optional restoration */ } }
   const [needsRefresh, setNeedsRefresh] = useState(liveReview?.needsRefresh ?? false);
-  const [saved, setSaved] = useState(() => readReview(draftStorageKey));
+  const [storedReview] = useState(() => readReviewState(draftStorageKey));
+  const [saved, setSaved] = useState(() => storedReview.state === 'ok' || storedReview.state === 'version_mismatch' ? storedReview.inputs ?? null : null);
   const [decisionInherited, setDecisionInherited] = useState(liveReview?.decisionInherited ?? !!saved?.decision);
   const [decisionBasis, setDecisionBasis] = useState<ReviewRequest | null>(saved?.decisionBasis ?? null);
-  const [caseName, setCaseName] = useState(saved?.case ?? 'synthetic');
-  const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? 'candidate');
+  const [caseName, setCaseName] = useState(saved?.case ?? 'manual');
+  const [entryMode, setEntryMode] = useState<'candidate' | 'assumed'>(saved?.entryMode ?? (independent ? 'assumed' : 'candidate'));
   const [review, setReview] = useState<ReviewNote>(saved ? { decision: saved.decision, note: saved.note, judgmentEvidence: saved.judgmentEvidence } : blankNote);
+  // 마운트 때의 편집 가능 값: 판본이 다른 저장본은 사용자가 바꾸기 전까지 다시 쓰지 않는다(#317 후속).
+  const mountedEditable = useRef([review, caseName, entryMode, decisionBasis]);
+  const carry = useRef<RestoreCarry | null>(liveReview?.restoreCarry ?? null);
   const seenMemoRevision = useRef(memoRevision);
   useEffect(() => {
     if (!proposalId || (seenMemoRevision.current === memoRevision && saved)) return;
@@ -90,44 +139,51 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (memo.state === 'saved') setReview(current => ({ ...current, note: memo.note }));
     } catch { /* Preserve current input when storage is unavailable. */ }
   }, [proposalId, memoRevision]);
-  const [message, setMessage] = useState(liveReview ? '이 제안의 검토 세션을 이어갑니다.' : saved
-    ? '동일 탭 입력·판단·메모 복원 · 세션 재구성 후 재계산하세요.'
-    : '검토할 후보를 선택하세요.');
+  const [message, setMessage] = useState('');
+  const [messageError, setMessageError] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const [runHistoryNotice, setRunHistoryNotice] = useState('');
   const [calculating, setCalculating] = useState(false);
   const [reviewKey, setReviewKey] = useState(0);
+  const [draftReset, resetDraft] = useState(0);
   const [pair, setPair] = useState<{ reply: Comparison; baseline: Session } | null>(liveReview?.pair ?? null);
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
   const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [pricingDirty, setPricingDirty] = useState(false);
+  const [developmentDirty, setDevelopmentDirty] = useState(false);
+  const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
-  const [timing, setTiming] = useState<TimingReply | null>(null);
-  const [timingError, setTimingError] = useState('');
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
+  const pendingReverse = useRef(liveReview?.pendingReverse ?? new Map<string, Session[]>());
   const liveSessions = useRef(liveReview);
   const transferred = useRef(false);
+  const captureLock = useRef(false);
+  const reverseVisited = useRef(false);
+  if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
-    return session ? { session, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current } : undefined;
+    return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
+      screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
   useEffect(() => () => {
     const live = liveSessions.current;
     if (transferred.current || !live) return;
     if (retainLiveReview) { retainLiveReview(live); return; }
-    for (const owned of [live.session, live.pair?.baseline]) {
+    for (const owned of [live.session, live.pair?.baseline, ...[...(live.pendingReverse?.values() ?? [])].flat()]) {
       if (owned) void api.delete(owned).catch(() => { /* Bounded server storage remains the fallback. */ });
     }
   }, []);
 
   function persistReview() {
     if (!session && !saved) return;
+    if (reviewState.keepsStoredVersion(storedReview, !!session, mountedEditable.current, [review, caseName, entryMode, decisionBasis])) return;
     const restoreA = baseline.current ?? saved?.restoreA;
-    const restoreB = session?.view.request ?? saved?.restoreB;
+    const restoreB = session ? persistedRestoreRequest(session, carry.current) : saved?.restoreB;
     if (!restoreA || !restoreB) return;
     try {
       saveReview({
@@ -141,29 +197,35 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setStorageUnavailable(true);
     }
   }
-  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved]);
+  useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved, reviewKey]);
 
   useEffect(() => { onBusyChange?.(busy); }, [busy, onBusyChange]);
 
-  async function task(work: () => Promise<void>) {
+  async function task(work: () => Promise<void>, failure?: string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setTiming(null);
-    setTimingError('');
+    setMessageError(false);
     try {
       await work();
     } catch (error) {
       const sourceChanged = error instanceof ApiError && error.code === 'source_snapshot_changed';
-      setMessage(sourceChanged ? '원천 자료가 변경됐습니다. 현재 근거와 판본을 다시 확인하세요.'
-        : '작업 실패 · 연결과 현재 입력을 확인한 뒤 다시 시도하세요.');
+      setMessageError(true);
+      setMessage(sourceChanged ? '원천 자료가 달라져 열지 못했습니다. 후보 자료를 다시 조회한 뒤 검토를 시작하세요.'
+        : failure ?? '작업을 완료하지 못했습니다. 현재 입력을 확인하고 다시 시도하세요.');
     } finally {
       lock.current = false;
       setBusy(false);
     }
   }
 
+  async function releasePending(origin: Session) {
+    const pending = takeAlternatives(pendingReverse.current, origin);
+    await Promise.all(pending.map(async item => { try { await api.delete(item); } catch { /* Server storage is bounded. */ } }));
+  }
+
   async function release(old: Session) {
+    await releasePending(old);
     try { await api.delete(old); } catch { /* Server storage is bounded. */ }
   }
 
@@ -192,10 +254,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const preserveJudgment = !!next.source_selection && !!review.decision && previousSite === next.view.mapping.site_id;
     const active = preserveJudgment ? hideResult(next) : next;
     screeningTemplate.current = next.view;
-    baseline.current = next.view.request;
-    baselinePlan.current = capturePlan(next, next.view.request);
+    baseline.current = structuredClone(next.view.request);
+    baselinePlan.current = capturePlan(next, baseline.current);
+    if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
     setCaseName(example);
+    setTargetMenuOpen(false);
     setFinanceMode('finance');
+    setFinanceTab('summary');
+    setDetailsOpen(false);
+    setScreeningTab('status');
+    setScheduleDirty(false);
+    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setPricingDirty(false);
     setEntryMode(entry);
     setSaved(null);
     if (!preserveJudgment) setReview(blankNote);
@@ -205,10 +275,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setPair(null);
     setDraft(null);
     setFootprintDraft(null);
-    setLastRun(reviewState.currentResult(active) ? active : null);
+    setLastRun(reviewState.currentResult(active) || reviewState.currentScopedResult(active) ? active : null);
     setSession(active);
     setNeedsRefresh(false);
-    setMessage(entry === 'assumed' ? '가정 경제성 · 공식 Site 미연결 · 현재 입력으로 재계산하세요.' : '후보 선택 완료 · 원천과 가정을 확인하세요.');
+    setMessage(example === 'illustrative' ? '가상 시뮬레이션입니다. 모든 값은 예시 가정이며 시장 관측이나 예측이 아닙니다.' : entry === 'assumed' ? '독립 분석을 열었습니다. 입력하지 않은 값은 미확인 상태입니다.' : '');
     if (pair) await release(pair.baseline);
     if (session) await release(session);
   }
@@ -219,50 +289,42 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
-      if (!sameInputContext(inputs.restoreA, next.view.request) ||
-          !sameInputContext(inputs.restoreB, next.view.request)) {
+      const migratedA = migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection);
+      const regional = next.view.source.project_review?.regional_evidence;
+      const refs = Array.isArray(migratedA.plan.evidence_ids) ? migratedA.plan.evidence_ids : [];
+      const regionalParcel = regional && refs.some(ref => typeof ref === 'string' && ref.startsWith('parcel-area|'));
+      const restoredA = regionalParcel ? {
+        ...migratedA,
+        plan: { ...migratedA.plan,
+          evidence_ids: refs.filter(ref => typeof ref !== 'string' || (!ref.startsWith('parcel-area|') &&
+            ref !== regional.assumptions.assumed_far_percent?.evidence_id)),
+          areas: { ...(migratedA.plan.areas as Record<string, unknown>), legal_site_area_m2: null,
+            assumed_far_percent: null, assumed_bcr_percent: null },
+        },
+      } : migratedA;
+      const restoredB = migrateLegacySelection(inputs.restoreB, next.view.request, inputs.sourceSelection);
+      if (!sameInputContext(restoredA, next.view.request) ||
+          !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
-      const reply = await api.command(next, { operation: 'edit', request: inputs.restoreB });
+      const reply = await api.command(next, { operation: 'restore', request: restoredB });
       screeningTemplate.current = next.view;
-      baseline.current = inputs.restoreA;
-      baselinePlan.current = capturePlan(next, inputs.restoreA);
+      setScreeningTab('status');
+      baseline.current = restoredA;
+      baselinePlan.current = capturePlan(next, restoredA);
+      carry.current = restoreCarry(restoredB, reply);
       publish(hideResult(reply), next);
       setSaved(null);
-      setMessage('입력·메모 복원 완료 · 현재 입력으로 다시 계산하세요.');
+      setMessage(restoreMessage(reply.view.restore_verification));
     } catch (error) {
       await release(next);
       throw error;
     }
   }
 
-  function openRebound(target: Session) {
-    const origin = currentLiveReview();
-    if (!origin || !onRebound || storageUnavailable) return false;
-    const request = target.view.request;
-    const opened = onRebound(origin, { session: target, baseline: request, pair: null, lastRun: target,
-      screeningTemplate: target.view, needsRefresh: false, decisionInherited: false },
-      reviewState.saveInputs({ ...blankNote, case: 'gocheok_hold', entryMode: 'candidate',
-        restoreA: request, restoreB: request, sourceSelection: target.source_selection,
-        sourceSnapshot: target.view.snapshot_id }));
-    if (opened) transferred.current = true;
-    return opened;
-  }
-
-  function recoverOrigin() {
-    if (!session) return;
-    const origin = session;
-    void task(async () => {
-      await restore({ ...review, decisionBasis, case: caseName, entryMode,
-        restoreA: baseline.current ?? origin.view.request, restoreB: origin.view.request,
-        sourceSelection: null, sourceSnapshot: origin.view.snapshot_id });
-      await release(origin);
-    });
-  }
-
   async function createBoundSession(example: typeof caseName, selection?: SourceSelection | null) {
     if (selection) {
-      const { response } = await api.source(selection.source_case);
+      const { response } = selection.catalog_id ? await api.projectSource(selection.catalog_id) : await api.source(selection.source_case);
       const source = selection.use_fallback ? response.fallback : response;
       if (!source) throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       return selectSource(selection, source, response);
@@ -272,7 +334,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   async function compare(alternative: Session) {
     const request = baseline.current;
-    if (!request || !reviewState.currentResult(alternative)) throw new ApiError('binding_mismatch');
+    if (!request || !(reviewState.currentResult(alternative) ?? reviewState.currentScopedResult(alternative))) throw new ApiError('binding_mismatch');
     const selection = alternative.source_selection ? selectionSchema.parse(alternative.source_selection) : null;
     const retained = pair?.baseline;
     const base = retained ?? await createBoundSession(caseName, selection);
@@ -283,10 +345,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           !sameInputContext(request, base.view.request)) {
         throw new ApiError('binding_mismatch');
       }
-      const current = retained ?? await calculateRun(await api.command(base, { operation: 'edit', request }), base.view);
+      const current = retained ?? await calculateRun(await api.command(base, { operation: 'restore', request }), base.view);
       const reply = await api.compare(current, alternative);
       setPair({ reply, baseline: current });
-      setMessage('현재 기준안과 수정안 비교 상태를 확인하세요.');
+      const unverified = unverifiedRestoreItems(current.view.restore_verification).length;
+      setMessage('기준안과 대안의 비교 결과를 확인하세요.' + (unverified ? ` 기준안의 저장 근거 ${unverified}건은 다시 확인하지 못해 미확인 가정으로 계산했습니다.` : ''));
+      return reply.comparison.state === 'comparable';
     } catch (error) {
       if (retained) setPair(null);
       await release(base);
@@ -295,11 +359,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }
 
   function publish(reply: Session, previous: Session) {
+    if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
+    setPricingDirty(false);
     setNeedsRefresh(false);
     setDraft(null);
     setFootprintDraft(null);
-    if (reviewState.currentResult(reply)) setLastRun(reply);
+    if (reviewState.currentResult(reply) || reviewState.currentScopedResult(reply)) {
+      setLastRun(reply);
+      if (proposalId) setRunHistoryNotice(proposalRunNotice(recordProposalRun(sessionStorage, proposalId, reply)));
+    }
   }
 
   async function mutate(base: Session, command: Command, recalculate = false) {
@@ -313,14 +382,44 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       return;
     }
     setMessage(command.operation === 'undo'
-      ? '직전 대안 입력 복원 · 재계산 전 미산정'
-      : '조건 적용 완료 · 이전 결과를 숨겼습니다.');
+      ? '직전 입력을 복원했습니다. 사업수지에서 재계산하면 복원한 조건의 결과를 볼 수 있습니다.'
+      : '수정안에 적용했습니다. 사업수지에서 재계산하면 변경한 조건의 결과를 볼 수 있습니다.');
   }
 
-  async function refresh(base: Session) {
+  async function applyValidatedEdit(base: Session, request: ReviewRequest, recalculate = false) {
+    if (lock.current) return;
+    let issue: string | undefined;
+    await task(async () => {
+      let reply: Session;
+      try {
+        reply = await api.command(base, { operation: 'edit', request });
+      } catch (error) {
+        const invalid = error instanceof ApiError && (error.status === 400 || error.status === 422);
+        if (!invalid) {
+          setSession(hideResult(base));
+          setNeedsRefresh(true);
+        }
+        issue = invalid
+          ? '입력 조합을 적용할 수 없습니다. 대지면적, 연면적 구성 합계와 주택형 면적을 확인하세요.'
+          : '서버의 현재 입력을 다시 확인한 뒤 재시도하세요.';
+        return;
+      }
+      setDecisionInherited(true);
+      publish(reply, base);
+      if (recalculate) await calculate({ ...reply, source_selection: base.source_selection });
+      else setMessage('입력을 적용했습니다. 재계산하면 현재 사업수지에 반영됩니다.');
+    });
+    if (issue) throw new Error(issue);
+  }
+
+  async function refresh(base: Session, keepFootprintDraft = false) {
     setSession(hideResult(base));
     setNeedsRefresh(true);
-    publish(hideResult(await api.refresh(base)), base);
+    const refreshed = hideResult(await api.refresh(base));
+    publish(refreshed, base);
+    if (keepFootprintDraft && footprintDraft !== null && footprintDraft !== (planFootprint(refreshed.view.request) ?? '')) {
+      setFootprintDraft(footprintDraft);
+    }
     setMessage('현재 서버 상태 조회 완료 · 현재 입력으로 다시 계산하세요.');
   }
 
@@ -338,8 +437,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setCalculating(false);
     }
     publish(reply, base);
-    setMessage('현재 계산 상태를 확인하세요.');
-    if (pair && reviewState.currentResult(reply)) await compare({ ...reply, source_selection: base.source_selection });
+    setMessage(reviewState.currentResult(reply) ? '현재 자금조달 조건으로 산정했습니다.'
+      : reviewState.currentScopedResult(reply) ? '현재 가정에서 산출 가능한 항목을 표시했습니다.'
+      : '현재 가정으로 계산 결과를 표시할 수 없습니다. 결과 영역의 확인 항목을 확인하세요.');
+    if ((pair || (baseline.current && JSON.stringify(baseline.current) !== JSON.stringify(reply.view.request))) &&
+        (reviewState.currentResult(reply) ?? reviewState.currentScopedResult(reply)) &&
+        !reply.view.request.plan.plan_id.startsWith('rebound-plan-')) {
+      try {
+        const compared = await compare({ ...reply, source_selection: base.source_selection });
+        setMessage(compared ? '산정 완료 · 기준안과 대안의 비교 결과를 확인하세요.' : '대안 산정 완료 · 기준안 비교 범위를 확인하세요.');
+      } catch {
+        setMessage('대안 산정 완료 · 기준안 비교는 미산정입니다. 기준안 조건을 확인하세요.');
+      }
+    }
   }
 
   async function calculateRun(base: Session, template: Session['view'] | null, onAttach?: (session: Session) => void) {
@@ -362,36 +472,45 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
   useEffect(() => {
     if (!entryRequest) return;
-    if (entryRequest.mode === 'candidate') setEntryMode('candidate');
-    else void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed'));
+    if (entryRequest.mode === 'assumed' && !session && !saved) {
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
+        '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
+    }
     onEntryHandled?.();
   }, [entryRequest]);
 
+  const project = session?.view.source.project_review;
+  const representativeParcel = project?.regional_evidence?.address.location.location?.pnu;
   const selectedName = session?.view.source.records?.find(row => row.site_id === session.view.mapping.site_id)?.fields.site_name?.value;
-  useEffect(() => {
-    setProject(caseLabel ?? (entryMode === 'assumed' && session ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : saved?.restoreB.plan.site_id ?? '검토 대상 미선택'));
-  }, [caseLabel, selectedName, entryMode, !!session, saved]);
-
-  const appliedRate = session && reviewInterestRate(session.view.request);
-  const lastRate = lastRun && reviewInterestRate(lastRun.view.request);
-  const pendingRate = !!draft && Number.isFinite(draft.rate) && draft.rate !== appliedRate;
-  const rateChanged = lastRate !== null && (pendingRate || appliedRate !== lastRate);
+  const reviewLabel = caseName === 'illustrative' || (!session?.source_selection && caseName === 'synthetic') ? '가상 시뮬레이션' : entryMode === 'assumed' ? '독립 가정 분석'
+    : typeof selectedName === 'string' ? selectedName : caseLabel ?? '예시 검토';
+  const activeCandidate = session?.source_selection
+    ? { id: session.view.mapping.site_id, version: session.view.mapping.site_version, snapshot: session.view.snapshot_id }
+    : undefined;
+  const planVersion = session?.view.request.plan.version;
   const appliedFootprint = session && planFootprint(session.view.request);
   const footprint = footprintDraft ?? appliedFootprint ?? '';
   const pendingFootprint = footprint !== (appliedFootprint ?? '');
-  const draftBlocked = pendingFootprint || pendingRate || !!draft?.dirty || scheduleDirty;
+  const draftBlocked = pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || developmentDirty || housingPricesDirty;
   const d11InputPending = busy || needsRefresh || draftBlocked;
-  const hideCurrent = draftBlocked || (financeMode === 'redevelopment' && d11InputPending);
-  const displayedSession = hideCurrent && session ? hideResult(session) : session;
-  const displayedTiming = hideCurrent || needsRefresh ? null : timing;
+  const { hidden: hideCurrent, session: displayedSession } = displayedReview(session,
+    { draftBlocked, needsRefresh, busy, redevelopment: financeMode === 'redevelopment' });
+  const displayedQuantities = quantityForPlan(displayedSession)?.values;
+  const appliedUnits = displayedQuantities?.general_sale_units;
+  const displayedFootprint = displayedQuantities?.building_footprint_m2 ?? appliedFootprint;
   const currentResult = reviewState.currentResult(displayedSession);
-  const stressEnabled = !!currentResult && !busy && !needsRefresh && !draftBlocked;
+  // Historical display only: never feed stale results into export, comparison or underwriting.
+  const historicalFinance = !currentResult && !reviewState.currentScopedResult(displayedSession) && lastRun && session?.session_id === lastRun.session_id && reviewState.currentResult(lastRun) ? lastRun : null;
+  const scopedResult = reviewState.currentScopedResult(displayedSession);
+  const analysisSession = (currentResult || scopedResult) && !busy && !needsRefresh ? displayedSession : null;
+  const stressEnabled = stressBaselineSupported(displayedSession) && !busy && !needsRefresh && !draftBlocked;
   const stress = useFixedStress(api, displayedSession, stressEnabled);
   useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);
-  const exportSession = currentResult && !busy && !needsRefresh ? displayedSession : null;
-  const currentPolicyTarget = policyTarget && exportSession && policyTarget.sessionId === exportSession.session_id &&
-    policyTarget.event === exportSession.event_version ? policyTarget : null;
+  const exportSession = !busy && !needsRefresh && displayedSession && exportTarget(displayedSession)
+    ? displayedSession : null;
+  const currentPolicyTarget = policyTarget && analysisSession && policyTarget.sessionId === analysisSession.session_id &&
+    policyTarget.event === analysisSession.event_version ? policyTarget : null;
   const disclosure = exportSession && policyDisclosure?.sessionId === exportSession.session_id && policyDisclosure.event === exportSession.event_version ? policyDisclosure.policy : null;
   const exportBaseline = comparison?.state === 'comparable' && pair ? exportTarget(pair.baseline) : null;
   const exportComparison = comparison?.state === 'comparable' && exportBaseline
@@ -399,173 +518,385 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const exportKey = exportSession
     ? [exportSession.session_id, exportSession.event_version, exportComparison?.pair_id].join(':') : 'unavailable';
   const canCalculate = reviewState.canCalculate(session, {
-    busy, needsRefresh, footprintValid: !pendingFootprint || validFootprint(footprint),
+    busy, needsRefresh, footprintValid: !developmentDirty && !housingPricesDirty && (!pendingFootprint || validFootprint(footprint, project ? 4 : 1)),
   }, screeningTemplate.current);
-  const canCompare = !busy && !needsRefresh && !!currentResult &&
+  const canCompare = !busy && !needsRefresh && !!(currentResult || scopedResult) &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
-  const historicalDecision = !!review.decision && (decisionInherited || !currentResult || !decisionBasis ||
+  const historicalDecision = !!review.decision && (decisionInherited || !decisionBasis ||
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
-    atlas: ['사업지 탐색', '등록 후보에서 사업지를 고르거나, 지도에서 주소로 필지를 찾아 선택합니다\n선택한 필지의 면적과 근거는 필지별로 펼쳐 봅니다'],
+    atlas: ['Atlas', undefined],
     screening: ['확인 항목 점검', undefined],
     spatial: ['물량 편집', undefined],
-    finance: ['사업수지와 월별 자금 흐름', '금융 가정으로 수입·비용과 월별 잔액을 계산하고, 최대 차입과 자금이 처음 부족해지는 달을 확인합니다'],
-    reverse: ['목표 충족 조건 찾기', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
+    finance: ['사업수지 및 자금수지', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],
+    reverse: ['사업수지 및 자금수지', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
     decision: ['판단과 근거', undefined],
   };
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
-  function startAssumed() { void task(() => replace('synthetic', () => api.create('synthetic'), 'assumed')); }
-  return <div data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
-    <div className={`intro${(page === 'finance' || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
-      {(page === 'finance' || page === 'decision') && session && <div className="cv-page-tools">
+  function startAssumed() {
+    if (independent || caseLabel) {
+      if (session && !window.confirm('현재 검토 조건을 초기화하고 직접 입력을 시작할까요?')) return;
+      void task(() => replace('manual', () => api.create('manual'), 'assumed'),
+        '독립 가정 분석을 열지 못했습니다. 가정 분석 열기를 다시 눌러 주세요.');
+    } else {
+      onOpenIndependent?.();
+    }
+  }
+  const switchDraftBlocked = draftBlocked;
+  const switchBlocked = busy || switchDraftBlocked || needsRefresh;
+  useEffect(() => { onUnappliedChange?.(switchDraftBlocked); }, [switchDraftBlocked, onUnappliedChange]);
+  const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
+  const financeActive = page === 'finance' || page === 'reverse';
+  const activeFinanceTab = page === 'reverse' ? 'scenario' : financeTab;
+  const activeScenarioTab = page === 'reverse' ? 'reverse' : scenarioTab;
+  const inlineConditions = activeFinanceTab === 'summary' || (activeFinanceTab === 'scenario' && activeScenarioTab === 'comparison');
+  function selectFinanceTab(tab: 'summary' | 'cashflow' | 'scenario') {
+    setFinanceTab(tab); setFinanceMode(tab === 'scenario' && scenarioTab === 'redevelopment' ? 'redevelopment' : tab === 'scenario' && scenarioTab === 'risk' ? 'risk' : 'finance'); if (page === 'reverse') { setScenarioTab('comparison'); navigate('finance'); }
+  }
+  function selectScenarioTab(value: typeof scenarioTab) {
+    setScenarioTab(value); setFinanceTab('scenario');
+    if (value === 'reverse') navigate('reverse');
+    else { if (page === 'reverse') navigate('finance'); setFinanceMode(value === 'risk' ? 'risk' : value === 'redevelopment' ? 'redevelopment' : 'finance'); }
+  }
+  const editKey = [session?.session_id, session?.event_version, draftReset].join(':');
+  function confirmReplacement() {
+    return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 자금조달 조건 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
+  }
+  function discardDraft() {
+    setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setPricingDirty(false);
+    setDevelopmentDirty(false); setHousingPricesDirty(false);
+    resetDraft(reset => reset + 1);
+  }
+  function applyMarketPrice(next: Session, previous: Session) {
+    if (pair) void release(pair.baseline);
+    publish(next, previous);
+    setPair(null); setLastRun(null);
+    setDecisionInherited(true);
+    setMessage('선택한 가격 가정을 반영했습니다. 사업수지에서 재계산하세요.');
+  }
+  function captureReview() {
+    if (!onCapture || !session || switchBlocked || storageUnavailable || captureLock.current) return;
+    captureLock.current = true;
+    try {
+      const restoreA = baseline.current; const live = currentLiveReview();
+      if (restoreA && live) transferred.current = onCapture(live,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
+          restoreB: persistedRestoreRequest(session, carry.current), sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
+    } catch { transferred.current = false; }
+    if (!transferred.current) {
+      captureLock.current = false;
+      setMessageError(true); setMessage('제안 보관에 실패했습니다. 현재 검토를 유지하고 다시 시도하세요.');
+    }
+  }
+  const regionalMarket = projectMarketLocation(project);
+  return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'landing' || page === 'manage'}>
+    <div className={`intro${(financeActive || page === 'decision') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
+      {(financeActive || page === 'decision') && session && <div className="cv-page-tools">
         <InvestmentExport key={`${exportKey}:${page}`} api={api} session={exportSession}
-          scope={page === 'finance' ? 'finance' : 'decision_brief'} comparison={exportComparison} policyDisclosure={disclosure} />
+          scope={financeActive ? 'finance' : 'decision_brief'} comparison={exportComparison} policyDisclosure={disclosure} />
       </div>}
     </div>
-    <p id="message" className="peak-status" role="status" aria-atomic="true">{message}</p>
-    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry}
+    {session && reviewStage && !financeActive && <section className="cv-review-context" aria-label="현재 검토 대상">
+      {page === 'screening' ? <div className="cv-screening-context">
+        <strong>{reviewLabel}</strong>
+        <span>{project ? (project.status === 'catalog_only' ? '카탈로그 자료' : '부분 자료 확보') : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
+      </div> : <>
+      <div><span>{entryMode === 'assumed' ? '사업지 미연결' : page === 'spatial' ? '검토 사업지' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
+        <strong>{reviewLabel}</strong></div>
+      <div><span>적용 개발안</span>
+        <strong>{'현재 개발안 · 판본 ' + planVersion}</strong></div>
+      {page !== 'spatial' && <p>{project ? '연결된 사업지 기록과 직접 입력한 가정을 확인합니다.'
+        : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>}
+      </>}
+    </section>}
+    <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
+      role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
+    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
+      projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
+      projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
       session={!market.siteId || (session?.view.mapping.site_id === market.siteId &&
         session.view.mapping.site_version === market.siteVersion && session.view.snapshot_id === market.snapshot) ? session : null}
       adoptionBlocked={busy || needsRefresh || draftBlocked || (market.entry === 'Atlas Inspector' && (!!caseLabel || !!managementAtlasProjectId))} onClose={() => setMarket(null)}
       onAdopted={(next, previous) => {
-        publish(next, previous);
-        setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
-        setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+        applyMarketPrice(next, previous);
         setMarket(null);
       }}
-      onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
+      onAdoptionError={() => { setNeedsRefresh(true); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
+    <RestoreVerificationNotice verification={session?.view.restore_verification} />
+    {runHistoryNotice && <p className="peak-notice peak-error" role="status">{runHistoryNotice}</p>}
+    {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
-    {saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>입력과 판단·메모를 복원한 뒤 현재 조건으로 재계산하세요. 이전 계산 결과는 복원하지 않습니다.</p><button disabled={busy} onClick={() => void task(() => restore(saved))}>저장 입력으로 세션 재구성</button></section>}
+    {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
+        '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
+    {page !== 'atlas' && !session && (storedReview.state === 'version_mismatch' || (storedReview.state === 'corrupt' && !saved)) && <section className="card" role="status">
+      {storedReview.state === 'version_mismatch' ? <><h2>보관한 검토의 저장 형식 판본이 다릅니다</h2>
+        <p>이 탭의 보관 자료는 저장 형식 판본 {storedReview.version}입니다. 손상된 자료와는 다른 상태입니다.</p>
+        <p>{storedReview.inputs ? '입력 형식이 맞아 위에서 복원할 수 있습니다. 복원하면 사업지·원천 판본과 저장 근거를 서버가 다시 확인합니다.'
+          : '입력 형식이 이 화면과 달라 복원하지 않았습니다.'}</p></>
+        : <><h2>보관한 검토를 읽을 수 없습니다</h2><p>이 탭의 보관 자료가 손상되었거나 필요한 항목이 빠져 복원할 수 없습니다.</p></>}
+      <p>새 검토를 시작하면 이 탭의 보관 자료를 새 입력으로 덮어씁니다.</p></section>}
     <div className="peak-stack" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
-      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} activeExample={caseName} active={page === 'atlas'}
+      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
+        onParcelSelection={updateSpatialSelection}
+        onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>
+          setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
-        connectLock={caseLabel && !managementAtlasProjectId ? '독립 제안 검토 중에는 다른 사업지를 연결할 수 없습니다.' : undefined}
-        onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label })}
-        onExample={example => { if (caseLabel || managementAtlasProjectId) return; void task(async () => { await replace(example, () => api.create(example)); navigate('screening'); }); }}
-        onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId) return; void task(async () => {
-          setMessage('사업지 자료와 검토 가정을 불러오는 중');
-          await replace(source.mode === 'recorded' ? 'gocheok_hold' : 'synthetic', () => selectSource(selection, source, original));
-          setMessage('사업지 검토를 시작했습니다. 금융 입력은 미검증 가정이며 법적 적용 여부는 확인이 필요합니다.');
+        activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
+        sessionControls={saved && !session ? <><p>복원한 입력은 사업수지에서 다시 계산할 수 있습니다.</p>
+          <button type="button" className="secondary" disabled={busy} onClick={() => void task(() => restore(saved),
+            '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></> : undefined}
+        onResume={() => navigate('screening')}
+        onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
+        switchBlocked={switchBlocked}
+        connectLock={caseLabel && !managementAtlasProjectId ? '이 제안의 입력을 보존하려면 업무 홈에서 새 사업지 검토를 여세요.' : undefined}
+        onMarket={(opener, siteId, siteVersion, snapshot, label) => setMarket({ entry: 'Atlas Inspector', opener, siteId, siteVersion, snapshot, label,
+        })}
+        onProjectMarket={(opener, source, location) => {
+          const site = source.records?.[0];
+          if (!site || !source.project_review) return;
+          setMarket({ entry: 'Atlas Inspector', opener, location: location ?? projectMarketLocation(source.project_review),
+            siteId: site.site_id, siteVersion: site.version,
+            snapshot: source.snapshot_id, label: String(site.fields.site_name?.value ?? ''), reference: marketReference(source.project_review.key), officialId: source.project_review.official_project_id ?? undefined });
+        }}
+        onSource={(selection, source, original) => { if (caseLabel || managementAtlasProjectId || !confirmReplacement()) return; void task(async () => {
+          if (!selection.catalog_id || selection.catalog_id !== source.project_review?.catalog_id) {
+            throw new ApiError('binding_mismatch');
+          }
+          setMessage('사업지 기록과 검토 입력을 불러오는 중');
+          if (independent && session && !session.source_selection) {
+            const request = session.view.request;
+            const fields: RebindField[] = [];
+            const plan = request.plan as Record<string, any>;
+            const budget = request.budget as Record<string, any>;
+            const priceRows = request.scenario.price_rows as Array<{price_krw?: number | null}> | null;
+            if (budget.base_evidence?.general_sale?.status === 'assumed' && priceRows?.length === 1 && priceRows[0].price_krw != null && window.confirm('현재 일반분양 단가 가정을 새 사업지로 가져올까요? 대상의 동일 주택형 가격이 미입력인 경우에만 가능합니다.')) fields.push('sale_price');
+            if (plan.evidence_status === 'assumed' && plan.areas?.building_footprint_m2 != null && window.confirm('현재 건축면적 가정을 새 사업지로 가져올까요?')) fields.push('footprint');
+            if (budget.base_evidence?.construction?.status === 'assumed' && request.scenario.construction_rate_krw_m2 != null && window.confirm('현재 공사비 단가 가정을 새 사업지로 가져올까요?')) fields.push('construction_rate');
+            if (fields.length) {
+              const intent = rebindIntent(session, selection.source_case, original, selection.site_id, selection.use_fallback, crypto.randomUUID(), fields, selection.catalog_id);
+              if (!intent) throw new ApiError('binding_mismatch');
+              await replace('gocheok_hold', () => api.rebind(intent));
+              navigate('screening');
+              return;
+            }
+          }
+          await replace('gocheok_hold', () => selectSource(selection, source, original));
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
-        }); }} /></div>
+        }, session ? '새 사업지를 연결하지 못했습니다. 기존 검토 대상과 입력을 유지했습니다. 다시 시도하세요.'
+          : '사업지를 연결하지 못했습니다. 후보 상세에서 다시 시도하세요.'); }} /></div>
     </div>
     <div className="peak-stack" hidden={page !== 'screening'}>
       <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>
-      {session && <div role="tablist" aria-label="확인 항목 점검 보기" className="cv-screen-tabs">
+      {session && <div role="tablist" aria-label="확인 항목 점검 보기" className="cv-screen-tabs" onKeyDown={event => {
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === 'Home' ? 'status' : event.key === 'End' ? 'market'
+          : screeningTab === 'status' ? 'market' : 'status';
+        setScreeningTab(next);
+        document.getElementById('screening-tab-' + next)?.focus();
+      }}>
         <button type="button" role="tab" id="screening-tab-status" aria-selected={screeningTab === 'status'} aria-controls="screening-panel"
-          onClick={() => setScreeningTab('status')}>자료 상태</button>
+          tabIndex={screeningTab === 'status' ? 0 : -1} onClick={() => setScreeningTab('status')}>자료 상태</button>
         <button type="button" role="tab" id="screening-tab-market" data-testid="market-open-screening" aria-selected={screeningTab === 'market'} aria-controls="screening-panel"
-          onClick={() => setScreeningTab('market')}>시장 근거</button>
+          tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
-        {(!session || screeningTab === 'status') && <CandidateSummary session={session} />}
+        {(!session || screeningTab === 'status') && <CandidateSummary
+          key={session ? `${session.session_id}:${session.view.snapshot_id}:${session.view.mapping.site_id}:${session.view.mapping.site_version}` : 'none'}
+          session={session} />}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
+          projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined}
+          location={regionalMarket}
           session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
-          onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-market')?.focus()); }}
+          onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {
-            publish(next, previous);
-            setTiming(null); setTimingError(''); setPair(null); setLastRun(null);
-            setDecisionInherited(true); setMessage('승인된 가격을 현재 Scenario에 반영했습니다. 다시 계산하세요.');
+            applyMarketPrice(next, previous);
             setScreeningTab('status');
           }}
-          onAdoptionError={() => { setNeedsRefresh(true); setTiming(null); setTimingError(''); }} />}
+          onAdoptionError={() => { setNeedsRefresh(true); }} />}
       </div>
-      {session && <div className="actions"><a className="peak-button" href="#/atlas">후보 목록으로</a><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
+      {session && screeningTab === 'market' && <div className="actions"><a className="peak-button" href="#/spatial">개발안 물량 확인</a></div>}
     </div>
-    {!session && !saved && page !== 'atlas' && <EmptyReview busy={busy} onStart={startAssumed} />}
-    <div hidden={page !== 'spatial'}>
+    {!session && !saved && page !== 'atlas' && !financeActive && <EmptyReview busy={busy} onStart={startAssumed} />}
+    <div className="cv-spatial-workspace" hidden={page !== 'spatial'}>
       {session && <SpatialStudio session={session} baseline={baselinePlan.current} baselineRun={pair?.baseline ?? null}
-        footprint={footprint} pending={draftBlocked || busy || needsRefresh} locked={busy || needsRefresh}
-        formId={compositionFormId} compareReady={canCompare} onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
-        onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} onCompare={() => void task(() => compare(session))} />}
+        footprint={footprint} pending={draftBlocked || busy || needsRefresh} applying={busy}
+        locked={busy || needsRefresh || developmentDirty || housingPricesDirty}
+        financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty} compareReady={canCompare}
+        onFootprint={setFootprintDraft} onCancel={() => setFootprintDraft(null)}
+        onApply={() => {
+          const request = session.view.request;
+          if (!pendingFootprint || !validFootprint(footprint, project ? 4 : 1) || draft?.dirty || scheduleDirty || pricingDirty) return;
+          void task(() => mutate(session, { operation: 'edit', request: withFootprintAssumption(request, footprint) }),
+            '수정안을 적용하지 못했습니다. 입력을 유지했습니다. 현재 검토를 다시 불러온 뒤 적용 상태를 확인하세요.');
+        }}
+        onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}
+        onCompare={() => void task(async () => { await compare(session); })}
+        recovery={needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session, true),
+          '현재 검토를 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
+        developmentEditor={<DevelopmentEditor key={editKey} request={session.view.request}
+          project={project} selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.reference : undefined}
+          locked={busy || needsRefresh || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || housingPricesDirty}
+          onDirty={setDevelopmentDirty} onApply={request => applyValidatedEdit(session, request, true)} />} />}
+      {page === 'spatial' && <div className="cv-spatial-evidence" key={session?.session_id}>
+        {project && session && <DevelopmentPlanEvidence project={project} session={session} siteName={reviewLabel}
+          loading={busy && needsRefresh}
+          canEditFootprint={!busy && !needsRefresh && !developmentDirty && !housingPricesDirty &&
+            !draft?.dirty && !scheduleDirty && !pricingDirty} />}
+        {(spatialSelection || representativeParcel) && <details className="cv-spatial-disclosure">
+          <summary>{spatialSelection ? `필지 분석 · ${spatialSelection.split(',').length}필지` : '필지 분석 · 지역 대표 필지'}</summary>
+          {representativeParcel && spatialSelection !== representativeParcel && <button type="button" className="peak-button"
+            onClick={() => updateSpatialSelection(representativeParcel)}>지역 대표 필지 선택</button>}
+          {spatialSelection && <SpatialAnalysisPanel key={spatialSelection} selection={spatialSelection}
+            onArea={(reference, selection) => setSelectedParcelArea(reference === null ? undefined : { reference, selection })} />}
+        </details>}
+        {spatialSelection && <details className="cv-spatial-disclosure" key={spatialSelection}><summary>건축물 공공자료</summary>
+          <BuildingHubPanel selection={spatialSelection} />
+        </details>}
+      </div>}
     </div>
-    <div className="cv-stack-32 peak-stack" hidden={page !== 'finance'}>
-      {session && <nav className="cv-finance-modes" aria-label="분석 모드"><a href="#/atlas" aria-current={entryMode !== 'assumed' ? 'page' : undefined}>{entryMode !== 'assumed' && typeof selectedName === 'string' ? `사업지 연결 · ${selectedName}` : '사업지 연결'}</a><a href="#/finance" aria-current={entryMode === 'assumed' ? 'page' : undefined}>가정 분석 · 사업지 없음</a></nav>}
-      <button type="button" data-testid="market-open-finance" onClick={event =>
-        setMarket({ entry: 'Finance', opener: event.currentTarget })}>시장 근거</button>
-      {entryMode === 'assumed' && session && <section aria-label="사업지 연결" className="cv-panel cv-unlinked"><strong>사업지 미연결 · 가정만으로 계산한 결과입니다</strong><p>Plan 물량과 금융 입력은 미검증 가정입니다<br />사업지를 연결하면 그 사업지의 Plan과 근거 상태를 함께 봅니다</p>
-        {session.view.request.plan.site_id === 'synthetic' && onRebound && <RecordedRebind key={session.session_id} api={api} origin={session} blocked={busy || needsRefresh || storageUnavailable || draftBlocked} onOpen={openRebound} onRecover={recoverOrigin} />}</section>}
-      {session && <section aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
-        <h2 id="finance-inputs" tabIndex={-1} className="cv-h2">금융 가정</h2>
-        <Composition key={'composition:' + session.session_id + ':' + session.event_version} session={session} busy={busy || needsRefresh} recalculate recalculateDisabled={scheduleDirty || !canCalculate}
-          formId={compositionFormId} footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
-          onEdit={(request, recalculate) => void task(() => mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />
-        {draftBlocked && <p className="cv-note-sand" role="status"><strong>입력이 바뀌었습니다.</strong> 현재 입력으로 재계산하기 전까지 이전 결과와 차이는 표시하지 않습니다.</p>}
+
+    <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
+      {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><span><small>검토 대상</small><strong>{reviewLabel} / 개발안 v{planVersion}</strong></span><div className="pf-target-menu"><button type="button" aria-expanded={targetMenuOpen} aria-controls="pf-target-options" disabled={switchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)}>검토 대상 변경 ▾</button>{targetMenuOpen && <div id="pf-target-options" className="pf-target-options"><button type="button" disabled={switchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) navigate('atlas'); else onOpenCandidate?.();}}>사업지 기반 분석</button><button type="button" disabled={switchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else onOpenIndependent?.();}}>직접 조건 입력</button></div>}</div><span className="pf-calc-state">{draftBlocked || session.view.calculation_status === 'recalculation_required' ? '재산정 필요' : session.view.calculation_status === 'partially_calculated' ? '부분 산정' : session.view.calculation_status === 'calculated' ? '산정 완료' : session.view.calculation_status === 'calculation_failed' ? '산정 실패' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || !canCalculate || !!draft && !draft.valid}>{lastRun || currentResult ? "재산정" : "산정"}</button>}</div></div>}
+      <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
+      {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><label>분석 유형 <select value={activeScenarioTab} onChange={event => selectScenarioTab(event.target.value as typeof scenarioTab)}><option value="comparison">기준·대안 비교</option><option value="stress">스트레스 테스트</option><option value="risk">민감도 분석</option><option value="reverse">투자조건 역산</option><option value="redevelopment">정비사업 검토</option></select></label>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>{!(currentResult || scopedResult) ? '먼저 상단에서 수정안의 사업수지를 산정하세요.' : !baseline.current ? '‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.' : comparison?.state === 'comparable' ? '조건을 추가 수정해 재산정하면 비교가 자동 갱신됩니다.' : '조건을 수정해 재산정하거나 아래에서 비교를 실행하세요.'}</small></div>}</div>}
+      <div className="pf-summary-controls">
+      {!session && <p className="pf-entry-note">검토할 사업지를 선택하세요. 확인된 사업지 조건으로 기준안과 대안을 시작합니다.</p>}
+      <div className="cv-finance-toolbar">
+        {!session && <div className="pf-entry-actions" role="group" aria-label="검토 시작 방식">
+          <div><strong>사업지 선택</strong><small>사업지 자료와 개발계획 연동</small><button type="button" className="pf-entry-primary" disabled={switchBlocked} onClick={onOpenCandidate}>사업지 기반 분석</button></div><div className="pf-independent-area"><small>사업지 연결 없이 검토</small><button type="button" disabled={switchBlocked} onClick={independent ? startAssumed : onOpenIndependent}>직접 조건 입력</button></div>
+        </div>}
+        <button type="button" data-testid="market-open-finance" onClick={event =>
+          setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
+
+        {(currentResult || scopedResult) && !draftBlocked && <button type="button" disabled={busy || needsRefresh} onClick={() => {
+          if (pair) void release(pair.baseline);
+          baseline.current = structuredClone(session!.view.request);
+          baselinePlan.current = capturePlan(session!, baseline.current);
+          setPair(null); setReviewKey(key => key + 1);
+          setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
+        }}>현재 조건을 기준안으로 설정</button>}
+      </div>
+      {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>사업지를 연결하거나 직접 조건을 입력한 뒤 산정하세요. 확인되지 않은 조건은 임의로 채우지 않습니다.</span></div>}
+      {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·금융비용 일정을 확인한 뒤 산정하세요.</p>}
+      {switchDraftBlocked && <div className="actions"><p className="cv-tech">편집 중인 값을 적용하거나 되돌린 뒤 검토 대상을 변경할 수 있습니다.</p>
+        <button type="button" disabled={busy || needsRefresh} onClick={discardDraft}>편집 중인 입력 모두 취소</button></div>}
+      {session && project && <GatedFinanceEvidence project={project} session={session} />}
+      </div>
+      <div className={activeFinanceTab === 'summary' ? 'pf-analysis-grid' : 'pf-result-area'} hidden={activeFinanceTab==="scenario" && !["stress","comparison"].includes(activeScenarioTab)}>
+      {session && <section hidden={!inlineConditions} aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
+        <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">분석 조건</h2>
+          </div>
+        <p className="pf-input-caption">기준안 읽기 전용 · 대안은 동일 조건에서 시작하며 필요 시 수정 · <a href="#/spatial">물량 편집</a></p>
+        <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 건축면적 {displayedFootprint == null ? '재계산 후 확인' : Number(displayedFootprint).toLocaleString('ko-KR', {maximumFractionDigits: 3}) + '㎡'}
+          {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '재계산 후 확인'}</p>
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} formId={compositionFormId} baseline={baseline.current} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
+          blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+          onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
+            ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
+          : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
+          formId={compositionFormId} baseline={baseline.current} externalSubmit footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
+          onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
+            ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
+        {draftBlocked && <p className="cv-note-sand" role="status"><strong>입력이 바뀌었습니다.</strong> 재산정 전까지 직전 결과는 참고용으로만 표시되며 비교·내보내기는 사용할 수 없습니다.</p>}
+        {pricingDirty && <p className="cv-tech">공사비 기준을 저장하거나 편집을 취소한 뒤 재계산하세요.</p>}
         {scheduleDirty && <p className="cv-tech">기간·월별 가정을 먼저 적용한 뒤 재계산하세요.</p>}
-        {needsRefresh && <p className="peak-notice peak-error">서버 상태를 다시 조회한 뒤 입력을 계속하세요.</p>}
-        <FinanceAssumptionNotice session={session} />
-        <FinanceScheduleEditor session={session} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <ConstructionPricing key={`pricing:${session.session_id}:${session.event_version}`} request={session.view.request}
-          disabled={busy || needsRefresh || draftBlocked} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
-        <details><summary>문의용 계산 설정 보기</summary><p>계산 문제를 문의할 때 사용하는 기록입니다. 입력한 값은 위의 가정과 일정에서 확인할 수 있습니다.</p><pre>{JSON.stringify({ budget: session.view.request.budget, finance: session.view.request.finance, semantic_scope: session.view.request.semantic_scope, source_version: session.view.request.plan.source_version, model_version: session.view.request.model_version }, null, 2)}</pre></details>
-        <div className="actions"><button disabled={busy} onClick={() => void task(() => refresh(session))}>현재 세션 다시 조회</button></div>
+        {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
+        {!busy && !needsRefresh && !draftBlocked && !currentResult && !scopedResult && <p className="cv-tech">현재 조건의 계산 결과가 없습니다. 재계산을 누르면 결과를 확인할 수 있습니다.</p>}
+        {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
+          '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
-      {session && <div style={{ opacity: draftBlocked ? 0.45 : 1 }}><Finance session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
-      {session && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
-      {session && <details className="peak-inset peak-advanced" open={financeMode === 'risk' || undefined}><summary>추가 검토 · 민감도·정비사업</summary><div className="peak-tabs" role="group" aria-label="Finance 분석 모드"><button aria-pressed={financeMode === 'risk'} onClick={() => setFinanceMode('risk')}>Risk / 민감도</button><button aria-pressed={financeMode === 'redevelopment'} onClick={() => setFinanceMode('redevelopment')}>정비사업 검토</button></div>
-        {financeMode === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} />}
-        {financeMode === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">Risk / 단변량 민감도</h3><p>현재 Finance 기준에 한 변수씩 독립 적용합니다. 각 조건은 별도 Run입니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />
-          <button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button>
-          <p className="cv-reverse-link">목표에 맞는 가정을 거꾸로 찾으려면 <a href="#/reverse">목표 충족 조건 찾기</a>에서 계산하세요</p>
-        </section>}
-      </details>}
-      <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
-        lastRun={lastRun} calculating={calculating} draftFootprint={pendingFootprint ? Number(footprint || NaN) : undefined} rateChanged={rateChanged}
-        recalculate={rateChanged && canCalculate && !scheduleDirty && session && (!draft || draft.valid) ? (
-          draftBlocked
-            ? <button type="submit" form={compositionFormId} data-recalculate>다시 계산</button>
-            : <button onClick={() => void task(() => calculate(session))}>다시 계산</button>
-        ) : null}
+      {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance historicalSession={historicalFinance} onScheduleEdit={() => setDetailsOpen(true)} baselineSession={comparison?.state === "comparable" ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
+      </div>
+      {session && <section hidden={!detailsOpen} id="finance-detailed-inputs" className="cv-stack cv-finance-inputs pf-details" aria-label="상세 사업비 및 자금조달 조건">
+        <div className="cv-head-row"><h3 className="cv-h2">사업비·자금수지 계획</h3><button type="button" onClick={() => setDetailsOpen(false)}>닫기</button></div>
+        <FinanceAssumptionNotice session={session} />
+        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
+        <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
+        <FinanceScheduleEditor key={'schedule:' + editKey} session={session} project={project} benchmark={benchmark}
+          onApplyDurationBenchmark={params => void task(async () => {
+            const reply = await api.applyConstructionDurationBenchmark(session, params);
+            publish(reply, session);
+            setMessage('R2–R3 공사기간 벤치마크를 적용했습니다. 추가된 월의 자금 일정·배분 비중을 아래 편집기에서 확인하세요.');
+          })}
+          busy={busy || needsRefresh || developmentDirty || housingPricesDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+        <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
+          locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty}
+          onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} />
+        <RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} />
+        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project} benchmark={benchmark}
+          onApplyBenchmark={percentile => void task(async () => {
+            const reply = await api.applyConstructionCostBenchmark(session, percentile);
+            publish(reply, session);
+            setMessage('R1–R3 공사비 단가 벤치마크를 가정으로 적용했습니다. 재계산하면 반영됩니다.');
+          })}
+          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} />
+      </section>}
+      {session && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
+      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} />}
+      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">민감도 분석</h3><p>현재 기준 계산에서 한 변수씩 독립 적용합니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /><button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button></section>}
+      <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
+      <ScenarioComparison onInputs={() => document.getElementById("finance-inputs")?.focus()} comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
+        lastRun={lastRun} calculating={calculating}
+        baselineConfigured={!!baseline.current}
         ready={canCompare}
-        onCompare={() => { if (session) void task(() => compare(session)); }}
-        timing={session?.view.mode === 'recorded' && session.view.mapping.site_id === 'seoul:OA-22856:1081' &&
-          <SalesTiming key={session.session_id} busy={busy || needsRefresh || !!draftBlocked} reply={displayedTiming} serverError={timingError}
-            onDirty={() => { setTiming(null); setTimingError(''); }}
-            onRun={inputs => void task(async () => {
-              try {
-                setTiming(await api.salesTiming(session, inputs));
-                setMessage('계약·수납 시차 비교 결과를 확인하세요.');
-              } catch (error) {
-                setTimingError(error instanceof ApiError ? error.message : 'calculation_failed');
-              }
-            })} />} />
+        onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />
 
     </div>
-    <div className="peak-stack" hidden={page !== 'reverse'}>
-      {page === 'reverse' && (displayedSession && !busy && !needsRefresh && !draftBlocked ?
+    </div>
+    <div className="peak-stack" hidden={!financeActive || activeScenarioTab !== 'reverse' || activeFinanceTab !== 'scenario'}>
+      {(reverseVisited.current && displayedSession && !busy && !needsRefresh && !draftBlocked ?
             <ReverseUnderwriting key={`${displayedSession.session_id}:${displayedSession.event_version}:${currentPolicyTarget?.nonce ?? ''}`}
               api={api} session={displayedSession} initialTarget={currentPolicyTarget} onAlternative={(origin, create) => task(async () => {
                 if (origin.session_id !== session?.session_id || origin.event_version !== session.event_version ||
-                    !reviewState.currentResult(origin)) throw new ApiError('binding_mismatch');
+                    !(reviewState.currentResult(origin) ?? reviewState.currentScopedResult(origin))) throw new ApiError('binding_mismatch');
                 const newSession = await create();
                 const alternative = { ...newSession, source_selection: origin.source_selection };
-                const reply = await api.compare(origin, alternative);
-                if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                if (alternative.session_id === origin.session_id ||
+                    alternative.session_id === pair?.baseline.session_id) throw new ApiError('binding_mismatch');
+                retainAlternative(pendingReverse.current, origin, alternative);
+                let reply: Comparison;
+                try {
+                  reply = await api.compare(origin, alternative);
+                  if (reply.comparison.state !== 'comparable') throw new ApiError('binding_mismatch');
+                } catch (error) {
+                  // The server retains this idempotent application for retry.
+                  throw error;
+                }
+                transferAlternative(pendingReverse.current, origin, alternative);
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
+                baselinePlan.current = capturePlan(origin, origin.view.request);
                 setPair({ reply, baseline: origin });
                 publish(alternative, origin);
                 setDecisionInherited(true);
+                setFinanceMode('finance');
+                setFinanceTab('scenario'); setScenarioTab('comparison');
+                navigate('finance');
                 setMessage('역산 결과를 수정안으로 만들었습니다. 비교 화면에서 확인하세요.');
-              })} /> : <p>목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>)}
+              })} /> : <p>{draftBlocked
+                ? '적용되지 않은 입력 변경이 있습니다. 입력을 적용하고 재산정한 뒤 투자조건 역산을 실행할 수 있습니다.'
+                : needsRefresh
+                  ? '세션 상태를 다시 불러온 뒤 재산정하세요.'
+                  : '목표 충족 조건을 찾으려면 먼저 상단에서 기준안의 사업수지를 산정(또는 재산정)해 주세요.'}</p>)}
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief policySlot={page === 'decision' ? <CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={exportSession} storageKey={draftStorageKey ?? 'default'}
+      <DecisionBrief policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}
         onDisclosure={policy => setPolicyDisclosure(policy && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, policy } : null)}
-        onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') setFinanceMode('risk'); navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
-        onReverse={target => { if (!exportSession) return; setPolicyTarget({ ...target, sessionId: exportSession.session_id,
-          event: exportSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} /> : null}
-        stress={stress.value} proposalId={proposalId} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
-        comparison={comparison} timing={displayedTiming} review={review}
+        onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') { setFinanceMode('risk'); setFinanceTab('scenario'); setScenarioTab('risk'); } navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
+        onReverse={target => { if (!analysisSession) return; setPolicyTarget({ ...target, sessionId: analysisSession.session_id,
+          event: analysisSession.event_version, nonce: crypto.randomUUID() }); setShowPolicy(false); navigate('reverse'); }} />}
+        stress={stress.value} proposalId={proposalId} onCaptureProposal={onCapture && !switchBlocked && !storageUnavailable ? () => captureReview() : undefined} onRegistered={reloadManagement} key={reviewKey} restoredRequest={saved?.restoreB} session={displayedSession} baseline={pair?.baseline ?? null}
+        comparison={comparison} review={review}
         storageUnavailable={storageUnavailable} onRetrySave={persistReview}
         historicalDecision={historicalDecision} evidencePending={needsRefresh}
-        onReconfirm={!busy && !needsRefresh && currentResult && session ? () => {
+        onReconfirm={!busy && !needsRefresh && session ? () => {
           setDecisionBasis(session.view.request);
           setDecisionInherited(false);
           setReview(previous => ({ ...previous, judgmentEvidence: judgmentEvidence(session) }));
@@ -574,19 +905,37 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           if (next.decision !== review.decision ||
               (reason === 'undo' && next.judgmentEvidence !== review.judgmentEvidence)) {
             setDecisionBasis(reason === 'undo' ? null : session?.view.request ?? null);
-            setDecisionInherited(!currentResult || reason === 'undo');
+            setDecisionInherited(reason === 'undo');
           }
           setReview(next);
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && onCapture && <details className="peak-inset"><summary>현재 검토 보관</summary><p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 계산 결과는 저장하지 않습니다.</p><button disabled={busy || needsRefresh} onClick={() => {
-      const restoreA = baseline.current; const live = currentLiveReview();
-      if (restoreA && live) transferred.current = onCapture(live,
-        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
-          restoreB: session.view.request, sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
-    }}>이 검토를 Pipeline에 보관</button></details>}
+    {session && (page === 'screening' || onCapture) && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
+      {page === 'screening' && <a className="peak-button" href="#/atlas">후보 목록으로</a>}
+      {onCapture && <details className="peak-inset cv-review-capture">
+        <summary>현재 검토 보관</summary>
+        <p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 산출 이력에는 계산 상태와 입력 판본을 남깁니다.</p>
+        <button disabled={switchBlocked || storageUnavailable} onClick={() => captureReview()}>이 검토를 Pipeline에 보관</button>
+      </details>}
+    </div>}
   </div>;
 }
 
-createRoot(document.getElementById('root')!).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);
+// A changed/expired anonymous workspace must not restore another workspace's
+// tab drafts, proposal registry, or corporate policy. The scope is not a credential.
+const alphaScope = document.querySelector<HTMLMetaElement>('meta[name="peak-alpha-workspace"]')?.content;
+const root = document.getElementById('root')!;
+let canOpen = true;
+if (alphaScope) {
+  try {
+    if (sessionStorage.getItem('peak-alpha-workspace') !== alphaScope) {
+      sessionStorage.clear();
+      sessionStorage.setItem('peak-alpha-workspace', alphaScope);
+    }
+  } catch {
+    canOpen = false;
+    root.textContent = '검토 자료를 안전하게 분리할 수 없습니다. 새 브라우저 프로필에서 다시 접속하세요.';
+  }
+}
+if (canOpen) createRoot(root).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);

@@ -33,7 +33,7 @@ class StoreTests(unittest.TestCase):
         self.assertIsNone(started['view']['result'])
         finished=self.command('complete',job_id=started['job_id'])
         self.assertEqual(finished['view']['calculation_state'],'current')
-        self.assertEqual(finished['view']['result']['closing_cash'],192)
+        self.assertEqual(finished['view']['result']['closing_cash'],422)
         self.assertEqual(finished['view']['screening_state'],'precheck_pass')
 
     def test_old_job_cannot_replace_newer_pending_result(self):
@@ -41,7 +41,7 @@ class StoreTests(unittest.TestCase):
         with self.assertRaisesRegex(SessionError,'outdated_job'):
             self.command('complete',job_id=a['job_id'])
         self.assertEqual(self.store.get(self.sid)['view']['calculation_state'],'calculating')
-        self.assertEqual(self.command('complete',job_id=b['job_id'])['view']['result']['closing_cash'],192)
+        self.assertEqual(self.command('complete',job_id=b['job_id'])['view']['result']['closing_cash'],422)
 
     def test_idempotent_edit_and_conflicting_key(self):
         request=deepcopy(self.initial['view']['request'])
@@ -64,7 +64,7 @@ class StoreTests(unittest.TestCase):
         mapping=deepcopy(original['screening_mapping'])
         mapping['plan_version']=undone['view']['request']['plan']['version']
         self.command('attach_screening',input=original['screening_input'],rule_id=original['rule_id'],mapping=mapping)
-        self.assertEqual(self.command('calculate')['view']['result']['closing_cash'],192)
+        self.assertEqual(self.command('calculate')['view']['result']['closing_cash'],422)
 
     def test_two_editors_same_revision_only_one_commits(self):
         rev=self.initial['view']['revision'];request=self.initial['view']['request']
@@ -123,8 +123,19 @@ class SessionHttpTests(unittest.TestCase):
         except HTTPError as error:
             with error: return error.code,json.load(error)
 
+    def test_new_analysis_views_conform_to_contract(self):
+        for body in ({}, {'case': 'manual'}, {'case': 'illustrative'}):
+            code, created = self.request('/api/x1/sessions', body)
+            self.assertEqual(code, 201)
+            self.validator.validate(created['view'])
+
+        code, view = self.request('/api/x1/examples')
+        self.assertEqual(code, 200)
+        self.assertEqual(view['request']['plan']['site_id'], 'independent-manual')
+        self.assertEqual(view['result']['status'], 'blocked_missing_inputs')
+
     def test_session_edit_undo_and_explicit_screening_transport(self):
-        code,created=self.request('/api/x1/sessions',{})
+        code,created=self.request('/api/x1/sessions',{'case':'synthetic'})
         self.assertEqual(code,201)
         sid,initial=created['session_id'],created['view'];endpoint=f'/api/x1/sessions/{sid}/commands'
         self.validator.validate(initial)
@@ -137,7 +148,7 @@ class SessionHttpTests(unittest.TestCase):
             self.assertTrue(consumer.accept(reply))
             return reply
         current=cmd('calculate','calc',initial)['view']
-        self.assertEqual(current['result']['closing_cash'],192)
+        self.assertEqual(current['result']['closing_cash'],422)
         self.assertEqual(current['result']['quantity']['values']['legal_site_area_m2'],'10000')
         changed=cmd('edit','edit',current,request=current['request'])['view']
         self.assertIsNone(changed['result']);self.assertIsNone(changed['screening'])
@@ -145,7 +156,7 @@ class SessionHttpTests(unittest.TestCase):
         mapping=deepcopy(initial['screening_mapping']);mapping['plan_version']=undo['request']['plan']['version']
         attached=cmd('attach_screening','attach',undo,input=initial['screening_input'],rule_id=initial['rule_id'],mapping=mapping)['view']
         final=cmd('calculate','recalc',attached)['view']
-        self.assertEqual(final['result']['closing_cash'],192)
+        self.assertEqual(final['result']['closing_cash'],422)
         self.assertEqual(final['legal_status'],'needs_expert')
         self.assertEqual(self.request('/api/x1/sessions/'+sid)[1]['view'],final)
         self.assertEqual(consumer.view(),final)
@@ -195,7 +206,7 @@ class SessionHttpTests(unittest.TestCase):
     def test_comparison_http_same_snapshot_and_late_client_conflict(self):
         sessions=[]
         for _ in range(2):
-            _,created=self.request('/api/x1/sessions',{})
+            _,created=self.request('/api/x1/sessions',{'case':'synthetic'})
             _,run=self.request(f"/api/x1/sessions/{created['session_id']}/commands",
                 dict(operation='calculate',operation_id='calc',revision=created['view']['revision']))
             sessions.append(run)

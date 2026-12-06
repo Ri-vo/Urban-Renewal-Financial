@@ -1,4 +1,4 @@
-"""Versioned DEV1 Alpha contract; explicit scenario economics and one loan facility.
+"""Versioned DEV1 Alpha contract; explicit scenario economics and simplified cash flow.
 
 C1 stays authoritative for quantities and its selected pricing bases. No tax,
 entitlement, covenant, automatic funding or participant waterfall inference.
@@ -6,23 +6,49 @@ entitlement, covenant, automatic funding or participant waterfall inference.
 from copy import deepcopy
 from datetime import date
 from decimal import localcontext
+from fractions import Fraction
 import re
 
 from .c1_finance_bridge import c1
 from .quantity_finance_adapter import allocate
+from .c1_finance_bridge import quantity_valuation
 
-CONTRACT = 'dev1-financial-1.0'
-MODEL = 'dev1-monthly-1.0'
-REVENUES = ('member', 'rental', 'other')
-COSTS = ('land_rights', 'relocation', 'indirect', 'tax', 'contingency', 'other')
-FLOWS = ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid',
-         'equity_distribution', 'interest_paid')
+CONTRACT = 'dev1-financial-2.0'
+MODEL = 'dev1-monthly-2.0'
+REVENUES = ()
+COSTS = ()
+FLOWS = ('fees_paid', 'interest_paid')
+LEGACY_FINANCE_FIELDS = frozenset({'opening_debt'})
+LEGACY_LOAN_FIELDS = frozenset({'limit', 'available_from', 'maturity', 'revolving'})
+LEGACY_SCHEDULE_FIELDS = frozenset({'equity_injection', 'debt_draw', 'principal_repayment', 'equity_distribution'})
+OPTIONAL_LOAN_METADATA = frozenset({'facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps'})
+LEGACY_RESULT_FIELDS = frozenset({'closing_debt', 'financing_sufficient', 'terminal_debt_unpaid',
+                                  'maturity_unpaid', 'peak_debt_before_repayment'})
+
+
+def is_legacy_pre_simplification_result(result, request=None):
+    """Return True if a persisted result was generated before removing detailed financing features."""
+    if not isinstance(result, dict) or result.get('status') != 'calculated':
+        return False
+    if any(key in result for key in LEGACY_RESULT_FIELDS):
+        return True
+    if 'closing_cash' in result and 'no_modeled_cash_shortfall' not in result:
+        return True
+    rows = result.get('periods')
+    legacy_period_keys = LEGACY_SCHEDULE_FIELDS | {'opening_debt', 'interest_accrued', 'closing_debt',
+                                                   'equity_cf', 'maturity_unpaid'}
+    if isinstance(rows, list) and any(isinstance(row, dict) and any(key in row for key in legacy_period_keys) for row in rows):
+        return True
+    if isinstance(request, dict):
+        loan = (request.get('finance') or {}).get('loan')
+        if isinstance(loan, dict) and loan.get('interest_mode') == 'opening_balance_rate':
+            return True
+    return False
 LIMITATIONS = [
-    'Scenario budget profit, not accounting or realized profit; no IRR.',
-    'Month-end liquidity only; no automatic borrowing or distribution waterfall.',
-    'One facility; no tranches, covenants, refinancing, tax or rights inference.',
-    'Aggregate equity cash flow is not any individual participant entitlement.',
-    'Explicit cash/recognition differences require caller reconciliation; refundable deposits unsupported.',
+    'General-sale residential revenue, direct construction cost, and modeled financing cost only; not total project profit, accounting profit, or IRR.',
+    'Excludes member contributions, land and rights, relocation, indirect, tax, and contingency costs; positive partial balance does not establish overall project profitability.',
+    'Month-end cash flow only; no debt drawdown, principal repayment, equity injection, loan limit, maturity, or automatic borrowing model.',
+    'Modeled cash flow does not establish actual construction payment security or PF eligibility.',
     'X1 adoption, DEV2 transport/persistence/UI and V1 independent signoff are separate gates.',
 ]
 
@@ -31,8 +57,116 @@ class ContractError(ValueError):
     """Invalid or incompatible request, distinct from unknown and stale."""
 
 
-def shape(obj, fields, path):
-    if not isinstance(obj, dict) or set(obj) != set(fields):
+def _ratio(numerator, denominator):
+    if numerator is None or denominator is None or denominator <= 0:
+        return None
+    f = Fraction(numerator, denominator)
+    return dict(numerator=f.numerator, denominator=f.denominator)
+
+
+def _independent(scenario, lines, periods):
+    """Totals that need no loan or schedule input; one definition for every blocked path (#296)."""
+    def side_total(side, count):
+        values = [row['economic_total'] for row in lines if row['side'] == side]
+        return sum(values) if len(values) == count and all(value is not None for value in values) else None
+
+    priced_sale_rows = [
+        dict(row_id=row['row_id'], type_id=row['type_id'], units=row['units'],
+             price_krw=row['price_krw'], amount_krw=row['units'] * row['price_krw'])
+        for row in scenario['price_rows'] or [] if row['units'] is not None and row['price_krw'] is not None
+    ]
+    revenue = side_total('revenue', 1)
+    cost = side_total('cost', 1)
+    scoped = dict(revenue=revenue, cost_before_finance=cost,
+                  scoped_margin_before_finance=revenue - cost if revenue is not None and cost is not None else None,
+                  construction_cost_coverage_ratio=_ratio(revenue, cost),
+                  duration=len(periods) if periods else None)
+    gs_line = next((row for row in lines if row['id'] == 'general_sale'), None)
+    con_line = next((row for row in lines if row['id'] == 'construction'), None)
+    project_cash_flow = None
+    pre_financing_summary = None
+    if periods and gs_line and con_line and gs_line['allocations'] is not None and con_line['allocations'] is not None:
+        cumulative = 0
+        project_cash_flow = []
+        for period_month, receipt, payment in zip(periods, gs_line['allocations'], con_line['allocations']):
+            net = receipt - payment
+            cumulative += net
+            project_cash_flow.append(dict(
+                month=period_month,
+                receipts=receipt,
+                payments=payment,
+                project_cf=net,
+                cumulative_project_cf=cumulative,
+                cash_shortfall=max(0, -cumulative),
+            ))
+        max_shortfall = max(row['cash_shortfall'] for row in project_cash_flow)
+        first_row = next((row for row in project_cash_flow if row['cash_shortfall'] > 0), None)
+        max_row = max(project_cash_flow, key=lambda row: row['cash_shortfall']) if max_shortfall > 0 else None
+        pre_financing_summary = dict(
+            maximum_cash_shortfall=max_shortfall,
+            first_shortfall_month=first_row['month'] if first_row else None,
+            max_shortfall_month=max_row['month'] if max_row else None,
+            shortfall_months=sum(1 for row in project_cash_flow if row['cash_shortfall'] > 0),
+        )
+        scoped['pre_financing_max_cash_shortfall'] = max_shortfall
+    return scoped, priced_sale_rows, project_cash_flow, pre_financing_summary
+
+
+def _unavailable_metrics(scoped, missing, project_cash_flow):
+    """Derive per-metric unavailability directly from recorded missing inputs and scoped outputs."""
+    rev = [m for m in missing if m in ('general_sale', 'general_sale.vat_basis')]
+    cost = [m for m in missing if m in ('construction', 'construction.vat_basis')]
+    fin = [
+        m for m in missing
+        if m in ('scenario.periods', 'finance.schedule', 'financing_cost_requires_debt_schedule')
+        or m.endswith(('.interest_paid', '.fees_paid'))
+    ]
+    sched = [m for m in missing if m in ('scenario.periods', 'general_sale.weights', 'construction.weights')]
+    deps_by_metric = {
+        'revenue': rev,
+        'cost_before_finance': cost,
+        'scoped_margin_before_finance': rev + cost,
+        'construction_cost_coverage_ratio': rev + cost,
+        'finance_cost': fin,
+        'scoped_margin_after_finance': rev + cost + fin,
+        'project_cash_flow': rev + cost + sched,
+        'periods': list(missing),
+    }
+    unavailable = {}
+    for metric, deps in deps_by_metric.items():
+        if metric in scoped and scoped[metric] is not None:
+            continue
+        if metric == 'project_cash_flow' and project_cash_flow is not None:
+            continue
+        items = list(dict.fromkeys(deps))
+        if metric == 'construction_cost_coverage_ratio' and not items and (scoped.get('cost_before_finance') or 0) <= 0:
+            unavailable[metric] = {'reason': 'nonpositive_construction_cost', 'missing_inputs': []}
+        elif items:
+            if items == ['financing_cost_requires_debt_schedule']:
+                reason = 'financing_cost_requires_debt_schedule'
+            elif metric == 'project_cash_flow' and 'general_sale.weights' in items and not rev and not cost:
+                reason = 'general_sale_payment_schedule_incomplete'
+            else:
+                reason = 'missing_required_inputs'
+            unavailable[metric] = {'reason': reason, 'missing_inputs': items}
+    return unavailable
+
+
+def _loan_terms_error(code, scenario, lines, periods):
+    """Raise as before for direct callers; X1 alone reads the carried finance-independent totals (#296)."""
+    error = ContractError(code)
+    scoped, priced_sale_rows, project_cash_flow, pre_financing_summary = _independent(scenario, lines, periods)
+    error.independent = dict(scoped_metrics={key: value for key, value in scoped.items() if value is not None},
+                             priced_sale_rows=priced_sale_rows,
+                             **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}),
+                             **({'pre_financing_summary': pre_financing_summary} if pre_financing_summary is not None else {}))
+    return error
+
+
+def shape(obj, fields, path, optional=()):
+    required = set(fields)
+    allowed = required | set(optional)
+    if not isinstance(obj, dict) or required - set(obj) or set(obj) - allowed:
         raise ContractError('exact_fields_required:' + path)
 
 
@@ -82,21 +216,26 @@ def evidence(item, unit, path, missing):
     return value
 
 
-def binding(request, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
+def binding(request, *, general_sale_schedule=None, construction_schedule=None, construction_total=None,
+            general_sale_weights=None):
     """Token to store at request dispatch and compare against current state on accept."""
-    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
+    token, _, _ = _binding_and_quantity(request, general_sale_schedule, construction_schedule,
+                                        construction_total, general_sale_weights)
     return token
 
 
-def _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total):
+def _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total, general_sale_weights):
     shape(request, ('contract_version', 'model_version', 'plan', 'scenario', 'budget', 'finance'), 'request')
     if request['contract_version'] != CONTRACT or request['model_version'] != MODEL:
         raise ContractError('unsupported_contract_or_model_version')
-    q = c1.calculate(request['plan'])
     s = request['scenario']
-    valuation = c1.mock_finance(q, s)  # Includes C1 identity, units, pricing and schedule validation.
+    q, valuation = quantity_valuation(request['plan'], s)
     identity = request if general_sale_schedule is construction_schedule is None else dict(
         request=request, general_sale_schedule=general_sale_schedule, construction_schedule=construction_schedule)
+    if general_sale_weights is not None:
+        if general_sale_schedule is not None:
+            raise ContractError('conflicting_general_sale_schedules')
+        identity = dict(underlying=identity, general_sale_weights=general_sale_weights)
     if construction_total is not None:
         if s['construction_rate_krw_m2'] is not None:
             raise ContractError('conflicting_construction_pricing_bases')
@@ -111,19 +250,23 @@ def _binding_and_quantity(request, general_sale_schedule, construction_schedule,
     return token, q, valuation
 
 
-def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None):
+def calculate(request, expected, *, general_sale_schedule=None, construction_schedule=None, construction_total=None,
+              general_sale_weights=None):
     """Calculate and verify the caller's complete expected binding."""
-    return _calculate(request, expected, True, general_sale_schedule, construction_schedule, construction_total)
+    return _calculate(request, expected, True, general_sale_schedule, construction_schedule,
+                      construction_total, general_sale_weights)
 
 
-def calculate_fresh(request, *, construction_total=None):
+def calculate_fresh(request, *, construction_total=None, general_sale_weights=None):
     """Create the binding and result together for a server-owned input."""
-    return _calculate(request, None, False, None, None, construction_total)
+    return _calculate(request, None, False, None, None, construction_total, general_sale_weights)
 
 
-def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule, construction_total):
+def _calculate(request, expected, verify_binding, general_sale_schedule, construction_schedule,
+               construction_total, general_sale_weights):
     request, expected, construction_total = deepcopy((request, expected, construction_total))
-    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule, construction_total)
+    token, q, valuation = _binding_and_quantity(request, general_sale_schedule, construction_schedule,
+                                                construction_total, general_sale_weights)
     common = dict(binding=token, currency='KRW', period_unit='month',
                   actual_project_verified=False, product_contract_approved=False,
                   limitations=list(LIMITATIONS))
@@ -135,11 +278,11 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     s, budget, finance = (request[k] for k in ('scenario', 'budget', 'finance'))
     shape(budget, ('scope_note', 'coverage', 'base_evidence', 'revenues', 'costs'), 'budget')
     text(budget['scope_note'], 'scope_note')
-    if budget['coverage'] not in ('partial', 'declared_complete'):
+    if budget['coverage'] != 'partial':
         raise ContractError('explicit_budget_coverage_required')
     shape(budget['revenues'], REVENUES, 'revenues')
     shape(budget['costs'], COSTS, 'costs')
-    shape(budget['base_evidence'], ('general_sale', 'commercial', 'construction'), 'base_evidence')
+    shape(budget['base_evidence'], ('general_sale', 'construction'), 'base_evidence')
     periods = s.get('periods')
     missing = []
     if periods is None or periods == []:
@@ -173,8 +316,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                           allocations=allocated, provenance=deepcopy(provenance)))
 
     for key, side, field, weights in (
-        ('general_sale', 'revenue', 'general_sale_revenue_krw', s.get('receipt_weights')),
-        ('commercial', 'revenue', 'commercial_revenue_krw', s.get('receipt_weights')),
+        ('general_sale', 'revenue', 'general_sale_revenue_krw',
+         s.get('receipt_weights') if general_sale_weights is None else general_sale_weights),
         ('construction', 'cost', 'direct_construction_cost_krw', s.get('payment_weights')),
     ):
         meta = budget['base_evidence'][key]
@@ -183,20 +326,18 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
             meta = dict(construction_total, vat_basis=meta['vat_basis'])
             meta.pop('value', None)
             meta.pop('unit')
-        if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
+        if meta['vat_basis'] not in ('included', 'excluded', 'not_applicable', 'unknown'):
             raise ContractError('explicit_vat_basis_required:' + key)
-        if key == 'commercial':
-            rate = c1.number(s.get('commercial_price_krw_m2'), 'commercial_price_krw_m2')
-            area = q['values']['commercial_far_m2']
-            with localcontext() as ctx:
-                ctx.prec = 80
-                val = None if rate is None or area is None else c1.won(rate * area)
-        else:
-            val = valuation[field]
+        val = valuation[field]
         # C1 source and snapshot retained along with explicit valuation assumptions.
         evidence(dict(value=val, unit='KRW', **{k: meta[k] for k in meta if k != 'vat_basis'}),
                  'KRW', key, missing)
+        if meta['vat_basis'] == 'unknown' and val is not None:
+            val = None
+            missing.append(key + '.vat_basis')
         provenance = dict(**meta, c1_binding=token)
+        if key == 'general_sale' and general_sale_weights is not None:
+            provenance['payment_basis'] = 'user_monthly_installment_assumption'
         if key == 'construction' and construction_total is not None:
             provenance['pricing_basis'] = 'explicit_document_total'
         if key == 'general_sale' and general_sale_schedule is not None:
@@ -218,42 +359,32 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                               allocations=list(construction_schedule), provenance=provenance))
         else:
             line(key, side, val, val, weights, provenance)
-    for side, collection in (('revenue', budget['revenues']), ('cost', budget['costs'])):
-        for key, item in collection.items():
-            path = side + '.' + key
-            if item is None:
-                missing.append(path)
-                continue
-            shape(item, ('economic_total', 'cash_total', 'weights', 'basis_note', 'vat_basis'), path)
-            text(item['basis_note'], path + '.basis_note')
-            if item['vat_basis'] not in ('included', 'excluded', 'not_applicable'):
-                raise ContractError('explicit_vat_basis_required:' + path)
-            economic = evidence(item['economic_total'], 'KRW', path + '.economic_total', missing)
-            cash = evidence(item['cash_total'], 'KRW', path + '.cash_total', missing)
-            line(path, side, economic, cash, item['weights'], item)
 
-    shape(finance, ('opening_cash', 'opening_debt', 'opening_balance_date', 'loan', 'schedule'), 'finance')
-    if periods and finance['opening_balance_date'] != periods[0] + '-01':
+    shape(finance, ('opening_cash', 'opening_balance_date', 'loan', 'schedule'), 'finance',
+          optional=LEGACY_FINANCE_FIELDS)
+    if finance['opening_balance_date'] is None:
+        missing.append('finance.opening_balance_date')
+    elif periods and finance['opening_balance_date'] != periods[0] + '-01':
         raise ContractError('opening_balances_must_match_horizon_start')
     cash = evidence(finance['opening_cash'], 'KRW', 'opening_cash', missing)
-    debt = evidence(finance['opening_debt'], 'KRW', 'opening_debt', missing)
     # C1 opening cash is a mirrored input, never an alternative financial source.
     if s.get('opening_cash_krw') is None:
         missing.append('scenario.opening_cash_krw')
     elif cash is not None and (s.get('opening_cash_krw') != cash or type(s.get('opening_cash_krw')) is not type(cash)):
         raise ContractError('C1_opening_cash_mismatch')
     loan = finance['loan']
-    shape(loan, ('facility_id', 'borrower_id', 'purpose', 'limit', 'annual_rate_bps',
-                 'available_from', 'maturity', 'revolving', 'interest_mode', 'terms_note'), 'loan')
+    shape(loan, ('interest_mode',), 'loan', optional=LEGACY_LOAN_FIELDS | OPTIONAL_LOAN_METADATA)
     for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note'):
-        text(loan[k], 'loan.' + k)
-    start, end = month(loan['available_from']), month(loan['maturity'])
-    if start > end or type(loan['revolving']) is not bool:
-        raise ContractError('invalid_loan_window_or_revolving')
+        if loan.get(k) is not None and not isinstance(loan[k], str):
+            raise ContractError('nonempty_text_required:loan.' + k)
     if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
-        raise ContractError('unsupported_interest_mode')
-    limit = evidence(loan['limit'], 'KRW', 'loan.limit', missing)
-    rate = evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps', missing)
+        raise _loan_terms_error('unsupported_interest_mode', s, lines, periods)
+    # annual_rate_bps does not drive any simplified cash flow or interest calculation.
+    if loan.get('annual_rate_bps') is not None:
+        evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps', [])
+    if loan['interest_mode'] == 'opening_balance_rate':
+        # opening_balance_rate accrued interest from the removed debt roll-forward schedule.
+        missing.append('financing_cost_requires_debt_schedule')
     schedule = finance['schedule']
     if schedule is None:
         missing.append('finance.schedule')
@@ -265,7 +396,7 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         missing.append('finance.schedule')
     parsed = []
     for row in schedule:
-        shape(row, ('month', *FLOWS), 'finance.schedule')
+        shape(row, ('month', *FLOWS), 'finance.schedule', optional=LEGACY_SCHEDULE_FIELDS)
         amounts = {}
         for field in FLOWS:
             if field == 'interest_paid' and loan['interest_mode'] == 'opening_balance_rate':
@@ -275,50 +406,64 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
             amounts[field] = evidence(row[field], 'KRW', row['month'] + '.' + field, missing)
         parsed.append(amounts)
     common.update(quantity=q, lines=lines, input_snapshot=request)
+
     if missing:
+        scoped, priced_sale_rows, project_cash_flow, pre_financing_summary = _independent(s, lines, periods)
+        if loan['interest_mode'] == 'explicit_schedule' and parsed and all(
+                row.get(field) is not None for row in parsed for field in ('interest_paid', 'fees_paid')):
+            finance_cost = sum(row['interest_paid'] + row['fees_paid'] for row in parsed)
+            scoped['finance_cost'] = finance_cost
+            if scoped.get('revenue') is not None and scoped.get('cost_before_finance') is not None:
+                r, c, f = scoped['revenue'], scoped['cost_before_finance'], finance_cost
+                scoped.update(
+                    scoped_margin_after_finance=r - c - f,
+                    construction_and_financing_cost_coverage_ratio=_ratio(r, c + f),
+                    additional_funding_required=max(0, c + f - r),
+                    remaining_funds=max(0, r - c - f),
+                )
+        rate_dependency = loan['interest_mode'] == 'opening_balance_rate'
+        unavailable = _unavailable_metrics(scoped, missing, project_cash_flow)
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
+                    scoped_metrics={key: value for key, value in scoped.items() if value is not None},
+                    unavailable_metrics=unavailable,
+                    priced_sale_rows=priced_sale_rows,
+                    **({'project_cash_flow': project_cash_flow} if project_cash_flow is not None else {}),
+                    **({'pre_financing_summary': pre_financing_summary} if pre_financing_summary is not None else {}),
+                    **({'reason': 'financing_cost_requires_debt_schedule',
+                        'financing_cost_dependency': 'opening_balance_rate_requires_removed_debt_schedule'}
+                       if rate_dependency else {}),
                     economics=None, periods=None)
-    if debt > limit:
-        raise ContractError('opening_debt_exceeds_limit')
-    cumulative_draw = debt  # Conservative non-revolving capacity includes opening debt.
     rows = []
+    cumulative = 0
     for index, (period, f) in enumerate(zip(periods, parsed)):
-        if f['debt_draw'] and not start <= ordinals[index] <= end:
-            raise ContractError('draw_outside_loan_window')
-        cumulative_draw += f['debt_draw']
-        next_debt = debt + f['debt_draw'] - f['principal_repayment']
-        # Draw before repayment; a simultaneous repayment cannot disguise excess capacity.
-        if debt + f['debt_draw'] > limit or (not loan['revolving'] and cumulative_draw > limit):
-            raise ContractError('loan_limit_exceeded')
-        if next_debt < 0:
-            raise ContractError('repayment_exceeds_debt')
-        if loan['interest_mode'] == 'opening_balance_rate':
-            # Integer half-up: opening principal * basis points / (10000 * 12).
-            f['interest_paid'] = (debt * rate + 60000) // 120000
         receipts = sum(x['allocations'][index] for x in lines if x['side'] == 'revenue')
         payments = sum(x['allocations'][index] for x in lines if x['side'] == 'cost')
         project_cf = receipts - payments
-        financing_cf = f['debt_draw'] - f['principal_repayment'] - f['interest_paid'] - f['fees_paid']
-        equity_cf = f['equity_injection'] - f['equity_distribution']
-        closing = cash + project_cf + financing_cf + equity_cf
-        rows.append(dict(month=period, opening_cash=cash, opening_debt=debt, **f,
+        cumulative += project_cf
+        financing_cf = -f['interest_paid'] - f['fees_paid']
+        closing = cash + project_cf + financing_cf
+        rows.append(dict(month=period, opening_cash=cash, **f,
                          receipts=receipts, payments=payments, project_cf=project_cf,
-                         financing_cf=financing_cf, equity_cf=equity_cf, investor_cf=-equity_cf,
-                         closing_cash=closing, closing_debt=next_debt, cash_deficit=max(0, -closing),
-                         maturity_unpaid=ordinals[index] >= end and next_debt > 0,
+                         cumulative_project_cf=cumulative,
+                         financing_cf=financing_cf,
+                         closing_cash=closing, cash_deficit=max(0, -closing),
                          interest_provenance=dict(mode=loan['interest_mode'],
                              source_ref=token['input_hash'] + ':finance.loan')))
-        cash, debt = closing, next_debt
+        cash = closing
+    _, _, _, pre_financing_summary = _independent(s, lines, periods)
     revenue = sum(x['economic_total'] for x in lines if x['side'] == 'revenue')
     cost = sum(x['economic_total'] for x in lines if x['side'] == 'cost')
     finance_cost = sum(r['interest_paid'] + r['fees_paid'] for r in rows)
     economics = dict(scope=budget['coverage'], revenue=revenue, cost_before_finance=cost,
                      finance_cost=finance_cost, scoped_margin_before_finance=revenue-cost,
                      scoped_margin_after_finance=revenue-cost-finance_cost,
-                     project_profit=(revenue-cost-finance_cost if budget['coverage'] == 'declared_complete' else None),
-                     profit_basis='Caller-declared scenario budget for modeled horizon; not realized accounting profit')
+                     construction_cost_coverage_ratio=_ratio(revenue, cost),
+                     construction_and_financing_cost_coverage_ratio=_ratio(revenue, cost + finance_cost),
+                     additional_funding_required=max(0, cost + finance_cost - revenue),
+                     remaining_funds=max(0, revenue - cost - finance_cost),
+                     profit_basis='General-sale residential revenue, direct construction cost, and modeled financing cost only; not total project profit, accounting profit, or overall redevelopment feasibility.')
     return dict(**common, status='calculated', missing_inputs=[], economics=economics, periods=rows,
-                closing_cash=cash, closing_debt=debt,
+                pre_financing_summary=pre_financing_summary,
+                closing_cash=cash,
                 maximum_cash_deficit=max(r['cash_deficit'] for r in rows),
-                financing_sufficient=all(r['cash_deficit'] == 0 for r in rows),
-                terminal_debt_unpaid=debt > 0)
+                no_modeled_cash_shortfall=all(r['cash_deficit'] == 0 for r in rows))

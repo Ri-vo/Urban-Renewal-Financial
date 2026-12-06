@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addDeal, draftKey, emptyPipeline, readPipeline, savePipeline, siteReferences, updateDeal } from '../src/features/deal-pipeline/pipeline';
+import { addDeal, draftKey, emptyPipeline, readPipeline, reviewSwitchDecision, savePipeline, siteReferences, updateDeal } from '../src/features/deal-pipeline/pipeline';
 import type { DealCase, SiteIdentity } from '../src/features/deal-pipeline/pipeline';
 import { reviewState } from '../src/state';
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002'];
@@ -34,10 +34,9 @@ test('verified identical identity normalizes only Site references and preserves 
   assert.deepEqual(both.cases.map(item => item.provenance), ['proposal-0','proposal-1']);
   assert.equal(updateDeal(both, ids[0], { lifecycle: 'archived' }).cases[1].lifecycle, 'active');
 });
-test('jurisdiction, official ID, scope and unlinked editions cannot normalize', () => {
+test('jurisdiction, official ID and scope differences keep projects separate', () => {
   for (const changed of [
     { jurisdiction: 'other' }, { officialId: 'other' }, { businessScope: 'other' },
-    { edition: 'other' },
   ]) {
     const both = addDeal(addDeal(emptyPipeline(), deal(0, identity)), deal(1, { ...identity, ...changed }));
     assert.equal(siteReferences(both).size, 2);
@@ -77,4 +76,20 @@ test('legacy deals and previously stored identity hints load without a verified 
   assert.equal(value.activeId, ids[0]);
   assert.deepEqual(value.cases.map(item => item.provenance), ['proposal-0', 'proposal-1']);
   assert.equal(siteReferences(value).size, 0);
+});
+
+
+test('separate proposal editions share a verified project without losing edition provenance', () => {
+  const first = addDeal(emptyPipeline(), deal(0, identity));
+  const second = addDeal(first, deal(1, { ...identity, edition: 'next-edition' }));
+  assert.equal(siteReferences(second).size, 1);
+  assert.deepEqual(second.cases.map(item => item.identity?.edition), ['test-edition', 'next-edition']);
+});
+
+test('#240 switch guard asks only when a Review remount would drop unapplied edits', () => {
+  assert.equal(reviewSwitchDecision(ids[0], ids[1], true), 'confirm');
+  assert.equal(reviewSwitchDecision(ids[0], 'independent-review', true), 'confirm');
+  assert.equal(reviewSwitchDecision(ids[0], ids[0], true), 'proceed');
+  assert.equal(reviewSwitchDecision('legacy-review', 'legacy-review', true), 'proceed');
+  assert.equal(reviewSwitchDecision(ids[0], ids[1], false), 'proceed');
 });

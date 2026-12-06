@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import type { Session } from '../../contracts';
+import type { ProjectReview, Session } from '../../contracts';
 import { reviewState } from '../../state';
-import { claimGuidance } from '../site-selection/candidate-copy';
-import { EvidenceReader } from '../evidence/EvidenceReader';
-import { StatusBadge } from '../../shared/ui/StatusBadge';
+import { claimGuidance, evidenceProblem } from '../site-selection/candidate-copy';
 import { CvModal } from '../../shared/ui/CvModal';
-import { claimVersionLabel, modeLabel, plainText, reasonLabel, rightsLabel } from './evidence-copy';
+import { EvidenceReader } from '../evidence/EvidenceReader';
+import { evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl, sessionEvidence } from '../evidence/evidence-reader';
+import { StatusBadge } from '../../shared/ui/StatusBadge';
+import {
+  claimVersionLabel, modeLabel, plainText, ratioEvalStatusLabels, ratioMetricLabels,
+  reasonLabel, regulatoryReasonLabel, rightsLabel, spatialEvalStatusLabels, spatialLayerLabels,
+} from './evidence-copy';
 
 const axisNames = {
   catalog: '후보 목록',
@@ -28,101 +32,171 @@ const axisQuestions: Record<keyof typeof axisNames, string> = {
   scenario: '현재 입력으로 계산한 결과인지 확인하세요.',
 };
 
-// 합성(mock) 자료일 때 근거 열람에 보여줄 예시 값 · 캔버스 시안과 같은 문구
-// TODO(API): 실제 원천(recorded·live)이면 이 표 대신 claim 값이 그대로 표시된다.
-const exampleEvidence: Record<keyof typeof axisNames, { src: string; date: string; ver: string; scope: string; why: string }> = {
-  catalog: { src: '합성 후보 목록', date: '미확인', ver: '합성 자료 v1', scope: '후보 1건', why: '목록 범위가 일부 지역으로 제한됨' },
-  official_identity: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '공식 사업 식별자와 연결되지 않음' },
-  spatial: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '법정 대지·필지 경계 미확인' },
-  administrative_edition: { src: '미연결', date: '미확인', ver: '없음', scope: '미확인', why: '유효 인가·변경 고시를 찾지 못함' },
-  legal_applicability: { src: '자동 판정 꺼짐', date: '해당 없음', ver: '해당 없음', scope: '판정하지 않음', why: '조례·예외 조건은 전문가 독립 검토 대상' },
-  finance_input: { src: '사용자 가정', date: '입력 시점', ver: '가정', scope: '금융 계산에 사용하는 가정', why: '검토를 위해 입력한 가정' },
-  scenario: { src: '없음', date: '해당 없음', ver: '없음', scope: '없음', why: '계산 실행 전' },
-};
+function OfficialProjectRecord({ project }: { project: ProjectReview }) {
+  const official = project.official_project_id ?? project.registry_identity?.official_project_id;
+  const url = !project.identity_conflict && evidenceUrl(project.identity_url ?? project.registry_identity?.source_url);
+  return <>{url ? <a href={url} target="_blank" rel="noopener noreferrer">공식 사업 번호 {official}</a>
+    : project.identity_conflict ? '공식 사업 식별 자료 충돌' : <>공식 사업 번호 {official ?? '미확인'}</>} · 카탈로그 기준일 {project.catalog_date ?? '미제공'}</>;
+}
+
+/** 출처 레코드·URL·기준일·공식 사업 기록은 Reader와 같은 게이트(원천 상태·stale·결속·이용권)를 통과할 때만 연다.
+ * 상태 사유 라벨·다음 할 일·배지는 게이트와 무관하게 남긴다. */
+export function evidenceGate(session: Session) {
+  const bound = sessionEvidence(session);
+  const { view } = session;
+  return bound.state === 'available' ? { permitted: true, notice: null } as const
+    : { permitted: false, notice: evidenceProblem(bound.reason, evidenceSourceIssue(view.source_state, view.source.freshness, view.freshness)) } as const;
+}
+const hiddenDate = '표시 제한';
 
 const badgeLabels = { eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const;
-const badgeTone = { eligible: 'muted', limited: 'neutral', blocked: 'muted', unknown: 'neutral', not_tested: 'neutral' } as const;
+const statusTone = { eligible: 'recorded', limited: 'limited', blocked: 'neutral', unknown: 'neutral', not_tested: 'neutral' } as const;
 
-/** 확인 항목 점검 · 캔버스 v0.4 배치(상태 표 | 다음 검토, 항목별 근거 열람). */
 function ScreeningClaims({ session, claim }: { session: Session; claim: NonNullable<ReturnType<typeof reviewState.claim>> }) {
+  const project = session.view.source.project_review;
+  const { permitted, notice } = evidenceGate(session);
+  const identityRecord = (key: keyof typeof axisNames) => permitted && key === 'official_identity'
+    && claim.axes[key].state === 'eligible' && (project?.official_project_id || project?.registry_identity) ? project : undefined;
+  const asOf = (key: keyof typeof axisNames) => permitted ? claim.axes[key].as_of.join(', ') || '미확인' : hiddenDate;
   const keys = Object.keys(axisNames) as (keyof typeof axisNames)[];
   const [selected, setSelected] = useState<keyof typeof axisNames>('legal_applicability');
   const [sourceOpen, setSourceOpen] = useState(false);
-  const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[claim.axes[key].state];
-  const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'sand' : badgeTone[claim.axes[key].state];
-  const axis = claim.axes[selected];
-  const example = claim.mode === 'mock' ? exampleEvidence[selected] : null;
-  const open = (key: keyof typeof axisNames) => {
-    setSelected(key);
-    const heading = document.getElementById('screening-evidence-title');
-    heading?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    heading?.focus({ preventScroll: true });
+  const regulatory = reviewState.regulatoryEvaluations(session);
+  const spatialSummary = (() => {
+    if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
+    if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
+    const layers = Object.values(regulatory.evaluations.spatial);
+    const states = new Set(layers.map(item => item.status));
+    if (states.has('binding_conflict')) return { label: '결속 충돌', tone: 'review' as const };
+    if (states.size === 1 && states.has('source_failure')) return { label: '원천 실패', tone: 'review' as const };
+    if (states.has('confirmed_observation') && !states.has('partial_coverage') && !states.has('source_failure')) {
+      return { label: '범위 내 관측', tone: 'recorded' as const };
+    }
+    if (states.has('partial_coverage') || states.has('confirmed_observation') ||
+        states.has('verified_absence') || states.has('source_failure')) {
+      return { label: '근거별 평가', tone: 'limited' as const };
+    }
+    return { label: '근거 누락', tone: 'neutral' as const };
+  })();
+  const ratioSummary = (() => {
+    if (!regulatory) return null;
+    if (!permitted) return { label: '표시 제한', tone: 'neutral' as const };
+    if (regulatory.state === 'binding_conflict') return { label: '결속 충돌', tone: 'review' as const };
+    const ratios = Object.values(regulatory.evaluations.ratios);
+    if (ratios.some(item => item.status === 'binding_conflict')) return { label: '결속 충돌', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'evidence_conflict')) return { label: '고시 판본 충돌', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'source_failure')) return { label: '원천 실패', tone: 'review' as const };
+    if (ratios.some(item => item.status === 'observed')) return { label: '고시 관측', tone: 'recorded' as const };
+    return null;
+  })();
+  const label = (key: keyof typeof axisNames) => key === 'legal_applicability' ? '전문가 검토 필요'
+    : key === 'spatial' && spatialSummary ? spatialSummary.label
+    : key === 'administrative_edition' && ratioSummary ? ratioSummary.label
+    : identityRecord(key) ? '기록 연결' : badgeLabels[claim.axes[key].state];
+  const tone = (key: keyof typeof axisNames) => key === 'legal_applicability' ? 'review'
+    : key === 'spatial' && spatialSummary ? spatialSummary.tone
+    : key === 'administrative_edition' && ratioSummary ? ratioSummary.tone
+    : identityRecord(key) ? 'recorded' : statusTone[claim.axes[key].state];
+  const assessmentKeys: Partial<Record<keyof typeof axisNames, string>> = {
+    catalog: 'catalog', official_identity: 'identity', spatial: 'spatial',
+    administrative_edition: 'approval', legal_applicability: 'legal', finance_input: 'finance',
   };
-  return <div className="cv-stack-32">
-    <div className="cv-legal-pill"><strong>법적 적용 미판정 · 전문가 검토 필요</strong><span>자동 법적 판정 꺼짐 · 법적 상한 미확인</span></div>
-    <div className="cv-split-right">
-      <section aria-labelledby="screening-status" className="cv-stack">
-        <h3 id="screening-status" className="cv-h2">항목별 확인 상태</h3>
-        <div className="cv-surface cv-claim-rows claim-overview">{keys.map(key => {
-          const item = claim.axes[key];
-          const guidance = claimGuidance(key, item.state, item.reason);
-          return <div className="cv-claim-row" key={key}>
-            <strong>{axisNames[key]}</strong>
-            <span><span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></span>
-            <details className="cv-claim-details"><summary onClick={() => setSelected(key)}><span className="peak-sr-only">{axisNames[key]} </span>사유·기준일·범위</summary>
-              <dl className="cv-claim-facts">
-                <div><dt>사유</dt><dd>{reasonLabel(item.reason, key)} · {axisQuestions[key].replace(/\.$/, '')}</dd></div>
-                <div><dt>기준일</dt><dd>{item.as_of.join(', ') || '미확인'}</dd></div>
-                <div><dt>범위</dt><dd>{plainText(item.scope)}</dd></div>
-                <div><dt>다음 할 일</dt><dd>{plainText(item.next_action)}</dd></div>
-              </dl>
-              <button type="button" className="cv-link-button" aria-label={`${axisNames[key]} 근거 열람으로 이동`} onClick={() => open(key)}>근거 열람으로 이동</button>
-            </details>
-            {guidance && <p className="cv-claim-guidance">{guidance}</p>}
-          </div>;
-        })}</div>
-        <button type="button" className="peak-button cv-claim-source-open" onClick={() => setSourceOpen(true)}>자료별로 어디까지 확인했는지 보기</button>
-        <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="자료별로 어디까지 확인했는지 보기" wide>
+  const assessment = project?.assessment?.[assessmentKeys[selected] ?? ''];
+  const axis = claim.axes[selected];
+  const sources = permitted ? axis.source.filter(item => !evidenceRightsRestricted(item.usage_rights)) : [];
+  const sourceNames = [...new Set(sources.map(item => item.source_id || item.source_record_id || item.source_version).filter(Boolean))];
+  const urls = [...new Set(sources.flatMap(item => {
+    if (item.document_access === 'access_denied') return [];
+    const url = evidenceUrl(item.source_url);
+    return url ? [url] : [];
+  }))];
+  const record = identityRecord(selected);
+  const reason = reasonLabel(axis.reason, selected);
+  const nextAction = plainText(axis.next_action);
+  const scope = plainText(axis.scope);
+
+  return <section className="cv-screening-claims" aria-labelledby="screening-status">
+    <div className="cv-screening-claims-head">
+      <h3 id="screening-status">항목별 확인 현황</h3>
+      <button type="button" className="peak-button" onClick={() => setSourceOpen(true)}>자료별 확인 현황</button>
+    </div>
+    <CvModal open={sourceOpen} onClose={() => setSourceOpen(false)} title="자료별 확인 현황" wide>
           <p>자동 법적 판정 꺼짐 · 문서에 적힌 수치의 법적 적용 여부는 별도로 확인하세요</p>
-          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별로 어디까지 확인했는지 보기</caption>
+          <table className="cv-table cv-claim-source-table"><caption className="peak-sr-only">자료별 확인 현황</caption>
             <thead><tr><th scope="col">항목</th><th scope="col">상태</th><th scope="col">조회일·기준일</th><th scope="col">이 자료로 확인할 수 있는 내용</th><th scope="col">사유</th></tr></thead>
-            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{claim.axes[key].as_of.join(', ') || '미확인'}</td><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></tr>)}</tbody>
+            <tbody>{keys.map(key => <tr key={key}><th scope="row">{axisNames[key]}</th><td>{label(key)}</td><td>{identityRecord(key)?.catalog_date ?? asOf(key)}</td>{identityRecord(key) && project ? <td colSpan={2}><OfficialProjectRecord project={project} /></td> : <><td>{plainText(claim.axes[key].scope)}</td><td>{reasonLabel(claim.axes[key].reason, key)}</td></>}</tr>)}</tbody>
           </table>
           <p className="cv-tech">{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p>
-        </CvModal>
-      </section>
-      <aside aria-labelledby="screening-next" className="cv-panel cv-next-aside">
-        <span className="cv-eyebrow">다음 검토</span>
-        <h3 id="screening-next" className="cv-decision-title" style={{ marginTop: -12 }}>먼저 확인할 자료</h3>
-        <ol className="cv-numbered" aria-label="추가 실사 자료">
-          <li><b>1</b><span><strong>사업지와 대지 범위</strong><span>공식 사업 식별·법정 대지·필지 연결 근거</span></span></li>
-          <li><b>2</b><span><strong>현재 적용할 판본</strong><span>유효 인가·변경 고시·효력일과 변경 계보</span></span></li>
-          <li><b>3</b><span><strong>법적 적용 근거</strong><span>적용 조례·예외 조건과 전문가의 독립 검토</span></span></li>
-        </ol>
-        <EvidenceReader session={session} entry="screening" />
-        <p className="cv-tech">자료가 부족하다는 것은 사업이 부적합하다는 판정이 아닙니다<br />금융 분석은 별도 가정으로 합니다</p>
-      </aside>
-    </div>
-    <section id="screening-evidence" aria-labelledby="screening-evidence-title" className="cv-stack" style={{ gap: 16, paddingTop: 24 }}>
-      <h3 id="screening-evidence-title" className="cv-evidence-title" tabIndex={-1}>항목별 근거 열람하기</h3>
-      <div className="cv-surface cv-evidence">
-        <div role="group" aria-label="확인할 항목" className="cv-evidence-list">{keys.map(key =>
-          <button key={key} type="button" className="cv-list-button" aria-pressed={selected === key} onClick={() => setSelected(key)}>{axisNames[key]}<span className={`cv-badge cv-b-${tone(key)}`}>{label(key)}</span></button>)}</div>
-        <div className="cv-panel cv-evidence-detail" aria-live="polite">
-          <div className="cv-evidence-head"><h4>{axisNames[selected]}</h4><span className={`cv-badge cv-b-${tone(selected)}`}>{label(selected)}</span></div>
-          <div className="cv-evidence-meta">{[['출처', example?.src ?? `${modeLabel(claim.mode)} · ${rightsLabel(claim.usage_rights)}`], ['기준일', axis.as_of.join(', ') || example?.date || '미확인'], ['판본', example?.ver ?? claimVersionLabel(claim.version)], ['적용 범위', example?.scope ?? plainText(axis.scope)]].map(([k, v]) =>
-            <div key={k}><span className="cv-small">{k}</span><strong>{v}</strong></div>)}</div>
-          <div className="cv-evidence-source"><span className="cv-small">원문</span><p>{example ? <>원문이 제공되지 않은 합성 자료입니다<br />실제 화면에서는 고시·인가 문서의 해당 조항을 그대로 보여주고, 판본이 바뀐 경우 변경 계보를 함께 표시합니다</> : `원문 미제공 · ${reasonLabel(axis.reason, selected)}`}</p></div>
-          <p className="cv-tech">이 근거는 법적 적용 여부를 판정하지 않습니다<br />사유: {example?.why ?? axisQuestions[selected]}</p>
-          {!example && <p className="cv-tech">다음 할 일 · {plainText(axis.next_action)}</p>}
-        </div>
+    </CvModal>
+    <div className="cv-screening-claims-grid">
+      <div className="cv-surface cv-screening-axes" role="group" aria-label="확인할 항목">
+        {keys.map(key => <button type="button" key={key} aria-pressed={selected === key}
+          aria-controls="screening-evidence" onClick={() => setSelected(key)}>
+          <strong>{axisNames[key]}</strong>
+          <span className="cv-axis-status" data-tone={tone(key)}>{label(key)}</span>
+        </button>)}
       </div>
-    </section>
-  </div>;
+      <section id="screening-evidence" className="cv-surface cv-screening-evidence" aria-labelledby="screening-evidence-title" aria-live="polite">
+        <div className="cv-screening-evidence-head">
+          <h4 id="screening-evidence-title">{axisNames[selected]}</h4>
+          <strong className="cv-axis-status" data-tone={tone(selected)}>{label(selected)}</strong>
+        </div>
+        <div>
+          <h5>현재 확인 내용</h5>
+          <p>{selected === 'legal_applicability' ? '법적 적용 미판정'
+            : record ? '공식 사업지 기록이 연결되어 있습니다.' : reason}</p>
+          {selected === 'legal_applicability' && reason !== label(selected) && <p>사유 · {reason}</p>}
+          {permitted && regulatory && selected === 'spatial' && (
+            regulatory.state === 'binding_conflict'
+              ? <p role="status">규제 근거 결속 충돌 · {regulatoryReasonLabel(regulatory.reason)}</p>
+              : <ul>{(['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161'] as const).map(layerKey =>
+                  <li key={layerKey}>{spatialLayerLabels[layerKey]} · {spatialEvalStatusLabels[regulatory.evaluations.spatial[layerKey].status]}</li>)}</ul>
+          )}
+          {permitted && regulatory && selected === 'administrative_edition' && (
+            regulatory.state === 'binding_conflict'
+              ? <p role="status">규제 근거 결속 충돌 · {regulatoryReasonLabel(regulatory.reason)}</p>
+              : <ul>{(['BCR', 'FAR'] as const).map(metric =>
+                  <li key={metric}>{ratioMetricLabels[metric]} · {ratioEvalStatusLabels[regulatory.evaluations.ratios[metric].status]}</li>)}</ul>
+          )}
+        </div>
+        <dl className="cv-screening-evidence-meta">
+          <div><dt>자료 출처</dt><dd>{record ? '공식 사업지 기록' : sourceNames.join(', ') || '미확인'}</dd></div>
+          <div><dt>기준일</dt><dd>{record?.catalog_date ?? asOf(selected)}</dd></div>
+        </dl>
+        <div>
+          <h5>적용 범위 및 한계</h5>
+          <p>{scope}</p>
+          {selected === 'legal_applicability' && !scope.includes('자동 법적 판정 꺼짐') &&
+            <p>자동 법적 판정 꺼짐</p>}
+          {selected === 'legal_applicability' && !/법적 상한 (미확인|없음)/.test(scope) && <p>법적 상한 미확인</p>}
+        </div>
+        <div className="cv-panel cv-screening-evidence-next">
+          <h5>추가 확인할 사항</h5>
+          <p>{axisQuestions[selected]}</p>
+          {nextAction !== axisQuestions[selected] && <p>{nextAction}</p>}
+        </div>
+        {(assessment || sources.length > 0) && <div>
+          <h5>자료 범위 및 출처</h5>
+          {assessment && <p>자료 범위 · {({ partial: '일부 자료 조회 실패', record_scope: '기록 범위', reference_records: '참고 기록', catalog_row: '카탈로그 행', linked_records: '연결 기록', unchecked: '미조회', reviewed_project: '검토 사업', candidate_records: '후보 기록', source_scoped_identity: '선택한 목록 행과 기관 사업 기록의 연결' } as Record<string, string>)[assessment.coverage] ?? assessment.coverage}</p>}
+          {sources.map((item, index) => <p key={index}>{String(item.source_record_id ?? item.source_id ?? '원천 기록')} · 판본 {String(item.source_version ?? '미확인')} · 기준일 {String(item.reference_date ?? '미확인')}{typeof item.relationship === 'string' && <> · 관계 {({ verified: '검증', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보', conflicting: '충돌' } as Record<string, string>)[item.relationship] ?? item.relationship}</>}</p>)}
+        </div>}
+        <div>
+          <h5>원문 자료</h5>
+          {record ? <p><OfficialProjectRecord project={record} /></p>
+            : urls.length ? <ul>{urls.map((url, index) => <li key={url}>
+              <a href={url} target="_blank" rel="noopener noreferrer">출처 주소 {index + 1} 열기 (새 탭)</a>
+            </li>)}</ul>
+            : <p>{notice ?? '연결된 원문 주소 미확인'}</p>}
+        </div>
+      </section>
+    </div>
+  </section>;
 }
 
 export function ClaimBoundary({ session, readerEntry = 'screening' }: { session: Session | null; readerEntry?: 'screening' | 'brief' }) {
   const claim = reviewState.claim(session);
+  const permitted = !!session && evidenceGate(session).permitted;
   if (claim && session && readerEntry === 'screening') return <ScreeningClaims session={session} claim={claim} />;
   if (!claim) return <p className="bad">{readerEntry === 'screening' ? '연결된 사업지 근거가 없습니다. 후보 자료를 선택해 주세요. 법적 적용 여부 미확인.' : '사업지 근거 미연결 · 공식 관계와 법적 적격 미판정'}</p>;
   return <div className={`d4-judgment ${readerEntry === 'screening' ? 'd4-screening-layout' : ''}`}>
@@ -146,6 +220,9 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
     <h4>항목별 확인 상태</h4>
     <dl className="claim-overview">
       {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
+        const project = session?.view.source.project_review;
+        if (key === 'official_identity' && project && permitted && claim.axes[key].state === 'eligible') return <div key={key}><dt>{axisNames[key]}</dt>
+          <dd><OfficialProjectRecord project={project} /></dd></div>;
         const axis = claim.axes[key];
         const guidance = readerEntry === 'screening' ? claimGuidance(key, axis.state, axis.reason) : null;
         return <div key={key}><dt>{axisNames[key]}</dt>
@@ -154,7 +231,7 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
             {guidance && <p className="d4-axis-guidance">{guidance}</p>}
             <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
               <p>{axisQuestions[key]}</p>
-              <p>자료 기준일 · {axis.as_of.join(', ') || '미확인'}</p>
+              <p>자료 기준일 · {permitted ? axis.as_of.join(', ') || '미확인' : hiddenDate}</p>
               <p>상태 · {reasonLabel(axis.reason, key)}</p>
               <p>범위 · {plainText(axis.scope)}</p>
               <p>다음 할 일 · {plainText(axis.next_action)}</p>

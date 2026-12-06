@@ -5,6 +5,7 @@ from contextlib import closing
 import hashlib
 import importlib
 import json
+import re
 import sqlite3
 from pathlib import Path
 
@@ -29,6 +30,34 @@ def snapshot(cur, source_id, path, *, reference_date=None, acquired_at=None, met
                    VALUES (%s,%s,%s,%s,%s,'observed',%s) ON CONFLICT (source_id,sha256) DO NOTHING''',
                 (key, source_id, digest, reference_date, acquired_at, Jsonb(metadata or {})))
     return key, digest
+
+
+def ingest_catalog(conn, path, manifest):
+    """Import a compatible MOLIT catalog as a new, inactive source edition."""
+    from services.review_ui.atlas_catalog import R6
+
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest['sha256'] or manifest['encoding'] != 'cp949':
+        raise ValueError('catalog_source_mismatch')
+    records, failures = R6.parse(raw)
+    if not records or failures or len(raw) != manifest['bytes']:
+        raise ValueError('catalog_source_incomplete')
+    with conn.transaction(), conn.cursor() as cur:
+        sid, _ = snapshot(cur, 'molit:15160169', path, reference_date=manifest['reference_date'],
+                          acquired_at=manifest['retrieved_at'], metadata={'url': manifest['url'], 'encoding': manifest['encoding']})
+        if sid != 'molit:15160169:' + manifest['sha256']:
+            raise ValueError('catalog_source_mismatch')
+        batch = []
+        for item in records:
+            fields = item['raw']
+            household = fields[R6.FIELDS[-1]].strip()
+            count = None if household in R6.MISSING else int(household)
+            if count is not None and count < 0:
+                raise ValueError('catalog_invalid_household_count')
+            batch.append((sid, item['source_row'], *(fields[key] for key in R6.FIELDS[:5]), count, Jsonb(fields)))
+        cur.executemany("""INSERT INTO catalog.redevelopment_projects VALUES (%s,%s,%s,%s,%s,%s,%s,%s,'unverified',%s)
+            ON CONFLICT DO NOTHING""", batch)
+        return {'snapshot_id': sid, 'record_count': len(records), 'inserted': cur.rowcount}
 
 
 def insert_small(conn, membership_csv=None, notices_csv=None, boundary_project=None, boundary_files=()):
@@ -183,15 +212,21 @@ def ingest_buildings(conn, index_path, archives, limit_per_region, after_ids=Non
         if meta['schema']!='al_d010_v1' or meta['complete']!='true': raise ValueError('expected complete validated building index')
         editions={}
         for archive in archives:
-            archive=Path(archive);edition=archive.stem;region=edition.split('_')[2]
-            if region not in ('11','41'):raise ValueError('unsupported region')
+            archive = Path(archive)
+            edition = archive.stem
+            match = re.fullmatch(r'AL_D010_([0-9]{2})_[0-9]{8}', edition, re.IGNORECASE)
+            if not match:
+                raise ValueError('invalid building archive name')
+            region = match[1]
+            if region in editions:
+                raise ValueError('multiple building archives for the same region')
             sid,digest=snapshot(cur,'ald010:'+region,archive,metadata={'edition':edition,'source_index':'al_d010_v1'})
             cur.execute('INSERT INTO geo.building_editions VALUES (%s,%s,%s,5186,%s) ON CONFLICT DO NOTHING',(edition,sid,digest,Jsonb({'region':region})))
             cur.execute('SELECT source_sha256 FROM geo.building_editions WHERE edition=%s',(edition,))
             if cur.fetchone()[0]!=digest:raise ValueError('building edition already bound to another archive')
             editions[region]=edition
         cur.execute('CREATE TEMP TABLE building_stage (edition text,shard text,row_no bigint,source_id text,pnu text,attrs jsonb,geom jsonb) ON COMMIT DROP')
-        count=0;region_counts={'11':0,'41':0};last_ids={r:after_ids.get(r,0) for r in editions}
+        count=0;region_counts=dict.fromkeys(editions, 0);last_ids={r:after_ids.get(r,0) for r in editions}
         with cur.copy('COPY building_stage FROM STDIN') as copy:
             for index_id,feature in sq.execute('SELECT id,feature FROM buildings WHERE id>? AND id<=? ORDER BY id',(min(last_ids.values()),end_id if end_id is not None else 9223372036854775807)):
                 data=json.loads(feature);props=data['properties'];shard,ordinal=props['building_id'].rsplit(':',1);region=shard.split('_')[2]
@@ -217,6 +252,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--dsn-env',default='SOURCE_GEO_POSTGRES_DSN')
     sub=p.add_subparsers(dest='command',required=True)
     sm=sub.add_parser('small');sm.add_argument('--membership-csv');sm.add_argument('--notices-csv');sm.add_argument('--boundary-project');sm.add_argument('--boundary-file',action='append',default=[])
+    cat=sub.add_parser('catalog');cat.add_argument('file',type=Path);cat.add_argument('--manifest',type=Path,required=True)
+    review=sub.add_parser('redevelopment', help='Import reviewed redevelopment evidence')
+    review.add_argument('--reviewed-packet', type=Path, help='Use an independently reviewed JSON packet instead of the retained P33 seed')
     pa=sub.add_parser('parcels');pa.add_argument('--index',required=True);pa.add_argument('--archive',required=True);pa.add_argument('--limit',type=int,required=True);pa.add_argument('--after-id',type=int,default=0)
     bu=sub.add_parser('buildings');bu.add_argument('--index',required=True);bu.add_argument('--archive',action='append',required=True);bu.add_argument('--limit-per-region',type=int,required=True);bu.add_argument('--after-seoul-id',type=int,default=0);bu.add_argument('--after-gyeonggi-id',type=int,default=0);bu.add_argument('--end-id',type=int)
     args=p.parse_args();import os
@@ -228,6 +266,10 @@ def main():
             if db!='source_geo':raise ValueError('refusing connection outside source_geo')
         conn.commit()
         if args.command=='small':result=insert_small(conn,args.membership_csv,args.notices_csv,args.boundary_project,args.boundary_file)
+        elif args.command=='catalog':result=ingest_catalog(conn,args.file,json.loads(args.manifest.read_bytes()))
+        elif args.command=='redevelopment':
+            from .redevelopment_ingest import ingest, ingest_packet
+            result=ingest_packet(conn,args.reviewed_packet) if args.reviewed_packet else ingest(conn)
         elif args.command=='parcels':result=ingest_parcels(conn,args.index,args.archive,args.limit,args.after_id)
         else:result=ingest_buildings(conn,args.index,args.archive,args.limit_per_region,{'11':args.after_seoul_id,'41':args.after_gyeonggi_id},args.end_id)
         print(json.dumps(result,ensure_ascii=False))

@@ -90,7 +90,7 @@ def verify(exchange, method, path, expected=200, body=None, *, valid_request=Tru
     if len(pieces) > 4:
         pieces[4] = '{id}'
     if len(pieces) > 6:
-        pieces[6] = {'risks': '{risk_id}', 'calculations': '{calculation_id}'}[pieces[5]]
+        pieces[6] = {'risks': '{risk_id}', 'calculations': '{calculation_id}', 'baselines': '{version}'}[pieces[5]]
     operation = DOC['paths']['/'.join(pieces)][method.lower()]
     if body is not None and valid_request:
         assert_contract(operation['requestBody']['content']['application/json']['schema'], body)
@@ -108,7 +108,7 @@ def test_mb1_contract_and_atomicity(http, monkeypatch):
     path = f"{BASE}/{project['id']}"
     decision = verify(exchange, 'GET', path + '/registration-decision')
     assert decision['snapshot']['note'] == 'Review funding'
-    calc_request = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-1.0', input=body['baseline']['finance_input'])
+    calc_request = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-2.0', input=body['baseline']['finance_input'])
     calculation = verify(exchange, 'POST', path + '/calculations', body=calc_request)
     calc_path = path + '/calculations/' + calculation['id']
     actual = dict(expected_version=1, month='2026-11', values={'receipts': {'status':'confirmed','value':0}},
@@ -120,6 +120,9 @@ def test_mb1_contract_and_atomicity(http, monkeypatch):
     assert comparison['finance']['unsupported']['bridge_loan_balance']['value'] is None
     assert verify(exchange, 'GET', calc_path, 409)['error'] == 'stale_result'
     assert verify(exchange, 'GET', calc_path + '?historical=1') == calculation
+    assert calculation['result']['status'] == 'calculated'
+    assert verify(exchange, 'GET', path + '/baselines/1/calculations') == {
+        'baseline': verify(exchange, 'GET', path + '/baselines/1'), 'calculations': [calculation]}
 
     schedule = path + '/pf-schedule'
     verify(exchange, 'GET', schedule)
@@ -172,7 +175,7 @@ def test_mb1_workflow(http):
     path = f"{BASE}/{project['id']}"
     original = verify(exchange, 'GET', path + '/registration-decision')
     assert original['status'] == 'captured'
-    calc = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-1.0', input=request)
+    calc = dict(baseline_version=1, forecast_version=1, model='dev1-monthly-2.0', input=request)
     verify(exchange, 'POST', path + '/calculations', body=calc)
     verify(exchange, 'POST', path + '/actuals', body=dict(
         expected_version=1, month='2026-11', values={'receipts': dict(status='confirmed', value=0)},
@@ -197,16 +200,15 @@ def test_mb1_workflow(http):
         assert risk[key] == action[key]
     assert verify(exchange, 'GET', path + '/financial-comparison')['finance']['current']['status'] == 'stale'
     revised = deepcopy(request)
-    revised['finance']['schedule'][0]['debt_draw']['value'] = 0
-    revised['finance']['schedule'][1]['debt_draw']['value'] = 300
+    revised['finance']['schedule'][0]['fees_paid']['value'] = 10
     verify(exchange, 'POST', path + '/forecast', body=dict(
-        expected_version=5, reason='shift draw', snapshot=dict(finance_input=revised, monthly_ledger=[{**row, 'value': 135}]),
+        expected_version=5, reason='revise fee', snapshot=dict(finance_input=revised, monthly_ledger=[{**row, 'value': 135}]),
     ))
     latest = verify(exchange, 'POST', path + '/calculations', body={**calc, 'forecast_version': 6, 'input': revised})
     summary = verify(exchange, 'GET', path + '/financial-comparison')
     assert summary['rows'][0]['delta']['forecast_minus_baseline']['value'] == 15
     assert summary['finance']['current']['binding']['calculation_id'] == latest['id']
-    assert summary['finance']['current']['first_shortfall_amount']['value'] == 273
+    assert summary['finance']['current']['first_shortfall_amount']['value'] == 190
     assert verify(exchange, 'GET', path + '/registration-decision') == original
 
 

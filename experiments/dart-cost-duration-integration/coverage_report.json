@@ -1,0 +1,40 @@
+{
+ "inventory_total": 2346,
+ "ur_disclosures_parsed": 405,
+ "latest_valid_disclosures": 321,
+ "historical_superseded_disclosures": 84,
+ "terminated_groups": 4,
+ "unique_disclosure_projects": 310,
+ "parser_accuracy": {
+  "vat_parsed": 373,
+  "vat_src": 380,
+  "jv_parsed": 127,
+  "jv_src": 136,
+  "dur_parsed": 393,
+  "dur_src": 404
+ },
+ "molit_1566_coverage": {
+  "catalog_total_rows": 1566,
+  "unique_catalog_projects_matched": 142,
+  "catalog_coverage_rate": 0.0907,
+  "ambiguous_disclosure_projects": 3,
+  "cost_reference_available": 130,
+  "cost_whole_contract_eligible": 11,
+  "cost_adoption_eligible_with_consortium": 40,
+  "duration_adoption_eligible": 139,
+  "overlap_cost_ref_and_duration": 127,
+  "overlap_cost_adopt_and_duration": 40
+ },
+ "urf_regional_1689_coverage": {
+  "catalog_total_rows": 1689,
+  "unique_catalog_projects_matched": 111,
+  "catalog_coverage_rate": 0.0657,
+  "ambiguous_disclosure_projects": 2,
+  "cost_reference_available": 104,
+  "cost_whole_contract_eligible": 14,
+  "cost_adoption_eligible_with_consortium": 33,
+  "duration_adoption_eligible": 108,
+  "overlap_cost_ref_and_duration": 101,
+  "overlap_cost_adopt_and_duration": 33
+ }
+}

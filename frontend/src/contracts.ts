@@ -44,7 +44,7 @@ export type RatioDiagnostic = z.infer<typeof ratioDiagnosticSchema>;
 export const healthSchema = z.object({
   status: z.literal('ok'), mode: z.literal('offline_examples'), production: z.literal(false),
 });
-export const exampleCase = z.enum(['synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
+export const exampleCase = z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo']);
 export const sourceCase = z.enum([
   'mock', 'recorded', 'empty', 'auth_error', 'timeout', 'source_failure', 'stale', 'version_changed',
 ]);
@@ -156,6 +156,288 @@ const legalNoticeEvidence = z.object({
     change_details: z.null(), effective_date: z.null(), current_disclosure_status: z.null(),
   }),
 });
+const projectObservation = z.object({
+  // 안정 업무 키(#294). 키 도입 전에 적재된 기록에는 없다.
+  field: id.optional(),
+  label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
+  version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
+  applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
+});
+export const redevelopmentObservation = z.object({
+  field: id, label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
+  document_id: id, edition: id, reference_date: evidenceDate.nullable(), source_url: officialUrl,
+  source_sha256: snapshot.nullable(), scope: id, verification: z.enum(['reviewed', 'derived']),
+  kind: z.enum(['observed', 'approved_plan', 'published_plan', 'approved_estimate', 'realized',
+    'initial_contract', 'contract_amendment', 'order_backlog', 'derived']),
+  locator: z.string().optional(), limitation: z.string().optional(), limitation_detail: z.string().optional(),
+  published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
+  classification: z.string().optional(),
+  vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
+  source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
+});
+const redevelopmentNotice = z.object({
+  document_id: id, edition: id, reference_date: evidenceDate, source_url: officialUrl,
+  source_sha256: snapshot.nullable(), authority: id, status: z.enum(['original_obtained', 'contents_unavailable']),
+  published_on: evidenceDate.nullish(),
+});
+export const retainedContractSchema = z.object({
+  edition: id, record_id: id, receipt_no: z.string().nullable(), source_id: id, source_sha256: snapshot,
+  status: id, issuer: z.string().nullable(), project_name: z.string().nullable(),
+  publication_date: evidenceDate.nullable(), relationship: z.string().optional(),
+  observation: z.record(z.string(), z.unknown()),
+});
+const retainedApproval = z.object({
+  document_id: id, official_project_id: id.nullable(), event_type: z.string().nullable(), reference_date: evidenceDate.nullable(),
+  publication_date: evidenceDate.nullable(), source_url: officialUrl.nullable(), source_sha256: snapshot.nullable(), edition: id,
+  status: id, limitation: id, authority: z.string().optional(), effective_date: evidenceDate.nullish(),
+  relationship: z.string().optional(),
+  source_refs: z.array(z.object({
+    source_url: z.string(), source_sha256: snapshot, source_event: id, method: id,
+  })).optional(),
+});
+const projectAssessment = z.object({
+  status: z.enum(['verified', 'observed', 'reference', 'queryable', 'missing', 'unavailable']),
+  reason: id, coverage: id, use: id, count: counter.nullable(),
+  sources: z.array(z.object({
+    source_url: z.string().optional(), source_version: id.optional(), reference_date: z.string().optional(),
+    source_record_id: id.optional(), source_id: id.optional(), relationship: z.string().optional(),
+    source_sha256: snapshot.optional(), parcel_edition: id.optional(),
+  })),
+});
+const regulatoryBindingExpected = z.object({
+  catalog_id: z.string(),
+  catalog_edition: z.string(),
+  site_id: id,
+  site_version: id,
+  source_version: z.string().nullable(),
+  source_snapshot: z.string().nullable(),
+  official_project_id: z.string().nullable(),
+});
+const regulatoryBinding = z.object({
+  status: id,
+  expected: regulatoryBindingExpected,
+  evidence_digest: snapshot.nullable(),
+  reviewed_history_status: id,
+  reviewed_history_digest: snapshot.nullable(),
+});
+const spatialEvalStatus = z.enum([
+  'confirmed_observation', 'verified_absence', 'partial_coverage',
+  'missing_evidence', 'source_failure', 'binding_conflict',
+]);
+const spatialQueryMatch = z.looseObject({
+  label: z.string().nullish(),
+  code: z.string().nullish(),
+  relation: z.string().nullish(),
+  provider_id: z.string().nullish(),
+  dataset_edition: z.string().nullish(),
+  geometry_quality: z.string().nullish(),
+  notice_id: z.string().nullish(),
+  notice_year: z.string().nullish(),
+  notice_number: z.string().nullish(),
+  notice: z.looseObject({ label: z.string().nullish(), url: z.string().nullish() }).nullish(),
+  plan_notices: z.looseObject({
+    snapshot_date: z.string().nullish(),
+    boundary_status: z.string().nullish(),
+    related: z.array(z.looseObject({
+      label: z.string().nullish(), url: z.string().nullish(), note: z.string().nullish(),
+      missing_from_snapshot: z.boolean().optional(),
+    })).optional(),
+  }).nullish(),
+});
+const spatialQueryRef = z.looseObject({
+  scope: z.string().nullish(),
+  basis: z.string().nullish(),
+  status: z.string().nullish(),
+  pnu: z.string().nullish(),
+  source_edition: z.string().nullish(),
+  source_record: z.string().nullish(),
+  source_url: z.string().nullish(),
+  source_document_url: z.string().nullish(),
+  reference_date: z.string().nullish(),
+  parcel_edition: z.string().nullish(),
+});
+const spatialQuery = z.looseObject({
+  layer: z.enum(['LT_C_UQ111', 'LT_C_UQ121', 'LT_C_UQ123', 'LT_C_UPISUQ161']),
+  status: spatialEvalStatus,
+  evidence_status: id,
+  reasons: z.array(id),
+  coverage: z.enum(['full', 'partial', 'unknown']),
+  project_coverage: z.enum(['partial', 'unknown']),
+  scope: z.string().nullable().optional(),
+  pnu: z.string().nullable().optional(),
+  parcel_edition: z.string().nullable().optional(),
+  dataset_edition: z.string().nullable().optional(),
+  source: z.string().nullable().optional(),
+  source_url: z.string().nullable().optional(),
+  observed_at: z.string().nullable().optional(),
+  reference_date: z.string().nullable().optional(),
+  partial_reasons: z.array(z.string()).optional(),
+  truncated: z.boolean().optional(),
+  omitted_features: counter.optional(),
+  matches: z.array(spatialQueryMatch),
+  references: z.array(spatialQueryRef),
+});
+const spatialLayerEvaluation = z.object({
+  status: spatialEvalStatus,
+  reasons: z.array(id),
+  project_coverage: z.enum(['partial', 'unknown']),
+  queries: z.array(spatialQuery),
+});
+const noticeReference = z.looseObject({
+  document_id: id,
+  edition: id,
+  reference_date: z.string().nullable(),
+  source_url: z.string().nullable(),
+  source_sha256: snapshot.nullable().optional(),
+  scope: z.string().nullable().optional(),
+  locator: z.union([z.string(), z.record(z.string(), z.unknown())]).nullable().optional(),
+  relationship: z.string().nullable().optional(),
+});
+const ratioEvalStatus = z.enum([
+  'observed', 'evidence_conflict', 'binding_conflict', 'source_failure', 'missing_evidence',
+]);
+const ratioObservation = z.object({
+  evidence: noticeReference,
+  published_percent: ratioNumber,
+  definition: id,
+  arithmetic: z.looseObject({
+    calculated_percent: ratioNumber.nullable(),
+    arithmetic_status: z.enum(['matches_published', 'differs_from_published', 'unresolved']),
+    reason: id.nullable(),
+    legal_site_area: ratioNumber.nullable().optional(),
+    building_footprint: ratioNumber.nullable().optional(),
+    far_floor_area: ratioNumber.nullable().optional(),
+    gross_floor_area: ratioNumber.nullable().optional(),
+    exact_fraction: z.string().optional(),
+  }),
+  limit_comparison: z.looseObject({
+    state: z.enum(['comparable', 'non_comparable']),
+    reason: id.nullable(),
+    delta: signedDecimal,
+    relation: z.enum(['above_limit', 'below_limit', 'at_limit']).optional(),
+    evidence: noticeReference.nullable().optional(),
+  }),
+});
+const registryObservation = z.looseObject({
+  published_percent: ratioNumber,
+  scope: id,
+  edition: id,
+  operation: id,
+  pnu: id,
+  record_id: id,
+  dates: z.record(z.string(), z.unknown()).optional(),
+  provenance: z.looseObject({
+    endpoint: z.string().optional(),
+    response_sha256: z.string().optional(),
+    retrieved_at: z.string().optional(),
+    source_url: z.string().optional(),
+  }).optional(),
+});
+const historicalRatioChange = z.union([
+  z.object({ state: z.literal('non_comparable'), delta: z.null(), reason: id }),
+  z.object({
+    state: z.enum(['comparable', 'non_comparable']),
+    delta: signedDecimal,
+    reason: id.nullable(),
+    before: noticeReference,
+    after: noticeReference,
+  }),
+]);
+const ratioConflict = z.looseObject({
+  evidence: noticeReference,
+  fields: z.array(id),
+  reason: id.optional(),
+});
+const ratioEvaluation = z.object({
+  status: ratioEvalStatus,
+  reasons: z.array(id),
+  observations: z.array(ratioObservation),
+  registry_observations: z.array(registryObservation),
+  historical_changes: z.array(historicalRatioChange),
+  conflicts: z.array(ratioConflict),
+});
+export const regulatoryEvaluationsSchema = z.object({
+  binding: regulatoryBinding,
+  spatial: z.object({
+    LT_C_UQ111: spatialLayerEvaluation,
+    LT_C_UQ121: spatialLayerEvaluation,
+    LT_C_UQ123: spatialLayerEvaluation,
+    LT_C_UPISUQ161: spatialLayerEvaluation,
+  }),
+  ratios: z.object({
+    BCR: ratioEvaluation,
+    FAR: ratioEvaluation,
+  }),
+  legal_status: legalStatus,
+  legal_approval: z.literal(false),
+});
+export type RegulatoryEvaluations = z.infer<typeof regulatoryEvaluationsSchema>;
+export type SpatialLayerKey = keyof RegulatoryEvaluations['spatial'];
+export type SpatialLayerEvaluation = RegulatoryEvaluations['spatial'][SpatialLayerKey];
+export type SpatialQueryEvaluation = SpatialLayerEvaluation['queries'][number];
+export type RatioMetricKey = keyof RegulatoryEvaluations['ratios'];
+export type RatioEvaluation = RegulatoryEvaluations['ratios'][RatioMetricKey];
+const projectReview = z.object({
+  assessment: z.record(z.string(), projectAssessment).optional(),
+  identity_conflict: z.boolean().optional(),
+  assessment_binding: z.object({
+    catalog_id: id, catalog_edition: id, site_id: id, site_version: id,
+    source_version: id, source_snapshot: snapshot, assessment_digest: snapshot,
+  }).optional(),
+  regulatory_evidence: z.looseObject({
+    binding: z.looseObject({
+      catalog_id: z.string().optional(), catalog_edition: z.string().optional(),
+      site_id: z.string().optional(), site_version: z.string().optional(),
+      source_version: z.string().nullable().optional(), source_snapshot: z.string().nullable().optional(),
+      official_project_id: z.string().nullable().optional(), evidence_digest: z.string().optional(),
+    }).optional(),
+  }).optional(),
+  regulatory_evaluations: regulatoryEvaluationsSchema.optional(),
+  registry_identity: z.object({
+    official_project_id: id, authority: id, scope: id, reference_date: evidenceDate,
+    source_url: officialUrl, source_sha256: snapshot, source_event: id, edition: id,
+  }).optional(),
+  vicinity: z.string().optional(),
+  catalog_id: id, key: id, official_project_id: id.nullable(),
+  identity_url: officialUrl.nullable(), catalog_date: z.string().nullable(), status: z.enum(['partial', 'catalog_only']),
+  spatial: z.array(projectObservation), finance: z.array(projectObservation),
+  observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
+  unavailable_fields: z.array(id).optional(),
+  regional_evidence: z.object({
+    catalog_id: id,
+    record_id: id,
+    source: z.object({ source_url: officialUrl, edition: id, reference_date: z.string().nullable(), source_record: id }).passthrough(),
+    fields: z.record(z.string(), z.object({
+      value: z.string().nullable(), raw: z.unknown(), status: id, semantic: z.string().nullable(),
+      unit: z.string().nullable(), compatibility: id,
+    }).passthrough()),
+    assumptions: z.object({
+      total_units: z.object({ value: z.number().int().positive(), field: id, evidence_id: id }).optional(),
+      assumed_far_percent: z.object({ value: z.string(), field: id, evidence_id: id }).optional(),
+    }),
+    address: z.object({ location: z.object({
+      location: z.object({ pnu: z.string().regex(/^\d{19}$/), point: z.tuple([z.number(), z.number()]) }).passthrough().nullable(),
+    }).passthrough() }).passthrough(),
+    development: z.record(z.string(), z.unknown()),
+    identity: z.record(z.string(), z.unknown()), identity_relationship: z.record(z.string(), z.unknown()),
+    scenario_date_basis: z.string().optional(),
+  }).optional(),
+  catalog_context: z.object({ project_type: id.nullable(), stage: id.nullable(), url: officialUrl }).optional(),
+  data_availability: z.record(z.string(), z.enum(['available', 'reference', 'unknown'])).optional(),
+  basic_information: z.object({ fields: z.record(z.string(), z.string().nullable()),
+    source_url: officialUrl, reference_date: z.string().nullable(), catalog_edition: id, status: z.literal('observed') }).optional(),
+  identification: z.looseObject({ state: z.enum(['ready', 'unavailable']), catalog_edition: id,
+    relationships: z.array(z.looseObject({ dataset: id, edition: id, record_id: id,
+      status: z.enum(['verified', 'supported', 'candidate', 'ambiguous', 'conflicting', 'missing']),
+      source_status: z.string().nullish() })) }).optional(),
+  external_evidence: z.object({
+    contracts: z.array(retainedContractSchema), approvals: z.array(retainedApproval),
+    contract_state: z.enum(['available', 'missing', 'unavailable']),
+    approval_state: z.enum(['available', 'missing', 'unavailable']),
+  }).optional(),
+});
+export type ProjectReview = z.infer<typeof projectReview>;
+export type RedevelopmentObservation = z.infer<typeof redevelopmentObservation>;
 const siteSource = z.looseObject({
   contract_version: z.literal('b1-data-v1'),
   source: z.literal('sites'),
@@ -165,6 +447,7 @@ const siteSource = z.looseObject({
   records: z.array(site).nullable(),
   total_count: counter.nullable().optional(),
   legal_notice_evidence: legalNoticeEvidence.optional().catch(undefined),
+  project_review: projectReview.optional(),
 });
 const sourceResponse = siteSource.extend({ fallback: siteSource.nullable().optional() });
 const sourceView = z.looseObject({
@@ -204,6 +487,8 @@ export const selectionSchema = z.object({
   site_id: id,
   use_fallback: z.boolean(),
   confirm_assumptions: z.literal(true),
+  catalog_id: id.optional(),
+  regional_assumptions: z.tuple([z.literal('total_units')]).optional(),
 });
 const selectionReply = selectionSchema.extend({
   selected_mode: mode, original_state: sourceState, mapping_verified: z.literal(false),
@@ -225,16 +510,36 @@ export const claimSchema = z.looseObject({
   legal_threshold: z.null(),
   source_state: sourceState,
   mode, usage_rights: id,
+  analytical_capabilities: z.object({
+    supply_quantity: z.boolean(), sale_allocation: z.boolean(), revenue: z.boolean(),
+    partial_financial_analysis: z.boolean(), cash_flow: z.boolean(),
+  }).optional(),
   axes: z.object({
     catalog: claimAxis, official_identity: claimAxis, spatial: claimAxis,
     administrative_edition: claimAxis, legal_applicability: claimAxis,
     finance_input: claimAxis, scenario: claimAxis,
   }),
 });
+export const calculationStatusSchema = z.enum([
+  'not_yet_calculated',
+  'partially_calculated',
+  'calculated',
+  'recalculation_required',
+  'missing_or_conflicting_inputs',
+  'calculation_failed',
+  'calculating',
+]);
+
+export const unavailableMetricSchema = z.object({
+  reason: z.string(),
+  missing_inputs: z.array(z.string()),
+});
+
 export const financeSafetySchema = z.looseObject({
   version: z.literal('x1-finance-safety-1'),
-  support: z.enum(['limited', 'not_calculable']),
+  support: z.enum(['limited', 'partial', 'not_calculable']),
   reason: id,
+  calculation_status: calculationStatusSchema.optional(),
   semantic_validation: z.literal('not_assessed'),
   unsupported: z.array(z.string()),
   warnings: z.array(z.string()),
@@ -259,33 +564,74 @@ export const bindingSchema = z.looseObject({
 export const comparisonBindingFields = Object.keys(bindingSchema.shape) as (keyof typeof bindingSchema.shape)[];
 const period = z.looseObject({
   month: z.string().regex(/^\d{4}-\d{2}$/),
-  receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
-  interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
+  receipts: z.int(), payments: z.int(),
+  interest_paid: z.int(), closing_cash: z.int(), cash_deficit: z.int(),
+});
+const preFinancingSummarySchema = z.object({
+  maximum_cash_shortfall: z.int(),
+  first_shortfall_month: z.string().nullable(),
+  max_shortfall_month: z.string().nullable(),
+  shortfall_months: z.int(),
+});
+const ratioSchema = z.object({ numerator: z.int(), denominator: z.int() });
+const resultLine = z.object({
+  id: z.string(), side: z.enum(['revenue', 'cost']),
+  economic_total: z.int().nullable(), cash_total: z.int().nullable().optional(),
+  allocations: z.array(z.int()).nullable().optional(),
 });
 const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding: bindingSchema,
+    unavailable_metrics: z.record(z.string(), unavailableMetricSchema).optional(),
     actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
     currency: z.literal('KRW'), period_unit: z.literal('month'),
     economics: z.looseObject({
       revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
-      project_profit: z.int().nullable(),
+      scoped_margin_before_finance: z.int(), scoped_margin_after_finance: z.int(),
+      construction_cost_coverage_ratio: ratioSchema.nullable(),
+      construction_and_financing_cost_coverage_ratio: ratioSchema.nullable(),
+      additional_funding_required: z.int(), remaining_funds: z.int(),
     }),
     periods: z.array(period).min(1),
-    closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
+    pre_financing_summary: preFinancingSummarySchema.optional(),
+    lines: z.array(resultLine).optional(),
+    closing_cash: z.int(), maximum_cash_deficit: z.int(),
   }),
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
-    binding: bindingSchema, economics: z.null(), periods: z.null(), reason: z.string().optional(),
+    binding: bindingSchema, economics: z.null(), periods: z.null(),
+    priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
+      price_krw: z.int(), amount_krw: z.int() })).optional(),
+    project_cash_flow: z.array(z.object({ month: z.string(), receipts: z.int(), payments: z.int(),
+      project_cf: z.int(), cumulative_project_cf: z.int(), cash_shortfall: z.int().optional() })).nullable().optional(),
+    pre_financing_summary: preFinancingSummarySchema.nullable().optional(),
+    financing_cost_dependency: z.string().optional(),
+    scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), ratioSchema])).optional(),
+    lines: z.array(resultLine).optional(),
+    reason: z.string().optional(),
+    semantic_reason: z.string().optional(),
+    unavailable_metrics: z.record(z.string(), unavailableMetricSchema).optional(),
+    // #296: display-only totals of a calculated Run with a semantic error; never a gate input.
+    display_only_metrics: z.record(z.string(), z.int()).optional(),
   }),
 ]);
 export const mappingSchema = z.looseObject({ site_id: id, site_version: id, snapshot_id: snapshot, plan_site_id: id });
 const screening = z.looseObject({
   contract_version: z.literal('b2-screening-1'),
   state: id,
-  rule_scope: z.looseObject({ active_real_rules: z.literal(0), activation: id }),
+  rule_scope: z.looseObject({ active_real_rules: z.literal(0), activation: id.optional() }),
   result: z.looseObject({ threshold: z.string().nullable() }).nullable(),
-}).refine(s => s.rule_scope.activation === 'synthetic' || s.result?.threshold == null);
+}).refine(s => s.result === null || (s.rule_scope.activation !== undefined &&
+  (s.rule_scope.activation === 'synthetic' || s.result.threshold === null)));
+export const restoreVerificationSchema = z.object({
+  revision: version,
+  items: z.array(z.object({
+    kind: z.enum(['pf', 'market_price']),
+    target: z.enum(['interest_rate', 'price_row']),
+    row_id: z.string().nullable(), state: z.enum(['verified', 'unverified']), reason: z.string().nullable(),
+  })),
+});
+export type RestoreVerification = z.infer<typeof restoreVerificationSchema>;
 export const viewSchema = z.looseObject({
   contract_version: z.literal('x1-session-candidate-1'),
   revision: version, request_sequence: counter, snapshot_id: snapshot,
@@ -293,6 +639,7 @@ export const viewSchema = z.looseObject({
   request: requestSchema,
   result: result.nullable(),
   calculation_state: z.enum(['current', 'stale', 'calculating', 'error']),
+  calculation_status: calculationStatusSchema.optional(),
   calculation_error: z.object({ code: id, retryable: z.literal(true) }).nullable(),
   screening_state: id,
   screening: screening.nullable(), screening_mapping: object.nullable(), screening_input: object.nullable(), rule_id: id.nullable(),
@@ -301,6 +648,7 @@ export const viewSchema = z.looseObject({
   actual_project_verified: z.literal(false),
   claim_boundary: claimSchema,
   finance_safety: financeSafetySchema,
+  restore_verification: restoreVerificationSchema.optional(),
 }).refine(view => (
   view.snapshot_id === view.source.snapshot_id && view.snapshot_id === view.mapping.snapshot_id &&
   view.source_state === view.source.state && view.mode === view.source.mode &&
@@ -323,6 +671,14 @@ export const metricSchema = z.union([
   z.object({ baseline: z.int(), alternative: z.int(), delta: z.int(), reason: z.null() }),
   z.object({ baseline: z.null(), alternative: z.null(), delta: z.null(), reason: id }),
 ]);
+// #295: 각 Run 자신의 요약 값. 한쪽만 산출돼도 산출된 쪽 값을 유지한다(서버 comparison.schema.json summary_values).
+const independentSide = z.object({
+  revenue: z.int().nullable(), cost_before_finance: z.int().nullable(), finance_cost: z.int().nullable(),
+  scoped_margin_before_finance: z.int().nullable(), scoped_margin_after_finance: z.int().nullable(),
+  additional_funding_required: z.int().nullable(), remaining_funds: z.int().nullable(),
+  pre_financing_max_cash_shortfall: z.int().nullable().optional(),
+  closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
+});
 const comparisonScope = {
   contract_version: z.literal('x1-comparison-candidate-1'),
   scope: z.literal('scenario_only'), legal_status: legalStatus,
@@ -336,19 +692,24 @@ const comparison = z.discriminatedUnion('state', [
     ...comparisonScope, state: z.literal('comparable'), reason: z.null(), pair_id: snapshot,
     currency: z.literal('KRW'), delta_definition: z.literal('alternative_minus_baseline'),
     metrics: z.object({
-      revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema, project_profit: metricSchema,
-      closing_cash: metricSchema, maximum_cash_deficit: metricSchema, peak_debt_before_repayment: metricSchema,
+      revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema,
+      scoped_margin_before_finance: metricSchema, scoped_margin_after_finance: metricSchema,
+      additional_funding_required: metricSchema, remaining_funds: metricSchema,
+      pre_financing_max_cash_shortfall: metricSchema.optional(),
+      closing_cash: metricSchema, maximum_cash_deficit: metricSchema,
     }),
     periods: z.array(z.object({
       month: period.shape.month,
       metrics: z.object({
         receipts: metricSchema, payments: metricSchema, project_cf: metricSchema, financing_cf: metricSchema,
-        closing_cash: metricSchema, closing_debt: metricSchema, principal_repayment: metricSchema,
+        closing_cash: metricSchema,
         interest_paid: metricSchema, fees_paid: metricSchema,
       }),
     })),
     changed_input_paths: z.array(z.string()),
     identities: z.tuple([comparisonIdentity(), comparisonIdentity()]),
+    // 서버 스키마에서 선택 필드: 없으면 화면은 지금처럼 metrics만 쓴다.
+    independent_values: z.object({ baseline: independentSide, alternative: independentSide }).optional(),
   }),
 ]);
 function comparisonIdentity() {
@@ -367,6 +728,8 @@ export type Session = z.infer<typeof sessionSchema>;
 export type Comparison = z.infer<typeof comparisonSchema>;
 export type Command =
   | { operation: 'edit'; request: ReviewRequest }
+  // 저장본 복원(#317): edit와 같되 서버가 저장된 PF·시장 근거를 대상별로 다시 확인한다.
+  | { operation: 'restore'; request: ReviewRequest }
   | { operation: 'attach_screening'; input: Record<string, unknown>; rule_id: string; mapping: Record<string, unknown> }
   | { operation: 'undo' | 'begin' | 'calculate' }
   | { operation: 'complete' | 'cancel'; job_id: string };

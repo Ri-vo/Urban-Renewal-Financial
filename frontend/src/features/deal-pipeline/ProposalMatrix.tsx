@@ -20,7 +20,7 @@ export function ProposalMatrix({ cases, busy, onOpen, onSourceReviewed }: {
   function inspect() {
     request.invalidate(); setResolved(null); setLastOpened(null); setMessage('원천 확인 중 · 이전 자료 숨김');
     void request.run(signal => Promise.all(selected.map(async deal => {
-      try { return { deal, source: await resolveDealSource(deal, sessionStorage.getItem(draftKey(deal.local_deal_id)), api.source, signal) }; }
+      try { return { deal, source: await resolveDealSource(deal, sessionStorage.getItem(draftKey(deal.local_deal_id)), api.source, signal, api.projectSource) }; }
       catch { return { deal, source: { state: 'unavailable' as const, reason: '원천 조회 또는 탭 저장 접근 실패 · 정상 0건 아님' } }; }
     })), outcome => {
       if ('error' in outcome) { setMessage('원천 확인 실패 · 이전 자료는 표시하지 않습니다.'); return; }

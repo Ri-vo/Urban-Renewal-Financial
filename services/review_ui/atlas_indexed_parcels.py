@@ -3,13 +3,14 @@ from contextlib import closing, contextmanager
 from functools import lru_cache
 import json
 from pathlib import Path
+import re
 import sqlite3
 
 from pyproj import Transformer
 import shapely
 from shapely.geometry import box, mapping
 
-from .atlas_parcels import InventoryUnavailable
+from .atlas_parcels import InventoryUnavailable, has_province_prefix
 
 
 @lru_cache(maxsize=1)
@@ -29,10 +30,11 @@ class IndexedParcelInventory:
         folder = Path(folder)
         self.files = {}
         try:
-            for region in ('11', '41'):
-                path = folder / f'parcels-{region}.sqlite'
-                if not path.is_file():
+            for path in sorted(folder.glob('parcels-*.sqlite')):
+                match = re.fullmatch(r'parcels-([0-9]{2})\.sqlite', path.name)
+                if not match or not path.is_file():
                     continue
+                region = match[1]
                 with closing(connect_file(path)) as db:
                     schema, = db.execute('PRAGMA user_version').fetchone()
                     actual_region, edition, digest, report = db.execute('SELECT * FROM edition').fetchone()
@@ -59,7 +61,9 @@ class IndexedParcelInventory:
                       'reference_date': None, 'map_area_m2': area}
         if attributes:
             shard, source_row, source_attributes = raw
-            properties.update(source_shard=shard, source_row=source_row, source_attributes=json.loads(source_attributes))
+            properties.update(source_shard=shard, source_row=source_row,
+                              source_attributes=json.loads(source_attributes)
+                              if isinstance(source_attributes, str) else source_attributes)
         return {'type': 'Feature', 'geometry': mapping(shapely.orient_polygons(geom)), 'properties': properties}
 
     @staticmethod
@@ -82,7 +86,8 @@ class IndexedParcelInventory:
             with self._open(path) as db:
                 cursor = db.execute('''SELECT p.pnu,p.address,p.area,p.geometry
                     FROM parcel_bounds b CROSS JOIN parcel p ON b.id=p.id
-                    WHERE b.maxx>=? AND b.minx<=? AND b.maxy>=? AND b.miny<=?''',
+                    WHERE b.maxx>=? AND b.minx<=? AND b.maxy>=? AND b.miny<=?
+                    ORDER BY b.minx, b.miny, p.pnu''',
                     (x1 - 1, x2 + 1, y1 - 1, y2 + 1))
                 for row in cursor:
                     geom = self._wgs(row[3])
@@ -98,17 +103,20 @@ class IndexedParcelInventory:
 
     def candidates(self, pnus):
         return [(p['source_edition'], None, p['pnu'], f['geometry'])
-                for f in self.find_parcels(pnus=pnus, limit=len(pnus)) for p in [f['properties']]]
+                for f in self.find_parcels(pnus=pnus, limit=len(pnus), attributes=False)
+                for p in [f['properties']]]
 
-    def find_parcels(self, *, pnus=(), lot=None, related=(), limit):
+    def find_parcels(self, *, pnus=(), lot=None, related=(), limit, attributes=True):
         result = {}
-        columns = 'pnu,address,area,geometry,shard,source_row,attributes'
+        columns = 'pnu,address,area,geometry'
+        if attributes:
+            columns += ',shard,source_row,attributes'
         for region, (path, edition, _, _) in self.files.items():
             with self._open(path) as db:
                 def add(rows):
                     for row in rows:
                         if row[0] not in result:
-                            result[row[0]] = self._feature(row, region, edition, self._wgs(row[3]), attributes=True)
+                            result[row[0]] = self._feature(row, region, edition, self._wgs(row[3]), attributes=attributes)
                         if len(result) >= limit:
                             return True
                     return False
@@ -120,7 +128,7 @@ class IndexedParcelInventory:
                 )):
                     break
                 for address in ([lot] if lot else related):
-                    if address.startswith(('서울특별시 ', '경기도 ')):
+                    if has_province_prefix(address):
                         rows = db.execute(f'SELECT {columns} FROM parcel WHERE address=? LIMIT ?', (address, limit))
                     else:
                         prefix = address[::-1].replace('!', '!!').replace('%', '!%').replace('_', '!_')

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
 import { managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, proposalIdFromHash, type WorkspacePage } from './management-model';
 import { useManagementProjects, type ManagementState } from './management-projects';
@@ -7,12 +7,12 @@ export type { WorkspacePage } from './management-model';
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
-  setProject: (label: string) => void;
   management: ManagementState;
   managementProjectId: string | null;
   managementAtlasProjectId: string | null;
   originProposalId: string | null;
   reloadManagement: () => void;
+  setManagementNavigationGuard: (guard: (() => boolean) | null) => void;
 } | null>(null);
 export function useWorkspace() {
   const value = useContext(WorkspaceContext);
@@ -29,9 +29,13 @@ export function WorkspaceShell({
   const [managementAtlasProjectId, setManagementAtlasProjectId] = useState(() => managementAtlasProjectIdFromHash(location.hash));
   const [originProposalId, setOriginProposalId] = useState(() => proposalIdFromHash(location.hash));
   const { management, reloadManagement } = useManagementProjects();
-  const [project, setProject] = useState('검토 대상 미선택');
+  const guard = useRef<(() => boolean) | null>(null);
+  const acceptedHash = useRef(location.hash);
+  function setManagementNavigationGuard(next: (() => boolean) | null) { guard.current = next; }
   function navigate(next: WorkspacePage) {
     const hash = next === 'landing' ? '#/' : `#/${next}`;
+    if (location.hash !== hash && guard.current && !guard.current()) return;
+    acceptedHash.current = hash;
     if (location.hash !== hash) location.hash = hash;
     setManagementProjectId(null);
     setManagementAtlasProjectId(null);
@@ -40,6 +44,11 @@ export function WorkspaceShell({
   }
   useEffect(() => {
     function changed() {
+      if (location.hash.startsWith('#/') && location.hash !== acceptedHash.current && guard.current && !guard.current()) {
+        history.replaceState(history.state, '', acceptedHash.current || location.pathname + location.search);
+        return;
+      }
+      if (location.hash.startsWith('#/')) acceptedHash.current = location.hash;
       const next = pageFromHash(location.hash) ?? (location.hash.startsWith('#/') ? 'landing' : null);
       if (next) {
         setPage(next);
@@ -72,13 +81,13 @@ export function WorkspaceShell({
       window.scrollTo(0, 0);
     }
   }, [page, managementProjectId, managementAtlasProjectId]);
-  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={page === target ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
+  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
     {home && <StageIcon icon="home" active={page === 'home'} />}{label}
   </a>;
   return <WorkspaceContext value={{
     page,
     navigate,
-    setProject, management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement
+    management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement, setManagementNavigationGuard
   }}>
     <div className="peak-app" onClick={event => {
       const link = (event.target as HTMLElement).closest('a');
@@ -87,6 +96,7 @@ export function WorkspaceShell({
         '#scenario-comparison-heading': 'finance',
         '#run-validity-heading': 'finance',
         '#finance-inputs': 'finance',
+        '#finance-summary': 'finance',
         '#workspace-entry-heading': 'home',
         '#decision-brief-heading': 'decision'
       };
@@ -110,7 +120,7 @@ export function WorkspaceShell({
             {navLink('home', '업무 홈', true)}
             <p className="peak-nav-caption">작업 단계</p>
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
-            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}{navLink('reverse', '목표 충족 조건 찾기')}</NavGroup>
+            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
             <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
           </nav>

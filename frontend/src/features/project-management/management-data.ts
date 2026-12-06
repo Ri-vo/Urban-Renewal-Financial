@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { readPipeline } from '../deal-pipeline/pipeline';
+import { displayEok, exactWon } from '../finance/money-format';
+import { useEffect, useRef, useState } from 'react';
 import { loadProject } from '../../api';
 import { actualLabel, loadHistory, timeline, type History, type Project } from './live';
 import type { MonthState } from './model';
-import { loadBaselineCalculation, loadCurrentCalculation, type ManagementCalculation } from './finance-api';
+import { baselineCandidates, loadBaselineCalculation, loadCurrentCalculation, type ManagementCalculation } from './finance-api';
 import { amountDelta, asRecord } from './finance-boundary';
 
 export const unknown = '미확인';
@@ -17,12 +19,17 @@ function money(value: unknown) {
 }
 export const decisionLabels: Record<string, string> = { continue: '검토 계속', revise: '조건 수정', hold: '보류' };
 
+export type DetailPart = 'history' | 'current' | 'baseline';
 type Detail = { status: string; project: Project | null; history: History;
-  current: ManagementCalculation | null; baseline: ManagementCalculation | null };
-const blank: Detail = { status: '관리 사업을 선택하세요', project: null, history: [], current: null, baseline: null };
+  current: ManagementCalculation | null; baseline: ManagementCalculation | null;
+  pending: readonly DetailPart[]; failed: readonly DetailPart[] };
+const blank: Detail = { status: '관리 사업을 선택하세요', project: null, history: [], current: null, baseline: null, pending: [], failed: [] };
 
 export function useManagementDetail(id: string | null, revision: number) {
   const [loaded, setLoaded] = useState<{ id: string; revision: number; data: Detail }>();
+  // Historical baseline results are immutable; reuse one per baseline version and candidate set.
+  // Current results, history and comparisons are re-read: the server re-validates them on every read.
+  const baselineReuse = useRef<{ key: string; value: ManagementCalculation | null }>(undefined);
   useEffect(() => {
     if (!id) return;
     const controller = new AbortController();
@@ -31,14 +38,27 @@ export function useManagementDetail(id: string | null, revision: number) {
     void (async () => {
       try {
         const project = await loadProject(id, signal);
-        const [history, current, baseline] = await Promise.allSettled([
-          loadHistory(id, signal), loadCurrentCalculation(project, signal), loadBaselineCalculation(project, signal),
+        const baselineKey = JSON.stringify([project.id, project.baseline_version, baselineCandidates(project)]);
+        const reused = baselineReuse.current?.key === baselineKey ? baselineReuse.current : undefined;
+        let data: Detail = { status: '', project, history: [], current: null, baseline: reused?.value ?? null,
+          pending: reused ? ['history', 'current'] : ['history', 'current', 'baseline'], failed: [] };
+        publish(data);
+        // Each independent part is shown as soon as it settles; a failed part does not hide the others.
+        const settle = <K extends DetailPart>(part: K, task: Promise<Detail[K]>, onValue?: (value: Detail[K]) => void) =>
+          task.then(value => ({ value }), () => null).then(outcome => {
+            if (signal.aborted) return;
+            if (outcome) onValue?.(outcome.value);
+            const failed = outcome ? data.failed : [...data.failed, part];
+            data = { ...data, ...(outcome ? { [part]: outcome.value } : {}), pending: data.pending.filter(item => item !== part),
+              failed, status: failed.length ? '일부 기록 조회 실패' : '' };
+            publish(data);
+          });
+        await Promise.all([
+          settle('history', loadHistory(id, signal)),
+          settle('current', loadCurrentCalculation(project, signal)),
+          reused ? undefined : settle('baseline', loadBaselineCalculation(project, signal),
+            value => { baselineReuse.current = { key: baselineKey, value }; }),
         ]);
-        publish({ project, history: history.status === 'fulfilled' ? history.value : [],
-          current: current.status === 'fulfilled' ? current.value : null,
-          baseline: baseline.status === 'fulfilled' ? baseline.value : null,
-          status: [history, current, baseline].some(reply => reply.status === 'rejected') ? '일부 기록 조회 실패' : '',
-        });
       } catch (error) {
         const code = error instanceof Error ? error.message : '';
         const status = ({
@@ -106,35 +126,68 @@ export function financeData(detail: Detail) {
     ['매출', baseline?.economics.revenue, latest?.economics.revenue],
     ['금융비용 전 사업비', baseline?.economics.cost_before_finance, latest?.economics.cost_before_finance],
     ['금융비용', baseline?.economics.finance_cost, latest?.economics.finance_cost],
-    ['범위 내 사업손익', baseline?.economics.project_profit, latest?.economics.project_profit],
+    ['금융 후 부분 수지', baseline?.economics.scoped_margin_after_finance, latest?.economics.scoped_margin_after_finance],
     ['최대 월말 부족액', baseline?.maximum_cash_deficit, latest?.maximum_cash_deficit],
   ] as const).map(([item, a, b]) => {
     const delta = amountDelta(a, b);
     return { item, baseline: money(a), actual: unset, before: unset, after: money(b),
-      delta: delta === null ? unset : (delta > 0 ? '+' : '') + money(delta) };
+      delta: delta === null ? unset : (delta > 0 ? '+' : '') + money(delta),
+      display: { baseline: displayEok(a), after: displayEok(b), delta: delta === null ? unset : (delta > 0 ? '+' : '') + displayEok(delta) },
+      exact: { baseline: exactWon(a), after: exactWon(b), delta: exactWon(delta) } };
   });
   const periods = new Map(latest?.periods.map(item => [item.month, item]));
   const actuals = new Map(Object.values(detail.project?.actuals ?? {}).map(item => [item.month, item]));
   const months = [...new Set([...periods.keys(), ...actuals.keys()])].sort().map((month): {
-    month: string; payment: string; receipt: string; pf: string; draw: string; bridge: string;
-    balance: string; state: MonthState; actuals: string[];
+    month: string; payment: string; receipt: string; pf: string; bridge: string;
+    balance: string; state: MonthState; actuals: string[]; display: { payment: string; receipt: string; balance: string }; exact: { payment: string; receipt: string; balance: string };
   } => {
     const period = periods.get(month);
     const actual = actuals.get(month);
     const state: MonthState = actual && Object.values(actual.values).some(value => value.status === 'missing') ? 'missing' : '';
     return { month, payment: money(period?.payments), receipt: money(period?.receipts), pf: '미지원',
-      draw: money(period?.debt_draw), bridge: '미지원', balance: money(period?.closing_cash), state,
+      bridge: '미지원', balance: money(period?.closing_cash), state,
+      display: { payment: displayEok(period?.payments), receipt: displayEok(period?.receipts), balance: displayEok(period?.closing_cash) },
+      exact: { payment: exactWon(period?.payments), receipt: exactWon(period?.receipts), balance: exactWon(period?.closing_cash) },
       actuals: Object.entries(actuals.get(month)?.values ?? {}).map(([label, value]) =>
         label + ' ' + (value.status === 'confirmed' ? money(value.value) : actualLabel(value.status, value.value))),
     };
   });
   return { forecast, months, recalculated: latest !== null,
-    costs: [
-      { label: '총 사업비', value: unset, note: '승인 총사업비 집계 근거 미확인' },
-      { label: '계약 확정액', value: unset, note: '계약 확정액 집계 미지원' },
-      { label: '실지급액', value: unset, note: '지급 계정 범위와 집계 기간 미확인' },
-      { label: '앞으로 예상 비용', value: unset, note: '확인 실적과 전망의 잔여 비용 집계 미지원' },
-      { label: '완료 예상 총사업비', value: unset, note: '실적과 전망의 합산 근거 미확인' },
-    ],
+    costs: forecast.map(row => ({ label: row.item, value: row.display.after, note: '최신 전망 · 억원', exact: row.exact.after })),
   };
+}
+
+
+/** A missing current result is reported only once its read has settled without error. */
+export function currentResultMissing(detail: Pick<Detail, 'project' | 'status' | 'current' | 'pending'>, busy: boolean) {
+  return !!detail.project && !detail.status && !detail.pending.includes('current') && !busy && !detail.current;
+}
+
+export type ManagementAction = { key: string; title: string; detail: string; tab: number; scheduleId?: string; riskId?: string };
+export function managementActions(project: Project | null, recalculationNeeded: boolean): ManagementAction[] {
+  if (!project) return [];
+  const actions: ManagementAction[] = [];
+  for (const milestone of Object.values(project.milestones)) {
+    for (const id of milestone.predecessors) {
+      const prerequisite = project.milestones[id];
+      if (prerequisite && !prerequisite.actual_date && !prerequisite.forecast_date) {
+        if (!actions.some(action => action.key === 'schedule:' + id)) actions.push({
+          key: 'schedule:' + id, title: prerequisite.name + ' 일정 확인',
+          detail: milestone.name + '의 선행조건이 미확정입니다', tab: 0, scheduleId: id,
+        });
+      }
+    }
+  }
+  for (const risk of Object.values(project.risks)) {
+    if (risk.status !== 'closed' && (!risk.owner || !risk.due_date)) actions.push({
+      key: 'risk:' + risk.id, title: risk.cause, detail: '담당자·기한 지정', tab: 1, riskId: risk.id,
+    });
+  }
+  if (recalculationNeeded) actions.push({ key: 'finance', title: '최신 전망 재계산', detail: '현재 판본의 계산 결과가 없습니다', tab: 2 });
+  return actions;
+}
+
+export function managementOrigin(storage: Pick<Storage, 'getItem'>, proposalId: string | undefined) {
+  const pipeline = readPipeline(storage);
+  return { warning: pipeline.warning, proposal: pipeline.warning ? undefined : pipeline.value.cases.find(item => item.local_deal_id === proposalId) };
 }

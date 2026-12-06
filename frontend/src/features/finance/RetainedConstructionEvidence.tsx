@@ -1,0 +1,91 @@
+import { useState } from 'react';
+import type { createApiClient } from '../../api';
+import { redevelopmentObservation, type ProjectReview, type RedevelopmentObservation } from '../../contracts';
+import { evidenceUrl } from '../evidence/evidence-reader';
+
+type Search = ReturnType<typeof createApiClient>['retainedContracts'];
+type Contract = Awaited<ReturnType<Search>>['items'][number];
+
+const fields: Record<string, string> = {
+  disclosed_amount_krw: '공시액', attributable_amount_krw: '시공사 귀속액',
+  derived_total_amount_krw: '역산 전체 계약액(참조)',
+  basic_contract_krw: '수주상황 기본도급액', completed_construction_amount_krw: '수주상황 완성공사액',
+  remaining_contract_krw: '수주상황 계약잔액', contract_date: '계약일', reference_date: '관측일',
+  contract_start_date: '공시 착공일', contract_end_date: '공시 종료일',
+  construction_duration_months: '공시 공사기간(개월)', duration_basis: '공사기간 기준',
+  project_location: '사업지 위치',
+  amendment_original_date: '정정 전 공시일', amendment_receipt_no: '정정 전 접수번호',
+  participation_ratio: '참여 비율', contracting_party: '계약 상대방', vat_basis: 'VAT',
+  contract_scope: '계약 범위', classification: '공시 유형',
+};
+const won = new Intl.NumberFormat('ko-KR');
+
+export function ConstructionObservation({ item }: { item: RedevelopmentObservation }) {
+  const url = evidenceUrl(item.source_url);
+  return <p>{item.label}: {String(item.value)} {item.unit} · {item.scope} · VAT {item.vat_basis ?? '미확인'}
+    {item.participation_pct != null && <> · 시공사 지분 {item.participation_pct}%</>}
+    {item.reference_date && <> · 기준일 {item.reference_date}</>}
+    {item.decision_date && <> · 의결일 {item.decision_date}</>}
+    {item.published_on && <> · 공시일 {item.published_on}</>}
+    {' · '}{item.edition}{item.limitation_detail && <> · {item.limitation_detail}</>}
+    {' · '}{url && <a href={url} target="_blank" rel="noreferrer">출처</a>}
+  </p>;
+}
+
+export function RetainedConstructionEvidence({ search, project }: { search?: Search; project?: ProjectReview }) {
+  const [filter, setFilter] = useState('project');
+  const [value, setValue] = useState('');
+  const [reference, setReference] = useState<Contract[]>();
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const items = reference ?? project?.external_evidence?.contracts ?? [];
+  return <details>
+    <summary>보존 시공·도급 공시</summary>
+    {search && <form onSubmit={async event => {
+      event.preventDefault();
+      if (!value.trim()) return;
+      setBusy(true);
+      setReference([]);
+      setStatus('공시를 조회하고 있습니다.');
+      try {
+        const reply = await search(filter, value.trim());
+        setReference(reply.items);
+        setStatus(reply.items.length ? `독립 검색 · 참조 관측 ${reply.items.length}건${reply.truncated ? ' · 검색 조건을 좁혀 주세요.' : ''}`
+          : '해당 범위에서 보존 공시를 찾지 못했습니다.');
+      } catch {
+        setStatus('보존 공시를 불러오지 못했습니다.');
+      } finally {
+        setBusy(false);
+      }
+    }}>
+      <label>검색 기준 <select value={filter} onChange={event => setFilter(event.target.value)}>
+        <option value="project">사업명</option><option value="party">계약 참여자·공시 제출자</option>
+        <option value="receipt">공시 접수번호</option><option value="source">원천</option>
+      </select></label>
+      <label>검색어 <input maxLength={100} value={value} onChange={event => setValue(event.target.value)} /></label>
+      <button disabled={busy || !value.trim()}>검색</button>{' '}
+      {reference && project && <button type="button" disabled={busy} onClick={() => { setReference(undefined); setStatus(''); }}>사업지 연결 근거</button>}
+    </form>}
+    <p role="status">{status || (project?.external_evidence?.contract_state === 'unavailable' ? '도급 공시 연결 근거를 조회할 수 없습니다.'
+      : items.length ? '선택 사업지 연결 근거' : project ? '연결된 보존 도급 공시를 찾지 못했습니다.' : '보존 공시 미조회')}</p>
+    {items.map(item => {
+      const url = evidenceUrl(item.observation.source_url ?? item.observation.public_disclosure_url);
+      const scope = item.observation.scope === 'issuer_reported_order_book_not_full_project_budget'
+        ? '시공사 수주상황 보고 범위' : null;
+      return <section key={item.edition + ':' + item.record_id}>
+        <p>{item.project_name ?? '사업명 미확인'} · {item.issuer ?? '제출자 미확인'} · {item.publication_date ?? '공시일 미확인'}
+          {' · '}{item.record_id} · {item.status === 'derived_report_only' ? '파서 검증 요약' : item.relationship ?? '참조 관측'}</p>
+        <p>판본 {item.edition}{scope && <> · {scope}</>} {url && <a href={url} target="_blank" rel="noreferrer">원문 보기</a>}</p>
+        <ul>{Object.entries(fields).map(([key, label]) => {
+          const value = item.observation[key];
+          if (typeof value !== 'string' && typeof value !== 'number') return null;
+          return <li key={key}>{label} {typeof value === 'number' ? won.format(value) : value}{key.endsWith('_krw') && '원'}</li>;
+        })}</ul>
+        {Array.isArray(item.observation.review_observations) && item.observation.review_observations.map((observation, index) => {
+          const parsed = redevelopmentObservation.safeParse(observation);
+          return parsed.success ? <ConstructionObservation key={index} item={parsed.data} /> : null;
+        })}
+      </section>;
+    })}
+  </details>;
+}

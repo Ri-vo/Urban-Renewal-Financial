@@ -33,13 +33,36 @@ class ComparisonTests(unittest.TestCase):
         result=compare(self.a,b)
         self.assertEqual(result['state'],'comparable')
         self.validator.validate(result)
-        self.assertEqual(result['metrics']['project_profit']['delta'],-100)
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],-100)
         self.assertEqual(result['metrics']['closing_cash']['delta'],-100)
         self.assertEqual([r['metrics']['receipts']['delta'] for r in result['periods']],[-10,-30,-60])
         self.assertEqual(self.a,original)
         self.assertIn('scenario.price_rows[0].price_krw',result['changed_input_paths'])
         self.assertEqual(result['scope'],'scenario_only')
         self.assertEqual(result['legal_status'],'needs_expert')
+
+    def test_baseline_only_values_survive_beside_suppressed_deltas(self):
+        """#295: when only the baseline is fully calculated, keep its own values."""
+        b=self.alternative(lambda r:r['finance']['opening_cash'].update(value=None,status='unknown'))
+        self.assertEqual(b['result']['missing_inputs'],['opening_cash'])
+        result=compare(self.a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        # Existing delta contract is unchanged: a one-sided metric has null values and a reason.
+        self.assertEqual(result['metrics']['closing_cash'],dict(baseline=None,alternative=None,delta=None,
+                                                               reason='missing_or_invalid_numeric_value'))
+        self.assertEqual(result['metrics']['revenue'],dict(baseline=1000,alternative=1000,delta=0,reason=None))
+        self.assertEqual(result['independent_values'],dict(
+            baseline=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
+                          scoped_margin_before_finance=420,scoped_margin_after_finance=412,
+                          additional_funding_required=0,remaining_funds=412,
+                          pre_financing_max_cash_shortfall=190,
+                          closing_cash=422,maximum_cash_deficit=183),
+            alternative=dict(revenue=1000,cost_before_finance=580,finance_cost=8,
+                             scoped_margin_before_finance=420,scoped_margin_after_finance=412,
+                             additional_funding_required=0,remaining_funds=412,
+                             pre_financing_max_cash_shortfall=190,
+                             closing_cash=None,maximum_cash_deficit=None)))
 
     def test_comparison_result_and_inputs_are_isolated(self):
         b=deepcopy(self.a)
@@ -56,40 +79,61 @@ class ComparisonTests(unittest.TestCase):
             bad=deepcopy(self.a);bad[key]=value
             self.assertEqual(compare(self.a,bad)['reason'],'invalid_run_binding')
 
-    def test_interest_delta_is_separate_from_operating_economics(self):
-        b=self.alternative(lambda r:r['finance']['loan']['annual_rate_bps'].update(value=2400))
+    def test_explicit_fee_delta_is_separate_from_operating_economics(self):
+        def add_fee(r):
+            r['finance']['schedule'][0]['fees_paid']['value'] = 8
+        b=self.alternative(add_fee)
         result=compare(self.a,b)
         self.assertEqual(result['metrics']['revenue']['delta'],0)
         self.assertEqual(result['metrics']['finance_cost']['delta'],5)
-        self.assertEqual(result['metrics']['project_profit']['delta'],-5)
-        self.assertEqual(result['metrics']['peak_debt_before_repayment']['delta'],0)
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],-5)
+        self.assertNotIn('peak_debt_before_repayment', result['metrics'])
 
     def test_delay_preserves_revenue_profit_but_worsens_early_cash(self):
         b=self.alternative(lambda r:r['scenario'].update(receipt_weights=['0','0','1']))
         result=compare(self.a,b)
-        self.assertEqual(result['metrics']['project_profit']['delta'],0)
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],0)
         self.assertEqual(result['metrics']['closing_cash']['delta'],0)
-        self.assertEqual(result['metrics']['maximum_cash_deficit']['delta'],271)
-        self.assertEqual([r['metrics']['closing_cash']['delta'] for r in result['periods']],[-110,-440,0])
+        self.assertEqual(result['metrics']['maximum_cash_deficit']['delta'],248)
+        self.assertEqual([r['metrics']['closing_cash']['delta'] for r in result['periods']],[-100,-400,0])
 
     def test_stale_error_and_missing_cost_never_create_zero_delta(self):
         for state in ('stale','error','calculating'):
             b=deepcopy(self.a);b['calculation_state']=state
             result=compare(self.a,b)
             self.assertEqual(result['state'],'not_comparable');self.assertIsNone(result['metrics'])
-        def unknown(r):r['budget']['costs']['tax']['economic_total'].update(value=None,status='unknown')
+        def unknown(r):r['finance']['opening_cash'].update(value=None,status='unknown')
         b=self.alternative(unknown)
-        self.assertEqual(compare(self.a,b)['reason'],'missing_financial_inputs')
+        result = compare(self.a, b)
+        self.assertEqual(result['state'], 'comparable')
+        self.assertEqual(result['metrics']['revenue']['delta'], 0)
+        self.assertEqual(result['metrics']['cost_before_finance']['delta'], 0)
+        self.assertIsNone(result['metrics']['closing_cash']['delta'])
+        self.assertEqual(result['periods'], [])
 
     def test_same_partial_coverage_suppresses_profit_not_known_cash(self):
         a=self.alternative(lambda r:r['budget'].update(coverage='partial'))
         b=deepcopy(a)
         result=compare(a,b)
         self.assertEqual(result['state'],'comparable')
-        self.assertIsNone(result['metrics']['project_profit']['delta'])
-        self.assertEqual(result['metrics']['project_profit']['reason'],'partial_coverage')
+        self.assertNotIn('project_profit', result['metrics'])
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['delta'],0)
         self.validator.validate(result)
         self.assertEqual(result['metrics']['closing_cash']['delta'],0)
+
+    def test_partial_coverage_never_exposes_project_profit_as_an_independent_value(self):
+        """#295: project_profit is removed in DEV1 2.0; scoped_margin_after_finance is reported instead."""
+        from services.review_ui.investment_projection import MONEY, _comparison
+        a=self.alternative(lambda r:r['budget'].update(coverage='partial'))
+        self.assertNotIn('project_profit', a['result']['economics'])
+        result=compare(a,deepcopy(a))
+        self.validator.validate(result)
+        self.assertNotIn('project_profit', result['independent_values']['baseline'])
+        self.assertEqual(result['independent_values']['baseline']['revenue'],1000)
+        self.assertEqual(result['independent_values']['baseline']['cost_before_finance'],580)
+        summary=_comparison(result,a,a['request'])[0]
+        row=next(row for row in summary['rows'] if row[0]==MONEY['scoped_margin_after_finance'])
+        self.assertEqual(row[1:4],(412,412,0))
 
     def test_cross_site_snapshot_and_accounting_definition_blocked(self):
         b=deepcopy(self.a);b['mapping']['site_id']='other'
@@ -108,10 +152,10 @@ class ComparisonTests(unittest.TestCase):
         self.assertFalse(comparison_current(result,self.a,changed))
 
     def test_boolean_numeric_alias_never_becomes_money(self):
-        b=deepcopy(self.a);b['result']['economics']['project_profit']=True
+        b=deepcopy(self.a);b['result']['economics']['scoped_margin_after_finance']=True
         result=compare(self.a,b)
-        self.assertIsNone(result['metrics']['project_profit']['delta'])
-        self.assertEqual(result['metrics']['project_profit']['reason'],'missing_or_invalid_numeric_value')
+        self.assertIsNone(result['metrics']['scoped_margin_after_finance']['delta'])
+        self.assertEqual(result['metrics']['scoped_margin_after_finance']['reason'],'missing_or_invalid_numeric_value')
 
     def test_different_reference_date_blocks_financial_delta(self):
         b=self.alternative(lambda r:r['plan'].update(reference_date='2026-11-04'))

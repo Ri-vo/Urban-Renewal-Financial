@@ -26,6 +26,25 @@ git -C "$repo" fetch --quiet --no-tags origin +refs/heads/main:refs/remotes/orig
 revision=$(git -C "$repo" rev-parse --verify 'refs/remotes/origin/main^{commit}')
 [[ "$revision" =~ ^[a-f0-9]{40}$ ]]
 image="peak-local:$revision"
+if [[ ! -f "$root/current" ]]; then
+  echo 'Skipping deployment: no recorded current release for migration comparison' >&2
+  exit 1
+fi
+mapfile -t active < "$root/current"
+[[ ${#active[@]} == 2 && "${active[0]}" =~ ^peak-local:[a-f0-9]{40}$ ]] || { echo 'Invalid current release' >&2; exit 1; }
+current_revision=${active[0]#peak-local:}
+if ! git -C "$repo" cat-file -e "$current_revision^{commit}"; then
+  echo 'Skipping deployment: current commit is unavailable for migration comparison' >&2
+  exit 1
+fi
+if ! git -C "$repo" merge-base --is-ancestor "$current_revision" "$revision"; then
+  echo 'Skipping deployment: main does not descend from the current release' >&2
+  exit 1
+fi
+if ! git -C "$repo" diff --quiet "$current_revision" "$revision" -- services/management/migrations services/source_geo/migrations; then
+  echo "Skipping $revision: migration files changed; administrative migration review and deployment required" >&2
+  exit 1
+fi
 if [[ -f "$root/current" ]] && [[ "$(head -n 1 "$root/current")" == "$image" ]]; then
   exit
 fi

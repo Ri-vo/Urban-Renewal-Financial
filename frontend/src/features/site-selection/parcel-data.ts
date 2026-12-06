@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { parcelProjection } from './parcel-projection';
 
-const pnu = z.string().regex(/^(?:11|41)\d{8}[12]\d{8}$/);
+const pnu = z.string().regex(/^\d{10}[12]\d{8}$/);
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const rings = z.array(z.array(point).min(4)).min(1);
 const geometry = z.discriminatedUnion('type', [
@@ -9,18 +9,27 @@ const geometry = z.discriminatedUnion('type', [
   z.object({ type: z.literal('MultiPolygon'), coordinates: z.array(rings).min(1) }),
 ]);
 const area = z.number().positive();
+const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
+const membership = z.object({
+  state: z.string(), mode: z.enum(['recorded', 'synthetic']).nullable(),
+  relationships: z.array(z.object({ pnu: z.string().regex(/^\d{10}[12]\d{8}$/), site_id: z.string(), site_name: z.string(), source_version: z.string(),
+    pnu_identity: fact, official_membership: fact, reference_overlap: fact.optional() })),
+});
 const feature = z.object({
   type: z.literal('Feature'), geometry,
   properties: z.object({ pnu, address: z.string().nullish(), map_area_m2: area.nullish(),
-    source_edition: z.string().nullish(), reference_date: z.string().nullish() }),
+    source_edition: z.string().nullish(), reference_date: z.string().nullish(), membership: membership.optional() }),
 });
 const collection = z.object({
   type: z.literal('FeatureCollection'),
   features: z.array(feature).refine(rows => new Set(rows.map(row => row.properties.pnu)).size === rows.length),
 });
 const viewport = collection.extend({
-  state: z.enum(['ok', 'zoom_in_required', 'unavailable', 'query_failed']),
+  state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
   coverage: z.enum(['full', 'partial', 'outside', 'unknown']),
+  min_zoom: z.number().optional(),
+  conflicting_pnus: z.array(pnu).optional(),
+  reason: z.enum(['insufficient_zoom', 'feature_limit', 'identity_conflict']).optional(),
 });
 const search = collection.extend({
   state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
@@ -28,12 +37,8 @@ const search = collection.extend({
     'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
   candidates: z.array(z.object({ road_address: z.string(), lot_address: z.string().default(''),
     pnu: pnu.nullable().catch(null), different_road: z.boolean() })).default([]),
-});
-const fact = z.object({ status: z.enum(['success', 'failure', 'blocked', 'untested', 'unavailable']) });
-const membership = z.object({
-  state: z.string(), mode: z.enum(['recorded', 'synthetic']).nullable(),
-  relationships: z.array(z.object({ pnu: z.string().regex(/^\d{10}[12]\d{8}$/), site_id: z.string(), site_name: z.string(), source_version: z.string(),
-    pnu_identity: fact, official_membership: fact, reference_overlap: fact.optional() })),
+  administrative_lookup: z.object({ requested_pnu: pnu, matched_pnu: pnu, effective_date: z.string(),
+    basis: z.literal('legal_dong_code_change') }).optional(),
 });
 const candidate = collection.extend({
   state: z.literal('ok'), queried_site_id: z.string(), membership,
@@ -42,9 +47,11 @@ const details = z.object({
   pnu, source_edition: z.string(),
   reference_date: z.string().nullish(), map_area_m2: area.nullish(),
   official_area: z.object({ value_m2: area, source: z.string() }).nullable(),
-  designations: z.object({ source: z.string(), groups: z.object({
+  designations: z.object({ source: z.string(), limitation: z.string().optional(), groups: z.object({
     zone: z.object({ items: z.array(z.object({ name: z.string().nullable() })) }),
   }) }),
+  planning: z.array(z.object({ layer: z.string(), state: z.string(), partial_reasons: z.array(z.string()).default([]),
+    matches: z.array(z.object({ geometry_quality: z.string().optional() })).default([]) })).default([]),
   notices: z.array(z.object({ label: z.string() })).default([]),
   membership: membership.optional(),
 });
@@ -73,8 +80,12 @@ export async function loadCatalogMembership(siteId: string, signal: AbortSignal)
   return reply;
 }
 
+export function loadViewportParcels(bounds: Bounds, zoom: number, signal: AbortSignal) {
+  return get('display-parcels', { bbox: bounds.join(','), zoom: String(zoom) }, viewport, signal);
+}
+
 function loadParcels(bounds: Bounds, signal: AbortSignal) {
-  return get('parcels', { bbox: bounds.join(','), zoom: '17' }, viewport, signal);
+  return loadViewportParcels(bounds, 17, signal);
 }
 
 const addressText = (value: string) => value.normalize('NFKC').split(' (', 1)[0].trim().replace(/\s+/g, ' ')
@@ -98,7 +109,9 @@ export async function searchParcels(q: string, signal: AbortSignal) {
 export async function resolvePnu(id: string, signal: AbortSignal) {
   pnu.parse(id);
   const resolved = await get('address-search', { pnu: id }, search, signal);
-  if (resolved.features.some(feature => feature.properties.pnu !== id)) throw Error('atlas_address_identity_mismatch');
+  const change = resolved.administrative_lookup;
+  const expected = change?.requested_pnu === id ? change.matched_pnu : id;
+  if (resolved.features.some(feature => feature.properties.pnu !== expected)) throw Error('atlas_address_identity_mismatch');
   return resolved;
 }
 
@@ -124,8 +137,8 @@ function extent(features: ParcelFeature[]): Bounds {
 
 export function parcelFailure(error: unknown) {
   const code = error instanceof Error ? error.message : '';
-  if (code === 'inventory_unconfigured') return '지적 인벤토리 미설정 · 로컬 지적 공급 경로를 확인하세요';
-  if (code === 'inventory_unavailable') return '지적 인벤토리 사용 불가 · 로컬 지적 파일과 설정을 확인하세요';
+  if (code === 'inventory_unconfigured') return '현재 지적 자료가 연결되지 않아 지도에서 필지를 확인할 수 없습니다.';
+  if (code === 'inventory_unavailable') return '지적 자료를 사용할 수 없습니다. 등록 후보 목록에서 검토를 계속할 수 있습니다.';
   if (code === 'atlas_http_409' || code === 'atlas_identity_mismatch') return '지적 판본 불일치 · 다시 검색하세요';
   if (code === 'atlas_address_identity_mismatch') return '주소·PNU 불일치 · 다시 검색하세요';
   if (code === 'atlas_edition_missing') return '지적 판본 미확인 · 다시 검색하세요';
@@ -133,6 +146,7 @@ export function parcelFailure(error: unknown) {
 }
 
 function viewportMessage(reply: z.infer<typeof viewport>) {
+  if (reply.state === 'partial') return '일부 필지만 표시 · 더 확대하세요';
   if (reply.state === 'zoom_in_required') return '조회 범위 초과 · 더 구체적인 주소 또는 PNU로 조회하세요';
   if (reply.state === 'unavailable') return '지적 인벤토리 사용 불가';
   if (reply.state === 'query_failed') return '필지 조회 실패';
@@ -185,17 +199,4 @@ export async function loadParcelDetails(parcel: ParcelFeature, signal: AbortSign
 
 export function parcelMapProjection(features: ParcelFeature[]) {
   return parcelProjection(extent(features));
-}
-
-export function projectParcels(features: ParcelFeature[], projection = parcelMapProjection(features)) {
-  const rings = features.flatMap(feature => {
-    const parts = polygons(feature);
-    // Skip the entire parcel if the SVG would omit an interior ring.
-    return parts.some(polygon => polygon.length !== 1) ? []
-      : parts.map(([points], index) => ({ feature, index, points }));
-  });
-  if (!projection) return [];
-  return rings.map(({ feature, index, points }) => ({
-    feature, index, points: points.map(point => projection.project(point).join(',')).join(' '),
-  }));
 }

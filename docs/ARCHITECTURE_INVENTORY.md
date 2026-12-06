@@ -15,7 +15,7 @@ Snapshot: `main` at `78d5f6ed971a548b45ce202109e9b7b9680ff552` (2026-11-08). **T
 | C1 quantities | `domain/quantity/c1_engine.py` | Imported by `domain/finance/c1_finance_bridge.py` | Replay uses `tools/c1_validation/`; historical source is pinned at `0442c66851233c1e8ffe16c9a95d77825525616d:experiments/c1-quantity-validation/quantity.py` |
 | V1 validation | `services/v1_validation/` | synthetic oracle, X1/DEV1 comparisons | Independent offline control, not real legal ground truth |
 
-Start built application: `npm --prefix frontend ci && npm --prefix frontend run build && python -m services.review_ui.server --port 8767`. Prerequisites and local commands: [Review server README](../services/review_ui/README.md). `python -m tools.replay_dev1` is an *offline research/integration replay*, **not** the product HTTP entrypoint.
+Start built application: `npm --prefix frontend ci && npm --prefix frontend run build && python -m services.review_ui.server --port 8767`. Prerequisites and local commands: [실행·배포 안내](../deploy/README.md). `python -m tools.replay_dev1` is an *offline research/integration replay*, **not** the product HTTP entrypoint.
 
 ## Runtime/legacy classification
 

@@ -6,12 +6,13 @@ import unittest
 from unittest.mock import patch
 
 from domain.finance import dev1_model
+from services.x1_consumer.finance_input import convert_legacy_request
 
 
 class QuantityReuseTests(unittest.TestCase):
     def test_calculation_reuses_c1_but_changed_plan_is_recomputed(self):
-        path = Path(__file__).resolve().parents[1] / 'urban-renewal-data/fixtures/dev1/synthetic_financed.json'
-        request = json.loads(path.read_text(encoding='utf-8'))
+        path = Path(__file__).resolve().parents[1] / 'services/x1_consumer/fixtures/synthetic_financed.json'
+        request = convert_legacy_request(json.loads(path.read_text(encoding='utf-8')))
         token = dev1_model.binding(request)
         original = dev1_model.c1.calculate
         with patch.object(dev1_model.c1, 'calculate', wraps=original) as calculate:

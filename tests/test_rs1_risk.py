@@ -37,15 +37,14 @@ def test_existing_ab_repeats_against_one_baseline_without_editing_it():
                 rule_id=original['rule_id'], mapping=mapping)
         finished = command(store, bid, 'calculate')
         pair = store.compare(sid, bid, a['event_version'], finished['event_version'])['comparison']
-        assert pair['metrics']['project_profit']['delta'] == 100 * (price - 10)
+        assert pair['metrics']['scoped_margin_after_finance']['delta'] == 100 * (price - 10)
         assert a['view']['request']['plan']['version'] != finished['view']['request']['plan']['version']
     assert store.get(sid) == a
 
 
 @pytest.mark.parametrize('axis,value,control,profit,maximum,first', [
-    ('sale_price', 9, 10, 462, 0, None),
-    ('construction_cost', '0.03', '0.020', 272, 118, '2026-11'),
-    ('interest_rate', 2400, 1200, 557, 0, None),
+    ('sale_price', 9, 10, 312, 193, '2026-11'),
+    ('construction_cost', '0.03', '0.020', 122, 328, '2026-11'),
 ])
 def test_one_field_per_independent_run(axis, value, control, profit, maximum, first):
     store, sid = setup_store()
@@ -61,15 +60,71 @@ def test_one_field_per_independent_run(axis, value, control, profit, maximum, fi
     assert {k for k in identity if point['run']['binding'][k] != identity[k]} == (
         {'input_hash'} if axis == 'interest_rate' else {'input_hash', 'scenario_hash'})
     assert zero['run']['binding'] == identity
-    assert zero['metrics']['project_profit']['delta'] == 0
+    assert zero['metrics']['scoped_margin_after_finance']['delta'] == 0
     assert zero['metrics']['maximum_cash_deficit']['delta'] == 0
-    assert point['metrics']['project_profit']['alternative'] == profit
+    assert point['metrics']['scoped_margin_after_finance']['alternative'] == profit
     assert point['metrics']['maximum_cash_deficit']['alternative'] == maximum
-    assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': first}
+    assert point['metrics']['first_shortfall_month'] == {'baseline': '2026-11', 'alternative': first}
+    # #354: a null month is a calculated series without a shortage here, not an uncalculated one.
+    assert point['metrics']['first_shortfall_status'] == {
+        'baseline': 'shortfall', 'alternative': 'no_shortfall' if first is None else 'shortfall'}
     assert store.get(sid) == a
     with pytest.raises(SessionError, match='no_undo_history'):
         command(store, sid, 'undo')
     assert store.get_risk(baseline, 'points') == group
+
+
+def _explicit_total_pipeline(case):
+    p = build_pipeline(case, calculate=False)
+    # Same 580 KRW direct cost as 0.02 KRW/m2 x 29000 m2, stated as a document total instead.
+    p.request['scenario']['construction_rate_krw_m2'] = None
+    p.request['p33_construction_total'] = dict(value=580, unit='KRW', status='assumed', as_of='2026-11-05',
+                                               note='Synthetic explicit construction total.')
+    p.accept(Pipeline.execute(p.begin(), p.screening_service))
+    return p
+
+
+@pytest.mark.parametrize('basis,values,unit,original,changed', [
+    ('rate', ['0.022', '0.02'], 'KRW/m2', '0.02', {'input_hash', 'scenario_hash'}),
+    ('total', [638, 580], 'KRW', 580, {'input_hash'}),
+])
+def test_construction_cost_plus_ten_percent_uses_the_baseline_pricing_basis(basis, values, unit, original, changed):
+    """#302: +10% direct construction cost changes the server run in either pricing basis."""
+    store, sid = setup_store(_explicit_total_pipeline if basis == 'total' else build_pipeline)
+    a = store.get(sid)
+    assert a['view']['result']['economics']['scoped_margin_after_finance'] == 412
+    baseline = store.risk_baseline(sid)
+    point, zero = store.run_risk(baseline, 'cost-10', 'construction_cost', values)['points']
+    assert (point['state'], point['unit'], point['baseline_value']) == ('calculated', unit, original)
+    assert zero['metrics']['scoped_margin_after_finance']['delta'] == 0 and zero['run']['binding'] == baseline['run']['binding']
+    identity = baseline['run']['binding']
+    assert {k for k in identity if point['run']['binding'][k] != identity[k]} == changed
+    # Direct cost 580 x 1.1 = 638 (rate 0.022 x 29000 m2 or total 638).
+    # Scoped margin after finance 1000 - 638 - 8 = 354.
+    assert point['metrics']['scoped_margin_after_finance'] == dict(baseline=412, alternative=354, delta=-58, reason=None)
+    # Payments 0.5/0.25/0.25 with cumulative half-up: 319, 160, 159 (no debt draw/equity injection).
+    # Month-end cash: 10+100-319-3 = -212, -212+300-160-3 = -75, -75+600-159-2 = 364 -> deficit 212 vs 183.
+    assert point['metrics']['maximum_cash_deficit'] == dict(baseline=183, alternative=212, delta=29, reason=None)
+    assert point['metrics']['first_shortfall_month'] == {'baseline': '2026-11', 'alternative': '2026-11'}
+    assert point['metrics']['first_shortfall_status'] == {'baseline': 'shortfall', 'alternative': 'shortfall'}
+    assert point['monthly_deficits'] == [{'month': '2026-11', 'cash_deficit': 212},
+                                         {'month': '2026-12', 'cash_deficit': 75},
+                                         {'month': '2027-01', 'cash_deficit': 0}]
+    assert store.get(sid) == a
+
+
+def test_total_basis_points_use_the_krw_unit_for_duplicates_and_goals():
+    """#302: a KRW total axis never treats a rate-style string as the same point."""
+    store, sid = setup_store(_explicit_total_pipeline)
+    baseline = store.risk_baseline(sid)
+    first, text = store.run_risk(baseline, 'total-text', 'construction_cost', [638, '638'])['points']
+    assert first['state'] == 'calculated'
+    assert (text['state'], text['reason'], text['unit']) == ('not_calculable', 'invalid_or_missing_point_input', 'KRW')
+    # Scoped margin after finance 354 at total 638 and 412 at 580; target 380 lies between them.
+    group = store.run_risk(baseline, 'total-goal', 'construction_cost', [638, 580],
+                           goal={'metric': 'scoped_margin_after_finance', 'target': 380})
+    high, low = group['points']
+    assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=high['run_id'])
 
 
 def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
@@ -88,29 +143,29 @@ def test_risk_validates_the_detached_baseline_at_group_boundaries_only():
     assert all(point['state'] == 'calculated' for point in group['points'])
     assert prepare.call_count == 1
     assert sum(is_alternative(call.args[0]) for call in validate.call_args_list) == 3
-    assert validate.call_count == 7  # Two self-comparisons plus three alternatives.
+    assert validate.call_count == 5  # Two baseline checks plus three alternatives.
     assert store.risk_baseline(sid) == baseline
 
 
 def test_missing_explicit_zero_duplicates_and_operation_replay():
     store, sid = setup_store()
     baseline = store.risk_baseline(sid)
-    values = [None, 0, 0, True, 2400]
-    group = store.run_risk(baseline, 'interest', 'interest_rate', values)
+    values = [None, 8, 8, True, 11]
+    group = store.run_risk(baseline, 'price', 'sale_price', values)
     assert [p['reason'] for p in group['points']] == [
         'invalid_or_missing_point_input', None, 'duplicate_point', 'invalid_or_missing_point_input', None]
-    assert group['points'][1]['metrics']['project_profit']['alternative'] == 567
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['alternative'] == 212
     assert group['points'][0]['metrics'] is None
     assert group['points'][2]['run_id'] is None
-    assert group == store.run_risk(baseline, 'interest', 'interest_rate', values)
+    assert group == store.run_risk(baseline, 'price', 'sale_price', values)
     group['points'].clear()
-    assert len(store.get_risk(baseline, 'interest')['points']) == 5
+    assert len(store.get_risk(baseline, 'price')['points']) == 5
     with pytest.raises(SessionError, match='operation_id_conflict'):
-        store.run_risk(baseline, 'interest', 'interest_rate', [0])
+        store.run_risk(baseline, 'price', 'sale_price', [8])
     with pytest.raises(SessionError, match='invalid_risk_request'):
-        store.run_risk(baseline, 'two-axes', ['sale_price', 'interest_rate'], [0])
+        store.run_risk(baseline, 'two-axes', ['sale_price', 'construction_cost'], [0])
     with pytest.raises(SessionError, match='invalid_risk_request'):
-        store.run_risk(baseline, 'full-request', 'sale_price', [{'price': 0, 'rate': 0}])
+        store.run_risk(baseline, 'full-request', 'sale_price', [{'price': 0, 'cost': 0}])
 
 
 @pytest.mark.parametrize('mode', ['partial', 'unknown', 'unsupported'])
@@ -120,25 +175,36 @@ def test_existing_coverage_and_semantic_suppression(mode):
         if mode == 'partial':
             p.request['budget']['coverage'] = 'partial'
         elif mode == 'unknown':
-            p.request['budget']['costs']['tax']['economic_total'].update(value=None, status='unknown')
+            p.request['finance']['opening_cash'].update(value=None, status='unknown')
         else:
             p.request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
         p.accept(Pipeline.execute(p.begin(), p.screening_service))
         return p
 
     store, sid = setup_store(factory)
-    if mode != 'partial':
+    if mode == 'unsupported':
         with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
             store.risk_baseline(sid)
         return
     baseline = store.risk_baseline(sid)
     group = store.run_risk(baseline, 'partial', 'sale_price', [0, 10],
-                           goal={'metric': 'project_profit', 'target': 0})
+                           goal={'metric': 'scoped_margin_after_finance', 'target': 0})
     point = group['points'][0]
-    assert point['metrics']['project_profit'] == dict(baseline=None, alternative=None, delta=None,
-                                                     reason='partial_coverage')
-    assert point['metrics']['maximum_cash_deficit']['alternative'] == 808
-    assert group['boundary_candidate'] is None
+    if mode == 'unknown':
+        assert point['metrics']['revenue']['alternative'] is not None
+        assert point['metrics']['maximum_cash_deficit']['alternative'] is None
+        assert point['monthly_deficits'] == []
+        assert point['metrics']['first_shortfall_month'] == {'baseline': None, 'alternative': None}
+        assert point['metrics']['first_shortfall_status'] == {'baseline': 'not_calculated',
+                                                              'alternative': 'not_calculated'}
+        assert group['boundary_candidate'] == dict(left_run_id=group['points'][0]['run_id'],
+                                                   right_run_id=group['points'][1]['run_id'])
+        return
+    assert point['metrics']['scoped_margin_after_finance'] == dict(baseline=412, alternative=-588, delta=-1000,
+                                                                   reason=None)
+    assert point['metrics']['maximum_cash_deficit']['alternative'] == 578
+    assert group['boundary_candidate'] == dict(left_run_id=group['points'][0]['run_id'],
+                                               right_run_id=group['points'][1]['run_id'])
 
 
 def test_binding_rejects_other_session_and_changed_context():
@@ -190,7 +256,7 @@ def test_point_failure_timeout_incomplete_ledger_and_mismatched_run_are_isolated
 
     with patch.object(Pipeline, 'execute', side_effect=mixed):
         group = store.run_risk(baseline, 'mixed', 'sale_price', [7, 8, 9, 10, 11, 12],
-                               goal={'metric': 'project_profit', 'target': 500})
+                               goal={'metric': 'scoped_margin_after_finance', 'target': 350})
     assert [p['reason'] for p in group['points']] == [
         'calculation_failed', 'calculation_timeout', 'invalid_or_incomplete_run', None,
         'invalid_run_binding', None]
@@ -229,11 +295,11 @@ def test_late_completion_cannot_publish_after_a_new_current_run():
 def test_boundary_only_links_sampled_transition_and_refuses_nonmonotonic_points():
     store, sid = setup_store()
     baseline = store.risk_baseline(sid)
-    goal = {'metric': 'project_profit', 'target': 0}
+    goal = {'metric': 'scoped_margin_after_finance', 'target': 0}
     group = store.run_risk(baseline, 'goal', 'sale_price', [10, 0, 9], goal=goal)
     high, low, middle = group['points']
     assert group['boundary_candidate'] == dict(left_run_id=low['run_id'], right_run_id=middle['run_id'])
-    high['metrics']['project_profit']['alternative'] = -1
+    high['metrics']['scoped_margin_after_finance']['alternative'] = -1
     assert boundary_candidate('sale_price', group['points'], goal) is None
 
 
@@ -268,5 +334,71 @@ def test_changed_sale_price_is_assumed_and_keeps_original_source_separate():
         'c1_binding': reference_line['provenance']['c1_binding']
     }
     assert store.get(sid) == original
-    assert changed['metrics']['project_profit']['delta'] == -100
-    assert unchanged['metrics']['project_profit']['delta'] == 0
+    assert changed['metrics']['scoped_margin_after_finance']['delta'] == -100
+    assert unchanged['metrics']['scoped_margin_after_finance']['delta'] == 0
+
+
+def test_interest_rate_axis_in_explicit_mode_reports_unsupported_and_no_loan_limit_axis():
+    store, sid = setup_store()
+    baseline = store.risk_baseline(sid)
+    rate_point = store.run_risk(baseline, 'rate', 'interest_rate', [2400])['points'][0]
+    assert rate_point['state'] == 'not_calculable'
+    assert rate_point['reason'] == 'interest_rate_not_used_by_current_mode'
+    assert rate_point['metrics'] is None
+    with pytest.raises(SessionError, match='invalid_risk_request'):
+        store.run_risk(baseline, 'limit', 'loan_limit', [200])
+
+
+def test_gocheok_r5_or_opening_balance_rate_preserves_prefinancing_risk_metrics():
+    def r5_like_factory(case):
+        p = build_pipeline(case, calculate=False)
+        p.request['finance']['loan']['interest_mode'] = 'opening_balance_rate'
+        for row in p.request['finance']['schedule']:
+            row['interest_paid'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store, sid = setup_store(r5_like_factory)
+    baseline = store.risk_baseline(sid)
+    group = store.run_risk(baseline, 'prefin', 'sale_price', [9, 10])
+    pt = group['points'][0]
+    assert pt['state'] == 'calculated'
+    assert pt['metrics']['revenue'] == dict(baseline=1000, alternative=900, delta=-100, reason=None)
+    assert pt['metrics']['scoped_margin_before_finance'] == dict(baseline=420, alternative=320, delta=-100, reason=None)
+    assert pt['metrics']['pre_financing_max_cash_shortfall']['baseline'] == 190
+    assert pt['metrics']['scoped_margin_after_finance']['alternative'] is None
+    assert pt['metrics']['finance_cost']['alternative'] is None
+    rate_pt = store.run_risk(baseline, 'rate-blocked', 'interest_rate', [600])['points'][0]
+    assert rate_pt['state'] == 'not_calculable'
+    assert rate_pt['reason'] == 'financing_cost_requires_debt_schedule'
+
+
+def test_risk_ignores_unavailable_unused_pf_interest_rate_evidence(monkeypatch):
+    import services.review_ui.pf_adoption as adoption
+
+    def broken_pf_lookup(_evidence_id):
+        raise adoption.InventoryUnavailable('pf_db_unavailable')
+
+    monkeypatch.setattr(adoption, 'lookup', broken_pf_lookup)
+
+    def pf_rate_factory(case):
+        p = build_pipeline(case, calculate=False)
+        p.request['finance']['loan'] = {
+            'interest_mode': 'opening_balance_rate',
+            'annual_rate_bps': {
+                'value': 650,
+                'unit': 'bps_per_year',
+                'status': 'observed',
+                'source_ref': 'pf:ev-missing',
+                'as_of': '2026-11-05',
+            },
+        }
+        p.request['finance']['schedule'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store, sid = setup_store(pf_rate_factory)
+    baseline = store.risk_baseline(sid)
+    group = store.run_risk(baseline, 'prefin-pf-broken', 'sale_price', [9, 10])
+    assert group['points'][0]['state'] == 'calculated'
+    assert group['points'][0]['metrics']['revenue'] == dict(baseline=1000, alternative=900, delta=-100, reason=None)

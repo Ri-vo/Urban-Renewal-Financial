@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { selectable, sessionSchema } from '../../contracts';
-import type { Session, SiteSource } from '../../contracts';
-import { reviewState } from '../../state';
+import type { RegulatoryEvaluations, Session, SiteSource } from '../../contracts';
+import { boundRegulatoryEvaluations, reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
 
 export type EvidenceEntry = 'inspector' | 'screening' | 'brief';
@@ -18,6 +18,8 @@ export interface EvidenceContext {
   scenarioVersion: number;
   sourceVersion: string;
   noticeVersion?: string;
+  regulatoryDigest?: string;
+  regulatoryBinding?: string;
 }
 
 // Context identity only: never persist Run amounts, notes or legal conclusions here.
@@ -25,17 +27,24 @@ export function evidenceContext(session: Session, entry: EvidenceEntry): Evidenc
   const { view } = session;
   const row = selectedEvidenceRow(view.source, view.mapping.site_id, view.mapping.site_version);
   const noticeVersion = row && boundLegalNotices(view.source, row)?.version;
+  const evals = view.source.project_review?.regulatory_evaluations;
+  const regulatoryDigest = evals?.binding.evidence_digest ?? undefined;
+  const regulatoryBinding = evals ? evals.binding.status : undefined;
   return { entry, sessionId: session.session_id, eventVersion: session.event_version,
     siteId: view.mapping.site_id, siteVersion: view.mapping.site_version,
     snapshot: view.snapshot_id, planId: view.request.plan.plan_id,
     planVersion: view.request.plan.version, scenarioId: view.request.scenario.scenario_id,
     scenarioVersion: view.request.scenario.version, sourceVersion: view.source.source_version,
-    ...(noticeVersion ? { noticeVersion } : {}) };
+    ...(noticeVersion ? { noticeVersion } : {}),
+    ...(regulatoryDigest ? { regulatoryDigest } : {}),
+    ...(regulatoryBinding ? { regulatoryBinding } : {}) };
 }
 
 export function sameEvidenceContext(context: EvidenceContext, session: Session): boolean {
   const current = evidenceContext(session, context.entry);
   return current.noticeVersion === context.noticeVersion &&
+    current.regulatoryDigest === context.regulatoryDigest &&
+    current.regulatoryBinding === context.regulatoryBinding &&
     (Object.keys(current) as (keyof EvidenceContext)[]).every(key => current[key] === context[key]);
 }
 
@@ -62,13 +71,20 @@ type CandidateContext = {
   sourceVersion: string;
   snapshot: string;
   noticeVersion?: string;
+  regulatoryDigest?: string;
+  regulatoryBinding?: string;
 };
 
 export function candidateEvidenceContext(source: SiteSource, site: Candidate): CandidateContext {
   const noticeVersion = boundLegalNotices(source, site)?.version;
+  const evals = source.project_review?.regulatory_evaluations;
+  const regulatoryDigest = evals?.binding.evidence_digest ?? undefined;
+  const regulatoryBinding = evals ? evals.binding.status : undefined;
   return { siteId: site.site_id, siteVersion: site.version, mode: source.mode,
     sourceVersion: source.source_version, snapshot: source.snapshot_id,
-    ...(noticeVersion ? { noticeVersion } : {}) };
+    ...(noticeVersion ? { noticeVersion } : {}),
+    ...(regulatoryDigest ? { regulatoryDigest } : {}),
+    ...(regulatoryBinding ? { regulatoryBinding } : {}) };
 }
 
 export function selectedEvidenceRow(source: SiteSource, siteId: string, siteVersion: string) {
@@ -186,6 +202,8 @@ export function projectCandidateEvidence(source: SiteSource | undefined, current
   const actual = candidateEvidenceContext(source, row);
   const keys = Object.keys(actual) as (keyof CandidateContext)[];
   if (opened.noticeVersion !== actual.noticeVersion || current.noticeVersion !== actual.noticeVersion ||
+      opened.regulatoryDigest !== actual.regulatoryDigest || current.regulatoryDigest !== actual.regulatoryDigest ||
+      opened.regulatoryBinding !== actual.regulatoryBinding || current.regulatoryBinding !== actual.regulatoryBinding ||
       keys.some(key => actual[key] !== opened[key] || actual[key] !== current[key])) {
     return { state: 'stale', reason: 'context_changed' } as const;
   }
@@ -196,11 +214,17 @@ export function projectCandidateEvidence(source: SiteSource | undefined, current
   return value.state === 'available' ? { ...value, notices: projectLegalNotices(source, row), applicability: { ...legalHold, nextAction: null } } : value;
 }
 
-function sessionEvidence(session: Session) {
+/** 근거를 열 수 없는 원천 상태 코드. 조회 가능한 상태인데 막히는 경우는 기준일(stale)뿐이다. */
+export function evidenceSourceIssue(state: string, ...freshness: SiteSource['freshness'][]) {
+  if (!['ready', 'partial', 'missing_fields'].includes(state)) return state;
+  return freshness.some(evidenceSourceStale) ? 'stale' : null;
+}
+
+// Shared access gate for every Session evidence surface (Reader, Screening claims and summary).
+export function sessionEvidence(session: Session) {
   const { view } = session;
   const source = view.source;
-  if (!['ready', 'partial', 'missing_fields'].includes(view.source_state) ||
-      evidenceSourceStale(source.freshness) || evidenceSourceStale(view.freshness)) {
+  if (evidenceSourceIssue(view.source_state, source.freshness, view.freshness)) {
     return { state: 'unavailable', reason: 'source_unavailable', sourceState: view.source_state } as const;
   }
   const claim = reviewState.claim(session);
@@ -232,6 +256,54 @@ export function projectEvidence(input: Session, context: EvidenceContext, field:
   };
 }
 
+export type ProjectedRegulatoryEvaluations =
+  | { state: 'available'; evaluations: RegulatoryEvaluations; bindingState: 'bound' | 'binding_conflict'; bindingReason?: string }
+  | { state: 'stale'; reason: 'context_changed' }
+  | { state: 'unavailable'; reason: string; sourceState?: string };
+
+export function projectRegulatoryEvaluations(input: Session, context: EvidenceContext): ProjectedRegulatoryEvaluations {
+  const parsed = sessionSchema.safeParse(input);
+  if (!parsed.success) return { state: 'unavailable', reason: 'invalid_session' };
+  const session = parsed.data;
+  if (!sameEvidenceContext(context, session)) return { state: 'stale', reason: 'context_changed' };
+  const bound = sessionEvidence(session);
+  if (bound.state !== 'available') return bound;
+  const result = reviewState.regulatoryEvaluations(session);
+  if (!result) return { state: 'unavailable', reason: 'regulatory_evaluations_missing' };
+  return result.state === 'bound'
+    ? { state: 'available', evaluations: result.evaluations, bindingState: 'bound' }
+    : { state: 'available', evaluations: result.evaluations, bindingState: 'binding_conflict', bindingReason: result.reason };
+}
+
+export function projectCandidateRegulatoryEvaluations(
+  source: SiteSource | undefined,
+  current: CandidateContext | null,
+  opened: CandidateContext,
+): ProjectedRegulatoryEvaluations {
+  if (!source || !current) return { state: 'stale', reason: 'context_changed' };
+  if (!selectable(source) || evidenceSourceStale(source.freshness)) {
+    return { state: 'unavailable', reason: 'source_unavailable', sourceState: source.state };
+  }
+  const row = selectedEvidenceRow(source, current.siteId, current.siteVersion);
+  if (!row) return { state: 'unavailable', reason: 'selected_site_unavailable' };
+  const actual = candidateEvidenceContext(source, row);
+  const keys = Object.keys(actual) as (keyof CandidateContext)[];
+  if (opened.noticeVersion !== actual.noticeVersion || current.noticeVersion !== actual.noticeVersion ||
+      opened.regulatoryDigest !== actual.regulatoryDigest || current.regulatoryDigest !== actual.regulatoryDigest ||
+      opened.regulatoryBinding !== actual.regulatoryBinding || current.regulatoryBinding !== actual.regulatoryBinding ||
+      keys.some(key => actual[key] !== opened[key] || actual[key] !== current[key])) {
+    return { state: 'stale', reason: 'context_changed' };
+  }
+  if (evidenceRightsRestricted(source.usage_rights) || evidenceRightsRestricted(row.usage_rights)) {
+    return { state: 'unavailable', reason: 'rights_restricted' };
+  }
+  const result = boundRegulatoryEvaluations(source);
+  if (!result) return { state: 'unavailable', reason: 'regulatory_evaluations_missing' };
+  return result.state === 'bound'
+    ? { state: 'available', evaluations: result.evaluations, bindingState: 'bound' }
+    : { state: 'available', evaluations: result.evaluations, bindingState: 'binding_conflict', bindingReason: result.reason };
+}
+
 export function judgmentEvidence(session: Session | null): JudgmentEvidence | null {
   if (!session) return null;
   const bound = sessionEvidence(session);
@@ -252,8 +324,15 @@ export function judgmentEvidence(session: Session | null): JudgmentEvidence | nu
     };
     references.set(JSON.stringify(reference), reference);
   }
+  const context = candidateEvidenceContext(source, row);
   return {
-    ...candidateEvidenceContext(source, row),
+    siteId: context.siteId,
+    siteVersion: context.siteVersion,
+    mode: context.mode,
+    sourceVersion: context.sourceVersion,
+    snapshot: context.snapshot,
+    ...(context.noticeVersion ? { noticeVersion: context.noticeVersion } : {}),
+    ...(context.regulatoryDigest ? { regulatoryDigest: context.regulatoryDigest } : {}),
     references: [...references.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, reference]) => reference),
   };
 }
@@ -266,6 +345,7 @@ export function briefEvidenceState(saved: JudgmentEvidence | null | undefined, s
   const changed = historical.siteId !== current.siteId || historical.siteVersion !== current.siteVersion ||
     historical.mode !== current.mode || historical.sourceVersion !== current.sourceVersion ||
     historical.snapshot !== current.snapshot || historical.noticeVersion !== current.noticeVersion ||
+    historical.regulatoryDigest !== current.regulatoryDigest ||
     historical.references.length !== current.references.length || historical.references.some((reference, i) => {
       const match = current.references[i];
       return reference.sourceId !== match.sourceId || reference.version !== match.version ||

@@ -86,19 +86,85 @@ test('recorded Site retains its selected snapshot without promoting unverified c
   assert.doesNotMatch(markup(selected), /\bhref=/);
 });
 
-test('rights and contractor output fail closed without a verified endpoint contract', () => {
+test('F13, F14, F15, F17 are removed and F10 renders the estimated rights value and contribution simulator', async () => {
   const untrusted = structuredClone(current);
   const secret = 'https://restricted.example/contract';
   Object.assign(untrusted.view, { redevelopment: { contract: { value: 98263, url: secret } } });
   Object.assign(untrusted.view.result!, { contract_scope: 'construction', contract_url: secret });
   const association = studioD11(untrusted, false, 'association');
-  assert.ok(association.rows.some(row => row.id === 'F10' && row.primary && row.state.status === '이용 제한'));
-  assert.ok(association.rows.some(row => row.id === 'F14' && row.state.status === '미지원'));
+  assert.ok(association.rows.some(row => row.id === 'F10' && row.primary && row.state.status === '가정 시뮬레이션'));
+  assert.equal(association.rows.some(row => row.id === 'F14' || row.id === 'F17'), false);
   const contractor = studioD11(untrusted, false, 'contractor');
   assert.ok(contractor.rows.some(row => row.id === 'F12' && row.primary && row.state.status === '미확인'));
-  assert.ok(contractor.rows.some(row => row.id === 'F13' && row.state.status === '미지원'));
+  assert.equal(contractor.rows.some(row => row.id === 'F13'), false);
+  const stage = studioD11(untrusted, false, 'stage');
+  assert.equal(stage.rows.some(row => row.id === 'F15'), false);
   for (const surface of [association.rows, contractor.rows, studioD11(untrusted, false, 'project').relatedContract]) {
     assert.doesNotMatch(JSON.stringify(surface), /restricted\.example|98263|580 원/);
   }
-  assert.doesNotMatch(markup(untrusted), /restricted\.example|98263/);
+  const html = markup(untrusted);
+  assert.doesNotMatch(html, /restricted\.example|98263|d11-stage-strip/);
+
+  const simOrigin = await api.create('synthetic');
+  const simCurrent = await api.command(simOrigin, { operation: 'calculate' });
+  const simReply = await api.runRedevelopmentSimulation(simCurrent, {
+    member_sale_price_ratio_pct: '80',
+    confirmed_member_units: 10,
+    representative_general_sale_price_krw: 10,
+    individual_prior_asset_valuation_krw: 50,
+    aggregate_prior_asset_valuation_krw: 1000,
+    other_revenue_krw: 20,
+    other_project_costs_krw: 50,
+  });
+  assert.equal(simReply.status, 'calculated');
+  assert.equal(simReply.simulation?.outputs?.association_member_sale_price_krw, 8);
+  assert.equal(simReply.simulation?.outputs?.association_member_sale_revenue_krw, 80);
+  assert.equal(simReply.simulation?.outputs?.estimated_total_revenue_krw, 1100);
+  assert.equal(simReply.simulation?.outputs?.estimated_total_project_cost_krw, 638);
+  assert.equal(simReply.simulation?.outputs?.estimated_proportional_rate_pct, '46.20');
+  assert.equal(simReply.simulation?.outputs?.estimated_rights_value_krw, 23);
+  assert.equal(simReply.simulation?.outputs?.estimated_member_contribution_krw, -15);
+  assert.equal(simReply.simulation?.outputs?.contribution_direction, 'refund_direction');
+
+  // Obsolete async response whose binding no longer matches the active session must be rejected
+  await assert.rejects(
+    createApiClient({
+      fetch: async () => Response.json({ ...simReply, binding: { ...simReply.binding, event_version: simReply.binding.event_version + 1 } }),
+    }).redevelopmentSimulation(simCurrent),
+    { kind: 'binding_mismatch' },
+  );
+});
+
+
+test('PostgreSQL project evidence has typed, separate read-only accounting and notice views', {
+  skip: !process.env.URF_REDEVELOPMENT_HTTP_INTEGRATION,
+}, async () => {
+  const edition = 'molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6';
+  async function select(ordinal: number) {
+    const id = `${edition}:${ordinal}`;
+    const { response } = await api.projectSource(id);
+    return api.select({ source_case: 'recorded', catalog_id: id, source_snapshot: response.snapshot_id,
+      site_id: response.records![0].site_id, use_fallback: false, confirm_assumptions: true });
+  }
+  const gocheok = await select(806);
+  const association = studioD11(gocheok, false, 'association').rows;
+  const evidence = association.find(row => row.id === 'F11')?.state.evidence;
+  assert.deepEqual(evidence?.map(row => row.value), ['754,988,581,000 원', '645,414,444,000 원']);
+  assert.ok(evidence?.every(row => row.status === '인가 계획 추계'));
+  assert.equal(association.find(row => row.id === 'F08')?.state.status, '미확인');
+  assert.equal(association.find(row => row.id === 'F09')?.state.status, '미확인');
+  assert.equal(association.find(row => row.id === 'F10')?.state.status, '가정 시뮬레이션');
+  assert.equal(projectRow(gocheok, 'F05').state.status, '미확인');
+  const notices = studioD11(gocheok, false, 'stage').rows.find(row => row.id === 'F16')?.state.evidence;
+  assert.match(notices?.find(row => row.label === '도시개발과-8442')?.status ?? '', /본문 미확보/);
+  const sindang = await select(1185);
+  const contracts = studioD11(sindang, false, 'contractor').rows.find(row => row.id === 'F12')?.state.evidence;
+  assert.equal(contracts?.length, 3);
+  assert.ok(contracts?.every(row => row.scope?.includes('VAT 제외')));
+  assert.ok(contracts?.some(row => row.status === '공시 기반 산출' && row.value === '616,808,000,000 원'));
+  assert.deepEqual(sindang.view.request.plan.allocations, { general_sale: null, member_including_reserved: null, rental: 261 });
+  const unlinked = await select(1161);
+  assert.equal(unlinked.view.source.project_review?.status, 'catalog_only');
+  assert.equal(unlinked.view.request.plan.total_units, null);
+  assert.equal(projectRow(unlinked, 'F05').state.status, '미확인');
 });

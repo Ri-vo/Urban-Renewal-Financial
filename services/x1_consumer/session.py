@@ -1,42 +1,127 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
-from copy import deepcopy
+from copy import copy, deepcopy
+from datetime import date
 
-from domain.finance.dev1_model import binding as model_binding, calculate as model_calculate
+from domain.finance.dev1_model import LIMITATIONS, ContractError
+from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
-from .finance_input import model_request, reason as semantic_reason
+from .finance_input import convert_legacy_request, model_request, reason as semantic_reason, unsupported_totals
+from .project_schedule import general_sale_weights
+
+FINANCING_INPUT_ERRORS = frozenset({
+    'unsupported_interest_mode',
+})
+
+
+def _validate_construction_benchmark(request):
+    meta = request.get('construction_benchmark')
+    if meta is None:
+        return
+    if not isinstance(meta, dict) or not isinstance(meta.get('benchmark_version'), str) or not meta['benchmark_version'].strip():
+        raise ContractError('invalid_construction_benchmark_metadata')
 
 
 def binding(request):
+    general_sale_weights(request)
+    _validate_construction_benchmark(request)
     token=model_binding(model_request(request), construction_total=request.get('p33_construction_total'))
     token['input_hash']=digest(request)
     return token
 
 
 def calculate(request,expected):
+    _validate_construction_benchmark(request)
     raw=model_request(request)
     amount=request.get('p33_construction_total')
-    raw_token=model_binding(raw, construction_total=amount)
-    token={**raw_token, 'input_hash': digest(request)}
+    weights = general_sale_weights(request)
+    carried = False
     # Always preserve the raw validation/missing/binding behavior first.
-    result=model_calculate(raw,raw_token,construction_total=amount)
+    try:
+        result=model_calculate_fresh(raw,construction_total=amount,general_sale_weights=weights)
+        raw_token=result['binding']
+    except ContractError as error:
+        if str(error) not in FINANCING_INPUT_ERRORS:
+            raise
+        raw_token=model_binding(raw,construction_total=amount,general_sale_weights=weights)
+        carried = hasattr(error, 'independent')
+        # Finance terms are unusable, so every debt, cash and profit total stays absent (#296).
+        # Only totals DEV1 computed without loan or schedule inputs are kept, and the
+        # violated state keeps Risk/P33/P35 treating the run as a financing failure.
+        result = dict(status='blocked_missing_inputs', reason=str(error), missing_inputs=[],
+                      economics=None, periods=None, actual_project_verified=False,
+                      product_contract_approved=False, currency='KRW', period_unit='month',
+                      limitations=list(LIMITATIONS),
+                      financing_constraints={'state': 'violated', 'violations': [str(error)]},
+                      **deepcopy(getattr(error, 'independent', {})))
+    token={**raw_token, 'input_hash': digest(request)}
+    if weights is not None and result.get('status') == 'blocked_missing_inputs' and 'general_sale.weights' in result['missing_inputs']:
+        result['reason'] = 'general_sale_payment_schedule_incomplete'
     result['binding']=token
     result['input_snapshot']=deepcopy(request)
+    benchmark_meta = request.get('construction_benchmark')
+    if isinstance(benchmark_meta, dict) and isinstance(result.get('limitations'), list):
+        for section in ('cost', 'duration'):
+            for note in (benchmark_meta.get(section) or {}).get('limitations') or []:
+                if isinstance(note, str) and note not in result['limitations']:
+                    result['limitations'].append(note)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
-        for k in ('closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
+        for k in ('scoped_metrics','priced_sale_rows','project_cash_flow','pre_financing_summary','financing_cost_dependency','lines','quantity','closing_cash','maximum_cash_deficit','no_modeled_cash_shortfall'):
             result.pop(k,None)
         return result
+    code=semantic_reason(request)
+    if not code:
+        return result
     if result['status']=='calculated':
-        code=semantic_reason(request)
-        if code:
-            # No contaminated current totals, line allocations or deltas escape X1.
-            return dict(binding=token,status='blocked_missing_inputs',reason=code,
-                        missing_inputs=['semantic_scope'],economics=None,periods=None,
-                        actual_project_verified=False,product_contract_approved=False,
-                        currency='KRW',period_unit='month',limitations=result['limitations'])
+        # No contaminated current totals, line allocations or deltas escape X1.
+        blocked=dict(binding=token,status='blocked_missing_inputs',reason=code,semantic_reason=code,
+                     missing_inputs=['semantic_scope'],economics=None,periods=None,
+                     actual_project_verified=False,product_contract_approved=False,
+                     currency='KRW',period_unit='month',limitations=result['limitations'])
+        if display:=display_only_metrics(request,result):
+            blocked['display_only_metrics']=display
+        return blocked
+    # Semantic errors are a separate blocking cause from missing inputs and financing violations.
+    result['semantic_reason']=code
+    if carried:
+        # A loan-terms error used to leave no totals at all; with a semantic error on top, keep it
+        # that way so no comparison, Risk/P33 baseline or registration gate newly opens (#296).
+        result.pop('scoped_metrics', None)
+        result.pop('priced_sale_rows', None)
+        result.pop('project_cash_flow', None)
+        result.pop('pre_financing_summary', None)
+        return result
+    if unsupported := (unsupported_totals(request) if result.get('scoped_metrics') else set()):
+        for key in unsupported:
+            result['scoped_metrics'].pop(key, None)
+        result.pop('project_cash_flow', None)
+        result.pop('pre_financing_summary', None)
+        unavailable = result.setdefault('unavailable_metrics', {})
+        for key in unsupported | {'project_cash_flow'}:
+            if key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance',
+                       'construction_cost_coverage_ratio', 'finance_cost',
+                       'scoped_margin_after_finance', 'project_cash_flow'):
+                unavailable.setdefault(key, {'reason': code, 'missing_inputs': ['semantic_scope']})
     return result
+
+def display_only_metrics(request, result):
+    """Totals of a calculated Run that its semantic error does not touch, for display only (#296).
+
+    DEV1 never reads ``semantic_scope`` (``model_request`` drops it), so the side whose
+    declaration is valid keeps the value a corrected declaration would give. The margin
+    needs both sides and is always dropped. These values open no gate: they are not
+    ``scoped_metrics``, ``lines`` or ``priced_sale_rows``, which every comparison, Risk,
+    P33, P35, Management and claims gate reads.
+    """
+    excluded=unsupported_totals(request)
+    if not excluded:
+        return None
+    values=dict(revenue=result['economics']['revenue'],cost_before_finance=result['economics']['cost_before_finance'],
+                duration=len(result['periods']))
+    return {key:value for key,value in values.items() if key not in excluded}
+
 
 CONTRACT = 'x1-session-candidate-1'
 
@@ -55,8 +140,71 @@ def source_view(response):
         screening_state='needs_data', legal_status='needs_expert'))
 
 
+MARKET_ASSUMPTION = 'user_assumption_with_market_observation'
+
+
+def _price_adoptions(request):
+    """행별 시장 가격 근거 매핑. 단수 키만 있는 이전 저장본은 한 행짜리 매핑으로 읽는다."""
+    adoptions = request.get('p32_price_adoptions')
+    if isinstance(adoptions, dict):
+        return adoptions
+    latest = request.get('p32_price_adoption')
+    return {latest['row_id']: latest} if isinstance(latest, dict) and 'row_id' in latest else {}
+
+
+def _market_assumption(adoptions):
+    return any(record.get('method') == MARKET_ASSUMPTION for record in adoptions.values())
+
+
+def _surviving_price_adoptions(before, after, adoptions):
+    """그 행·그 행 주택형의 product·scenario_id가 모두 그대로인 행의 근거만 남긴다."""
+    if not adoptions or after['scenario']['scenario_id'] != before['scenario']['scenario_id']:
+        return {}
+
+    def rows(request):
+        return {row['row_id']: row for row in request['scenario']['price_rows'] or []
+                if isinstance(row, dict) and 'row_id' in row}
+
+    def products(request, type_id):
+        return [item for item in request['plan'].get('products') or []
+                if isinstance(item, dict) and item.get('type_id') == type_id]
+
+    old_rows, new_rows = rows(before), rows(after)
+    return {row_id: deepcopy(record) for row_id, record in adoptions.items()
+            if row_id in old_rows and new_rows.get(row_id) == old_rows[row_id]
+            and products(before, old_rows[row_id].get('type_id')) == products(after, old_rows[row_id].get('type_id'))}
+
+
+RESTORE_UNVERIFIED_NOTE = '저장본 복원 · 근거 재검증 실패 · 미확인'
+
+
+def _demote_pf(request, target):
+    """재검증에 실패한 PF 근거: 값은 두고 출처를 떼어 미확인 가정으로 바꾼다."""
+    if target != 'interest_rate':
+        return
+    finance = request['finance']
+    value = {k: v for k, v in finance['loan']['annual_rate_bps'].items() if k != 'source_ref'}
+    value.update(status='assumed', note=RESTORE_UNVERIFIED_NOTE)
+    finance['loan']['annual_rate_bps'] = value
+
+
+def clear_regional_parcel_area(response, request):
+    """Retire selected-parcel provenance in restored regional project plans."""
+    if not (response.get('project_review') or {}).get('regional_evidence'):
+        return
+    plan = request['plan']
+    refs = plan.get('evidence_ids')
+    if not isinstance(refs, list) or not any(isinstance(ref, str) and ref.startswith('parcel-area|') for ref in refs):
+        return
+    plan['areas'].update(legal_site_area_m2=None, assumed_far_percent=None, assumed_bcr_percent=None)
+    options = response['project_review']['regional_evidence'].get('assumptions', {})
+    far_ref = options.get('assumed_far_percent', {}).get('evidence_id')
+    plan['evidence_ids'] = [ref for ref in refs if not isinstance(ref, str)
+                            or (not ref.startswith('parcel-area|') and ref != far_ref)]
+
+
 class Session:
-    def __init__(self, response, request, mapping):
+    def __init__(self, response, request, mapping, *, trusted_pf=False):
         response, request, mapping = deepcopy((response, request, mapping))
         seam = atlas_screening_input(response)
         if len(seam['sites']) != 1:
@@ -67,21 +215,35 @@ class Session:
         if set(mapping) != {*expected, 'basis'} or not mapping['basis'] or any(
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
+        for value in (request['finance']['loan'].get('annual_rate_bps'),):
+            if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+                raise ValueError('invalid_pf_adoption_initialization')
+        clear_regional_parcel_area(response, request)
         binding(request)
         self.response, self.request, self.mapping = response, request, mapping
         self.revision, self.sequence = 1, 0
         self.history, self.pending, self.current = [], None, None
         self.calculation_error = None
+        # 저장본 복원 명령의 근거 재검증 판정(#317). 복원으로 만든 세션에만 붙는다.
+        self.restore_verification = None
 
     def view(self):
+        from .finance_safety import derive_calculation_status, finance_safety
+        calc_state = (
+            'error' if self.calculation_error
+            else ('current' if self.current is not None
+                  else ('calculating' if self.pending else 'stale'))
+        )
         value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
-            calculation_state='error' if self.calculation_error else ('current' if self.current is not None else ('calculating' if self.pending else 'stale')),
+            calculation_state=calc_state,
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))
-        from .finance_safety import finance_safety
+        value['calculation_status'] = derive_calculation_status(value)
+        if self.restore_verification is not None:
+            value['restore_verification'] = deepcopy(self.restore_verification)
         value['finance_safety'] = finance_safety(value)
         return value
 
@@ -91,24 +253,195 @@ class Session:
 
     def edit(self, expected_revision, replacement):
         self._check(expected_revision)
+        self._record_edit(self._edited(replacement), scenario_only=False)
+
+    def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None):
+        """edit 규칙을 적용한 새 request. trusted_*는 restore가 서버에서 다시 확인한 근거만 넘긴다."""
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id','plan_id')):
             raise ValueError('plan_identity_not_editable')
+        clear_regional_parcel_area(self.response, replacement)
+        plan, previous_plan = replacement['plan'], self.request['plan']
+        evidence_ids = plan.get('evidence_ids')
+        if isinstance(evidence_ids, list):
+            options = self.response.get('project_review', {}).get('regional_evidence', {}).get('assumptions', {})
+            regional_ids = {value['evidence_id']: key for key, value in options.items()}
+            for ref in list(evidence_ids):
+                if not isinstance(ref, str) or not ref.startswith('regional-assumption:'):
+                    continue
+                key = regional_ids.get(ref)
+                if key is None or plan.get('evidence_status') != 'assumed':
+                    raise ValueError('invalid_regional_assumption_selection')
+                if key == 'total_units':
+                    if ref not in previous_plan['evidence_ids']:
+                        raise ValueError('invalid_regional_assumption_selection')
+                    if plan.get(key) != options[key]['value']:
+                        evidence_ids.remove(ref)
+                elif str(plan['areas'].get(key)) != options[key]['value']:
+                    raise ValueError('invalid_regional_assumption_selection')
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
-        # Only the server-owned adoption command can introduce provenance.
+        # PF evidence can only be introduced by the server-owned adoption command.
+        value = replacement['finance']['loan'].get('annual_rate_bps')
+        previous = self.request['finance']['loan'].get('annual_rate_bps')
+        if 'interest_rate' not in trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+            new_finance, old_finance = replacement['finance'], self.request['finance']
+            from services.review_ui.pf_adoption import is_reference
+            if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
+                    or (not is_reference(value) and any(new_finance['loan'].get(k) != old_finance['loan'].get(k)
+                                                       for k in ('facility_id', 'borrower_id')))):
+                raise ValueError('invalid_pf_adoption_edit')
+        # 시장 가격 근거는 서버의 채택 명령만 만들 수 있다. 클라이언트가 보낸 근거 키는 모두 버린다.
         replacement.pop('p32_price_adoption', None)
-        provenance = self.request.get('p32_price_adoption')
-        if provenance:
-            row_id = provenance['row_id']
-            def target(request):
-                return [row for row in request['scenario']['price_rows'] or [] if row['row_id'] == row_id]
+        replacement.pop('p32_price_adoptions', None)
+        previous_adoptions = _price_adoptions(self.request)
+        kept = _surviving_price_adoptions(self.request, replacement, previous_adoptions)
+        latest = self.request.get('p32_price_adoption')
+        if trusted_prices:
+            kept.update(deepcopy(trusted_prices['rows']))
+            latest = trusted_prices['latest']
+        if kept:
+            replacement['p32_price_adoptions'] = kept
+        if isinstance(latest, dict) and latest.get('row_id') in kept:
+            replacement['p32_price_adoption'] = deepcopy(latest)
+        if _market_assumption(previous_adoptions) and not _market_assumption(kept):
+            general_sale = replacement['budget']['base_evidence']['general_sale']
+            if general_sale.get('source_ref') == 'user-market-assumption':
+                general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        # 공사비·공사기간 벤치마크 근거는 서버의 채택 명령만 만들 수 있다.
+        replacement.pop('construction_benchmark', None)
+        previous_benchmark = self.request.get('construction_benchmark')
+        if isinstance(previous_benchmark, dict):
+            kept_benchmark = {}
+            prev_cost = previous_benchmark.get('cost')
+            if isinstance(prev_cost, dict):
+                prev_construction_ev = self.request['budget']['base_evidence']['construction']
+                new_construction_ev = replacement['budget']['base_evidence']['construction']
+                cost_intact = (
+                    replacement.get('p33_construction_total') is None
+                    and replacement['scenario'].get('construction_rate_krw_m2') == self.request['scenario'].get('construction_rate_krw_m2')
+                    and replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
+                    and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    and new_construction_ev.get('vat_basis') == prev_cost.get('vat_basis')
+                    and new_construction_ev.get('source_ref') == prev_construction_ev.get('source_ref')
+                )
+                if cost_intact:
+                    kept_benchmark['cost'] = deepcopy(prev_cost)
+                elif str(new_construction_ev.get('source_ref', '')).startswith('urf-r3-consolidated-lookup-rules-v1:'):
+                    new_construction_ev.update(
+                        status='assumed',
+                        source_ref='user-input-construction',
+                        as_of=date.today().isoformat(),
+                        note='사용자가 공사비 또는 산정 기준을 수정해 기존 벤치마크 근거가 무효화되었습니다.',
+                    )
+            prev_dur = previous_benchmark.get('duration')
+            if isinstance(prev_dur, dict):
+                sched = replacement.get('project_schedule') or {}
+                periods = replacement['scenario'].get('periods') or []
+                dur_intact = (
+                    sched.get('construction_start') == prev_dur.get('construction_start')
+                    and sched.get('construction_end') == prev_dur.get('construction_end')
+                    and prev_dur.get('construction_start') in periods
+                    and prev_dur.get('construction_end') in periods
+                )
+                if dur_intact:
+                    kept_benchmark['duration'] = deepcopy(prev_dur)
+            if kept_benchmark:
+                replacement['construction_benchmark'] = {
+                    'benchmark_version': previous_benchmark.get('benchmark_version'),
+                    **kept_benchmark,
+                }
+        scope = replacement.get('semantic_scope')
+        if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
+            from .finance_input import sync_construction_semantic_scope
+            entry = scope['cost_finance'].get('construction')
+            prev_periods = self.request['scenario'].get('periods') or []
+            new_periods = replacement['scenario'].get('periods') or []
+            prev_ev = self.request['budget']['base_evidence']['construction']
+            new_ev = replacement['budget']['base_evidence']['construction']
+            if isinstance(entry, dict) and (
+                (entry.get('periods') == prev_periods and new_periods != prev_periods)
+                or new_ev != prev_ev
+                or replacement.get('p33_construction_total') != self.request.get('p33_construction_total')
+                or replacement['scenario'].get('construction_rate_krw_m2') != self.request['scenario'].get('construction_rate_krw_m2')
+            ):
+                sync_construction_semantic_scope(replacement, preserve_includes_finance=True, create_if_missing=False)
+        return replacement
 
-            if (replacement['scenario']['scenario_id'] == self.request['scenario']['scenario_id']
-                    and replacement['plan'].get('products') == self.request['plan'].get('products')
-                    and target(replacement) == target(self.request)):
-                replacement['p32_price_adoption'] = deepcopy(provenance)
+    def restore(self, expected_revision, saved, *, verify):
+        """저장본 복원(#317): edit와 같지만 저장된 PF·시장 근거를 서버가 대상별로 다시 확인한다.
+
+        확인된 근거만 그대로 남기고, 실패하거나 조회할 수 없는 근거는 값은 두되 출처를 떼어
+        '미확인' 가정으로 바꾼다. 클라이언트가 보낸 근거를 그대로 믿는 경로는 없다.
+        verify(view) -> {'pf': {target: reason|None}, 'prices': {row_id: reason|None}}
+        """
+        self._check(expected_revision)
+        if self.history:
+            raise ValueError('restore_requires_new_session')
+        candidate = convert_legacy_request(saved)
+        if any(candidate['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
+            raise ValueError('plan_identity_not_editable')
+        clear_regional_parcel_area(self.response, candidate)
+        claimed_prices = _price_adoptions(candidate)
+        claimed_latest = candidate.get('p32_price_adoption')
+        pf_reasons, price_reasons = {}, {}
+        while True:
+            # 실패한 대상을 강등한 뒤 남은 대상을 최종 입력 기준으로 다시 확인한다(다른 대상의 note가 판정에 쓰인다).
+            judged = verify(self._trial_view(candidate))
+            failed = {target: reason for target, reason in judged['pf'].items() if reason}
+            pf_reasons.update(judged['pf'])
+            price_reasons.update(judged['prices'])
+            if not failed:
+                break
+            for target in failed:
+                _demote_pf(candidate, target)
+        if candidate['scenario']['scenario_id'] != self.request['scenario']['scenario_id']:
+            # edit와 같은 무효화 규칙: scenario_id가 바뀌면 행별 시장 근거는 남기지 않는다.
+            price_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in price_reasons.items()}
+        verified_rows = {row_id: record for row_id, record in claimed_prices.items()
+                         if price_reasons.get(row_id) is None and row_id in price_reasons}
+        candidate.pop('p32_price_adoption', None)
+        candidate.pop('p32_price_adoptions', None)
+        general_sale = candidate['budget']['base_evidence']['general_sale']
+        if general_sale.get('source_ref') == 'user-market-assumption' and not _market_assumption(verified_rows):
+            # edit 규칙과 같은 정리: 살아남은 시장 가정 채택이 없으면 그 표시도 거둔다.
+            general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        trusted_pf = frozenset(target for target, reason in pf_reasons.items() if reason is None)
+        latest = claimed_latest if (isinstance(claimed_latest, dict) and claimed_latest.get('row_id') in verified_rows
+                                    and claimed_latest == verified_rows[claimed_latest['row_id']]) else None
+        replacement = self._edited(candidate, trusted_pf=trusted_pf,
+                                   trusted_prices=dict(rows=verified_rows, latest=latest) if verified_rows else None)
         self._record_edit(replacement, scenario_only=False)
+        items = [dict(kind='pf', target=target, row_id=None, state='unverified' if reason else 'verified', reason=reason)
+                 for target, reason in pf_reasons.items()]
+        items += [dict(kind='market_price', target='price_row', row_id=row_id,
+                       state='unverified' if price_reasons.get(row_id) else 'verified',
+                       reason=price_reasons.get(row_id)) for row_id in claimed_prices]
+        self.restore_verification = dict(revision=self.revision, items=items)
+
+    def _trial_view(self, request):
+        """근거 판정용 view: 이 세션의 원천·연결에 저장 입력을 얹어 claim_boundary까지 다시 계산한다."""
+        trial = copy(self)
+        trial.request, trial.current, trial.pending, trial.calculation_error = request, None, None, None
+        return trial.view()
+
+    def adopt_pf(self, expected_revision, candidate):
+        """Replace one finance input with a server-verified PF observation."""
+        self._check(expected_revision)
+        replacement = deepcopy(self.request)
+        finance = replacement['finance']
+        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit='bps_per_year',
+                     source_ref=candidate['source_ref'], as_of=candidate['as_of'])
+        if candidate.get('note'):
+            value['note'] = candidate['note']
+        if candidate.get('loan_binding'):
+            finance['loan'].update(candidate['loan_binding'])
+        if candidate['target'] == 'interest_rate':
+            finance['loan']['annual_rate_bps'] = value
+        else:
+            raise ValueError('invalid_pf_target')
+        replacement['scenario']['version'] += 1
+        self._record_edit(replacement, scenario_only=True)
 
     def adopt_market_price(self, expected_revision, candidate):
         """Replace exactly one Scenario row with a server-verified market price."""
@@ -118,8 +451,30 @@ class Session:
                 if row['row_id'] == candidate['row_id']]
         row['price_krw'] = candidate['price_krw']
         replacement['scenario']['version'] += 1
+        if candidate.get('method') == 'user_assumption_with_market_observation':
+            evidence = replacement['budget']['base_evidence']['general_sale']
+            evidence.update(status='assumed', source_ref='user-market-assumption', note='사용자가 시장 관측을 참고해 주택형별 일반분양 가격을 입력했습니다.')
+        # 행별 근거: B행을 채택해도 A행의 출처는 지우지 않는다(#299).
+        adoptions = deepcopy(_price_adoptions(self.request))
+        adoptions[candidate['row_id']] = deepcopy(candidate)
+        replacement['p32_price_adoptions'] = adoptions
         replacement['p32_price_adoption'] = deepcopy(candidate)
         self._record_edit(replacement, scenario_only=True)
+
+    def adopt_construction_benchmark(self, expected_revision, replacement):
+        """Apply a server-resolved R1-R3 cost or duration benchmark adoption."""
+        self._check(expected_revision)
+        replacement = deepcopy(replacement)
+        if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
+            raise ValueError('plan_identity_not_editable')
+        plan_changed = replacement['plan'] != self.request['plan']
+        if plan_changed:
+            replacement['plan']['version'] = self.request['plan']['version'] + 1
+        else:
+            replacement['plan']['version'] = self.request['plan']['version']
+        replacement['scenario']['plan_version'] = replacement['plan']['version']
+        replacement['scenario']['version'] = self.request['scenario']['version'] + 1
+        self._record_edit(replacement, scenario_only=not plan_changed)
 
     def _invalidate_calculation(self):
         self.revision += 1

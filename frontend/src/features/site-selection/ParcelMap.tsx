@@ -1,118 +1,318 @@
 import { createPortal } from 'react-dom';
-import { CvModal } from '../../shared/ui/CvModal';
-import { useAtlasLayers } from './atlas-layers';
-import { parcelMapProjection } from './parcel-data';
-import { MAP_WIDTH, MAP_HEIGHT } from './parcel-projection';
-import { useEffect, useMemo, useState } from 'react';
+import type { MarketLocation } from '../market/geographic-contract';
+import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
+import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
+import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
+import { viewportContains } from './atlas-spatial-cache';
+import { ParcelDetailRequests } from './parcel-details-requests';
+import { drawableParcels, parcelBounds } from './atlas-map-geometry';
+import { useAtlasLayers, useAtlasReferenceTiles } from './atlas-layers';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { isExactAddress, loadCandidateParcels, loadParcelDetails, neighborhood, parcelFailure, projectParcels, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
+import type { AtlasProject, AtlasProjects } from './catalog-contract';
+import type { Bounds } from './parcel-projection';
+
+const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchorSiteId, referenceSiteId }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, onProjectRetry }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
-  anchorSiteId?: string; referenceSiteId?: string;
+  anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
+  onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
+  onSelection?: (selection: string) => void;
+  onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
+  onProject?: (project: AtlasProject) => void;
+  projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
+
 }) {
-  const [features, setFeatures] = useState<ParcelFeature[]>([]);
+  const [displayed, setDisplayed] = useState<{
+    viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
+  } | null>(null);
+  const [viewportConfirmed, setViewportConfirmed] = useState(false);
+  const [viewportMessage, setViewportMessage] = useState('');
+  const viewportRequest = useRef(new ViewportRequests());
+  const lastViewport = useRef<AtlasViewport | null>(null);
+  const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
+  const projectsEnabled = !!onProject;
+  const detailRequests = useRef(new ParcelDetailRequests());
+  const detailControllers = useRef(new Map<string, AbortController>());
+  const [candidateRequest] = useState(() => new LatestRequest());
+  const [referenceParcels, setReferenceParcels] = useState<ParcelFeature[]>([]);
+  const [searchParcelsAt, setSearchParcelsAt] = useState<ParcelFeature[]>([]);
   const [selected, setSelected] = useState<Record<string, ParcelFeature>>({});
   const [details, setDetails] = useState<Record<string, ParcelDetails>>({});
+  const [stale, setStale] = useState<Set<string>>(new Set());
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const staleRef = useRef(stale);
+  staleRef.current = stale;
   const [query, setQuery] = useState('');
   const [mapFull, setMapFull] = useState(false);
+  const [layersOpen, setLayersOpen] = useState(false);
+  const layerPanel = useRef<HTMLDivElement>(null);
+  const layerTrigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (!active || mapFull) setLayersOpen(false); }, [active, mapFull]);
+  useEffect(() => {
+    if (!layersOpen) return;
+    function closeOutside(event: PointerEvent) {
+      const target = event.target;
+      if (target instanceof Node && !layerPanel.current?.contains(target) && !layerTrigger.current?.contains(target)) {
+        setLayersOpen(false);
+      }
+    }
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setLayersOpen(false);
+      layerTrigger.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [layersOpen]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const expandButton = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const wasExpanded = useRef(false);
   useEffect(() => { if (!active) setMapFull(false); }, [active]);
+  useEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (mapFull && active) {
+      if (!element.open) {
+        element.showModal();
+        wasExpanded.current = true;
+        closeButton.current?.focus({ preventScroll: true });
+      }
+    } else {
+      if (element.open) element.close();
+      if (wasExpanded.current && active) expandButton.current?.focus({ preventScroll: true });
+      wasExpanded.current = false;
+    }
+  }, [active, mapFull]);
+  useEffect(() => { setQuery(''); }, [anchorSiteId, referenceSiteId]);
   const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
   const [request] = useState(() => new LatestRequest());
-  const background: string[] = [];
-  const projection = useMemo(() => parcelMapProjection(features), [features]);
-  const layers = useAtlasLayers(active, projection);
-  const [layerSlot, setLayerSlot] = useState<HTMLElement | null>(null);
-  useEffect(() => { setLayerSlot(document.getElementById('atlas-layer-slot')); }, []);
-  const parcels = useMemo(() => projectParcels(features, projection), [features, projection]);
-  const omitted = useMemo(() => features.length - new Set(parcels.map(parcel => parcel.feature.properties.pnu)).size, [features, parcels]);
-  const status = [message, omitted ? `SVG에서 표현할 수 없는 필지 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const merged = useMemo(() => mergeParcels(displayed?.features ?? [], Object.values(selected), searchParcelsAt, referenceParcels),
+    [displayed?.features, selected, searchParcelsAt, referenceParcels]);
+  const parcels = useMemo(() => drawableParcels(merged.features), [merged]);
+  const loadedBounds = viewportConfirmed && displayed?.full && layerViewport && viewportContains(displayed.viewport, layerViewport) ? displayed.viewport.bounds : null;
+  const referenceIds = useMemo(() => new Set(referenceParcels.filter(feature => {
+    return !merged.conflicts.has(feature.properties.pnu);
+  }).map(feature => feature.properties.pnu)), [referenceParcels, merged]);
+  const officialIds = useMemo(() => officialParcelIds(referenceParcels, referenceSiteId ?? anchorSiteId, sourceVersion, referenceIds),
+    [referenceParcels, sourceVersion, referenceSiteId, anchorSiteId, referenceIds]);
+  const candidateBounds = useMemo(() => parcelBounds(drawableParcels(referenceParcels)), [referenceParcels]);
+  const searchIds = useMemo(() => new Set(searchParcelsAt.map(feature => feature.properties.pnu)), [searchParcelsAt]);
+  const searchBounds = useMemo(() => parcelBounds(drawableParcels(searchParcelsAt)), [searchParcelsAt]);
+  const projectBounds = useMemo<Bounds | null>(() => {
+    if (!projectFocus) return null;
+    const [lon, lat] = projectFocus.position;
+    return [lon - .0015, lat - .0012, lon + .0015, lat + .0012];
+  }, [projectFocus]);
+  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? (active ? overview : null);
+  useEffect(() => {
+    if (projectFocus) setSearchParcelsAt([]);
+  }, [projectFocus]);
+  const referenceTiles = useAtlasReferenceTiles(active);
+  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, sourceVersion, projectsEnabled);
+  const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
+  const selectedIds = useSelectedParcelIds(selected, merged, stale);
+  const selectionKey = [...selectedIds].sort().join(',');
+  const omitted = merged.features.length - parcels.length;
+  const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
+  const analysisSelection = staleSelected.length ? '' : selectionKey;
+  useEffect(() => { onSelection?.(analysisSelection); }, [analysisSelection, onSelection]);
+  useEffect(() => () => onSelection?.(''), [onSelection]);
+  const retained = !!displayed?.features.length && (!viewportConfirmed || !layerViewport || !viewportContains(displayed.viewport, layerViewport));
+  const status = [viewportMessage, retained ? '이전 조회 범위의 필지 표시 중' : '', staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
-    const { pnu, address, map_area_m2, source_edition, reference_date } = feature.properties;
-    const detail = details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
+    const { pnu, address, source_edition, reference_date } = feature.properties;
+    const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);
+    const detail = editionValid && details[pnu]?.source_edition === source_edition ? details[pnu] : undefined;
     const membership = detail?.membership;
-    const related = membership?.mode === 'recorded' && membership.state === 'available'
+    const related = membership?.mode === 'recorded' && (membership.state === 'available' || membership.state === 'incomplete')
       ? membership.relationships.filter(row => row.pnu === pnu && row.source_version === sourceVersion &&
         row.pnu_identity.status === 'success' && row.official_membership.status === 'success' && siteIds.includes(row.site_id))
       : [];
     const relation = related.length === 1 ? related[0] : undefined;
     const overlap = membership?.mode === 'recorded' && membership.relationships.some(row =>
       row.pnu === pnu && row.site_id === (referenceSiteId ?? anchorSiteId) && row.reference_overlap?.status === 'success');
-    return { id: pnu, pnu, addr: address ?? pnu, mapArea: map_area_m2 ?? detail?.map_area_m2, officialArea: detail?.official_area?.value_m2 ?? null,
-      zone: detail?.designations.groups.zone.items.map(item => item.name).filter(Boolean).join(' · ') || '미확인',
+    return { id: pnu, pnu, addr: address ?? pnu, mapArea: editionValid ? selectedMapArea(feature, stale) ?? detail?.map_area_m2 : null, officialArea: detail?.official_area?.value_m2 ?? null,
+      zone: [detail?.designations.groups.zone.items.map(item => item.name).filter(Boolean).join(' · ') || '미확인',
+        detail?.planning.some(layer => layer.partial_reasons.includes('unresolved_geometry')) ? '이 필지의 지구단위계획 범위는 불완전할 수 있음' : '',
+        detail?.planning.some(layer => layer.matches.some(match => match.geometry_quality === 'repaired_reference')) ? '기술 복구 참조 도형 포함' : '',
+        detail?.designations.limitation].filter(Boolean).join(' · '),
       source: detail?.official_area?.source ?? source_edition ?? '미확인',
       cross: overlap ? '참고 경계 교차 기록 · 공식 소속 별도 확인' : '미확인',
       version: [detail?.reference_date ?? reference_date ?? '기준일 미제공', source_edition].filter(Boolean).join(' · '),
       notice: detail?.notices.map(notice => notice.label).join(' · ') || '미확인',
-      site: relation?.site_name ?? null, siteId: relation?.site_id, warn: !relation };
+      site: relation?.site_name ?? null, siteId: relation?.site_id, warn: !relation || !editionValid, stale: !editionValid };
   });
+  useEffect(() => { onParcelCount?.(chosen.length); }, [chosen.length, onParcelCount]);
   const area = chosen.length && chosen.every(parcel => parcel.mapArea != null)
     ? chosen.reduce((sum, parcel) => sum + (parcel.mapArea ?? 0), 0) : null;
   const unmapped = chosen.filter(parcel => !parcel.site).length;
   // 지도 영역이 비었을 때 이유를 조회 중 · 0건 · 미지원 · 실패로 나눠 보여준다
-  const emptyTone: StateTone = /조회 중/.test(message) ? 'loading'
-    : /미설정|사용 불가|인증 실패|지원 범위 밖/.test(message) ? 'unsupported'
+  const emptyTone: StateTone = omitted ? 'error' : /조회 중/.test(message) ? 'loading'
+    : /미설정|연결되지 않아|사용 불가|사용할 수 없|인증 실패|지원 범위 밖/.test(message) ? 'unsupported'
     : /실패|제한|초과/.test(message) ? 'error' : 'empty';
-  const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지적 자료를 쓸 수 없는 상태입니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
-  const summaryItems: [string, string][] = [['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`], ['면적 반영', chosen.length ? `0 / ${chosen.length}건` : '–']];
+  const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지도에서 필지를 확인할 수 없습니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
+  const summaryItems: [string, string][] = [['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`]];
 
   useEffect(() => {
     if (!active) return;
     setCandidates([]);
-    setSearching(false);
+    setReferenceParcels([]);
+    setSearchParcelsAt([]);
     setSelected({});
     setDetails({});
-    setFeatures([]);
-    setMessage('필지 자료 조회 중');
-    void request.run(async signal => {
-      const site = referenceSiteId ?? anchorSiteId;
-      const anchors = site ? await loadCandidateParcels(site, signal) : [];
-      if (referenceSiteId) return { features: anchors, message: anchors.length
-        ? '등록 사업지의 참고 필지 · 공식 소속 별도 확인' : '표시할 등록 사업지 참고 필지가 없습니다' };
-      const view = await neighborhood(anchors, signal);
-      return { ...view, message: view.message || '후보 참고 위치 주변 지적 조회 · 공식 사업지 경계 미확인' };
+    for (const controller of detailControllers.current.values()) controller.abort();
+    detailControllers.current.clear();
+    detailRequests.current.clear();
+    setStale(new Set());
+    setDisplayed(null);
+    setViewportConfirmed(false);
+    setViewportMessage('');
+    viewportRequest.current.invalidate();
+    lastViewport.current = null;
+    setLayerViewport(null);
+    request.invalidate();
+    setSearching(false);
+    setMessage('후보 참고 필지 조회 중');
+    const site = referenceSiteId ?? anchorSiteId;
+    if (!site) {
+      setMessage('주소 또는 PNU로 위치를 검색하세요');
+      return;
+    }
+    void candidateRequest.run(async signal => {
+      const anchors = await loadCandidateParcels(site, signal);
+      return { anchors };
     }, reply => {
       if ('error' in reply) {
-        setFeatures([]);
         setMessage(parcelFailure(reply.error));
         return;
       }
-      setFeatures(reply.value.features);
-      setMessage(reply.value.message);
+      setReferenceParcels(reply.value.anchors);
+      setMessage(reply.value.anchors.length ? '후보 참고 필지 · 공식 소속 별도 확인' : '표시할 후보 참고 필지가 없습니다');
     });
-    return () => request.invalidate();
-  }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, revision]);
+    return () => {
+      candidateRequest.invalidate();
+      request.invalidate();
+      viewportRequest.current.invalidate();
+    };
+  }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, candidateRequest, revision]);
 
   useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    setDetails({});
-    for (const feature of Object.values(selected)) {
-      void loadParcelDetails(feature, controller.signal).then(detail => {
-        if (detail && !controller.signal.aborted) setDetails(value => ({ ...value, [detail.pnu]: detail }));
-      }).catch(() => { /* Keep unavailable fields unset. */ });
+    const conflicts = new Set([...merged.conflicts, ...changedSelections(selectedRef.current, merged.features)]);
+    if (!conflicts.size) return;
+    for (const id of conflicts) {
+      if (!selectedRef.current[id]) continue;
+      detailRequests.current.invalidate(id);
+      detailControllers.current.get(id)?.abort();
+      detailControllers.current.delete(id);
     }
-    return () => controller.abort();
-  }, [active, selected]);
+    const selectedSnapshot = selectedRef.current;
+    setStale(previous => {
+      const next = recordSelectionConflicts(previous, selectedSnapshot, merged.features, merged.conflicts);
+      return next.size === previous.size && [...next].every(id => previous.has(id)) ? previous : next;
+    });
+  }, [merged]);
 
-  const mapSvg = (label: string) => <svg ref={label === '필지 지도 · 주황은 선택한 필지' ? layers.svg : undefined} viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label={label} preserveAspectRatio="xMidYMid meet">
-            {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-            {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
-              stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
-              onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
-            <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
-            <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
-            {layers.overlay}
-          </svg>;
+  const onViewportChange = useCallback((view: AtlasViewport) => {
+    const previous = lastViewport.current;
+    const requested = previous && previous.zoom === view.zoom &&
+      previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view;
+    lastViewport.current = requested;
+    setLayerViewport(requested);
+    if (view.zoom < 15 || !layers.showParcels) {
+      viewportRequest.current.invalidate();
+      setDisplayed(null);
+      setViewportMessage(layers.showParcels ? '일반 필지는 확대하면 표시됩니다' : '일반 필지 표시 꺼짐');
+      return;
+    }
+    void viewportRequest.current.request(requested, (reply, acquired) => {
+      const incoming = reply && (reply.state === 'ok' || reply.state === 'partial') ? reply.features : [];
+      const selectedSnapshot = selectedRef.current;
+      const invalid = [...new Set([...changedSelections(selectedSnapshot, incoming), ...(reply?.conflicting_pnus ?? [])])];
+      if (invalid.length) {
+        setStale(previous => recordSelectionConflicts(previous, selectedSnapshot, incoming, new Set(invalid)));
+        for (const id of invalid) {
+          detailRequests.current.invalidate(id);
+          detailControllers.current.get(id)?.abort();
+          detailControllers.current.delete(id);
+        }
+      }
+      const usable = reply?.state === 'ok' || reply?.state === 'partial';
+      setViewportConfirmed(usable);
+      if (usable) {
+        setDisplayed({ viewport: acquired ?? requested, features: incoming, full: reply.state === 'ok' && reply.coverage === 'full' });
+      } else if (reply?.state === 'zoom_in_required') {
+        setDisplayed(null);
+      }
+      setViewportMessage(viewportStatus(reply));
+    }, () => {
+      setDisplayed(previous => previous && viewportOverlaps(previous.viewport, requested) ? previous : null);
+      setViewportConfirmed(false);
+      setViewportMessage('현재 범위 갱신 중');
+    });
+  }, [layers.showParcels]);
 
-  function toggle(feature: ParcelFeature) {
-    const id = feature.properties.pnu;
+  useEffect(() => {
+    if (lastViewport.current) onViewportChange(lastViewport.current);
+  }, [onViewportChange]);
+
+  useEffect(() => {
+    const controllers = detailControllers.current;
+    for (const [id, controller] of controllers) {
+      if (!active || !selected[id] || stale.has(id)) {
+        controller.abort();
+        controllers.delete(id);
+      }
+    }
+    if (!active) return;
+    for (const feature of Object.values(selected)) {
+      const id = feature.properties.pnu;
+      if (stale.has(id) || controllers.has(id) || details[id]?.source_edition === feature.properties.source_edition) continue;
+      const controller = new AbortController();
+      controllers.set(id, controller);
+      void detailRequests.current.get(feature, controller.signal).then(detail => {
+        if (detail && !controller.signal.aborted && !staleRef.current.has(id)) {
+          setDetails(value => ({ ...value, [id]: detail }));
+        }
+      }).catch(() => { /* Unavailable fields stay unset. */ }).finally(() => {
+        if (controllers.get(id) === controller) controllers.delete(id);
+      });
+    }
+  }, [active, selected, stale, details]);
+
+  useEffect(() => () => {
+    for (const controller of detailControllers.current.values()) controller.abort();
+    detailControllers.current.clear();
+    detailRequests.current.clear();
+  }, []);
+
+  function toggle(id: string) {
+    const feature = visibleByPnu.get(id);
+    if (busy || !feature) return;
+    onParcelInspect?.();
+    if (stale.has(id)) {
+      detailControllers.current.get(id)?.abort();
+      detailControllers.current.delete(id);
+      detailRequests.current.invalidate(id, feature.properties.source_edition);
+      setStale(value => { const next = new Set(value); next.delete(id); return next; });
+      setDetails(value => { const next = { ...value }; delete next[id]; return next; });
+      setSelected(value => ({ ...value, [id]: feature }));
+      return;
+    }
     setSelected(value => {
       const next = { ...value };
       if (next[id]) delete next[id];
@@ -125,19 +325,15 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
     request.invalidate();
     setCandidates([]);
     setSearching(false);
-    setFeatures([]);
-    setSelected({});
-    setDetails({});
+    setSearchParcelsAt([]);
     setMessage(message);
   }
 
   function find(candidate?: AddressCandidate) {
     const value = query.trim();
-    if (!value || referenceSiteId) return;
+    if (!value) return;
     if (candidate && (!candidate.pnu || !isExactAddress(candidate, value) || !candidates.includes(candidate))) return;
-    setFeatures([]);
-    setSelected({});
-    setDetails({});
+    setSearchParcelsAt([]);
     if (!candidate) setCandidates([]);
     setSearching(true);
     setMessage('주소·PNU 조회 중');
@@ -156,33 +352,43 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
       // Validate identity and current edition before publishing a selected search result.
       for (const feature of search.features) {
         if (!feature.properties.source_edition) throw Error('atlas_edition_missing');
-        await loadParcelDetails(feature, signal);
+        await detailRequests.current.get(feature, signal);
       }
-      const view = await neighborhood(search.features, signal, true);
+
       const [first] = search.features;
       const label = search.features.length === 1 ? first.properties.address ?? first.properties.pnu
         : `검색 필지 ${search.features.length}건`;
-      return { ...view, selected: search.features, message: [`지적 조회 기준 ${label}`, '등록 후보 선택 유지',
-        search.state === 'partial' ? '일부 필지 조회' : '', view.message].filter(Boolean).join(' · ') };
+      return { features: search.features, selected: search.features, message: [`지적 조회 기준 ${label}`,
+        search.state === 'partial' ? '일부 필지 조회' : ''].filter(Boolean).join(' · ') };
     }, reply => {
       setSearching(false);
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
       setCandidates(reply.value.candidates ?? []);
-      setFeatures(reply.value.features);
-      setSelected(Object.fromEntries((reply.value.selected ?? []).map(feature => [feature.properties.pnu, feature])));
+      const matchedParcels = reply.value.selected ?? [];
+      for (const feature of matchedParcels) {
+        const id = feature.properties.pnu;
+        const previous = selectedRef.current[id];
+        if (previous && previous.properties.source_edition !== feature.properties.source_edition) {
+          detailControllers.current.get(id)?.abort();
+          detailControllers.current.delete(id);
+          detailRequests.current.invalidate(id, feature.properties.source_edition);
+          setDetails(value => { const next = { ...value }; delete next[id]; return next; });
+        }
+      }
+      if (matchedParcels.length) onParcelInspect?.();
+      setSearchParcelsAt(matchedParcels);
+      setStale(value => { const next = new Set(value); for (const feature of matchedParcels) next.delete(feature.properties.pnu); return next; });
+      setSelected(value => ({ ...value, ...Object.fromEntries(matchedParcels.map(feature => [feature.properties.pnu, feature])) }));
       setMessage(reply.value.message);
     });
   }
 
-  return <section aria-labelledby="parcel-map-title" className="cv-stack">
-    <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><h3 id="parcel-map-title" className="cv-h2">지도에서 필지 찾기</h3></div>
-    {layerSlot ? createPortal(layers.controls, layerSlot) : layers.controls}
-    <div className="cv-surface cv-parcel-map">
+  const addressSearch = <section className="cv-surface cv-atlas-address-search" aria-label="필지 주소 검색">
       <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
-        <span className="cv-input" style={{ flex: 1 }}><input value={query} disabled={!!referenceSiteId} aria-label="지번 또는 도로명주소" placeholder="지번 또는 도로명주소" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
-        <button type="submit" className="peak-button" disabled={!!referenceSiteId}>주소 검색</button>
+        <span className="cv-input" style={{ flex: 1 }}><input value={query} aria-label="지번, 도로명주소 또는 PNU" placeholder="주소 또는 PNU" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
+        <button type="submit" className="peak-button">주소 검색</button>
       </form>
-      {status && parcels.length > 0 && <p className="cv-parcel-message" role="status">{status}</p>}
+      {message && <p role="status" className="cv-small">{message}</p>}
       {!!candidates.length && <p className="cv-small cv-address-count">후보 {candidates.length}건 · 하나를 고르면 지도에 표시합니다</p>}
       {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
@@ -190,46 +396,124 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, busy, anchor
           return <li key={index}><button type="button" className="cv-address-choice"
             disabled={busy || !exact || !candidate.pnu} onClick={() => find(candidate)}>
             <strong>{candidate.road_address}</strong><span>지번 · {candidate.lot_address || '미제공'}</span>
-            <span className="cv-small">{!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : `PNU ${candidate.pnu} · 이 주소 선택`}</span>
-          </button></li>;
+            <span className="cv-small">{!exact ? '다른 도로 또는 부정확한 주소 · 선택 불가' : !candidate.pnu ? '유효 PNU 없음 · 선택 불가' : '정확한 주소 · 선택 가능'}</span>
+          </button>{candidate.pnu && <details><summary>필지 식별 정보</summary><span className="cv-small">PNU {candidate.pnu}</span></details>}</li>;
         })}
       </ul>}
       {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
-      <div className="cv-parcel-canvas">
-        {mapSvg('필지 지도 · 주황은 선택한 필지')}
-        {!parcels.length && <StateBlock tone={emptyTone} title={emptyTitle} compact
-          action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
-          {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}{emptyTone !== 'loading' && <p>등록 후보 목록과 상세는 그대로 쓸 수 있습니다</p>}</StateBlock>}
-        {layers.legend}
-        <button type="button" className="peak-button cv-map-full-open" onClick={() => setMapFull(true)}>지도 확대</button>
-      </div>
-      <CvModal open={mapFull && active} onClose={() => setMapFull(false)} title="필지 지도 확대" wide>
-        <p>동일 조회 범위 확대 · 선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
-        <div className="cv-parcel-canvas"><svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} role="img" aria-label="확대 필지 지도 · 주황은 선택한 필지">
-          {background.map(points => <polygon key={points} points={points} fill="#FFFFFF" stroke="#D6D5CE" strokeWidth="1.2" />)}
-          {parcels.map(parcel => <polygon key={parcel.feature.properties.pnu + ":" + parcel.index} data-pnu={parcel.feature.properties.pnu} points={parcel.points} fill={selected[parcel.feature.properties.pnu] ? '#F4A983' : '#FFFFFF'}
-            stroke={selected[parcel.feature.properties.pnu] ? '#9A4523' : '#CFCEC7'} strokeWidth="1.6" style={{ cursor: 'pointer' }} tabIndex={busy ? -1 : 0} onClick={() => { if (!busy) toggle(parcel.feature); }}
-            onKeyDown={event => { if (!busy && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); toggle(parcel.feature); } }}><title>{parcel.feature.properties.address ?? parcel.feature.properties.pnu}</title></polygon>)}
-          <path d="" fill="none" stroke="#543E35" strokeWidth="2" strokeDasharray="6 5" />
-          <path d="" stroke="#E6E5E0" strokeWidth="14" /><path d="" stroke="#E6E5E0" strokeWidth="12" />
-          {layers.overlay}
-        </svg>
-          {layers.legend}
-        </div>
-        {layers.statuses}
-      </CvModal>
-      <div className="cv-panel cv-parcel-summary">
-        <div>{summaryItems.map(([label, value]) =>
-          <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-        <div className="cv-parcel-actions"><button className="peak-button" disabled={!chosen.length} onClick={() => setSelected({})}>선택 해제</button><button className="peak-button" onClick={() => { cancelSearch(''); setQuery(''); setRevision(value => value + 1); }}>초기화</button></div>
-      </div>
-      {unmapped > 0 && <p className="cv-note-sand" style={{ alignSelf: 'stretch' }}>미매핑 필지 {unmapped}건 · 등록 후보와 연결되지 않아 개발안·사업수지 연결에는 포함되지 않습니다</p>}
+    </section>;
+  const locationWarning = projectsEnabled && (projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial');
+  const mapMarket = onGeographicMarket && <button type="button" className="secondary" disabled={busy || !layerViewport}
+    onClick={event => {
+      if (!layerViewport) return;
+      const [west, south, east, north] = layerViewport.bounds;
+      onGeographicMarket(event.currentTarget, { point: [(west + east) / 2, (south + north) / 2], label: '현재 지도 중심 주변 시장' });
+    }}>지도 중심 시장 분석</button>;
+  const parcelDetails = chosen.length > 0 && <section aria-labelledby="atlas-parcel-selection-title" className="atlas-parcel-details">
+    <h3 id="atlas-parcel-selection-title">선택 필지</h3>
+    <div className="cv-panel cv-parcel-summary">
+      <div>{summaryItems.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+      <div className="cv-parcel-actions"><button type="button" className="peak-button" onClick={() => {
+        setSelected({}); setStale(new Set()); setDetails({});
+      }}>선택 해제</button></div>
     </div>
-    <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel" onToggle={event => { if (event.currentTarget.open && parcel.siteId && !busy) onSite(parcel.siteId); }}>
+    {unmapped > 0 && <p className="cv-note-sand">공식 소속 미확인 필지 {unmapped}건</p>}
+    <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">
       <summary><span><strong>{parcel.addr}</strong><span className="cv-sub">지도 산출 {format(parcel.mapArea)} m² · 공식 지적 {parcel.officialArea === null ? '미확인' : format(parcel.officialArea)} m²</span></span>
-        <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">경계 판본 미확인</span>}</span></summary>
-      <dl>{[['PNU', parcel.pnu], ['지정현황', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">{parcel.stale ? '필지 판본 변경 · 다시 선택 필요' : '경계 판본 미확인'}</span>}</span></summary>
+      <dl>{[['PNU', parcel.pnu], ['계획 공간 참고', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <button type="button" className="cv-link-button" onClick={() => {
+        setSelected(value => {
+          const next = { ...value };
+          delete next[parcel.id];
+          return next;
+        });
+      }}>이 필지 선택 해제</button>
+      {parcel.siteId && <button type="button" className="peak-button" disabled={busy || !!referenceSiteId}
+        onClick={() => onSite(parcel.siteId!)}>등록 후보 보기</button>}
     </details>)}</div>
-    <p className="cv-tech">Atlas 지적 자료 · 면적은 확인한 범위에서만 표시하며 금융 입력에는 자동 반영하지 않습니다</p>
+    <SpatialAnalysisPanel key={analysisSelection} selection={analysisSelection} />
+    <p className="cv-tech">면적은 확인한 범위에서만 표시하며 금융 입력에는 자동 반영하지 않습니다.</p>
+    {onGeographicMarket && <details><summary>기타 분석</summary>
+      <button type="button" className="cv-link-button" disabled={busy || !analysisSelection}
+        onClick={event => onGeographicMarket(event.currentTarget, {
+          pnus: analysisSelection.split(','), label: '선택 필지 주변 시장',
+        })}>선택 필지 시장 분석</button>
+    </details>}
+  </section>;
+  return <section aria-labelledby="parcel-map-title" className="atlas-map-workspace">
+    {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
+    <div className="atlas-map-toolbar">
+      <h2 id="parcel-map-title" tabIndex={-1}>지도</h2>
+      {mapMarket}
+      <button type="button" className="cv-link-button" onClick={() => {
+        cancelSearch(''); setQuery(''); setRevision(value => value + 1);
+      }}>지도 초기화</button>
+      <button ref={expandButton} type="button" className="peak-button"
+        hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
+    </div>
+    <div className="cv-layer-tools">
+      {layers.presets}
+      <button className="peak-button" ref={layerTrigger} type="button" aria-expanded={layersOpen}
+        aria-controls="atlas-layer-settings" onClick={() => setLayersOpen(value => !value)}>
+        <span className="cv-layer-icon" aria-hidden="true" /> 레이어 설정 <span aria-hidden="true">{layersOpen ? '▴' : '▾'}</span>
+      </button>
+      <div id="atlas-layer-settings" className="cv-layer-popover" ref={layerPanel} hidden={!layersOpen}>{layers.controls}</div>
+    </div>
+    {locationWarning && <p className="cv-note-sand" role="status">{projectReply?.state === 'partial' && !projectFailed
+      ? '정비사업 위치 근거 일부 미확인' : '정비사업 위치 자료 조회 실패'}{' '}
+      <button type="button" className="cv-link-button" onClick={onProjectRetry}>위치 자료 다시 조회</button>
+    </p>}
+    {projectsEnabled && projectReply?.coverage && <details className="atlas-map-provenance cv-small">
+      <summary>정비사업 위치 제공 범위</summary>
+      <p>카탈로그 {projectReply.coverage.catalog_rows.toLocaleString('ko-KR')}건 중 위치 근거 {projectReply.coverage.located_rows.toLocaleString('ko-KR')}건
+        · 표시 가능 {projectReply.coverage.displayed_rows.toLocaleString('ko-KR')}건 · 판본 {projectReply.catalog_edition ?? '미제공'}</p>
+    </details>}
+    <div className="cv-surface cv-parcel-map">
+      {status && <p className="cv-parcel-message" role="status">{status}
+        {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
+          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
+      <div ref={layers.frame} className="cv-atlas-map-frame">
+        <dialog ref={dialog} className="cv-atlas-map-dialog"
+          role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '필지 지도 확대' : '필지 지도'}
+          onClose={() => setMapFull(false)}>
+          {mapFull && <div className="cv-atlas-map-head">
+            <h3>필지 지도 확대</h3>
+            <p>선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
+            <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
+          </div>}
+          <div className="cv-parcel-canvas cv-atlas-map-canvas">
+            <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
+              parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
+              buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
+              administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
+              projects={projectsEnabled && layers.showProjects ? projectReply?.projects : undefined}
+              onProject={project => { setMapFull(false); onProject?.(project); }}
+              empty={!parcels.length && (emptyTone === 'error' || emptyTone === 'unsupported') && <StateBlock tone={emptyTone} title={emptyTitle} compact
+                action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
+                {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}
+                <p>등록 후보 목록과 상세를 열 수 있습니다.</p>
+              </StateBlock>} />
+            {layers.legend}
+          </div>
+          {!!parcels.length && <div className="cv-atlas-map-key">
+            {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}
+            <span><i className="cv-atlas-map-reference" />후보 참고 필지</span>
+            {searchParcelsAt.length > 0 && <span><i className="cv-atlas-map-search" />검색 필지 · 주변 조회 범위와 별도</span>}
+            <span><i className="cv-atlas-map-official" />공식 편입 확인</span>
+            <span><i className="cv-atlas-map-selection" />선택 필지</span>
+            <select aria-label="표시 필지 선택 또는 해제" value="" disabled={busy}
+              onChange={event => toggle(event.currentTarget.value)}>
+              <option value="" disabled>표시 필지 선택 / 해제</option>
+              {parcels.map(({ properties: { pnu, address } }) => <option key={pnu} value={pnu}>
+                {address ?? pnu}{selectedIds.has(pnu) ? ' (선택됨)' : ''}
+              </option>)}
+            </select>
+          </div>}
+          {mapFull && layers.statuses}
+        </dialog>
+      </div>
+    </div>
+    {parcelSlot ? createPortal(parcelDetails, parcelSlot) : parcelDetails}
   </section>;
 }

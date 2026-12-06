@@ -1,3 +1,7 @@
+import { scopedMetricLabels } from '../finance/FinanceResults';
+import { createApiClient } from '../../api';
+import { PfEvidenceSearch, PfAssumptionSummary } from '../finance/PfEvidenceSearch';
+import { requestSchema } from '../../contracts';
 import { accountLabel, calculationLabel } from './management-copy';
 import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { StateBlock } from '../../shared/ui/StateBlock';
@@ -6,13 +10,13 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { deltaTone, monthTag, type Assignment, type Tone } from './model';
 import { saveAssignment, type Project } from './live';
 import { financeInput, loadReferencedCalculation, requestCalculation, type ManagementCalculation } from './finance-api';
-import { decisionData, decisionLabels, financeData, scheduleData, unknown, useManagementDetail } from './management-data';
+import { decisionData, decisionLabels, financeData, scheduleData, managementActions, managementOrigin, currentResultMissing, unknown, useManagementDetail } from './management-data';
 import { managementAtlasReference } from '../../shared/design/management-model';
 import { ManagementEditor, type EditorKind } from './ManagementEditors';
+import { mayDiscardManagementDraft } from './useManagementDirty';
 import { useEditorFocus } from './useEditorFocus';
 import { RiskCreateForm } from './RiskCreateForm';
 import { useManagementComparison, type ComparisonAmount } from './management-comparison';
-import { readPipeline } from '../deal-pipeline/pipeline';
 import './project-management.css';
 
 const tabs = ['일정·선행조건', '위험·조치', '경제성·자금'] as const;
@@ -63,16 +67,26 @@ function activityDate(value: string) {
 }
 
 
+const pfEvidenceApi = createApiClient();
+
 export function ProjectManagement() {
-  const { page, managementProjectId, reloadManagement } = useWorkspace();
+  const { page, managementProjectId, reloadManagement, setManagementNavigationGuard } = useWorkspace();
   const activeId = page === 'manage' ? managementProjectId : null;
   const [operations, setOperations] = useState<Record<string, { revision: number; pending?: 'save' | 'calculate'; message: string }>>({});
   const operation = activeId ? operations[activeId] : undefined;
   const detail = useManagementDetail(activeId, operation?.revision ?? 0);
-  const record = detail.project;
-  const mb1 = useManagementComparison(record, operation?.revision ?? 0);
-  const comparisonRows = mb1?.comparison?.rows;
   const [editor, setEditor] = useState<{ kind: EditorKind | 'risk-create'; project: Project; milestoneId?: string; riskId?: string } | null>(null);
+  // Retain the original row while refresh is pending or the selected record was removed.
+  const loaded = detail.project;
+  const opened = editor?.project.id === activeId ? editor : null;
+  const record = loaded && opened ? { ...loaded,
+    milestones: opened.milestoneId && !loaded.milestones[opened.milestoneId] && opened.project.milestones[opened.milestoneId]
+      ? { ...loaded.milestones, [opened.milestoneId]: opened.project.milestones[opened.milestoneId] } : loaded.milestones,
+    risks: opened.riskId && !loaded.risks[opened.riskId] && opened.project.risks[opened.riskId]
+      ? { ...loaded.risks, [opened.riskId]: opened.project.risks[opened.riskId] } : loaded.risks,
+  } : loaded ?? opened?.project ?? null;
+  const mb1 = useManagementComparison(loaded, operation?.revision ?? 0);
+  const comparisonRows = mb1?.comparison?.rows;
   const activeEditor = editor?.project.id === activeId ? editor : null;
   const atlasId = record && managementAtlasReference(record, record.id) ? record.id : null;
   const project = { baselineVersion: record ? '기준계획 ' + record.baseline_version + '차' : unknown,
@@ -81,14 +95,38 @@ export function ProjectManagement() {
   const [selections, setSelections] = useState<Record<string, Selection>>({});
   const { tab, scheduleId: selectedSchedule, riskId: selectedRisk, month: selectedMonth } =
     (activeId && selections[activeId]) || defaultSelection;
+  const dirty = useRef(false);
+  const busyGuard = useRef(false);
+  function setDirty(value: boolean) { dirty.current = value; }
+  function discardDraft() {
+    if (!mayDiscardManagementDraft(dirty.current, busyGuard.current || writing.current.size > 0,
+      () => window.confirm('저장하지 않은 변경사항을 폐기하시겠습니까?'))) return false;
+    dirty.current = false;
+    return true;
+  }
+  useEffect(() => {
+    setManagementNavigationGuard(() => discardDraft());
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirty.current || busyGuard.current) { event.preventDefault(); event.returnValue = ''; }
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => { setManagementNavigationGuard(null); window.removeEventListener('beforeunload', beforeUnload); };
+  }, []);
   function select(change: Partial<Selection>) {
+    const current = (activeId && selections[activeId]) || defaultSelection;
+    const effective = { ...current, scheduleId: current.scheduleId ?? Object.keys(record?.milestones ?? {})[0] ?? null, riskId: current.riskId ?? Object.keys(record?.risks ?? {})[0] ?? null };
+    if (Object.entries(change).every(([key, value]) => effective[key as keyof Selection] === value)) return true;
+    if (!discardDraft()) return false;
+    setEditor(null); setAssignment(null);
     if (activeId) setSelections(all => ({ ...all, [activeId]: { ...(all[activeId] ?? defaultSelection), ...change } }));
+    return true;
   }
   const setTab = (tab: number) => select({ tab });
   const setSelectedSchedule = (scheduleId: string | null) => select({ scheduleId });
   const [assignment, setAssignment] = useState<{ projectId: string; riskId: string; value: Assignment } | null>(null);
   const saving = operation?.pending === 'save';
   const calculating = operation?.pending === 'calculate';
+  busyGuard.current = saving || calculating;
   const message = operation?.message;
   const [panel, setPanel] = useState<{ kind: 'evidence'; key: string } | { kind: 'decision' } | null>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -98,10 +136,14 @@ export function ProjectManagement() {
   const writing = useRef(new Set<string>());
   const editorFocus = useEditorFocus(activeId, !!record, !!editor, saving || calculating);
   function openEditor(next: NonNullable<typeof editor>, target: HTMLButtonElement) {
+    if (!discardDraft()) return;
+    setAssignment(null);
     editorFocus.remember(target.id, next.project.id);
     setEditor(next);
   }
-  function closeEditor(expected = editor) {
+  function closeEditor(expected = editor, force = false) {
+    if (!force && !discardDraft()) return;
+    dirty.current = false;
     if (expected) editorFocus.restore(expected.project.id);
     setEditor(current => current === expected ? null : current);
   }
@@ -130,11 +172,12 @@ export function ProjectManagement() {
     returnContext.current = { id: activeId, opener: event.currentTarget, x: window.scrollX, y: window.scrollY };
   }
   const proposalId = record?.registration.proposal_id;
-  const registeredName = record && (readPipeline({ getItem: key => window.sessionStorage.getItem(key) })
-    .value.cases.find(item => item.local_deal_id === proposalId)?.display_name
+  const origin = managementOrigin({ getItem: key => window.sessionStorage.getItem(key) }, proposalId);
+  const originalProposal = origin.proposal;
+  const registeredName = record && (originalProposal?.display_name
     ?? (typeof record.registration.site.name === 'string' && record.registration.site.name.trim()
       ? record.registration.site.name : null));
-  const proposalHref = proposalId && /^[A-Za-z0-9-]{1,128}$/.test(proposalId) ? `#/home/proposal/${proposalId}` : undefined;
+  const proposalHref = originalProposal ? `#/home/proposal/${originalProposal.local_deal_id}` : undefined;
 
   const maturity = mb1?.pf?.bridge_maturity ?? null;
   const { axis, yearGroups, schedule, maturityPosition } = scheduleData(record, maturity);
@@ -166,15 +209,21 @@ export function ProjectManagement() {
   const form = assignment && assignment.projectId === record?.id && assignment.riskId === risk?.id
     ? assignment.value : { owner: risk?.owner ?? '', due: risk?.due ?? '' };
   function setForm(value: Assignment) {
-    if (record && risk) setAssignment({ projectId: record.id, riskId: risk.id, value });
+    if (record && risk) {
+      setDirty(value.owner !== (risk.owner ?? '') || value.due !== (risk.due ?? ''));
+      setAssignment({ projectId: record.id, riskId: risk.id, value });
+    }
   }
   const unassigned = riskRows.filter(risk => risk.needsAssignment).length;
   const { months, forecast, costs, recalculated } = financeData(saving || calculating ? { ...detail, current: null } : detail);
+  // Parts publish independently (#244); an unresolved current result is not yet a missing one.
+  const currentPending = detail.pending.includes('current');
+  const partialStatus = detail.status || (mb1?.failed.length ? '일부 기록 조회 실패' : '');
   const month = months.find(item => item.month === selectedMonth) ?? months[0];
   const scheduleMonth = row && record?.milestones[row.id]?.forecast_date?.slice(0, 7);
   const linkedScheduleMonth = months.findIndex(item => item.month === scheduleMonth);
   const counts = [String(schedule.filter(item => item.changed).length || ''),
-    String(unassigned || ''), record && !recalculated ? '1' : ''];
+    String(unassigned || ''), record && !recalculated && !currentPending ? '1' : ''];
   const decisionAtRegistration = mb1?.decision?.status === 'captured' ? {
     date: mb1.decision.snapshot.registered_at,
     title: decisionLabels[mb1.decision.snapshot.decision] ?? unknown,
@@ -234,6 +283,7 @@ export function ProjectManagement() {
     requestAnimationFrame(() => opener.current?.focus());
   }
   function closeRiskCreate() {
+    if (!discardDraft()) return;
     setEditor(current => current?.kind === 'risk-create' ? null : current);
     requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
   }
@@ -241,13 +291,13 @@ export function ProjectManagement() {
     const next = { ArrowRight: (tab + 1) % 3, ArrowLeft: (tab + 2) % 3, Home: 0, End: 2 }[event.key];
     if (next === undefined) return;
     event.preventDefault();
-    setTab(next);
-    tabRefs.current[next]?.focus();
+    if (setTab(next)) tabRefs.current[next]?.focus();
   }
   async function assign() {
     if (!record || !risk || !riskOwners.includes(form.owner) || !form.owner || !form.due) return;
     await performWrite(record.id, 'save', async () => {
       await saveAssignment(record, risk.id, form.owner, form.due);
+      setDirty(false);
       setAssignment(value => value?.projectId === record.id && value.riskId === risk.id ? null : value);
       reloadManagement();
       return '서버 저장 응답 확인 · 실제 기록을 다시 조회합니다';
@@ -281,10 +331,7 @@ export function ProjectManagement() {
     }
   }
 
-  const nextActions = [
-    ...(message || detail.status ? [{ title: message || detail.status, detail: '' }] : []),
-    ...riskRows.filter(item => item.needsAssignment).map(item => ({ title: item.title, detail: '담당자·기한 지정' })),
-  ];
+  const nextActions = managementActions(loaded, currentResultMissing(detail, saving || calculating) && !!loaded && !!financeInput(loaded));
 
   // 관리 사업이 없거나 아직 못 불러온 상태는 빈 표·간트 대신 이유와 다음 행동을 보여준다
   const viewState = !activeId ? 'empty' : record ? null
@@ -309,21 +356,22 @@ export function ProjectManagement() {
           kind={activeEditor.kind} project={record ?? activeEditor.project} milestoneId={activeEditor.milestoneId} month={month?.month}
           openedVersion={activeEditor.kind === 'baseline' ? activeEditor.project.baseline_version : activeEditor.project.forecast_version}
           comparison={mb1?.comparison} pfDates={mb1?.pf ?? undefined} riskId={activeEditor.riskId}
-          saving={saving || calculating || !record} onCancel={() => closeEditor()}
+          saving={saving || calculating || !loaded} onDirty={setDirty} onCancel={() => closeEditor()}
           onSave={write => void performWrite(activeEditor.project.id, 'save', async () => {
             const result = await write();
-            closeEditor(activeEditor);
+            closeEditor(activeEditor, true);
             return result;
           })}
         /> : null;
   const riskCreateNode = activeEditor?.kind === 'risk-create' ? <RiskCreateForm
           key={activeEditor.project.id}
-          project={activeEditor.project} changes={changes} busy={saving || calculating}
-          onCancel={closeRiskCreate}
+          project={activeEditor.project} changes={changes} busy={saving || calculating || !loaded}
+          onDirty={setDirty} onCancel={closeRiskCreate}
           onSave={write => void performWrite(activeEditor.project.id, 'save', write)}
           onCreated={id => {
+            setDirty(false);
             setEditor(current => current === activeEditor ? null : current);
-            select({ riskId: id, tab: 1 });
+            setSelections(all => ({ ...all, [activeEditor.project.id]: { ...(all[activeEditor.project.id] ?? defaultSelection), riskId: id, tab: 1 } }));
             requestAnimationFrame(() => document.getElementById('pm-risk-create')?.focus());
           }}
         /> : null;
@@ -361,7 +409,7 @@ export function ProjectManagement() {
         <a className="peak-button" data-return-anchor="atlas" href={atlasId ? `#/atlas/management/${atlasId}` : undefined} aria-disabled={!atlasId} onClick={atlasId ? rememberReturn : undefined} title="등록 당시 사업지·원천 판본 확인 시 열기">사업지 지도 열기</a>
         <a className="peak-button" data-return-anchor="origin-proposal" href={proposalHref} aria-disabled={!proposalHref} onClick={proposalHref ? rememberReturn : undefined}>원래 제안 열기</a>
         <Button disabled={!record} onClick={event => openPanel({ kind: 'decision' }, event.currentTarget)}>등록 당시 근거 보기</Button>
-        <small>{mb1?.decision?.status === 'captured' ? '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다' : '당시 판단 스냅샷 미지원'}</small>
+        <small>{!proposalHref ? (origin.warning ? '제안 저장소에 접근할 수 없습니다. 등록 당시 근거를 확인하세요.' : '이 탭에 원래 제안이 없습니다. 등록 당시 근거를 확인하세요.') : '등록 당시 근거는 읽기 전용으로 확인할 수 있습니다'}</small>
       </div>
     </header>
 
@@ -387,15 +435,26 @@ export function ProjectManagement() {
               <Button id="pm-milestone-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record, milestoneId: row.id }, event.currentTarget)}>기준일 개정</Button>
             </>}
           </div>}
-          {mb1?.pf && <div className="pm-panel">
-            <p>브릿지 만기 {mb1.pf.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1.pf.first_pf_expected_draw ?? '미확정'}</p>
-            <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>
+          {(mb1?.pf || activeEditor?.kind === 'pf') && <div className="pm-panel">
+            <p>브릿지 만기 {mb1?.pf?.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1?.pf?.first_pf_expected_draw ?? '미확정'}</p>
+            {mb1?.pf && <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>}
             {record && <Button id="pm-pf-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'pf', project: record }, event.currentTarget)}>PF 일정 수정</Button>}
             {editorAt('pf')}
-            {mb1.pf.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
+            {mb1?.pf?.risk_id && riskRows.some(item => item.id === mb1.pf?.risk_id) && <Button onClick={() => {
               select({ riskId: mb1.pf?.risk_id ?? null, tab: 1 });
             }}>관련 위험 열기</Button>}
           </div>}
+          {record && <details><summary>기준계획과 최신 전망의 PF 참조</summary>
+            {(() => { const parsed = requestSchema.safeParse((detail.baseline?.result as any)?.input_snapshot); const forecastInput = financeInput(record);
+              return <><h4>기준계획</h4>{parsed.success ? <PfAssumptionSummary request={parsed.data} /> : <p>기준 계산 입력 미확인</p>}
+                <h4>최신 전망 입력</h4>{forecastInput ? <PfAssumptionSummary request={forecastInput} /> : <p>전망 입력 미확인</p>}
+                <p>각 항목은 해당 판본의 입력이며 실제 지급·대출 실적이 아닙니다.</p></>;
+            })()}
+          </details>}
+          {record && <PfEvidenceSearch key={record.id} api={pfEvidenceApi} readOnly
+            siteId={typeof record.registration.site.catalog_id === 'string' ? record.registration.site.catalog_id :
+              typeof record.registration.site.site_id === 'string' ? record.registration.site.site_id :
+              typeof record.registration.site.id === 'string' ? record.registration.site.id : undefined} />}
           <div className="pm-section-head">
             <div><h2>일정·선행조건</h2><p className="muted">일정을 누르면 연결된 일정이 함께 표시됩니다</p></div>
             <ul className="pm-legend" aria-label="범례">
@@ -472,9 +531,9 @@ export function ProjectManagement() {
               <dt>담당 · 기한</dt><dd>{`${risk.owner ?? '미지정'} · ${risk.due ?? '미지정'}`}</dd>
             </dl>
             {risk.needsAssignment && <form className="pm-panel pm-assign" onSubmit={event => { event.preventDefault(); void assign(); }}>
-              <label>담당자<select value={form.owner} onChange={event => setForm({ ...form, owner: event.target.value })}>{riskOwners.map(owner => <option key={owner}>{owner}</option>)}</select></label>
-              <label>대응 기한<input type="date" value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} /></label>
-              <Button kind="primary" type="submit" disabled={!form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
+              <label>담당자<select disabled={!!activeEditor || saving || calculating} value={form.owner} onChange={event => setForm({ ...form, owner: event.target.value })}>{riskOwners.map(owner => <option key={owner}>{owner}</option>)}</select></label>
+              <label>대응 기한<input type="date" disabled={!!activeEditor || saving || calculating} value={form.due} onChange={event => setForm({ ...form, due: event.target.value })} /></label>
+              <Button kind="primary" type="submit" disabled={!!activeEditor || !form.owner || !form.due || calculating} loading={saving} loadingLabel="지정 중…">담당·기한 지정</Button>
             </form>}
             <div className="actions">
               {record && <Button id="pm-risk-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'risk', project: record, riskId: risk.id }, event.currentTarget)}>위험 조치 수정</Button>}
@@ -484,7 +543,7 @@ export function ProjectManagement() {
               }}>원인 일정 열기</Button>
               <Button id="pm-risk-finance" onClick={() => {
                 if (activeId) riskReturn.current = { projectId: activeId, riskId: risk.id, target: '#pm-risk-finance' };
-                const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1.pf.first_pf_expected_draw
+                const linkedDate = risk.id === mb1?.pf?.risk_id ? mb1?.pf?.first_pf_expected_draw
                   : risk.milestone_id ? record?.milestones[risk.milestone_id]?.forecast_date : null;
                 if (linkedDate) {
                   const linkedMonth = months.findIndex(item => item.month === linkedDate.slice(0, 7));
@@ -508,7 +567,7 @@ export function ProjectManagement() {
             <p>{referenceId}</p>
             <p>{!linkedCalculation ? '조회 중' : !linkedCalculation.value ? '연결된 계산 조회 실패'
               : linkedCalculation.value.result.status === 'calculated'
-                ? `예상 사업손익 ${linkedCalculation.value.result.economics.project_profit?.toLocaleString('ko-KR') ?? '미산정'}`
+                ? `금융 후 부분 수지 ${linkedCalculation.value.result.economics.scoped_margin_after_finance.toLocaleString('ko-KR')}`
                 : '연결된 계산 미산정'}</p>
           </section>}
           {record && <div className="pm-edit-actions">
@@ -545,58 +604,60 @@ export function ProjectManagement() {
           </details>)}
           {mb1?.comparison && !saving && !calculating && (() => {
             const { baseline, current, actuals_integration, unsupported } = mb1.comparison.finance;
-            return <div className="pm-surface pm-table-scroll">
+            return <details className="pm-surface pm-table-scroll"><summary>관리 금융 지표 상세</summary>
               <table className="pm-table">
-                <caption>관리 금융 지표 (원)</caption>
+                <caption>관리 금융 지표 상세 (원)</caption>
                 <thead><tr><th scope="col">지표</th><th scope="col">기준계획</th><th scope="col">최신 전망</th></tr></thead>
                 <tbody>
                   <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
                     {value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}
                   </td>)}</tr>
-                  {([['사업 손익', 'project_profit'], ['최초 부족액', 'first_shortfall_amount'], ['최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
+                  {([['금융 후 부분 수지', 'scoped_margin_after_finance'], ['최초 부족액', 'first_shortfall_amount']] as const).map(([label, field]) =>
                     <tr key={field}><th scope="row">{label}</th>{[baseline, current].map((value, index) =>
                       <td key={index} title={value[field].reason ?? undefined}>{comparisonLabel(value[field])}</td>)}</tr>)}
-                  <tr><th scope="row">최대 차입월</th>{[baseline, current].map((value, index) => <td key={index}>
-                    {value.peak_borrowing_balance.status === 'confirmed'
-                      ? value.periods.value?.filter(period => period.closing_debt === value.peak_borrowing_balance.value).map(period => period.month).join(' · ') || '미산정'
-                      : comparisonLabel(value.peak_borrowing_balance)}
-                  </td>)}</tr>
                 </tbody>
               </table>
               <p title={actuals_integration.reason ?? undefined}>실적 반영 수치 · 미산정</p>
               <p title={unsupported.pf_limit_excess_shortfall.reason ?? undefined}>PF 한도 초과 부족액 · 미산정</p>
-            </div>;
+            </details>;
           })()}
           <div className="pm-section-head">
             <div><h2>경제성·자금</h2><p className="muted">기준계획 · 확인 실적 · 최신 전망 비교 · 단위 억원 · 가정 시나리오</p></div>
-            <Button kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
+            <Button id="pm-recalculate" kind="primary" disabled={!record || !financeInput(record) || saving} loading={calculating} loadingLabel="재계산 중…" onClick={() => void recalculate()}>최신 전망 재계산</Button>
           </div>
-          {!recalculated && <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>}
+          {!recalculated && (currentPending ? <p className="pm-stale" role="status">사업관리 자료 조회 중</p>
+            : <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>)}
+          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong>
+              {value.scoped_metrics && <dl>{Object.entries(value.scoped_metrics).filter(([key, amount]) =>
+                scopedMetricLabels[key] && typeof amount === 'number').map(([key, amount]) =>
+                <div key={key}><dt>{scopedMetricLabels[key]}</dt><dd>{amount.toLocaleString('ko-KR')}{key === 'duration' ? '개월' : '원'}</dd></div>)}</dl>}</div>)}</div>}
+          {recalculated && <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong title={cost.exact}>{cost.value}</strong><small>{cost.note}</small></div>)}</div>}
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-forecast">
-              <caption className="peak-sr-only">기준계획·확인 실적·최신 전망 비교 (억원)</caption>
-              <thead><tr><th scope="col">항목</th><th scope="col">{project.baselineVersion}</th><th scope="col">확인 실적</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
-              <tbody>{forecast.map(item => <tr key={item.item}><th scope="row">{item.item}</th><td>{item.baseline}</td><td className="muted">{item.actual}</td>
-                <td className={recalculated ? 'pm-strong' : 'pm-stale-value'}>{recalculated ? item.after : item.before}</td>
-                <td>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.delta}</Badge>}</td></tr>)}</tbody>
+              <caption className="peak-sr-only">기준계획·최신 전망 비교 (억원)</caption>
+              <thead><tr><th scope="col">항목</th><th scope="col">{project.baselineVersion}</th><th scope="col">최신 전망</th><th scope="col">차이</th></tr></thead>
+              <tbody>{forecast.map(item => <tr key={item.item}><th scope="row">{item.item}</th><td title={item.exact.baseline}>{item.display.baseline}</td>
+                <td title={item.exact.after} className={recalculated ? 'pm-strong' : 'pm-stale-value'}>{recalculated ? item.display.after : item.before}</td>
+                <td title={item.exact.delta}>{recalculated && <Badge tone={deltaTone(item.delta)}>{item.display.delta}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
-          <div className="pm-costs">{costs.map(cost => <div className="pm-panel" key={cost.label}><small>{cost.label}</small><strong>{cost.value}</strong><small>{cost.note}</small></div>)}</div>
+          <details><summary>비교 금액 원 단위</summary><dl>{forecast.map(item => <div key={item.item}><dt>{item.item}</dt><dd>기준 {item.exact.baseline} · 전망 {item.exact.after} · 차이 {item.exact.delta}</dd></div>)}</dl></details>
+          <p className="muted">확인 실적과 전망은 별도 자료입니다. 승인 총사업비·계약 확정액·실지급액·잔여 비용·완료 예상 총사업비의 집계는 미지원 또는 근거 미확인입니다.</p>
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-months-table">
               <caption className="peak-sr-only">월별 자금 흐름 (억원)</caption>
-              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">PF 인출</th><th scope="col">브릿지</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
+              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
               <tbody>{months.map(item => <tr key={item.month}
                 className={[item.month === month?.month ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
                 <th scope="row"><button className="pm-row-button" aria-pressed={item.month === month?.month} onClick={() => select({ month: item.month })}>{item.month}</button></th>
-                <td>{item.payment}</td><td>{item.receipt}</td><td>{item.pf}</td><td>{item.bridge}</td>
-                <td className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.balance}</td>
+                <td title={item.exact.payment}>{item.display.payment}</td><td title={item.exact.receipt}>{item.display.receipt}</td>
+                <td title={item.exact.balance} className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.display.balance}</td>
                 <td>{item.state && <Badge tone={item.state === 'missing' ? 'sand' : 'brown'}>{monthTag[item.state]}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
           {month && <div className="pm-panel pm-why">
             <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{month.actuals.join(" · ") || "확인 실적 미입력"}</p>
-              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · 브릿지 ${month.bridge}`}</small></div>
+              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt}`}</small></div>
             <Button onClick={event => openPanel({ kind: 'evidence', key: 'month:' + month.month }, event.currentTarget)}>입력·근거 열기</Button>
           </div>}
         </section>}
@@ -627,7 +688,12 @@ export function ProjectManagement() {
         </section>}
         {!panel && <>
           <section className="pm-surface pm-next"><small className="pm-rail-label">다음 조치</small>
-            {nextActions.map(item => <div key={item.title}><strong role="status">{item.title}</strong><small className="muted">{item.detail}</small></div>)}</section>
+            {nextActions.length ? nextActions.map(item => <div key={item.key}><strong>{item.title}</strong><small className="muted">{item.detail}</small>
+              <button type="button" onClick={() => {
+                if (!select({ tab: item.tab, ...(item.scheduleId ? { scheduleId: item.scheduleId } : {}), ...(item.riskId ? { riskId: item.riskId } : {}) })) return;
+                requestAnimationFrame(() => (item.tab === 2 ? document.getElementById('pm-recalculate') : tabRefs.current[item.tab])?.focus());
+              }}>확인하기</button></div>) : <p>현재 확인할 조치가 없습니다.</p>}</section>
+          {(message || partialStatus) && <p role="status">{message || partialStatus}</p>}
           <section className="pm-panel pm-history"><small className="pm-rail-label">사업 진행 내역</small>
             {changes.map(change => <button key={change.id} onClick={event => openPanel({ kind: 'evidence', key: change.id }, event.currentTarget)}><small className="muted">{activityDate(change.timestamp)} · {change.actor ?? '작성자 정보 없음'}</small><strong>{activityLabel(change)}</strong><small className="muted">{['registration', 'calculation', 'synthetic'].includes(change.reason) ? null : change.reason}</small></button>)}
             <div><small className="muted">{`${registrationDate?.slice(0, 10) ?? unknown} · ${project.owner}`}</small><strong>{record ? '최초 기준계획 등록' : unknown}</strong><small className="muted">판단 보고서에서 등록</small></div>

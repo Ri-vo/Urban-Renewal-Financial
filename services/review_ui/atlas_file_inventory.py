@@ -11,7 +11,7 @@ from shapely.geometry import box, shape
 
 from domain.site_parcel_membership import valid_pnu
 
-from .atlas_parcels import InventoryUnavailable
+from .atlas_parcels import InventoryUnavailable, has_province_prefix
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_PARCELS = 1000
@@ -99,7 +99,7 @@ class FileInventory:
         for pnu, (feature, _) in self.parcels.items():
             address = feature['properties']['address']
             if pnu in pnus or address and any(
-                address == value or (not value.startswith(('서울특별시 ', '경기도 '))
+                address == value or (not has_province_prefix(value)
                                      and address.endswith(' ' + value))
                 for value in addresses
             ):

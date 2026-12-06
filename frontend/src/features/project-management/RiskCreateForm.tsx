@@ -1,3 +1,4 @@
+import { useManagementDirty } from './useManagementDirty';
 import { calculationLabel } from './management-copy';
 import { useRef, useState, type FormEvent } from 'react';
 import { loadHistory, managementFetch, projectSchema, read, riskSchema, type History, type Project } from './live';
@@ -7,13 +8,15 @@ type Props = {
   changes: History;
   busy: boolean;
   onCancel: () => void;
+  onDirty: (dirty: boolean) => void;
   onSave: (write: () => Promise<string>) => void;
   onCreated: (id: string) => void;
 };
 
 type Review = { project: Project; changes: History };
 
-export function RiskCreateForm({ project, changes, busy, onCancel, onSave, onCreated }: Props) {
+export function RiskCreateForm({ project, changes, busy, onCancel, onSave, onCreated, onDirty }: Props) {
+  const draft = useManagementDirty(onDirty);
   const [openedHistory] = useState(changes);
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState('');
@@ -148,7 +151,7 @@ export function RiskCreateForm({ project, changes, busy, onCancel, onSave, onCre
     });
   }
 
-  return <form className="pm-panel pm-editor" onSubmit={submit}
+  return <form ref={draft.ref} className="pm-panel pm-editor" onSubmit={submit} onInput={draft.changed} onChange={draft.changed}
     onInvalid={() => setError('필수 입력 항목과 입력 형식을 확인하세요.')}>
     <p ref={slot} tabIndex={-1} role="alert">{error}</p>
     <fieldset disabled={busy}>

@@ -22,6 +22,7 @@ matched AS MATERIALIZED (
     SELECT p.pnu, p.address, p.geom, e.region, e.edition, e.reference_date
     FROM eligible e CROSS JOIN viewport v JOIN atlas.parcel p
       ON p.edition = e.edition AND ST_Intersects(p.geom, v.geom)
+    ORDER BY ST_XMin(Box2D(p.geom)), ST_YMin(Box2D(p.geom)), p.pnu
     LIMIT %s
 )
 SELECT CASE
@@ -114,6 +115,12 @@ def address_key(address):
     return address, '1'
 
 
+def has_province_prefix(address):
+    from services.source_geo.site_identity import JURISDICTION_ALIASES
+
+    return address.partition(' ')[0] in JURISDICTION_ALIASES.values()
+
+
 def display_address(pnu, address):
     if address and pnu[10] == '2':
         locality, _, lot = address.rpartition(' ')
@@ -162,7 +169,7 @@ class PostgisInventory:
                     rows[row[0]] = row
             for address in ([lot] if lot else related):
                 address, kind = address_key(address)
-                if address.startswith(('서울특별시 ', '경기도 ')):
+                if has_province_prefix(address):
                     clause, params = 'p.address = %s', (address,)
                 else:
                     escaped = address[::-1].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
@@ -182,12 +189,12 @@ class PostgisInventory:
         ]
 
 
-def parcel_membership(feature, membership, *, fallback_edition=None):
+def parcel_membership(feature, membership, *, fallback_edition=None, legacy=None):
     props = feature['properties']
     pnu = props['pnu']
     edition = props.get('source_edition') or fallback_edition
     return {**feature, 'properties': {
-        **props, 'site_id': membership.legacy_candidates().get(pnu),
+        **props, 'site_id': (membership.legacy_candidates() if legacy is None else legacy).get(pnu),
         'membership': membership.lookup(pnu=pnu, parcel_edition=edition),
     }}
 
@@ -200,7 +207,7 @@ def viewport_response(inventory, bounds, zoom, membership=None):
             raise ValueError('invalid_configuration')
         metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None, coverage='unknown', sources=[])
         if zoom < minimum:
-            return 200, collection(state='zoom_in_required', **metadata)
+            return 200, collection(state='zoom_in_required', reason='insufficient_zoom', **metadata)
         row = inventory.viewport(bounds, cap + 1)
         if row is None:
             return 503, collection(state='unavailable', **metadata)
@@ -209,10 +216,16 @@ def viewport_response(inventory, bounds, zoom, membership=None):
         if len(sources) == 1:
             metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
         if len(features) > cap:
-            return 200, collection(state='zoom_in_required', **metadata)
+            return 200, collection(state='zoom_in_required', reason='feature_limit', **metadata)
         if features:
-            membership = recorded_membership() if membership is None else membership() if callable(membership) else membership
-        enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'])
+            try:
+                membership = recorded_membership() if membership is None else membership() if callable(membership) else membership
+            except InventoryUnavailable:
+                from domain.site_parcel_membership import MembershipService
+                membership = MembershipService(None, 'unavailable')
+                metadata['membership_state'] = 'unavailable'
+        legacy = membership.legacy_candidates() if features else {}
+        enriched = (parcel_membership(feature, membership, fallback_edition=metadata['source_edition'], legacy=legacy)
                     for feature in features)
         return 200, collection(enriched, state='ok', inventory_mode=getattr(inventory, 'inventory_mode', None),
                                **metadata)
@@ -223,6 +236,59 @@ def viewport_response(inventory, bounds, zoom, membership=None):
     except Exception:
         return 503, collection(state='query_failed', coverage='unknown', source_edition=None, reference_date=None,
                                sources=[])
+
+
+def display_viewport_response(inventory, bounds, zoom):
+    """A display-only view; authoritative geometry and membership use other routes."""
+    try:
+        minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '15'))
+        cap = int(os.environ.get('ATLAS_PARCEL_CAP', '10000'))
+        if not 0 <= minimum <= 24 or not 1 <= cap <= 10000:
+            raise ValueError('invalid_configuration')
+        metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None,
+                        coverage='unknown', sources=[], geometry_role='display_only')
+        if zoom < minimum or bounds[2]-bounds[0] > .1 or bounds[3]-bounds[1] > .1:
+            return 200, collection(state='zoom_in_required', reason='insufficient_zoom', **metadata)
+        reader = getattr(inventory, 'display_viewport', None)
+        result = reader(bounds, cap+1, zoom) if reader else inventory.viewport(bounds, cap+1)
+        if result is None:
+            return 503, collection(state='unavailable', **metadata)
+        rows, coverage, sources = result
+        metadata.update(coverage=coverage, sources=sources)
+        if len(sources) == 1:
+            metadata.update(source_edition=sources[0]['source_edition'], reference_date=sources[0]['reference_date'])
+        limited = len(rows) > cap
+        partial = limited
+        rows = rows[:cap]
+        # Never pass membership or provider attributes through the display contract.
+        features_by_pnu = {}
+        conflicts = set()
+        for row in rows:
+            props = row['properties']
+            pnu = props['pnu']
+            if pnu in features_by_pnu or pnu in conflicts:
+                partial = True
+                conflicts.add(pnu)
+                features_by_pnu.pop(pnu, None)
+                continue
+            display_props = {key: props[key] for key in ('pnu', 'address', 'region', 'source_edition',
+                                                           'reference_date', 'map_area_m2') if key in props}
+            matching_sources = [source for source in sources if source.get('region') == pnu[:2]]
+            if not display_props.get('source_edition') and len(matching_sources) == 1:
+                display_props['source_edition'] = matching_sources[0]['source_edition']
+                display_props['reference_date'] = matching_sources[0].get('reference_date')
+            features_by_pnu[pnu] = {'type': 'Feature', 'geometry': row['geometry'], 'properties': display_props}
+        if partial:
+            metadata['coverage'] = 'partial'
+            metadata['reason'] = 'feature_limit' if limited else 'identity_conflict'
+        if conflicts:
+            metadata['conflicting_pnus'] = sorted(conflicts)
+        return 200, collection(features_by_pnu.values(), state='partial' if partial else 'ok',
+                               inventory_mode=getattr(inventory, 'inventory_mode', None), **metadata)
+    except Exception:
+        return 503, collection(state='query_failed', coverage='unknown', source_edition=None,
+                               reference_date=None, sources=[], geometry_role='display_only',
+                               error='inventory_unavailable')
 
 
 def candidate_response(inventory, membership=None, *, site_id=None):

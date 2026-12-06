@@ -14,3 +14,13 @@
 /services/review_ui/data/approval_2026_metadata.json text eol=crlf
 /experiments/r2-screening-rules/evidence/observations.json text eol=crlf
 /experiments/g1-official-boundary/reports/approval_2026_metadata.json text eol=crlf
+
+# Retained Peak project-review evidence is verified byte for byte.
+/services/review_ui/data/gocheok4_initial_sale_dataset.json text eol=lf
+/experiments/p33-data-acquisition/field_evidence_matrix.csv text eol=lf
+/experiments/p33-data-acquisition/site_crosswalk*.json text eol=lf
+/experiments/p33-data-acquisition/fixtures/*.partial.v*.json text eol=lf
+
+# R5 active-runtime edition is compared byte-for-byte with an ubuntu replay (#354).
+/experiments/r5-input-validation/reports/** text eol=lf
+/experiments/r5-input-validation/reports_active_runtime/** text eol=lf

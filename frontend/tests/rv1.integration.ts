@@ -46,14 +46,20 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
   });
   try {
     const source = renderToStaticMarkup(createElement(CandidateSummary, { session: selected }));
-    assert.match(source, /housing_total: 983 · observed/);
-    assert.match(source, /geometry: Unknown/);
+    assert.match(source, /기록 총세대<\/dt><dd>983/);
+    assert.match(source, /자료에 나온 값 · 자료 기준일 2026-06-30/);
+    assert.match(source, /공식 경계 미확인/);
+    assert.doesNotMatch(source, /geometry: Unknown|housing_total:/);
+    assert.equal(selected.view.source.records![0].fields.housing_total.evidence.status, 'observed');
     const brief = renderToStaticMarkup(createElement(DecisionBrief, {
       session: selected, baseline: null, comparison: null, review: { decision: '', note: '' },
       storageUnavailable: false, onRetrySave() {},
       busy: false, editable: true, onChange() {},
     }));
-    for (const category of ['Observed', 'Derived', 'Assumed', '공식 사업 식별 미확인']) assert.match(brief, new RegExp(category));
+    for (const label of ['공식 사업 연결 미확인', '공간 범위', '전문가 검토 필요', '금융 입력']) {
+      assert.match(brief, new RegExp(label));
+    }
+    assert.doesNotMatch(brief, /공식 사업 식별 미확인/);
     assert.deepEqual(selected.view.source.records![0].fields.geometry,
       (recorded.response.records![0].fields.geometry));
     assert.equal(selected.view.request.plan.evidence_status, 'assumed');

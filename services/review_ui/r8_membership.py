@@ -37,6 +37,74 @@ def checked_json(path, expected_sha):
     return json.loads(data)
 
 
+@lru_cache(maxsize=1)
+def _retained_approval_index():
+    """Project notice lineage with the same catalog edition used by R8 membership."""
+    resolution_path = 'reports/official_case_resolution.json'
+    source_path = 'reports/official_resolution_sources.json'
+    report = checked_json(R8 / resolution_path, REPORTS[resolution_path])
+    source = checked_json(R8 / source_path, REPORTS[source_path])
+    archived = checked_json(PROJECTION, PROJECTION_SHA)
+    if report['closed_measurement_sha256'].get(archived['report']) != archived['report_sha256']:
+        raise ValueError('r8_source_lineage_mismatch')
+    catalog_edition = archived['catalog_id'].rpartition(':')[0]
+    cases = {row['source_row']: row['official_registry'] for row in report['cases']}
+    events = {row['event_id']: row for row in source['events'] if row.get('http_status') == 200}
+    identities = {}
+    for case in report['cases']:
+        identity = case['official_registry']
+        if identity['identity_state'] != 'verified_source_identity':
+            continue
+        ordinal = case['source_row']
+        official = identity['project_id']
+        registry = [events[key] for key in case['source_events'] if key in events
+                    and events[key].get('source_row') == ordinal and events[key].get('method') == 'GET']
+        refs = [event for event in registry if official in (event.get('url') or '')]
+        if not refs:
+            # R8 retained the registry list for Guwol. The report records the ID
+            # and the exact catalog ordinal established from that list.
+            refs = [event for event in registry if event.get('source_kind') == 'R8C_official_page'
+                    and urlsplit(event.get('url') or '').hostname == 'renewal.incheon.go.kr']
+        if refs:
+            entry = refs[0]
+            identities[f'{catalog_edition}:{ordinal}'] = dict(
+                official_project_id=official, authority=identity['authority'], scope=identity['scope'],
+                reference_date=entry['retrieved_at'][:10], source_url=entry['url'],
+                source_sha256=entry['sha256'], source_event=entry['event_id'],
+                status='verified', edition='r8:membership:' + resolution_path + ':' + REPORTS[resolution_path],
+            )
+    result = {}
+    for row in report['lineage']:
+        if row.get('accepted_for_holdout') is False:
+            continue
+        ordinal = row['source_row']
+        identity = cases[ordinal]
+        sources = [events[key] for key in row.get('source_events', ())
+                   if key in events and events[key]['source_row'] == ordinal]
+        refs = [{'source_url': entry.get('url') or entry['endpoint'], 'source_sha256': entry['sha256'],
+                 'source_event': entry['event_id'], 'method': entry['method']} for entry in sources]
+        first = next((entry for entry in refs if entry['method'] == 'GET'), {})
+        result.setdefault(f'{catalog_edition}:{ordinal}', []).append(dict(
+            document_id=row.get('notice_id') or row.get('record_id') or row['role'],
+            official_project_id=identity.get('project_id'), authority=identity.get('authority'),
+            event_type=row['role'], status=row['evidence_state'], relationship='supported',
+            reference_date=None, publication_date=row.get('publication_date'), effective_date=row.get('effective_at'),
+            source_url=first.get('source_url'), source_sha256=first.get('source_sha256'), source_refs=refs,
+            retrieved_at=events.get(first.get('source_event'), {}).get('retrieved_at'),
+            edition='r8:membership:reports/official_case_resolution.json:' + REPORTS[resolution_path],
+            limitation=row.get('limitation') or row.get('date_resolution') or identity['scope'],
+        ))
+    return result, identities
+
+
+def retained_approval_lineage(catalog_id):
+    return _retained_approval_index()[0].get(catalog_id, [])
+
+
+def retained_registry_identity(catalog_id):
+    return _retained_approval_index()[1].get(catalog_id)
+
+
 class FileEvidenceRepository:
     """An immutable snapshot of verified report records and fixture records."""
 
@@ -227,16 +295,18 @@ def _file_membership():
 
 def recorded_membership():
     from .source_geo_postgres import connection, database_mode
-    from .evidence_packets import packet
+    from .evidence_packets import packet_batch
     if not database_mode():
         return _file_membership()
-    def load(db, path, expected):
-        name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
-        return packet(db, ('r8:membership:' + name, expected))
+    identities = [('r8:membership:' + name, expected) for name, expected in REPORTS.items()]
+    identities.append(('r8:membership:projection', PROJECTION_SHA))
     with connection() as db:
         try:
-            return MembershipService(_recorded_repository(R8, PROJECTION,
-                loader=lambda path, expected: load(db, path, expected)))
+            documents = packet_batch(db, identities)
+            def load(path, expected):
+                name = 'projection' if path == PROJECTION else path.relative_to(R8).as_posix()
+                return documents['r8:membership:' + name, expected]
+            return MembershipService(_recorded_repository(R8, PROJECTION, loader=load))
         except (ValueError, KeyError, TypeError, AttributeError, IndexError, StopIteration):
             from .atlas_parcels import InventoryUnavailable
             raise InventoryUnavailable('source_geo_evidence_mismatch') from None

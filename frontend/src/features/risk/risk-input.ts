@@ -30,7 +30,7 @@ export function riskChange(original: number | string, value: number | string) {
   return renderDecimal(b.units * 10n ** BigInt(scale - b.scale) - a.units * 10n ** BigInt(scale - a.scale), scale);
 }
 
-export function riskValues(raw: string, variable: RiskVariable, mode: InputMode, baseline: number | string) {
+export function riskValues(raw: string, variable: RiskVariable, mode: InputMode, baseline: number | string, unit?: string) {
   const conditions = raw.split(/[,\n]/).map(item => item.trim());
   const base = decimal(String(baseline).trim(), true);
   if (!base || conditions.length > 64 || (mode !== 'absolute' &&
@@ -49,7 +49,8 @@ export function riskValues(raw: string, variable: RiskVariable, mode: InputMode,
     }
     const adjusted = renderDecimal(units, scale);
     if (units < 0n) return null;
-    if (variable === 'construction_cost') {
+    // An explicit construction total is whole KRW like the other integer axes; it is never rounded.
+    if (variable === 'construction_cost' && unit !== 'KRW') {
       const precision = decimal(adjusted);
       if (!precision || adjusted.replace('.', '').replace(/^0+/, '').length > 24) return null;
       values.push(adjusted);

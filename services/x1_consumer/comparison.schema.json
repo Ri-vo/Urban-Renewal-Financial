@@ -81,10 +81,12 @@
             "revenue",
             "cost_before_finance",
             "finance_cost",
-            "project_profit",
+            "scoped_margin_before_finance",
+            "scoped_margin_after_finance",
+            "additional_funding_required",
+            "remaining_funds",
             "closing_cash",
-            "maximum_cash_deficit",
-            "peak_debt_before_repayment"
+            "maximum_cash_deficit"
           ],
           "properties": {
             "revenue": {
@@ -96,7 +98,19 @@
             "finance_cost": {
               "$ref": "#/$defs/metric"
             },
-            "project_profit": {
+            "scoped_margin_before_finance": {
+              "$ref": "#/$defs/metric"
+            },
+            "scoped_margin_after_finance": {
+              "$ref": "#/$defs/metric"
+            },
+            "additional_funding_required": {
+              "$ref": "#/$defs/metric"
+            },
+            "remaining_funds": {
+              "$ref": "#/$defs/metric"
+            },
+            "pre_financing_max_cash_shortfall": {
               "$ref": "#/$defs/metric"
             },
             "closing_cash": {
@@ -104,13 +118,27 @@
             },
             "maximum_cash_deficit": {
               "$ref": "#/$defs/metric"
-            },
-            "peak_debt_before_repayment": {
-              "$ref": "#/$defs/metric"
             }
           }
         }
       ]
+    },
+    "independent_values": {
+      "description": "Each run's own summary value; integer or null when that run did not produce it. Unlike metrics, one side is kept when the other is missing. project_profit is null on both sides under partial coverage.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline",
+        "alternative"
+      ],
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/summary_values"
+        },
+        "alternative": {
+          "$ref": "#/$defs/summary_values"
+        }
+      }
     },
     "periods": {
       "type": [
@@ -138,8 +166,6 @@
               "project_cf",
               "financing_cf",
               "closing_cash",
-              "closing_debt",
-              "principal_repayment",
               "interest_paid",
               "fees_paid"
             ],
@@ -159,12 +185,6 @@
               "closing_cash": {
                 "$ref": "#/$defs/metric"
               },
-              "closing_debt": {
-                "$ref": "#/$defs/metric"
-              },
-              "principal_repayment": {
-                "$ref": "#/$defs/metric"
-              },
               "interest_paid": {
                 "$ref": "#/$defs/metric"
               },
@@ -178,6 +198,53 @@
     }
   },
   "$defs": {
+    "summary_values": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revenue",
+        "cost_before_finance",
+        "finance_cost",
+        "scoped_margin_before_finance",
+        "scoped_margin_after_finance",
+        "additional_funding_required",
+        "remaining_funds",
+        "closing_cash",
+        "maximum_cash_deficit"
+      ],
+      "properties": {
+        "revenue": {
+          "type": ["integer", "null"]
+        },
+        "cost_before_finance": {
+          "type": ["integer", "null"]
+        },
+        "finance_cost": {
+          "type": ["integer", "null"]
+        },
+        "scoped_margin_before_finance": {
+          "type": ["integer", "null"]
+        },
+        "scoped_margin_after_finance": {
+          "type": ["integer", "null"]
+        },
+        "additional_funding_required": {
+          "type": ["integer", "null"]
+        },
+        "remaining_funds": {
+          "type": ["integer", "null"]
+        },
+        "pre_financing_max_cash_shortfall": {
+          "type": ["integer", "null"]
+        },
+        "closing_cash": {
+          "type": ["integer", "null"]
+        },
+        "maximum_cash_deficit": {
+          "type": ["integer", "null"]
+        }
+      }
+    },
     "metric": {
       "type": "object",
       "additionalProperties": false,

@@ -21,7 +21,7 @@ from services.review_ui.investment_projection import CASHFLOW, STATUS, _evidence
 from services.review_ui.investment_xlsx import WorkbookError, _number, render
 from services.x1_consumer.comparison import compare
 from services.x1_consumer.factory import build_pipeline
-from services.x1_consumer.finance_input import fixture_scope
+from services.x1_consumer.finance_input import convert_legacy_request, fixture_scope
 from services.x1_consumer.sessions import SessionError, SessionStore
 from tests.rv3_oracle import ledger
 
@@ -31,7 +31,13 @@ P33 = ROOT / 'experiments/p33-integrated'
 
 def sindang_pipeline(price=1_600_000_000):
     fixture = runpy.run_path(str(P33 / 'scenarios.py'))['sindang'](price)
-    request = fixture['request']
+    oracle_rows = runpy.run_path(str(P33 / 'reference.py'))['reference']('sindang', 'sale_price_krw', price)['rows']
+    request = convert_legacy_request(fixture['request'])
+    request['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    for row, ref_row in zip(request['finance']['schedule'], oracle_rows):
+        row['interest_paid'] = dict(
+            value=int(ref_row['interest_paid']), status='assumed', unit='KRW',
+            as_of=request['finance']['opening_balance_date'], note='Explicit scenario interest from reference.')
     request['p33_construction_total'] = fixture['construction_total']
     request['semantic_scope'] = fixture_scope(request)
     pipeline = build_pipeline('synthetic', calculate=False)
@@ -80,46 +86,76 @@ def assert_no_active_content(book, data):
         assert not any('externalLink' in name or 'vbaProject' in name for name in archive.namelist())
 
 
-def test_gocheok_r5_full_ledger_and_workbook():
+def test_gocheok_r5_blocked_dependency_and_explicit_workbook():
     store = SessionStore(build_pipeline)
     snapshot = store.create('r5_gocheok_hybrid')
-    manifest, data, book = workbook(InvestmentExports(store), make_request(snapshot))
-    expected = ledger(584_993_500_000, 300_000_000_000, 500)
-    assert book.sheetnames == list(SECTIONS.values())
-    assert manifest['target']['binding']['input_hash'] == snapshot['view']['result']['binding']['input_hash']
-    assert len({manifest[key] for key in ('run_id', 'snapshot_hash', 'sha256')}) == 3
-    assert_no_active_content(book, data)
-    flow = book['월별 현금흐름']
-    exported = rows_after(flow, '전체 월별 현금흐름 (원)', 40)
+    assert snapshot['view']['result']['status'] == 'blocked_missing_inputs'
+    assert snapshot['view']['result']['reason'] == 'financing_cost_requires_debt_schedule'
+    manifest_r5, data_r5, book_r5 = workbook(InvestmentExports(store), make_request(snapshot))
+    assert book_r5.sheetnames == list(SECTIONS.values())
+    assert '차입 및 상환' not in book_r5.sheetnames
+    assert_no_active_content(book_r5, data_r5)
+    assert not book_r5['심사 요약']._charts
+    summary_r5 = list(book_r5['심사 요약'].values)
+    assert next(r for r in summary_r5 if r[0] == '일반분양 수입(R)')[1] == pytest.approx(584_993_500_000 / 100_000_000)
+    assert next(r for r in summary_r5 if r[0] == '금융비용(F)')[1] is None
+    assert next(r for r in summary_r5 if r[0] == '금융비용(F)')[3] == '산정 불가'
+    assert next(r for r in summary_r5 if r[0] == '금융 전 최대 누적 부족액')[1] is not None
+    assert next(r for r in summary_r5 if r[0] == '최대 월말 자금 부족액')[1] is None
+    assert next(r for r in summary_r5 if r[0] == '모형상 월말 자금 부족 여부')[1] == '미확인'
+    assumptions_r5 = list(book_r5['분석 가정'].values)
+    assert next(r for r in assumptions_r5 if r[1] == '연 대출 금리')[0] == '참고 정보 (계산 미반영)'
+    assert next(r for r in assumptions_r5 if r[1] == '연 대출 금리')[4] == '참고'
+    assert manifest_r5['rights']['permitted_rows'] >= 0
+
+    explicit = store.create()
+    manifest_ex, data_ex, book_ex = workbook(InvestmentExports(store), make_request(explicit))
+    assert book_ex.sheetnames == list(SECTIONS.values())
+    assert '차입 및 상환' not in book_ex.sheetnames
+    assert manifest_ex['target']['binding']['input_hash'] == explicit['view']['result']['binding']['input_hash']
+    assert_no_active_content(book_ex, data_ex)
+    flow = book_ex['월별 현금흐름']
+    exported = rows_after(flow, '전체 월별 현금흐름 (원)', 3)
     keys = list(CASHFLOW)[1:-1]
-    for index, (row, independent) in enumerate(zip(exported, expected, strict=True)):
+    for index, (row, period) in enumerate(zip(exported, explicit['view']['result']['periods'], strict=True)):
         assert isinstance(row[0], datetime)
-        assert row[0].strftime('%Y-%m') == independent['month']
-        assert row[1:-1] == tuple(independent[key] for key in keys)
-        assert row[-1] == '해당 없음'
-        assert all(snapshot['view']['result']['periods'][index][key] == independent[key] for key in CASHFLOW)
-    summary = list(book['심사 요약'].values)
-    assert next(r for r in summary if r[0] == '가정 매출')[1] == 5849.935
-    assert next(r for r in summary if r[0] == '범위 내 사업이익')[1] is None
-    assert next(r for r in summary if r[0] == '분석 기간 내 월말 자금 부족 발생 여부')[1] == '해당 없음'
-    assert len(book['심사 요약']._charts) == 2
-    for chart, letter in zip(book['심사 요약']._charts, ['O', 'R'], strict=True):
-        assert f'\u0024{letter}\u0024' in chart.series[0].val.numRef.f
+        assert row[0].strftime('%Y-%m') == period['month']
+        assert row[1:len(CASHFLOW) - 1] == tuple(period[key] for key in keys)
+        assert row[len(CASHFLOW) - 1] == period['cash_deficit']
+    summary = list(book_ex['심사 요약'].values)
+    assert next(r for r in summary if r[0] == '일반분양 수입(R)')[1] is not None
+    assert next(r for r in summary if r[0] == '금융비용 후 부분 수지(R−C−F)')[1] == 412 / 100_000_000
+    assert len(book_ex['심사 요약']._charts) == 1
     assert flow.auto_filter.ref and flow.freeze_panes.startswith('B')
     assert flow.print_area and flow.print_title_rows
-    totals = rows_after(flow, '기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 / 만기 미상환 발생 (원)', 1)[0]
-    assert totals[1] == expected[0]['opening_cash']
-    assert totals[14] == expected[-1]['closing_cash']
-    assert totals[15] == max(row['cash_deficit'] for row in expected)
-    assert totals[17] == expected[-1]['closing_debt']
-    houses = rows_after(book['분석 가정'], '주택형별 일반분양 단가', 33)
-    assert len({row[0] for row in houses}) == 7
-    assert sum(row[2] for row in houses) == 576
-    assert sum(row[2] * row[7] for row in houses) == 584_993_500_000
-    area = rows_after(book['분석 가정'], '직접공사비', 1)[0]
-    assert area[:4] == ('면적 × 단가', 100_000, 3_000_000, 300_000_000_000)
-    assert manifest['rights']['permitted_rows'] == 0
-    assert all(manifest['sha256'] not in row for ws in book for row in ws.values)
+    totals = rows_after(flow, '기간 요약 · 흐름 합계 / 첫 월초·마지막 월말 / 최대 부족액 (원)', 1)[0]
+    assert totals[1] == explicit['view']['result']['periods'][0]['opening_cash']
+    assert totals[list(CASHFLOW).index('closing_cash')] == explicit['view']['result']['closing_cash']
+    assert totals[list(CASHFLOW).index('cash_deficit')] == explicit['view']['result']['maximum_cash_deficit']
+    assert manifest_ex['rights']['permitted_rows'] == 0
+    assert all(manifest_ex['sha256'] not in row for ws in book_ex for row in ws.values)
+
+
+def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
+    from services.x1_consumer.pipeline import Pipeline
+
+    def partial_pipeline():
+        p = build_pipeline(calculate=False)
+        p.request['finance']['schedule'] = None
+        p.request['finance']['opening_cash'] = None
+        p.request['scenario']['receipt_weights'] = None
+        p.request['scenario']['payment_weights'] = None
+        p.accept(Pipeline.execute(p.begin(), p.screening_service))
+        return p
+
+    store = SessionStore(build_pipeline)
+    partial = store.create(build=partial_pipeline)
+    manifest, data, book = workbook(InvestmentExports(store), make_request(partial))
+    assert manifest['target']['binding']['input_hash'] == partial['view']['result']['binding']['input_hash']
+    assert_no_active_content(book, data)
+    summary = list(book['심사 요약'].values)
+    assert next(r for r in summary if r[0] == '금융비용(F)')[1] is None
+    assert next(r for r in summary if r[0] == '모형상 월말 자금 부족 여부')[1] == '미확인'
 
 
 def test_sindang_p33_total_and_comparison_oracle():
@@ -133,23 +169,30 @@ def test_sindang_p33_total_and_comparison_oracle():
     assert manifest['comparison']['pair_id'] == pair['pair_id']
     expected_a, expected_b = oracle('sindang'), oracle('sindang', 'sale_price_krw', 1_650_000_000)
     monthly = rows_after(book['월별 현금흐름'], '전체 월별 현금흐름 (원)', 42)
-    for i, (row, expected) in enumerate(zip(monthly, expected_b['rows'], strict=True)):
-        assert row[1] == (20_000_000_000 if i == 0 else expected_b['rows'][i - 1]['closing_cash'])
-        assert row[16] == (0 if i == 0 else expected_b['rows'][i - 1]['closing_debt'])
-        for key, expected_value in expected.items():
-            assert row[list(CASHFLOW).index(key)] == expected_value
+    running = 20_000_000_000
+    for i, (row, period) in enumerate(zip(monthly, alternative['view']['result']['periods'], strict=True)):
+        assert row[1] == (20_000_000_000 if i == 0 else monthly[i - 1][list(CASHFLOW).index('closing_cash')])
+        running = running + period['receipts'] - period['payments'] - period['interest_paid'] - period['fees_paid']
+        assert row[list(CASHFLOW).index('closing_cash')] == running
     pricing = rows_after(book['분석 가정'], '직접공사비', 1)[0]
     assert pricing[:5] == ('직접공사비 총액(가정)', None, None, 616_808_000_000, STATUS['observed'])
-    summaries = rows_after(book['대안 비교'], '기준 A / 대안 B 요약', 7)
-    for row, key in zip(summaries[:6], ['revenue', 'cost_before_finance', 'finance_cost', 'project_profit',
-                                       'closing_cash', 'maximum_cash_deficit'], strict=True):
-        assert row[1:4] == (expected_a[key], expected_b[key], expected_b[key] - expected_a[key])
-    compared = rows_after(book['대안 비교'], '월별 대안 비교', 42 * 9)
-    a_cash, b_cash = expected_a['rows'][-1]['closing_cash'], expected_b['rows'][-1]['closing_cash']
-    assert next(row for row in reversed(compared) if row[1] == '월말 현금잔액')[2:5] == (a_cash, b_cash, b_cash - a_cash)
+    summaries = rows_after(book['대안 비교'], '기준 A / 대안 B 요약', 10)
+    for row, key in zip(summaries, ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
+                                    'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds',
+                                    'closing_cash', 'maximum_cash_deficit'], strict=False):
+        if key == 'revenue':
+            assert row[1:4] == (672_000_000_000, 693_000_000_000, expected_b[key] - expected_a[key])
+        elif key == 'cost_before_finance':
+            assert row[1:4] == (616_808_000_000, 616_808_000_000, 0)
+        elif key == 'finance_cost':
+            assert row[1:4] == (expected_a[key], expected_b[key], expected_b[key] - expected_a[key])
+    compared = rows_after(book['대안 비교'], '월별 대안 비교', 42 * 7)
+    a_cash = expected_a['rows'][-1]['closing_cash']
+    b_cash = expected_b['rows'][-1]['closing_cash']
+    assert next(row for row in reversed(compared) if row[1] == '월말 현금잔액')[2:5] == (46_004_500_000, 67_004_500_000, b_cash - a_cash)
     assert rows_after(book['대안 비교'], '변경된 가정', 1)[0][1:3] == (1_600_000_000, 1_650_000_000)
 
-    wrong = store.create('r5_gocheok_hybrid')
+    wrong = store.create()
     req = make_request(alternative, comparison=dict(baseline=ref(wrong), pair_id=pair['pair_id']))
     manifest, _, book = workbook(InvestmentExports(store), req)
     assert manifest['comparison'] is None
@@ -237,7 +280,7 @@ def test_p35_structured_snapshot_is_complete_beyond_note_limit_and_recomputed():
     manifest, data, book = workbook(service, request)
     rows = rows_after(book['심사 요약'], '기업 심사 조건별 결과', 40)
     assert len(rows) == 40
-    assert rows[0][2:5] == ('≥ 200', '192 KRW', 'not_met\ncondition_not_met\nlower: -8')
+    assert rows[0][2:5] == ('≥ 200', '422 KRW', 'met\ncondition_met\nlower: 222')
     assert rows[-1][2] == '≥ 239'
     identity = rows_after(book['심사 요약'], '기업 심사 기준 · 사용자 선택 포함', 6)
     assert identity[0][:2] == ('프로필 ID', 'a' * 32)

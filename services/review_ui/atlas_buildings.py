@@ -10,7 +10,8 @@ from shapely.geometry import box, shape
 
 from .atlas_parcels import parse_viewport
 
-MAX_FEATURES = 500
+MAX_FEATURES = 3000
+MAP_MAX_FEATURES = 6000
 # Product display groups for observed source codes; not a complete official codebook.
 GROUPS = {'01000': 'detached', '02000': 'multifamily', '03000': 'neighborhood',
           '04000': 'neighborhood', '10000': 'education', '14000': 'office', '17000': 'industrial'}

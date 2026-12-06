@@ -24,18 +24,32 @@ function checkedCalculation(project: Project, raw: unknown, expectedId?: string)
   return parsedCalculation(raw);
 }
 
-export async function loadBaselineCalculation(project: Project, signal: AbortSignal): Promise<ManagementCalculation | null> {
-  const url = '/api/management/projects/' + encodeURIComponent(project.id);
-  const baseline = await read(url + '/baselines/' + project.baseline_version, signal);
-  const ids = Object.entries(project.calculations ?? {}).flatMap(([id, meta]) => {
+/** Calculation IDs that may represent the current baseline, newest forecast first. */
+export function baselineCandidates(project: Project) {
+  return Object.entries(project.calculations ?? {}).flatMap(([id, meta]) => {
     const row = asRecord(meta), binding = asRecord(row?.binding);
     return /^[a-f0-9]{32}$/.test(id) && row?.id === id && binding?.project_id === project.id &&
       binding.baseline_version === project.baseline_version && typeof binding.forecast_version === 'number' &&
       Number.isSafeInteger(binding.forecast_version) && binding.forecast_version <= project.forecast_version &&
       binding.forecast_version > 0 ? [{id,version:binding.forecast_version}] : [];
   }).sort((a,b)=>b.version-a.version);
+}
+
+export async function loadBaselineCalculation(project: Project, signal: AbortSignal): Promise<ManagementCalculation | null> {
+  const ids = baselineCandidates(project);
+  if (!ids.length) return null;
+  // One server-narrowed read replaces 1 + K sequential reads; every row is still checked below in the same order.
+  const reply = asRecord(await read('/api/management/projects/' + encodeURIComponent(project.id) + '/baselines/' +
+    project.baseline_version + '/calculations', signal));
+  if (!reply || !Array.isArray(reply.calculations)) throw Error('invalid_baseline_calculations');
+  const baseline = reply.baseline;
+  const rows = new Map(reply.calculations.flatMap(raw => {
+    const id = asRecord(raw)?.id;
+    return typeof id === 'string' ? [[id, raw] as const] : [];
+  }));
   for (const {id} of ids) {
-    const raw = await read(url + '/calculations/' + id + '?historical=1', signal);
+    if (!rows.has(id)) continue;
+    const raw = rows.get(id);
     if (!baselineCalculationMatches(project,baseline,raw,id)) continue;
     const calculation = parsedCalculation(raw);
     if (calculation.result.status === 'calculated') return calculation;

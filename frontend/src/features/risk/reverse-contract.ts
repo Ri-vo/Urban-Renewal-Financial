@@ -9,7 +9,7 @@ const amount = z.object({ metrics, binding: z.record(z.string(), z.unknown()),
   periods: z.array(z.record(z.string(), z.union([z.string(), z.boolean()]))) });
 export const reverseBaselineSchema = z.object({
   baseline: riskBaselineSchema, variables: z.record(z.string(), z.string().regex(/^\d+(\.\d+)?$/).nullable()),
-  rows: z.array(z.object({ id: z.string(), value: integer, units: z.number() })),
+  rows: z.array(z.object({ id: z.string(), value: integer.nullable(), units: z.number().nullable() })),
   current: amount, coverage: z.string(), assumptions: z.string(), provenance: z.record(z.string(),z.unknown()),
 });
 export const reverseResultSchema = z.object({

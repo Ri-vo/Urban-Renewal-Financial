@@ -1,13 +1,16 @@
 """Serve the integrated Review UI and APIs from one origin."""
 import argparse
+import gzip
+import json
 import os
 import re
 import signal
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
-from urllib.parse import urlsplit, parse_qs
-from services.x1_consumer.api import Handler as ApiHandler
+from time import monotonic
+from urllib.parse import urlsplit, parse_qs, urlencode
+from services.x1_consumer.api import Handler as ApiHandler, decimal_json
 from services.x1_consumer.sessions import SessionError
 
 # Import these GIS handlers before the threaded server can trigger concurrent
@@ -18,11 +21,16 @@ from .atlas_reference_parcels import query as query_reference_parcels
 from .atlas_inventory_source import inventory_source
 from .atlas_parcels import InventoryUnavailable
 
-from . import runtime
+from . import atlas_reference_tiles, runtime
+from .request_capacity import RequestCapacity
+from .reference_wms import InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled
+from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
+                           MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
 
 REACT_BUILD = Path(__file__).resolve().parents[2] / 'frontend' / 'dist'
 REACT_ASSET = re.compile(r'/assets/([A-Za-z0-9_-]+\.(js|css|otf|woff2))')
 DESIGN_ASSET = re.compile(r'/design/(peak-v03|peak-v04)/([a-z][a-z0-9-]*\.(svg|png))')
+ATLAS_TILE_ROUTE = re.compile(r'/api/atlas/reference-tiles/(base|zoning)/([0-9]{1,2})/([0-9]{1,6})/([0-9]{1,6})[.]png')
 STORE_INIT = Lock()
 DART_PROVIDER = None
 DART_INIT = Lock()
@@ -31,11 +39,90 @@ P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|r
 STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
-SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
+PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
+CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
+REDEVELOPMENT_SIMULATION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/redevelopment/contribution-simulation')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
 
+def atlas_layer_response(query, retrieve, retrieve_map=None):
+    params = parse_qs(query, keep_blank_values=True)
+    view = params.pop('view', None)
+    if view is None:
+        return retrieve(query)
+    if view != ['map']:
+        raise ValueError('invalid_layer_view')
+    result = (retrieve_map or retrieve)(urlencode(params, doseq=True))
+    return {**result, 'features': [
+        {'type': feature['type'], 'geometry': feature['geometry'],
+         'properties': {key: value for key, value in feature['properties'].items()
+                        if key in ('building_id', 'label', 'code', 'provider_id', 'geometry_quality', 'dataset_edition')}}
+        for feature in result['features']
+    ]}
+
+
 class Handler(ApiHandler):
+    def handle_one_request(self):
+        self.alpha_workspace = None
+        self.alpha_cookie = None
+        self._alpha_slot = False
+        self._alpha_lease = False
+        try:
+            return super().handle_one_request()
+        finally:
+            if self._alpha_lease:
+                with STORE_INIT:
+                    active = self.server.alpha_active
+                    owner = self.alpha_workspace
+                    active[owner] -= 1
+                    if not active[owner]:
+                        del active[owner]
+                    if owner in self.server.alpha_stores:
+                        store, _ = self.server.alpha_stores[owner]
+                        self.server.alpha_stores[owner] = (store, monotonic())
+            if self._alpha_slot:
+                self.server.alpha_request_slots.release(self.alpha_workspace)
+
+    def _reject_access(self, error):
+        body = json.dumps({'error': error.code}).encode('utf-8')
+        self.close_connection = True
+        self.send_response(error.status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Connection', 'close')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        if self.command != 'HEAD':
+            self.wfile.write(body)
+        return False
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        alpha = getattr(self.server, 'alpha_access', None)
+        if alpha is None:
+            return True
+        try:
+            self.alpha_workspace, self.alpha_cookie = alpha.authorize(
+                self.headers, self.command, self.path, self.client_address[0], self.server.server_port)
+            if urlsplit(self.path).path not in ('/health', '/ready'):
+                if not self.server.alpha_request_slots.acquire(self.alpha_workspace):
+                    raise AccessError('request_capacity', 503)
+                self._alpha_slot = True
+                with STORE_INIT:
+                    now = monotonic()
+                    stores, active = self.server.alpha_stores, self.server.alpha_active
+                    for owner, (_, last_used) in list(stores.items()):
+                        if owner not in active and now - last_used >= STORE_IDLE_TTL:
+                            del stores[owner]
+                    if self.alpha_workspace is not None:
+                        owner = self.alpha_workspace
+                        active[owner] = active.get(owner, 0) + 1
+                        self._alpha_lease = True
+        except AccessError as error:
+            return self._reject_access(error)
+        return True
+
     def check_origin(self):
         origins = getattr(self.server, 'allowed_origins', None)
         supplied = self.headers.get_all('Origin', [])
@@ -106,12 +193,20 @@ class Handler(ApiHandler):
 
         return recorded_membership()
 
+    def optional_atlas_membership(self):
+        from domain.site_parcel_membership import MembershipService
+
+        try:
+            return self.atlas_membership()
+        except InventoryUnavailable:
+            return MembershipService(None)
+
     def find_parcels(self, **lookup):
         from .atlas_parcels import parcel_membership
 
         inventory = self.atlas_inventory()
-        membership = self.atlas_membership()
         features = inventory.find_parcels(**lookup)
+        membership = self.optional_atlas_membership()
         for feature in features:
             for key in ('source_shard', 'source_row', 'source_attributes'):
                 feature['properties'].pop(key, None)
@@ -149,14 +244,21 @@ class Handler(ApiHandler):
                 return self.respond(409, {'error': 'parcel_selection_stale'})
             parcel = matches[0]['properties']
             if parsed.path.endswith('/parcel-details'):
-                from .atlas_designations import lookup_designations
+                from .atlas_designations import spatial_designations
+
+                try:
+                    planning = parcel_intersections(matches[0]['geometry'], pnu, edition)
+                except InventoryUnavailable:
+                    from .atlas_planning import LAYERS
+                    planning = [{'layer': layer, 'state': 'unavailable', 'coverage': 'unknown',
+                                 'matches': [], 'legal_status': 'reference_only_needs_expert'} for layer in LAYERS]
 
                 return self.respond(200, {
                     'pnu': pnu, 'source_edition': edition, 'reference_date': parcel.get('reference_date'),
-                    'membership': self.atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
+                    'membership': self.optional_atlas_membership().lookup(pnu=pnu, parcel_edition=edition),
                     'official_area': None, 'map_area_m2': parcel.get('map_area_m2'),
-                    'designations': lookup_designations(pnu),
-                    'planning': parcel_intersections(matches[0]['geometry']),
+                    'designations': spatial_designations(planning),
+                    'planning': planning,
                     'notices': PARCEL_NOTICES.get(pnu, []),
                 })
         except InventoryUnavailable:
@@ -170,7 +272,48 @@ class Handler(ApiHandler):
 
     def store(self):
         with STORE_INIT:
-            return super().store()
+            alpha = getattr(self.server, 'alpha_access', None)
+            if alpha is None:
+                return super().store()
+            owner = getattr(self, 'alpha_workspace', None)
+            if owner is None:
+                raise SessionError('workspace_required', 401)
+            stores = self.server.alpha_stores
+            if owner not in stores:
+                if len(stores) >= MAX_RESIDENT_STORES:
+                    raise SessionError('session_capacity', 503)
+                from services.x1_consumer.factory import build_pipeline
+                from services.x1_consumer.sessions import SessionStore
+                stores[owner] = (SessionStore(lambda case: build_pipeline(case, calculate=False),
+                                              max_sessions=MAX_SESSIONS_PER_WORKSPACE), monotonic())
+            store, _ = stores[owner]
+            stores[owner] = (store, monotonic())
+            return store
+
+    def wait_for_operation(self, event):
+        if not self._alpha_slot or event.is_set():
+            return super().wait_for_operation(event)
+        capacity, owner = self.server.alpha_request_slots, self.alpha_workspace
+        if not capacity.park(owner):
+            raise SessionError('request_capacity', 503)
+        self._alpha_slot = False
+        try:
+            event.wait()
+        finally:
+            capacity.unpark(owner)
+        if not capacity.acquire(owner):
+            raise SessionError('request_capacity', 503)
+        self._alpha_slot = True
+
+    def management_service(self):
+        service = getattr(self.server, 'management_service', None)
+        if service is None or getattr(self.server, 'alpha_access', None) is None:
+            return service
+        owner = getattr(self, 'alpha_workspace', None)
+        if owner is None:
+            raise SessionError('workspace_required', 401)
+        from services.management.service import ManagementService
+        return ManagementService(service.repository.for_workspace(owner))
 
     def policy_request(self, session_id):
         from domain.finance.p35_policy import evaluate
@@ -208,7 +351,7 @@ class Handler(ApiHandler):
             if urlsplit(self.path).query or read != (action == 'baseline'):
                 raise SessionError('p33_invalid_route', 404)
             reverse = self.store().reverse
-            result = reverse.baseline(sid) if read else reverse.dispatch(sid, action, self.read_body())
+            result = reverse.baseline(sid) if read else reverse.dispatch(sid, action, self.read_body(), wait_for=self.wait_for_operation)
             self.respond(200, result)
         except ConnectionError:
             return
@@ -235,13 +378,16 @@ class Handler(ApiHandler):
             required = {'baseline', 'operation_id'}
             if action == 'run':
                 required |= {'variable', 'values', 'goal'}
-            if (set(body) != required or not isinstance(body['baseline'], dict)
+            # Only a run may name its sale-price target row (#299); it stays optional.
+            optional = {'row_id'} if action == 'run' else set()
+            if (not required <= set(body) <= required | optional or not isinstance(body['baseline'], dict)
                     or body['baseline'].get('session_id') != session_id):
                 raise SessionError('invalid_risk_request')
             store = self.store()
             baseline, operation_id = body['baseline'], body['operation_id']
             if action == 'run':
-                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'])
+                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'],
+                                       row_id=body.get('row_id'))
             else:
                 group = store.get_risk(baseline, operation_id)
             self.respond(200, group)
@@ -295,42 +441,17 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'stress_calculation_failed'})
 
-    def sales_timing_request(self, session_id):
-        from .sales_timing import run_pair
-        try:
-            self.check_origin()
-            if urlsplit(self.path).query:
-                raise SessionError('invalid_query')
-            body = self.read_body()
-            if set(body) != {'event_version', 'inputs'} or type(body['event_version']) is not int:
-                raise SessionError('sales_timing_invalid_input')
-            store = self.store()
-            current = store.get(session_id)
-            if current['event_version'] != body['event_version']:
-                raise SessionError('sales_timing_session_changed', 409)
-            result = run_pair(current['view'], body['inputs'])
-            if store.get(session_id)['event_version'] != current['event_version']:
-                raise SessionError('sales_timing_session_changed', 409)
-            self.respond(200, dict(**result, session_id=session_id, event_version=current['event_version'],
-                                  source_snapshot=current['view']['snapshot_id']))
-        except ConnectionError:
-            return
-        except SessionError as error:
-            self.respond(error.status, {'error': error.code})
-        except ValueError as error:
-            code = str(error)
-            self.respond(422, {'error': code if code.startswith('sales_timing_') else 'sales_timing_invalid_input'})
-        except Exception:
-            self.respond(500, {'error': 'sales_timing_calculation_failed'})
-
     def investment_export_request(self, session_id, action):
         try:
             self.check_origin()
-            host = self.headers.get('Host')
-            origin = self.headers.get('Origin')
-            if (host not in (f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}')
-                    or origin != f'http://{host}' or self.client_address[0] != '127.0.0.1'):
-                raise SessionError('origin_not_allowed', 403)
+            # Alpha requests have already passed ingress, cookie, Host and
+            # Origin checks. Keep the offline-only legacy rule.
+            if getattr(self, 'alpha_workspace', None) is None:
+                host = self.headers.get('Host')
+                origin = self.headers.get('Origin')
+                if (host not in (f'localhost:{self.server.server_port}', f'127.0.0.1:{self.server.server_port}')
+                        or origin != f'http://{host}' or self.client_address[0] != '127.0.0.1'):
+                    raise SessionError('origin_not_allowed', 403)
             if urlsplit(self.path).query:
                 raise SessionError('invalid_query')
             body = self.read_body()
@@ -362,11 +483,74 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'export_generation_failed'})
 
+    def redevelopment_simulation_request(self, session_id, *, read=False):
+        from .redevelopment_simulation import run_simulation
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            store = self.store()
+            if read:
+                envelope = store.get(session_id)
+                return self.respond(200, run_simulation(envelope))
+            body = self.read_body()
+            if (not isinstance(body, dict)
+                    or not {'event_version'} <= set(body) <= {'event_version', 'assumptions'}
+                    or type(body['event_version']) is not int):
+                raise SessionError('invalid_redevelopment_simulation_input', 422)
+            envelope = store.get(session_id)
+            if envelope['event_version'] != body['event_version']:
+                raise SessionError('redevelopment_simulation_session_changed', 409)
+            result = run_simulation(envelope, body.get('assumptions'))
+            if store.get(session_id)['event_version'] != envelope['event_version']:
+                raise SessionError('redevelopment_simulation_session_changed', 409)
+            return self.respond(200, result)
+        except ConnectionError:
+            return
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except Exception:
+            return self.respond(500, {'error': 'redevelopment_simulation_failed'})
+
     def do_POST(self):
+        if urlsplit(self.path).path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary_body
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary_body(self.read_body()))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
+        if urlsplit(self.path).path == '/api/atlas/buildinghub':
+            from .buildinghub_acquisition import query
+            try:
+                self.check_origin()
+                if urlsplit(self.path).query:
+                    raise ValueError('invalid_query')
+                return self.respond(200, query(self.read_body()))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_buildinghub_request'})
+            except ConnectionError:
+                return
         if match := STRESS_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.fixed_stress_request(match[1])
         if match := P35_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.policy_request(match[1])
+        if match := PF_ADOPTION_ROUTE.fullmatch(urlsplit(self.path).path):
+            from .pf_adoption import dispatch
+            return dispatch(self, *match.groups())
         if match := MARKET_PRICE_ROUTE.fullmatch(urlsplit(self.path).path):
             from services.market_intelligence.adoption import dispatch
             return dispatch(self, *match.groups())
@@ -377,8 +561,11 @@ class Handler(ApiHandler):
         if urlsplit(self.path).path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'POST')
-        if match := SALES_TIMING_ROUTE.fullmatch(urlsplit(self.path).path):
-            return self.sales_timing_request(match[1])
+        if match := CONSTRUCTION_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
+            from .construction_benchmarks import dispatch
+            return dispatch(self, *match.groups())
+        if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.redevelopment_simulation_request(match[1])
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.risk_request(match)
         if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()
@@ -390,13 +577,44 @@ class Handler(ApiHandler):
             has_rebinding = 'rebinding' in body
             rebinding = body.pop('rebinding', None)
             if has_rebinding and (not isinstance(rebinding, dict)
-                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id'}):
+                    or set(rebinding) != {'origin_session_id', 'origin_event_version', 'operation_id', 'fields'}):
                 raise SessionError('invalid_rebind_request')
+            has_regional_assumptions = 'regional_assumptions' in body
+            regional_assumptions = body.pop('regional_assumptions', None)
+            if has_regional_assumptions and ('catalog_id' not in body or has_rebinding):
+                raise SessionError('invalid_regional_assumption_selection')
+            if 'catalog_id' in body:
+                from .project_review import adopt_regional_assumptions, build_project, inspect_project
+                from .selection import FIELDS
+                if (set(body) != FIELDS | {'catalog_id'}
+                        or body['source_case'] != 'recorded' or body['use_fallback'] is not False
+                        or body['confirm_assumptions'] is not True or not isinstance(body['catalog_id'], str)):
+                    raise SessionError('invalid_project_review_selection')
+                try:
+                    inspection, request = inspect_project(body['catalog_id'])
+                except (OSError, ValueError, KeyError, TypeError, InventoryUnavailable):
+                    raise SessionError('project_evidence_unavailable', 503) from None
+                source = inspection['response']
+                if body['source_snapshot'] != source['snapshot_id'] or body['site_id'] != source['records'][0]['site_id']:
+                    raise SessionError('source_snapshot_changed', 409)
+                context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
+                if has_regional_assumptions:
+                    adopt_regional_assumptions(source, request, regional_assumptions)
+                    context['regional_assumptions'] = regional_assumptions
+                if has_rebinding:
+                    result = self.store().rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
+                        rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                        lambda origin: build_rebound(source, origin, rebinding['fields'], request))
+                    result['rebinding'] = rebinding
+                else:
+                    result = self.store().create(build=lambda: build_project(source, request))
+                return self.respond(201, {**result, 'source_selection': context})
             source, context = select_source(body)
             store = self.store()
             if has_rebinding:
                 result = store.rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],
-                    rebinding['operation_id'], context, lambda origin: build_rebound(source, origin))
+                    rebinding['operation_id'], dict(selection=context, fields=rebinding['fields']),
+                    lambda origin: build_rebound(source, origin, rebinding['fields']))
                 result['rebinding'] = rebinding
             else:
                 result = store.create(build=lambda: build_selected(source))
@@ -404,10 +622,82 @@ class Handler(ApiHandler):
         except SessionError as e:self.respond(e.status,{'error':e.code})
         except Exception:self.respond(500,{'error':'source_selection_failed'})
 
+    def send_atlas_image(self, png):
+        self.send_response(200)
+        self.send_header('Content-Type', 'image/png')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('X-Content-Type-Options', 'nosniff')
+        self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
+        self.send_header('Content-Length', str(len(png)))
+        self.end_headers()
+        self.wfile.write(png)
+
+    def atlas_reference_tile(self, match, query):
+        try:
+            self.check_origin()
+            if not atlas_reference_tiles.enabled():
+                return self.respond(404, {'error': 'not_found'})
+            if query:
+                raise InvalidTile('invalid_reference_tile')
+            return self.send_atlas_image(atlas_reference_tiles.fetch_tile(match[1], *map(int, match.groups()[1:])))
+        except SessionError as error:
+            return self.respond(error.status, {'error': error.code})
+        except InvalidTile as error:
+            return self.respond(400, {'error': str(error)})
+        except WmsUnavailable:
+            return self.respond(503, {'error': 'reference_tile_unavailable'})
+
+    def respond_atlas_display(self, status, data):
+        # Spatial collections dominate response bytes. Keep compression scoped to
+        # public display geometry and preserve the regular API behavior elsewhere.
+        encoding = {}
+        for value in self.headers.get('Accept-Encoding', '').split(','):
+            coding, _, parameter = value.strip().lower().partition(';')
+            name, _, weight = parameter.strip().partition('=')
+            try:
+                encoding[coding] = float(weight) if name == 'q' else 1
+            except ValueError:
+                encoding[coding] = 0
+        body = json.dumps(data, ensure_ascii=False, allow_nan=False, default=decimal_json).encode('utf-8')
+        compressed = len(body) >= 1024 and encoding.get('gzip', encoding.get('*', 0)) > 0
+        if compressed:
+            body = gzip.compress(body, compresslevel=3)
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Vary', 'Accept-Encoding')
+        if compressed:
+            self.send_header('Content-Encoding', 'gzip')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
             return self.readiness()
+        if parsed.path == '/api/atlas/spatial-summary':
+            from .spatial_summary import summary
+            from .source_geo_postgres import database_mode
+            try:
+                self.check_origin()
+                if not database_mode():
+                    raise InventoryUnavailable('source_geo_unavailable')
+                return self.respond(200, summary(parsed.query))
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'inventory_unavailable'})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_parcel_selection'})
+            except ConnectionError:
+                return
+        if parsed.path.startswith('/api/pf/'):
+            from .pf_evidence import dispatch
+            return dispatch(self, parsed)
+        if parsed.path == '/api/p32/geographic-market':
+            from services.market_intelligence.geographic import dispatch
+            return dispatch(self, parsed.query)
         if parsed.path == '/api/p32/market-evidence':
             from services.market_intelligence.http import dispatch
             return dispatch(self, parsed.query)
@@ -441,6 +731,24 @@ class Handler(ApiHandler):
                 return
             except Exception:
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
+        if parsed.path == '/api/atlas/projects':
+            from .atlas_projects import query
+            try:
+                self.check_origin()
+                options = parse_qs(parsed.query, keep_blank_values=True)
+                if options and (set(options) != {'edition'} or len(options['edition']) != 1):
+                    return self.respond(400, {'error': 'invalid_query'})
+                return self.respond_atlas_display(200, query(options['edition'][0]) if options else query())
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                if str(error) == 'invalid_catalog_query':
+                    return self.respond(400, {'error': 'invalid_query'})
+                return self.respond(503, {'error': 'atlas_projects_unavailable'})
+            except ConnectionError:
+                return
+            except Exception:
+                return self.respond(503, {'error': 'atlas_projects_unavailable'})
         if parsed.path == '/api/atlas/catalog':
             from .atlas_catalog import search
             from .source_geo_postgres import catalog, database_mode
@@ -459,13 +767,15 @@ class Handler(ApiHandler):
                 return self.respond(503, {'error': 'catalog_unavailable'})
 
         if parsed.path == '/api/review/contract-disclosures':
-            from .disclosure_comparison import review_site_evidence
+            from .disclosure_comparison import retained_reference_search, review_site_evidence
             from .opendart import DartError, OpenDartDisclosureProvider, review_response
             from .sources import inspect
             global DART_PROVIDER
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True)
+                if 'mode' in query:
+                    return self.respond(200, retained_reference_search(parsed.query))
                 required = {'corp_code', 'start', 'end'}
                 session_keys = {'session_id', 'event_version'}
                 if (set(query) not in (required, required | session_keys)
@@ -493,14 +803,31 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except DartError as error:
                 return self.respond(503 if error.code == 'credential_missing' else 502, {'error': error.code})
+            except InventoryUnavailable:
+                return self.respond(503, {'error': 'retained_disclosures_unavailable'})
+            except ConnectionError:
+                return
+        if parsed.path == '/api/atlas/administrative-boundaries':
+            from .atlas_administrative import query
+            try:
+                self.check_origin()
+                return self.respond(200, query(parsed.query))
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError as error:
+                return self.respond(400, {'error': str(error)})
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/buildings':
-            from .atlas_parcels import InventoryUnavailable
             from .source_geo_postgres import buildings, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, (buildings if database_mode() else query_buildings)(parsed.query))
+                retrieve = buildings if database_mode() else query_buildings
+                result = atlas_layer_response(parsed.query, retrieve,
+                    (lambda query: buildings(query, map_view=True)) if database_mode() else None)
+                if parse_qs(parsed.query).get('view') == ['map']:
+                    return self.respond_atlas_display(200, result)
+                return self.respond(200, result)
             except InventoryUnavailable:
                 return self.respond(503, {'error': 'inventory_unavailable'})
             except SessionError as error:
@@ -513,6 +840,8 @@ class Handler(ApiHandler):
             return self.reverse_request(match, read=True)
         if match := RISK_ROUTE.fullmatch(parsed.path):
             return self.risk_request(match, read=True)
+        if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(parsed.path):
+            return self.redevelopment_simulation_request(match[1], read=True)
         # Internal fictional scenario lab, isolated from B1 and production UI.
         if parsed.path in ('/sp2.html', '/api/atlas/sp2-synthetic-reference'):
             if os.environ.get('SP2_ENABLE_SYNTHETIC_REFERENCE') != '1':
@@ -533,10 +862,28 @@ class Handler(ApiHandler):
                 status = 400 if code == 'unknown_synthetic_scenario' else 422
                 return self.respond(status, {'error': code})
             return self.respond(200, result)
+        if parsed.path == '/api/atlas/reference-tile-status':
+            try:
+                self.check_origin()
+                if parsed.query:
+                    return self.respond(400, {'error': 'invalid_reference_query'})
+                return self.respond(200, {'available': atlas_reference_tiles.enabled()})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+        if match := ATLAS_TILE_ROUTE.fullmatch(parsed.path):
+            try:
+                return self.atlas_reference_tile(match, parsed.query)
+            except ConnectionError:
+                return
         if parsed.path == '/api/atlas/planning':
             try:
                 self.check_origin()
-                return self.respond(200, response_for(*parse_request(parsed.query)))
+                result = atlas_layer_response(parsed.query,
+                    lambda query: response_for(*parse_request(query)),
+                    lambda query: response_for(*parse_request(query, map_view=True), map_view=True))
+                if parse_qs(parsed.query).get('view') == ['map']:
+                    return self.respond_atlas_display(200, result)
+                return self.respond(200, result)
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -544,7 +891,7 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/membership':
-            from .atlas_parcels import InventoryUnavailable, membership_query
+            from .atlas_parcels import membership_query
 
             try:
                 self.check_origin()
@@ -559,12 +906,15 @@ class Handler(ApiHandler):
                 return
         if parsed.path in ('/api/atlas/address-search', '/api/atlas/parcel-details'):
             return self.atlas_parcel_request(parsed)
-        if parsed.path in ('/api/atlas/parcels', '/api/atlas/candidate-outlines'):
+        if parsed.path in ('/api/atlas/parcels', '/api/atlas/display-parcels', '/api/atlas/candidate-outlines'):
             from .atlas_parcels import (
-                InventoryUnavailable, candidate_response, collection, membership_query, parse_viewport, viewport_response,
+                candidate_response, collection, membership_query, parse_viewport, viewport_response, display_viewport_response,
             )
             try:
                 self.check_origin()
+                if parsed.path == '/api/atlas/display-parcels':
+                    bounds, zoom = parse_viewport(parsed.query)
+                    return self.respond_atlas_display(*display_viewport_response(self.atlas_inventory(), bounds, zoom))
                 if parsed.path == '/api/atlas/parcels':
                     bounds, zoom = parse_viewport(parsed.query)
                     return self.respond(*viewport_response(self.atlas_inventory(), bounds, zoom, self.atlas_membership))
@@ -582,7 +932,6 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/atlas/reference-wfs':
-            from .reference_wms import preview_enabled
             if not preview_enabled():
                 return self.respond(404, {'error': 'not_found'})
             if parsed.query:
@@ -594,9 +943,6 @@ class Handler(ApiHandler):
                 return self.respond(error.status, {'error': str(error)})
             return self.respond(200, reference)
         if parsed.path == '/api/atlas/reference-wms':
-            from .reference_wms import (
-                InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled,
-            )
             if not preview_enabled():
                 return self.respond(404, {'error': 'not_found'})
             try:
@@ -607,15 +953,26 @@ class Handler(ApiHandler):
             except WmsUnavailable as error:
                 status = 503 if str(error) == 'credential_missing' else 502
                 return self.respond(status, {'error': 'wms_unavailable' if status == 503 else 'wms_failed'})
-            self.send_response(200)
-            self.send_header('Content-Type', 'image/png')
-            self.send_header('Cache-Control', 'no-store')
-            self.send_header('X-Content-Type-Options', 'nosniff')
-            self.send_header('Cross-Origin-Resource-Policy', 'same-origin')
-            self.send_header('Content-Length', str(len(png)))
-            self.end_headers()
-            self.wfile.write(png)
-            return
+            return self.send_atlas_image(png)
+        if parsed.path == '/api/review/project-source':
+            from .project_review import inspect_project, project_catalog_id
+            try:
+                self.check_origin()
+                query = parse_qs(parsed.query, keep_blank_values=True)
+                if len(query) != 1:
+                    raise SessionError('invalid_project_review_query')
+                key, values = next(iter(query.items()))
+                if key not in ('catalog_id', 'site_id') or len(values) != 1 or not values[0]:
+                    raise SessionError('invalid_project_review_query')
+                catalog_id = project_catalog_id(values[0]) if key == 'site_id' else values[0]
+                inspection, _ = inspect_project(catalog_id)
+                return self.respond(200, inspection)
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ConnectionError:
+                return
+            except (OSError, ValueError, KeyError, TypeError, InventoryUnavailable):
+                return self.respond(503, {'error': 'project_evidence_unavailable'})
         if parsed.path=='/api/review/source':
             from .sources import inspect
             query=parse_qs(parsed.query, keep_blank_values=True)
@@ -639,7 +996,15 @@ class Handler(ApiHandler):
             if entrypoint:
                 return self.respond(503, {'error': 'frontend_not_built'})
             return self.respond(404, {'error': 'not_found'})
+        if entrypoint and getattr(self, 'alpha_workspace', None) is not None:
+            scope = AlphaAccess.storage_scope(self.alpha_workspace)
+            marker = f'<meta name="peak-alpha-workspace" content="{scope}">'.encode('ascii')
+            if b'</head>' not in body:
+                return self.respond(503, {'error': 'frontend_entry_invalid'})
+            body = body.replace(b'</head>', marker + b'</head>', 1)
         self.send_response(200)
+        if entrypoint and getattr(self, 'alpha_cookie', None):
+            self.send_header('Set-Cookie', self.alpha_cookie)
         self.send_header('Content-Type', content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('X-Content-Type-Options', 'nosniff')
@@ -655,10 +1020,17 @@ class Handler(ApiHandler):
         self.wfile.write(body)
 
 
-def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False):
+def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False, alpha_access=None):
     if management_dsn and management_memory:
         raise ValueError('Business PostgreSQL and temporary memory are mutually exclusive')
+    if alpha_access is not None and origins != frozenset((alpha_access.origin,)):
+        raise ValueError('Alpha origin must match server origins')
     server = ThreadingHTTPServer((host, port), Handler)
+    server.alpha_access = alpha_access
+    if alpha_access is not None:
+        server.alpha_stores = {}
+        server.alpha_active = {}
+        server.alpha_request_slots = RequestCapacity(MAX_ACTIVE_REQUESTS)
     server.allowed_origins = origins
     server.management_dsn = management_dsn
     if management_dsn or management_memory:
@@ -689,9 +1061,15 @@ def main():
         origins = runtime.allowed_origins(os.environ.get('URF_ALLOWED_ORIGINS'))
         if args.host not in ('127.0.0.1', 'localhost') and not origins:
             raise ValueError('URF_ALLOWED_ORIGINS is required for non-loopback binding')
+        alpha_access = AlphaAccess.from_environment(os.environ, origins)
+        management_dsn = os.environ.get('URF_MANAGEMENT_POSTGRES_DSN')
+        if alpha_access is not None and alpha_access.secure:
+            if args.management_memory or not management_dsn:
+                raise ValueError('Public Alpha requires persistent Business storage')
+            runtime.business_security_acceptance(management_dsn)
         server = create_server(args.host, args.port, origins=origins,
-                               management_dsn=os.environ.get('URF_MANAGEMENT_POSTGRES_DSN'),
-                               management_memory=args.management_memory)
+                               management_dsn=management_dsn,
+                               management_memory=args.management_memory, alpha_access=alpha_access)
     except ValueError as error:
         parser.error(str(error))
 

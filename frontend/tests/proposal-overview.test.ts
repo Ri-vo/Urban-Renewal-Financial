@@ -13,6 +13,7 @@ test('same Site independently keyed proposals show their own saved decision, nev
   const storage={getItem:(key:string)=>values.get(key)??null};
   assert.equal(proposalOverview(storage,a).decision,'보류');
   assert.equal(proposalOverview(storage,b).decision,'검토 계속');
+  assert.equal(proposalOverview(storage,a).decisionCode,'hold'); assert.equal(proposalOverview(storage,b).decisionCode,'continue');
   for(const id of [a,b]) { const result=proposalOverview(storage,id); assert.equal(result.state,'saved'); assert.match(result.detail,/저장된 수동 판단/); assert.doesNotMatch(JSON.stringify(result),/PRIVATE_MEMO|result|closing_cash|current/); }
 });
 test('missing/corrupt/denied storage are separate, with no fallback to another proposal or legacy draft',()=>{

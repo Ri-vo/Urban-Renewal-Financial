@@ -1,7 +1,6 @@
 """Bounded authenticated ApplyHome capture. Store selected public fields and provenance."""
 from datetime import datetime, timezone
 import hashlib
-import json
 import re
 import time
 

@@ -6,7 +6,6 @@ The DSN is read from SOURCE_GEO_POSTGRES_DSN and never printed.
 import importlib
 import json
 import os
-from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb

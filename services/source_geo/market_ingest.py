@@ -1,14 +1,11 @@
 """DB-L4: ingest retained P32 observations; never calls external data providers."""
 import argparse
 import csv
-import hashlib
 import importlib
 import json
 import os
 import re
 import time
-from datetime import date
-from decimal import Decimal
 from pathlib import Path
 
 import psycopg
@@ -17,7 +14,7 @@ from psycopg.types.json import Jsonb
 from psycopg.conninfo import conninfo_to_dict
 
 from services.market_intelligence.market import normalize_transaction, reb_address_lot
-from services.market_intelligence.supply import normalize_notice, normalize_model, month, iso_date, units
+from services.market_intelligence.supply import normalize_notice, normalize_model, month, units
 from services.market_intelligence.competition import capture_rows, normalize_general, normalize_special
 from services.source_geo.ingest import file_hash, snapshot
 from services.source_geo.run_batches import probe_disk

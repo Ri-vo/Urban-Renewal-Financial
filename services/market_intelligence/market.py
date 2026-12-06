@@ -1,5 +1,5 @@
 """Comparable prices from an observed transaction edition and reviewed spatial links."""
-from collections import Counter, defaultdict
+from collections import defaultdict
 from datetime import date
 from decimal import Decimal, InvalidOperation
 import re
@@ -7,7 +7,7 @@ from statistics import median
 
 from domain.korean_identifiers import validate_pnu
 
-from .selection import distance_m, select
+from .selection import select
 from .supply import canonical_name, normalize
 
 

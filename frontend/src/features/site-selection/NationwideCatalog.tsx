@@ -22,6 +22,25 @@ const filters = [['province', '시·도'], ['city', '시·군·구'], ['type', '
 const reviewLabels = { eligible: '검토 자료 연결', catalog: '카탈로그 기록으로 검토 가능', unavailable: '검토 입력 미연결', unknown: '검토 연결 미확인' };
 const mapLabels = { located: '지도 위치 있음', unlocated: '확인 가능한 위치 없음', unknown: '지도 위치 미확인' };
 const pageSize = 20;
+export const MAX_CATALOG_ID_LIST = 100;
+export const MAX_CATALOG_ID_CHARS = 9500;
+
+export function boundIdList(ids: string[]): { value: string; overflow: boolean } {
+  const unique = [...new Set(ids)].sort();
+  if (unique.length > MAX_CATALOG_ID_LIST) return { value: '', overflow: true };
+  const value = unique.join(',');
+  if (value.length > MAX_CATALOG_ID_CHARS) return { value: '', overflow: true };
+  return { value, overflow: false };
+}
+
+export function resolveCatalogLocation(
+  record: Pick<CatalogRecord, 'location_state'>,
+  hasMarker: boolean,
+  usableLocation: boolean,
+): Location {
+  if (hasMarker) return 'located';
+  return record.location_state ?? (usableLocation ? 'unlocated' : 'unknown');
+}
 
 export function catalogFacts(record: CatalogRecord): Facts {
   const raw = record.raw_fields;
@@ -86,18 +105,24 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const bindingCounts = new Map<string, number>();
   Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
   const registeredById = new Map(registered.map(site => [site.siteId, site]));
-  const checkIdsKey = Object.values(bindings).filter(id => bindingCounts.get(id) === 1).sort().join(',');
-  const eligibleIdsKey = Object.entries(bindings)
-    .filter(([siteId, id]) => bindingCounts.get(id) === 1 && registeredById.get(siteId)?.eligibility === 'eligible')
-    .map(([, id]) => id)
-    .sort()
-    .join(',');
+  const checkIds = boundIdList(Object.values(bindings).filter(id => bindingCounts.get(id) === 1));
+  const needsEligibleIds = review === 'eligible' || review === 'catalog';
+  const eligibleIds = boundIdList(
+    needsEligibleIds
+      ? Object.entries(bindings)
+          .filter(([siteId, id]) => bindingCounts.get(id) === 1 && registeredById.get(siteId)?.eligibility === 'eligible')
+          .map(([, id]) => id)
+      : [],
+  );
+  const checkIdsKey = checkIds.value;
+  const eligibleIdsKey = eligibleIds.value;
+  const effectiveReview = needsEligibleIds && eligibleIds.overflow ? '' : review;
 
   useEffect(() => {
     if (!active) return;
     setState('loading');
     void request.run(async signal => {
-      const cacheKey = JSON.stringify([query, requestedEdition ?? '', page, location, review, eligibleIdsKey, checkIdsKey]);
+      const cacheKey = JSON.stringify([query, requestedEdition ?? '', page, location, effectiveReview, eligibleIdsKey, checkIdsKey]);
       const cached = cache.current.get(cacheKey);
       if (cached) return cached;
       const first = await api.catalog({
@@ -107,7 +132,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         page_size: pageSize,
         include_filters: 1,
         ...(location ? { location } : {}),
-        ...(review ? { review } : {}),
+        ...(effectiveReview ? { review: effectiveReview } : {}),
         ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
         ...(checkIdsKey ? { check_ids: checkIdsKey } : {}),
       }, signal);
@@ -132,7 +157,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       onCatalogEdition(nextEdition);
     });
     return () => request.invalidate();
-  }, [active, api, checkIdsKey, eligibleIdsKey, location, onCatalogEdition, page, query, requestedEdition, request, retry, review]);
+  }, [active, api, checkIdsKey, effectiveReview, eligibleIdsKey, location, onCatalogEdition, page, query, requestedEdition, request, retry]);
 
   const replyEditions = reply ? (reply.editions ?? [reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256]) : [];
   const edition = reply ? replyEditions.join(',') : undefined;
@@ -150,16 +175,18 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     const siteId = byCatalogSite.get(record.catalog_id);
     return { ...catalogFacts(record), id: record.catalog_id, record, marker,
       registered: siteId ? registeredById.get(siteId) : undefined,
-      location: marker ? 'located' : usableLocation ? 'unlocated' : 'unknown', eligibility: siteId && registeredById.get(siteId)?.eligibility === 'eligible' ? 'eligible' : 'catalog' };
+      location: resolveCatalogLocation(record, !!marker, usableLocation),
+      eligibility: siteId && registeredById.get(siteId)?.eligibility === 'eligible' ? 'eligible' : 'catalog' };
   };
   const matchesAttributes = (row: DiscoveryRow) => (!location || location === row.location) && (!review || review === row.eligibility);
   const catalogRows = state === 'ready' ? (records ?? []).map(catalogRow)
     : state === 'error' ? [...byId.values()].map(marker => catalogRow(marker.record)).filter(row => matchesLocal(row) && matchesAttributes(row)) : [];
   const catalogSiteIds = new Set(catalogRows.flatMap(row => row.registered ? [row.registered.siteId] : []));
   const matchedCheckIds = new Set(reply?.matched_check_ids ?? []);
+  const membershipIncomplete = checkIds.overflow;
   const registeredRows = registered.filter(site => {
     const binding = bindings[site.siteId];
-    const includedInCatalog = state === 'ready' && !!binding && matchedCheckIds.has(binding);
+    const includedInCatalog = state === 'ready' && !membershipIncomplete && !!binding && matchedCheckIds.has(binding);
     return !includedInCatalog && !catalogSiteIds.has(site.siteId) && matchesLocal(site);
   })
     .map<DiscoveryRow>(site => {
@@ -229,6 +256,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     {state === 'error' && <p className="cv-note-sand" role="status">사업지 카탈로그 조회 실패 · 확인된 등록·지도 기록만 표시합니다.{' '}
       <button type="button" className="cv-link-button" onClick={() => { cache.current.clear(); resetPage(); setRetry(value => value + 1); }}>다시 조회</button></p>}
     {reply?.state === 'stale' && <p className="cv-note-sand" role="status">과거 카탈로그 기록 · 현재 사업 상태는 별도 확인이 필요합니다.</p>}
+    {membershipIncomplete && <p className="cv-small" role="status">등록 사업지 수가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 일부 등록·카탈로그 중복 여부를 완전히 판별하지 못했습니다.</p>}
+    {needsEligibleIds && eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
     {comparison.length > 0 && <div className="atlas-compare-bar">
       <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
       <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>

@@ -471,6 +471,7 @@ def _location_filter_condition(location_filter, located_ids, usable_location):
 
 
 def _review_filter_condition(review_filter, eligible_pairs):
+    # Client-supplied eligible_ids is a workspace UI filtering hint only, never an authorization decision.
     if not review_filter:
         return None, []
     if review_filter == 'eligible':
@@ -583,6 +584,9 @@ def catalog(query, *, today=None):
                 raise InventoryUnavailable('catalog_snapshot_mismatch')
             output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
                       for ordinal, raw in rows]
+            if location_filter:
+                for item in output:
+                    item['location_state'] = location_filter
             stale = bool(source['reference_date'] and
                          (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365))
             response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
@@ -705,9 +709,11 @@ def catalog(query, *, today=None):
                 linked_ids = [f'{reg_snapshot}:{reg_row}' for reg_row in nat_to_regs[ordinal]]
                 item['regional_catalog_id'] = linked_ids[0]
                 item['regional_catalog_ids'] = linked_ids
-            output.append(item)
         else:
-            output.append(catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}']))
+            item = catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}'])
+        if location_filter:
+            item['location_state'] = location_filter
+        output.append(item)
 
     nat_clean = _clean_source(nat_source)
     sources = [nat_clean]

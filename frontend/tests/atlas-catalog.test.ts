@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { createApiClient, LatestRequest } from '../src/api';
-import { projectIndex } from '../src/features/site-selection/NationwideCatalog';
+import { boundIdList, MAX_CATALOG_ID_LIST, projectIndex, resolveCatalogLocation } from '../src/features/site-selection/NationwideCatalog';
 import { atlasProjectsSchema, catalogSchema, type AtlasProjects } from '../src/features/site-selection/catalog-contract';
 const data = JSON.parse(execFileSync('python', ['-c', "import json; from services.review_ui.atlas_catalog import search; print(json.dumps(search('page_size=3'), ensure_ascii=True))"], { cwd: '..', encoding: 'utf8' }));
 test('actual catalog response validates and rejects fabricated geometry', async () => {
@@ -149,8 +149,28 @@ test('atlasProjectsSchema enforces catalog_edition and catalog_editions consiste
 test('catalogSchema accepts matched_check_ids for authoritative membership evaluation', () => {
   const withChecks = structuredClone(data);
   withChecks.matched_check_ids = [withChecks.records[0].catalog_id];
+  withChecks.records[0].location_state = 'located';
   const parsed = catalogSchema.parse(withChecks);
   assert.deepEqual(parsed.matched_check_ids, [withChecks.records[0].catalog_id]);
+  assert.equal(parsed.records[0].location_state, 'located');
+});
+
+test('resolveCatalogLocation preserves backend location_state when map is unavailable and keeps incomplete unfiltered unknown', () => {
+  assert.equal(resolveCatalogLocation({ location_state: 'located' }, false, false), 'located');
+  assert.equal(resolveCatalogLocation({ location_state: 'unlocated' }, false, false), 'unlocated');
+  assert.equal(resolveCatalogLocation({ location_state: 'unknown' }, false, true), 'unknown');
+  assert.equal(resolveCatalogLocation({}, false, false), 'unknown');
+  assert.equal(resolveCatalogLocation({}, false, true), 'unlocated');
+  assert.equal(resolveCatalogLocation({ location_state: 'unlocated' }, true, true), 'located');
+});
+
+test('boundIdList flags >100 IDs without silent truncation', () => {
+  const within = Array.from({ length: MAX_CATALOG_ID_LIST }, (_, i) => `molit:15160169:${'a'.repeat(64)}:${i + 2}`);
+  assert.equal(boundIdList(within).overflow, false);
+  assert.equal(boundIdList(within).value.split(',').length, MAX_CATALOG_ID_LIST);
+
+  const oversized = [...within, `molit:15160169:${'a'.repeat(64)}:999`];
+  assert.deepEqual(boundIdList(oversized), { value: '', overflow: true });
 });
 
 test('projectIndex associates markers across unified multi-edition responses', () => {

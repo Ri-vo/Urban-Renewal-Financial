@@ -94,6 +94,7 @@ def search(query, *, today=None):
     manifest, source, records = _source_catalog()
     if values.get('edition') and values['edition'] != 'molit:15160169:' + source['sha256']:
         raise ValueError('catalog_edition_unavailable')
+    # Client-supplied eligible_ids is a workspace UI filtering hint only, never an authorization decision.
     eligible_set = {item.strip() for item in values.get('eligible_ids', '').split(',') if item.strip()}
     check_set = {item.strip() for item in values.get('check_ids', '').split(',') if item.strip()}
     reviews = R6.load_review_registry(records, manifest=manifest)
@@ -130,6 +131,8 @@ def search(query, *, today=None):
         item['households'] = None if household in R6.MISSING else int(household)
         item['coordinates'] = None
         item['legal_site_area'] = None
+        if location_filter:
+            item['location_state'] = location_filter
         output.append(item)
     reference = date.fromisoformat(source['reference_date'])
     stale = (today or date.today()) > reference + timedelta(days=365)

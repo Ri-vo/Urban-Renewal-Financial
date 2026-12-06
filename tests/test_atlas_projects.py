@@ -489,11 +489,13 @@ def test_catalog_location_review_filters_and_check_ids_membership():
         r_loc = catalog(f'location=located&check_ids={nat_edition}:2,{nat_edition}:3')
         assert r_loc['total'] == 1
         assert [r['catalog_id'] for r in r_loc['records']] == [f'{nat_edition}:2']
+        assert r_loc['records'][0]['location_state'] == 'located'
         assert r_loc['matched_check_ids'] == [f'{nat_edition}:2']
 
         r_unloc = catalog('location=unlocated')
         assert r_unloc['total'] == 1
         assert [r['catalog_id'] for r in r_unloc['records']] == [f'{nat_edition}:3']
+        assert r_unloc['records'][0]['location_state'] == 'unlocated'
 
         # Unknown returns 0 when usable_location is True
         r_unk = catalog('location=unknown')
@@ -503,9 +505,19 @@ def test_catalog_location_review_filters_and_check_ids_membership():
         r_rev_unavail = catalog('review=unavailable')
         assert r_rev_unavail['total'] == 0
 
+        # Oversized check_ids (>100) is explicitly rejected with invalid_catalog_query
+        oversized = ','.join(f'{nat_edition}:{i}' for i in range(2, 103))
+        try:
+            catalog(f'check_ids={oversized}')
+            raise AssertionError('Expected invalid_catalog_query')
+        except ValueError as exc:
+            assert str(exc) == 'invalid_catalog_query'
+
     # Incomplete location evidence classifies non-located as unknown, NEVER unlocated
     with patch('services.review_ui.source_geo_postgres.connection', fake_conn), \
             patch('services.review_ui.source_geo_postgres.catalog_snapshot', fake_snapshot), \
             patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located_set, False)):
         assert catalog('location=unlocated')['total'] == 0
-        assert catalog('location=unknown')['total'] == 1
+        r_unk_incomplete = catalog('location=unknown')
+        assert r_unk_incomplete['total'] == 1
+        assert r_unk_incomplete['records'][0]['location_state'] == 'unknown'

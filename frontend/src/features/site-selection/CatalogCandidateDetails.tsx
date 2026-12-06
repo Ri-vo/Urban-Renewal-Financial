@@ -202,8 +202,14 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
 
         {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도에서 주변 보기</button>}
-      </> : atlasProjects?.state === 'ok' && (!atlasProjects.coverage || atlasProjects.coverage.located_rows === atlasProjects.coverage.displayed_rows)
-        ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
+      </> : record?.location_state === 'located'
+        ? '지도 위치 있음 · 좌표 미조회'
+        : record?.location_state === 'unlocated'
+          ? '확인 가능한 위치 없음'
+          : record?.location_state === 'unknown'
+            ? '위치 자료 미조회'
+            : atlasProjects?.state === 'ok' && (!atlasProjects.coverage || atlasProjects.coverage.located_rows === atlasProjects.coverage.displayed_rows)
+              ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
       {boundaries.length > 0 && <div><dt>참조 경계 기록</dt><dd>{boundaries.map(item =>
         <p key={item.source_edition + item.source_record}>{item.source_edition} · {item.source_record} · 공식 경계 미확인</p>)}
       </dd></div>}

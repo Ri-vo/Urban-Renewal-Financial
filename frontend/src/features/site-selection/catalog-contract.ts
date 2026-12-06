@@ -14,6 +14,7 @@ const recordSchema = z.object({
   regional_record_id: z.string().optional(),
   representative_location: z.record(z.string(), z.unknown()).optional(),
   canonical_catalog_id: z.string().nullable().optional(),
+  location_state: z.enum(['located', 'unlocated', 'unknown']).optional(),
   legal_site_area: z.null(), investment_availability: z.null(), financial_feasibility: z.null(), legal_verdict: z.literal('needs_expert'),
 });
 export const catalogSchema = z.object({
@@ -105,6 +106,7 @@ export type CatalogQuery = {
   page?: number; page_size?: number; include_filters?: 1; edition?: string;
   location?: 'located' | 'unlocated' | 'unknown';
   review?: 'eligible' | 'catalog' | 'unavailable' | 'unknown';
+  /** Client-supplied workspace UI filtering hint only; never an authoritative authorization decision. */
   eligible_ids?: string;
   check_ids?: string;
 };

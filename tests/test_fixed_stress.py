@@ -253,10 +253,10 @@ def test_site_scenarios_match_independent_full_ledger(name):
         if key != 'project_profit':
             assert result['stress'][key] == value
 
-def test_unknown_cash_cost_blocks_fixed_stress_only():
+def test_unknown_cash_cost_blocks_cost_stress_only_and_allows_delay():
     from services.x1_consumer.factory import build_pipeline
     from services.x1_consumer.pipeline import Pipeline
-    from services.x1_consumer.sessions import SessionError, SessionStore
+    from services.x1_consumer.sessions import SessionStore
 
     def factory(_):
         template = build_pipeline()
@@ -271,7 +271,16 @@ def test_unknown_cash_cost_blocks_fixed_stress_only():
     session = store.create()
     assert session['view']['result']['status'] == 'blocked_missing_inputs'
     baseline = store.risk_baseline(session['session_id'])
-    assert store.run_fixed_stress(baseline, 'missing-cost', terms())['result']['reason'] == 'risk_baseline_not_calculable'
+    combined = store.run_fixed_stress(baseline, 'missing-cost-combined', terms())['result']
+    assert combined['state'] == 'not_calculable'
+    assert combined['reason'] == 'combined_cost_shock_unavailable'
+    delay_only = store.run_fixed_stress(baseline, 'missing-cost-delay', dict(
+        terms(), mode='delay_only', construction_increase_percent=0, receipt_delay_months=3,
+    ))['result']
+    assert delay_only['state'] == 'calculated'
+    assert delay_only['stress']['revenue'] is not None
+    assert delay_only['stress']['direct_construction'] is None
+    assert delay_only['metric_reasons']['direct_construction'] == 'missing_construction_cost'
 
 def test_zero_direct_cost_and_calendar_year_boundary():
     baseline = view()
@@ -405,3 +414,172 @@ def test_generalized_stress_modes_and_gocheok_source_preservation(server):
     })['result']
     assert bad['state'] == 'not_calculable'
     assert bad['reason'] == 'stress_confirmation_required'
+
+
+def _partial_store(mutator):
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionStore
+
+    def factory(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        mutator(request)
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    return SessionStore(factory)
+
+
+def test_partial_direct_construction_only_supports_cost_stress():
+    def only_cost(req):
+        req['scenario']['price_rows'][0]['price_krw'] = None
+        req['scenario']['receipt_weights'] = None
+        req['scenario']['payment_weights'] = None
+        req['finance']['opening_cash'].update(value=None, status='unknown')
+        req['finance']['opening_debt'].update(value=None, status='unknown')
+        req['finance']['loan']['limit'].update(value=None, status='unknown')
+        req['finance']['loan']['annual_rate_bps'].update(value=None, status='unknown')
+        req['finance']['loan']['available_from'] = None
+        req['finance']['loan']['maturity'] = None
+        req['finance']['schedule'] = None
+
+    store = _partial_store(only_cost)
+    session = store.create()
+    assert session['view']['result']['status'] == 'blocked_missing_inputs'
+    baseline = store.risk_baseline(session['session_id'])
+
+    cost_only = store.run_fixed_stress(baseline, 'cost-only-no-finance', {
+        'version': 'fixed-stress-1', 'mode': 'cost_only',
+        'construction_increase_percent': 10, 'receipt_delay_months': 0,
+        'sales_start': {}, 'streams': [], 'financing_fixed': False,
+    })['result']
+    assert cost_only['state'] == 'calculated'
+    assert cost_only['baseline']['direct_construction'] == 580
+    assert cost_only['stress']['direct_construction'] == 638
+    assert cost_only['delta']['direct_construction'] == 58
+    assert cost_only['stress']['cost_before_finance'] == 638
+    assert cost_only['stress']['revenue'] is None
+    assert cost_only['stress']['scoped_margin_before_finance'] is None
+    assert cost_only['stress']['maximum_cash_deficit'] is None
+    assert cost_only['stress']['peak_debt_before_repayment'] is None
+    assert cost_only['metric_reasons']['revenue'] == 'missing_general_sale_revenue'
+    assert cost_only['metric_reasons']['maximum_cash_deficit'] == 'missing_cash_flow_ledger_inputs'
+
+    combined = store.run_fixed_stress(baseline, 'combined-blocked', {
+        'version': 'fixed-stress-1', 'mode': 'combined',
+        'construction_increase_percent': 10, 'receipt_delay_months': 3,
+        'sales_start': {'general_sale': '2026-11'}, 'streams': ['general_sale'],
+        'financing_fixed': False,
+    })['result']
+    assert combined['state'] == 'not_calculable'
+    assert combined['reason'] == 'combined_delay_shock_unavailable'
+
+
+def test_partial_sales_and_schedules_support_delay_and_project_cf_without_financing():
+    def missing_financing(req):
+        req['finance']['opening_cash'].update(value=None, status='unknown')
+        req['finance']['opening_debt'].update(value=None, status='unknown')
+        req['finance']['loan']['limit'].update(value=None, status='unknown')
+        req['finance']['loan']['annual_rate_bps'].update(value=None, status='unknown')
+        req['finance']['loan']['available_from'] = None
+        req['finance']['loan']['maturity'] = None
+        req['finance']['schedule'] = None
+
+    store = _partial_store(missing_financing)
+    session = store.create()
+    assert session['view']['result']['status'] == 'blocked_missing_inputs'
+    baseline = store.risk_baseline(session['session_id'])
+
+    delay_only = store.run_fixed_stress(baseline, 'delay-no-finance', {
+        'version': 'fixed-stress-1', 'mode': 'delay_only',
+        'construction_increase_percent': 0, 'receipt_delay_months': 3,
+        'sales_start': {'general_sale': '2026-11'}, 'streams': ['general_sale'],
+        'financing_fixed': False,
+    })['result']
+    assert delay_only['state'] == 'calculated'
+    assert delay_only['stress']['revenue'] == 1000
+    assert delay_only['stress']['direct_construction'] == 580
+    assert delay_only['stress']['scoped_margin_before_finance'] == 420
+    assert delay_only['delta']['scoped_margin_before_finance'] == 0
+    assert delay_only['stress']['finance_cost'] is None
+    assert delay_only['stress']['peak_debt_before_repayment'] is None
+    assert delay_only['stress']['maximum_cash_deficit'] is None
+    assert delay_only['monthly']['stress'][4]['receipts'] == delay_only['monthly']['baseline'][1]['receipts']
+    assert delay_only['monthly']['stress'][4]['project_cf'] is not None
+    assert delay_only['monthly']['stress'][4]['closing_cash'] is None
+
+    combined = store.run_fixed_stress(baseline, 'combined-no-finance', {
+        'version': 'fixed-stress-1', 'mode': 'combined',
+        'construction_increase_percent': 10, 'receipt_delay_months': 3,
+        'sales_start': {'general_sale': '2026-11'}, 'streams': ['general_sale'],
+        'financing_fixed': False,
+    })['result']
+    assert combined['state'] == 'calculated'
+    assert combined['delta']['direct_construction'] == 58
+    assert combined['delta']['scoped_margin_before_finance'] == -58
+    assert combined['stress']['maximum_cash_deficit'] is None
+    assert combined['metric_reasons']['finance_cost'] == 'missing_financing_terms_or_schedule'
+
+
+def test_partial_invalid_semantic_violated_or_stale_baselines_remain_blocked():
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionError, SessionStore
+
+    # Violated financing contract remains rejected even when scoped_metrics exist.
+    def violated_factory(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        request['finance']['loan']['limit']['value'] = 1
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    violated_store = SessionStore(violated_factory)
+    violated_session = violated_store.create()
+    violated_ref = violated_store.risk_baseline(violated_session['session_id'])
+    assert violated_store.run_fixed_stress(violated_ref, 'violated', terms())['result']['reason'] == 'risk_baseline_not_calculable'
+
+    # Semantic validation failure remains rejected.
+    def semantic_factory(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        request['finance']['opening_cash'].update(value=None, status='unknown')
+        request['semantic_scope'] = fixture_scope(request)
+        request['semantic_scope']['cost_finance']['construction']['includes_finance'] = True
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    semantic_store = SessionStore(semantic_factory)
+    semantic_session = semantic_store.create()
+    semantic_ref = semantic_store.risk_baseline(semantic_session['session_id'])
+    assert semantic_store.run_fixed_stress(semantic_ref, 'semantic-err', terms())['result']['reason'] == 'risk_baseline_not_calculable'
+
+    # Stale baseline (after edit) remains rejected.
+    def missing_cash_factory(_):
+        template = build_pipeline()
+        request = convert_legacy_request(cases.synthetic())
+        request['finance']['opening_cash'].update(value=None, status='unknown')
+        request['semantic_scope'] = fixture_scope(request)
+        pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+        pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id, template.screening_mapping)
+        assert pipeline.accept(Pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    stale_store = SessionStore(missing_cash_factory)
+    stale_session = stale_store.create()
+    stale_ref = stale_store.risk_baseline(stale_session['session_id'])
+    stale_store.command(stale_session['session_id'], dict(
+        operation='edit', operation_id='edit-1', revision=stale_session['view']['revision'],
+        request=stale_session['view']['request'],
+    ))
+    with pytest.raises(SessionError, match='risk_baseline_changed'):
+        stale_store.run_fixed_stress(stale_ref, 'stale-run', terms())

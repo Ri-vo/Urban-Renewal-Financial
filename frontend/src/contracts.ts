@@ -577,7 +577,8 @@ const result = z.discriminatedUnion('status', [
     financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
     scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), ratioSchema])).optional(),
     lines: z.array(z.object({ id: z.string(), side: z.enum(['revenue', 'cost']),
-      economic_total: z.int().nullable(), cash_total: z.int().nullable() })).optional(),
+      economic_total: z.int().nullable(), cash_total: z.int().nullable(),
+      allocations: z.array(z.int()).nullable().optional() })).optional(),
     reason: z.string().optional(),
     semantic_reason: z.string().optional(),
     // #296: display-only totals of a calculated Run with a semantic error; never a gate input.

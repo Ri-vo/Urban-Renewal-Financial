@@ -1,5 +1,5 @@
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
-import { useFixedStress } from './features/fixed-stress/useFixedStress';
+import { useFixedStress, stressBaselineSupported } from './features/fixed-stress/useFixedStress';
 import type { MarketLocation } from './features/market/geographic-contract';
 import { MarketDialog, marketReference, type MarketReference } from './features/market/MarketDialog';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
@@ -507,7 +507,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const historicalFinance = !currentResult && !reviewState.currentScopedResult(displayedSession) && lastRun && session?.session_id === lastRun.session_id && reviewState.currentResult(lastRun) ? lastRun : null;
   const scopedResult = reviewState.currentScopedResult(displayedSession);
   const analysisSession = (currentResult || scopedResult) && !busy && !needsRefresh ? displayedSession : null;
-  const stressEnabled = !!currentResult && !busy && !needsRefresh && !draftBlocked;
+  const stressEnabled = stressBaselineSupported(displayedSession) && !busy && !needsRefresh && !draftBlocked;
   const stress = useFixedStress(api, displayedSession, stressEnabled);
   useEffect(() => { setPolicyTarget(null); }, [session?.session_id, session?.event_version]);
   const comparison = reviewState.currentComparison(pair?.reply ?? null, pair?.baseline ?? null, displayedSession);

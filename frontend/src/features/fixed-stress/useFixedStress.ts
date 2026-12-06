@@ -13,8 +13,29 @@ export type StressState =
   | { state: 'calculating' | 'error'; reply: null; message?: string }
   | { state: 'calculated' | 'not_calculable' | 'not_applicable'; reply: StressReply };
 
+export function stressCapabilities(session: Session | null) {
+  const full = session ? reviewState.currentResult(session) : null;
+  if (full) return { eligible: true, hasCost: true, hasDelay: true, hasFinancing: true };
+  const scoped = session ? reviewState.currentScopedResult(session) : null;
+  if (!scoped || scoped.semantic_reason || scoped.financing_constraints?.state === 'violated') {
+    return { eligible: false, hasCost: false, hasDelay: false, hasFinancing: false };
+  }
+  const hasCost = typeof scoped.scoped_metrics?.cost_before_finance === 'number';
+  const gsLine = scoped.lines?.find(line => line.id === 'general_sale');
+  const hasDelay = !!gsLine && gsLine.economic_total !== null && gsLine.cash_total !== null &&
+    gsLine.cash_total > 0 && Array.isArray(gsLine.allocations) && gsLine.allocations.length > 0;
+  const hasFinancing = typeof scoped.scoped_metrics?.finance_cost === 'number' ||
+    typeof scoped.scoped_metrics?.closing_debt === 'number' ||
+    typeof scoped.scoped_metrics?.peak_debt_before_repayment === 'number';
+  return { eligible: hasCost || hasDelay, hasCost, hasDelay, hasFinancing };
+}
+
+export function stressBaselineSupported(session: Session | null): boolean {
+  return stressCapabilities(session).eligible;
+}
+
 export function contextKey(session: Session | null, enabled: boolean): string {
-  const result = session && reviewState.currentResult(session);
+  const result = session && (reviewState.currentResult(session) ?? reviewState.currentScopedResult(session));
   if (!enabled || !session || !result) return '';
   return JSON.stringify([session.session_id, session.event_version, session.view.revision,
     session.view.request_sequence, session.view.snapshot_id, session.view.mapping, result.binding]);

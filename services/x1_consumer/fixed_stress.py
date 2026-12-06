@@ -11,12 +11,22 @@ VERSION = 'fixed-stress-1'
 MODES = ('cost_only', 'delay_only', 'combined')
 
 
-def _parse_terms(terms, *, cost_default=True, delay_default=True):
-    base_keys = {'version', 'sales_start', 'streams', 'other_revenues_unaffected', 'financing_fixed'}
+def _has_financing_baseline(base):
+    if base.get('status') == 'calculated':
+        return True
+    scoped = base.get('scoped_metrics') or {}
+    return any(scoped.get(k) is not None for k in ('finance_cost', 'closing_debt', 'peak_debt_before_repayment'))
+
+
+def _parse_terms(terms, *, cost_default=True, delay_default=True, require_financing_confirmation=True):
+    base_keys = {'version', 'sales_start', 'streams', 'financing_fixed'}
+    optional_keys = {'other_revenues_unaffected'}
     ext_keys = {'mode', 'construction_increase_percent', 'receipt_delay_months'}
     if not isinstance(terms, dict) or terms.get('version') != VERSION:
         raise ValueError('stress_confirmation_required')
-    keys = set(terms)
+    if 'other_revenues_unaffected' in terms and type(terms['other_revenues_unaffected']) is not bool:
+        raise ValueError('stress_confirmation_required')
+    keys = set(terms) - optional_keys
     if keys == base_keys:
         mode = 'combined' if (cost_default and delay_default) else ('cost_only' if cost_default else 'delay_only')
         pct = Decimal('10') if cost_default else Decimal('0')
@@ -47,7 +57,9 @@ def _parse_terms(terms, *, cost_default=True, delay_default=True):
     else:
         raise ValueError('stress_confirmation_required')
 
-    if terms['other_revenues_unaffected'] is not True or terms['financing_fixed'] is not True:
+    if type(terms.get('financing_fixed')) is not bool:
+        raise ValueError('stress_confirmation_required')
+    if require_financing_confirmation and terms['financing_fixed'] is not True:
         raise ValueError('stress_dependencies_unconfirmed')
     starts, streams = terms['sales_start'], terms['streams']
     if (not isinstance(starts, dict) or not isinstance(streams, list)
@@ -69,6 +81,28 @@ def add_months(value, count):
 
 
 def metrics(result):
+    if result['status'] != 'calculated':
+        scoped = result.get('scoped_metrics') or {}
+        return dict(
+            revenue=scoped.get('revenue'),
+            cost_before_finance=scoped.get('cost_before_finance'),
+            scoped_margin_before_finance=scoped.get('scoped_margin_before_finance'),
+            scoped_margin_after_finance=scoped.get('scoped_margin_after_finance'),
+            construction_cost_coverage_ratio=scoped.get('construction_cost_coverage_ratio'),
+            construction_and_financing_cost_coverage_ratio=scoped.get('construction_and_financing_cost_coverage_ratio'),
+            additional_funding_required=scoped.get('additional_funding_required'),
+            remaining_funds=scoped.get('remaining_funds'),
+            finance_cost=scoped.get('finance_cost'),
+            interest_paid=None,
+            first_shortfall_month=None,
+            first_shortfall_amount=None,
+            maximum_cash_deficit=None,
+            peak_debt_before_repayment=scoped.get('peak_debt_before_repayment'),
+            direct_construction=scoped.get('cost_before_finance'),
+            closing_cash=None,
+            closing_debt=scoped.get('closing_debt'),
+            maturity_unpaid_months=None,
+        )
     rows = result['periods']
     first = next((r for r in rows if r['cash_deficit'] > 0), None)
     economics = result['economics']
@@ -90,18 +124,108 @@ def metrics(result):
                 maturity_unpaid_months=[r['month'] for r in rows if r['maturity_unpaid']])
 
 
+def _metric_reasons(before, after):
+    reasons = {}
+    rev_ok = before['revenue'] is not None and after['revenue'] is not None
+    cost_ok = before['cost_before_finance'] is not None and after['cost_before_finance'] is not None
+    fin_ok = before['finance_cost'] is not None and after['finance_cost'] is not None
+    debt_ok = before['peak_debt_before_repayment'] is not None and after['peak_debt_before_repayment'] is not None
+
+    if not rev_ok:
+        reasons['revenue'] = 'missing_general_sale_revenue'
+    if not cost_ok:
+        reasons['direct_construction'] = 'missing_construction_cost'
+        reasons['cost_before_finance'] = 'missing_construction_cost'
+
+    margin_reason = (
+        None if (rev_ok and cost_ok)
+        else 'missing_revenue_and_construction_cost' if (not rev_ok and not cost_ok)
+        else 'missing_general_sale_revenue' if not rev_ok
+        else 'missing_construction_cost'
+    )
+    if margin_reason:
+        reasons['scoped_margin_before_finance'] = margin_reason
+        reasons['construction_cost_coverage_ratio'] = margin_reason
+    elif before['construction_cost_coverage_ratio'] is None or after['construction_cost_coverage_ratio'] is None:
+        reasons['construction_cost_coverage_ratio'] = 'zero_construction_cost'
+
+    if not debt_ok:
+        reasons['peak_debt_before_repayment'] = 'missing_debt_schedule_or_opening_debt'
+    if before['closing_debt'] is None or after['closing_debt'] is None:
+        reasons['closing_debt'] = 'missing_debt_schedule_or_opening_debt'
+    if not fin_ok:
+        reasons['finance_cost'] = 'missing_financing_terms_or_schedule'
+
+    if before['interest_paid'] is None or after['interest_paid'] is None:
+        reasons['interest_paid'] = 'missing_financing_terms_or_schedule' if not fin_ok else 'missing_monthly_cash_flow_ledger'
+
+    after_fin_reason = (
+        None if (rev_ok and cost_ok and fin_ok)
+        else 'missing_financing_terms_or_schedule' if (rev_ok and cost_ok)
+        else 'missing_general_sale_revenue' if (cost_ok and fin_ok)
+        else 'missing_construction_cost' if (rev_ok and fin_ok)
+        else 'missing_revenue_cost_or_financing'
+    )
+    for key in ('scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds'):
+        if after_fin_reason:
+            reasons[key] = after_fin_reason
+    if after_fin_reason:
+        reasons['construction_and_financing_cost_coverage_ratio'] = after_fin_reason
+    elif (before['construction_and_financing_cost_coverage_ratio'] is None
+          or after['construction_and_financing_cost_coverage_ratio'] is None):
+        reasons['construction_and_financing_cost_coverage_ratio'] = 'nonpositive_cost_and_finance_denominator'
+
+    for key in ('first_shortfall_month', 'first_shortfall_amount', 'maximum_cash_deficit',
+                'closing_cash', 'maturity_unpaid_months'):
+        if before[key] is None or after[key] is None:
+            reasons[key] = 'missing_cash_flow_ledger_inputs'
+    return reasons
+
+
 def run(view, terms, cost=True, delay=True):
     """Terms are explicit user assumptions bound externally to the baseline run."""
-    mode, pct, delay_months = _parse_terms(terms, cost_default=cost, delay_default=delay)
-    starts, streams = terms['sales_start'], terms['streams']
-    base = view['result']
-    if base is None or base['status'] != 'calculated':
+    base = view.get('result')
+    if ('calculation_state' in view and view['calculation_state'] != 'current') or base is None:
         raise ValueError('risk_baseline_not_calculable')
+    if base.get('status') not in ('calculated', 'blocked_missing_inputs'):
+        raise ValueError('risk_baseline_not_calculable')
+    if base.get('semantic_reason') or (base.get('financing_constraints') or {}).get('state') == 'violated':
+        raise ValueError('risk_baseline_not_calculable')
+    mode, pct, delay_months = _parse_terms(
+        terms,
+        cost_default=cost,
+        delay_default=delay,
+        require_financing_confirmation=_has_financing_baseline(base),
+    )
+    starts, streams = terms['sales_start'], terms['streams']
     request = deepcopy(view['request'])
     scenario = request['scenario']
-    periods = scenario['periods']
-    lines = {line['id']: line for line in base['lines']}
-    active = {name for name in ('general_sale',) if lines[name]['cash_total'] > 0}
+    periods = scenario.get('periods') or []
+    lines = {line['id']: line for line in (base.get('lines') or [])}
+    gs_line = lines.get('general_sale') or {}
+    con_line = lines.get('construction') or {}
+    has_cost = con_line.get('economic_total') is not None
+    gs_cash = gs_line.get('cash_total')
+    gs_alloc = gs_line.get('allocations')
+    has_delay = (bool(periods) and gs_line.get('economic_total') is not None
+                 and gs_cash is not None and gs_cash > 0 and gs_alloc is not None)
+    if delay_months > 0:
+        if gs_line.get('economic_total') is not None and gs_cash == 0:
+            raise ValueError('no_eligible_sales_cash')
+        if not has_delay:
+            if pct > 0:
+                reason = 'missing_combined_stress_inputs' if not has_cost else 'combined_delay_shock_unavailable'
+            elif gs_line.get('economic_total') is None:
+                reason = 'missing_sales_revenue'
+            else:
+                reason = 'missing_receipt_schedule'
+            return dict(state='not_calculable', reason=reason, overflow=[])
+    if pct > 0 and not has_cost:
+        reason = 'combined_cost_shock_unavailable' if delay_months > 0 else 'missing_construction_cost'
+        return dict(state='not_calculable', reason=reason, overflow=[])
+    if pct == 0 and delay_months == 0 and base['status'] != 'calculated' and not has_cost and gs_line.get('economic_total') is None:
+        raise ValueError('risk_baseline_not_calculable')
+    active = {name for name in ('general_sale',) if (lines.get(name) or {}).get('cash_total') is not None and lines[name]['cash_total'] > 0}
     project_schedule = request.get('project_schedule') or {}
     installments = project_schedule.get('payments')
     if delay_months > 0:
@@ -168,24 +292,44 @@ def run(view, terms, cost=True, delay=True):
         evidence.update(status='assumed', note=(evidence.get('note') or '') +
                         f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
     result = calculate(request, binding(request))
-    if result['status'] != 'calculated':
+    if result.get('status') not in ('calculated', 'blocked_missing_inputs'):
+        return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
+    if result.get('semantic_reason') or (result.get('financing_constraints') or {}).get('state') == 'violated':
+        return dict(state='not_calculable', reason=result.get('reason') or result.get('semantic_reason') or 'invalid_stress_input', overflow=[])
+    if base['status'] == 'calculated' and result['status'] != 'calculated':
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
     before, after = metrics(base), metrics(result)
     differences = {key: (after[key] - value if type(value) is int and type(after[key]) is int else None)
                    for key, value in before.items()}
+    metric_reasons = {} if (base['status'] == 'calculated' and result['status'] == 'calculated') else _metric_reasons(before, after)
     ledger_fields = ('month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
                      'project_cf', 'financing_cf', 'equity_cf', 'investor_cf', 'closing_cash',
                      'closing_debt', 'cash_deficit', 'interest_paid', 'fees_paid', 'debt_draw',
                      'principal_repayment', 'equity_injection', 'maturity_unpaid')
     def ledger(value):
-        return [dict((field, row[field]) for field in ledger_fields) for row in value['periods']]
+        if value.get('periods') is not None:
+            return [dict((field, row[field]) for field in ledger_fields) for row in value['periods']]
+        value_lines = {line['id']: line for line in (value.get('lines') or [])}
+        gs = (value_lines.get('general_sale') or {}).get('allocations')
+        con = (value_lines.get('construction') or {}).get('allocations')
+        if not periods or (gs is None and con is None):
+            return []
+        rows = []
+        for idx, period_month in enumerate(periods):
+            receipts = gs[idx] if gs is not None else None
+            payments = con[idx] if con is not None else None
+            project_cf = (receipts - payments) if (receipts is not None and payments is not None) else None
+            row = {field: None for field in ledger_fields}
+            row.update(month=period_month, receipts=receipts, payments=payments, project_cf=project_cf)
+            rows.append(row)
+        return rows
     def lines(value):
         return {line['id']: {key: line[key] for key in ('side', 'economic_total', 'cash_total', 'allocations')}
                 for line in value['lines']}
     return dict(state='calculated', reason=None, overflow=[], baseline=before, stress=after,
                 monthly=dict(baseline=ledger(base), stress=ledger(result)),
                 streams=dict(baseline=lines(base), stress=lines(result)),
-                metric_reasons={},
+                metric_reasons=metric_reasons,
                 assumption_provenance=dict(version=VERSION, status='assumed',
                     source='user_confirmation', actor='session_user', created_at=datetime.now(timezone.utc).isoformat(),
                     baseline_input_hash=base['binding']['input_hash'],

@@ -548,8 +548,14 @@ export const bindingSchema = z.looseObject({
 export const comparisonBindingFields = Object.keys(bindingSchema.shape) as (keyof typeof bindingSchema.shape)[];
 const period = z.looseObject({
   month: z.string().regex(/^\d{4}-\d{2}$/),
-  receipts: z.int(), payments: z.int(), debt_draw: z.int(), principal_repayment: z.int(),
-  interest_paid: z.int(), closing_cash: z.int(), closing_debt: z.int(), cash_deficit: z.int(),
+  receipts: z.int(), payments: z.int(),
+  interest_paid: z.int(), closing_cash: z.int(), cash_deficit: z.int(),
+});
+const preFinancingSummarySchema = z.object({
+  maximum_cash_shortfall: z.int(),
+  first_shortfall_month: z.string().nullable(),
+  max_shortfall_month: z.string().nullable(),
+  shortfall_months: z.int(),
 });
 const ratioSchema = z.object({ numerator: z.int(), denominator: z.int() });
 const resultLine = z.object({
@@ -570,8 +576,9 @@ const result = z.discriminatedUnion('status', [
       additional_funding_required: z.int(), remaining_funds: z.int(),
     }),
     periods: z.array(period).min(1),
+    pre_financing_summary: preFinancingSummarySchema.optional(),
     lines: z.array(resultLine).optional(),
-    closing_cash: z.int(), closing_debt: z.int(), maximum_cash_deficit: z.int(),
+    closing_cash: z.int(), maximum_cash_deficit: z.int(),
   }),
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
@@ -579,8 +586,9 @@ const result = z.discriminatedUnion('status', [
     priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
       price_krw: z.int(), amount_krw: z.int() })).optional(),
     project_cash_flow: z.array(z.object({ month: z.string(), receipts: z.int(), payments: z.int(),
-      project_cf: z.int(), cumulative_project_cf: z.int() })).nullable().optional(),
-    financing_constraints: z.object({ state: z.enum(['violated', 'undetermined']), violations: z.array(z.string()) }).optional(),
+      project_cf: z.int(), cumulative_project_cf: z.int(), cash_shortfall: z.int().optional() })).nullable().optional(),
+    pre_financing_summary: preFinancingSummarySchema.nullable().optional(),
+    financing_cost_dependency: z.string().optional(),
     scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), ratioSchema])).optional(),
     lines: z.array(resultLine).optional(),
     reason: z.string().optional(),
@@ -601,7 +609,7 @@ export const restoreVerificationSchema = z.object({
   revision: version,
   items: z.array(z.object({
     kind: z.enum(['pf', 'market_price']),
-    target: z.enum(['opening_debt', 'loan_limit', 'interest_rate', 'maturity', 'price_row']),
+    target: z.enum(['interest_rate', 'price_row']),
     row_id: z.string().nullable(), state: z.enum(['verified', 'unverified']), reason: z.string().nullable(),
   })),
 });
@@ -650,7 +658,6 @@ const independentSide = z.object({
   scoped_margin_before_finance: z.int().nullable(), scoped_margin_after_finance: z.int().nullable(),
   additional_funding_required: z.int().nullable(), remaining_funds: z.int().nullable(),
   closing_cash: z.int().nullable(), maximum_cash_deficit: z.int().nullable(),
-  peak_debt_before_repayment: z.int().nullable(),
 });
 const comparisonScope = {
   contract_version: z.literal('x1-comparison-candidate-1'),
@@ -668,13 +675,13 @@ const comparison = z.discriminatedUnion('state', [
       revenue: metricSchema, cost_before_finance: metricSchema, finance_cost: metricSchema,
       scoped_margin_before_finance: metricSchema, scoped_margin_after_finance: metricSchema,
       additional_funding_required: metricSchema, remaining_funds: metricSchema,
-      closing_cash: metricSchema, maximum_cash_deficit: metricSchema, peak_debt_before_repayment: metricSchema,
+      closing_cash: metricSchema, maximum_cash_deficit: metricSchema,
     }),
     periods: z.array(z.object({
       month: period.shape.month,
       metrics: z.object({
         receipts: metricSchema, payments: metricSchema, project_cf: metricSchema, financing_cf: metricSchema,
-        closing_cash: metricSchema, closing_debt: metricSchema, principal_repayment: metricSchema,
+        closing_cash: metricSchema,
         interest_paid: metricSchema, fees_paid: metricSchema,
       }),
     })),

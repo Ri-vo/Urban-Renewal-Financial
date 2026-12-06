@@ -29,18 +29,12 @@ METRICS = {
     'remaining_funds': dict(unit='KRW', scope='project', period='modeled_horizon',
                             source='economics.remaining_funds', p33=True,
                             definition='Remaining funds within modeled scope: max(0, R - C - F)'),
-    'peak_debt_before_repayment': dict(unit='KRW', scope='project', period='modeled_horizon',
-                          source='periods.opening_debt+periods.debt_draw', p33=False,
-                          definition='Largest opening debt plus new draw before repayment'),
     'closing_cash': dict(unit='KRW', scope='project', period='end_of_horizon',
                          source='closing_cash', p33=True,
                          definition='Cash balance at the end of the modeled horizon'),
     'maximum_cash_deficit': dict(unit='KRW', scope='project', period='modeled_horizon',
                                  source='maximum_cash_deficit', p33=True,
                                  definition='Largest monthly unfunded cash shortfall'),
-    'closing_debt': dict(unit='KRW', scope='project', period='end_of_horizon',
-                         source='closing_debt', p33=False,
-                         definition='Outstanding loan principal at the end of the modeled horizon'),
     'duration': dict(unit='month', scope='project', period='modeled_horizon',
                      source='periods', p33=False,
                      definition='Number of modeled monthly periods'),
@@ -92,8 +86,6 @@ def _condition(result, item):
         answer['reason'] = 'unsupported_metric'
         return answer
     answer['evidence'] = dict(spec, status='scenario_only')
-    if isinstance(result, dict) and result.get('financing_constraints', {}).get('state') == 'violated':
-        answer['evidence']['financing_constraint'] = 'violated'
     if item.get('scope') != spec['scope'] or item.get('unit') != spec['unit']:
         answer['reason'] = 'incompatible_scope_or_unit'
         return answer
@@ -137,11 +129,6 @@ def _condition(result, item):
         economics = result.get('economics')
         ratio = economics.get(name) if isinstance(economics, dict) else None
         value = Fraction(ratio['numerator'], ratio['denominator']) if isinstance(ratio, dict) and type(ratio.get('numerator')) is int and type(ratio.get('denominator')) is int and ratio['denominator'] > 0 else None
-    elif name == 'peak_debt_before_repayment':
-        periods = result.get('periods')
-        value = (max(row['opening_debt'] + row['debt_draw'] for row in periods)
-                 if isinstance(periods, list) and periods and all(isinstance(row, dict) and
-                    type(row.get('opening_debt')) is int and type(row.get('debt_draw')) is int for row in periods) else None)
     elif name == 'duration':
         periods = result.get('periods')
         value = len(periods) if isinstance(periods, list) and periods else None

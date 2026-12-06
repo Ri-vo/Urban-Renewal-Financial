@@ -3,7 +3,7 @@ import type { RestoreVerification } from '../../contracts';
 type Item = RestoreVerification['items'][number];
 
 const targets: Record<Item['target'], string> = {
-  opening_debt: '개시 차입 잔액', loan_limit: 'PF 약정 한도', interest_rate: 'PF 금리', maturity: 'PF 만기', price_row: '분양가 행',
+  interest_rate: 'PF 금리', price_row: '분양가 행',
 };
 
 const reasons: Record<string, string> = {

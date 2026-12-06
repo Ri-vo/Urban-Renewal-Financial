@@ -12,7 +12,7 @@ from .pipeline import Pipeline
 from .project_schedule import general_sale_weights
 from .sessions import SessionError
 
-BOOL_METRICS = {'financing_sufficient', 'maturity_unpaid', 'terminal_debt_unpaid'}
+BOOL_METRICS = {'financing_sufficient'}
 
 
 def integer(value):
@@ -74,8 +74,8 @@ def evaluate_candidate(model, baseline_request):
 
 
 def impact(result):
-    fields = ('month','receipts','payments','closing_cash','cash_deficit','debt_draw',
-              'principal_repayment','closing_debt','interest_paid','fees_paid','maturity_unpaid')
+    fields = ('month', 'receipts', 'payments', 'project_cf', 'financing_cf',
+              'closing_cash', 'cash_deficit', 'interest_paid', 'fees_paid')
     return dict(metrics={name: exact(engine.metric(result,name)) for name in sorted(engine.METRICS)},
                 periods=[{key:exact(row[key]) for key in fields} for row in (result['periods'] or [])],
                 binding=result['binding'])
@@ -268,8 +268,7 @@ class ReverseOperations:
                 alternative = engine.candidate(model,body['variable'],chosen,body['price_row'])
                 detail = evaluate_candidate(alternative, view['request'])
                 chosen_point = next(p for p in result['evaluations'] if p['value']==chosen)
-                if detail.get('financing_constraints', {}).get('state') == 'violated' or any(
-                        engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
+                if any(engine.metric(detail,name)!=val for name,val in chosen_point['metrics'].items()):
                     raise SessionError('p33_candidate_replay_failed',409)
                 result.update(candidate=impact(detail),candidate_hash=digest(alternative))
             result['best'] = exact(chosen)

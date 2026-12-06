@@ -182,9 +182,6 @@ ${basis}으로 적용할까요?`)) return;
         </select>
       </label>}
       <label>정보 기준일 <input type="date" value={cutoff} onChange={event => setCutoff(event.target.value)} /></label>
-      {['outstanding_amount', 'commitment_amount'].includes(selected.observation.field) && <label>
-        <input type="checkbox" checked={carry} onChange={event => setCarry(event.target.checked)} /> 관측일과 계산 시작일이 다르면 이 값을 시작 조건으로 가정
-      </label>}
       <button type="button" disabled={disabled || working || !cutoff} onClick={() => void adopt(selected)}>
         {mode === 'project_specific' ? '사업별 조건 적용' : '참조 가정에 적용'}
       </button>{' '}<button type="button" onClick={() => setSelected(null)}>취소</button>
@@ -203,10 +200,9 @@ const pfStoredProvenance = z.object({
 
 export function PfAssumptionSummary({ request }: { request: Session['view']['request'] }) {
   const finance = request.finance;
-  const loan = z.object({ limit: z.unknown(), annual_rate_bps: z.unknown() }).safeParse(finance.loan).data;
+  const loan = z.object({ annual_rate_bps: z.unknown() }).safeParse(finance.loan).data;
   const adopted = [
-    ['시작 차입잔액', finance.opening_debt], ['대출 한도', loan?.limit],
-    ['연 금리', loan?.annual_rate_bps], ['대출 만기', request.pf_maturity_adoption],
+    ['연 금리', loan?.annual_rate_bps],
   ] as const;
   return <>{adopted.map(([label, raw]) => {
     const { data: value } = pfStoredInput.safeParse(raw);

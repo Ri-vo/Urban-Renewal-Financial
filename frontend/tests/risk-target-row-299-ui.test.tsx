@@ -22,7 +22,7 @@ const metric = (base: number, alternative: number) => ({ baseline: base, alterna
 
 test('#299 several price rows: the chosen row is sent, disclosed, and a new choice hides the old result', async () => {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0 });
   const sent: any[] = [];
   const api = new Proxy({
     riskBaseline: async () => baseline,
@@ -66,7 +66,7 @@ test('#299 several price rows: the chosen row is sent, disclosed, and a new choi
 
 test('#299 a single price row keeps the previous form without a row selector or row_id', async () => {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 0 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 0 }, maximum_cash_deficit: 0 });
   const single = { ...session, view: { ...session.view, request: { ...session.view.request, scenario: { price_rows: [rows[0]] } } } };
   const api = new Proxy({ riskBaseline: async () => baseline }, { get: (target: any, key) => target[key] ?? (async () => ({ items: [], total: 0 })) });
   try {

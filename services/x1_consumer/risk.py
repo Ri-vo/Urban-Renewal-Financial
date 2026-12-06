@@ -14,7 +14,6 @@ AXES = {
     'sale_price': (('scenario', 'price_rows', 0, 'price_krw'), 'KRW/unit'),
     'construction_cost': (('scenario', 'construction_rate_krw_m2'), 'KRW/m2'),
     'interest_rate': (('finance', 'loan', 'annual_rate_bps', 'value'), 'bps_per_year'),
-    'loan_limit': (('finance', 'loan', 'limit', 'value'), 'KRW'),
 }
 GOALS = {'scoped_margin_after_finance', 'maximum_cash_deficit'}
 # A baseline priced by an explicit document total varies that total, as P33 and Fixed Stress do.
@@ -151,17 +150,14 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         return dict(point, reason='pf_evidence_changed_or_unavailable')
     if variable == 'interest_rate' and request['finance']['loan']['interest_mode'] != 'opening_balance_rate':
         return dict(point, reason='interest_rate_not_used_by_current_mode')
-    if variable == 'loan_limit' and baseline_values['peak_debt_before_repayment'] is not None and adjusted < baseline_values['peak_debt_before_repayment']:
-        return dict(point, reason='loan_limit_below_scheduled_borrowing')
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         request = _replace_path(request, path, value)
-        if variable in ('interest_rate', 'loan_limit'):
-            key = 'annual_rate_bps' if variable == 'interest_rate' else 'limit'
-            evidence = dict(request['finance']['loan'][key])
+        if variable == 'interest_rate':
+            evidence = dict(request['finance']['loan']['annual_rate_bps'])
             evidence.pop('source_ref', None)
             evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
-            request = _replace_path(request, ('finance', 'loan', key), evidence)
+            request = _replace_path(request, ('finance', 'loan', 'annual_rate_bps'), evidence)
         if path == CONSTRUCTION_TOTAL[0]:
             evidence = dict(request['p33_construction_total'])
             evidence.pop('source_ref', None)
@@ -196,8 +192,6 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason='invalid_run_binding')
         point['run'] = run_context(alternative)
         result = alternative['result']
-        if result.get('financing_constraints', {}).get('state') == 'violated':
-            return dict(point, reason=result.get('reason', 'financing_constraint_violated'))
         if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
             return dict(point, reason=reason)
         if not _periods_match(alternative):
@@ -214,9 +208,9 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             }
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
-        elif original != adjusted and (variable in ('interest_rate', 'loan_limit') or path == CONSTRUCTION_TOTAL[0]):
+        elif original != adjusted and (variable == 'interest_rate' or path == CONSTRUCTION_TOTAL[0]):
             prefix = ('p33_construction_total' if path == CONSTRUCTION_TOTAL[0] else
-                      'finance.loan.' + ('annual_rate_bps' if variable == 'interest_rate' else 'limit'))
+                      'finance.loan.annual_rate_bps')
             allowed = expected | {prefix + '.status', prefix + '.note', prefix + '.source_ref'}
             if not expected.issubset(changed) or not changed.issubset(allowed):
                 return dict(point, reason='unexpected_changed_inputs')
@@ -225,7 +219,7 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative))
         scoped = baseline['result']['periods'] is None or result['periods'] is None
         if scoped:
-            candidates = ('revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment')
+            candidates = ('revenue', 'cost_before_finance', 'finance_cost')
             extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
             if not any(item['reason'] is None for item in extra.values()):
                 return dict(point, reason='missing_financial_inputs')

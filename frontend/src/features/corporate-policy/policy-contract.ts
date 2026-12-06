@@ -7,7 +7,7 @@ const integer = /^-?(0|[1-9][0-9]{0,15})$/;
 const ratio = /^-?(0|[1-9][0-9]{0,15})\/[1-9][0-9]{0,15}$/;
 function parts(value: string): [bigint, bigint] { const [n, d] = value.split('/'); return [BigInt(n), BigInt(d ?? '1')]; }
 const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
-export const conditionSchema = z.object({ id, metric: z.enum(['scoped_margin_before_finance', 'scoped_margin_after_finance', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio', 'additional_funding_required', 'remaining_funds', 'finance_cost', 'peak_debt_before_repayment', 'closing_cash', 'maximum_cash_deficit', 'closing_debt', 'duration']),
+export const conditionSchema = z.object({ id, metric: z.enum(['scoped_margin_before_finance', 'scoped_margin_after_finance', 'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio', 'additional_funding_required', 'remaining_funds', 'finance_cost', 'closing_cash', 'maximum_cash_deficit', 'duration']),
   unit: z.enum(['KRW', 'month', 'ratio']), scope: z.literal('project'), required: z.boolean(), applicable: z.boolean().optional(), lower: bound.optional(), upper: bound.optional() }).strict()
   .refine(c => !!c.lower || !!c.upper, '조건이 필요합니다')
   .refine(c => [c.lower, c.upper].every(b => !b || (ratioMetrics.has(c.metric) ? ratio : integer).test(b.value)), '기준값을 확인하세요')

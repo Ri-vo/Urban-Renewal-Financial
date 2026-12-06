@@ -4,30 +4,33 @@ from fractions import Fraction
 from .oracle import CASES,case_terms,expected
 
 SUMMARY=('revenue','cost_before_finance','finance_cost','scoped_margin_before_finance',
-         'scoped_margin_after_finance','closing_cash','maximum_cash_deficit','peak_debt_before_repayment')
-MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
-         'principal_repayment','interest_paid','fees_paid')
+         'scoped_margin_after_finance','closing_cash','maximum_cash_deficit')
+MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','interest_paid','fees_paid')
 
 
 def values(name):
-    """Frozen independent oracle adjusted for DEV1 2.0 (general-sale + construction + financing only)."""
+    """Frozen independent oracle adjusted for DEV1 2.0 (general-sale + construction + explicit financing only)."""
     e=expected(name)
     rev=e['economics']['revenue']-350
     cost=e['economics']['cost_before_finance']-200
     fin=e['economics']['finance_cost']
     summary=dict(revenue=rev,cost_before_finance=cost,finance_cost=fin,
-                 scoped_margin_before_finance=rev-cost,scoped_margin_after_finance=rev-cost-fin,
-                 closing_cash=e['closing_cash']+330,peak_debt_before_repayment=300)
+                 scoped_margin_before_finance=rev-cost,scoped_margin_after_finance=rev-cost-fin)
     rev_adj=(0,-60,-210) if name=='receipts_delayed' else (-10,-90,-170)
     pay_adj=(-200,0,0)
-    cash_adj=(200,140,330) if name=='receipts_delayed' else (190,100,330)
     periods=[]
+    running_cash=10
     for i,row in enumerate(e['periods']):
         r=row['receipts']+rev_adj[i]
         p=row['payments']+pay_adj[i]
-        c=row['closing_cash']+cash_adj[i]
-        periods.append({**row,'receipts':r,'payments':p,'project_cf':r-p,'closing_cash':c,
-                        'principal_repayment':(0,100,200)[i],'fees_paid':(3,0,0)[i]})
+        fees=(3,0,0)[i]
+        interest=int(row['interest_paid'])
+        financing_cf=-(fees+interest)
+        running_cash=running_cash+(r-p)+financing_cf
+        periods.append({**row,'receipts':r,'payments':p,'project_cf':r-p,
+                        'financing_cf':financing_cf,'closing_cash':running_cash,
+                        'interest_paid':interest,'fees_paid':fees})
+    summary['closing_cash']=running_cash
     summary['maximum_cash_deficit']=max(0,*(max(0,-p['closing_cash']) for p in periods))
     return summary,periods
 
@@ -56,6 +59,8 @@ def audit_comparison(*,compare_fn=None):
         r['scenario']['construction_rate_krw_m2']=rate
         r['scenario']['receipt_weights']=list(terms['receipt_weights'])
         r['finance']['loan']['annual_rate_bps']['value']=terms['annual_bps']
+        for row,period in zip(r['finance']['schedule'],expected(name)['periods']):
+            row['interest_paid']['value']=int(period['interest_paid'])
         if coverage:r['budget']['coverage']=coverage
         p.edit(p.revision,r)
         mapping=deepcopy(v['screening_mapping']);mapping['plan_version']=p.request['plan']['version']

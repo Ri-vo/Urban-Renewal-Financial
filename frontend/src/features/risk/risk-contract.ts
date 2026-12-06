@@ -7,7 +7,7 @@ const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().min(1);
 const month = z.string().regex(/^\d{4}-\d{2}$/);
 const counter = z.int().nonnegative();
-const axes = z.enum(['sale_price', 'construction_cost', 'interest_rate', 'loan_limit']);
+const axes = z.enum(['sale_price', 'construction_cost', 'interest_rate']);
 const value = z.union([counter, z.string().min(1).max(32)]);
 const goal = z.discriminatedUnion('metric', [
   z.strictObject({ metric: z.literal('scoped_margin_after_finance'), target: z.int() }),
@@ -46,13 +46,13 @@ export type ShortfallStatus = z.infer<typeof shortfallStatus>;
 export const riskMetricsSchema = z.strictObject({
   scoped_margin_after_finance: metricSchema, maximum_cash_deficit: metricSchema,
   revenue: metricSchema.optional(), cost_before_finance: metricSchema.optional(),
-  finance_cost: metricSchema.optional(), peak_debt_before_repayment: metricSchema.optional(),
+  finance_cost: metricSchema.optional(),
   first_shortfall_month: z.strictObject({ baseline: month.nullable(), alternative: month.nullable() }),
   // #354: optional so responses from servers without it still parse.
   first_shortfall_status: z.strictObject({ baseline: shortfallStatus, alternative: shortfallStatus }).optional(),
 });
 const pointInput = {
-  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year', 'KRW']),
+  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year']),
 };
 const point = z.discriminatedUnion('state', [
   z.strictObject({
@@ -87,7 +87,7 @@ export type RiskRequest = z.infer<typeof riskRunRequest>;
 export type RiskGroup = z.infer<typeof riskGroupSchema>;
 export type RiskVariable = z.infer<typeof axes>;
 
-export const riskUnits = { sale_price: 'KRW/unit', construction_cost: 'KRW/m2', interest_rate: 'bps_per_year', loan_limit: 'KRW' } as const;
+export const riskUnits = { sale_price: 'KRW/unit', construction_cost: 'KRW/m2', interest_rate: 'bps_per_year' } as const;
 
 const constructionTotal = z.object({ p33_construction_total: z.object({ value: counter }) });
 /** Construction cost varies the baseline's own pricing basis: an explicit KRW total or the KRW/m2 rate. */
@@ -198,7 +198,7 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
       same(run.mapping, baseline.run.mapping) && run.source_mode === baseline.run.source_mode &&
       run.source_snapshot === baseline.run.source_snapshot && same(run.comparison_basis, baseline.run.comparison_basis) &&
       (result.periods === null ? monthly_deficits.length === 0 && maximum_cash_deficit.reason !== null &&
-        ['revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment'].some(key => {
+        ['revenue', 'cost_before_finance', 'finance_cost'].some(key => {
           const metric = metrics[key as keyof typeof metrics];
           return metric && 'reason' in metric && typeof result.scoped_metrics?.[key] === 'number' && validDelta(metric, result.scoped_metrics[key] as number);
         }) : profitValid && validDelta(maximum_cash_deficit, result.maximum_cash_deficit) &&
@@ -271,6 +271,5 @@ export function baselineRiskValue(session: Session, variable: RiskVariable, rowI
       ? constructionTotal.safeParse(session.view.request).data?.p33_construction_total.value ?? null
       : costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
     case 'interest_rate': return rateInput.safeParse(finance).data?.loan.annual_rate_bps.value ?? null;
-    case 'loan_limit': return z.object({loan:z.object({limit:z.object({value:counter})})}).safeParse(finance).data?.loan.limit.value ?? null;
   }
 }

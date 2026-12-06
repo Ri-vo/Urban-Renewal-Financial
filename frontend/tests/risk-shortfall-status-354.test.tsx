@@ -61,7 +61,7 @@ test('#354 a status must agree with its month and with whether the series was ca
 
 async function shownShortfall(reply: object) {
   const original = reviewState.currentResult;
-  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0, closing_debt: 0 });
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 43_000 }, maximum_cash_deficit: 0 });
   const rows = [{ row_id: 'A-1F', type_id: 'A', floor: '1층', units: 10, price_krw: 1100 }];
   const session = { session_id: 's', event_version: 1,
     view: { mapping: { site_id: 'site' }, request: { scenario: { price_rows: rows }, finance: { loan: {} } } } } as any;

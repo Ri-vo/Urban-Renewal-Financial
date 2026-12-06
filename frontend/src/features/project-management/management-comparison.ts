@@ -14,9 +14,7 @@ const projection = z.object({
   scoped_margin_after_finance: amount,
   first_shortfall_month: z.object({ status: z.string(), value: z.string().nullable(), reason: z.string().nullable() }),
   first_shortfall_amount: amount,
-  peak_borrowing_balance: amount,
-  peak_debt_before_repayment: amount.optional(),
-  periods: z.object({ value: z.array(z.object({ month: z.string(), closing_debt: z.number().int() })).nullable() }),
+  periods: z.object({ value: z.array(z.object({ month: z.string(), closing_cash: z.number().int() })).nullable() }),
 });
 const comparison = z.object({
   project_id: z.string(), baseline_version: z.number(), forecast_version: z.number(),

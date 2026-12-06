@@ -124,7 +124,7 @@ class BusinessTests(unittest.TestCase):
         result = self.service.calculate(self.pid,dict(baseline_version=1,forecast_version=2,model=MODEL_VERSION,input=request))
         self.assertEqual(result['result']['status'],'blocked_missing_inputs')
         self.assertIsNone(result['result']['periods'])
-        request['finance']['opening_cash'] = deepcopy(request['finance']['opening_debt'])
+        request['finance']['opening_cash'] = dict(value=0, status='assumed', unit='KRW', note='zero cash test', as_of='2026-11-05')
         request['scenario']['opening_cash_krw'] = 0
         self.service.revise(self.pid,dict(expected_version=2,snapshot={'finance_input':request},reason='zero'))
         result = self.service.calculate(self.pid,dict(baseline_version=1,forecast_version=3,model=MODEL_VERSION,input=request))

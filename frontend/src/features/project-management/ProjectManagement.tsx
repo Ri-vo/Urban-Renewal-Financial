@@ -612,16 +612,9 @@ export function ProjectManagement() {
                   <tr><th scope="row">최초 부족월</th>{[baseline, current].map((value, index) => <td key={index} title={value.first_shortfall_month.reason ?? undefined}>
                     {value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}
                   </td>)}</tr>
-                  {([['금융 후 부분 수지', 'scoped_margin_after_finance'], ['최초 부족액', 'first_shortfall_amount'], ['월말 최대 차입잔액', 'peak_borrowing_balance']] as const).map(([label, field]) =>
+                  {([['금융 후 부분 수지', 'scoped_margin_after_finance'], ['최초 부족액', 'first_shortfall_amount']] as const).map(([label, field]) =>
                     <tr key={field}><th scope="row">{label}</th>{[baseline, current].map((value, index) =>
                       <td key={index} title={value[field].reason ?? undefined}>{comparisonLabel(value[field])}</td>)}</tr>)}
-                  <tr><th scope="row">월말 최대 차입월</th>{[baseline, current].map((value, index) => <td key={index}>
-                    {value.peak_borrowing_balance.status === 'confirmed'
-                      ? value.periods.value?.filter(period => period.closing_debt === value.peak_borrowing_balance.value).map(period => period.month).join(' · ') || '미산정'
-                      : comparisonLabel(value.peak_borrowing_balance)}
-                  </td>)}</tr>
-                  <tr><th scope="row">상환 전 최대 차입잔액</th>{[baseline, current].map((value, index) => <td key={index} title={value.peak_debt_before_repayment?.reason ?? undefined}>
-                    {value.peak_debt_before_repayment ? comparisonLabel(value.peak_debt_before_repayment) : '미산정'}</td>)}</tr>
                 </tbody>
               </table>
               <p title={actuals_integration.reason ?? undefined}>실적 반영 수치 · 미산정</p>
@@ -634,7 +627,7 @@ export function ProjectManagement() {
           </div>
           {!recalculated && (currentPending ? <p className="pm-stale" role="status">사업관리 자료 조회 중</p>
             : <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>)}
-          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong><small>최대 차입잔액 {comparisonLabel(value.peak_borrowing_balance)}</small>
+          {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong>
               {value.scoped_metrics && <dl>{Object.entries(value.scoped_metrics).filter(([key, amount]) =>
                 scopedMetricLabels[key] && typeof amount === 'number').map(([key, amount]) =>
                 <div key={key}><dt>{scopedMetricLabels[key]}</dt><dd>{amount.toLocaleString('ko-KR')}{key === 'duration' ? '개월' : '원'}</dd></div>)}</dl>}</div>)}</div>}
@@ -653,18 +646,18 @@ export function ProjectManagement() {
           <div className="pm-surface pm-table-scroll">
             <table className="pm-table pm-months-table">
               <caption className="peak-sr-only">월별 자금 흐름 (억원)</caption>
-              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">단일 차입 인출</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
+              <thead><tr><th scope="col">월</th><th scope="col">사업비 지급</th><th scope="col">분양 수납</th><th scope="col">월말 잔액</th><th scope="col"><span className="peak-sr-only">상태</span></th></tr></thead>
               <tbody>{months.map(item => <tr key={item.month}
                 className={[item.month === month?.month ? 'is-selected' : item.month === scheduleMonth || item.state === 'changed' || item.state === 'peak' ? 'is-linked' : '', item.state === 'peak' ? 'pm-strong' : ''].join(' ')}>
                 <th scope="row"><button className="pm-row-button" aria-pressed={item.month === month?.month} onClick={() => select({ month: item.month })}>{item.month}</button></th>
-                <td title={item.exact.payment}>{item.display.payment}</td><td title={item.exact.receipt}>{item.display.receipt}</td><td title={item.exact.draw}>{item.display.draw}</td>
+                <td title={item.exact.payment}>{item.display.payment}</td><td title={item.exact.receipt}>{item.display.receipt}</td>
                 <td title={item.exact.balance} className={item.balance.startsWith('−') ? 'pm-negative' : item.balance === '미산정' ? 'pm-warning' : ''}>{item.display.balance}</td>
                 <td>{item.state && <Badge tone={item.state === 'missing' ? 'sand' : 'brown'}>{monthTag[item.state]}</Badge>}</td></tr>)}</tbody>
             </table>
           </div>
           {month && <div className="pm-panel pm-why">
             <div><strong>{`${month.month} · 왜 달라졌나`}</strong><p>{month.actuals.join(" · ") || "확인 실적 미입력"}</p>
-              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt} · 단일 차입 ${month.draw} · PF/브릿지 구분 미지원`}</small></div>
+              <small className="muted">{`입력 · 사업비 지급 ${month.payment} · 분양 수납 ${month.receipt}`}</small></div>
             <Button onClick={event => openPanel({ kind: 'evidence', key: 'month:' + month.month }, event.currentTarget)}>입력·근거 열기</Button>
           </div>}
         </section>}

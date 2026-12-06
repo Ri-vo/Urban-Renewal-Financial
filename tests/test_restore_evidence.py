@@ -15,6 +15,9 @@ from tests.test_pf_adoption import fixture
 def adopted(target='interest_rate', field='interest_rate', value='24', unit='percent'):
     """참고 모드 PF 채택이 들어간 세션의 request와 그 관측을 읽는 loader."""
     pipeline = build_pipeline()
+    pipeline.request['finance']['loan']['interest_mode'] = 'opening_balance_rate'
+    for row in pipeline.request['finance']['schedule']:
+        row['interest_paid'] = None
     item, _, selection = fixture()
     item.update(facility_id=None, site_links=[], official_links=[])
     item['observation'].update(field=field, value=value, unit=unit, borrower=None)
@@ -69,16 +72,16 @@ def test_forged_or_changed_pf_evidence_is_kept_as_unverified_assumption(change, 
     validate_bound(session.view(), loader=loader)  # 남은 근거가 없어 계산 전 재검증을 막지 않는다.
 
 
-def test_unavailable_pf_store_and_failed_maturity_keep_values_without_evidence():
-    saved, _, _ = adopted('maturity', 'loan_maturity', '2026-12-31', None)
-    assert saved['pf_maturity_adoption']['source_ref'].startswith('pf:')
+def test_legacy_pf_maturity_adoption_in_saved_request_is_safely_ignored():
+    saved = deepcopy(build_pipeline().request)
+    saved['pf_maturity_adoption'] = {'source_ref': 'pf:' + ('a' * 64) + ':snap', 'note': 'PF provenance: legacy'}
+    saved['finance']['loan']['maturity'] = '2026-12'
 
     def unavailable(_):
         raise InventoryUnavailable('source_geo_unconfigured')
     session = restore(saved, unavailable)
-    assert 'pf_maturity_adoption' not in session.request
-    assert session.request['finance']['loan']['maturity'] == saved['finance']['loan']['maturity']
-    assert session.view()['restore_verification']['items'][0]['reason'] == 'pf_evidence_database_unavailable'
+    assert session.request['finance']['loan']['maturity'] == '2026-12'
+    assert session.view()['restore_verification'] == {'revision': session.revision, 'items': []}
 
 
 def test_restore_command_through_store_without_pf_database_reports_unverified():
@@ -130,28 +133,12 @@ def test_restored_view_matches_x1_schema():
     Draft202012Validator(load('services/x1_consumer/schema.json'), registry=registry).validate(view)
 
 
-def test_mixed_pf_targets_keep_only_verified_evidence_and_still_calculate():
-    pipeline = build_pipeline()
-    items = {}
-    for observation_id, target, field, value, unit in (('a' * 64, 'interest_rate', 'interest_rate', '24', 'percent'),
-                                                       ('b' * 64, 'maturity', 'loan_maturity', '2026-12-31', None)):
-        item, _, selection = fixture()
-        item.update(observation_id=observation_id, facility_id=None, site_links=[], official_links=[])
-        item['observation'].update(field=field, value=value, unit=unit, borrower=None)
-        items[observation_id] = item
-        loader = lambda key: deepcopy(items[key])
-        selection.update(observation_id=observation_id, target=target, mode='user_confirmed_reference',
-                         information_cutoff='2026-04-01', revision=pipeline.revision)
-        envelope = {'session_id': 'origin', 'event_version': 0, 'view': pipeline.view()}
-        preview = evaluate(envelope, selection, loader=loader)
-        pipeline.adopt_pf(pipeline.revision, apply_candidate(envelope, {
-            'selection': selection, 'confirmed': True, 'confirmation_token': preview['confirmation_token']}, loader=loader))
-    saved = deepcopy(pipeline.request)
+def test_forged_pf_rate_in_explicit_mode_unverifies_evidence():
+    saved, _, loader = adopted()
     saved['finance']['loan']['annual_rate_bps']['value'] = 2500
     session = restore(saved, loader)
     states = {item['target']: item['state'] for item in session.view()['restore_verification']['items']}
-    assert states == {'interest_rate': 'unverified', 'maturity': 'verified'}
-    assert session.request['pf_maturity_adoption'] == saved['pf_maturity_adoption']
+    assert states == {'interest_rate': 'unverified'}
     validate_bound(session.view(), loader=loader)
 
 
@@ -171,4 +158,4 @@ def test_restored_pf_baseline_calculates_and_compares(monkeypatch):
     baseline.attach_screening(baseline.revision, template['screening_input'], template['rule_id'], mapping)
     assert baseline.accept(Pipeline.execute(baseline.begin(), baseline.screening_service))
     result = compare(baseline.view(), alternative.view())
-    assert result['state'] == 'comparable', result
+    assert result['state'] == 'not_comparable' and result['reason'] == 'incompatible_definition_unit_or_horizon'

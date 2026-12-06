@@ -9,8 +9,8 @@ export function calculationLabel(value: unknown) {
 
 export function accountLabel(account: string) {
   return ({
-    payments: '사업비 지급', receipts: '수입 수납', debt_draw: '대출 인출',
-    principal_repayment: '원금 상환', interest_paid: '이자 지급',
-    closing_cash: '월말 현금', closing_debt: '월말 대출잔액',
+    payments: '사업비 지급', receipts: '수입 수납',
+    interest_paid: '이자 지급', fees_paid: '금융 수수료',
+    closing_cash: '월말 현금',
   } as Record<string, string>)[account] ?? (/[가-힣]/.test(account) ? account : '기타 항목');
 }

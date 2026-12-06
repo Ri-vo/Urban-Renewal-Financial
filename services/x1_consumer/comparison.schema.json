@@ -86,8 +86,7 @@
             "additional_funding_required",
             "remaining_funds",
             "closing_cash",
-            "maximum_cash_deficit",
-            "peak_debt_before_repayment"
+            "maximum_cash_deficit"
           ],
           "properties": {
             "revenue": {
@@ -115,9 +114,6 @@
               "$ref": "#/$defs/metric"
             },
             "maximum_cash_deficit": {
-              "$ref": "#/$defs/metric"
-            },
-            "peak_debt_before_repayment": {
               "$ref": "#/$defs/metric"
             }
           }
@@ -167,8 +163,6 @@
               "project_cf",
               "financing_cf",
               "closing_cash",
-              "closing_debt",
-              "principal_repayment",
               "interest_paid",
               "fees_paid"
             ],
@@ -186,12 +180,6 @@
                 "$ref": "#/$defs/metric"
               },
               "closing_cash": {
-                "$ref": "#/$defs/metric"
-              },
-              "closing_debt": {
-                "$ref": "#/$defs/metric"
-              },
-              "principal_repayment": {
                 "$ref": "#/$defs/metric"
               },
               "interest_paid": {
@@ -219,8 +207,7 @@
         "additional_funding_required",
         "remaining_funds",
         "closing_cash",
-        "maximum_cash_deficit",
-        "peak_debt_before_repayment"
+        "maximum_cash_deficit"
       ],
       "properties": {
         "revenue": {
@@ -248,9 +235,6 @@
           "type": ["integer", "null"]
         },
         "maximum_cash_deficit": {
-          "type": ["integer", "null"]
-        },
-        "peak_debt_before_repayment": {
           "type": ["integer", "null"]
         }
       }

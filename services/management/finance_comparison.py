@@ -5,9 +5,8 @@ from .comparison import cell, valid_amount
 
 
 PERIOD_FIELDS = (
-    'month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
-    'equity_injection', 'debt_draw', 'principal_repayment',
-    'interest_paid', 'fees_paid', 'closing_cash', 'closing_debt', 'cash_deficit',
+    'month', 'opening_cash', 'receipts', 'payments',
+    'interest_paid', 'fees_paid', 'closing_cash', 'cash_deficit',
 )
 UNSUPPORTED = {
     'pf_limit_excess_shortfall': 'pf_limit_excess_not_modeled',
@@ -23,9 +22,6 @@ METRICS = {
     'scoped_margin_after_finance': ('KRW', 'dev1_economics_scoped_margin_after_finance'),
     'first_shortfall_month': ('month', 'first_positive_month_end_cash_deficit'),
     'first_shortfall_amount': ('KRW', 'cash_deficit_at_first_shortfall_month'),
-    'peak_borrowing_balance': ('KRW', 'maximum_month_end_closing_debt'),
-    # Same definition as X1/DEV1 `peak_debt_before_repayment`; never merged with the month-end peak.
-    'peak_debt_before_repayment': ('KRW', 'maximum_opening_debt_plus_draw_before_repayment'),
     'periods': ('KRW', 'dev1_monthly_finance_path'),
 }
 
@@ -47,10 +43,6 @@ def projection(calculation, status, reason):
             output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
             if metrics := calculation['result'].get('scoped_metrics'):
                 output['scoped_metrics'] = metrics
-                # #295: the X1 scoped value has the same definition; booleans are not amounts.
-                peak = metrics.get('peak_debt_before_repayment')
-                if type(peak) is int:
-                    output['peak_debt_before_repayment'] = metric('peak_debt_before_repayment', 'confirmed', peak)
         return output
 
     result = calculation['result']
@@ -67,9 +59,6 @@ def projection(calculation, status, reason):
             metric('first_shortfall_month', 'not_applicable', reason='no_shortfall')
         ),
         first_shortfall_amount=metric('first_shortfall_amount', 'confirmed', first['cash_deficit'] if first else 0),
-        peak_borrowing_balance=metric('peak_borrowing_balance', 'confirmed', max(row['closing_debt'] for row in rows)),
-        peak_debt_before_repayment=metric('peak_debt_before_repayment', 'confirmed',
-                                          max(row['opening_debt'] + row['debt_draw'] for row in rows)),
         periods=metric('periods', 'confirmed', [
             {key: row[key] for key in PERIOD_FIELDS} for row in rows
         ]),

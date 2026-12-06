@@ -319,24 +319,10 @@
       "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
       "as_of": "2026-11-05"
     },
-    "opening_debt": {
-      "value": 0,
-      "status": "assumed",
-      "unit": "KRW",
-      "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-      "as_of": "2026-11-05"
-    },
     "loan": {
       "facility_id": "synthetic-single-loan",
       "borrower_id": "synthetic-project-entity",
       "purpose": "project_costs",
-      "limit": {
-        "value": 500,
-        "status": "assumed",
-        "unit": "KRW",
-        "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-        "as_of": "2026-11-05"
-      },
       "annual_rate_bps": {
         "value": 1200,
         "status": "assumed",
@@ -344,36 +330,12 @@
         "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
         "as_of": "2026-11-05"
       },
-      "available_from": "2026-11",
-      "maturity": "2027-01",
-      "revolving": false,
-      "interest_mode": "opening_balance_rate",
-      "terms_note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05. Opening balance simple monthly interest; draw before repayment; no capitalized interest."
+      "interest_mode": "explicit_schedule",
+      "terms_note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05. Explicit monthly interest and fee schedule."
     },
     "schedule": [
       {
         "month": "2026-11",
-        "equity_injection": {
-          "value": 100,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "debt_draw": {
-          "value": 300,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "principal_repayment": {
-          "value": 0,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
         "fees_paid": {
           "value": 3,
           "status": "assumed",
@@ -381,38 +343,16 @@
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
         },
-        "equity_distribution": {
+        "interest_paid": {
           "value": 0,
           "status": "assumed",
           "unit": "KRW",
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
-        },
-        "interest_paid": null
+        }
       },
       {
         "month": "2026-12",
-        "equity_injection": {
-          "value": 0,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "debt_draw": {
-          "value": 0,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "principal_repayment": {
-          "value": 100,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
         "fees_paid": {
           "value": 0,
           "status": "assumed",
@@ -420,38 +360,16 @@
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
         },
-        "equity_distribution": {
-          "value": 0,
+        "interest_paid": {
+          "value": 3,
           "status": "assumed",
           "unit": "KRW",
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
-        },
-        "interest_paid": null
+        }
       },
       {
         "month": "2027-01",
-        "equity_injection": {
-          "value": 0,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "debt_draw": {
-          "value": 0,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
-        "principal_repayment": {
-          "value": 200,
-          "status": "assumed",
-          "unit": "KRW",
-          "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
-          "as_of": "2026-11-05"
-        },
         "fees_paid": {
           "value": 0,
           "status": "assumed",
@@ -459,14 +377,13 @@
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
         },
-        "equity_distribution": {
-          "value": 400,
+        "interest_paid": {
+          "value": 2,
           "status": "assumed",
           "unit": "KRW",
           "note": "Synthetic arithmetic fixture only; no actual project evidence. Reference date 2026-11-05.",
           "as_of": "2026-11-05"
-        },
-        "interest_paid": null
+        }
       }
     ],
     "opening_balance_date": "2026-11-01"

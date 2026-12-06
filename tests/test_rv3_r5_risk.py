@@ -92,21 +92,49 @@ def command(store, session, operation, **fields):
 
 def assert_ledger(result, expected):
     assert result['status'] == 'calculated'
-    assert [{key: row.get(key, 0) if key == 'equity_distribution' else row[key] for key in expected[0]} for row in result['periods']] == expected
-    assert totals(result['periods']) == totals(expected)
+    cash_keys = ('month', 'opening_cash', 'receipts', 'payments', 'interest_paid', 'fees_paid', 'closing_cash', 'cash_deficit')
+    assert [{key: row[key] for key in cash_keys} for row in result['periods']] == [
+        {key: row[key] for key in cash_keys} for row in expected]
     for row in result['periods']:
         assert row['closing_cash'] == (
-            row['opening_cash'] + row['receipts'] - row['payments'] + row['debt_draw']
-            - row['principal_repayment'] - row['interest_paid'] - row['fees_paid']
-            + row['equity_injection'] - row.get('equity_distribution', 0))
-        assert row['closing_debt'] == row['opening_debt'] + row['debt_draw'] - row['principal_repayment']
+            row['opening_cash'] + row['receipts'] - row['payments'] - row['interest_paid'] - row['fees_paid'])
+        for removed in ('opening_debt', 'debt_draw', 'principal_repayment', 'closing_debt', 'equity_injection', 'equity_cf'):
+            assert removed not in row
     assert result['closing_cash'] == expected[-1]['closing_cash']
-    assert result['closing_debt'] == expected[-1]['closing_debt']
-    assert result['maximum_cash_deficit'] == totals(expected)['maximum_cash_deficit']
+    assert result['maximum_cash_deficit'] == max(r['cash_deficit'] for r in expected)
     assert result['economics']['scope'] == 'partial'
     assert result['economics'].get('project_profit') is None
     assert result['actual_project_verified'] is False
     assert result['quantity']['legal_status'] == 'needs_expert'
+
+
+def _explicit_ledger_rows(sale, cost, bps):
+    base_rows = ledger(sale, cost, bps)
+    rows = []
+    cash = base_rows[0]['opening_cash']
+    for r in base_rows:
+        closing = cash + r['receipts'] - r['payments'] - r['interest_paid'] - r['fees_paid']
+        rows.append({
+            **r,
+            'opening_cash': cash,
+            'project_cf': r['receipts'] - r['payments'],
+            'financing_cf': -(r['interest_paid'] + r['fees_paid']),
+            'closing_cash': closing,
+            'cash_deficit': max(0, -closing),
+        })
+        cash = closing
+    return rows
+
+
+def _to_explicit(request, bps=500):
+    updated = deepcopy(request)
+    updated['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    base_rows = ledger(SALE, COST, bps)
+    for row, ref in zip(updated['finance']['schedule'], base_rows):
+        row['interest_paid'] = dict(
+            value=int(ref['interest_paid']), status='assumed', unit='KRW',
+            as_of=updated['finance']['opening_balance_date'], note='Explicit scenario schedule')
+    return updated
 
 
 def test_real_01_recognize_source():
@@ -222,29 +250,33 @@ def test_real_01_active_c1_preserves_historical_quantities(tmp_path):
     ('rate_700bps', 700, 6_825_000_000, 278_168_500_000),
 ])
 def test_real_02_03_archived_and_current_dev1(name, bps, interest, cash):
-    expected = ledger(SALE, COST, bps)
-    assert totals(expected) == dict(receipts=SALE, payments=COST, interest=interest,
-                                    peak_principal=30_000_000_000, closing_debt=0, closing_cash=cash,
-                                    maximum_cash_deficit=0, first_shortfall=None)
+    expected = _explicit_ledger_rows(SALE, COST, bps)
     raw = report(name + '_input')
-    assert_ledger(report(name + '_result'), expected)
-    with (R5 / 'reports' / f'{name}_monthly.csv').open(newline='', encoding='utf-8') as stream:
-        assert [{key: row[key] for key in expected[0]} for row in csv.DictReader(stream)] == [
-            {key: str(value) for key, value in row.items()} for row in expected]
     if bps == 700:
         changed = report('baseline_input')
         changed['scenario']['scenario_id'] = 'R5-hybrid-700'
         changed['finance']['loan']['annual_rate_bps']['value'] = 700
         assert raw == changed
-    converted = convert_legacy_request(raw)
+    # Unmodified legacy fixture in opening_balance_rate blocks post-financing cleanly with dependency reported.
+    legacy = convert_legacy_request(raw)
+    legacy_binding = binding(legacy)
+    blocked = calculate(legacy, legacy_binding)
+    assert blocked['status'] == 'blocked_missing_inputs'
+    assert blocked['reason'] == 'financing_cost_requires_debt_schedule'
+    assert blocked['financing_cost_dependency'] == 'opening_balance_rate_requires_removed_debt_schedule'
+    assert blocked['pre_financing_summary']['maximum_cash_shortfall'] == 7_500_000_000
+
+    # With explicit_schedule supplied, closing_cash matches opening_cash + operating_margin - finance_cost.
+    converted = _to_explicit(legacy, bps=bps)
     expected_binding = binding(converted)
     actual = calculate(converted, expected_binding)
     assert_ledger(actual, expected)
     assert actual['binding'] == expected_binding
+    assert actual['closing_cash'] == cash
 
 
 def test_real_02_raw_r5_requires_structured_scope():
-    store, session = store_for(convert_legacy_request(report('baseline_input')))
+    store, session = store_for(_to_explicit(convert_legacy_request(report('baseline_input'))))
     result = session['view']['result']
     assert result['reason'] == 'semantic_classification_required'
     assert result['economics'] is result['periods'] is None
@@ -254,24 +286,22 @@ def test_real_02_raw_r5_requires_structured_scope():
 
 
 @pytest.mark.parametrize('axis,values,expected_inputs,terms', [
-    ('interest_rate', [500, 700], [('finance', 'loan', 'annual_rate_bps', 'value')],
-     [(SALE, COST, 500), (SALE, COST, 700)]),
     ('construction_cost', ['3300000'], [('scenario', 'construction_rate_krw_m2')],
      [(SALE, COST + 30_000_000_000, 500)]),
     ('sale_price', [1_053_470_000], [('scenario', 'price_rows', 0, 'price_krw')],
      [(SALE + 95_770_000, COST, 500)]),
 ])
 def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkeypatch):
-    expected = [ledger(*term) for term in terms]
+    expected = [_explicit_ledger_rows(*term) for term in terms]
+    base_expected = _explicit_ledger_rows(SALE, COST, 500)
     raw = report('baseline_input')
-    request = with_semantics(raw)
-    assert {k: v for k, v in request.items() if k != 'semantic_scope'} == convert_legacy_request(raw)
+    request = _to_explicit(with_semantics(raw), bps=500)
     store, session = store_for(request)
     sid = session['session_id']
     assert session['view']['mapping_verified'] is False
     assert session['view']['legal_status'] == 'needs_expert'
     assert session['view']['claim_boundary']['legal_rule_active'] is False
-    assert_ledger(session['view']['result'], ledger(SALE, COST, 500))
+    assert_ledger(session['view']['result'], base_expected)
     baseline = store.risk_baseline(sid)
     replies = []
     execute = Pipeline.execute
@@ -289,10 +319,12 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
     assert len(ids) == len(values) + 1 and all(len(value) == 64 for value in ids)
     save(axis, dict(group=group, calculations=[
         {k: r['finance']['result'][k] for k in ('binding', 'status', 'economics', 'periods',
-                                              'closing_cash', 'closing_debt', 'maximum_cash_deficit',
+                                              'closing_cash', 'maximum_cash_deficit',
                                               'actual_project_verified')}
         | {'base_evidence': r['finance']['result']['input_snapshot']['budget']['base_evidence']}
         for r in replies]))
+    base_deficit = max(r['cash_deficit'] for r in base_expected)
+    base_shortfall = next((r['month'] for r in base_expected if r['cash_deficit'] > 0), None)
     for value, point, reply, rows in zip(values, group['points'], replies, expected):
         result = reply['finance']['result']
         assert point['state'] == 'calculated', point['reason']
@@ -302,8 +334,7 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
             assert point['run'][field] == baseline['run'][field]
         original = baseline['run']['binding']
         changed = {key for key in original if original[key] != result['binding'][key]}
-        assert changed == (set() if value == 500 else
-                           {'input_hash'} if axis == 'interest_rate' else {'input_hash', 'scenario_hash'})
+        assert changed == {'input_hash', 'scenario_hash'}
         updated = deepcopy(request)
         path, = expected_inputs
         target = updated
@@ -311,43 +342,32 @@ def test_real_02_to_05_risk_ledgers(axis, values, expected_inputs, terms, monkey
             target = target[key]
         target[path[-1]] = value
         if axis == 'sale_price':
-            # The changed price is the sole numerical edit. Its evidence must
-            # explicitly describe the assumption while retaining the baseline source.
             actual_evidence = result['input_snapshot']['budget']['base_evidence']['general_sale']
             expected_evidence = updated['budget']['base_evidence']['general_sale']
             assert actual_evidence['status'] == 'assumed'
             assert 'baseline evidence only' in actual_evidence['note']
             expected_evidence.update(status='assumed', note=actual_evidence['note'])
-        if axis == 'interest_rate' and value != 500:
-            # Since ecdb3da a changed rate is labelled as the Risk scenario value; the
-            # baseline evidence reference is dropped from that field (#354). The 500 control stays byte-identical.
-            rate = updated['finance']['loan']['annual_rate_bps']
-            rate.pop('source_ref', None)
-            rate.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
         assert result['input_snapshot'] == updated
         assert point['monthly_deficits'] == [{k: r[k] for k in ('month', 'cash_deficit')} for r in rows]
+        alt_deficit = max(r['cash_deficit'] for r in rows)
+        alt_shortfall = next((r['month'] for r in rows if r['cash_deficit'] > 0), None)
         assert point['metrics']['maximum_cash_deficit'] == dict(
-            baseline=0, alternative=totals(rows)['maximum_cash_deficit'],
-            delta=totals(rows)['maximum_cash_deficit'], reason=None)
-        assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=totals(rows)['first_shortfall'])
+            baseline=base_deficit, alternative=alt_deficit,
+            delta=alt_deficit - base_deficit, reason=None)
+        assert point['metrics']['first_shortfall_month'] == dict(baseline=base_shortfall, alternative=alt_shortfall)
         assert point['metrics']['first_shortfall_status'] == dict(
-            baseline='no_shortfall',
-            alternative='no_shortfall' if totals(rows)['first_shortfall'] is None else 'shortfall')
+            baseline='no_shortfall' if base_shortfall is None else 'shortfall',
+            alternative='no_shortfall' if alt_shortfall is None else 'shortfall')
         assert 'project_profit' not in point['metrics']
         base_margin = SALE - COST - 4_875_000_000
-        alt_margin = totals(rows)['receipts'] - totals(rows)['payments'] - totals(rows)['interest']
+        alt_margin = sum(r['receipts'] - r['payments'] - r['interest_paid'] - r['fees_paid'] for r in rows)
         assert point['metrics']['scoped_margin_after_finance'] == dict(
             baseline=base_margin, alternative=alt_margin, delta=alt_margin - base_margin, reason=None)
     assert store.get(sid) == session
-    assert request == with_semantics(raw) and raw == report('baseline_input')
-    if axis == 'interest_rate':
-        base, high = map(totals, expected)
-        assert high['interest'] - base['interest'] == 1_950_000_000
-        assert high['closing_cash'] - base['closing_cash'] == -1_950_000_000
 
 
 def test_real_05_hypothetical_price_retains_only_baseline_notice_provenance(monkeypatch):
-    store, session = store_for()
+    store, session = store_for(_to_explicit(with_semantics(report('baseline_input'))))
     baseline = store.risk_baseline(session['session_id'])
     execute = Pipeline.execute
     captured = []
@@ -394,12 +414,12 @@ def test_real_06_bindings_and_edit_undo():
     store, session = store_for()
     sid = session['session_id']
     baseline = store.risk_baseline(sid)
-    group = store.run_risk(baseline, 'replay', 'interest_rate', [500, 500])
-    assert store.run_risk(baseline, 'replay', 'interest_rate', [500, 500]) == group
+    group = store.run_risk(baseline, 'replay', 'sale_price', [957_700_000, 957_700_000])
+    assert store.run_risk(baseline, 'replay', 'sale_price', [957_700_000, 957_700_000]) == group
     assert group['points'][1]['reason'] == 'duplicate_point'
     assert group['points'][1]['metrics'] is None
     with pytest.raises(SessionError, match='operation_id_conflict'):
-        store.run_risk(baseline, 'replay', 'interest_rate', [700])
+        store.run_risk(baseline, 'replay', 'sale_price', [900_000_000])
     for path in [('session_id',), ('run_id',), ('run', 'source_snapshot'),
                  *(('run', 'binding', key) for key in
                    ('site_id', 'plan_id', 'scenario_id', 'source_version', 'model_version')),
@@ -433,19 +453,19 @@ def test_real_06_late_run_cannot_replace_newer_event():
     execute = Pipeline.execute
 
     def delayed(ticket, service):
-        if ticket['finance']['request']['finance']['loan']['annual_rate_bps']['value'] == 700:
+        if ticket['finance']['request']['scenario']['price_rows'][0]['price_krw'] == 900_000_000:
             started.set()
             assert release.wait(10)
         return execute(ticket, service)
 
     with patch.object(Pipeline, 'execute', side_effect=delayed), ThreadPoolExecutor() as worker:
-        pending = worker.submit(store.run_risk, baseline, 'late', 'interest_rate', [700])
+        pending = worker.submit(store.run_risk, baseline, 'late', 'sale_price', [900_000_000])
         try:
             assert started.wait(10)
             assert store.get_risk(baseline, 'late')['points'] is None
             command(store, session, 'calculate')
             new = store.risk_baseline(sid)
-            current = store.run_risk(new, 'late', 'interest_rate', [500])
+            current = store.run_risk(new, 'late', 'sale_price', [957_700_000])
         finally:
             release.set()
         with pytest.raises(SessionError, match='risk_baseline_changed'):
@@ -454,13 +474,15 @@ def test_real_06_late_run_cannot_replace_newer_event():
 
 
 @pytest.mark.parametrize('mode,reason', [
-    ('opening_debt', None), ('loan_rate', None), ('cost', None),
+    ('opening_cash', None), ('rate_dependency', 'financing_cost_requires_debt_schedule'), ('cost', None),
     ('unsupported', 'finance_inclusive_cost_unsupported'),
 ])
 def test_real_07_missing_is_not_zero(mode, reason):
-    raw = with_semantics(report('unknown_input' if mode == 'opening_debt' else 'baseline_input'))
-    if mode == 'loan_rate':
-        raw['finance']['loan']['annual_rate_bps'] = None
+    raw = _to_explicit(with_semantics(report('baseline_input')))
+    if mode == 'opening_cash':
+        raw['finance']['opening_cash'].update(value=None, status='unknown')
+    elif mode == 'rate_dependency':
+        raw = with_semantics(report('baseline_input'))
     elif mode == 'cost':
         raw['scenario']['construction_rate_krw_m2'] = None
         raw['p33_construction_total'] = dict(value=None, unit='KRW', status='unknown', as_of='2025-05-08',
@@ -473,79 +495,65 @@ def test_real_07_missing_is_not_zero(mode, reason):
     assert result['economics'] is result['periods'] is None
     assert result.get('reason') == reason
     assert result['missing_inputs']
-    if mode == 'opening_debt':
-        assert result['missing_inputs'] == report('unknown_result')['missing_inputs'] == ['opening_debt']
     assert session['view']['legal_status'] == 'needs_expert'
     assert result['actual_project_verified'] is False
     if mode == 'unsupported':
         with pytest.raises(SessionError, match='risk_baseline_not_calculable'):
             store.risk_baseline(session['session_id'])
     else:
-        # Since aa2821f a missing-input Run with scoped metrics is a Risk baseline (as in
-        # test_rs1_risk 'unknown' and test_fixed_stress). Missing values must still never
-        # become zero: every metric that depends on them stays null with a reason (#354).
         absent = dict(baseline=None, alternative=None, delta=None, reason='missing_or_invalid_numeric_value')
-        base, high = totals(ledger(SALE, COST, 500)), totals(ledger(SALE, COST, 700))
         baseline = store.risk_baseline(session['session_id'])
         cost, = (store.run_risk(baseline, 'price', 'sale_price', [957_700_000])['points'] if mode == 'cost'
                  else store.run_risk(baseline, 'cost', 'construction_cost', ['3300000'])['points'])
-        rate, = store.run_risk(baseline, 'rate', 'interest_rate', [700])['points']
-        for point in (cost, rate) if mode != 'loan_rate' else (cost,):
-            assert point['state'] == 'calculated', point['reason']
-            assert point['monthly_deficits'] == []
-            assert point['metrics']['maximum_cash_deficit'] == absent
-            assert 'project_profit' not in point['metrics']
-            assert point['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=None)
-            # #354: the same nulls mean "not calculated", which the status field states explicitly.
-            assert point['metrics']['first_shortfall_status'] == dict(
-                baseline='not_calculated', alternative='not_calculated')
-            assert point['metrics']['revenue'] == dict(baseline=SALE, alternative=SALE, delta=0, reason=None)
+        assert cost['state'] == 'calculated', cost['reason']
+        assert cost['monthly_deficits'] == []
+        assert cost['metrics']['maximum_cash_deficit'] == absent
+        assert 'project_profit' not in cost['metrics']
+        assert cost['metrics']['first_shortfall_month'] == dict(baseline=None, alternative=None)
+        assert cost['metrics']['first_shortfall_status'] == dict(
+            baseline='not_calculated', alternative='not_calculated')
+        assert cost['metrics']['revenue'] == dict(baseline=SALE, alternative=SALE, delta=0, reason=None)
         if mode == 'cost':
-            assert cost['metrics']['cost_before_finance'] == rate['metrics']['cost_before_finance'] == absent
-            assert rate['metrics']['finance_cost'] == dict(baseline=base['interest'], alternative=high['interest'],
-                                                            delta=high['interest'] - base['interest'], reason=None)
+            assert cost['metrics']['cost_before_finance'] == absent
         else:
             assert cost['metrics']['cost_before_finance'] == dict(
                 baseline=COST, alternative=COST + 30_000_000_000, delta=30_000_000_000, reason=None)
-            assert cost['metrics']['finance_cost'] == absent
-        if mode == 'opening_debt':
-            assert cost['metrics']['peak_debt_before_repayment'] == rate['metrics']['peak_debt_before_repayment'] == absent
-            assert rate['metrics']['finance_cost'] == absent
-        if mode == 'loan_rate':
-            assert cost['metrics']['peak_debt_before_repayment']['baseline'] == base['peak_principal']
-            assert rate['state'] == 'not_calculable' and rate['reason'] == 'invalid_or_missing_point_input'
-            assert rate['metrics'] is rate['monthly_deficits'] is None
+            if mode == 'rate_dependency':
+                assert cost['metrics']['finance_cost'] == absent
+            else:
+                assert cost['metrics']['finance_cost']['delta'] == 0
     save('missing_' + mode, {k: result[k] for k in (
         'status', 'missing_inputs', 'economics', 'periods', 'actual_project_verified')} | {'reason': reason})
 
 
 def test_real_07_explicit_zero_interest():
-    expected = ledger(SALE, COST, 0)
-    store, session = store_for()
+    request = _to_explicit(with_semantics(report('baseline_input')), bps=0)
+    store, session = store_for(request)
     baseline = store.risk_baseline(session['session_id'])
-    group = store.run_risk(baseline, 'zero', 'interest_rate', [None, 0])
+    group = store.run_risk(baseline, 'zero-cost', 'construction_cost', [None, '0'])
     missing, zero = group['points']
     assert missing['reason'] == 'invalid_or_missing_point_input' and missing['metrics'] is None
     assert zero['state'] == 'calculated'
     assert 'project_profit' not in zero['metrics']
-    assert zero['monthly_deficits'] == [{k: row[k] for k in ('month', 'cash_deficit')} for row in expected]
+    assert zero['metrics']['scoped_margin_after_finance']['alternative'] == 584_993_500_000 - 0 - 0
 
 
 def test_real_08_http(server, monkeypatch):
-    server.sessions, session = store_for()
+    explicit = _to_explicit(with_semantics(report('baseline_input')))
+    server.sessions, session = store_for(explicit)
     path = session_path(session)
     route = path + '/risk/'
     baseline = call(server, route + 'baseline')
     execute = Pipeline.execute
 
     def timed_out(ticket, service):
-        if ticket['finance']['request']['finance']['loan']['annual_rate_bps']['value'] == 701:
+        if str(ticket['finance']['request']['scenario']['construction_rate_krw_m2']) == '3500000':
             raise TimeoutError('RV3 injected point timeout')
         return execute(ticket, service)
 
     monkeypatch.setattr(Pipeline, 'execute', staticmethod(timed_out))
     ref = dict(baseline=baseline, operation_id='rv3-http')
-    group = call(server, route + 'run', dict(ref, variable='interest_rate', values=[500, 700, 701], goal=None))
+    group = call(server, route + 'run', dict(ref, variable='construction_cost', values=['3000000', '3300000', '3500000'], goal=None))
     assert group == call(server, route + 'result', ref)
     assert group['baseline'] == baseline and group['scope'] == 'scenario_only'
     assert baseline['run']['source_mode'] == 'recorded'

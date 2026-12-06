@@ -11,8 +11,7 @@ from .finance_input import convert_legacy_request, model_request, reason as sema
 from .project_schedule import general_sale_weights
 
 FINANCING_INPUT_ERRORS = frozenset({
-    'opening_debt_exceeds_limit', 'draw_outside_loan_window', 'loan_limit_exceeded',
-    'repayment_exceeds_debt', 'invalid_loan_window_or_revolving', 'unsupported_interest_mode',
+    'unsupported_interest_mode',
 })
 
 
@@ -69,7 +68,7 @@ def calculate(request,expected):
                     result['limitations'].append(note)
     if expected!=token:
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
-        for k in ('scoped_metrics','financing_constraints','priced_sale_rows','project_cash_flow','lines','quantity','closing_cash','closing_debt','maximum_cash_deficit','financing_sufficient','terminal_debt_unpaid'):
+        for k in ('scoped_metrics','priced_sale_rows','project_cash_flow','pre_financing_summary','financing_cost_dependency','lines','quantity','closing_cash','maximum_cash_deficit','financing_sufficient'):
             result.pop(k,None)
         return result
     code=semantic_reason(request)
@@ -92,11 +91,13 @@ def calculate(request,expected):
         result.pop('scoped_metrics', None)
         result.pop('priced_sale_rows', None)
         result.pop('project_cash_flow', None)
+        result.pop('pre_financing_summary', None)
         return result
     if unsupported := (unsupported_totals(request) if result.get('scoped_metrics') else set()):
         for key in unsupported:
             result['scoped_metrics'].pop(key, None)
         result.pop('project_cash_flow', None)
+        result.pop('pre_financing_summary', None)
     return result
 
 def display_only_metrics(request, result):
@@ -172,16 +173,13 @@ RESTORE_UNVERIFIED_NOTE = '저장본 복원 · 근거 재검증 실패 · 미확
 
 
 def _demote_pf(request, target):
-    """재검증에 실패한 PF 근거: 값은 두고 출처를 떼어 미확인 가정으로 바꾼다. 만기는 근거 메타만 뺀다."""
-    if target == 'maturity':
-        request.pop('pf_maturity_adoption', None)
+    """재검증에 실패한 PF 근거: 값은 두고 출처를 떼어 미확인 가정으로 바꾼다."""
+    if target != 'interest_rate':
         return
     finance = request['finance']
-    holder, key = (finance, 'opening_debt') if target == 'opening_debt' else (
-        finance['loan'], 'limit' if target == 'loan_limit' else 'annual_rate_bps')
-    value = {k: v for k, v in holder[key].items() if k != 'source_ref'}
+    value = {k: v for k, v in finance['loan']['annual_rate_bps'].items() if k != 'source_ref'}
     value.update(status='assumed', note=RESTORE_UNVERIFIED_NOTE)
-    holder[key] = value
+    finance['loan']['annual_rate_bps'] = value
 
 
 def clear_regional_parcel_area(response, request):
@@ -211,7 +209,7 @@ class Session:
         if set(mapping) != {*expected, 'basis'} or not mapping['basis'] or any(
                 mapping[k] != v for k, v in expected.items()):
             raise ValueError('explicit_site_mapping_required')
-        for value in (request['finance']['opening_debt'], request['finance']['loan']['limit'], request['finance']['loan']['annual_rate_bps'], request.get('pf_maturity_adoption')):
+        for value in (request['finance']['loan']['annual_rate_bps'],):
             if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
         clear_regional_parcel_area(response, request)
@@ -272,33 +270,15 @@ class Session:
         replacement['plan']['version'] = self.request['plan']['version'] + 1
         replacement['scenario']['plan_version'] = replacement['plan']['version']
         # PF evidence can only be introduced by the server-owned adoption command.
-        for target in ('opening_debt', 'loan_limit', 'interest_rate'):
-            def selected(request):
-                finance = request['finance']
-                return finance['opening_debt'] if target == 'opening_debt' else finance['loan']['limit' if target == 'loan_limit' else 'annual_rate_bps']
-            value, previous = selected(replacement), selected(self.request)
-            if target in trusted_pf:
-                continue
-            if isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
-                new_finance, old_finance = replacement['finance'], self.request['finance']
-                from services.review_ui.pf_adoption import is_reference
-                if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
-                        or (not is_reference(value) and any(new_finance['loan'][k] != old_finance['loan'][k]
-                                                           for k in ('facility_id', 'borrower_id')))):
-                    raise ValueError('invalid_pf_adoption_edit')
-        # Maturity is a DEV1 month string; its evidence is session-owned metadata.
-        previous_maturity = self.request.get('pf_maturity_adoption')
-        proposed_maturity = replacement.get('pf_maturity_adoption')
-        if proposed_maturity and proposed_maturity != previous_maturity and 'maturity' not in trusted_pf:
-            raise ValueError('invalid_pf_adoption_edit')
-        if previous_maturity and replacement['finance']['loan']['maturity'] != self.request['finance']['loan']['maturity']:
-            replacement.pop('pf_maturity_adoption', None)
-        elif previous_maturity:
+        value = replacement['finance']['loan']['annual_rate_bps']
+        previous = self.request['finance']['loan']['annual_rate_bps']
+        if 'interest_rate' not in trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
+            new_finance, old_finance = replacement['finance'], self.request['finance']
             from services.review_ui.pf_adoption import is_reference
-            if (replacement['finance']['opening_balance_date'] != self.request['finance']['opening_balance_date'] or
-                (not is_reference(previous_maturity) and any(replacement['finance']['loan'][k] != self.request['finance']['loan'][k] for k in ('facility_id','borrower_id')))):
+            if (value != previous or new_finance['opening_balance_date'] != old_finance['opening_balance_date']
+                    or (not is_reference(value) and any(new_finance['loan'][k] != old_finance['loan'][k]
+                                                       for k in ('facility_id', 'borrower_id')))):
                 raise ValueError('invalid_pf_adoption_edit')
-            replacement['pf_maturity_adoption'] = deepcopy(previous_maturity)
         # 시장 가격 근거는 서버의 채택 명령만 만들 수 있다. 클라이언트가 보낸 근거 키는 모두 버린다.
         replacement.pop('p32_price_adoption', None)
         replacement.pop('p32_price_adoptions', None)
@@ -423,21 +403,14 @@ class Session:
         self._check(expected_revision)
         replacement = deepcopy(self.request)
         finance = replacement['finance']
-        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit=('bps_per_year' if candidate['target'] == 'interest_rate' else 'month' if candidate['target'] == 'maturity' else 'KRW'),
+        value = dict(value=candidate['value'], status=candidate.get('status', 'observed'), unit='bps_per_year',
                      source_ref=candidate['source_ref'], as_of=candidate['as_of'])
         if candidate.get('note'):
             value['note'] = candidate['note']
         if candidate.get('loan_binding'):
             finance['loan'].update(candidate['loan_binding'])
-        if candidate['target'] == 'opening_debt':
-            finance['opening_debt'] = value
-        elif candidate['target'] == 'loan_limit':
-            finance['loan']['limit'] = value
-        elif candidate['target'] == 'interest_rate':
+        if candidate['target'] == 'interest_rate':
             finance['loan']['annual_rate_bps'] = value
-        elif candidate['target'] == 'maturity':
-            finance['loan']['maturity'] = candidate['value']
-            replacement['pf_maturity_adoption'] = value
         else:
             raise ValueError('invalid_pf_target')
         replacement['scenario']['version'] += 1

@@ -138,16 +138,16 @@ export function financeData(detail: Detail) {
   const periods = new Map(latest?.periods.map(item => [item.month, item]));
   const actuals = new Map(Object.values(detail.project?.actuals ?? {}).map(item => [item.month, item]));
   const months = [...new Set([...periods.keys(), ...actuals.keys()])].sort().map((month): {
-    month: string; payment: string; receipt: string; pf: string; draw: string; bridge: string;
-    balance: string; state: MonthState; actuals: string[]; display: { payment: string; receipt: string; draw: string; balance: string }; exact: { payment: string; receipt: string; draw: string; balance: string };
+    month: string; payment: string; receipt: string; pf: string; bridge: string;
+    balance: string; state: MonthState; actuals: string[]; display: { payment: string; receipt: string; balance: string }; exact: { payment: string; receipt: string; balance: string };
   } => {
     const period = periods.get(month);
     const actual = actuals.get(month);
     const state: MonthState = actual && Object.values(actual.values).some(value => value.status === 'missing') ? 'missing' : '';
     return { month, payment: money(period?.payments), receipt: money(period?.receipts), pf: '미지원',
-      draw: money(period?.debt_draw), bridge: '미지원', balance: money(period?.closing_cash), state,
-      display: { payment: displayEok(period?.payments), receipt: displayEok(period?.receipts), draw: displayEok(period?.debt_draw), balance: displayEok(period?.closing_cash) },
-      exact: { payment: exactWon(period?.payments), receipt: exactWon(period?.receipts), draw: exactWon(period?.debt_draw), balance: exactWon(period?.closing_cash) },
+      bridge: '미지원', balance: money(period?.closing_cash), state,
+      display: { payment: displayEok(period?.payments), receipt: displayEok(period?.receipts), balance: displayEok(period?.closing_cash) },
+      exact: { payment: exactWon(period?.payments), receipt: exactWon(period?.receipts), balance: exactWon(period?.closing_cash) },
       actuals: Object.entries(actuals.get(month)?.values ?? {}).map(([label, value]) =>
         label + ' ' + (value.status === 'confirmed' ? money(value.value) : actualLabel(value.status, value.value))),
     };

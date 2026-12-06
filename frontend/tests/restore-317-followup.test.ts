@@ -28,8 +28,6 @@ out = {}
 saved, item, loader = adopted()
 changed = deepcopy(saved); changed['finance']['loan']['annual_rate_bps'].update(value=2500)
 out['rate'] = dict(original=saved, transient=restore(saved, pf(down)), changed=restore(changed, pf(loader)))
-saved, _, _ = adopted('maturity', 'loan_maturity', '2026-12-31', None)
-out['maturity'] = dict(original=saved, transient=restore(saved, pf(down)))
 saved = deepcopy(build_pipeline(calculate=False).request)
 row = saved['scenario']['price_rows'][0]['row_id']
 record = dict(row_id=row, method='approved_market_price', price_krw=1, snapshot_source='synthetic')
@@ -77,7 +75,7 @@ print(json.dumps(dict(items=fresh.view()['restore_verification']['items'],
 const python = (program: string, input?: string) =>
   JSON.parse(execFileSync('python', ['-B', '-X', 'utf8', '-c', program], { cwd: '..', encoding: 'utf8', input }));
 type Case = { original: ReviewRequest; transient: Session; changed?: Session; unsupported?: Session };
-type Name = 'rate' | 'maturity' | 'market' | 'assumption' | 'approved_label';
+type Name = 'rate' | 'market' | 'assumption' | 'approved_label';
 const raw = python(FIXTURES) as Record<Name, Case>;
 const parse = (value: unknown) => sessionSchema.parse(value);
 const fixtures = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, {
@@ -126,15 +124,6 @@ test('#317 후속 일시 장애가 아닌 사유(근거 변경·지도 관측)�
   const market = fixtures.market;
   assert.equal(market.unsupported!.view.restore_verification?.items[0].reason, 'market_observation_reverification_unsupported');
   assert.deepEqual(persisted(market.original, market.unsupported!), market.unsupported!.view.request);
-});
-
-test('#317 후속 PF 만기 일시 장애: 만기 값이 그대로면 만기 근거를 남기고, 바뀌면 남기지 않는다', () => {
-  const { original, transient } = fixtures.maturity;
-  assert.equal(transient.view.request.pf_maturity_adoption, undefined);
-  assert.deepEqual(roundTrip(persisted(original, transient)).pf_maturity_adoption, original.pf_maturity_adoption);
-  const edited = structuredClone(transient);
-  (edited.view.request.finance as { loan: { maturity: unknown } }).loan.maturity = '2027-06-30';
-  assert.equal(persisted(original, transient, edited).pf_maturity_adoption, undefined);
 });
 
 test('#317 후속 시장 스냅샷 일시 장애: 행·주택형이 그대로면 행별 근거를 남기고, 행을 고치면 남기지 않는다', () => {

@@ -3,11 +3,11 @@ from copy import deepcopy
 from .client import valid_view
 from services.data_adapter.service import digest
 
-MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash','closing_debt',
-         'principal_repayment','interest_paid','fees_paid')
+MONTHLY=('receipts','payments','project_cf','financing_cf','closing_cash',
+         'interest_paid','fees_paid')
 SUMMARY=('revenue','cost_before_finance','finance_cost','scoped_margin_before_finance',
          'scoped_margin_after_finance','additional_funding_required','remaining_funds',
-         'closing_cash','maximum_cash_deficit','peak_debt_before_repayment')
+         'closing_cash','maximum_cash_deficit')
 
 
 def _blocked(reason):
@@ -38,9 +38,6 @@ def summary_values(view):
         return {key: result.get('scoped_metrics', {}).get(key) for key in SUMMARY}
     values={k:result['economics'][k] for k in SUMMARY[:7]}
     values.update(closing_cash=result['closing_cash'],maximum_cash_deficit=result['maximum_cash_deficit'])
-    rows=result['periods']
-    values['peak_debt_before_repayment']=(max(r['opening_debt']+r['debt_draw'] for r in rows)
-        if all(type(r[k]) is int for r in rows for k in ('opening_debt','debt_draw')) else None)
     return values
 
 

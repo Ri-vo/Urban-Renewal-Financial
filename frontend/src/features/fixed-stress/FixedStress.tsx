@@ -17,14 +17,20 @@ const metrics = [
   ['revenue', '일반분양 수입'], ['scoped_margin_before_finance', '금융 전 부분 수지'],
   ['scoped_margin_after_finance', '금융 후 부분 수지'],
   ['finance_cost', '금융비용'], ['interest_paid', '지급 이자'],
+  ['pre_financing_max_cash_shortfall', '금융 전 최대 누적 부족액'],
+  ['pre_financing_first_shortfall_month', '금융 전 최초 부족월'],
+  ['pre_financing_max_shortfall_month', '금융 전 최대 부족월'],
   ['first_shortfall_month', '첫 월말 부족월'], ['first_shortfall_amount', '첫 월말 부족액'],
-  ['maximum_cash_deficit', '최대 월말 부족액'], ['peak_debt_before_repayment', '상환 전 최대 차입'],
-  ['closing_cash', '종료 월말 현금'], ['closing_debt', '종료 월말 차입'],
+  ['maximum_cash_deficit', '최대 월말 부족액'],
+  ['closing_cash', '종료 월말 현금'],
 ] as const;
 const metricLabels = Object.fromEntries(metrics) as Record<string, string>;
 
 function cell(value: string | null, key: string, reason?: string | null) {
   if (key === 'first_shortfall_month') return reason ? '미산정' : (value ?? '없음');
+  if (key === 'pre_financing_first_shortfall_month' || key === 'pre_financing_max_shortfall_month') {
+    return reason ? '미산정' : (value ?? '부족 없음');
+  }
   return formatMoney(value);
 }
 
@@ -82,7 +88,7 @@ export function StressResult({ value }: { value: StressState }) {
           const reason = result.metric_reasons[key];
           return <tr key={key}><th scope="row">{label}</th>
             <td>{cell(result.baseline[key], key, reason)}</td><td>{cell(result.stress[key], key, reason)}</td>
-            <td>{key === 'first_shortfall_month' ? (reason ? '미산정' : '—') : formatMoney(result.delta[key])}</td></tr>;
+            <td>{key.endsWith('_month') ? (reason ? '미산정' : '—') : formatMoney(result.delta[key])}</td></tr>;
         })}</tbody>
       </table>
     </div>
@@ -92,7 +98,7 @@ export function StressResult({ value }: { value: StressState }) {
         <li key={key}>{metricLabels[key] ?? key} · {metricReasonText[reason] ?? reason}</li>)}</ul>
     </details>}
     {result.metric_reasons?.project_profit && <p>부분 회계 범위로 전체 사업이익은 미산정입니다.</p>}
-    <p>실제 PF 적격성·승인 한도·트랜치 미산정 · 단일 시설의 입력된 조달 일정 기준. 자동 차입과 수납 연동 상환은 계산하지 않습니다.</p>
+    <p>보유 현금과 명시된 이자·수수료 기준이며 자동 자금조달은 계산하지 않습니다.</p>
     <details><summary>월별 원장과 수납 배분</summary><Ledger result={result} /></details>
   </div>;
 }
@@ -100,20 +106,17 @@ export function StressResult({ value }: { value: StressState }) {
 function Ledger({ result }: { result: CalculatedStress }) {
   return <div className="cv-stack">
     {result.monthly.stress.length > 0 ? <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="월별 현금흐름 가로 스크롤"><table className="cv-table" style={{ whiteSpace: 'nowrap' }}><caption>월별 현금흐름</caption>
-      <thead><tr><th scope="col">월</th><th>기준 수납</th><th>스트레스 수납</th><th>기준 지급</th><th>스트레스 지급</th><th>기준 사업CF</th><th>스트레스 사업CF</th><th>사업CF 차이</th><th>기준 현금</th><th>스트레스 현금</th><th>기준 인출</th><th>스트레스 인출</th><th>기준 상환</th><th>스트레스 상환</th><th>기준 이자</th><th>스트레스 이자</th><th>기준 수수료</th><th>스트레스 수수료</th><th>기준 차입</th><th>스트레스 차입</th><th>만기 미상환</th></tr></thead>
+      <thead><tr><th scope="col">월</th><th>기준 수납</th><th>스트레스 수납</th><th>기준 지급</th><th>스트레스 지급</th><th>기준 사업CF</th><th>스트레스 사업CF</th><th>사업CF 차이</th><th>기준 누적사업CF</th><th>스트레스 누적사업CF</th><th>기준 현금</th><th>스트레스 현금</th><th>기준 이자</th><th>스트레스 이자</th><th>기준 수수료</th><th>스트레스 수수료</th></tr></thead>
       <tbody>{result.monthly.stress.map((row, index) => {
         const base = result.monthly.baseline[index];
         return <tr key={row.month}><th scope="row">{row.month}</th>
           <td>{formatMoney(base.receipts)}</td><td>{formatMoney(row.receipts)}</td>
           <td>{formatMoney(base.payments)}</td><td>{formatMoney(row.payments)}</td>
           <td>{formatMoney(base.project_cf)}</td><td>{formatMoney(row.project_cf)}</td><td>{formatMoney(moneyDelta(base.project_cf, row.project_cf))}</td>
+          <td>{formatMoney(base.cumulative_project_cf)}</td><td>{formatMoney(row.cumulative_project_cf)}</td>
           <td>{formatMoney(base.closing_cash)}</td><td>{formatMoney(row.closing_cash)}</td>
-          <td>{formatMoney(base.debt_draw)}</td><td>{formatMoney(row.debt_draw)}</td>
-          <td>{formatMoney(base.principal_repayment)}</td><td>{formatMoney(row.principal_repayment)}</td>
           <td>{formatMoney(base.interest_paid)}</td><td>{formatMoney(row.interest_paid)}</td>
-          <td>{formatMoney(base.fees_paid)}</td><td>{formatMoney(row.fees_paid)}</td>
-          <td>{formatMoney(base.closing_debt)}</td><td>{formatMoney(row.closing_debt)}</td>
-          <td>{row.maturity_unpaid === null ? '미산정' : row.maturity_unpaid ? '미상환' : '없음'}</td></tr>;
+          <td>{formatMoney(base.fees_paid)}</td><td>{formatMoney(row.fees_paid)}</td></tr>;
       })}</tbody></table></div>
       : <p className="cv-tech">월별 수납·지급 또는 자금 일정이 없어 월별 원장은 미산정입니다.</p>}
     {Object.entries(result.streams.stress).map(([name, line]) => <details key={name}>
@@ -219,7 +222,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
             : '일정의 분양 시작일이 확인되지 않아 입력한 가정 시작월을 사용합니다. 확인된 실제 분양 개시일이 아닙니다.'}</p>}
         </>}
       </div>)}
-      {hasFinancing && <label><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 대출·상환·출자 등 자금 일정은 고정됨을 확인합니다.</label>}
+      {hasFinancing && <label><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다.</label>}
     </fieldset>
     <div>
       <button type="button" className="peak-button" disabled={!ready || value.state === 'calculating' || (value.state === 'error' && canCheck)} onClick={submit}>스트레스 계산</button>

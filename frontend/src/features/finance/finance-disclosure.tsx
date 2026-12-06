@@ -8,7 +8,6 @@ const contextSchema = z.looseObject({
   scenario: z.looseObject({ periods: z.array(month).min(1) }),
   finance: z.looseObject({
     opening_cash: amount,
-    loan: z.looseObject({ limit: amount, maturity: month }),
   }),
 });
 const money = new Intl.NumberFormat('ko-KR');
@@ -25,14 +24,12 @@ function evidenceAmount(item: z.infer<typeof amount>) {
 export function FinanceAssumptionNotice({ session }: { session: Session }) {
   const context = financeContext(session);
   return <aside className="cv-finance-conditions" aria-label="계산 전 고정 가정 확인">
-    <h3>사업기간 및 자금조달 조건</h3>
+    <h3>사업기간 및 기초 현금 조건</h3>
     {context ? <dl>
       <div><dt>현재 계산 기간</dt><dd>{context.scenario.periods[0]} ~ {context.scenario.periods.at(-1)} · {context.scenario.periods.length}개월</dd></div>
-      <div><dt>대출 만기일 (가정)</dt><dd>{context.finance.loan.maturity}</dd></div>
-      <div><dt>현재 대출 한도</dt><dd>{evidenceAmount(context.finance.loan.limit)}</dd></div>
       <div><dt>기초 현금잔액</dt><dd>{evidenceAmount(context.finance.opening_cash)}</dd></div>
-    </dl> : <p>기간·만기·금융 조건을 확인할 수 없습니다. 아래 원문에서 확인하세요. 미확인을 0원으로 처리하지 않습니다.</p>}
-    <p>사업기간과 수납·지급·차입·상환 일정은 아래에서 따로 적용합니다. 실제 일정과 금융 약정은 별도 확인이 필요합니다.</p>
+    </dl> : <p>기간·기초 현금 조건을 확인할 수 없습니다. 아래 원문에서 확인하세요. 미확인을 0원으로 처리하지 않습니다.</p>}
+    <p>사업기간과 수납·지급·금융비용 일정은 아래에서 따로 적용합니다. 실제 일정과 금융 약정은 별도 확인이 필요합니다.</p>
   </aside>;
 }
 
@@ -62,14 +59,11 @@ export function BudgetBreakdown({ session }: { session: Session }) {
   </details>;
 }
 
-export function CashFlowHelp({ session }: { session: Session }) {
-  const context = financeContext(session);
+export function CashFlowHelp({ session: _session }: { session: Session }) {
   return <section aria-label="월별 금액 읽는 방법">
     <h3>월별 금액 읽는 방법</h3>
-    <p><strong>월말 부족액</strong>은 그달 말 현금이 모자란 금액입니다. <strong>월말 차입잔액</strong>은 아직 갚지 않은 대출 원금으로 서로 다른 값입니다.</p>
-    <p>매출과 비용의 차이가 곧 월말 부족액은 아닙니다. 수납·지급 시점과 자본·차입·상환·분배 입력도 영향을 줍니다.</p>
-    <p>차입잔액 0원이어도 월말 부족액이 남으면 자금 계획이 충족됐다는 뜻은 아닙니다. 이 모델은 입력한 상환 일정을 계산하며 실제 지급 가능성을 보증하지 않습니다.</p>
-    <p><strong>원금 상환액 0원</strong>은 그달에 상환하지 않았다는 뜻이며, 이것만으로 만기 상환 실패라고 판단하지 않습니다.</p>
-    <p>대출 만기: <strong>{context?.finance.loan.maturity ?? '미확인'}</strong>. 마지막 표시 월을 만기로 추정하지 말고 명시된 만기·상환 일정·월말 차입잔액을 함께 확인하세요.</p>
+    <p><strong>월말 부족액</strong>은 그달 말 보유 현금과 누적 흐름 기준으로 자금이 모자란 금액입니다.</p>
+    <p>매출과 비용의 차이가 곧 월말 부족액은 아닙니다. 수납·지급 시점과 기초 현금·금융비용 입력도 영향을 줍니다.</p>
+    <p>이 모형은 입력한 수납·지급 및 명시된 금융비용 기준의 월말 잔액을 계산하며 실제 자금 조달 가능성을 보증하지 않습니다.</p>
   </section>;
 }

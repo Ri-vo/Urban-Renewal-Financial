@@ -45,9 +45,9 @@ function session(profit: number | null = 0) {
         construction_cost_coverage_ratio: { numerator: 5, denominator: 4 },
         construction_and_financing_cost_coverage_ratio: { numerator: 1, denominator: 1 },
         additional_funding_required: 0, remaining_funds: Math.max(0, profit ?? 0) },
-      periods: [{ month: '2026-01', receipts: 100, payments: 80, debt_draw: 0, principal_repayment: 0,
-        interest_paid: 20, closing_cash: 0, closing_debt: 0, cash_deficit: 0 }],
-      closing_cash: 0, closing_debt: 0, maximum_cash_deficit: 0 } } });
+      periods: [{ month: '2026-01', receipts: 100, payments: 80,
+        interest_paid: 20, closing_cash: 0, cash_deficit: 0 }],
+      closing_cash: 0, maximum_cash_deficit: 0 } } });
 }
 test('summary displays provider amounts, valid zero and supported period without inventing ratios', () => {
   const html = renderToStaticMarkup(createElement(Finance, { session: session() }));
@@ -60,35 +60,23 @@ test('summary displays provider amounts, valid zero and supported period without
   const partial = renderToStaticMarkup(createElement(Finance, { session: session(null) }));
   assert.match(partial, /전체 사업이익 아님/);
 });
-test('ledger and chart mark pre-repayment peak rather than the largest closing balance', () => {
+test('opening_balance_rate dependency reports reason and preserves pre-financing cash flow', () => {
   const s = session();
-  const result = s.view.result;
-  if (result?.status !== 'calculated') throw Error('fixture result');
-  const row = result.periods[0];
-  result.periods = [
-    { ...row, month: '2026-01', opening_debt: 0, debt_draw: 1000, principal_repayment: 1000, closing_debt: 0, closing_cash: 20 },
-    { ...row, month: '2026-02', opening_debt: 0, debt_draw: 100, principal_repayment: 0, closing_debt: 100, closing_cash: 10 },
-    { ...row, month: '2026-03', opening_debt: 100, debt_draw: 900, principal_repayment: 1000, closing_debt: 0, closing_cash: 30 },
-  ];
-  const html = renderToStaticMarkup(createElement(Finance, { session: s }));
-  const ledger = html.slice(html.indexOf('<table class="pf-ledger-table"'));
-  assert.match(ledger, /<tr class="is-peak ?"><th scope="row"><strong>2026-01<\/strong>/);
-  assert.doesNotMatch(ledger, /<tr class="is-peak ?"><th scope="row"><strong>2026-0[23]<\/strong>/);
-  assert.match(ledger, /1개월차 · 상환 전 최대 차입/);
-  assert.equal((html.match(/data-peak-month="2026-01"/g) ?? []).length, 2);
-  assert.doesNotMatch(html, /data-peak-month="2026-0[23]"/);
-});
-
-test('missing opening debt leaves peak unassessed and does not mark a fallback month', () => {
-  const s = session();
-  const result = s.view.result;
-  if (result?.status !== 'calculated') throw Error('fixture result');
-  delete result.periods[0].opening_debt;
-  const html = renderToStaticMarkup(createElement(Finance, { session: s }));
-  const ledger = html.slice(html.indexOf('<table class="pf-ledger-table"'));
-  assert.doesNotMatch(ledger, /class="is-peak"|개월차 · 상환 전 최대 차입/);
-  assert.doesNotMatch(html, /data-peak-month=/);
-  assert.match(html, /상환 전 최대 차입잔액<\/dt><dd title="미산정">미산정<\/dd>/);
+  s.view.result = {
+    status: 'blocked_missing_inputs',
+    binding: s.view.result!.binding,
+    economics: null,
+    periods: null,
+    reason: 'financing_cost_requires_debt_schedule',
+    financing_cost_dependency: 'opening_balance_rate_requires_removed_debt_schedule',
+    scoped_metrics: { revenue: 100, cost_before_finance: 80, scoped_margin_before_finance: 20, duration: 3, pre_financing_max_cash_shortfall: 50 },
+    pre_financing_summary: { maximum_cash_shortfall: 50, first_shortfall_month: '2026-01', max_shortfall_month: '2026-01', shortfall_months: 1 },
+  };
+  const html = renderToStaticMarkup(createElement(Finance, { session: s, mode: 'summary' }));
+  assert.match(html, /금융 전 최대 누적 부족액/);
+  assert.match(html, /50/);
+  assert.match(html, /금융비용 전 부분 수지/);
+  assert.match(html, /제거된 차입·상환 일정에 의존/);
 });
 
 test('partial Finance uses only bound scoped metrics and does not invent monthly points', () => {
@@ -131,31 +119,27 @@ test('direct-entry input-only drafts preserve mode and never restore runs or del
   assert.equal(reviewState.restoreInputs(JSON.stringify({ ...legacy, entryMode: 'live-approved' })), null);
 });
 
-test('fixed-context notice uses supplied period/maturity and preserves unknown versus valid zero', () => {
+test('fixed-context notice uses supplied period and preserves unknown versus valid zero opening cash', () => {
   const s = session();
   s.view.request.scenario.periods = ['2030-04', '2030-05'];
-  s.view.request.finance = { opening_cash: { value: 0, status: 'assumed' },
-    loan: { limit: { value: null, status: 'unknown' }, maturity: '2030-09' } };
+  s.view.request.finance = { opening_cash: { value: 0, status: 'assumed' } };
   const before = JSON.stringify(s);
   assert.equal(financeContext(s)?.scenario.periods.length, 2);
   const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
   assert.match(html, /2030-04 ~ 2030-05 · 2개월/);
-  assert.match(html, /대출 만기일 \(가정\)<\/dt><dd>2030-09/);
-  assert.match(html, /현재 대출 한도<\/dt><dd>미확인/);
   assert.match(html, /기초 현금잔액<\/dt><dd>0원/);
-  assert.doesNotMatch(html, /2026-11|2027-01|3개월/);
+  assert.doesNotMatch(html, /대출 만기일|현재 대출 한도|2026-11|2027-01|3개월/);
   assert.equal(JSON.stringify(s), before);
   const help = renderToStaticMarkup(createElement(CashFlowHelp, { session: s }));
-  assert.match(help, /2030-09/);
-  assert.match(help, /마지막 표시 월을 만기로 추정하지/);
+  assert.match(help, /명시된 금융비용 기준의 월말 잔액을 계산/);
 });
 
 test('missing fixed context does not fabricate dates or amounts', () => {
   const s = session();
   assert.equal(financeContext(s), null);
   const html = renderToStaticMarkup(createElement(FinanceAssumptionNotice, { session: s }));
-  assert.match(html, /기간·만기·금융 조건을 확인할 수 없습니다/);
-  assert.doesNotMatch(html, /현재 대출 한도<\/dt><dd>0|3개월/);
+  assert.match(html, /기간·기초 현금 조건을 확인할 수 없습니다/);
+  assert.doesNotMatch(html, /현재 대출 한도|대출 만기일/);
 });
 
 test('budget breakdown exposes only current provider cost lines, including explicit zero', () => {
@@ -178,12 +162,9 @@ test('cash deficit and distribution warning are explained without claiming real 
   const s = session();
   s.view.finance_safety.warnings = ['distribution_during_funding_shortfall'];
   const html = renderToStaticMarkup(createElement(Finance, { session: s }));
-  assert.match(html, /원금 상환액/);
-  assert.match(html, /월말 차입잔액/);
   assert.match(html, /월말 부족액/);
   assert.match(html, /실제 사업의 분배 가능성을 확정하는 판정은 아닙니다/);
-  assert.match(html, /이것만으로 만기 상환 실패라고 판단하지 않습니다/);
-  assert.match(html, /차입잔액 0원이어도 월말 부족액이 남으면/);
+  assert.doesNotMatch(html, /원금 상환액|월말 차입잔액|기초 차입금|신규 차입/);
 });
 
 
@@ -207,23 +188,20 @@ test('presentation keeps identifiers and calculation errors out of ordinary scre
   assert.equal(sourceName('internal-source'), '출처명 미확인');
 });
 
-test('#295 a completed run records every scoped metric a partial run had, with the same definitions', () => {
+test('#295 a completed run records every scoped metric without removed debt fields', () => {
   const s = session(20);
   const result = s.view.result;
   if (result?.status !== 'calculated') throw Error('fixture result');
-  result.periods = [{ ...result.periods[0], opening_debt: 50, debt_draw: 30, principal_repayment: 80, closing_debt: 0,
-    maturity_unpaid: false }];
+  result.pre_financing_summary = { maximum_cash_shortfall: 0, first_shortfall_month: null, max_shortfall_month: null, shortfall_months: 0 };
   const map = new Map<string, string>();
   const storage = { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => { map.set(key, value); } };
   const id = '00000000-0000-4000-8000-000000000001';
   recordProposalRun(storage, id, s);
-  // Margin 100 - 80 = 20; peak before repayment 50 + 30 = 80 although month-end debt is 0.
   assert.deepEqual(readProposalRuns(storage, id).runs[0].metrics, {
     revenue: 100, cost_before_finance: 80, finance_cost: 20,
     scoped_margin_before_finance: 20, scoped_margin_after_finance: 20,
-    closing_cash: 0, closing_debt: 0,
-    maximum_cash_deficit: 0, peak_debt_before_repayment: 80,
-    terminal_debt_unpaid: false, duration: 1, maturity_unpaid: false,
+    closing_cash: 0, maximum_cash_deficit: 0, duration: 1,
+    pre_financing_max_cash_shortfall: 0,
   });
 });
 

@@ -22,13 +22,15 @@ for (const scenario of ['manual', 'catalog'] as const) test(`empty ${scenario} i
   d.member='0'; d.rental='0'; d.products=[{id:'A',units:'100',private_m2:'60',common_m2:'30',other_common_m2:'0'}];
   r=developmentRequest(r,b,d); (r.scenario.price_rows as any[])[0].price_krw=1000000000;
   r.scenario.construction_rate_krw_m2='2000000';
-  const finance=r.finance as any; finance.loan.annual_rate_bps=updateInterestAssumption(finance.loan.annual_rate_bps,500);
+  const finance=r.finance as any;
+  finance.loan.interest_mode='explicit_schedule';
+  finance.loan.annual_rate_bps=updateInterestAssumption(finance.loan.annual_rate_bps,500);
   const base = r.budget.base_evidence as any;
   base.general_sale = { ...base.general_sale, status: 'assumed', vat_basis: 'included', source_ref: 'user-confirmed-general_sale', note: 'test' };
   base.construction = { ...base.construction, status: 'assumed', vat_basis: 'included', source_ref: 'user-confirmed-construction', note: 'test' };
   r.semantic_scope = { version: 'x1-finance-input-1', source_ref: 'user-confirmed', revenue_kinds: {}, cost_finance: { construction: { includes_finance: false, evidence_ref: 'user-confirmed-construction', periods: [], vat_basis: 'included' } } };
   const ctx=scheduleContext(r)!; assert.ok(ctx); const s=scheduleDraft(ctx); s.months=['2027-01'];
-  Object.assign(s.values,{opening_cash:'0',opening_debt:'0',limit:'0',available_from:'2027-01',maturity:'2027-01', 'receipt.2027-01':'1','payment.2027-01':'1'});
+  Object.assign(s.values,{opening_cash:'0', 'receipt.2027-01':'1','payment.2027-01':'1'});
   for(const [key] of flowFields) s.values[`2027-01.${key}`]='0';
   r=applySchedule(r,s,true);
   const script=`import json,sys\nfrom services.x1_consumer.comparison import compare\nr=json.load(sys.stdin)\ndef run():\n ${setup.replaceAll('\n','\n ')}\n t=p.view()\n p.edit(p.revision,r)\n m=t['screening_mapping']; m['plan_version']=p.request['plan']['version']\n p.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\n p.accept(p.execute(p.begin(),p.screening_service))\n return p\np=run(); q=run(); view=p.view(); v=view['result']\ncomparison=compare(view,q.view())\np.edit(p.revision,p.request); stale=p.view()['result']\np.undo(p.revision); undo=p.view()['result']\nprint(json.dumps(dict(status=v['status'],missing=v.get('missing_inputs'),reason=v.get('reason'),support=view['finance_safety']['support'],comparison=comparison['state'],stale=stale,undo=undo)))`;

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { reviewState } from '../../state';
 import { verifiedSiteIdentitySchema } from '../../contracts';
 import type { Session } from '../../contracts';
-import { fundingSummary } from '../finance/FinanceResults';
 
 export const PIPELINE_KEY = 'urban-deal-pipeline-v1';
 const identitySchema = z.object({
@@ -206,16 +205,13 @@ export function recordProposalRun(storage: Pick<Storage, 'getItem' | 'setItem'>,
       metrics: result.status === 'calculated' ? {
         revenue: result.economics.revenue, cost_before_finance: result.economics.cost_before_finance,
         finance_cost: result.economics.finance_cost, scoped_margin_after_finance: result.economics.scoped_margin_after_finance,
-        closing_cash: result.closing_cash, closing_debt: result.closing_debt,
+        closing_cash: result.closing_cash,
         maximum_cash_deficit: result.maximum_cash_deficit,
         // Same definitions as the partial-run scoped metrics, so completing a run never drops them.
         scoped_margin_before_finance: result.economics.revenue - result.economics.cost_before_finance,
-        peak_debt_before_repayment: fundingSummary(result.periods).peakDebt,
-        terminal_debt_unpaid: result.closing_debt > 0, duration: result.periods.length,
-        maturity_unpaid: result.periods.every(row => typeof row.maturity_unpaid === 'boolean')
-          ? result.periods.some(row => row.maturity_unpaid === true) : null,
+        duration: result.periods.length,
+        ...(result.pre_financing_summary ? { pre_financing_max_cash_shortfall: result.pre_financing_summary.maximum_cash_shortfall } : {}),
       } : result.scoped_metrics ?? {},
-      ...(result.status === 'blocked_missing_inputs' && result.financing_constraints ? { financingConstraints: result.financing_constraints } : {}),
       ...(result.status === 'blocked_missing_inputs' && result.semantic_reason ? { semanticReason: result.semantic_reason } : {}),
       scope: String(session.view.request.budget.coverage ?? 'unknown'),
       sourceVersion: session.view.source.source_version,

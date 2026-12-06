@@ -24,7 +24,7 @@ const metricNames: Record<string, string> = {
   additional_funding_required: '범위 내 추가 조달 필요액 (원)',
   remaining_funds: '범위 내 잔여 자금 (원)',
   closing_cash: '종료 현금 (원)', maximum_cash_deficit: '최대 미충당 부족액 (원)',
-  financing_sufficient: '월말 자금 충분', maturity_unpaid: '만기 미상환', terminal_debt_unpaid: '종료 미상환',
+  financing_sufficient: '월말 자금 충분',
 };
 const statusLabel: Record<string, string> = {
   solved: '검증 후보 있음', all_feasible: '평가한 모든 지점이 조건을 충족했습니다.',
@@ -32,7 +32,7 @@ const statusLabel: Record<string, string> = {
   unsupported_metric: '이 기준의 회계 범위에서 지원하지 않는 지표입니다.', cancelled: '계산을 취소했습니다.',
   running: '계산 중', failed: '요청을 완료하지 못했습니다.',
 };
-const boolMetric = (key: string) => ['financing_sufficient','maturity_unpaid','terminal_debt_unpaid'].includes(key);
+const boolMetric = (key: string) => key === 'financing_sufficient';
 function formatted(v: ReverseValue | undefined): string {
   if (v == null) return '미산정';
   if (typeof v === 'boolean') return v ? '예' : '아니요';
@@ -293,11 +293,10 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
               <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+r.value).join(' · ') || '—'}</td>
               <td title={formatted(v)}>{summaryValue(v)}</td><td title={delta === null ? undefined : formatted(delta)}>{delta===null?'—':displayWon(delta)}</td></tr>;
           })}</tbody></table>
-        <details><summary>월별 현금·부채·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th><th>인출 / 상환 / 종료 부채 (B)</th></tr></thead>
+        <details><summary>월별 현금·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th></tr></thead>
           <tbody>{result.candidate.periods.map((p,i)=><tr key={String(p.month)}><th>{p.month}</th>
             <td>{groupedDecimal(result.baseline_impact?.periods[i]?.closing_cash)} → {groupedDecimal(p.closing_cash)}</td>
-            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.cash_deficit)} → {groupedDecimal(p.cash_deficit)}</td>
-            <td>{groupedDecimal(p.debt_draw)} / {groupedDecimal(p.principal_repayment)} / {groupedDecimal(p.closing_debt)}</td></tr>)}</tbody></table></details>
+            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.cash_deficit)} → {groupedDecimal(p.cash_deficit)}</td></tr>)}</tbody></table></details>
         {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div className="cv-reverse-confirm">
           <p>{currentValue}에서 {result.best}(으)로 변경한 새 수정안을 만들어 비교 화면에 추가합니다.</p>
           <button type="button" onClick={()=>setConfirm(false)}>적용 취소</button>{' '}

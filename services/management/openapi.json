@@ -3270,7 +3270,6 @@
             "type": "object",
             "required": [
               "opening_cash",
-              "opening_debt",
               "opening_balance_date",
               "loan",
               "schedule"
@@ -3306,11 +3305,7 @@
                   "facility_id",
                   "borrower_id",
                   "purpose",
-                  "limit",
                   "annual_rate_bps",
-                  "available_from",
-                  "maturity",
-                  "revolving",
                   "interest_mode",
                   "terms_note"
                 ],
@@ -3379,9 +3374,6 @@
                       "type": "object",
                       "required": [
                         "month",
-                        "equity_injection",
-                        "debt_draw",
-                        "principal_repayment",
                         "fees_paid",
                         "interest_paid"
                       ],
@@ -3421,16 +3413,6 @@
                           ]
                         },
                         "fees_paid": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/Dev1_evidence"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "equity_distribution": {
                           "anyOf": [
                             {
                               "$ref": "#/components/schemas/Dev1_evidence"
@@ -4103,7 +4085,6 @@
             "type": "object",
             "required": [
               "opening_cash",
-              "opening_debt",
               "opening_balance_date",
               "loan",
               "schedule"
@@ -4139,11 +4120,7 @@
                   "facility_id",
                   "borrower_id",
                   "purpose",
-                  "limit",
                   "annual_rate_bps",
-                  "available_from",
-                  "maturity",
-                  "revolving",
                   "interest_mode",
                   "terms_note"
                 ],
@@ -4212,9 +4189,6 @@
                       "type": "object",
                       "required": [
                         "month",
-                        "equity_injection",
-                        "debt_draw",
-                        "principal_repayment",
                         "fees_paid",
                         "interest_paid"
                       ],
@@ -4254,16 +4228,6 @@
                           ]
                         },
                         "fees_paid": {
-                          "anyOf": [
-                            {
-                              "$ref": "#/components/schemas/Dev1_evidence"
-                            },
-                            {
-                              "type": "null"
-                            }
-                          ]
-                        },
-                        "equity_distribution": {
                           "anyOf": [
                             {
                               "$ref": "#/components/schemas/Dev1_evidence"
@@ -4388,10 +4352,8 @@
             "then": {
               "required": [
                 "closing_cash",
-                "closing_debt",
                 "maximum_cash_deficit",
                 "financing_sufficient",
-                "terminal_debt_unpaid",
                 "input_snapshot",
                 "lines",
                 "quantity"
@@ -4612,21 +4574,13 @@
           "opening_cash",
           "receipts",
           "payments",
-          "equity_injection",
-          "debt_draw",
-          "principal_repayment",
           "interest_paid",
           "fees_paid",
           "project_cf",
           "financing_cf",
-          "equity_cf",
-          "investor_cf",
           "closing_cash",
-          "opening_debt",
-          "closing_debt",
           "cash_deficit",
           "month",
-          "maturity_unpaid",
           "interest_provenance"
         ],
         "properties": {
@@ -4639,15 +4593,6 @@
           "payments": {
             "type": "integer"
           },
-          "equity_injection": {
-            "type": "integer"
-          },
-          "debt_draw": {
-            "type": "integer"
-          },
-          "principal_repayment": {
-            "type": "integer"
-          },
           "interest_paid": {
             "type": "integer"
           },
@@ -4657,22 +4602,13 @@
           "project_cf": {
             "type": "integer"
           },
+          "cumulative_project_cf": {
+            "type": "integer"
+          },
           "financing_cf": {
             "type": "integer"
           },
-          "equity_cf": {
-            "type": "integer"
-          },
-          "investor_cf": {
-            "type": "integer"
-          },
           "closing_cash": {
-            "type": "integer"
-          },
-          "opening_debt": {
-            "type": "integer"
-          },
-          "closing_debt": {
             "type": "integer"
           },
           "cash_deficit": {
@@ -4680,9 +4616,6 @@
           },
           "month": {
             "type": "string"
-          },
-          "maturity_unpaid": {
-            "type": "boolean"
           },
           "interest_provenance": {
             "type": "object",
@@ -5142,22 +5075,10 @@
           "opening_cash": {
             "type": "integer"
           },
-          "opening_debt": {
-            "type": "integer"
-          },
           "receipts": {
             "type": "integer"
           },
           "payments": {
-            "type": "integer"
-          },
-          "equity_injection": {
-            "type": "integer"
-          },
-          "debt_draw": {
-            "type": "integer"
-          },
-          "principal_repayment": {
             "type": "integer"
           },
           "interest_paid": {
@@ -5169,9 +5090,6 @@
           "closing_cash": {
             "type": "integer"
           },
-          "closing_debt": {
-            "type": "integer"
-          },
           "cash_deficit": {
             "type": "integer"
           }
@@ -5179,16 +5097,11 @@
         "required": [
           "month",
           "opening_cash",
-          "opening_debt",
           "receipts",
           "payments",
-          "equity_injection",
-          "debt_draw",
-          "principal_repayment",
           "interest_paid",
           "fees_paid",
           "closing_cash",
-          "closing_debt",
           "cash_deficit"
         ],
         "additionalProperties": false
@@ -5484,170 +5397,6 @@
               }
             }
           },
-          "peak_borrowing_balance": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "enum": [
-                  "confirmed",
-                  "missing",
-                  "not_calculated",
-                  "unsupported",
-                  "stale",
-                  "not_applicable"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "unit": {
-                "enum": [
-                  "KRW"
-                ]
-              },
-              "definition": {
-                "enum": [
-                  "maximum_month_end_closing_debt"
-                ]
-              }
-            },
-            "required": [
-              "status",
-              "value",
-              "reason",
-              "unit",
-              "definition"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "confirmed"
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "value": {
-                  "type": "integer"
-                },
-                "reason": {
-                  "type": "null"
-                }
-              }
-            },
-            "else": {
-              "properties": {
-                "value": {
-                  "type": "null"
-                },
-                "reason": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
-          "peak_debt_before_repayment": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "enum": [
-                  "confirmed",
-                  "missing",
-                  "not_calculated",
-                  "unsupported",
-                  "stale",
-                  "not_applicable"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "integer"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              },
-              "unit": {
-                "enum": [
-                  "KRW"
-                ]
-              },
-              "definition": {
-                "enum": [
-                  "maximum_opening_debt_plus_draw_before_repayment"
-                ]
-              }
-            },
-            "required": [
-              "status",
-              "value",
-              "reason",
-              "unit",
-              "definition"
-            ],
-            "additionalProperties": false,
-            "if": {
-              "properties": {
-                "status": {
-                  "const": "confirmed"
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "value": {
-                  "type": "integer"
-                },
-                "reason": {
-                  "type": "null"
-                }
-              }
-            },
-            "else": {
-              "properties": {
-                "value": {
-                  "type": "null"
-                },
-                "reason": {
-                  "type": "string",
-                  "minLength": 1
-                }
-              }
-            }
-          },
           "periods": {
             "type": "object",
             "properties": {
@@ -5744,8 +5493,6 @@
           "scoped_margin_after_finance",
           "first_shortfall_month",
           "first_shortfall_amount",
-          "peak_borrowing_balance",
-          "peak_debt_before_repayment",
           "periods"
         ],
         "additionalProperties": false

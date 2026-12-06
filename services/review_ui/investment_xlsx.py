@@ -147,13 +147,12 @@ WIDTHS = {
     'summary': [42, 48, 27, 18, 46],
     'assumptions': [33, 36, 21, 20, 23, 20, 32, 24, 20, 18],
     'economics': [28, 34, 24, 24, 19, 20, 15, 27, 32],
-    'cashflow': [19] + [21] * 18,
-    'debt': [31, 22, 22, 26, 24, 20, 22, 24, 22, 35],
+    'cashflow': [19] + [21] * 9,
     'comparison': [39, 28, 23, 23, 20, 25, 38],
     'risk': [42, 24, 38, 38, 48],
     'sources': [30, 48, 40, 67, 21, 16, 16, 28, 31, 22, 25],
 }
-PRIMARY = {'assumptions': 1, 'economics': 1, 'cashflow': 1, 'debt': 2, 'comparison': 1, 'risk': 0, 'sources': 0}
+PRIMARY = {'assumptions': 1, 'economics': 1, 'cashflow': 1, 'comparison': 1, 'risk': 0, 'sources': 0}
 
 
 def _write_tables(sheet, key, tables, fmt, cancel):
@@ -240,20 +239,18 @@ def render(snapshot, manifest, cancel):
         for key, (sheet, (last, end, _)) in sheet_bounds.items():
             if key == 'summary' and 'cashflow' in sheet_bounds:
                 start, stop = sheet_bounds['cashflow'][1][2]
-                for i, (column, title, color) in enumerate((
-                        (14, '월말 현금잔액', '#244B7A'), (17, '월말 차입잔액', '#557D78'))):
-                    chart = book.add_chart({'type': 'line'})
-                    chart.add_series({'name': title, 'categories': [SECTIONS['cashflow'], start, 0, stop, 0],
-                                      'values': [SECTIONS['cashflow'], start, column, stop, column],
-                                      'line': {'color': color, 'width': 2.0}})
-                    chart.set_title({'name': title})
-                    chart.set_x_axis({'date_axis': True, 'num_format': 'yy-mm'})
-                    chart.set_y_axis({'name': '원', 'num_format': '#,##0;[Red]-#,##0;0'})
-                    chart.set_legend({'none': True})
-                    chart.show_blanks_as('gap')
-                    chart.set_size({'width': 680, 'height': 280})
-                    sheet.insert_chart(last + i * 18, 0, chart)
+                chart = book.add_chart({'type': 'line'})
+                chart.add_series({'name': '월말 현금잔액', 'categories': [SECTIONS['cashflow'], start, 0, stop, 0],
+                                  'values': [SECTIONS['cashflow'], start, 8, stop, 8],
+                                  'line': {'color': '#244B7A', 'width': 2.0}})
+                chart.set_title({'name': '월말 현금잔액'})
+                chart.set_x_axis({'date_axis': True, 'num_format': 'yy-mm'})
+                chart.set_y_axis({'name': '원', 'num_format': '#,##0;[Red]-#,##0;0'})
+                chart.set_legend({'none': True})
+                chart.show_blanks_as('gap')
+                chart.set_size({'width': 680, 'height': 280})
+                sheet.insert_chart(last, 0, chart)
                 sheet.set_h_pagebreaks([last])
-                last += 36
+                last += 18
             sheet.print_area(0, 0, last, end)
     return out.getvalue()

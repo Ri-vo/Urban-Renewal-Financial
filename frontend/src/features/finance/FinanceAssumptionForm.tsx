@@ -89,8 +89,8 @@ export function ProjectFinanceInputs({ session, busy, blocked, onDraftChange, on
     onCalculate(next, dirty);
   }}>
     <fieldset disabled={busy}>
-      <legend>대안 사업비·자금조달 조건</legend>
-      <p>공사비 기준면적, 사업비, 월별 수납·지출과 차입·상환 조건을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
+      <legend>대안 사업비·금융 가정</legend>
+      <p>공사비 기준면적, 사업비, 월별 수납·지급 및 명시된 금융비용 일정을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
       <div className="pf-condition-grid">
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>

@@ -168,7 +168,7 @@
             "required": ["kind", "target", "row_id", "state", "reason"],
             "properties": {
               "kind": {"enum": ["pf", "market_price"]},
-              "target": {"enum": ["opening_debt", "loan_limit", "interest_rate", "maturity", "price_row"]},
+              "target": {"enum": ["interest_rate", "price_row"]},
               "row_id": {"type": ["string", "null"]},
               "state": {"enum": ["verified", "unverified"]},
               "reason": {"type": ["string", "null"]}

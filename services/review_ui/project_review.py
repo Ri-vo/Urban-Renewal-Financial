@@ -65,10 +65,10 @@ def catalog_only_request(site_id, catalog_date, catalog_id):
                                          note='No model input supplied.', vat_basis='not_applicable')
                                  for k in ('general_sale', 'construction')},
                   revenues={}, costs={})
-    finance = dict(opening_cash=unknown(), opening_debt=unknown(), opening_balance_date=None, schedule=[],
-                   loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable', limit=unknown(),
-                             annual_rate_bps=unknown('bps_per_year'), available_from=None, maturity=None,
-                             revolving=False, interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
+    finance = dict(opening_cash=unknown(), opening_balance_date=None, schedule=[],
+                   loan=dict(facility_id='unknown', borrower_id='unknown', purpose='Unavailable',
+                             annual_rate_bps=unknown('bps_per_year'),
+                             interest_mode='opening_balance_rate', terms_note='Terms unavailable.'))
     return dict(contract_version=CONTRACT, model_version=MODEL, plan=plan, scenario=scenario, budget=budget, finance=finance)
 
 
@@ -91,6 +91,8 @@ def _legacy_catalog_snapshot_request(site_id, catalog_date, catalog_id, *, regio
         note='No model input supplied.', vat_basis='not_applicable')
     snapshot['budget']['revenues'] = {k: account() for k in legacy_revenues}
     snapshot['budget']['costs'] = {k: account() for k in legacy_costs}
+    snapshot['finance']['opening_debt'] = unknown()
+    snapshot['finance']['loan'].update(limit=unknown(), available_from=None, maturity=None, revolving=False)
     if not regional:
         snapshot['finance']['opening_balance_date'] = catalog_date[:7] + '-01'
         snapshot['finance']['loan']['available_from'] = catalog_date[:7]
@@ -207,10 +209,12 @@ def inspect_project(catalog_id):
     # Retained research packets may contain dates explicitly marked as structural
     # placeholders; they are not project or loan dates and must stay unknown.
     finance = request['finance']
-    if finance['opening_cash']['status'] == finance['opening_debt']['status'] == 'unknown':
+    if finance['opening_cash']['status'] == (finance.get('opening_debt') or {}).get('status', 'unknown') == 'unknown':
         finance['opening_balance_date'] = None
     if 'structural' in finance['loan']['terms_note'].lower():
-        finance['loan']['available_from'] = finance['loan']['maturity'] = None
+        for key in ('available_from', 'maturity'):
+            if key in finance['loan']:
+                finance['loan'][key] = None
     source = dict(contract_version='b1-data-v1', source='sites', mode='recorded', state='partial',
                   source_version=fields.get('source_version', catalog_id.rsplit(':', 1)[0]),
                   freshness=dict(retrieval='recorded', reference='unverified'), records=[site], total_count=1,

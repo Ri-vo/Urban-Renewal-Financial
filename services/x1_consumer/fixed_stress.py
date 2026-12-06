@@ -15,7 +15,7 @@ def _has_financing_baseline(base):
     if base.get('status') == 'calculated':
         return True
     scoped = base.get('scoped_metrics') or {}
-    return any(scoped.get(k) is not None for k in ('finance_cost', 'closing_debt', 'peak_debt_before_repayment'))
+    return scoped.get('finance_cost') is not None
 
 
 def _parse_terms(terms, *, cost_default=True, delay_default=True, require_financing_confirmation=True):
@@ -81,6 +81,7 @@ def add_months(value, count):
 
 
 def metrics(result):
+    pre = result.get('pre_financing_summary') or {}
     if result['status'] != 'calculated':
         scoped = result.get('scoped_metrics') or {}
         return dict(
@@ -97,11 +98,11 @@ def metrics(result):
             first_shortfall_month=None,
             first_shortfall_amount=None,
             maximum_cash_deficit=None,
-            peak_debt_before_repayment=scoped.get('peak_debt_before_repayment'),
+            pre_financing_max_cash_shortfall=pre.get('maximum_cash_shortfall', scoped.get('pre_financing_max_cash_shortfall')),
+            pre_financing_first_shortfall_month=pre.get('first_shortfall_month'),
+            pre_financing_max_shortfall_month=pre.get('max_shortfall_month'),
             direct_construction=scoped.get('cost_before_finance'),
             closing_cash=None,
-            closing_debt=scoped.get('closing_debt'),
-            maturity_unpaid_months=None,
         )
     rows = result['periods']
     first = next((r for r in rows if r['cash_deficit'] > 0), None)
@@ -118,16 +119,20 @@ def metrics(result):
                 first_shortfall_month=first['month'] if first else None,
                 first_shortfall_amount=first['cash_deficit'] if first else 0,
                 maximum_cash_deficit=result['maximum_cash_deficit'],
-                peak_debt_before_repayment=max(r['opening_debt'] + r['debt_draw'] for r in rows),
+                pre_financing_max_cash_shortfall=pre.get('maximum_cash_shortfall'),
+                pre_financing_first_shortfall_month=pre.get('first_shortfall_month'),
+                pre_financing_max_shortfall_month=pre.get('max_shortfall_month'),
                 direct_construction=next(line['economic_total'] for line in result['lines'] if line['id'] == 'construction'),
-                closing_cash=result['closing_cash'], closing_debt=result['closing_debt'],
-                maturity_unpaid_months=[r['month'] for r in rows if r['maturity_unpaid']])
+                closing_cash=result['closing_cash'])
 
 
-def _metric_reasons(before, after):
+def _metric_reasons(before, after, after_result=None):
     reasons = {}
     ok = {key: before[key] is not None and after[key] is not None
-          for key in ('revenue', 'cost_before_finance', 'finance_cost', 'peak_debt_before_repayment', 'closing_debt')}
+          for key in ('revenue', 'cost_before_finance', 'finance_cost')}
+    fin_reason = ('financing_cost_requires_debt_schedule'
+                  if (after_result or {}).get('reason') == 'financing_cost_requires_debt_schedule'
+                  else 'missing_financing_terms_or_schedule')
 
     def missing_combo(need_rev, need_cost, need_fin=False):
         missing = [
@@ -144,7 +149,7 @@ def _metric_reasons(before, after):
         if missing == ['cost']:
             return 'missing_construction_cost'
         if missing == ['fin']:
-            return 'missing_financing_terms_or_schedule'
+            return fin_reason
         if missing == ['rev', 'cost']:
             return 'missing_revenue_and_construction_cost'
         return 'missing_revenue_cost_or_financing'
@@ -161,15 +166,13 @@ def _metric_reasons(before, after):
     elif before['construction_cost_coverage_ratio'] is None or after['construction_cost_coverage_ratio'] is None:
         reasons['construction_cost_coverage_ratio'] = 'zero_construction_cost'
 
-    if not ok['peak_debt_before_repayment']:
-        reasons['peak_debt_before_repayment'] = 'missing_debt_schedule_or_opening_debt'
-    if not ok['closing_debt']:
-        reasons['closing_debt'] = 'missing_debt_schedule_or_opening_debt'
+    if before['pre_financing_max_cash_shortfall'] is None or after['pre_financing_max_cash_shortfall'] is None:
+        reasons['pre_financing_max_cash_shortfall'] = 'missing_cash_flow_ledger_inputs'
     if not ok['finance_cost']:
-        reasons['finance_cost'] = 'missing_financing_terms_or_schedule'
+        reasons['finance_cost'] = fin_reason
 
     if before['interest_paid'] is None or after['interest_paid'] is None:
-        reasons['interest_paid'] = 'missing_financing_terms_or_schedule' if not ok['finance_cost'] else 'missing_monthly_cash_flow_ledger'
+        reasons['interest_paid'] = fin_reason if not ok['finance_cost'] else 'missing_monthly_cash_flow_ledger'
 
     after_fin_reason = missing_combo(True, True, True)
     for key in ('scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds'):
@@ -182,9 +185,9 @@ def _metric_reasons(before, after):
         reasons['construction_and_financing_cost_coverage_ratio'] = 'nonpositive_cost_and_finance_denominator'
 
     for key in ('first_shortfall_month', 'first_shortfall_amount', 'maximum_cash_deficit',
-                'closing_cash', 'maturity_unpaid_months'):
+                'closing_cash'):
         if before[key] is None or after[key] is None:
-            reasons[key] = 'missing_cash_flow_ledger_inputs'
+            reasons[key] = fin_reason if fin_reason == 'financing_cost_requires_debt_schedule' else 'missing_cash_flow_ledger_inputs'
     return reasons
 
 
@@ -300,21 +303,28 @@ def run(view, terms, cost=True, delay=True):
     result = calculate(request, binding(request))
     if result.get('status') not in ('calculated', 'blocked_missing_inputs'):
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
-    if result.get('semantic_reason') or (result.get('financing_constraints') or {}).get('state') == 'violated':
+    if result.get('semantic_reason'):
         return dict(state='not_calculable', reason=result.get('reason') or result.get('semantic_reason') or 'invalid_stress_input', overflow=[])
     if base['status'] == 'calculated' and result['status'] != 'calculated':
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])
     before, after = metrics(base), metrics(result)
     differences = {key: (after[key] - value if type(value) is int and type(after[key]) is int else None)
                    for key, value in before.items()}
-    metric_reasons = {} if (base['status'] == 'calculated' and result['status'] == 'calculated') else _metric_reasons(before, after)
-    ledger_fields = ('month', 'opening_cash', 'opening_debt', 'receipts', 'payments',
-                     'project_cf', 'financing_cf', 'equity_cf', 'investor_cf', 'closing_cash',
-                     'closing_debt', 'cash_deficit', 'interest_paid', 'fees_paid', 'debt_draw',
-                     'principal_repayment', 'equity_injection', 'maturity_unpaid')
+    metric_reasons = {} if (base['status'] == 'calculated' and result['status'] == 'calculated') else _metric_reasons(before, after, result)
+    ledger_fields = ('month', 'opening_cash', 'receipts', 'payments',
+                     'project_cf', 'cumulative_project_cf', 'financing_cf', 'closing_cash',
+                     'cash_deficit', 'interest_paid', 'fees_paid')
     def ledger(value):
         if value.get('periods') is not None:
-            return [dict((field, row[field]) for field in ledger_fields) for row in value['periods']]
+            return [dict((field, row.get(field)) for field in ledger_fields) for row in value['periods']]
+        if value.get('project_cash_flow') is not None:
+            rows = []
+            for pcf in value['project_cash_flow']:
+                row = {field: None for field in ledger_fields}
+                row.update(month=pcf['month'], receipts=pcf['receipts'], payments=pcf['payments'],
+                           project_cf=pcf['project_cf'], cumulative_project_cf=pcf['cumulative_project_cf'])
+                rows.append(row)
+            return rows
         value_lines = {line['id']: line for line in (value.get('lines') or [])}
         gs = (value_lines.get('general_sale') or {}).get('allocations')
         con = (value_lines.get('construction') or {}).get('allocations')

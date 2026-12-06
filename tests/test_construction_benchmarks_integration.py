@@ -33,6 +33,9 @@ FIXTURE_PATH = Path(__file__).resolve().parents[1] / 'services' / 'x1_consumer' 
 
 def _base_request():
     req = convert_legacy_request(json.loads(FIXTURE_PATH.read_text(encoding='utf-8')))
+    req['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    for row in req['finance']['schedule']:
+        row['interest_paid'] = {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': '사용자 명시 입력'}
     req['semantic_scope'] = fixture_scope(req)
     return req
 
@@ -301,8 +304,8 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         self.assertEqual(dur_req['scenario']['payment_weights'][:len(old_periods)], old_payment_weights)
         self.assertTrue(all(w is None for w in dur_req['scenario']['payment_weights'][len(old_periods):]))
         added_row = dur_req['finance']['schedule'][-1]
-        self.assertEqual(added_row['debt_draw']['status'], 'unknown')
-        self.assertIsNone(added_row['debt_draw']['value'])
+        self.assertEqual(added_row['fees_paid']['status'], 'unknown')
+        self.assertIsNone(added_row['fees_paid']['value'])
         pipeline.adopt_construction_benchmark(pipeline.revision, dur_req)
         after_dur = pipeline.view()['request']
         self.assertEqual(after_dur['plan']['version'], after_cost['plan']['version'])
@@ -314,14 +317,13 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
         extra_months = len(new_periods) - len(old_periods)
         for m_idx in range(len(old_periods), len(new_periods)):
             row = completed_req['finance']['schedule'][m_idx]
-            for flow_key in ('equity_injection', 'debt_draw', 'principal_repayment', 'fees_paid'):
+            for flow_key in ('fees_paid', 'interest_paid'):
                 row[flow_key] = {'value': 0, 'status': 'assumed', 'unit': 'KRW', 'as_of': '2026-12-05', 'note': '사용자 명시 입력'}
             completed_req['scenario']['payment_weights'][m_idx] = '0'
             completed_req['scenario']['receipt_weights'][m_idx] = '0'
             for side in ('revenues', 'costs'):
                 for item in completed_req['budget'][side].values():
                     item['weights'][m_idx] = '0'
-        completed_req['finance']['loan']['maturity'] = new_periods[-1]
         pipeline.edit(pipeline.revision, completed_req)
 
         # Both cost and duration benchmark provenance remain intact after completing unknown months
@@ -356,7 +358,7 @@ class TestConstructionBenchmarksIntegration(unittest.TestCase):
             'generated_at': '2026-12-05T18:00:00Z',
             'decision': {'value': 'continue', 'note': '테스트 검토'},
             'comparison': None,
-            'sections': ['summary', 'assumptions', 'economics', 'cashflow', 'debt', 'risk', 'sources'],
+            'sections': ['summary', 'assumptions', 'economics', 'cashflow', 'risk', 'sources'],
             'target': {
                 'session_id': 's-1',
                 'event_version': 2,

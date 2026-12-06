@@ -42,21 +42,23 @@ class V1Tests(unittest.TestCase):
         self.assertFalse(report['separate_human_review_completed'])
 
     def test_packaged_dev1_matches_v1_independent_controls(self):
-        # DEV1 2.0 removes legacy non-general-sale revenues/costs and equity_distribution.
+        # DEV1 2.0 removes legacy non-general-sale revenues/costs and detailed debt/equity schedules.
         for name in CASES:
             request = convert_legacy_request(deepcopy(__import__('json').loads(
-                (__import__('pathlib').Path(__file__).resolve().parents[2] / 'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text(encoding='utf-8'))))
+                (__import__('pathlib').Path(__file__).resolve().parents[2] / 'services/x1_consumer/fixtures/synthetic_financed.json').read_text(encoding='utf-8'))))
             from .oracle import case_terms
             price, rate = CASES[name]
             terms = case_terms(name)
+            wanted = expected(name)
             request['scenario']['price_rows'][0]['price_krw'] = int(price)
             request['scenario']['construction_rate_krw_m2'] = rate
             request['scenario']['scenario_id'] = 'V1-' + name
             request['finance']['loan']['annual_rate_bps']['value'] = terms['annual_bps']
             request['scenario']['receipt_weights'] = list(terms['receipt_weights'])
+            for row, period in zip(request['finance']['schedule'], wanted['periods']):
+                row['interest_paid']['value'] = int(period['interest_paid'])
             result = dev1_model.calculate(request, dev1_model.binding(request))
             self.assertEqual(result['status'], 'calculated')
-            wanted = expected(name)
             rev = wanted['economics']['revenue'] - 350
             cost = wanted['economics']['cost_before_finance'] - 200
             fin = wanted['economics']['finance_cost']
@@ -64,7 +66,17 @@ class V1Tests(unittest.TestCase):
             self.assertEqual(result['economics']['cost_before_finance'], cost)
             self.assertEqual(result['economics']['finance_cost'], fin)
             self.assertEqual(result['economics']['scoped_margin_after_finance'], rev - cost - fin)
-            self.assertEqual(result['closing_cash'], wanted['closing_cash'] + 330)
+            self.assertEqual(result['closing_cash'], 10 + rev - cost - fin)
+
+    def test_legacy_opening_balance_rate_reports_dependency_without_zeroing(self):
+        legacy = convert_legacy_request(deepcopy(__import__('json').loads(
+            (__import__('pathlib').Path(__file__).resolve().parents[2] / 'urban-renewal-data/fixtures/dev1/synthetic_financed.json').read_text(encoding='utf-8'))))
+        result = dev1_model.calculate(legacy, dev1_model.binding(legacy))
+        self.assertEqual(result['status'], 'blocked_missing_inputs')
+        self.assertEqual(result['reason'], 'financing_cost_requires_debt_schedule')
+        self.assertEqual(result['financing_cost_dependency'], 'opening_balance_rate_requires_removed_debt_schedule')
+        self.assertIsNone(result['economics'])
+        self.assertEqual(result['scoped_metrics']['pre_financing_max_cash_shortfall'], 190)
 
     def test_deliberate_financial_miscalculation_is_detected(self):
         import sys

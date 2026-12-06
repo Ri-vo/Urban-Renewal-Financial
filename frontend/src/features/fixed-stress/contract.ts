@@ -42,8 +42,11 @@ const metricFields = {
   additional_funding_required: money.nullable(), remaining_funds: money.nullable(),
   finance_cost: money.nullable(), interest_paid: money.nullable(),
   first_shortfall_month: month.nullable(), first_shortfall_amount: money.nullable(),
-  maximum_cash_deficit: money.nullable(), peak_debt_before_repayment: money.nullable(),
-  closing_cash: money.nullable(), closing_debt: money.nullable(), maturity_unpaid_months: z.array(month).nullable(),
+  maximum_cash_deficit: money.nullable(),
+  pre_financing_max_cash_shortfall: money.nullable(),
+  pre_financing_first_shortfall_month: month.nullable(),
+  pre_financing_max_shortfall_month: month.nullable(),
+  closing_cash: money.nullable(),
 };
 const metrics = z.strictObject(metricFields);
 const delta = z.strictObject({
@@ -54,15 +57,17 @@ const delta = z.strictObject({
   additional_funding_required: money.nullable(), remaining_funds: money.nullable(),
   finance_cost: money.nullable(), interest_paid: money.nullable(),
   first_shortfall_month: z.null(), first_shortfall_amount: money.nullable(),
-  maximum_cash_deficit: money.nullable(), peak_debt_before_repayment: money.nullable(),
-  closing_cash: money.nullable(), closing_debt: money.nullable(), maturity_unpaid_months: z.null(),
+  maximum_cash_deficit: money.nullable(),
+  pre_financing_max_cash_shortfall: money.nullable(),
+  pre_financing_first_shortfall_month: z.null(),
+  pre_financing_max_shortfall_month: z.null(),
+  closing_cash: money.nullable(),
 });
 const row = z.strictObject({
-  month, opening_cash: money.nullable(), opening_debt: money.nullable(), receipts: money.nullable(), payments: money.nullable(),
-  project_cf: money.nullable(), financing_cf: money.nullable(), equity_cf: money.nullable(), investor_cf: money.nullable(),
-  closing_cash: money.nullable(), closing_debt: money.nullable(), cash_deficit: money.nullable(), interest_paid: money.nullable(),
-  fees_paid: money.nullable(), debt_draw: money.nullable(), principal_repayment: money.nullable(), equity_injection: money.nullable(),
-  maturity_unpaid: z.boolean().nullable(),
+  month, opening_cash: money.nullable(), receipts: money.nullable(), payments: money.nullable(),
+  project_cf: money.nullable(), cumulative_project_cf: money.nullable(), financing_cf: money.nullable(),
+  closing_cash: money.nullable(), cash_deficit: money.nullable(), interest_paid: money.nullable(),
+  fees_paid: money.nullable(),
 });
 const line = z.strictObject({
   side: z.enum(['revenue', 'cost']), economic_total: money.nullable(), cash_total: money.nullable(), allocations: z.array(money).nullable(),
@@ -141,11 +146,11 @@ export const metricReasonText: Record<string, string> = {
   missing_construction_cost: '직접 공사비 미입력으로 미산정',
   missing_revenue_and_construction_cost: '일반분양 매출 및 직접 공사비 미입력으로 미산정',
   zero_construction_cost: '직접 공사비가 0원이어서 비율 미산정',
-  missing_debt_schedule_or_opening_debt: '기초 차입잔액 또는 차입·상환 일정 미입력으로 미산정',
-  missing_financing_terms_or_schedule: '대출 조건(금리·기간·수수료) 또는 차입 일정 미입력으로 미산정',
+  financing_cost_requires_debt_schedule: '월초 차입잔액 기준 이자 산정은 제거된 차입·상환 일정에 의존하므로 미산정',
+  missing_financing_terms_or_schedule: '명시된 금융비용(이자·수수료) 일정 미입력으로 미산정',
   missing_monthly_cash_flow_ledger: '월별 전체 자금수지 원장 입력(기초 현금·일정) 누락으로 미산정',
   missing_revenue_cost_or_financing: '일반분양 매출, 공사비 또는 금융 조건 미입력으로 미산정',
   nonpositive_cost_and_finance_denominator: '공사비 및 금융비용 합계가 0 이하여서 비율 미산정',
-  missing_cash_flow_ledger_inputs: '기초 현금, 수납·지급 일정 또는 월별 자금조달 일정 누락으로 미산정',
+  missing_cash_flow_ledger_inputs: '기초 현금, 수납·지급 일정 또는 월별 금융비용 일정 누락으로 미산정',
   partial_coverage: '부분 회계 범위로 전체 사업이익 미산정',
 };

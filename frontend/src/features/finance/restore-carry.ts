@@ -9,14 +9,14 @@ import { priceAdoptionFor } from './price-adoption';
  */
 export const TRANSIENT_RESTORE_REASONS: ReadonlySet<string> = new Set(['pf_evidence_database_unavailable', 'market_snapshot_unavailable']);
 
-type PfTarget = 'opening_debt' | 'loan_limit' | 'interest_rate' | 'maturity';
+type PfTarget = 'interest_rate';
 /** 복원 때 일시 장애로 미확인이 된 근거. 탭 저장본에 원래 근거를 남기는 데만 쓴다(화면·계산·서버 명령에는 쓰지 않는다). */
 export type RestoreCarry = { sessionId: string; original: ReviewRequest; demoted: ReviewRequest; pf: PfTarget[]; rows: string[] };
 
 export function restoreCarry(original: ReviewRequest, reply: Session): RestoreCarry | null {
   const transient = (reply.view.restore_verification?.items ?? [])
     .filter(item => item.state === 'unverified' && item.reason !== null && TRANSIENT_RESTORE_REASONS.has(item.reason));
-  const pf = transient.flatMap(item => item.kind === 'pf' && item.target !== 'price_row' ? [item.target] : []);
+  const pf = transient.flatMap(item => item.kind === 'pf' && item.target === 'interest_rate' ? [item.target] : []);
   const rows = transient.flatMap(item => item.kind === 'market_price' && item.row_id !== null ? [item.row_id] : []);
   if (!pf.length && !rows.length) return null;
   return { sessionId: reply.session_id, original: structuredClone(original), demoted: structuredClone(reply.view.request), pf, rows };
@@ -24,8 +24,7 @@ export function restoreCarry(original: ReviewRequest, reply: Session): RestoreCa
 
 const same = (a: unknown, b: unknown) => a === undefined || b === undefined ? a === b : sameJson(a, b);
 const loan = (request: ReviewRequest) => asRecord(asRecord(request.finance)?.loan);
-const slot = (request: ReviewRequest, target: Exclude<PfTarget, 'maturity'>) => target === 'opening_debt'
-  ? asRecord(request.finance)?.opening_debt : loan(request)?.[target === 'loan_limit' ? 'limit' : 'annual_rate_bps'];
+const slot = (request: ReviewRequest, _target: PfTarget) => loan(request)?.annual_rate_bps;
 const priceRow = (request: ReviewRequest, rowId: string) => (Array.isArray(request.scenario.price_rows) ? request.scenario.price_rows : [])
   .find(row => asRecord(row)?.row_id === rowId) as Record<string, unknown> | undefined;
 const generalSale = (request: ReviewRequest) => asRecord(asRecord(asRecord(request.budget)?.base_evidence)?.general_sale);
@@ -47,19 +46,10 @@ export function persistedRestoreRequest(session: Session, carry?: RestoreCarry |
   const next = structuredClone(current) as ReviewRequest & Record<string, unknown>;
   let grafted = false;
   for (const target of carry.pf) {
-    if (target === 'maturity') {
-      const original = asRecord(carry.original.pf_maturity_adoption);
-      if (original && current.pf_maturity_adoption === undefined && same(loan(current)?.maturity, loan(carry.demoted)?.maturity) &&
-          same(loan(current)?.maturity, loan(carry.original)?.maturity)) {
-        next.pf_maturity_adoption = structuredClone(original);
-        grafted = true;
-      }
-      continue;
-    }
     const original = asRecord(slot(carry.original, target));
-    const holder = target === 'opening_debt' ? asRecord(next.finance) : loan(next);
+    const holder = loan(next);
     if (!original || !holder || !same(slot(current, target), slot(carry.demoted, target))) continue;
-    holder[target === 'opening_debt' ? 'opening_debt' : target === 'loan_limit' ? 'limit' : 'annual_rate_bps'] = structuredClone(original);
+    holder.annual_rate_bps = structuredClone(original);
     grafted = true;
   }
   let marketAssumption = false;

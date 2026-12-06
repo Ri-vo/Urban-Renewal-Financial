@@ -127,7 +127,7 @@ def test_row_id_is_part_of_the_operation_and_limited_to_sale_price():
     with pytest.raises(SessionError) as conflict:
         store.run_risk(baseline, 'op', 'sale_price', [990], row_id='S60-1F')
     assert conflict.value.code == 'operation_id_conflict'
-    for variable, row_id in (('interest_rate', 'S60-1F'), ('sale_price', ''), ('sale_price', 3)):
+    for variable, row_id in (('construction_cost', 'S60-1F'), ('sale_price', ''), ('sale_price', 3)):
         with pytest.raises(SessionError) as invalid:
             store.run_risk(baseline, 'bad-' + variable, variable, [990], row_id=row_id)
         assert invalid.value.code == 'invalid_risk_request'

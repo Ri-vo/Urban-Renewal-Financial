@@ -23,6 +23,12 @@ def fixture(case):
     raw = (sindang() if case == 'sindang' else gocheok())
     template = build_pipeline('synthetic')
     request = convert_legacy_request(raw['request'])
+    oracle_rows = reference(case)['rows']
+    request['finance']['loan']['interest_mode'] = 'explicit_schedule'
+    for row, ref_row in zip(request['finance']['schedule'], oracle_rows):
+        row['interest_paid'] = dict(
+            value=int(ref_row['interest_paid']), status='assumed', unit='KRW',
+            as_of=request['finance']['opening_balance_date'], note='Explicit scenario interest from reference.')
     request['semantic_scope'] = fixture_scope(request)
     if raw['construction_total'] is not None:
         request['p33_construction_total'] = raw['construction_total']
@@ -50,8 +56,7 @@ def test_p33_http_apply_and_compare(server,site):
     assert baseline['current']['metrics']['scoped_margin_after_finance'] == str(expected_margin)
     variable, center = ('construction_total_krw',616_808_000_000) if site=='sindang' else ('sale_price_krw',957_700_000)
     query=request(ref,variable=variable,lower=str(center-1),upper=str(center+1),
-                  goals=[dict(metric='scoped_margin_after_finance',op='>=',value=str(expected_margin)),
-                         dict(metric='maturity_unpaid',op='<=',value=False)])
+                  goals=[dict(metric='scoped_margin_after_finance',op='>=',value=str(expected_margin))])
     reply=call(server,path+'run',query)
     assert reply['best']==str(center)
     assert [p['state'] for p in reply['evaluations']]==(['feasible','feasible','infeasible'] if site=='sindang' else
@@ -111,9 +116,10 @@ def test_concurrent_maximum_grid():
     baselines=[store.reverse.baseline(s['session_id'])['baseline'] for s in sessions]
     started=perf_counter()
     with ThreadPoolExecutor(max_workers=2) as worker:
-        jobs=[worker.submit(store.reverse.run,s['session_id'],request(ref,variable='annual_rate_bps',
-            lower='372',upper='628',goals=[dict(metric='maximum_cash_deficit',op='<=',value='5000000000')]))
-            for s,ref in zip(sessions,baselines)]
+        jobs=[worker.submit(store.reverse.run,s['session_id'],request(ref,variable='sale_price_krw',
+            lower=str(base_price - 128),upper=str(base_price + 128),
+            goals=[dict(metric='maximum_cash_deficit',op='<=',value='500000000000')]))
+            for s,ref,base_price in zip(sessions,baselines,(957_700_000,1_600_000_000))]
         answers=[job.result(8) for job in jobs]
     assert all(len(r['evaluations'])==257 for r in answers)
     print(f"P33 maximum-grid concurrency wall_ms={(perf_counter()-started)*1000:.1f}; elapsed_ms={[r['elapsed_ms'] for r in answers]}")
@@ -160,29 +166,33 @@ def test_reverse_search_uses_scoped_cost_without_opening_cash():
     assert baseline['economics'] is None and baseline['periods'] is None
     assert engine.metric(baseline, 'finance_cost') == 8
     assert engine.metric(baseline, 'closing_cash') is None
-    request['finance']['loan']['limit'].update(value=None, status='unknown')
-    assert engine.metric(engine.forward(model), 'finance_cost') == 8
+    legacy = deepcopy(request)
+    legacy['finance']['loan']['limit'] = dict(value=1, status='assumed', unit='KRW', as_of='2026-11-05', note='legacy')
+    assert engine.metric(engine.forward({**model, 'request': legacy}), 'finance_cost') == 8
     result = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
                            [('cost_before_finance', '<=', 100000)])
     assert result['status'] == 'all_feasible' and result['best'] == 1
 
 
-def test_infeasible_debt_preserves_independent_metrics_but_search_rejects():
+def test_opening_balance_rate_preserves_independent_metrics_but_search_rejects_after_finance():
     from domain.finance import p33_underwriting as engine
     from services.x1_consumer.factory import build_pipeline
     from services.x1_consumer.finance_input import model_request
 
     request = model_request(build_pipeline(calculate=False).request)
-    request['finance']['loan']['limit']['value'] = 0
-    request['finance']['opening_cash'].update(value=None, status='unknown')
+    request['finance']['loan']['interest_mode'] = 'opening_balance_rate'
+    for row in request['finance']['schedule']:
+        row['interest_paid'] = None
     model = dict(version=engine.VERSION, request=request, construction_total=None)
     result = engine.forward(model)
-    assert result['financing_constraints']['state'] == 'violated'
+    assert result['status'] == 'blocked_missing_inputs'
+    assert result['reason'] == 'financing_cost_requires_debt_schedule'
     assert result['scoped_metrics']['cost_before_finance'] is not None
     assert result['economics'] is None and result['periods'] is None
+    assert engine.metric(result, 'scoped_margin_after_finance') is None
     search = engine.search(model, 'construction_rate_krw_m2', 0, 1, 1,
-                           [('cost_before_finance', '<=', 100000)])
-    assert search['status'] == 'infeasible'
+                           [('scoped_margin_after_finance', '>=', 0)])
+    assert search['status'] == 'unsupported_metric'
 
 
 
@@ -204,11 +214,11 @@ def test_partial_semantic_scope_uses_finance_evaluation_for_every_candidate_and_
     assert view['result']['scoped_metrics']['finance_cost'] is not None
     path = session_path(session) + '/reverse/'
     ref = call(server, path + 'baseline')['baseline']
-    query = request(ref, variable='annual_rate_bps', lower='500', upper='501',
-                    goals=[dict(metric='finance_cost', op='>=', value='0')])
+    query = request(ref, variable='sale_price_krw', lower='957700000', upper='957700001',
+                    goals=[dict(metric='revenue', op='>=', value='0')])
     reply = call(server, path + 'run', query)
     assert reply['status'] == 'all_feasible'
-    selected = p33_underwriting.candidate(model_for(view), 'annual_rate_bps', 501, 0)
+    selected = p33_underwriting.candidate(model_for(view), 'sale_price_krw', int(reply['best']), 0)
     expected = evaluate_candidate(selected, view['request'])
     assert reply['candidate']['metrics'] == impact(expected)['metrics']
     assert reply['candidate']['metrics']['revenue'] is not None

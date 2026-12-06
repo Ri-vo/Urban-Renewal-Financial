@@ -36,9 +36,7 @@
 | `project_profit_delta` | 최신 전망 손익 − 기준 손익. 동일 사업·원천·Site/Plan/Scenario·모델·원화·모델 기간과 손익 정의가 일치할 때만 제공 |
 | `first_shortfall_month` | `cash_deficit > 0`인 최초 월. 전체 기간에 부족이 없으면 `not_applicable`, null과 `no_shortfall` |
 | `first_shortfall_amount` | 첫 부족월의 `cash_deficit`. 전체 기간 계산 완료 및 부족 없음이면 0 |
-| `peak_borrowing_balance` | 월말 `closing_debt`의 최댓값(`maximum_month_end_closing_debt`). 화면 명칭 '월말 최대 차입잔액' |
-| `peak_debt_before_repayment` | 각 월 `opening_debt + debt_draw`의 최댓값(`maximum_opening_debt_plus_draw_before_repayment`), X1·DEV1 같은 이름 지표와 동일 정의. 화면 명칭 '상환 전 최대 차입잔액'. 같은 달 인출·상환이 있으면 월말 최대보다 클 수 있으며 두 지표를 합치거나 서로 비교하지 않는다. 미계산(`not_calculated`) 투영이라도 저장된 X1 `scoped_metrics.peak_debt_before_repayment`가 정수면 이 셀만 `confirmed`로 그 값을 쓴다(#295). 다른 셀과 투영 `status`·`reason`은 그대로 미계산이다 |
-| `periods` | DEV1 월별 수납·지급, 인출·상환·이자, 월말 현금·차입 및 부족액 |
+| `periods` | DEV1 월별 수납·지급, 이자·수수료, 월말 현금 및 부족액 |
 
 DEV1의 blocked 입력은 기존 사유와 미산정으로 응답한다. 과거 계산의 수치를 현재 값으로 채우지 않는다. PF 한도 초과 부족액, 브릿지·본PF 분리 잔액, 계약 확정 총사업비는 각각 null과 미지원 사유를 갖는다. 실제 대환 자금 배분, 다중 트랜치, 보증 현실화, 실제 대주 승인 역시 미지원이다. 이천 부발의 보증표 제외는 상환 확정 근거가 아니며 양지7의 분류 상충은 연구에서 유지한다.
 
@@ -85,7 +83,7 @@ MF2 위험 직접 등록은 기존 `POST /{id}/risks`를 그대로 사용한다.
 
 | 공식 기준 | 검증 |
 | --- | --- |
-| 비교·금융 산술 | 소형 원장의 수기 결과로 원화 차이·손익·부족월/액·최대 월말 차입·월별 경로 대조 |
+| 비교·금융 산술 | 소형 원장의 수기 결과로 원화 차이·손익·부족월/액·월별 경로 대조 |
 | 0·누락·미지원·판본 | 0 보존, 누락/이전 기준/원천 불일치 차단, 입력 미산정, stale 값 분리 |
 | PF 날짜 및 조치 | 지연/동일/이전/누락, 다른 일정 보존, 중복 방지, 담당·기한·조치, 일정 이력과 재계산 연계 |
 | 등록과 안전성 | 표시용 진입에서 무등록, 등록 재시도, 409, 사업 간 격리, 실패 원자성, 원 판단 불변 |

@@ -12,12 +12,11 @@ const labels = {
   scoped_margin_before_finance: '금융 전 부분 수지', scoped_margin_after_finance: '금융 후 부분 수지',
   additional_funding_required: '추가 조달 필요액', remaining_funds: '범위 내 잔여 자금',
   closing_cash: '기말 현금잔액', maximum_cash_deficit: '최대 월말 부족액',
-  peak_debt_before_repayment: '상환 전 최대 차입잔액', interest_paid: '누적 지급 이자',
+  interest_paid: '누적 지급 이자',
 };
 
 const monthly = [
-  ['closing_cash', '현금 차이'], ['closing_debt', '차입잔액 차이'],
-  ['principal_repayment', '상환 차이'], ['interest_paid', '이자 차이'],
+  ['closing_cash', '현금 차이'], ['interest_paid', '이자 차이'], ['fees_paid', '수수료 차이'],
 ] as const;
 
 export function comparisonAmount(value: number | null) {
@@ -77,14 +76,13 @@ function ConstructionBasis({ baseline, alternative }: { baseline: Session | null
 
 function summaryAmount(result: CurrentResult, key: keyof typeof labels) {
   if (!result) return null;
-  if (key === 'peak_debt_before_repayment') return fundingSummary(result.periods).peakDebt;
   if (key === 'interest_paid') return fundingSummary(result.periods).paidInterest;
   if (key === 'closing_cash' || key === 'maximum_cash_deficit') return result[key];
   return result.economics[key];
 }
 
 type Comparable = Extract<ComparisonView, { state: 'comparable' }>;
-const briefMetrics = ['peak_debt_before_repayment', 'interest_paid', 'maximum_cash_deficit', 'closing_cash'] as const;
+const briefMetrics = ['interest_paid', 'maximum_cash_deficit', 'closing_cash'] as const;
 
 export function ComparisonSummary({ comparison, a, b, brief = false, basisMismatch = false }: {
   comparison: Comparable | null;
@@ -192,10 +190,10 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       {a && b && <CashFlowChart title="기준·대안 자금수지 비교" label="기준 결과" periods={a.periods} reference={{label:"대안 결과",periods:b.periods}}/>}
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
       {comparable.periods.length ? <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
-        <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 차입잔액</th><th scope="col">수정안 월말 차입잔액</th>
+        <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 현금</th><th scope="col">수정안 월말 현금</th>
           {monthly.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
-          <td>{comparisonAmount(period.metrics.closing_debt.baseline)}</td><td>{comparisonAmount(period.metrics.closing_debt.alternative)}</td>
+          <td>{comparisonAmount(period.metrics.closing_cash.baseline)}</td><td>{comparisonAmount(period.metrics.closing_cash.alternative)}</td>
           {monthly.map(([key]) => <td key={key}>{comparisonAmount(period.metrics[key].delta)}</td>)}</tr>)}</tbody>
       </table></div> : <p>월별 원장에 필요한 입력을 확인하세요. 표에는 두 안에서 산출된 지표의 차이를 표시합니다.</p>}
       <p className="muted">변경 입력 · {comparable.changed_input_paths.map(path => ({

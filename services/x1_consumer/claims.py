@@ -102,7 +102,7 @@ def analytical_capabilities(result):
         revenue=economics.get('revenue') is not None or general_sale.get('economic_total') is not None,
         partial_financial_analysis=any(metrics.get(key) is not None for key in (
             'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
-            'finance_cost', 'closing_debt', 'peak_debt_before_repayment')),
+            'finance_cost', 'pre_financing_max_cash_shortfall')),
         cash_flow=result.get('status') == 'calculated' and bool(result.get('periods')),
     )
 

@@ -123,11 +123,11 @@ test('unit-rate adoption preserves unknown VAT/finance by default and calculates
 });
 
 test('PR B: sequential source adoption prevents carryover, preserves provenance, and explicit null clears basis area', async () => {
-  const { Finance } = await import('../src/features/finance/FinanceResults');
+  const { Finance, FinanceSafetyDisclosure } = await import('../src/features/finance/FinanceResults');
   const { ScenarioComparison } = await import('../src/features/scenario-comparison/ScenarioComparison');
   const { StressControls, StressResult } = await import('../src/features/fixed-stress/FixedStress');
-  const { RiskWorkspace } = await import('../src/features/risk/RiskWorkspace');
-  const { ReverseUnderwriting } = await import('../src/features/risk/ReverseUnderwriting');
+  const { RiskWorkspace, isRiskGoalSupported } = await import('../src/features/risk/RiskWorkspace');
+  const { isValidReverseRule, percentageFraction, ratioMetric, serializeReverseTargets } = await import('../src/features/risk/ReverseUnderwriting');
   const { sessionSchema } = await import('../src/contracts');
 
   const source = `import json\nfrom services.x1_consumer.factory import build_pipeline\nprint(json.dumps(build_pipeline('manual',calculate=False).request))`;
@@ -186,16 +186,18 @@ test('PR B: sequential source adoption prevents carryover, preserves provenance,
   const clearedBasis = applyConstructionRateInput(confirmedB, { basis: 'explicit', basisAreaM2: null });
   assert.equal(clearedBasis.plan.construction_basis_area_m2, null);
 
-  // 5) Keep basis area when basisAreaM2 is undefined
+  // 5) Keep basis area when basisAreaM2 is undefined (and preserve adopted source date when only assumptions/basis change)
   const keptBasis = applyConstructionRateInput(confirmedB, { basis: 'explicit' });
   assert.equal(keptBasis.plan.construction_basis_area_m2, '9500');
+  assert.equal((keptBasis.budget.base_evidence as any).construction.as_of, sourceB.referenceDate);
 
-  // 6) Manual unit rate change -> replaces adopted sourceB provenance with user assumption
+  // 6) Manual unit rate change -> replaces adopted sourceB provenance and updates as_of date
   const manualEdited = applyConstructionRateInput(confirmedB, {
     rate: '2500000', sourceRef: 'user-input-construction', note: '사용자 직접 단가',
   });
   assert.equal((manualEdited.budget.base_evidence as any).construction.source_ref, 'user-input-construction');
   assert.equal((manualEdited.budget.base_evidence as any).construction.note, '사용자 직접 단가');
+  assert.equal((manualEdited.budget.base_evidence as any).construction.as_of, new Date().toISOString().slice(0, 10));
 
   // 7) UI guidance & downstream components on partial runs from real backend SessionStore
   const hash = 'a'.repeat(64);
@@ -232,12 +234,67 @@ test('PR B: sequential source adoption prevents carryover, preserves provenance,
   }));
   assert.match(disabledStressHtml, /먼저 상단에서 사업수지 산정/);
 
+  // Initial / partial finance states must not render error (.bad) styling
+  const partialDisclosureHtml = renderToStaticMarkup(createElement(FinanceSafetyDisclosure, {
+    session: partialSession, current: true,
+  }));
+  assert.match(partialDisclosureHtml, /class="cv-note-sand">금융 지원 범위 · 확인된 항목만 부분 범위로 계산/);
+  assert.doesNotMatch(partialDisclosureHtml, /class="bad">/);
+  const initialSession = structuredClone(partialSession);
+  initialSession.view.result = null;
+  initialSession.view.calculation_status = 'not_yet_calculated';
+  initialSession.view.finance_safety = {
+    ...partialSession.view.finance_safety,
+    support: 'not_calculable',
+    calculation_status: 'not_yet_calculated',
+    reason: 'not_yet_calculated',
+  };
+  const initialDisclosureHtml = renderToStaticMarkup(createElement(FinanceSafetyDisclosure, {
+    session: initialSession, current: true,
+  }));
+  assert.match(initialDisclosureHtml, /class="cv-note-sand">금융 지원 범위 · 초기 검토 상태 · 산정 전/);
+  assert.doesNotMatch(initialDisclosureHtml, /class="bad">/);
+  const errorDisclosureSession = structuredClone(initialSession);
+  errorDisclosureSession.view.finance_safety.reason = 'finance_cost_scope_unresolved';
+  const errorDisclosureHtml = renderToStaticMarkup(createElement(FinanceSafetyDisclosure, {
+    session: errorDisclosureSession, current: true,
+  }));
+  assert.match(errorDisclosureHtml, /class="bad">금융 지원 범위/);
+
+  // RiskWorkspace goal availability follows metric-level calculation prerequisites
+  const partialAfterFinanceSession = structuredClone(partialSession);
+  if (partialAfterFinanceSession.view.result && partialAfterFinanceSession.view.result.status === 'blocked_missing_inputs') {
+    (partialAfterFinanceSession.view.result.scoped_metrics as Record<string, unknown>).scoped_margin_after_finance = 120000000;
+  }
+  assert.equal(isRiskGoalSupported(partialAfterFinanceSession.view.result, 'scoped_margin_after_finance'), true);
+  assert.equal(isRiskGoalSupported(partialAfterFinanceSession.view.result, 'maximum_cash_deficit'), false);
+  const { act, create } = await import('react-test-renderer');
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const partialBaselineApi = new Proxy({
+    riskBaseline: async () => ({
+      run: {
+        binding: partialAfterFinanceSession.view.result!.binding,
+        mapping: partialAfterFinanceSession.view.mapping,
+        comparison_basis: { coverage: 'partial', interest_mode: 'explicit_schedule' },
+      },
+    }),
+  }, { get: (target: any, key) => target[key] ?? (async () => ({ items: [], total: 0 })) });
+  let riskTree: any;
+  await act(async () => {
+    riskTree = create(createElement(RiskWorkspace, { api: partialBaselineApi, session: partialAfterFinanceSession }));
+  });
+  const optionNodes = riskTree.root.findAllByType('option');
+  const marginOpt = optionNodes.find((n: any) => n.props.value === 'scoped_margin_after_finance');
+  const deficitOpt = optionNodes.find((n: any) => n.props.value === 'maximum_cash_deficit');
+  assert.equal(Boolean(marginOpt?.props.disabled), false);
+  assert.equal(Boolean(deficitOpt?.props.disabled), true);
+
   const riskHtml = renderToStaticMarkup(createElement(RiskWorkspace, {
     api: {} as any, session: null,
   }));
   assert.match(riskHtml, /민감도 분석을 실행하려면 먼저 상단에서 사업수지를 산정/);
 
-  // ReverseUnderwriting schema parses unpriced rows safely on partial runs
+  // ReverseUnderwriting schema and ratio targets (construction_cost_coverage_ratio & construction_and_financing_cost_coverage_ratio)
   const { reverseBaselineSchema } = await import('../src/features/risk/reverse-contract');
   assert.ok(reverseBaselineSchema.safeParse({
     baseline: { session_id: 's', event_version: 0, run_id: hash, run: { binding: partialSession.view.result!.binding, mapping: partialSession.view.mapping, revision: 1, request_sequence: 1, source_snapshot: hash, source_mode: 'mock', comparison_basis: { currency: 'KRW', periods: [], plan_id: 'p', scenario_id: 's', reference_date: '2025-01-01', model: 'm', contract: 'c', scope_note: 'n', quantity_definition: {}, base_definitions: {}, stream_definitions: { revenues: {}, costs: {} }, interest_mode: 'explicit_schedule', coverage: 'partial', semantic_scope: null } } },
@@ -246,9 +303,16 @@ test('PR B: sequential source adoption prevents carryover, preserves provenance,
     current: { metrics: { closing_cash: null, cost_before_finance: '21552375000' }, binding: {}, periods: [] },
     coverage: 'partial', assumptions: 'partial', provenance: {},
   }).success);
-  assert.ok(RenderCheckReverse(ReverseUnderwriting));
+  assert.equal(ratioMetric('construction_cost_coverage_ratio'), true);
+  assert.equal(ratioMetric('construction_and_financing_cost_coverage_ratio'), true);
+  assert.equal(ratioMetric('closing_cash'), false);
+  const ratioRules = [
+    { metric: 'construction_cost_coverage_ratio', op: '>=', value: percentageFraction('12.5'), percentDraft: '12.5' },
+    { metric: 'construction_and_financing_cost_coverage_ratio', op: '>=', value: percentageFraction('20'), percentDraft: '20' },
+  ];
+  assert.ok(ratioRules.every(isValidReverseRule));
+  assert.deepEqual(serializeReverseTargets(ratioRules), [
+    { metric: 'construction_cost_coverage_ratio', op: '>=', value: { numerator: '1', denominator: '8' } },
+    { metric: 'construction_and_financing_cost_coverage_ratio', op: '>=', value: { numerator: '1', denominator: '5' } },
+  ]);
 });
-
-function RenderCheckReverse(Component: unknown) {
-  return typeof Component === 'function';
-}

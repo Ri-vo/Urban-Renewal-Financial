@@ -13,21 +13,36 @@ export type StressState =
   | { state: 'calculating' | 'error'; reply: null; message?: string }
   | { state: 'calculated' | 'not_calculable' | 'not_applicable'; reply: StressReply };
 
+const COST_SEMANTIC_BLOCKS = new Set([
+  'semantic_classification_required',
+  'semantic_scope_unverified',
+  'finance_cost_scope_unresolved',
+  'finance_inclusive_cost_unsupported',
+]);
+const REV_SEMANTIC_BLOCKS = new Set([
+  'refundability_unresolved',
+  'refundable_amount_unsupported',
+]);
+
 export function stressCapabilities(session: Session | null) {
   const full = session ? reviewState.currentResult(session) : null;
   const scoped = full || !session ? null : reviewState.currentScopedResult(session);
   const active = full ?? scoped;
-  if (!active || (scoped && (scoped.semantic_reason || scoped.reason === 'unsupported_interest_mode'))) {
+  const violated = (active as { financing_constraints?: { state?: string } } | null)?.financing_constraints?.state === 'violated';
+  if (!active || violated || scoped?.reason === 'unsupported_interest_mode') {
     return { eligible: false, hasCost: false, hasDelay: false, hasFinancing: false };
   }
-  const hasCost = full
+  const semanticReason = scoped?.semantic_reason ?? undefined;
+  const costBlocked = Boolean(semanticReason && COST_SEMANTIC_BLOCKS.has(semanticReason));
+  const revBlocked = Boolean(semanticReason && REV_SEMANTIC_BLOCKS.has(semanticReason));
+  const hasCost = !costBlocked && (full
     ? typeof full.economics.cost_before_finance === 'number'
-    : typeof scoped!.scoped_metrics?.cost_before_finance === 'number';
+    : typeof scoped!.scoped_metrics?.cost_before_finance === 'number');
   const gsLine = active.lines?.find(line => line.id === 'general_sale');
-  const hasDelay = gsLine
+  const hasDelay = !revBlocked && (gsLine
     ? gsLine.economic_total !== null && gsLine.cash_total != null &&
       gsLine.cash_total > 0 && Array.isArray(gsLine.allocations) && gsLine.allocations.length > 0
-    : !!full && full.economics.revenue > 0 && full.periods.some(period => period.receipts > 0);
+    : !!full && full.economics.revenue > 0 && full.periods.some(period => period.receipts > 0));
   const hasFinancing = !!full || typeof scoped!.scoped_metrics?.finance_cost === 'number';
   return { eligible: hasCost || hasDelay, hasCost, hasDelay, hasFinancing };
 }
@@ -44,17 +59,15 @@ export function stressBlockReason(
   const scoped = full ? null : reviewState.currentScopedResult(session);
   const active = full ?? scoped;
   if (!active) return '먼저 상단에서 사업수지 산정(또는 재산정)을 실행해 기준 결과를 만드세요.';
-  if (scoped?.semantic_reason) {
-    return '직접공사비의 VAT 기준 또는 금융비 포함 여부가 미확인 상태입니다. 상세 조건 → 공사비 산정 기준에서 확인한 뒤 재산정하세요.';
-  }
   if (scoped?.reason === 'unsupported_interest_mode') {
     return '현재 이자 산정 방식은 지원하지 않습니다. 상세 조건 → 기간·수납·지급·금융비용 가정 수정에서 월별 명시 일정으로 변경하세요.';
   }
   const { eligible } = stressCapabilities(session);
-  if (!eligible) {
-    return '공사비 증가 스트레스를 위한 직접공사비(상세 조건 → 공사비 산정 기준) 또는 수납 지연 스트레스를 위한 일반분양 수납 일정(상세 조건 → 기간·수납·지급 일정) 중 하나 이상이 먼저 산정되어야 합니다.';
+  if (eligible) return null;
+  if (scoped?.semantic_reason) {
+    return '직접공사비의 VAT 기준 또는 금융비 포함 여부가 미확인 상태입니다. 상세 조건 → 공사비 산정 기준에서 확인한 뒤 재산정하세요.';
   }
-  return null;
+  return '공사비 증가 스트레스를 위한 직접공사비(상세 조건 → 공사비 산정 기준) 또는 수납 지연 스트레스를 위한 일반분양 수납 일정(상세 조건 → 기간·수납·지급 일정) 중 하나 이상이 먼저 산정되어야 합니다.';
 }
 
 export function stressBaselineSupported(session: Session | null): boolean {

@@ -540,7 +540,7 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(v['finance_safety']['calculation_status'], 'recalculation_required')
 
     def test_pr_b_gocheok4_step_by_step_partial_downstream_and_full_flow(self):
-        """PR B §9.1: Gocheok 4 step-by-step adoption, partial comparison, stress, risk, reverse, cashflow, and full calculation."""
+        """PR B §9.1: Gocheok 4 recorded session init (with observed site_id/sources) + synthetic financial assumptions step-by-step partial downstream and full flow."""
         from copy import deepcopy
         from services.review_ui.sources import inspect as inspect_source
         from services.review_ui.selection import build_selected, select_source
@@ -561,6 +561,8 @@ class X1Tests(unittest.TestCase):
         v0 = created['view']
         self.assertEqual(v0['calculation_status'], 'not_yet_calculated')
         self.assertNotIn('no_modeled_cash_shortfall', v0['result'] or {})
+        self.assertEqual(v0['source']['mode'], 'recorded')
+        self.assertEqual(v0['request']['plan']['site_id'], recorded['records'][0]['site_id'])
 
         # Step 1-2: Supply development plan + general-sale price row and calculate partial revenue
         req = deepcopy(v0['request'])

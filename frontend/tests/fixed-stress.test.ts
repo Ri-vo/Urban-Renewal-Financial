@@ -7,7 +7,7 @@ import { createApiClient } from '../src/api';
 import { sessionSchema } from '../src/contracts';
 import { replySchema, termsSchema, formatMoney } from '../src/features/fixed-stress/contract';
 import { StressResult } from '../src/features/fixed-stress/FixedStress';
-import { contextKey } from '../src/features/fixed-stress/useFixedStress';
+import { contextKey, stressCapabilities } from '../src/features/fixed-stress/useFixedStress';
 
 const root = process.cwd().replace(/[\\/]frontend$/, '');
 function loadStressFixture(mutatePy = '', termsPy = "dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11'},streams=['general_sale'],other_revenues_unaffected=True,financing_fixed=True)", opId = 'test') {
@@ -514,13 +514,24 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   assert.equal(termsSchema.safeParse({ ...baseTerms, other_revenues_unaffected: true }).success, true);
   assert.equal(termsSchema.safeParse({ ...baseTerms, other_revenues_unaffected: false }).success, false);
 
-  // Stale, semantic error, or violated financing constraints stay blocked.
+  // Stale, violated financing constraints, or fully semantic-blocked stay disabled;
+  // partial sales-only semantic error on construction still enables delay_only when general_sale schedule exists.
   assert.equal(stressBaselineSupported(hideResult(partialSession)), false);
   const semanticBlocked = structuredClone(partialSession);
   if (semanticBlocked.view.result && semanticBlocked.view.result.status === 'blocked_missing_inputs') {
     semanticBlocked.view.result.semantic_reason = 'finance_inclusive_cost_unsupported';
+    semanticBlocked.view.result.scoped_metrics = {};
   }
   assert.equal(stressBaselineSupported(semanticBlocked), false);
+  const semanticCostOnlyWithSales = structuredClone(semanticBlocked);
+  if (semanticCostOnlyWithSales.view.result && semanticCostOnlyWithSales.view.result.status === 'blocked_missing_inputs') {
+    semanticCostOnlyWithSales.view.result.lines = [
+      { id: 'general_sale', side: 'revenue', economic_total: 1000, cash_total: 1000, allocations: [1000] },
+    ];
+  }
+  assert.deepEqual(stressCapabilities(semanticCostOnlyWithSales), {
+    eligible: true, hasCost: false, hasDelay: true, hasFinancing: false,
+  });
   const violated = structuredClone(partialSession);
   if (violated.view.result && violated.view.result.status === 'blocked_missing_inputs') {
     violated.view.result.reason = 'unsupported_interest_mode';

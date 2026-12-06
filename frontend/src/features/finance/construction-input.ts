@@ -45,13 +45,25 @@ function updateConstructionCost(
   const today = todayIso();
   const prevEv = next.budget.base_evidence.construction ?? {};
 
+  const prevRate = request.scenario?.construction_rate_krw_m2 ?? null;
+  const prevTotal = (request.p33_construction_total as { value?: string | number } | undefined)?.value;
+  const rateAmountChanged = rate !== undefined && (
+    prevTotal !== undefined ||
+    (rate === null) !== (prevRate === null) ||
+    (rate !== null && prevRate !== null && Number(rate) !== Number(prevRate))
+  );
+  const totalAmountChanged = totalKrw !== undefined && (
+    prevTotal === undefined || Number(totalKrw) !== Number(prevTotal)
+  );
+  const amountChanged = rateAmountChanged || totalAmountChanged;
+
   if (totalKrw !== undefined) {
     next.scenario.construction_rate_krw_m2 = null;
     next.p33_construction_total = {
       unit: 'KRW',
       status: 'assumed',
       value: totalKrw,
-      as_of: asOf ?? today,
+      as_of: asOf ?? (isSourceAdoption || totalAmountChanged ? today : String(prevEv.as_of || today)),
       ...(sourceRef ? { source_ref: sourceRef } : {}),
       note: note ?? '사용자가 직접공사비 총액 가정을 입력했습니다.',
     };
@@ -75,8 +87,8 @@ function updateConstructionCost(
 
   const isCleared = totalKrw === undefined && rate === null;
   const resolvedVat = vatBasis ?? (isSourceAdoption ? 'unknown' : String(prevEv.vat_basis || 'unknown'));
-  const resolvedRef = sourceRef ?? (isCleared ? 'user-input-construction' : String(prevEv.source_ref || 'user-confirmed-construction'));
-  const resolvedAsOf = asOf ?? (isSourceAdoption || isCleared ? today : String(prevEv.as_of || today));
+  const resolvedRef = sourceRef ?? (isCleared || (!isSourceAdoption && amountChanged) ? 'user-input-construction' : String(prevEv.source_ref || 'user-confirmed-construction'));
+  const resolvedAsOf = asOf ?? (isSourceAdoption || isCleared || amountChanged ? today : String(prevEv.as_of || today));
   const resolvedNote = evidenceNote ?? note ?? (isSourceAdoption ? '사용자가 직접공사비 가정을 입력했습니다.' : String(prevEv.note || '사용자가 직접공사비 가정을 입력했습니다.'));
   next.budget.base_evidence.construction = isCleared
     ? { status: 'unknown', source_ref: resolvedRef, as_of: today, note: 'Unavailable', vat_basis: resolvedVat }

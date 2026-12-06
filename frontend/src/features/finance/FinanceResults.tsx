@@ -83,9 +83,13 @@ export function FinanceSafetyDisclosure({ session, current }: { session: Session
     ? '일부 항목을 가정으로 계산'
     : safety.support === 'partial'
       ? '확인된 항목만 부분 범위로 계산'
-      : '부분·전체 산정에 필요한 입력·기준 확인 필요';
+      : safety.reason === 'not_yet_calculated'
+        ? '초기 검토 상태 · 산정 전'
+        : '부분·전체 산정에 필요한 입력·기준 확인 필요';
+  const isErrorNotice = safety.support === 'not_calculable' &&
+    !['not_yet_calculated', 'partial_inputs_available', 'recalculation_required'].includes(safety.reason ?? '');
   return <>
-    <p className="bad">금융 지원 범위 · {supportLabel} · {reasons[safety.reason] ?? '필수 입력 또는 산정 기준이 비어 있습니다. 아래 미산정 사유와 상세 조건을 확인하세요.'}</p>
+    <p className={isErrorNotice ? 'bad' : 'cv-note-sand'}>금융 지원 범위 · {supportLabel} · {reasons[safety.reason] ?? '필수 입력 또는 산정 기준이 비어 있습니다. 아래 미산정 사유와 상세 조건을 확인하세요.'}</p>
     {safety.unsupported.length > 0 && <p>계산에서 제외한 항목 · {safety.unsupported.map(item => ({
       refundable_liability_schedule: '환급금 지급 일정',
       finance_inclusive_cost_reconciliation: '금융비가 포함된 사업비 정산',
@@ -303,7 +307,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
       <SemanticDisplayResults session={session} />
       <FinanceSafetyDisclosure session={session} current={false} />
-      <p className="peak-notice" role="status">{session?.view.calculation_error
+      <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
         : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
       {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
@@ -319,8 +323,8 @@ export function Finance({ session, historicalSession = null, stress = { state: '
           ? <section className="cv-surface" aria-label="월별 자금수지 안내">
             <h4>월별 자금수지 미산정 사유 및 구분</h4>
             <p>경제 합계(총 분양수입·직접공사비)와 달리 월별 현금흐름은 기간과 월별 수납·지급 일정이 필요합니다. 금융 전 현금흐름은 분양 수납·공사 지급 일정만으로 산출되며, 금융 후 월별 자금수지 원장에는 기초 현금과 월별 이자·수수료 일정이 추가로 필요합니다.</p>
-            {scopedResult?.unavailable_metrics?.project_cash_flow && <p className="bad">금융 전 월별 현금흐름 미산정: {[...new Set(scopedResult.unavailable_metrics.project_cash_flow.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
-            {scopedResult?.unavailable_metrics?.periods && <p className="bad">금융 후 월별 원장 미산정: {[...new Set(scopedResult.unavailable_metrics.periods.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
+            {scopedResult?.unavailable_metrics?.project_cash_flow && <p className={scopedResult.semantic_reason ? 'bad' : 'cv-tech'}>금융 전 월별 현금흐름 미산정: {[...new Set(scopedResult.unavailable_metrics.project_cash_flow.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
+            {scopedResult?.unavailable_metrics?.periods && <p className={scopedResult.semantic_reason ? 'bad' : 'cv-tech'}>금융 후 월별 원장 미산정: {[...new Set(scopedResult.unavailable_metrics.periods.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
             {onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급·금융비용 일정 입력 →</button>}
           </section>
           : <CashFlowChart periods={[]} />)}

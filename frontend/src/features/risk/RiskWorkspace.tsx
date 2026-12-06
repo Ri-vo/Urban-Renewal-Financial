@@ -23,6 +23,19 @@ const axisCopy = (variable: RiskVariable, unit: string) =>
     ? constructionTotalAxis
     : (axes[variable] ?? { label: '연 대출 금리 (미지원)', unit: 'bp/년' });
 const goalLabels = { scoped_margin_after_finance: '금융 후 부분 수지 이상', maximum_cash_deficit: '최대 부족액 이하' };
+
+export function isRiskGoalSupported(
+  result: ReturnType<typeof reviewState.currentResult> | ReturnType<typeof reviewState.currentScopedResult>,
+  metric: keyof typeof goalLabels,
+): boolean {
+  if (!result) return false;
+  if (metric === 'scoped_margin_after_finance') {
+    return result.status === 'calculated'
+      ? typeof result.economics?.scoped_margin_after_finance === 'number'
+      : typeof result.scoped_metrics?.scoped_margin_after_finance === 'number';
+  }
+  return result.status === 'calculated' && typeof result.maximum_cash_deficit === 'number';
+}
 const reasonLabels: Record<string, string> = {
   partial_coverage: '부분 비용 범위',
   pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
@@ -207,7 +220,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       setMode('absolute');
       setRaw('');
     }
-    if (goalMetric && result.status !== 'calculated') {
+    if (goalMetric && !isRiskGoalSupported(result, goalMetric)) {
       setGoalMetric('');
       setGoalTarget('');
     }
@@ -285,7 +298,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     <dl aria-label="민감도 기준 지표">
       <div><dt>기준 금융 전 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_before_finance ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_before_finance === 'number' ? result.scoped_metrics.scoped_margin_before_finance : null))}</dd></div>
       <div><dt>기준 금융 전 최대 누적 부족액 (원)</dt><dd>{comparisonAmount(result.pre_financing_summary?.maximum_cash_shortfall ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.pre_financing_max_cash_shortfall === 'number' ? result.scoped_metrics.pre_financing_max_cash_shortfall : null))}</dd></div>
-      <div><dt>기준 금융 후 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_after_finance ?? null)}</dd></div>
+      <div><dt>기준 금융 후 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_after_finance ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_after_finance === 'number' ? result.scoped_metrics.scoped_margin_after_finance : null))}</dd></div>
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
       <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>
@@ -331,8 +344,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           <label><span id="risk-goal-label">목표 지표 (선택)</span><select aria-labelledby="risk-goal-label" value={goalMetric} onChange={event => setGoalMetric(event.target.value as typeof goalMetric)}>
             <option value="">목표 없음</option>
             {Object.entries(goalLabels).map(([value, label]) => {
-              const goalSupported = result.status === 'calculated';
-              return <option key={value} value={value} disabled={!goalSupported}>{label}{goalSupported ? '' : ' · 부분 계산 미지원(금융·일정 필요)'}</option>;
+              const goalSupported = isRiskGoalSupported(result, value as MetricName);
+              return <option key={value} value={value} disabled={!goalSupported}>{label}{goalSupported ? '' : ' · 해당 지표 미산정'}</option>;
             })}
           </select></label>
           {goalMetric && <label>목표 금액 (원)<GroupedNumberInput required min={goalMetric === 'maximum_cash_deficit' ? 0 : -Number.MAX_SAFE_INTEGER}

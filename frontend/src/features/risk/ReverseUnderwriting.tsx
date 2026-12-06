@@ -33,6 +33,8 @@ const statusLabel: Record<string, string> = {
   running: '계산 중', failed: '요청을 완료하지 못했습니다.',
 };
 const boolMetric = (key: string) => key === 'no_modeled_cash_shortfall';
+export const ratioMetric = (key: string) =>
+  key === 'construction_cost_coverage_ratio' || key === 'construction_and_financing_cost_coverage_ratio';
 function formatted(v: ReverseValue | undefined): string {
   if (v == null) return '미산정';
   if (typeof v === 'boolean') return v ? '예' : '아니요';
@@ -116,9 +118,30 @@ export function percentageText(value: string): { text: string; approximate: bool
 }
 
 function ruleDisplay(rule: Rule): string {
-  if (rule.metric !== 'profit_margin') return rule.value;
+  if (!ratioMetric(rule.metric)) return rule.value;
   const value = percentageText(rule.value);
   return (value.approximate ? '약 ' : '') + (rule.percentDraft ?? value.text) + '%';
+}
+
+export function isValidReverseRule(rule: Rule): boolean {
+  if (boolMetric(rule.metric)) return ['true', 'false'].includes(rule.value);
+  if (ratioMetric(rule.metric)) return /^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value);
+  return /^-?(0|[1-9]\d{0,15})$/.test(rule.value);
+}
+
+export function serializeReverseTargets(rules: readonly Rule[]): ReverseQuery['targets'] {
+  return rules.map(({ metric, op, value }) => {
+    const [numerator, denominator] = value.split('/');
+    return {
+      metric,
+      op,
+      value: boolMetric(metric)
+        ? value === 'true'
+        : ratioMetric(metric)
+          ? { numerator, denominator }
+          : value,
+    };
+  });
 }
 type Props = {
   api: ReturnType<typeof createApiClient>; session: Session;
@@ -219,9 +242,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     (BigInt(bounds.upper)-BigInt(bounds.lower)) % BigInt(bounds.step) === 0n &&
     (BigInt(bounds.upper)-BigInt(bounds.lower)) / BigInt(bounds.step) <= 256n;
   const allRules = [rule,...rules];
-  const validRules = allRules.every(r => base?.current.metrics[r.metric] != null && (boolMetric(r.metric)
-    ? ['true','false'].includes(r.value) : r.metric === 'profit_margin'
-      ? /^-?\d{1,16}\/[1-9]\d{0,15}$/.test(r.value) : /^-?(0|[1-9]\d{0,15})$/.test(r.value)));
+  const validRules = allRules.every(r => base?.current.metrics[r.metric] != null && isValidReverseRule(r));
   async function run() {
     if (!base || active.current || !gridValid || !validRules) return;
     const id = crypto.randomUUID();
@@ -232,11 +253,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
       void api.reverse(session,base.baseline,id,'cancel').catch(() => {});
     }};
     setBusy(true); configurationChanged();
-    const targets: ReverseQuery['targets'] = allRules.map(({metric,op,value}) => {
-      const [numerator,denominator] = value.split('/');
-      return {metric,op,value:boolMetric(metric) ? value === 'true' :
-        metric === 'profit_margin' ? {numerator,denominator} : value};
-    });
+    const targets = serializeReverseTargets(allRules);
     try {
       const reply = await api.reverse(session,base.baseline,id,'run',{variable:axis,price_row:row,...bounds,targets},controller.signal);
       if (active.current?.id === id && !controller.signal.aborted) {
@@ -284,7 +301,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             <option value=">=">이상</option><option value="<=">이하</option></select></label>
           {boolMetric(rule.metric) ? <label>목표값<select value={rule.value} onChange={e => {setRule({...rule,value:e.target.value}); configurationChanged();}}>
             <option value="true">예</option><option value="false">아니요</option></select></label> :
-            rule.metric === 'profit_margin' ? <label>목표값 (%)<GroupedNumberInput formatOnly decimals={6} value={rule.percentDraft ?? percentageText(rule.value).text}
+            ratioMetric(rule.metric) ? <label>목표값 (%)<GroupedNumberInput formatOnly decimals={6} value={rule.percentDraft ?? percentageText(rule.value).text}
               onRawChange={value => {setRule({...rule, percentDraft:value, value:percentageFraction(value)});configurationChanged();}} />
               {rule.percentDraft !== undefined && !/^-?\d{1,16}\/[1-9]\d{0,15}$/.test(rule.value) &&
                 <small>지원되는 범위의 백분율을 입력하세요. 정확한 분자·분모는 각각 16자리 이내여야 합니다.</small>}
@@ -339,7 +356,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             const baselineValue=result.baseline_impact?.metrics[k];
             const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
             return <tr key={k}><th>{metricNames[k]}</th>
-              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+r.value).join(' · ') || '—'}</td>
+              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+ruleDisplay(r)).join(' · ') || '—'}</td>
               <td title={formatted(v)}>{summaryValue(v)}</td><td title={delta === null ? undefined : formatted(delta)}>{delta===null?'—':displayWon(delta)}</td></tr>;
           })}</tbody></table>
         <details><summary>월별 현금·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th></tr></thead>

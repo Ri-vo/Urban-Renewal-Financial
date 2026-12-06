@@ -65,6 +65,9 @@ export function stressBlockReason(
   const { eligible } = stressCapabilities(session);
   if (eligible) return null;
   if (scoped?.semantic_reason) {
+    if (REV_SEMANTIC_BLOCKS.has(scoped.semantic_reason)) {
+      return '분양·수입 항목의 환불 가능 여부 또는 적용 범위가 미확인 상태입니다. 사업비·수입 구성을 확인한 뒤 재산정하세요.';
+    }
     return '직접공사비의 VAT 기준 또는 금융비 포함 여부가 미확인 상태입니다. 상세 조건 → 공사비 산정 기준에서 확인한 뒤 재산정하세요.';
   }
   return '공사비 증가 스트레스를 위한 직접공사비(상세 조건 → 공사비 산정 기준) 또는 수납 지연 스트레스를 위한 일반분양 수납 일정(상세 조건 → 기간·수납·지급 일정) 중 하나 이상이 먼저 산정되어야 합니다.';

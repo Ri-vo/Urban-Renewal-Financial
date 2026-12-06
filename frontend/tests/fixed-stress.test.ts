@@ -7,7 +7,7 @@ import { createApiClient } from '../src/api';
 import { sessionSchema } from '../src/contracts';
 import { replySchema, termsSchema, formatMoney } from '../src/features/fixed-stress/contract';
 import { StressResult } from '../src/features/fixed-stress/FixedStress';
-import { contextKey, stressCapabilities } from '../src/features/fixed-stress/useFixedStress';
+import { contextKey, stressBlockReason, stressCapabilities } from '../src/features/fixed-stress/useFixedStress';
 
 const root = process.cwd().replace(/[\\/]frontend$/, '');
 function loadStressFixture(mutatePy = '', termsPy = "dict(version='fixed-stress-1',sales_start={'general_sale':'2026-11'},streams=['general_sale'],other_revenues_unaffected=True,financing_fixed=True)", opId = 'test') {
@@ -532,6 +532,22 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   assert.deepEqual(stressCapabilities(semanticCostOnlyWithSales), {
     eligible: true, hasCost: false, hasDelay: true, hasFinancing: false,
   });
+  const semanticRevOnlyWithCost = structuredClone(partialSession);
+  if (semanticRevOnlyWithCost.view.result && semanticRevOnlyWithCost.view.result.status === 'blocked_missing_inputs') {
+    semanticRevOnlyWithCost.view.result.semantic_reason = 'refundability_unresolved';
+    semanticRevOnlyWithCost.view.result.scoped_metrics = { cost_before_finance: 580 };
+    semanticRevOnlyWithCost.view.result.lines = [
+      { id: 'construction', side: 'cost', economic_total: 580, cash_total: 580, allocations: [580] },
+    ];
+  }
+  assert.deepEqual(stressCapabilities(semanticRevOnlyWithCost), {
+    eligible: true, hasCost: true, hasDelay: false, hasFinancing: false,
+  });
+  const semanticRevBlocked = structuredClone(semanticRevOnlyWithCost);
+  if (semanticRevBlocked.view.result && semanticRevBlocked.view.result.status === 'blocked_missing_inputs') {
+    semanticRevBlocked.view.result.scoped_metrics = {};
+  }
+  assert.match(stressBlockReason(semanticRevBlocked) ?? '', /분양·수입 항목의 환불 가능 여부/);
   const violated = structuredClone(partialSession);
   if (violated.view.result && violated.view.result.status === 'blocked_missing_inputs') {
     violated.view.result.reason = 'unsupported_interest_mode';

@@ -22,10 +22,11 @@ def test_manual_is_incomplete_and_has_no_assumed_financial_inputs():
     assert request['scenario']['price_rows'] is None
     assert request['finance']['opening_cash']['value'] is None
     assert request['finance']['opening_balance_date'] is None
-    assert request['finance']['loan']['available_from'] is None
+    assert request['finance']['loan']['interest_mode'] == 'explicit_schedule'
+    assert request['finance']['loan']['annual_rate_bps']['value'] is None
     result = calculate(p)
     assert result['status'] == 'blocked_missing_inputs'
-    assert 'finance.loan.maturity' in result['missing_inputs']
+    assert 'finance.schedule' in result['missing_inputs']
     assert result['economics'] is None and result['periods'] is None
 
 
@@ -76,7 +77,13 @@ def test_catalog_only_and_explicit_illustrative_scenario():
     assert p.view()['request']['plan']['source_version'] == 'illustrative-v1'
     assert p.view()['request']['scenario']['price_rows'][0]['price_krw'] == 1_000_000_000
     assert len(p.view()['request']['scenario']['periods']) == 36
-    assert calculate(p)['status'] == 'calculated'
+    result = calculate(p)
+    assert result['status'] == 'calculated'
+    assert sum(row['interest_paid'] for row in result['periods']) == 8_700_000_000
+    assert result['economics']['finance_cost'] == 9_000_000_000
+    assert result['economics']['scoped_margin_after_finance'] == 33_000_000_000
+    assert result['closing_cash'] == 34_000_000_000
+    assert result['maximum_cash_deficit'] == 23_100_000_000
     before = deepcopy(p.view()['request'])
     edited = deepcopy(before)
     edited['scenario']['price_rows'][0]['price_krw'] += 1

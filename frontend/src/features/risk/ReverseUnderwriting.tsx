@@ -188,7 +188,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
           const val = info.current.metrics[chosenMetric];
           setRule({
             metric: chosenMetric,
-            op: chosenMetric === 'maximum_cash_deficit' || chosenMetric.endsWith('unpaid') ? '<=' : '>=',
+            op: chosenMetric === 'maximum_cash_deficit' ? '<=' : '>=',
             value: typeof val === 'object' && val ? val.numerator + '/' + val.denominator : String(val ?? '0'),
           });
         }
@@ -279,7 +279,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   }
   function metricChanged(metric: string) {
     const v = base?.current.metrics[metric];
-    setRule({metric,op:metric === 'maximum_cash_deficit' || metric.endsWith('unpaid') ? '<=' : '>=',
+    setRule({metric,op:metric === 'maximum_cash_deficit' ? '<=' : '>=',
       value:typeof v === 'object' && v ? v.numerator + '/' + v.denominator : String(v ?? '0')});
     configurationChanged();
   }

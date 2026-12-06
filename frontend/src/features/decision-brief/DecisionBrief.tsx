@@ -263,7 +263,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
         </section>
         <section aria-labelledby="dc-next" className="cv-stack cv-decision-next"><h3 id="dc-next" className="cv-h2">다음 행동</h3>{[
-          ['시공사 공사비 확정안 받기', '설정한 스트레스 조건에서 PF 한도 초과 여부 확인'],
+          ['시공사 공사비 확정안 받기', '설정한 스트레스 조건에서 현금 부족·추가 조달 규모 확인'],
           [project ? '공식 필지 소속과 법정 대지 범위 확인' : '공식 사업 식별·대지 범위 확인', '자료 확인에서 사업지와 대지 관련 항목을 살펴보세요'],
           ['법적 적용 근거 전문가 검토', '자동 판정 꺼짐 · 상한 미확인'],
         ].map(([title, description], index) => <label key={title}><input type="checkbox" checked={steps[index]} onChange={() => setSteps(steps.map((done, i) => i === index ? !done : done))} /><span><strong>{title}</strong><span>{description}</span></span></label>)}</section>
@@ -291,7 +291,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       {(register === 'form' || register === 'saving') && <>
         {!result && <p role="status">사업수지 미산정 상태로 등록합니다. 금액과 금융 조건은 미확인으로 유지됩니다.</p>}
         <div className="cv-panel" style={{ padding: 8 }}>{[
-          ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·대출 금리' : '미확인', '등록 시 함께 저장'],
+          ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·금융비용 일정' : '미확인', '등록 시 함께 저장'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],
           ['사업지 자료 판본', session?.view.source.source_version ?? '미확인', '등록 시 함께 저장'],
         ].map(([label, value, tag], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><span>{value}</span><span><span className="cv-badge cv-b-neutral">{tag}</span></span></div>)}</div>

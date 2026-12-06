@@ -281,7 +281,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   return <>
     <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
     <details><summary>기준 금융 가정과 근거</summary>
-      <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly disabled={false}
+      <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly
         siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
     </details>
     <details><summary>브릿지 만기와 본PF 인출 지연 확인</summary>
@@ -322,8 +322,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
             }}>{rowOptions.map(row => <option key={row.row_id} value={row.row_id}>{row.row_id} · {row.label}</option>)}</select></label>}
           <label><span id="risk-mode-label">입력 방식</span><select aria-labelledby="risk-mode-label" value={mode} onChange={event => { setMode(event.target.value as InputMode); setRaw(''); }}>
             <option value="absolute">절대값 ({unit})</option>
-            {variable === 'interest_rate' ? <option value="basis_points">기준 대비 증감 (bp)</option> :
-              <option value="percent">기준 대비 증감 (%)</option>}
+            <option value="percent">기준 대비 증감 (%)</option>
           </select></label>
         </div>
         <p>현재 기준값 · {original === null
@@ -337,7 +336,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
             aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
         </label>
-        <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요. 분양가와 금리의 적용값은 정수여야 합니다.</p>
+        <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요. 분양가와 공사비의 적용값은 정수여야 합니다.</p>
         <p role="status" className="risk-preview">{values ? `실행 순서 (${unit}) · ${values.join(' → ')}` :
           raw ? '적용값을 만들 수 없습니다. 입력 단위, 자릿수, 음수 여부를 확인하세요.' : '실험 조건을 입력하세요.'}</p>
         <div className="fields">

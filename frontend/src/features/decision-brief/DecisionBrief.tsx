@@ -20,8 +20,6 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { reviewInterestRate } from '../finance/FinanceAssumptionForm';
 import { priceSummary } from '../finance/price-rows';
 import { FinanceSafetyDisclosure, fundingSummary, semanticReasonText } from '../finance/FinanceResults';
-import { SalesTimingAssumptions } from '../scenario-comparison/SalesTiming';
-import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 
 const KEY = 'urban-review-react-context';
 const PREVIOUS_DRAFT_KEY = 'urban-review-context';
@@ -86,7 +84,7 @@ function BriefEvidence({ title, evidence }: { title: string; evidence: JudgmentE
   </section>;
 }
 
-export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, session, baseline, comparison, timing, review, onChange, busy, editable,
+export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, session, baseline, comparison, review, onChange, busy, editable,
   historicalDecision, onReconfirm, evidencePending, storageUnavailable, onRetrySave, restoredRequest, stress = { state: 'idle', reply: null }, policySlot }: {
   stress?: StressState;
   policySlot?: ReactNode;
@@ -97,7 +95,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   session: Session | null;
   baseline: Session | null;
   comparison: ComparisonView | null;
-  timing?: TimingReply | null;
   review: ReviewNote;
   onChange: (review: ReviewNote, reason?: 'undo') => void;
   historicalDecision?: boolean;
@@ -257,7 +254,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           </div>}
           <StressResult value={stress} />
           <details><summary>같은 사업지 기준안과 수정안 비교 결과</summary><ComparisonSummary brief comparison={currentPair} a={a} b={currentPair ? result : null} />{!currentPair && <p className="muted">현재 수정안으로 비교를 실행해 주세요.</p>}</details>
-          {timing && <details><summary>일반분양 수납 검토 근거</summary><p>가정에 따른 계산 · 첫 월말 부족 {timing.scenarios.baseline.first_shortfall_month ?? '없음'} / {timing.scenarios.alternative.first_shortfall_month ?? '없음'} · 최대 부족액 차이 {comparisonAmount(timing.metrics.maximum_cash_deficit.delta)}원</p><SalesTimingAssumptions reply={timing} /><p>월별 계약·수납 실적 미확인. 39세대와 1세대 재공급 공고는 각 시점의 모집 물량입니다.</p><ul>{timing.diligence.map(item => <li key={item}>{item}</li>)}</ul></details>}
         </section>
         {policySlot}
         <section aria-labelledby="dc-limit" className="cv-stack"><h3 id="dc-limit" className="cv-h2">제약</h3>
@@ -270,7 +266,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
         </section>
         <section aria-labelledby="dc-next" className="cv-stack cv-decision-next"><h3 id="dc-next" className="cv-h2">다음 행동</h3>{[
-          ['시공사 공사비 확정안 받기', '공사비 +10% 스트레스 조건에서 PF 한도 초과 여부 확인'],
+          ['시공사 공사비 확정안 받기', '설정한 스트레스 조건에서 PF 한도 초과 여부 확인'],
           [project ? '공식 필지 소속과 법정 대지 범위 확인' : '공식 사업 식별·대지 범위 확인', '자료 확인에서 사업지와 대지 관련 항목을 살펴보세요'],
           ['법적 적용 근거 전문가 검토', '자동 판정 꺼짐 · 상한 미확인'],
         ].map(([title, description], index) => <label key={title}><input type="checkbox" checked={steps[index]} onChange={() => setSteps(steps.map((done, i) => i === index ? !done : done))} /><span><strong>{title}</strong><span>{description}</span></span></label>)}</section>

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session } from '../../contracts';
-import type { TimingReply } from '../scenario-comparison/sales-timing-contract';
 import { reviewState } from '../../state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, setAsideProposalRuns, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
@@ -22,7 +21,6 @@ export interface LiveReview {
   baseline: ReviewRequest | null;
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
-  timing?: TimingReply | null;
   decisionInherited: boolean;
   /** 복원 때 일시 장애로 미확인이 된 근거의 원본(#317 후속). 탭 저장본에만 쓴다. */
   restoreCarry?: RestoreCarry | null;

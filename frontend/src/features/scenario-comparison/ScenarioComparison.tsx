@@ -138,7 +138,7 @@ function unchangedQuantity(alternative: Session | null, lastRun: Session | null,
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  draftFootprint, rateChanged, recalculate, ready, onCompare, timing, calculating, onInputs }: {
+  draftFootprint, rateChanged, recalculate, ready, onCompare, calculating, onInputs }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
@@ -149,7 +149,6 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   ready: boolean;
   onCompare: () => void;
   onInputs?: () => void;
-  timing?: ReactNode;
   calculating?: boolean;
 }) {
   const a = reviewState.currentResult(baseline);
@@ -206,6 +205,5 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       <p><a href="#decision-brief-heading">이 비교로 검토 판단 기록</a></p>
     </>}
     <p className="muted">IRR · DSCR · 모델 미지원</p>
-    {timing}
   </section>;
 }

@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createApiClient } from '../src/api';
 import { sessionSchema } from '../src/contracts';
-import { replySchema, formatMoney } from '../src/features/fixed-stress/contract';
+import { replySchema, termsSchema, formatMoney } from '../src/features/fixed-stress/contract';
 import { StressResult } from '../src/features/fixed-stress/FixedStress';
 import { contextKey } from '../src/features/fixed-stress/useFixedStress';
 
@@ -146,6 +146,39 @@ test('pending replay uses the same operation and stale replies cannot restore re
   await act(async () => { renderer.unmount(); });
 });
 
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.25 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 19.99 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 1.13 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.125 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 0.001 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
+});
+
 test('ambiguous network failure retains operation for replay; confirmed failure uses new ID', async () => {
   const React = await import('react');
   const { act, create } = await import('react-test-renderer');
@@ -179,6 +212,39 @@ test('ambiguous network failure retains operation for replay; confirmed failure 
   assert.notEqual(ids[1], ids[2]);
   assert.equal(String(state.value.state), 'calculated');
   await act(async () => { renderer.unmount(); });
+});
+
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.25 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 19.99 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 1.13 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.125 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 0.001 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
 });
 
 test('unsupported and partial states have distinct explanations', () => {
@@ -217,11 +283,59 @@ test('Finance and Decision render the same bound stress Run and values', async (
   }));
   assert.doesNotMatch(finance, new RegExp(fixture.reply.result.run_id));
   assert.doesNotMatch(decision, new RegExp(fixture.reply.result.run_id));
-  assert.match(finance, /직접 공사비 \+10% · 일반분양 수납 3개월 지연/);
+  assert.match(finance, /복합 충격 \(공사비 \+ 수납 지연\) · 직접 공사비 \+10% · 일반분양 수납 3개월 지연/);
   assert.match(finance, /536원/);
   assert.match(decision, /536원/);
   assert.match(decision, /기준과 복합 스트레스 비교/);
   assert.doesNotMatch(decision, /현재 기준 결과/);
+
+  const costOnlyReply = structuredClone(fixture.reply);
+  costOnlyReply.result.terms = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 12.5, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  costOnlyReply.result.assumption_provenance.mode = 'cost_only';
+  costOnlyReply.result.assumption_provenance.construction_increase_percent = '12.5';
+  costOnlyReply.result.assumption_provenance.receipt_delay_months = 0;
+  const costOnlyFinance = renderToStaticMarkup(createElement(Finance, {
+    session, stress: { state: 'calculated' as const, reply: replySchema.parse(costOnlyReply) }, mode: 'summary',
+  }));
+  assert.match(costOnlyFinance, /공사비 단독 충격 · 직접 공사비 \+12\.5% · 분양 수납 일정 유지\(0개월\)/);
+
+  const delayOnlyReply = structuredClone(fixture.reply);
+  delayOnlyReply.result.terms = {
+    version: 'fixed-stress-1', mode: 'delay_only',
+    construction_increase_percent: 0, receipt_delay_months: 6,
+    streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+    other_revenues_unaffected: true, financing_fixed: true,
+  };
+  delayOnlyReply.result.assumption_provenance.mode = 'delay_only';
+  delayOnlyReply.result.assumption_provenance.construction_increase_percent = '0';
+  delayOnlyReply.result.assumption_provenance.receipt_delay_months = 6;
+  const delayOnlyFinance = renderToStaticMarkup(createElement(Finance, {
+    session, stress: { state: 'calculated' as const, reply: replySchema.parse(delayOnlyReply) }, mode: 'summary',
+  }));
+  assert.match(delayOnlyFinance, /분양 수납 지연 단독 충격 · 직접 공사비 유지\(0%\) · 일반분양 수납 6개월 지연/);
+
+  const { StressControls } = await import('../src/features/fixed-stress/FixedStress');
+  const withoutSchedule = structuredClone(session);
+  delete (withoutSchedule.view.request as any).project_schedule;
+  const controlsWithoutSchedule = renderToStaticMarkup(createElement(StressControls, {
+    session: withoutSchedule, value: { state: 'idle', reply: null }, execute() {}, check() {},
+    canCheck: false, enabled: true, baselineRunId: null,
+  }));
+  assert.match(controlsWithoutSchedule, /step="0\.01"/);
+  assert.match(controlsWithoutSchedule, /가정 시작월 \(기존 시작월 미확인\)/);
+  assert.match(controlsWithoutSchedule, /확인된 실제 분양 개시일이 아닙니다/);
+
+  const withSchedule = structuredClone(session);
+  (withSchedule.view.request as any).project_schedule = { sale_start: '2026-11' };
+  const controlsWithSchedule = renderToStaticMarkup(createElement(StressControls, {
+    session: withSchedule, value: { state: 'idle', reply: null }, execute() {}, check() {},
+    canCheck: false, enabled: true, baselineRunId: null,
+  }));
+  assert.doesNotMatch(controlsWithSchedule, /확인된 실제 분양 개시일이 아닙니다/);
 });
 
 test('frontend API consumes the loopback HTTP response from X1', async () => {
@@ -300,4 +414,37 @@ test('an in-flight replay cannot overwrite a completed calculation', async () =>
     result: { state: 'calculating', reason: null } }); await replay; });
   assert.equal(String(state.value.state), 'calculated');
   await act(async () => { renderer.unmount(); });
+});
+
+test('generalized stress terms validate modes and StressResult displays applied parameters', () => {
+  const validCostOnly = {
+    version: 'fixed-stress-1', mode: 'cost_only',
+    construction_increase_percent: 15, receipt_delay_months: 0,
+    streams: [], sales_start: {}, other_revenues_unaffected: true, financing_fixed: true,
+  };
+  assert.equal(termsSchema.safeParse(validCostOnly).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.25 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 19.99 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 1.13 }).success, true);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 10.125 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, construction_increase_percent: 0.001 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, receipt_delay_months: 2 }).success, false);
+  assert.equal(termsSchema.safeParse({ ...validCostOnly, mode: 'delay_only' }).success, false);
+
+  const customReply = structuredClone(fixture.reply);
+  if (customReply.result.state === 'calculated') {
+    customReply.result.terms = {
+      version: 'fixed-stress-1', mode: 'combined',
+      construction_increase_percent: 15, receipt_delay_months: 2,
+      streams: ['general_sale'], sales_start: fixture.terms.sales_start,
+      other_revenues_unaffected: true, financing_fixed: true,
+    };
+    customReply.result.assumption_provenance.mode = 'combined';
+    customReply.result.assumption_provenance.construction_increase_percent = '15';
+    customReply.result.assumption_provenance.receipt_delay_months = 2;
+  }
+  const html = renderToStaticMarkup(createElement(StressResult, {
+    value: { state: 'calculated', reply: replySchema.parse(customReply) },
+  }));
+  assert.match(html, /직접 공사비 \+15% · 선택 수납 2개월 지연/);
 });

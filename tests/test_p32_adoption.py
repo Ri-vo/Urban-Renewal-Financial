@@ -133,8 +133,6 @@ def test_p32_confirmed_adoption_replays_undo_and_invalidates_run_p33_and_p35(con
         409, {'error': 'operation_id_conflict'})
     assert c.post('/reverse/result', {'baseline': baseline, 'operation_id': 'previous'}) == (
         409, {'error': 'risk_baseline_changed'})
-    assert c.post('/sales-timing', {'event_version': before['event_version'], 'inputs': {}}) == (
-        409, {'error': 'sales_timing_session_changed'})
     calculated = c.store.command(sid, {'operation': 'calculate', 'revision': view['revision'],
                                       'operation_id': 'rerun'})['view']
     assert calculated['result']['status'] == 'calculated'

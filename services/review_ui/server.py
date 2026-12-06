@@ -40,7 +40,6 @@ STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
-SALES_TIMING_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sales-timing')
 CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -441,34 +440,6 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'stress_calculation_failed'})
 
-    def sales_timing_request(self, session_id):
-        from .sales_timing import run_pair
-        try:
-            self.check_origin()
-            if urlsplit(self.path).query:
-                raise SessionError('invalid_query')
-            body = self.read_body()
-            if set(body) != {'event_version', 'inputs'} or type(body['event_version']) is not int:
-                raise SessionError('sales_timing_invalid_input')
-            store = self.store()
-            current = store.get(session_id)
-            if current['event_version'] != body['event_version']:
-                raise SessionError('sales_timing_session_changed', 409)
-            result = run_pair(current['view'], body['inputs'])
-            if store.get(session_id)['event_version'] != current['event_version']:
-                raise SessionError('sales_timing_session_changed', 409)
-            self.respond(200, dict(**result, session_id=session_id, event_version=current['event_version'],
-                                  source_snapshot=current['view']['snapshot_id']))
-        except ConnectionError:
-            return
-        except SessionError as error:
-            self.respond(error.status, {'error': error.code})
-        except ValueError as error:
-            code = str(error)
-            self.respond(422, {'error': code if code.startswith('sales_timing_') else 'sales_timing_invalid_input'})
-        except Exception:
-            self.respond(500, {'error': 'sales_timing_calculation_failed'})
-
     def investment_export_request(self, session_id, action):
         try:
             self.check_origin()
@@ -560,8 +531,6 @@ class Handler(ApiHandler):
         if urlsplit(self.path).path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'POST')
-        if match := SALES_TIMING_ROUTE.fullmatch(urlsplit(self.path).path):
-            return self.sales_timing_request(match[1])
         if match := CONSTRUCTION_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
             from .construction_benchmarks import dispatch
             return dispatch(self, *match.groups())

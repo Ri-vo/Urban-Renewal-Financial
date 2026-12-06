@@ -7,13 +7,33 @@ const month = z.string().regex(/^\d{4}-\d{2}$/);
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const streams = z.array(z.enum(['general_sale'])).max(1);
 const ratio = z.object({ numerator: z.int(), denominator: z.int() }).nullable();
-export const termsSchema = z.strictObject({
+export const stressModes = ['cost_only', 'delay_only', 'combined'] as const;
+export type StressMode = typeof stressModes[number];
+const legacyTermsSchema = z.strictObject({
   version: z.literal('fixed-stress-1'),
   sales_start: z.record(z.string(), month),
   streams,
   other_revenues_unaffected: z.literal(true),
   financing_fixed: z.literal(true),
 });
+const generalTermsSchema = z.strictObject({
+  version: z.literal('fixed-stress-1'),
+  mode: z.enum(stressModes),
+  construction_increase_percent: z.number().min(0).max(200).refine(
+    value => Number.isFinite(value) && /^\d+(?:\.\d{1,2})?$/.test(String(value)),
+    'At most two decimal places allowed',
+  ),
+  receipt_delay_months: z.number().int().min(0).max(60),
+  sales_start: z.record(z.string(), month),
+  streams,
+  other_revenues_unaffected: z.literal(true),
+  financing_fixed: z.literal(true),
+}).refine(terms => {
+  if (terms.mode === 'cost_only') return terms.construction_increase_percent > 0 && terms.receipt_delay_months === 0;
+  if (terms.mode === 'delay_only') return terms.construction_increase_percent === 0 && terms.receipt_delay_months >= 1 && terms.streams.length === 1;
+  return terms.construction_increase_percent > 0 && terms.receipt_delay_months >= 1 && terms.streams.length === 1;
+}, 'Invalid stress mode parameters');
+export const termsSchema = z.union([generalTermsSchema, legacyTermsSchema]);
 const metricFields = {
   revenue: money, direct_construction: money, cost_before_finance: money,
   scoped_margin_before_finance: money, scoped_margin_after_finance: money,
@@ -57,6 +77,9 @@ const calculated = z.strictObject({
   assumption_provenance: z.strictObject({
     version: z.literal('fixed-stress-1'), status: z.literal('assumed'), source: z.literal('user_confirmation'), actor: z.literal('session_user'), created_at: z.iso.datetime({ offset: true }),
     baseline_input_hash: hash, shifted_sales_start: z.record(z.string(), month),
+    mode: z.enum(stressModes).optional(),
+    construction_increase_percent: z.string().optional(),
+    receipt_delay_months: z.number().int().min(0).max(60).optional(),
   }),
   binding: bindingSchema, terms: termsSchema, run_id: hash, limitations: z.array(z.string()),
   unsupported: z.record(z.string(), z.strictObject({ value: z.null(), reason: z.literal('unsupported') })),
@@ -87,7 +110,7 @@ export const reasonText: Record<string, string> = {
   sale_start_horizon_overflow: '지연된 분양 시작이 분석기간을 벗어납니다. 기준 기간을 확인하세요.',
   shared_weights_cannot_isolate_stream: '일반분양과 상가 중 일부만 지연하는 일정은 현재 지원하지 않습니다.',
   shared_weight_tail_not_zero: '현재 수납 가중치로는 금액을 보존하며 이동할 수 없습니다. 수납 일정을 확인하세요.',
-  rate_precision_unrepresentable: '공사비 단가의 정확한 10% 증가를 현재 정밀도로 표현할 수 없습니다. 공사비 기준을 확인하세요.',
+  rate_precision_unrepresentable: '공사비 단가의 증가율을 현재 정밀도로 표현할 수 없습니다. 공사비 기준을 확인하세요.',
   no_eligible_sales_cash: '지연할 판매 수납이 없습니다.',
   stress_confirmation_required: '대상 수납과 시작월을 확인하세요.',
   stress_dependencies_unconfirmed: '다른 수입과 자금 일정에 대한 확인이 필요합니다.',

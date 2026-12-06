@@ -16,8 +16,6 @@ import type { ExportManifest, ExportRequest } from './features/investment-export
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
 import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
 import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
-import { timingReplySchema } from './features/scenario-comparison/sales-timing-contract';
-import type { TimingInputs } from './features/scenario-comparison/sales-timing-contract';
 import { benchmarkRecommendationSchema } from './features/finance/construction-benchmark-contract';
 import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
 import type { ReverseQuery } from './features/risk/reverse-contract';
@@ -319,14 +317,6 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
             item.bindings.every(binding => binding.source_snapshot === siteReview.catalog_snapshot)) &&
           (!siteReview.selected_site || siteReview.selected_site.source_snapshot === siteReview.catalog_snapshot));
       }
-      return reply;
-    },
-    async salesTiming(session: Session, inputs: TimingInputs, signal?: AbortSignal) {
-      const reply = await request(timingReplySchema, sessionPath(session) + '/sales-timing', signal, 'POST', {
-        event_version: session.event_version, inputs,
-      });
-      checkBinding(reply.session_id === session.session_id && reply.event_version === session.event_version &&
-        reply.source_snapshot === session.view.snapshot_id && JSON.stringify(reply.inputs) === JSON.stringify(inputs));
       return reply;
     },
     async fixedStress(session: Session, baseline: RiskBaseline, operationId: string, terms: StressTerms, signal?: AbortSignal) {

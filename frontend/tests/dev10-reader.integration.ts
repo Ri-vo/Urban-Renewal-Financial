@@ -104,8 +104,16 @@ test('unresolved applicability holds legal determination and keeps Finance eligi
   const calculated = await api.command(assumed, { operation: 'calculate' }, undefined, '00000000-0000-4000-8000-000000000010');
   assert.ok(reviewState.currentResult(calculated));
   const { session } = await fixture();
-  assert.deepEqual(session.view.request.plan.areas, assumed.view.request.plan.areas);
-  assert.deepEqual(session.view.request.scenario.price_rows, assumed.view.request.scenario.price_rows);
+  // Recorded evidence supplies no approved plan quantities or sale-price assumptions.
+  // Legal uncertainty must neither inject synthetic values nor disable explicit assumed Finance.
+  assert.deepEqual(session.view.request.plan.areas, {
+    legal_site_area_m2: null, building_footprint_m2: null, other_residential_far_m2: null,
+    commercial_far_m2: null, above_grade_excluded_m2: null, below_grade_gfa_m2: null,
+  });
+  assert.equal(session.view.request.scenario.price_rows, null);
+  assert.notEqual(assumed.view.request.plan.areas.legal_site_area_m2, null);
+  assert.ok(assumed.view.request.scenario.price_rows?.length);
+  assert.equal(session.view.legal_status, 'needs_expert');
 });
 
 test('revision-only recheck preserves saved judgment and strips previous results', async () => {

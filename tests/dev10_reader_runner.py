@@ -1,5 +1,6 @@
 """Run focused DEV10 Reader checks against Review routes, directly or via loopback."""
 import argparse
+from email.message import Message
 from http.server import ThreadingHTTPServer
 import json
 from threading import Thread
@@ -16,7 +17,7 @@ SITE_ID = 'seoul:OA-22856:1081'
 class DirectHandler(Handler):
     def __init__(self, server):
         self.server = server
-        self.headers = {}
+        self.headers = Message()
 
     def call(self, method, path, body=None):
         self.path = path

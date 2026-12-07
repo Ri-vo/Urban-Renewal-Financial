@@ -1,6 +1,5 @@
 """Compare saved BuildingHUB pages at the same endpoint and parcel query."""
 from datetime import datetime
-from decimal import Decimal, localcontext
 
 from services.screening_adapter.ratio_evidence import quantity
 
@@ -113,19 +112,3 @@ def compare_snapshots(before, after, operation, *, expected_query=None, allowed_
                 modified=modified, raw_date_coverage=raw_coverage)
 
 
-def housing_totals(pages, parent):
-    """Aggregate published fields only for a complete single-parent building collection."""
-    if not pages:
-        return None
-    scope = _scope(pages[0])
-    rows = _complete_rows(pages, scope)
-    if scope[0] != 'housing_building' or not rows or any(
-            row['identifiers'].get('mgmHsrgstPk') != parent for row in rows.values()):
-        return None
-    totals = {}
-    for field in ('archArea', 'totArea', 'vlRatEstmTotArea'):
-        values = [quantity(row['values'].get(field)) for row in rows.values()]
-        with localcontext() as context:
-            context.prec = 50
-            totals[field] = None if None in values else format(sum(values, Decimal(0)), 'f')
-    return totals

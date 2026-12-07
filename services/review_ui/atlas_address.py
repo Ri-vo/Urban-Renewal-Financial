@@ -58,11 +58,6 @@ def official_address_search(keyword):
     return json.loads(body)
 
 
-def matches_road(keyword, row):
-    address = normalize(row.get('roadAddrPart1') or row.get('roadAddr'))
-    return address == keyword or address.endswith(' ' + keyword)
-
-
 def resolve_parcel(inventory, pnu):
     status, result = parcel_response(inventory, pnus=[pnu])
     alternate = alternate_pnu(pnu) if result['state'] == 'unmatched' else None

@@ -8,7 +8,6 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from domain.finance.dev1_model import binding as dev1_binding
 from services.screening_adapter import ScreeningService
 from services.review_ui.sources import inspect
 

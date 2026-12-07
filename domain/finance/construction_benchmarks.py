@@ -258,6 +258,15 @@ def assess_direct_contract_cost(
     """Validate direct contract cost evidence; only verified contracts get direct-contract precedence."""
     if not isinstance(direct_contract, dict):
         return None
+    if (
+        direct_contract.get('classification') == 'direct_contract_evidence'
+        and ('total_construction_cost_krw' in direct_contract or 'unit_rate_p50_krw_m2' in direct_contract)
+    ):
+        relationship = direct_contract.get('relationship')
+        is_verified = direct_contract.get('verified') is True or relationship in VERIFIED_RELATIONSHIPS
+        if not is_verified and not (allow_candidate and relationship in CANDIDATE_RELATIONSHIPS):
+            return None
+        return dict(direct_contract)
     if require_latest_flag:
         if direct_contract.get('is_latest_valid') is not True:
             return None
@@ -302,8 +311,10 @@ def assess_direct_contract_cost(
     if not source_ref:
         return None
 
+    source_classification = direct_contract.get('source_classification') or direct_contract.get('classification')
     return {
         'classification': 'direct_contract_evidence',
+        'source_classification': source_classification,
         'evidence_status': 'assumed' if is_derived else 'observed',
         'requires_user_confirmation': True,
         'pricing_mode': 'initial_consortium_total' if is_derived else 'explicit_document_total',
@@ -454,7 +465,8 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
         assessed_cost = assess_direct_contract_cost(candidate, require_latest_flag=False)
         if assessed_cost is not None:
             assessed_cost['edition'] = obs.get('edition') or obs.get('document_id')
-            assessed_cost['classification'] = obs.get('classification') or assessed_cost['classification']
+            assessed_cost['field'] = obs.get('field')
+            assessed_cost['kind'] = obs.get('kind')
             if obs.get('kind') == 'derived':
                 assessed_cost['evidence_status'] = 'derived'
                 if obs.get('classification') == 'initial_consortium_total':
@@ -637,7 +649,7 @@ def extract_direct_duration_observation(project: dict | None) -> dict | None:
 
 
 def select_best_construction_cost_evidence(project: dict | None) -> tuple[str | None, dict | None, dict | None, list[dict]]:
-    """Resolve conflicting contract totals and unit rates by contract scope, edition, and supersession."""
+    """Resolve conflicting contract totals and unit rates by contract scope, edition, and amendment precedence."""
     direct_cost, direct_duration, unconfirmed = select_direct_contracts_from_project(project)
     resolved_duration = direct_duration or extract_direct_duration_observation(project)
     unit_rate = select_direct_unit_rate_from_project(project)
@@ -648,7 +660,7 @@ def select_best_construction_cost_evidence(project: dict | None) -> tuple[str | 
     if unit_rate is not None and direct_cost is None:
         return 'unit_rate', unit_rate, resolved_duration, unconfirmed
 
-    # Both exist: resolve strictly by established amendment/supersession or identical source filing.
+    # Both exist: resolve strictly by established amendment status or identical source filing.
     cost_date = str(direct_cost.get('as_of') or '')
     rate_date = str(unit_rate.get('reference_date') or '')
     rate_is_amendment = (
@@ -656,15 +668,12 @@ def select_best_construction_cost_evidence(project: dict | None) -> tuple[str | 
         or unit_rate.get('kind') == 'contract_amendment'
         or unit_rate.get('field') == 'construction_cost_amendment'
     )
-    cost_is_amendment = direct_cost.get('classification') == 'amendment'
-    rate_supersedes_doc = (
-        bool(unit_rate.get('supersedes'))
-        and unit_rate.get('supersedes') in (direct_cost.get('document_id'), direct_cost.get('edition'))
+    cost_is_amendment = (
+        direct_cost.get('source_classification') == 'amendment'
+        or direct_cost.get('kind') == 'contract_amendment'
+        or direct_cost.get('field') == 'construction_cost_amendment'
     )
-    if (
-        (rate_is_amendment and not cost_is_amendment and _valid_iso_date(rate_date) and _valid_iso_date(cost_date) and rate_date > cost_date)
-        or rate_supersedes_doc
-    ):
+    if rate_is_amendment and not cost_is_amendment and _valid_iso_date(rate_date) and _valid_iso_date(cost_date) and rate_date > cost_date:
         return 'unit_rate', unit_rate, resolved_duration, unconfirmed
     if cost_is_amendment and not rate_is_amendment and _valid_iso_date(cost_date) and _valid_iso_date(rate_date) and cost_date > rate_date:
         return 'total', direct_cost, resolved_duration, unconfirmed
@@ -705,10 +714,13 @@ def resolve_cost_assumption(
     """Resolve construction cost assumption with direct-contract precedence and fail-closed scope gating."""
     if direct_contract is not None:
         if direct_contract.get('classification') == 'direct_contract_evidence':
-            return direct_contract
-        assessed = assess_direct_contract_cost(direct_contract)
-        if assessed is not None:
-            return assessed
+            relationship = direct_contract.get('relationship')
+            if relationship is None or relationship in VERIFIED_RELATIONSHIPS:
+                return direct_contract
+        else:
+            assessed = assess_direct_contract_cost(direct_contract)
+            if assessed is not None:
+                return assessed
 
     rule_book = rules or load_rules()
     r = rule_book['cost_rules']

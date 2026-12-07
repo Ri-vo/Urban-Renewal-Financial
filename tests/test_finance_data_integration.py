@@ -10,6 +10,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from domain.finance.construction_benchmarks import (
+    assess_direct_contract_cost,
+    resolve_cost_assumption,
     select_best_construction_cost_evidence,
     select_direct_unit_rate_from_project,
 )
@@ -220,6 +222,38 @@ def test_sindang_1185_adopts_derived_consortium_total_and_contract_duration(monk
     assert req['p33_construction_total']['status'] == 'derived'
     assert req['budget']['base_evidence']['construction']['vat_basis'] == 'excluded'
     assert req['semantic_scope']['cost_finance']['construction']['includes_finance'] is None
+
+    import json as _json
+    note_meta = _json.loads(req['p33_construction_total']['note'])
+    assert note_meta['classification'] == 'direct_contract_evidence'
+    assert note_meta['source_classification'] == 'initial_consortium_total'
+    assert note_meta['pricing_mode'] == 'initial_consortium_total'
+    assert note_meta['document_id'] == '20251223800423'
+
+    from services.review_ui.construction_benchmarks import build_cost_adoption_request, recommend_for_session
+    from services.x1_consumer.sessions import SessionError
+    rec = recommend_for_session({'source': source, 'request': req})
+    assert rec['combined_classification'] == 'direct_contract_evidence'
+    assert rec['cost']['classification'] == 'direct_contract_evidence'
+    assert rec['cost']['source_classification'] == 'initial_consortium_total'
+    assert rec['cost']['pricing_mode'] == 'initial_consortium_total'
+    assert rec['cost']['evidence_status'] == 'derived'
+    assert rec['cost']['total_construction_cost_krw'] == 616808000000
+    assert rec['cost']['unit_rate_p50_krw_m2'] is None
+    assert rec['cost']['document_id'] == '20251223800423'
+    # Already evaluated direct contract evidence must not be reassessed as raw evidence.
+    re_resolved = resolve_cost_assumption(
+        province='서울특별시',
+        project_type='redevelopment',
+        households=770,
+        direct_contract=rec['cost'],
+    )
+    assert re_resolved['classification'] == 'direct_contract_evidence'
+    assert re_resolved['total_construction_cost_krw'] == 616808000000
+    assert assess_direct_contract_cost(rec['cost'])['total_construction_cost_krw'] == 616808000000
+    with pytest.raises(SessionError) as exc_info:
+        build_cost_adoption_request(req, rec)
+    assert exc_info.value.code == 'direct_contract_evidence_takes_precedence'
 
     dur = req['construction_benchmark']['duration']
     assert dur['classification'] == 'direct_contract_evidence'
@@ -519,13 +553,60 @@ def test_f3_unit_rate_requires_structured_field_and_resolves_conflicts(monkeypat
                 'verification': 'reviewed',
                 'kind': 'observed',
                 'is_latest_valid': True,
+                'supersedes': '2024-01-15',  # Unpropagated/hypothetical metadata must not bypass conflict fallback
             },
         ],
         'finance': [],
     }
+    selected_non_sup = select_direct_unit_rate_from_project(non_superseding_project)
+    assert selected_non_sup is not None and 'supersedes' not in selected_non_sup
     kind_c, chosen_c, _, unconfirmed_c = select_best_construction_cost_evidence(non_superseding_project)
     assert kind_c is None and chosen_c is None
     assert any(c.get('reason') == 'unresolved_total_unit_rate_conflict' for c in unconfirmed_c)
+
+    # 6. D1: Amendment contract total uses source_classification while keeping evaluated classification='direct_contract_evidence'
+    amendment_total_project = {
+        'external_evidence': {
+            'contracts': [
+                {
+                    'record_id': 'c-amend',
+                    'receipt_no': '20250501000001',
+                    'relationship': 'verified',
+                    'status': 'disclosure_available',
+                    'publication_date': '2025-05-01',
+                    'observation': {
+                        'is_latest_valid': True,
+                        'classification': 'amendment',
+                        'total_amount_krw': 650000000000,
+                        'vat_basis': 'excluded',
+                        'contract_date': '2025-05-01',
+                        'public_disclosure_url': 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20250501000001',
+                    },
+                },
+            ],
+        },
+        'observations': [
+            {
+                'field': 'construction_contract',
+                'label': '기존 단가',
+                'value': '7000000',
+                'unit': '원/평',
+                'edition': '2024-01-15',
+                'reference_date': '2024-01-15',
+                'source_url': 'https://example.org/old-rate',
+                'verification': 'reviewed',
+                'kind': 'initial_contract',
+                'is_latest_valid': True,
+            },
+        ],
+        'finance': [],
+    }
+    kind_a, chosen_a, _, _ = select_best_construction_cost_evidence(amendment_total_project)
+    assert kind_a == 'total'
+    assert chosen_a is not None
+    assert chosen_a['classification'] == 'direct_contract_evidence'
+    assert chosen_a['source_classification'] == 'amendment'
+    assert chosen_a['total_construction_cost_krw'] == 650000000000
 
     # Consistent C4 path: Gocheok 4 initial adoption & recommend_for_session agree on direct unit rate
     from services.review_ui.construction_benchmarks import recommend_for_session

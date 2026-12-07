@@ -169,10 +169,12 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
     elif cost_kind == 'unit_rate' and best_cost is not None:
         direct_cost_contract = {
             'classification': 'direct_contract_evidence',
+            'source_classification': best_cost.get('classification'),
             'evidence_status': best_cost.get('evidence_status') or 'observed',
             'requires_user_confirmation': True,
             'pricing_mode': 'direct_unit_rate_evidence',
             'field': best_cost.get('field'),
+            'kind': best_cost.get('kind'),
             'unit_rate_p50_krw_m2': float(best_cost['converted_rate_krw_m2']),
             'total_construction_cost_krw': None,
             'vat_basis': best_cost.get('vat_basis') or 'unknown',

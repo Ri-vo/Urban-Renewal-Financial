@@ -395,6 +395,7 @@ def initialize_project_finance(source, request):
             as_of = best_cost.get('as_of') or catalog_date
             note_payload = {
                 'classification': best_cost.get('classification') or 'direct_contract_evidence',
+                'source_classification': best_cost.get('source_classification'),
                 'pricing_mode': best_cost.get('pricing_mode'),
                 'evidence_status': ev_status,
                 'vat_basis': vat_basis,
@@ -435,6 +436,7 @@ def initialize_project_finance(source, request):
             vat_basis = unit_rate.get('vat_basis') if unit_rate.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
             note_payload = {
                 'classification': 'direct_unit_rate_evidence',
+                'source_classification': unit_rate.get('classification'),
                 'field': unit_rate.get('field'),
                 'original_value': unit_rate['original_value'],
                 'original_unit': unit_rate['original_unit'],

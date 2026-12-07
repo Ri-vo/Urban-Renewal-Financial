@@ -164,8 +164,16 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const [page, setPage] = useState(1);
-  const [pinnedEdition, setPinnedEdition] = useState<string>();
+  const [pagination, setPagination] = useState<{ full: boolean; page: number; pinnedEdition?: string }>({ full, page: 1 });
+  const page = pagination.full === full ? pagination.page : 1;
+  const pinnedEdition = pagination.full === full ? pagination.pinnedEdition : undefined;
+  const setPage = (next: number) => setPagination(current => ({
+    ...(current.full === full ? current : { full }),
+    page: next,
+  }));
+  useEffect(() => {
+    if (pagination.full !== full) setPagination({ full, page: 1 });
+  }, [full, pagination.full]);
   const [reply, setReply] = useState<Reply>();
   const [options, setOptions] = useState<Reply['filter_options']>();
   const [records, setRecords] = useState<CatalogRecord[]>();
@@ -343,13 +351,11 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   }, [selected, rows.length, effectivePage]);
 
   function goToPage(next: number) {
-    setPinnedEdition(edition);
-    setPage(next);
+    setPagination({ full, page: next, pinnedEdition: edition });
   }
 
   function resetPage() {
-    setPage(1);
-    setPinnedEdition(undefined);
+    setPagination({ full, page: 1, pinnedEdition: undefined });
   }
 
   const allowedShas = new Set((reply?.sources ?? (reply ? [reply.source] : [])).map(s => s.sha256));

@@ -165,7 +165,7 @@ def run(page, origin, out, snapshot):
     page.reload()
     expect(page.get_by_text('이 탭에 보관한 검토가 있습니다')).to_be_visible()
     expect(ledger).to_be_hidden()
-    page.get_by_role('button', name='저장 입력으로 세션 재구성').click()
+    page.get_by_role('button', name='이어서 검토하기').click()
     expect(page.locator('#message')).to_contain_text('복원 완료')
     expect(context).not_to_contain_text('고척4')
     expect(price).to_have_value(current_price)

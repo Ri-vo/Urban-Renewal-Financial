@@ -1,12 +1,10 @@
 .peak-app .peak-main:has([data-workspace-page="atlas"]:not([hidden])) {
   max-width: none;
-  padding-block-start: 24px;
   padding-inline-end: clamp(16px, 2vw, 32px);
 }
 .peak-app .peak-main [data-workspace-page="atlas"] { gap: 12px; }
 .peak-app [data-workspace-page="atlas"] .intro { margin: 0; }
 .peak-app [data-workspace-page="atlas"] .peak-page-heading { padding: 0; }
-.peak-app [data-workspace-page="atlas"] .peak-page-heading h1 { font-size: 28px; }
 
 .atlas-workspace { min-width: 0; color: var(--ink); }
 .atlas-workspace-toolbar,

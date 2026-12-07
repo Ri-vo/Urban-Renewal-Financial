@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
 import type { AtlasProject, AtlasProjects, CatalogQuery, CatalogRecord } from './catalog-contract';
+import { displayLabel } from '../../shared/display-label';
 import { locationLabels } from './catalog-contract';
 
 type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'>;
@@ -236,7 +237,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
           return <label key={key}>{label}<select disabled={!options} value={draft[key] ?? ''} onChange={event => {
             const value = event.target.value;
             setDraft(current => key === 'province' ? { ...current, province: value, city: '' } : { ...current, [key]: value });
-          }}><option value="">전체</option>{values.map(value => <option key={value}>{value}</option>)}</select></label>;
+          }}><option value="">전체</option>{values.map(value => <option key={value} value={value}>{key === 'type' || key === 'stage' ? displayLabel(value) ?? value : value}</option>)}</select></label>;
         })}</div>
         <button type="submit" className="secondary">조건 적용</button>
         <button type="button" className="cv-link-button" onClick={() => {
@@ -267,7 +268,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         <thead><tr><th scope="col">항목</th>{comparedRows.map(row => <th scope="col" key={row.id}>{row.name}<br />
           <button type="button" className="cv-link-button" aria-label={row.name + ' 비교 제거'} onClick={() => toggleCompare(row)}>제거</button></th>)}</tr></thead>
         <tbody>{([
-          ['지역', (row: DiscoveryRow) => row.region], ['사업 유형', (row: DiscoveryRow) => row.type], ['추진 단계', (row: DiscoveryRow) => row.stage],
+          ['지역', (row: DiscoveryRow) => row.region], ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)], ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
           ['지도 위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
           ['검토 연결', (row: DiscoveryRow) => reviewLabels[row.eligibility]],
           ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
@@ -280,13 +281,13 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       <thead><tr><th scope="col">사업지</th><th scope="col">지역</th><th scope="col">사업 유형 · 추진 단계</th><th scope="col">지도 위치</th><th scope="col">검토 연결</th><th scope="col">비교</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.id} className={selected === row.id ? 'is-selected' : undefined}>
         <th scope="row"><button type="button" className="cv-link-button" onClick={event => onSelect(row, event.currentTarget)}>{row.name}</button></th>
-        <td>{row.region || '미확인'}</td><td>{[row.type, row.stage].filter(Boolean).join(' · ') || '미확인'}</td>
+        <td>{row.region || '미확인'}</td><td>{[displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '미확인'}</td>
         <td>{mapLabels[row.location]}</td><td>{reviewLabels[row.eligibility]}</td>
         <td><CompareChoice row={row} checked={comparison.some(item => item.id === row.id)} onChange={toggleCompare} /></td>
       </tr>)}</tbody>
     </table></div> : <ul className="atlas-results" aria-label="사업지 검색 결과">{rows.map(row => <li key={row.id}>
       <button type="button" className="atlas-result" aria-pressed={selected === row.id} onClick={event => onSelect(row, event.currentTarget)}>
-        <strong>{row.name}</strong><span>{[row.region, row.type, row.stage].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
+        <strong>{row.name}</strong><span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
         <span className="atlas-result-tags"><span className="cv-badge cv-b-neutral">{mapLabels[row.location]}</span>
           <span className="cv-badge cv-b-neutral">{reviewLabels[row.eligibility]}</span></span>
       </button>

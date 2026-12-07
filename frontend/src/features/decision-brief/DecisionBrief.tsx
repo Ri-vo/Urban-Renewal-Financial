@@ -234,7 +234,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           <p className="cv-tech">자료 이름과 확인할 수 있는 내용은 자료 확인에서 볼 수 있습니다. 공식 사업 경계는 별도로 확인해야 합니다.</p>{boundaryEvidence.length > 0 && <details><summary>필지·획지 관련 자료</summary><ul>{boundaryEvidence.map(row => <li key={row.label + row.version}>{row.label} · {row.value} {row.unit} · {row.date} · <a href={row.url}>원문</a></li>)}</ul></details>}
         </section>
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">가정</h3>
-          {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. 세션 재구성 후 현재 입력으로 재계산하세요.</p>}
+          {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. '이어서 검토하기'를 누른 뒤 현재 입력으로 재계산하세요.</p>}
           <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status, text], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') && !text ? exactWon(value) : undefined}>{text ?? (value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit)}</strong><span><span className="cv-badge cv-b-sand">{value == null && !text ? '미확인' : status}</span></span></div>)}</div>
           <details><summary>참고 금융 가정 출처와 원 단위 확인 (금리 계산 미반영)</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit, , text]) => <div key={label}><dt>{label}</dt><dd>{text ?? exactWon(value) + unit.slice(1)}</dd></div>)}</dl></details>
           <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다. 금융 계산 기간 {result?.periods[0]?.month ?? '미확인'} ~ {result?.periods.at(-1)?.month ?? '미확인'}.</p>
@@ -280,7 +280,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         {needsRecheck && <div className="judgment-status"><p role="status">이전 조건에서 기록한 판단</p>{onReconfirm && <Button onClick={() => { saveHistory(); onReconfirm(); }}>현재 조건으로 재확인</Button>}</div>}
         {review.decision && !needsRecheck && result && <p className="cv-sub" role="status">현재 조건에서 확인한 판단</p>}
       </fieldset>
-      {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="cv-small">입력·판단·메모는 동일 탭에 자동 임시 보관됩니다. 세션 재구성 후 현재 입력으로 다시 계산하세요.</p>}
+      {storageUnavailable ? <div className="peak-notice peak-error"><p role="status">판단과 메모를 저장하지 못했습니다. 현재 화면 입력을 확인하고 다시 저장하세요.</p><Button disabled={busy} onClick={onRetrySave}>판단·메모 다시 저장</Button></div> : <p className="cv-small">입력·판단·메모는 이 탭에 자동으로 임시 보관됩니다. 다시 열면 '이어서 검토하기'로 불러와 다시 계산하세요.</p>}
       <p className="cv-small">이 판단은 법적·금융 판단을 대신하지 않습니다. 이전 판단과 현재 계산을 구분하며 영구 보관·공식 승인 이력은 제공하지 않습니다.</p>
       </aside>
     </div>

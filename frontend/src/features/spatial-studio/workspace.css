@@ -1,5 +1,4 @@
 .peak-app .peak-main .cv-review-workspace[data-workspace-page="spatial"] { gap:16px; }
-.peak-app .cv-review-workspace[data-workspace-page="spatial"] .peak-page-heading h1 { font-size:30px; line-height:1.25; }
 .peak-app .cv-review-workspace[data-workspace-page="spatial"] .cv-review-context { gap:12px 24px; padding:12px 16px; }
 .peak-app .cv-spatial-workspace:not([hidden]) { display:grid; gap:16px; }
 .peak-app .cv-spatial-grid { display:grid; grid-template-columns:minmax(288px, 1fr) minmax(0, 1.85fr); gap:16px; align-items:start; }

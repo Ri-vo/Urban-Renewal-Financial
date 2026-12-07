@@ -764,7 +764,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-screening-documents .peak-button { min-height:34px; height:auto; padding:4px 10px; font-size:14px; white-space:nowrap; }
 .peak-app .cv-screening-checks li { display:flex; align-items:baseline; gap:8px; line-height:1.55; }
 .peak-app .cv-screening-checks li::before {
-  content:""; flex:none; width:6px; height:6px; border:1px solid var(--warning);
+  content:""; flex:none; width:6px; height:6px; border:0;
   background:var(--orange-strong); border-radius:50%; align-self:center;
 }
 .peak-app .cv-screening-legal { display:grid; gap:2px; padding:10px 16px; }
@@ -927,8 +927,8 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-reverse-graph figcaption { font-size:14px; line-height:1.5; }
 
 /* 업무 홈 및 제안 검토 */
-.peak-app .peak-home-heading h1 { margin:0; font-size:clamp(32px, 4vw, 46px); line-height:1.16; }
-.peak-app .peak-home-heading p { margin:8px 0 0; color:var(--muted); font-size:17px; }
+.peak-app .peak-home-heading h1 { margin:0; }
+.peak-app .peak-home-heading p { margin:8px 0 0; color:var(--muted); }
 .peak-app .peak-proposal-heading > div { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:8px; }
 .peak-app .peak-home-link { border:0; padding:4px 0; background:none; color:var(--accent); font:inherit; font-weight:650; text-align:left; cursor:pointer; }
 .peak-app .peak-home-link:hover:not(:disabled) { text-decoration:underline; }
@@ -977,3 +977,24 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .peak-proposal-panel .peak-tabs button[aria-pressed="true"] { background:var(--selection); color:var(--accent); }
 .peak-app .peak-main [data-workspace-page].peak-workspace-home { gap:24px; }
 .peak-app .peak-workspace-home .peak-status:empty { position:absolute; }
+
+/* 12/07 · 화면 제목 통일: 모든 작업 화면은 같은 위치(본문 맨 위 32px)·같은 크기(32/40) 제목을 쓰고, 빈 상태도 제목 바로 아래에 둔다. */
+.peak-app .peak-main { margin-block:0; align-self:start; padding-top:32px; }
+.peak-app :is(.peak-page-heading, .pm-title, .peak-home-heading) h1 { font-size:32px; line-height:40px; font-weight:700; letter-spacing:0; }
+.peak-app .peak-page-heading { gap:8px; padding-bottom:0; }
+.peak-app :is(.peak-page-heading .peak-lead, .peak-home-heading p) { font-size:15px; line-height:22px; color:var(--muted); }
+/* 12/07 · 지도 범례 기본 접힘 */
+.peak-app details.cv-parcel-legend { padding:0; gap:0; max-width:240px; }
+.peak-app details.cv-parcel-legend > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; font-size:14px; font-weight:500; }
+.peak-app details.cv-parcel-legend > summary::-webkit-details-marker { display:none; }
+.peak-app details.cv-parcel-legend > summary::after { content:"▾"; font-size:12px; color:var(--muted); }
+.peak-app details.cv-parcel-legend[open] > summary::after { content:"▴"; }
+.peak-app details.cv-parcel-legend > summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:10px; }
+.peak-app .cv-parcel-legend-items { display:flex; flex-direction:column; gap:6px; padding:0 12px 10px; max-height:min(360px, 50vh); overflow:auto; }
+/* 12/07 · 같은 상태의 규제·근거 항목 묶음 */
+.peak-app .cv-regulatory-grouped { grid-column:1 / -1; }
+.peak-app .cv-regulatory-group-detail { display:grid; gap:4px; margin-top:8px; }
+.peak-app .cv-regulatory-group-detail > strong { font-size:13px; }
+.peak-app .cv-spatial-missing { font-size:13px; }
+/* 12/07 · 지도 축척 글자 11px 이상(impeccable undersized-ui-text) */
+.peak-app .maplibregl-ctrl-scale { font-size:11px; }

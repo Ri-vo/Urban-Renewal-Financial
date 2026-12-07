@@ -14,9 +14,8 @@ const product = z.object({ total_units: z.int().nonnegative().nullish(), product
 const primaryQuantities = ['total_units', 'general_sale_units', 'building_footprint_m2', 'total_gfa_m2', 'construction_basis_area_m2'];
 
 function QuantityValue({ value, missing, catalog }: { value: string | null; missing: string; catalog?: boolean }) {
-  if (value === null) return <span className="cv-spatial-missing" title={missing}>
-    <span aria-hidden="true">{missing === '미확인' ? '?' : '—'}</span><span className="peak-sr-only">{missing}</span>
-  </span>;
+  // 12/07 · 기호(?·—) 대신 뜻을 글자로 바로 쓴다. 표 아래 범례가 필요 없다.
+  if (value === null) return <span className="cv-spatial-missing">{missing}</span>;
   return <>{groupedDecimal(value)}{catalog && <sup title="카탈로그 참고값">참고</sup>}</>;
 }
 
@@ -73,6 +72,9 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
       </td>
     </tr>;
   };
+  // 12/07 · 기준안 이후 적용한 변경이 없으면 되돌릴 것이 없으므로 버튼을 끈다(판본 번호 차이는 무시).
+  const withoutVersions = (value: unknown) => JSON.stringify(value, (key, item) => key === 'version' || key === 'plan_version' ? undefined : item);
+  const nothingToUndo = !!baseline && withoutVersions(baseline.request) === withoutVersions(session.view.request);
   const invalid = dirty && !valid;
   const errorId = `${title}-error`;
   const sourceId = `${title}-source`;
@@ -96,7 +98,8 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
           {dirty && !invalid && <p className="cv-tech" role="status">미적용 변경사항{draftDelta !== null && <> · 기준안 대비 {draftDelta} ㎡</>}</p>}
           <div className="cv-studio-actions">
             {dirty ? <Button disabled={applying} onClick={onCancel}>편집 취소</Button>
-              : <Button disabled={locked || financeDraftDirty} onClick={onUndo}>직전 적용 되돌리기</Button>}
+              : <Button disabled={locked || financeDraftDirty || nothingToUndo} onClick={onUndo}
+                title={nothingToUndo ? '기준안 이후 적용한 변경이 없습니다' : undefined}>직전 적용 되돌리기</Button>}
             <Button kind="primary" onClick={onApply} disabled={locked || financeDraftDirty || !dirty || !valid}
               loading={applying && dirty} loadingLabel="적용 중…">수정안에 적용</Button>
           </div>
@@ -114,7 +117,6 @@ export function SpatialStudio({ session, baseline, baselineRun, footprint, pendi
             <tbody id={`${title}-details`} hidden={!showDetails}>{detailRows.map(renderRow)}</tbody>
           </table>
         </div>
-        <p className="cv-tech">? 미확인 · 물량 열의 — 미산정 · 증감 열의 — 비교 불가</p>
         {catalogUnits != null && <p className="cv-tech">
           카탈로그 참고값 {groupedDecimal(catalogUnits, String(catalogUnits))}세대
           {Number(catalogUnits) === 0 ? ' · 실제 공급 여부 미확인' : ' · 인허가 확정 물량 미확인'}

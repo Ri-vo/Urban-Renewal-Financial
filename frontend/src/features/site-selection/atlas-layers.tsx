@@ -505,13 +505,20 @@ export function useAtlasLayers(active: boolean, currentViewport: Viewport | null
       {editions.size > 1 && <p className="cv-tech" role="status">계획자료 판본이 변경되어 도형 표시를 중단했습니다. 레이어를 다시 조회하세요.</p>}
       <p className="cv-small">참고용 · 면적·금융 입력에 반영하지 않습니다. 녹지지역은 법정 용도지역이며 실제 식생을 뜻하지 않습니다.</p>
     </section>,
-    legend: (combined.features.length || displayedBuilding?.geometry.features.length) ? <div className="cv-parcel-legend" aria-label="지도 범례">
-      {Array.from(new Set(combined.features.filter(feature => feature.properties?.layer === 'LT_C_UQ111').map(feature => feature.properties?.label ?? '미분류'))).map(label =>
-        <span key={label}><i style={{ background: zoningColor(label), opacity: .6 }} />{label}</span>)}
-      {keys.slice(1).map((key, i) => plans[i + 1]?.geometry.features.length ? <span key={key}><i style={{ background: ['#476e86', '#a16b44', '#805d83'][i] }} />{planningLayers[key]}</span> : null)}
-      {!!displayedBuilding?.geometry.features.length && <span><i style={{ background: '#766d63', opacity: .55 }} />건물 윤곽</span>}
-      {(requests.some(request => request.data === undefined && request.previous) || (building === undefined && displayedBuilding)) && <span>갱신 중 · 이전 범위 표시</span>}
-    </div> : null,
+    legend: (combined.features.length || displayedBuilding?.geometry.features.length) ? (() => {
+      // 12/07 · 범례가 지도를 가리지 않도록 기본 접힘. 버튼에 항목 수를 보여주고 누르면 펼친다.
+      const items = [
+        ...Array.from(new Set(combined.features.filter(feature => feature.properties?.layer === 'LT_C_UQ111').map(feature => feature.properties?.label ?? '미분류'))).map(label =>
+          <span key={label}><i style={{ background: zoningColor(label), opacity: .6 }} />{label}</span>),
+        ...keys.slice(1).flatMap((key, i) => plans[i + 1]?.geometry.features.length ? [<span key={key}><i style={{ background: ['#476e86', '#a16b44', '#805d83'][i] }} />{planningLayers[key]}</span>] : []),
+        ...(displayedBuilding?.geometry.features.length ? [<span key="building"><i style={{ background: '#766d63', opacity: .55 }} />건물 윤곽</span>] : []),
+      ];
+      const refreshing = requests.some(request => request.data === undefined && request.previous) || (building === undefined && displayedBuilding);
+      return <details className="cv-parcel-legend" aria-label="지도 범례">
+        <summary>범례 {items.length}</summary>
+        <div className="cv-parcel-legend-items">{items}{refreshing && <span>갱신 중 · 이전 범위 표시</span>}</div>
+      </details>;
+    })() : null,
     statuses: <>{layerStatus('건물', showBuildings, viewport, building)}
       {keys.map((key, i) => <span key={key}>{layerStatus(planningLayers[key], selectedPlanning.includes(key), viewport, requests[i].data)}</span>)}
     </>,

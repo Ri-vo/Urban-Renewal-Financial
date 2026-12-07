@@ -84,7 +84,33 @@ export function RegulatoryEvaluationDetails({
     <div className="cv-regulatory-group">
       <h4>공간 규제 항목별 평가</h4>
       <div className="cv-regulatory-grid">
-        {SPATIAL_KEYS.map(key => {
+        {(() => {
+          // 12/07 · 상태·범위·사유가 모두 같고 관측 도형이 없는 항목은 한 카드로 묶어 같은 문장의 반복을 줄인다.
+          type Layer = (typeof evaluations.spatial)[keyof typeof evaluations.spatial];
+          const queryList = (layer: Layer) => <><ul>{layer.queries.map((query, qIdx) => {
+                const qUrl = evidenceUrl(query.source_url);
+                return <li key={qIdx}>
+                  <span>{query.scope ? (queryScopeLabels[query.scope] ?? query.scope) : '범위 미지정'} · {queryCoverageLabels[query.coverage]} · {spatialEvalStatusLabels[query.status]}</span>
+                  {query.pnu && <span> · PNU {query.pnu}</span>}
+                  {query.parcel_edition && <span> · 필지 판본 {query.parcel_edition}</span>}
+                  {query.dataset_edition && <span> · 계획 판본 {query.dataset_edition}</span>}
+                  {query.source && <span> · {qUrl ? <a href={qUrl} target="_blank" rel="noopener noreferrer">{query.source}</a> : query.source}</span>}
+                  {query.reasons.length > 0 && <span> · {query.reasons.map(regulatoryReasonLabel).join(', ')}</span>}
+                  {query.references.length > 0 && <ul className="cv-regulatory-refs">
+                    {query.references.map((ref, rIdx) => {
+                      const rUrl = evidenceUrl(ref.source_document_url ?? ref.source_url);
+                      return <li key={rIdx}>
+                        {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
+                        {ref.source_edition && <> · {ref.source_edition}</>}
+                        {ref.source_record && <> · 기록 {ref.source_record}</>}
+                        {ref.reference_date && <> · {ref.reference_date}</>}
+                        {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
+                      </li>;
+                    })}
+                  </ul>}
+                </li>;
+              })}</ul></>;
+          const items = SPATIAL_KEYS.map(key => {
           const layer = evaluations.spatial[key];
           const observedMatches = layer.queries.flatMap(query =>
             query.matches.map(match => ({ query, match })));
@@ -101,6 +127,32 @@ export function RegulatoryEvaluationDetails({
             : layer.status === 'binding_conflict' ? '사업지·판본·스냅샷 결속 불일치'
             : '위치·필지·계획 근거 누락';
 
+          const signature = !conflict && observedMatches.length === 0
+            ? [statusLabel, scopeSummary, layer.project_coverage, layer.reasons.join(',')].join('|') : null;
+          return { key, layer, observedMatches, statusLabel, tone, scopeSummary, signature };
+          });
+          const shared = (signature: string | null) => !!signature && items.filter(item => item.signature === signature).length > 1;
+          const shown = new Set<string>();
+          return items.map(({ key, layer, observedMatches, statusLabel, tone, scopeSummary, signature }) => {
+          if (signature && shared(signature)) {
+            if (shown.has(signature)) return null;
+            shown.add(signature);
+            const members = items.filter(item => item.signature === signature);
+            return <article key={'group-' + key} className="cv-surface cv-regulatory-item cv-regulatory-grouped" data-layers={members.map(item => item.key).join(' ')}>
+              <div className="cv-regulatory-item-head">
+                <strong>{members.map(item => spatialLayerLabels[item.key]).join(' · ')}</strong>
+                <span className="cv-axis-status" data-tone={tone}>{statusLabel} · {members.length}개 항목</span>
+              </div>
+              <p className="cv-regulatory-scope">{scopeSummary} · {projectCoverageLabels[layer.project_coverage]}</p>
+              {layer.reasons.length > 0 && <p className="cv-regulatory-reasons">사유: {layer.reasons.map(regulatoryReasonLabel).join(' · ')}</p>}
+              {members.some(item => item.layer.queries.length > 0) && <details open={detailed} className="cv-regulatory-details">
+                <summary>항목별 조회 범위·판본·출처</summary>
+                {members.filter(item => item.layer.queries.length > 0).map(item => <div key={item.key} className="cv-regulatory-group-detail">
+                  <strong>{spatialLayerLabels[item.key]} ({item.layer.queries.length}건)</strong>{queryList(item.layer)}
+                </div>)}
+              </details>}
+            </article>;
+          }
           return <article key={key} className="cv-surface cv-regulatory-item" data-layer={key}>
             <div className="cv-regulatory-item-head">
               <strong>{spatialLayerLabels[key]}</strong>
@@ -129,39 +181,26 @@ export function RegulatoryEvaluationDetails({
             </p>}
             {!conflict && layer.queries.length > 0 && <details open={detailed} className="cv-regulatory-details">
               <summary>조회 범위·판본·출처 ({layer.queries.length}건)</summary>
-              <ul>{layer.queries.map((query, qIdx) => {
-                const qUrl = evidenceUrl(query.source_url);
-                return <li key={qIdx}>
-                  <span>{query.scope ? (queryScopeLabels[query.scope] ?? query.scope) : '범위 미지정'} · {queryCoverageLabels[query.coverage]} · {spatialEvalStatusLabels[query.status]}</span>
-                  {query.pnu && <span> · PNU {query.pnu}</span>}
-                  {query.parcel_edition && <span> · 필지 판본 {query.parcel_edition}</span>}
-                  {query.dataset_edition && <span> · 계획 판본 {query.dataset_edition}</span>}
-                  {query.source && <span> · {qUrl ? <a href={qUrl} target="_blank" rel="noopener noreferrer">{query.source}</a> : query.source}</span>}
-                  {query.reasons.length > 0 && <span> · {query.reasons.map(regulatoryReasonLabel).join(', ')}</span>}
-                  {query.references.length > 0 && <ul className="cv-regulatory-refs">
-                    {query.references.map((ref, rIdx) => {
-                      const rUrl = evidenceUrl(ref.source_document_url ?? ref.source_url);
-                      return <li key={rIdx}>
-                        {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
-                        {ref.source_edition && <> · {ref.source_edition}</>}
-                        {ref.source_record && <> · 기록 {ref.source_record}</>}
-                        {ref.reference_date && <> · {ref.reference_date}</>}
-                        {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
-                      </li>;
-                    })}
-                  </ul>}
-                </li>;
-              })}</ul>
+              {queryList(layer)}
             </details>}
           </article>;
-        })}
+          });
+        })()}
       </div>
     </div>
 
     <div className="cv-regulatory-group">
       <h4>건폐율·용적률 비율 진단</h4>
       <div className="cv-regulatory-grid cv-regulatory-ratios">
-        {RATIO_KEYS.map(metric => {
+        {(() => {
+          // 12/07 · 관측·충돌 없이 상태·이력·사유가 같은 비율 항목은 한 카드로 묶는다.
+          type Ratio = (typeof evaluations.ratios)[keyof typeof evaluations.ratios];
+          const historyLines = (ratio: Ratio) => ratio.historical_changes.map(change => 'before' in change
+            ? (change.state === 'comparable'
+              ? `역사 비교: ${change.before.edition} (${change.before.reference_date ?? '미확인'}) → ${change.after.edition} (${change.after.reference_date ?? '미확인'}) · 변화 ${change.delta}%p`
+              : `역사 비교 불가 (${change.before.edition} → ${change.after.edition}): ${regulatoryReasonLabel(change.reason)}`)
+            : `역사 비교 불가: ${regulatoryReasonLabel(change.reason)}`);
+          const items = RATIO_KEYS.map(metric => {
           const ratio = evaluations.ratios[metric];
           const isConflict = conflict || ratio.status === 'evidence_conflict' || ratio.conflicts.length > 0;
           const statusLabel = conflict ? ratioEvalStatusLabels.binding_conflict
@@ -172,6 +211,25 @@ export function RegulatoryEvaluationDetails({
           const tone = conflict ? 'review' : isConflict ? 'review' : ratioEvalTones[ratio.status];
           const visibleObservations = conflict ? [] : ratio.observations;
 
+          const signature = !conflict && !isConflict && visibleObservations.length === 0 && ratio.registry_observations.length === 0
+            ? [statusLabel, historyLines(ratio).join('/'), ratio.reasons.join(',')].join('|') : null;
+          return { metric, ratio, isConflict, statusLabel, tone, visibleObservations, signature };
+          });
+          const shown = new Set<string>();
+          return items.map(({ metric, ratio, isConflict, statusLabel, tone, visibleObservations, signature }) => {
+          const members = signature ? items.filter(item => item.signature === signature) : [];
+          if (signature && members.length > 1) {
+            if (shown.has(signature)) return null;
+            shown.add(signature);
+            return <article key={'group-' + metric} className="cv-surface cv-regulatory-item cv-regulatory-grouped" data-metrics={members.map(item => item.metric).join(' ')}>
+              <div className="cv-regulatory-item-head">
+                <strong>{members.map(item => `${ratioMetricLabels[item.metric]} (${item.metric})`).join(' · ')}</strong>
+                <span className="cv-axis-status" data-tone={tone}>{statusLabel} · {members.length}개 항목</span>
+              </div>
+              {historyLines(ratio).map((line, idx) => <p key={idx} className="cv-regulatory-sub">{line}</p>)}
+              {ratio.reasons.length > 0 && <p className="cv-regulatory-reasons">사유: {ratio.reasons.map(regulatoryReasonLabel).join(' · ')}</p>}
+            </article>;
+          }
           return <article key={metric} className="cv-surface cv-regulatory-item" data-metric={metric}>
             <div className="cv-regulatory-item-head">
               <strong>{ratioMetricLabels[metric]} ({metric})</strong>
@@ -227,13 +285,7 @@ export function RegulatoryEvaluationDetails({
             </ul>}
 
             {!conflict && ratio.historical_changes.length > 0 && <div className="cv-regulatory-history">
-              {ratio.historical_changes.map((change, idx) => <p key={idx} className="cv-regulatory-sub">
-                {'before' in change
-                  ? (change.state === 'comparable'
-                    ? `역사 비교: ${change.before.edition} (${change.before.reference_date ?? '미확인'}) → ${change.after.edition} (${change.after.reference_date ?? '미확인'}) · 변화 ${change.delta}%p`
-                    : `역사 비교 불가 (${change.before.edition} → ${change.after.edition}): ${regulatoryReasonLabel(change.reason)}`)
-                  : `역사 비교 불가: ${regulatoryReasonLabel(change.reason)}`}
-              </p>)}
+              {historyLines(ratio).map((line, idx) => <p key={idx} className="cv-regulatory-sub">{line}</p>)}
             </div>}
 
             {!conflict && ratio.registry_observations.length > 0 && <div className="cv-regulatory-registry">
@@ -251,7 +303,8 @@ export function RegulatoryEvaluationDetails({
               사유: {ratio.reasons.map(regulatoryReasonLabel).join(' · ')}
             </p>}
           </article>;
-        })}
+          });
+        })()}
       </div>
     </div>
 

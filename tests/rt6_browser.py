@@ -64,7 +64,7 @@ def react_workflow(page, origin, evidence):
     refresh = page.get_by_role('button', name='현재 세션 다시 조회')
     edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')
     undo = page.get_by_role('button', name='입력 Undo')
-    restore = page.get_by_role('button', name='저장 입력으로 세션 재구성')
+    restore = page.get_by_role('button', name='이어서 검토하기')
     select = page.get_by_role('button', name='선택 / 새 검토')
     mode = page.get_by_label('원천 조회 모드')
     inspect = page.get_by_role('button', name='자료 조회 / 다시 조회')

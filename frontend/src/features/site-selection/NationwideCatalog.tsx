@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
 import type { AtlasProject, AtlasProjects, CatalogQuery, CatalogRecord } from './catalog-contract';
 import { locationLabels } from './catalog-contract';
@@ -161,6 +161,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const prevQueryQ = useRef(query.q);
   const [draft, setDraft] = useState<DiscoveryFilter>(query);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number }>();
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
@@ -215,6 +216,64 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [filterOpen]);
+
+  useLayoutEffect(() => {
+    if (!filterOpen || full) {
+      setPopoverStyle(undefined);
+      return;
+    }
+    function updatePopoverPosition() {
+      const button = filterButtonRef.current;
+      const popover = filterPopoverRef.current;
+      if (!button || !popover || typeof button.getBoundingClientRect !== 'function' || typeof popover.getBoundingClientRect !== 'function') {
+        return;
+      }
+      if (typeof window === 'undefined' || typeof window.innerWidth !== 'number' || typeof window.innerHeight !== 'number') {
+        return;
+      }
+      const margin = 12;
+      const gap = 8;
+      const btnRect = button.getBoundingClientRect();
+      const popRect = popover.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const popWidth = popRect.width || Math.min(460, vw - margin * 2);
+      const popHeight = popRect.height || 0;
+      const rightSpace = vw - margin - (btnRect.right + gap);
+
+      let left: number;
+      let top: number;
+      if (rightSpace >= popWidth) {
+        left = btnRect.right + gap;
+        top = Math.max(margin, Math.min(btnRect.top, vh - popHeight - margin));
+      } else {
+        left = Math.max(margin, Math.min(btnRect.left, vw - popWidth - margin));
+        const belowTop = btnRect.bottom + gap;
+        const aboveTop = btnRect.top - gap - popHeight;
+        if (belowTop + popHeight <= vh - margin || aboveTop < margin) {
+          top = Math.max(margin, Math.min(belowTop, vh - popHeight - margin));
+        } else {
+          top = aboveTop;
+        }
+      }
+      setPopoverStyle(current =>
+        current && current.top === top && current.left === left ? current : { top, left },
+      );
+    }
+    updatePopoverPosition();
+    function onScroll(event: Event) {
+      if (event.target === filterPopoverRef.current) return;
+      updatePopoverPosition();
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('resize', updatePopoverPosition);
+      window.addEventListener('scroll', onScroll, true);
+      return () => {
+        window.removeEventListener('resize', updatePopoverPosition);
+        window.removeEventListener('scroll', onScroll, true);
+      };
+    }
+  }, [filterOpen, full]);
 
   const requestedEdition = pinnedEdition;
   const bindingCounts = new Map<string, number>();
@@ -468,7 +527,9 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
             onClick={() => { setDraft(query); setFilterOpen(open => !open); }}>
             필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
           </button>
-          {filterOpen && <div id="atlas-filter-popover" ref={filterPopoverRef} className="atlas-filter-popover" role="region" aria-label="상세 필터">
+          {filterOpen && <div id="atlas-filter-popover" ref={filterPopoverRef} className="atlas-filter-popover"
+            style={popoverStyle ? { top: `${popoverStyle.top}px`, left: `${popoverStyle.left}px` } : undefined}
+            role="region" aria-label="상세 필터">
             <div className="atlas-filter-popover-grid">
               <label>시·도
                 <select disabled={!options} value={draft.province ?? ''} onChange={event => {

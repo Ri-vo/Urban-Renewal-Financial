@@ -1158,3 +1158,20 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-brief-exclusions { display:flex; flex-wrap:wrap; gap:5px; padding:0; margin:5px 0; list-style:none; }
 .peak-app .cv-brief-exclusions li { padding:3px 7px; border-radius:5px; background:#F2F1ED; font-size:12px; }
 .peak-app .cv-policy-settings button.cv-policy-example-link:not(:disabled) { border:0; background:transparent; box-shadow:none; padding:4px 8px; color:#543E35; text-decoration:underline; text-underline-offset:3px; }
+
+/* 기업 심사 기준: 선택·편집·평가 중심의 조작부 */
+.peak-app .cv-policy-toolbar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-width:0; }
+.peak-app .cv-policy-toolbar > button { flex:none; white-space:nowrap; }
+.peak-app .cv-policy-selector { flex:1 1 180px; min-width:0; }
+.peak-app .cv-policy-selector select { width:100%; min-width:0; max-width:100%; }
+.peak-app .cv-policy-toolbar-note { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 12px; }
+.peak-app .cv-policy-toolbar-note .cv-policy-lead { font-size:12px; line-height:18px; }
+.peak-app .cv-policy-more { position:relative; flex:none; margin:0; }
+.peak-app .cv-policy-more > summary { display:flex; align-items:center; justify-content:center; box-sizing:border-box; min-width:40px; height:40px; padding:0 10px; border:1px solid #D6D5CE; border-radius:8px; background:#FFFFFF; color:#543E35; font-size:24px; line-height:1; cursor:pointer; list-style:none; }
+.peak-app .cv-policy-more > summary::-webkit-details-marker { display:none; }
+.peak-app .cv-policy-more[open] > summary, .peak-app .cv-policy-more > summary:hover { background:#F2F1ED; }
+.peak-app .cv-policy-more > summary:focus-visible { outline:2px solid #543E35; outline-offset:2px; }
+.peak-app .cv-policy-more-panel { position:absolute; top:calc(100% + 6px); right:0; z-index:20; min-width:180px; padding:6px; border:1px solid #D6D5CE; border-radius:10px; background:#FFFFFF; box-shadow:0 6px 20px rgba(38,37,30,.12); }
+.peak-app .cv-policy-more-panel > :is(button,.cv-file-button) { display:flex; align-items:center; justify-content:flex-start; box-sizing:border-box; width:100%; height:auto; min-height:36px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:#3D3C35; text-align:left; font-size:14px; font-weight:400; white-space:nowrap; }
+.peak-app .cv-policy-more-panel > :is(button,.cv-file-button):hover { background:#F2F1ED; }
+.peak-app .cv-policy-more-panel > :is(button,.cv-file-button):focus-visible, .peak-app .cv-policy-more-panel .cv-file-button:focus-within { outline:2px solid #543E35; outline-offset:-2px; }

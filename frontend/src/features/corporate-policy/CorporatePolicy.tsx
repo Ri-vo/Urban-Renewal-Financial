@@ -35,6 +35,8 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   });
   const [profiles, setProfiles] = useState<Profile[]>(restored.profiles);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const managementMenu = useRef<HTMLDetailsElement>(null);
+  const requestedVersion = useRef<{ profileId: string; version: number } | null>(null);
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
   const [active, setActive] = useState<string | null>(routeId);
@@ -59,10 +61,44 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   useEffect(() => { const changed = () => { const id = routeId(); if (!id) return; fileSequence.current++; try { sessionStorage.setItem(key + ':active', id); } catch { /* optional */ } if (activeRef.current !== id) { activeRef.current = id; invalidate(); setDraft(null); setActive(id); } };
     addEventListener('hashchange', changed); return () => removeEventListener('hashchange', changed); }, []);
   useEffect(() => { invalidate(); setCompared([]); }, [runKey]);
-  useEffect(() => { setVersion(readProfileVersion(sessionStorage, storageKey, profile));
-    setDraft(null); invalidate(); }, [active]);
+  useEffect(() => {
+    const choice = requestedVersion.current;
+    requestedVersion.current = null;
+    setVersion(choice && choice.profileId === profile?.id && profile.versions.some(v => v.version === choice.version)
+      ? choice.version : readProfileVersion(sessionStorage, storageKey, profile));
+    setDraft(null); invalidate();
+  }, [active]);
   useEffect(() => () => { fileSequence.current++; pending.current.invalidate(); }, []);
   function open(id: string) { invalidate(); location.hash = route(id); setActive(id); }
+  function chooseVersion(profileId: string, next: number) {
+    const target = profilesRef.current.find(p => p.id === profileId);
+    if (!target?.versions.some(v => v.version === next)) return;
+    try { sessionStorage.setItem(key + ':version:' + profileId, String(next)); } catch { /* optional */ }
+    if (profileId === active) { setVersion(next); setDraft(null); invalidate(); }
+    else {
+      requestedVersion.current = { profileId, version: next };
+      open(profileId);
+    }
+  }
+  function closeManagement(focus = false) {
+    const menu = managementMenu.current;
+    if (!menu?.open) return;
+    menu.open = false;
+    if (focus) menu.querySelector('summary')?.focus();
+  }
+  useEffect(() => {
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !managementMenu.current?.contains(event.target)) closeManagement();
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && managementMenu.current?.open) {
+        event.preventDefault(); closeManagement(true);
+      }
+    };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', escape); };
+  }, []);
   function add(p: Profile) { const current = profilesRef.current;
     if (current.length >= 30) { setMessage('프로필은 30개까지 보관할 수 있습니다.'); return; }
     if (current.some(existing => existing.id === p.id)) { setMessage('이미 존재하는 프로필입니다. 기존 기준은 유지됩니다.'); return; }
@@ -103,38 +139,58 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   const count = (rows: Evaluation['conditions'], required: boolean, status: string) => rows.filter(r => r.required === required && r.status === status).length;
   const settingsRequired = !!profile || !!active || !!onReturn || !!message || currentComparisons.length > 0;
   const showSettings = settingsRequired || settingsOpen;
+  const importControl = <label className="cv-file-button">가져오기<input type="file" accept="application/json,.json" aria-label="프로필 가져오기" onChange={e => {
+    const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
+    closeManagement(true);
+    if (!file) return;
+    if (file.size > 200_000) { setMessage('파일 크기 제한을 초과했습니다.'); return; }
+    const sequence = ++fileSequence.current;
+    void file.text().then(text => { if (sequence === fileSequence.current) add(importProfile(text)); })
+      .catch(() => { if (sequence === fileSequence.current) setMessage('파일이 손상되었거나 이미 존재합니다. 기존 기준은 유지됩니다.'); });
+  }} /></label>;
+  const profileSelector = profiles.length > 0 && <label className="cv-policy-selector">
+    <span className="peak-sr-only">심사 프로필 및 판본 선택</span>
+    <select value={profile && selected ? profile.id + ':' + selected.version : ''} onChange={event => {
+      const [id, chosen] = event.currentTarget.value.split(':');
+      chooseVersion(id, Number(chosen));
+    }}>
+      {(!profile || !selected) && <option value="" disabled>심사 기준 선택</option>}
+      {profiles.map(p => <optgroup key={p.id} label={p.versions.at(-1)?.name ?? '심사 기준'}>
+        {p.versions.map(v => <option key={v.version} value={p.id + ':' + v.version}>{v.name} · {v.version}판</option>)}
+      </optgroup>)}
+    </select>
+  </label>;
   return <section className={`cv-policy${showSettings ? '' : ' cv-policy-compact'}`} aria-labelledby="p35-heading">
     <div className="cv-policy-head">
-      <div className="cv-policy-title"><h2 id="p35-heading">기업 심사 기준</h2>
-        {selected && <span className={`cv-badge ${selected.origin === 'illustrative' ? 'cv-tone-sand' : 'cv-tone-muted'}`}>{selected.origin === 'illustrative' ? '가상 예시' : '사용자 정의'}</span>}</div>
+      <div className="cv-policy-title"><h2 id="p35-heading">기업 심사 기준</h2></div>
       {!settingsRequired && <button type="button" aria-expanded={showSettings} aria-controls="p35-settings" onClick={() => setSettingsOpen(open => !open)}>{showSettings ? '설정 접기 ▴' : '기준 설정 ▾'}</button>}
       {profile && selected && !draft && <button type="button" className="primary" disabled={!session || busy} onClick={() => void run()}>{busy ? '평가 중' : '현재 조건 평가'}</button>}
     </div>
     {showSettings && <div id="p35-settings" className="cv-policy-settings">
-    <p className="cv-policy-lead">기업의 내부 심사 기준을 현재 검토 결과와 비교합니다. 심사 승인이나 실제 금융 가능성 판정은 아닙니다.</p>
-    <div className={`cv-policy-row${profiles.length > 0 ? ' cv-policy-row-with-profiles' : ''}`}>
-      <nav className="cv-policy-tabs" aria-label="심사 프로필">{profiles.map(p => <a key={p.id} href={route(p.id)} aria-current={p.id === active ? 'page' : undefined} onClick={() => { if (p.id !== active) invalidate(); }}>{p.versions.at(-1)?.name}</a>)}</nav>
-      <div className="cv-policy-profile-actions">
-      <button type="button" className={!profile ? 'primary' : undefined} onClick={() => add(newProfile())}>새 기준 만들기</button>
-      <button type="button" className="cv-link-button cv-policy-example-link" onClick={() => add(newProfile('illustrative'))}>가상 예시 만들기</button>
-      <label className="cv-file-button">가져오기<input type="file" accept="application/json,.json" aria-label="프로필 가져오기" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
-        if (!file) return; if (file.size > 200_000) { setMessage('파일 크기 제한을 초과했습니다.'); return; }
-        const sequence = ++fileSequence.current;
-        void file.text().then(text => { if (sequence === fileSequence.current) add(importProfile(text)); })
-          .catch(() => { if (sequence === fileSequence.current) setMessage('파일이 손상되었거나 이미 존재합니다. 기존 기준은 유지됩니다.'); }); }} /></label>
-      {onReturn && <button type="button" onClick={onReturn}>이전 작업으로</button>}
+      {!profile && <p className="cv-policy-lead">기업의 내부 심사 기준을 현재 검토 결과와 비교합니다.</p>}
+      {profile ? <div className="cv-policy-toolbar">
+        {profileSelector}
+        {selected && <button type="button" onClick={() => { closeManagement(); cancelPending(); setDraft(structuredClone(selected)); }}>편집</button>}
+        <details className="cv-policy-more" ref={managementMenu}>
+          <summary aria-label="심사 기준 관리 더보기" title="심사 기준 관리 더보기"><span aria-hidden="true">⋯</span></summary>
+          <div className="cv-policy-more-panel" role="group" aria-label="심사 기준 관리">
+            <button type="button" onClick={() => { closeManagement(true); add(newProfile()); }}>새 기준 만들기</button>
+            <button type="button" onClick={() => { closeManagement(true); add(newProfile('illustrative')); }}>가상 예시 만들기</button>
+            {selected && <button type="button" onClick={() => { closeManagement(true); add(cloneProfile({ ...profile, versions: [{ ...selected, version: 1 }] })); }}>복제</button>}
+            {importControl}
+            <button type="button" onClick={() => { closeManagement(true); download(); }}>내보내기</button>
+          </div>
+        </details>
+      </div> : <div className="cv-policy-toolbar cv-policy-toolbar-empty">
+        {profileSelector}
+        <button type="button" className="primary" onClick={() => add(newProfile())}>새 기준 만들기</button>
+        <button type="button" className="cv-link-button cv-policy-example-link" onClick={() => add(newProfile('illustrative'))}>가상 예시 만들기</button>
+        {importControl}
+      </div>}
+      <div className="cv-policy-toolbar-note">
+        <p className="cv-policy-lead">심사 승인이나 실제 금융 가능성 판정은 아닙니다.</p>
+        {onReturn && <button type="button" className="cv-link-button" onClick={onReturn}>이전 작업으로</button>}
       </div>
-    </div>
-    {profile && <div className="cv-policy-bar">
-      {selected && <>
-        <label className="cv-policy-version"><span>판본</span><select value={version} onChange={e => { const next = Number(e.target.value); setVersion(next); try { sessionStorage.setItem(key + ':version:' + profile.id, String(next)); } catch { /* optional */ } setDraft(null); invalidate(); }}>
-          {profile.versions.map(v => <option key={v.version} value={v.version}>{v.version} · {v.name}</option>)}</select></label>
-        <button type="button" onClick={() => { cancelPending(); setDraft(structuredClone(selected)); }}>편집</button>
-        <button type="button" onClick={() => add(cloneProfile({ ...profile, versions: [ { ...selected, version: 1 } ] }))}>복제</button>
-      </>}
-      {profile && <button type="button" onClick={download}>내보내기</button>}
-      <span className="cv-policy-spacer" />
-    </div>}
     </div>}
     {profile && selected && <>
       {draft ? <fieldset className="cv-policy-edit"><legend>새 판본 편집</legend>

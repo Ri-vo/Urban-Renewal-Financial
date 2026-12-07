@@ -446,40 +446,38 @@ test('state validation suppresses misbound, conflicted, or mismatched regulatory
   assert.equal(missingResult?.evaluations.ratios.BCR.status, 'missing_evidence');
 });
 
-test('Screening UI displays independent spatial layers, partial intersections, ratio diagnostics, and preserves expert hold', () => {
+test('Screening UI displays compact regulatory table, ratio summary, and preserves expert hold without L3 diagnostics', () => {
   const session = makeRawSession();
   const markup = renderToStaticMarkup(<CandidateSummary session={session} />);
 
-  // Overall legal applicability stays expert-review / undetermined.
-  assert.match(markup, /법적 적용 상태/);
-  assert.match(markup, /전문가 검토 필요/);
-  assert.match(markup, /미판정/);
+  // Redundant 7-axis matrix, oversized verdict card, and L3 diagnostics are absent.
+  assert.equal(markup.includes('법적 적용 상태'), false);
+  assert.equal(markup.includes('항목별 확인 현황'), false);
+  assert.equal(markup.includes('자료별 확인 현황'), false);
+  assert.equal(markup.includes('규제 근거 해시'), false);
+  assert.equal(markup.includes('자동 법적 판정 꺼짐'), false);
+  assert.match(markup, /현재 법적 적용 여부는 별도 확인이 필요합니다/);
 
-  // 4 independent spatial layers and distinct evidence-derived statuses.
-  assert.match(markup, /용도지역.*교차 확인/);
-  assert.match(markup, /제2종일반주거지역.*걸침/);
-  assert.match(markup, /경관지구.*조회 범위 내 부재/);
-  assert.match(markup, /고도지구.*부분 커버리지/);
-  // Partial coverage preserves observed intersection!
-  assert.match(markup, /최고고도지구.*포함.*부분 범위 관측/);
-  assert.match(markup, /지구단위계획.*원천 실패/);
+  // Compact land-use regulation summary with deterministic Korean wording.
+  assert.match(markup, /토지이용 규제/);
+  assert.match(markup, /용도지역<\/th><td><span[^>]*>제2종일반주거지역<\/span>/);
+  assert.match(markup, /경관지구<\/th><td><span[^>]*>조회 범위 내 해당 규제 없음<\/span>/);
+  assert.match(markup, /고도지구<\/th><td><span[^>]*>최고고도지구 \(일부 범위만 확인됨\)<\/span>/);
   assert.match(markup, /계획 자료 기준 범위 밖/);
+  assert.match(markup, /지구단위계획<\/th><td><span[^>]*>규제 자료 조회 실패<\/span>/);
   assert.match(markup, /활성 계획 판본 조회 불가/);
 
-  // BCR & FAR independent ratio evaluations, arithmetic, history, limit comparison, and BuildingHUB.
-  assert.match(markup, /건폐율 \(BCR\).*고시 관측 확인/);
-  assert.match(markup, /20\.25%/);
-  assert.match(markup, /산식: 산식 일치/);
-  assert.match(markup, /상한 비교: .*상한 초과.*0\.25%p.*법적 준수 판정 아님/);
-  assert.match(markup, /역사 비교: 2022-121 \(2022-09-29\) → 2025-134 \(2025-08-14\) · 변화 0\.18%p/);
-  assert.match(markup, /BuildingHUB 보존 기록/);
-  assert.match(markup, /19\.80%/);
-  assert.match(markup, /용적률 \(FAR\).*고시 관측 확인/);
-  assert.match(markup, /269\.80%/);
-  assert.match(markup, /용적률 산정 연면적 없음/);
-  assert.match(markup, /적용 상한 근거·판본 미확인/);
+  // BCR & FAR compact summary with dated records, historical delta, limit note, and unconfirmed subsequent change.
+  assert.match(markup, /건폐율<\/span><strong[^>]*>20\.25%<\/strong>/);
+  assert.match(markup, /2025\.08\.14 고시 기록 · 현재 적용 여부 미확인/);
+  assert.match(markup, /직전 고시\(2022\.09\.29\) 대비 \+0\.18%p/);
+  assert.match(markup, /상한 초과 \(\+0\.25%p · 법적 준수 판정 아님\)/);
+  assert.match(markup, /용적률<\/span><strong[^>]*>269\.80%<\/strong>/);
+  assert.match(markup, /후속 변경 기록이 있어 현재 유효한 인가판본을 확인해야 합니다/);
+  assert.match(markup, /고시 이력 및 상세 근거/);
+  assert.match(markup, /상세 근거 보기/);
 
-  // ClaimBoundary axes reflect regulatory evaluations.
+  // ClaimBoundary axes (preserved for DecisionBrief) still reflect regulatory evaluations.
   const claimMarkup = renderToStaticMarkup(<ClaimBoundary session={session} />);
   assert.match(claimMarkup, /근거별 평가/);
   assert.match(claimMarkup, /고시 관측/);
@@ -495,8 +493,8 @@ test('Screening UI suppresses conflicting notice observations, preserves verifie
     }];
   });
   const conflictMarkup = renderToStaticMarkup(<CandidateSummary session={conflicted} />);
-  assert.match(conflictMarkup, /건폐율 \(BCR\).*고시 판본 충돌/);
-  assert.match(conflictMarkup, /고시 판본·수치 충돌이 확인되어 해당 고시 이력을 단일 관측값으로 채택하지 않습니다/);
+  assert.match(conflictMarkup, /고시 판본·수치 충돌이 확인되어 대표 수치를 확정할 수 없습니다/);
+  assert.match(conflictMarkup, /same-day/);
   assert.equal(conflictMarkup.includes('20.25%'), false, 'conflicting BCR observation must not appear as unqualified');
 
   // Independently verified observation survives alongside unrelated conflict record.
@@ -508,7 +506,7 @@ test('Screening UI suppresses conflicting notice observations, preserves verifie
     }];
   });
   const partialConflictMarkup = renderToStaticMarkup(<CandidateSummary session={partialConflict} />);
-  assert.match(partialConflictMarkup, /건폐율 \(BCR\).*고시 판본 충돌/);
+  assert.match(partialConflictMarkup, /일부 고시 판본·수치 충돌 확인/);
   assert.match(partialConflictMarkup, /same-day/);
   assert.match(partialConflictMarkup, /20\.25%/);
 
@@ -531,19 +529,28 @@ test('Screening UI suppresses conflicting notice observations, preserves verifie
   }
 });
 
-test('EvidenceReader exposes regulatory provenance and invalidates immediately on project, snapshot, or binding changes', async () => {
+test('EvidenceReader exposes categorized regulatory provenance without L3 diagnostics and invalidates immediately on changes', async () => {
   const session = makeRawSession();
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
   const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
   await act(async () => { trigger.props.onClick(); });
 
-  const openText = JSON.stringify(renderer.toJSON());
-  assert.match(openText, /규제 근거·판본 및 조회 범위/);
-  assert.match(openText, /vworld:planning:20261201/);
-  assert.match(openText, /1153010600101480001/);
-  assert.match(openText, /limit-2024/);
-  assert.match(openText, /permit-99/);
+  const noticesText = JSON.stringify(renderer.toJSON());
+  assert.match(noticesText, /고시별 공개 수치 비교/);
+  assert.match(noticesText, /limit-2024/);
+  assert.match(noticesText, /permit-99/);
+  assert.equal(noticesText.includes('규제 근거 해시'), false);
+  assert.equal(noticesText.includes('R1 근거 결속'), false);
+  assert.equal(noticesText.includes('대상 카탈로그'), false);
+
+  // Switch to 공간 규제 category and verify spatial query grouping & provenance.
+  const spatialTab = renderer.root.findAll(node => node.type === 'button' && textOf(node).includes('공간 규제'))[0];
+  await act(async () => { spatialTab.props.onClick(); });
+  const spatialText = JSON.stringify(renderer.toJSON());
+  assert.match(spatialText, /공간 규제 조회 근거/);
+  assert.match(spatialText, /vworld:planning:20261201/);
+  assert.match(spatialText, /1153010600101480001/);
 
   // Changing snapshot or regulatory digest while open invalidates immediately and hides data.
   const changed = makeRawSession(raw => {

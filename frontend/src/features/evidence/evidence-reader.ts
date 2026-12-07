@@ -1,10 +1,20 @@
 import { z } from 'zod';
 import { selectable, sessionSchema } from '../../contracts';
-import type { RegulatoryEvaluations, Session, SiteSource } from '../../contracts';
+import type {
+  RegulatoryEvaluations, Session, SiteSource, SpatialLayerKey, SpatialQueryEvaluation,
+} from '../../contracts';
 import { boundRegulatoryEvaluations, reviewState } from '../../state';
 import type { JudgmentEvidence } from '../../state';
 
 export type EvidenceEntry = 'inspector' | 'screening' | 'brief';
+export type EvidenceCategory =
+  | 'notices'
+  | 'spatial'
+  | 'planning'
+  | 'construction'
+  | 'finance'
+  | 'market'
+  | 'records';
 export interface EvidenceContext {
   entry: EvidenceEntry;
   sessionId: string;
@@ -352,4 +362,352 @@ export function briefEvidenceState(saved: JudgmentEvidence | null | undefined, s
         reference.referenceDate !== match.referenceDate;
     });
   return { historical, current, recheck: changed ? 'evidence_changed' : null } as const;
+}
+
+const SPATIAL_LAYER_ORDER: readonly SpatialLayerKey[] = [
+  'LT_C_UQ111',
+  'LT_C_UQ121',
+  'LT_C_UQ123',
+  'LT_C_UPISUQ161',
+];
+
+export interface SpatialQueryGroupLayer {
+  key: SpatialLayerKey;
+  status: SpatialQueryEvaluation['status'];
+  reasons: string[];
+  matches: SpatialQueryEvaluation['matches'];
+}
+
+export interface SpatialQueryGroup {
+  groupKey: string;
+  queried: boolean;
+  scope: string | null;
+  pnu: string | null;
+  parcelEdition: string | null;
+  coverage: SpatialQueryEvaluation['coverage'];
+  projectCoverage: SpatialQueryEvaluation['project_coverage'];
+  datasetEdition: string | null;
+  source: string | null;
+  sourceUrl: string | null;
+  referenceDate: string | null;
+  observedAt: string | null;
+  partialReasons: string[];
+  truncated: boolean;
+  omittedFeatures?: number;
+  references: SpatialQueryEvaluation['references'];
+  layers: SpatialQueryGroupLayer[];
+}
+
+function spatialQueryContextKey(q: SpatialQueryEvaluation): string {
+  const refs = q.references
+    .map(r => [
+      r.scope ?? '',
+      r.basis ?? '',
+      r.source_edition ?? '',
+      r.source_record ?? '',
+      r.reference_date ?? '',
+      r.parcel_edition ?? '',
+      r.pnu ?? '',
+      r.source_document_url ?? r.source_url ?? '',
+    ].join(':'))
+    .sort()
+    .join(';');
+  return [
+    'queried',
+    q.scope ?? '',
+    q.pnu ?? '',
+    q.parcel_edition ?? '',
+    q.coverage,
+    q.project_coverage,
+    q.dataset_edition ?? '',
+    q.source ?? '',
+    q.source_url ?? '',
+    q.reference_date ?? '',
+    q.observed_at ?? '',
+    [...(q.partial_reasons ?? [])].sort().join(','),
+    q.truncated ? '1' : '0',
+    q.omitted_features ?? '',
+    refs,
+  ].join('|');
+}
+
+/**
+ * Group spatial queries only when queried parcel/geometry, query scope, coverage,
+ * project coverage, dataset edition, parcel edition, source identity, and limitations match.
+ */
+export function groupSpatialQueries(evaluations: RegulatoryEvaluations): SpatialQueryGroup[] {
+  const groups = new Map<string, SpatialQueryGroup>();
+  for (const layerKey of SPATIAL_LAYER_ORDER) {
+    const layer = evaluations.spatial[layerKey];
+    if (layer.queries.length === 0) {
+      const key = `unqueried|${layer.status}|${layer.project_coverage}|${[...layer.reasons].sort().join(',')}`;
+      const existing = groups.get(key);
+      if (existing) {
+        existing.layers.push({ key: layerKey, status: layer.status, reasons: layer.reasons, matches: [] });
+      } else {
+        groups.set(key, {
+          groupKey: key,
+          queried: false,
+          scope: null,
+          pnu: null,
+          parcelEdition: null,
+          coverage: 'unknown',
+          projectCoverage: layer.project_coverage,
+          datasetEdition: null,
+          source: null,
+          sourceUrl: null,
+          referenceDate: null,
+          observedAt: null,
+          partialReasons: [],
+          truncated: false,
+          references: [],
+          layers: [{ key: layerKey, status: layer.status, reasons: layer.reasons, matches: [] }],
+        });
+      }
+      continue;
+    }
+
+    for (const q of layer.queries) {
+      const key = spatialQueryContextKey(q);
+      const existing = groups.get(key);
+      if (existing) {
+        existing.layers.push({ key: layerKey, status: q.status, reasons: q.reasons, matches: q.matches });
+      } else {
+        groups.set(key, {
+          groupKey: key,
+          queried: true,
+          scope: q.scope ?? null,
+          pnu: q.pnu ?? null,
+          parcelEdition: q.parcel_edition ?? null,
+          coverage: q.coverage,
+          projectCoverage: q.project_coverage,
+          datasetEdition: q.dataset_edition ?? null,
+          source: q.source ?? null,
+          sourceUrl: evidenceUrl(q.source_url),
+          referenceDate: q.reference_date ?? null,
+          observedAt: q.observed_at ?? null,
+          partialReasons: q.partial_reasons ?? [],
+          truncated: Boolean(q.truncated),
+          omittedFeatures: q.omitted_features,
+          references: q.references,
+          layers: [{ key: layerKey, status: q.status, reasons: q.reasons, matches: q.matches }],
+        });
+      }
+    }
+  }
+  return [...groups.values()];
+}
+
+export type ProjectedFieldUnion = ReturnType<typeof projectEvidence> | ReturnType<typeof projectCandidateEvidence>;
+
+type AvailableField = Extract<ReturnType<typeof projectCandidateEvidence>, { state: 'available' }>;
+
+export interface SourceObservationItem {
+  field: string;
+  label: string;
+  observation: AvailableField['observation'];
+  original: AvailableField['original'];
+}
+
+export interface SourceObservationGroup {
+  groupKey: string;
+  source: AvailableField['source'];
+  originalAccess: AvailableField['original']['access'];
+  rightsStatus: string;
+  items: SourceObservationItem[];
+}
+
+export interface GroupedFieldObservations {
+  groups: SourceObservationGroup[];
+  restrictedFields: { field: string; label: string }[];
+}
+
+/**
+ * Group accessible observations by full source identity, edition, reference date, scope,
+ * URL, and access conditions. Restricted fields are separated before grouping so they
+ * never leak through shared source metadata.
+ */
+export function groupObservedFields(
+  fields: readonly string[],
+  projectFn: (field: string) => ProjectedFieldUnion | null,
+  fieldLabels: Record<string, string>,
+): GroupedFieldObservations {
+  const groups = new Map<string, SourceObservationGroup>();
+  const restrictedFields: { field: string; label: string }[] = [];
+
+  for (let i = 0; i < fields.length; i++) {
+    const key = fields[i];
+    const label = Object.hasOwn(fieldLabels, key) ? fieldLabels[key] : `기타 관측 항목 ${i + 1}`;
+    const projected = projectFn(key);
+    if (!projected) continue;
+    if (projected.state === 'unavailable') {
+      if (projected.reason === 'rights_restricted') {
+        restrictedFields.push({ field: key, label });
+      }
+      continue;
+    }
+    if (projected.state !== 'available') continue;
+
+    const { source, original, rights, observation } = projected;
+    const groupKey = [
+      source.id ?? '',
+      source.version ?? '',
+      source.referenceDate ?? '',
+      source.retrievedAt ?? '',
+      source.scope ?? '',
+      source.url ?? '',
+      source.mode,
+      source.state,
+      original.access,
+      rights.status,
+    ].join('|');
+
+    const existing = groups.get(groupKey);
+    if (existing) {
+      existing.items.push({ field: key, label, observation, original });
+    } else {
+      groups.set(groupKey, {
+        groupKey,
+        source,
+        originalAccess: original.access,
+        rightsStatus: rights.status,
+        items: [{ field: key, label, observation, original }],
+      });
+    }
+  }
+
+  return { groups: [...groups.values()], restrictedFields };
+}
+
+export interface EvidenceCategoryInfo {
+  id: EvidenceCategory;
+  label: string;
+  availability: 'available' | 'reference' | 'unavailable' | 'missing';
+}
+
+export function computeEvidenceCategories({
+  source,
+  hasNotices,
+  hasRegulatory,
+  hasFields,
+  regionalPermitted,
+}: {
+  source: SiteSource | undefined;
+  hasNotices: boolean;
+  hasRegulatory: boolean;
+  hasFields: boolean;
+  regionalPermitted: boolean;
+}): EvidenceCategoryInfo[] {
+  const project = source?.project_review;
+  const evals = project?.regulatory_evaluations;
+  const categories: EvidenceCategoryInfo[] = [];
+
+  const hasNoticeData = hasNotices
+    || Boolean(project?.notices?.length)
+    || Boolean(project?.external_evidence?.approvals?.length)
+    || Boolean(evals && (
+      evals.ratios.BCR.observations.length > 0
+      || evals.ratios.FAR.observations.length > 0
+      || evals.ratios.BCR.registry_observations.length > 0
+      || evals.ratios.FAR.registry_observations.length > 0
+      || evals.ratios.BCR.conflicts.length > 0
+      || evals.ratios.FAR.conflicts.length > 0
+    ));
+  const approvalUnavailable = project?.external_evidence?.approval_state === 'unavailable'
+    || evals?.ratios.BCR.status === 'source_failure'
+    || evals?.ratios.FAR.status === 'source_failure';
+
+  if (hasNoticeData || approvalUnavailable || project) {
+    categories.push({
+      id: 'notices',
+      label: '인가·고시',
+      availability: approvalUnavailable && !hasNoticeData ? 'unavailable' : hasNoticeData ? 'available' : 'missing',
+    });
+  }
+
+  if (hasRegulatory || project) {
+    const spatialLayers = evals ? Object.values(evals.spatial) : [];
+    const anySpatialAvailable = spatialLayers.some(
+      l => l.status === 'confirmed_observation' || l.status === 'verified_absence' || l.status === 'partial_coverage',
+    );
+    const anySpatialFailure = spatialLayers.some(l => l.status === 'source_failure');
+    categories.push({
+      id: 'spatial',
+      label: '공간 규제',
+      availability: anySpatialAvailable ? 'available'
+        : anySpatialFailure ? 'unavailable'
+        : project?.assessment?.spatial?.status === 'reference' ? 'reference'
+        : 'missing',
+    });
+  }
+
+  const planningObs = project?.observations?.filter(o => o.field === 'development_plan' || o.field === 'post_development_buildings') ?? [];
+  const hasPlanning = Boolean(
+    project?.spatial?.length
+    || planningObs.length
+    || (regionalPermitted && project?.regional_evidence?.assumptions && Object.keys(project.regional_evidence.assumptions).length > 0)
+    || project?.assessment?.planning,
+  );
+  if (hasPlanning && project) {
+    const pStatus = project.assessment?.planning?.status;
+    categories.push({
+      id: 'planning',
+      label: '개발 계획',
+      availability: project.spatial.length > 0 || planningObs.length > 0 ? 'available'
+        : pStatus === 'reference' ? 'reference'
+        : pStatus === 'unavailable' ? 'unavailable'
+        : 'missing',
+    });
+  }
+
+  if (project) {
+    const contracts = project.external_evidence?.contracts ?? [];
+    const costObs = project.observations?.filter(o => o.field === 'construction_contract' || o.field === 'construction_cost_amendment') ?? [];
+    const cState = project.external_evidence?.contract_state;
+    const cStatus = project.assessment?.construction?.status;
+    categories.push({
+      id: 'construction',
+      label: '공사비·도급',
+      availability: contracts.length > 0 || costObs.length > 0 ? 'available'
+        : cState === 'unavailable' || cStatus === 'unavailable' ? 'unavailable'
+        : cStatus === 'reference' ? 'reference'
+        : 'missing',
+    });
+
+    const hasFinance = Boolean(
+      project.finance.length
+      || project.published_sale_schedule
+      || project.observations?.some(o => [
+        'association_revenue', 'association_expenditure', 'pre_development_valuation',
+        'post_development_valuation', 'official_proportional_rate',
+      ].includes(o.field))
+      || project.identification?.relationships.some(r => r.dataset.startsWith('pf:') && r.status !== 'missing'),
+    );
+    const fStatus = project.assessment?.finance?.status;
+    categories.push({
+      id: 'finance',
+      label: '금융·PF',
+      availability: hasFinance ? 'available'
+        : fStatus === 'unavailable' ? 'unavailable'
+        : fStatus === 'reference' ? 'reference'
+        : 'missing',
+    });
+
+    const mStatus = project.assessment?.market?.status;
+    categories.push({
+      id: 'market',
+      label: '시장 자료',
+      availability: mStatus === 'queryable' ? 'reference' : mStatus === 'unavailable' ? 'unavailable' : 'missing',
+    });
+  }
+
+  if (hasFields || (regionalPermitted && project?.regional_evidence) || project?.basic_information) {
+    categories.push({
+      id: 'records',
+      label: '사업지 기록',
+      availability: 'available',
+    });
+  }
+
+  return categories;
 }

@@ -46,9 +46,9 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
   });
   try {
     const source = renderToStaticMarkup(createElement(CandidateSummary, { session: selected }));
-    assert.match(source, /기록 총세대<\/dt><dd>983/);
-    assert.match(source, /자료에 나온 값 · 자료 기준일 2026-06-30/);
-    assert.match(source, /공식 경계 미확인/);
+    assert.match(source, /983세대/);
+    assert.match(source, /추가 확인 필요/);
+    assert.match(source, /사업지 전체 경계 확인/);
     assert.doesNotMatch(source, /geometry: Unknown|housing_total:/);
     assert.equal(selected.view.source.records![0].fields.housing_total.evidence.status, 'observed');
     const brief = renderToStaticMarkup(createElement(DecisionBrief, {
@@ -68,12 +68,11 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
     assert.equal(state.claim(selected)?.legal_rule_active, false);
     assert.equal(state.claim(selected)?.legal_threshold, null);
     assert.equal(selected.view.legal_status, 'needs_expert');
-    for (const [axis, label] of Object.entries({
-      catalog: '후보 목록', official_identity: '공식 사업 식별', spatial: '공간 범위',
-      administrative_edition: '적용 인가판본', legal_applicability: '법적 적용성',
-      finance_input: '금융 입력', scenario: '가정 시나리오',
-    })) {
-      assert.match(source, new RegExp(label));
+    for (const axis of [
+      'catalog', 'official_identity', 'spatial',
+      'administrative_edition', 'legal_applicability',
+      'finance_input', 'scenario',
+    ]) {
       const malformed = structuredClone(selected);
       Reflect.deleteProperty(malformed.view.claim_boundary.axes, axis);
       assert.equal(sessionSchema.safeParse(malformed).success, false);

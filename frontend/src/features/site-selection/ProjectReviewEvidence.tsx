@@ -29,9 +29,17 @@ const assessmentCoverage: Record<string, string> = {
 export function ProjectEvidenceStatus({ project, axes }: { project: ProjectReview; axes?: string[] }) {
   if (!project.assessment) return null;
   const assessments = Object.entries(project.assessment).filter(([key]) => !axes || axes.includes(key));
-  return <dl className="cv-project-facts">{assessments.map(([key, row]) => {
+  // 12/07 · 출처 없이 상태·사유·범위가 같은 항목(예: 공사비·금융·PF 모두 '연결 자료 없음')은 한 줄로 묶는다.
+  const signature = ([, row]: typeof assessments[number]) => row.sources.length ? null : [row.status, row.reason, row.coverage, row.count].join('|');
+  const merged: { keys: string[]; row: typeof assessments[number][1] }[] = [];
+  for (const entry of assessments) {
+    const same = signature(entry) && merged.find(group => !group.row.sources.length && signature([group.keys[0], group.row]) === signature(entry));
+    if (same) same.keys.push(entry[0]); else merged.push({ keys: [entry[0]], row: entry[1] });
+  }
+  return <dl className="cv-project-facts">{merged.map(({ keys, row }) => {
+    const key = keys.join('-');
     const dates = [...new Set(row.sources.map(source => source.reference_date).filter(Boolean))].sort();
-    return <div key={key}><dt>{assessmentLabels[key] ?? key}</dt>
+    return <div key={key} className={keys.length > 1 ? 'cv-project-facts-merged' : undefined}><dt>{keys.map(item => assessmentLabels[item] ?? item).join(' · ')}</dt>
       <dd><strong>{assessmentStatus[row.status]}</strong> · {reasonLabel(row.reason)}
         {row.count !== null && <> · {row.count.toLocaleString('ko-KR')}건</>}
         <p>{assessmentCoverage[row.coverage]}{dates.length > 0 && <> · 기준 {dates.join(', ')}</>}</p>

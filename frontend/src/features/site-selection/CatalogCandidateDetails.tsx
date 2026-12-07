@@ -10,6 +10,7 @@ import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogReco
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { ConstructionObservation, RetainedConstructionEvidence } from '../finance/RetainedConstructionEvidence';
+import { displayLabel } from '../../shared/display-label';
 import { PfEvidenceSearch, type PfEvidenceApi } from '../finance/PfEvidenceSearch';
 
 const verificationLabels = {
@@ -194,10 +195,10 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <details><summary>등록 기록 출처와 기준일</summary>{registered.provenance}</details></div>}
     {record && source && <dl className="cv-project-facts">
       <div><dt>지역</dt><dd>{record?.raw_fields['시도']} {record?.raw_fields['시군구']}</dd></div>
-      <div><dt>사업 유형</dt><dd>{record?.raw_fields['사업유형']?.trim() || '미확인'}</dd></div>
-      <div><dt>원천 기록의 사업 단계</dt><dd>{record.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
+      <div><dt>사업 유형</dt><dd>{displayLabel(record?.raw_fields['사업유형']) || '미확인'}</dd></div>
+      <div><dt>원천 기록의 사업 단계</dt><dd>{displayLabel(record.raw_fields['현 사업추진단계']) || '미확인'}</dd></div>
       <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}</dd></div>
-      <div><dt>사업시행자</dt><dd>{project?.basic_information?.fields['사업시행자'] ?? '미확인'}</dd></div>
+      <div><dt>사업시행자</dt><dd>{displayLabel(project?.basic_information?.fields['사업시행자']) ?? '미확인'}</dd></div>
       <div><dt>지도 위치</dt><dd>{marker ? <>
         {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
 
@@ -217,7 +218,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     </dl>}
     {record && source && <details><summary>카탈로그·위치 자료 출처와 판본</summary>
       <dl className="cv-project-facts">
-      <div><dt>원천 기록의 사업 단계</dt><dd>{record?.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
+      <div><dt>원천 기록의 사업 단계</dt><dd>{displayLabel(record?.raw_fields['현 사업추진단계']) || '미확인'}</dd></div>
       <div><dt>원천</dt><dd>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceName}</a> : sourceName}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
       <div><dt>카탈로그 검토 상태</dt><dd>{project?.identity_conflict ? '공식 사업 식별 자료 충돌'

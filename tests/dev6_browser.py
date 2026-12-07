@@ -9,7 +9,7 @@ def pipeline_workflow(page, origin, evidence):
     name = page.get_by_label('제안명', exact=True)
     register = page.get_by_role('button', name='제안 등록', exact=True)
     start = page.get_by_role('button', name='이 제안의 가정 Finance 시작')
-    restore = page.get_by_role('button', name='저장 입력으로 세션 재구성')
+    restore = page.get_by_role('button', name='이어서 검토하기')
     ledger = page.get_by_role('table', name='대안 월별 수지 (원)')
     calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')
     edit = page.get_by_role('button', name='조건 적용 · 이전 결과 숨기기')

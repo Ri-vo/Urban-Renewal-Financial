@@ -26,6 +26,9 @@
 .peak-app .pm .pm-section-head p { margin:2px 0 0; font-size:14px; line-height:20px; }
 .pm-surface { background:var(--surface); border-radius:var(--radius-card); }
 .pm-panel { background:var(--surface-alt); border-radius:var(--radius-inset); }
+.peak-app .pm .pm-panel-pad { padding:20px 24px; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.peak-app .pm .pm-panel-pad > p { margin:0; }
+.peak-app .pm .pm-panel-pad > .pm-inline-block, .peak-app .pm .pm-panel-pad > .pm-editor { align-self:stretch; }
 .pm small, .pm .muted { color:var(--muted); }
 
 .pm-legend { display:flex; flex-wrap:wrap; gap:14px; margin:0; padding:0; list-style:none; font-size:13px; line-height:20px; color:var(--strong-muted); }

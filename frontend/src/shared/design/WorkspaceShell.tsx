@@ -65,13 +65,13 @@ export function WorkspaceShell({
     document.title = `peak · ${{
       landing: '정비사업 개발 검토',
       home: '업무 홈',
-      atlas: '후보 탐색',
+      atlas: '후보 목록·지도',
       screening: '자료 확인',
-      spatial: 'Spatial Studio',
-      finance: '사업수지',
-      reverse: '투자조건 역산',
-      decision: '판단 기록',
-      manage: '정비 사업 관리'
+      spatial: '물량 편집',
+      finance: '사업수지·자금',
+      reverse: '사업수지·자금',
+      decision: '판단 보고서',
+      manage: '사업관리'
     }[page]}`;
     if (location.hash.startsWith('#/')) {
       const heading = document.querySelector<HTMLElement>('[data-workspace-page]:not([hidden]) h1');
@@ -122,7 +122,8 @@ export function WorkspaceShell({
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
             <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
-            <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
+            {management.projects.length ? <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
+              : <a href="#/manage" className="peak-nav-home" aria-current={page === 'manage' ? 'page' : undefined}><StageIcon icon="clipboard" active={page === 'manage'} />사업관리</a>}
           </nav>
         </aside>
         <main id="workspace-main" className="peak-main" tabIndex={-1}>

@@ -43,7 +43,7 @@ def assumed_finance_workflow(page, origin, evidence):
     expect(page.get_by_text('C · 제한 Assumed Finance', exact=False)).to_be_visible()
     expect(ledger).to_have_count(0)
     expect(summary).to_have_count(0)
-    page.get_by_role('button', name='저장 입력으로 세션 재구성').click()
+    page.get_by_role('button', name='이어서 검토하기').click()
     expect(page.locator('#message')).to_contain_text('입력·메모 복원 완료')
     expect(summary).to_have_count(0)
     calculate.click()

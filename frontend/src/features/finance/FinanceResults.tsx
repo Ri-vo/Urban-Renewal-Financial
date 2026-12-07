@@ -307,9 +307,11 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
       <SemanticDisplayResults session={session} />
       <FinanceSafetyDisclosure session={session} current={false} />
+      {/* 12/07 · '산정 전' 안내는 위 금융 지원 범위 안내와 같은 내용이라 한 번만 보인다. */}
+      {(session?.view.calculation_error || (scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason) !== 'not_yet_calculated' || !session || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
-        : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>
+        : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>}
       {draftLines && <dl aria-label="일정 완료 전 물량·단가 가정 산출액">
         {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
           <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}

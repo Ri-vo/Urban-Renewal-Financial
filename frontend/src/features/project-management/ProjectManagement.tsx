@@ -339,7 +339,7 @@ export function ProjectManagement() {
     : detail.status === '사업관리 저장소 미설정' ? 'unsupported' : 'error';
   // Keep the active management draft mounted while the post-write project refresh is pending or fails.
   if (viewState && !activeEditor) return <div data-workspace-page="manage" hidden={page !== 'manage'} className="pm">
-    <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>정비 사업 관리</h1></div></header>
+    <header className="pm-header"><div className="pm-title"><h1 tabIndex={-1}>사업관리</h1></div></header>
     {viewState === 'empty' && <StateBlock tone="empty" title="관리 중인 사업이 없습니다"
       action={<a className="peak-button" href="#/decision">판단 보고서로 이동</a>}>
       <p>판단 보고서에서 관리 사업으로 등록하면 이곳에서 일정·위험·자금을 관리합니다</p></StateBlock>}
@@ -396,7 +396,7 @@ export function ProjectManagement() {
   }}>
     <header className="pm-header">
       <div className="pm-title">
-        <h1 tabIndex={-1}>{registeredName ?? '정비 사업 관리'}</h1>
+        <h1 tabIndex={-1}>{registeredName ?? '사업관리'}</h1>
         <div className="pm-badges">
           <Badge tone="brown">{`${project.baselineVersion} · 등록일 ${registrationDate?.slice(0, 10) ?? unknown}`}</Badge>
           <Badge tone="neutral">{record ? `전망 ${record.forecast_version}차` : '전망 판본 미확인'}</Badge>
@@ -435,7 +435,7 @@ export function ProjectManagement() {
               <Button id="pm-milestone-baseline" disabled={saving || calculating} onClick={event => openEditor({ kind: 'baseline', project: record, milestoneId: row.id }, event.currentTarget)}>기준일 개정</Button>
             </>}
           </div>}
-          {(mb1?.pf || activeEditor?.kind === 'pf') && <div className="pm-panel">
+          {(mb1?.pf || activeEditor?.kind === 'pf') && <div className="pm-panel pm-panel-pad">
             <p>브릿지 만기 {mb1?.pf?.bridge_maturity ?? '미확정'} · 본PF 예상 인출 {mb1?.pf?.first_pf_expected_draw ?? '미확정'}</p>
             {mb1?.pf && <p>{({ undetermined: '일정 미확정', condition_not_met: '만기 초과 조건 미충족', review_required: 'PF 일정 검토 필요' })[mb1.pf.status]}</p>}
             {record && <Button id="pm-pf-edit" disabled={saving || calculating} onClick={event => openEditor({ kind: 'pf', project: record }, event.currentTarget)}>PF 일정 수정</Button>}
@@ -562,7 +562,7 @@ export function ProjectManagement() {
         </section>}
 
         {tab === 2 && <section role="tabpanel" id="pm-panel-2" aria-labelledby="pm-tab-2" className="pm-section">
-          {referenceId && <section className="pm-panel" aria-label="위험에 연결된 재무 계산">
+          {referenceId && <section className="pm-panel pm-panel-pad" aria-label="위험에 연결된 재무 계산">
             <h3>위험에 연결된 재무 계산</h3>
             <p>{referenceId}</p>
             <p>{!linkedCalculation ? '조회 중' : !linkedCalculation.value ? '연결된 계산 조회 실패'

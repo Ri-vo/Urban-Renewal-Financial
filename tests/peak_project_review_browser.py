@@ -198,7 +198,7 @@ def run(page, directory, use_postgres):
     page.get_by_role('button', name='판단 저장').click()
     screenshot('decision')
     page.reload()
-    page.get_by_role('button', name='저장 입력으로 세션 재구성').click()
+    page.get_by_role('button', name='이어서 검토하기').click()
     expect(page.locator('#message')).to_contain_text('복원 완료')
     expect(context).to_contain_text('신당10')
     expect(page.get_by_role('textbox', name='판단 메모', exact=True)).to_have_value('기록 자료 검토 후 실사')
@@ -237,7 +237,7 @@ def legacy_restore(page, origin):
     page.reload()
     with page.expect_response(lambda response: response.url.endswith('/commands') and
                               'edit' in (response.request.post_data or '')) as restored:
-        page.get_by_role('button', name='저장 입력으로 세션 재구성').click()
+        page.get_by_role('button', name='이어서 검토하기').click()
     assert restored.value.status == 200, restored.value.text()
     view = restored.value.json()['view']
     assert view['request']['plan']['evidence_status'] == 'assumed'

@@ -18,6 +18,7 @@ import { SiteSourceMatrix } from './SiteSourceMatrix';
 import type { SiteSource } from '../../contracts';
 import { loadProject } from '../../api';
 import { managementAtlasReference } from '../../shared/design/management-model';
+import { displayLabel } from '../../shared/display-label';
 import './atlas-workspace.css';
 
 type Inspection = Awaited<ReturnType<ReturnType<typeof createApiClient>['source']>>;
@@ -56,7 +57,7 @@ export function CandidateFacts({ site }: { site: NonNullable<Source['records']>[
   // 이용 제한 필드의 값은 열지 않고 '이용 제한'으로 남긴다(미확인과 구분).
   return <dl className="d4-candidate-facts">{candidateFactRows.map(([label, keys]) => {
     const open = keys.filter(key => !evidenceRightsRestricted(site.fields[key]?.evidence.usage_rights));
-    const value = candidateFact(site, open) ?? (open.length < keys.length ? '이용 제한' : '미확인');
+    const value = displayLabel(candidateFact(site, open)) ?? (open.length < keys.length ? '이용 제한' : '미확인');
     return <div key={label}><dt>{label}</dt><dd>{value}</dd></div>;
   })}</dl>;
 }

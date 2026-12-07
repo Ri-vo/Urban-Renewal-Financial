@@ -578,12 +578,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
-    atlas: ['Atlas', undefined],
-    screening: ['확인 항목 점검', undefined],
-    spatial: ['물량 편집', undefined],
-    finance: ['사업수지 및 자금수지', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],
-    reverse: ['사업수지 및 자금수지', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
-    decision: ['판단과 근거', undefined],
+    atlas: ['후보 목록·지도', undefined],
+    screening: ['자료 확인', undefined],
+    spatial: ['물량 편집·기준안과 수정안 비교', undefined],
+    finance: ['사업수지·자금', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],
+    reverse: ['사업수지·자금', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
+    decision: ['판단 보고서', undefined],
   };
   const heading = page === 'landing' || page === 'home' || page === 'manage' ? headings.atlas : headings[page];
   function startAssumed() {
@@ -682,7 +682,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
     {page !== 'atlas' && saved && !session && <section className="card"><h2>이 탭에 보관한 검토가 있습니다</h2><p>검토 입력과 판단·메모를 불러올 수 있습니다. 결과를 보려면 복원한 입력으로 재계산하세요.</p><button disabled={busy} onClick={() => void task(() => restore(saved),
-        '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></section>}
+        '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>이어서 검토하기</button></section>}
     {page !== 'atlas' && !session && (storedReview.state === 'version_mismatch' || (storedReview.state === 'corrupt' && !saved)) && <section className="card" role="status">
       {storedReview.state === 'version_mismatch' ? <><h2>보관한 검토의 저장 형식 판본이 다릅니다</h2>
         <p>이 탭의 보관 자료는 저장 형식 판본 {storedReview.version}입니다. 손상된 자료와는 다른 상태입니다.</p>
@@ -700,7 +700,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
         sessionControls={saved && !session ? <><p>복원한 입력은 사업수지에서 다시 계산할 수 있습니다.</p>
           <button type="button" className="secondary" disabled={busy} onClick={() => void task(() => restore(saved),
-            '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>저장 입력으로 세션 재구성</button></> : undefined}
+            '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>이어서 검토하기</button></> : undefined}
         onResume={() => navigate('screening')}
         onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
         switchBlocked={switchBlocked}
@@ -758,7 +758,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
       </div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
-        {(!session || screeningTab === 'status') && <CandidateSummary
+        {/* 12/07 · 검토 대상이 없을 때는 위 안내 카드(빈 상태·이어서 검토하기)만 보이고 빨간 오류 문구는 띄우지 않는다. */}
+        {session && screeningTab === 'status' && <CandidateSummary
           key={session ? `${session.session_id}:${session.view.snapshot_id}:${session.view.mapping.site_id}:${session.view.mapping.site_version}` : 'none'}
           session={session} />}
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"

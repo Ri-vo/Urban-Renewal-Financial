@@ -28,25 +28,33 @@ function parameters(location: MarketLocation, filters: Filters, deal: string) {
   return query;
 }
 
+/** 12/07 · 면적은 소수 둘째 자리까지만 표시(계산 값은 원문 유지). 숫자가 아니면 기존 표기 그대로. */
+function area(raw: unknown) {
+  const number = typeof raw === 'number' ? raw : typeof raw === 'string' && raw.trim() !== '' ? Number(raw) : NaN;
+  return Number.isFinite(number) ? number.toFixed(2) : value(raw);
+}
+
 function Regional({ data, paginate, page }: {
   data: GeographicMarketReply; paginate: (key: string, page: number) => void; page: (key: string) => number;
 }) {
   const [selectedNotice, setSelectedNotice] = useState('');
   const noticeKey = (row: Record<string, unknown>) => String(row.house_manage_no) + ':' + String(row.pblanc_no);
-  const row = data.supply.rows.find(item => noticeKey(item) === selectedNotice);
+  // 12/07 · 선택 전에도 상세가 비지 않도록 첫 공고를 기본 선택한다.
+  const activeNotice = selectedNotice || (data.supply.rows[0] ? noticeKey(data.supply.rows[0]) : '');
+  const row = data.supply.rows.find(item => noticeKey(item) === activeNotice);
   return <>
     <section><h3>모집 공고 및 주택형</h3>
       <p>주소에 기록된 지역 기준 · {states[data.supply.state]} · {value(data.supply.count)}건</p>
       {!!data.supply.rows.length && <div className="p32-notices">
         <ul aria-label="모집 공고 목록">{data.supply.rows.map(item => <li key={noticeKey(item)}>
-          <button type="button" className="secondary p32-notice-row" aria-pressed={selectedNotice === noticeKey(item)}
+          <button type="button" className="secondary p32-notice-row" aria-pressed={activeNotice === noticeKey(item)}
             onClick={() => setSelectedNotice(noticeKey(item))}><strong>{value(item.name)}</strong><time>{value(item.date)}</time><span>{value(item.units)}세대</span></button>
         </li>)}</ul>
         {row && <section aria-label="선택 공고 상세"><h4>{value(row.name)} · {value(row.units)}세대</h4>
         <p>{value(row.address)}{typeof row.distance_m === 'number' && ` · 기록 주소 ${row.distance_m}m`} · {value(row.housing_category)} · 공고상 입주예정 {value(row.expected_move_month)}</p>
         {Array.isArray(row.models) && row.models.length > 0 && <Table heads={['주택형 코드', '전용㎡', '공급㎡', '일반 / 특별 세대', '공고 최고분양가']}>
           {row.models.map((item, i) => { const m = obj(item); return <tr key={i}>
-            <td>{value(m.model)}</td><td>{value(m.exclusive_m2)}</td><td>{value(m.supply_m2)}</td>
+            <td>{value(m.model)}</td><td>{area(m.exclusive_m2)}</td><td>{area(m.supply_m2)}</td>
             <td>{value(m.general_units)} / {value(m.special_units)}</td><td>{won(m.max_advertised_price_krw)}</td>
           </tr>; })}
         </Table>}
@@ -220,7 +228,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         </details>}
         {!!market.observations.length && <Table heads={['계약일', '단지', '전용㎡', '실거래 원', '원/전용㎡', '공간 근거', '가격 참고']}>
           {market.observations.map(row => <tr key={row.id}>
-            <td>{row.date}</td><th scope="row">{row.name ?? '미확인'}</th><td>{row.exclusive_m2}</td>
+            <td>{row.date}</td><th scope="row">{row.name ?? '미확인'}</th><td>{area(row.exclusive_m2)}</td>
             <td>{won(row.price_krw)}</td><td>{won(row.krw_per_exclusive_m2)}</td>
             <td>{row.distance_m != null ? `지번 대표점 ${row.distance_m}m` : '행정지역'}{row.reb_id && ' · REB 단지 대조'}</td>
             <td>{session && <button type="button" aria-pressed={selected === row.id} disabled={running || adoptionBlocked}
@@ -230,7 +238,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
       </section>
       {observation && session && <section><h3>사업수지 가격 가정</h3>
-        <p>선택 관측 {observation.name} · {observation.date} · 전용 {observation.exclusive_m2}㎡ · {won(observation.price_krw)}. 대상 주택형과 가정 가격을 직접 지정하세요.</p>
+        <p>선택 관측 {observation.name} · {observation.date} · 전용 {area(observation.exclusive_m2)}㎡ · {won(observation.price_krw)}. 대상 주택형과 가정 가격을 직접 지정하세요.</p>
         <label>적용할 일반분양 행<select value={rowId} disabled={running}
           onChange={e => { setRowId(e.target.value); setPreview(undefined); }}>
           <option value="">선택</option>

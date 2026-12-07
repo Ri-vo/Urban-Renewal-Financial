@@ -11,7 +11,7 @@ def integrated_workflow(page, origin, evidence):
     note = page.get_by_label('검토 메모')
     direct = page.get_by_role('button', name='가정 경제성 바로 시작', exact=True)
     calculate = page.get_by_role('button', name='명시적 가정 연결 · 재계산')
-    restore = page.get_by_role('button', name='저장 입력으로 세션 재구성')
+    restore = page.get_by_role('button', name='이어서 검토하기')
     unexpected = []
     page.on('request', lambda request: unexpected.append(request.url)
             if '/api/review/source' in request.url else None)

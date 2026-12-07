@@ -106,14 +106,15 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   return <section className={`cv-policy${showSettings ? '' : ' cv-policy-compact'}`} aria-labelledby="p35-heading">
     <div className="cv-policy-head">
       <div className="cv-policy-title"><h2 id="p35-heading">기업 심사 기준</h2>
-        {selected && <span className={`cv-badge ${selected.origin === 'illustrative' ? 'cv-tone-sand' : 'cv-tone-muted'}`}>{selected.origin === 'illustrative' ? '가상 예시 기준' : '사용자 정의 기준'}</span>}</div>
+        {selected && <span className={`cv-badge ${selected.origin === 'illustrative' ? 'cv-tone-sand' : 'cv-tone-muted'}`}>{selected.origin === 'illustrative' ? '가상 예시' : '사용자 정의'}</span>}</div>
       {!settingsRequired && <button type="button" aria-expanded={showSettings} aria-controls="p35-settings" onClick={() => setSettingsOpen(open => !open)}>{showSettings ? '설정 접기 ▴' : '기준 설정 ▾'}</button>}
-      {profile && selected && !draft && <button type="button" className="primary" disabled={!session || busy} onClick={() => void run()}>{busy ? '평가 중' : '현재 Run 평가'}</button>}
+      {profile && selected && !draft && <button type="button" className="primary" disabled={!session || busy} onClick={() => void run()}>{busy ? '평가 중' : '현재 조건 평가'}</button>}
     </div>
     {showSettings && <div id="p35-settings" className="cv-policy-settings">
     <p className="cv-policy-lead">기업의 내부 심사 기준을 현재 검토 결과와 비교합니다. 심사 승인이나 실제 금융 가능성 판정은 아닙니다.</p>
-    <div className="cv-policy-row">
+    <div className={`cv-policy-row${profiles.length > 0 ? ' cv-policy-row-with-profiles' : ''}`}>
       <nav className="cv-policy-tabs" aria-label="심사 프로필">{profiles.map(p => <a key={p.id} href={route(p.id)} aria-current={p.id === active ? 'page' : undefined} onClick={() => { if (p.id !== active) invalidate(); }}>{p.versions.at(-1)?.name}</a>)}</nav>
+      <div className="cv-policy-profile-actions">
       <button type="button" className={!profile ? 'primary' : undefined} onClick={() => add(newProfile())}>새 기준 만들기</button>
       <button type="button" className="cv-link-button cv-policy-example-link" onClick={() => add(newProfile('illustrative'))}>가상 예시 만들기</button>
       <label className="cv-file-button">가져오기<input type="file" accept="application/json,.json" aria-label="프로필 가져오기" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
@@ -122,12 +123,13 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
         void file.text().then(text => { if (sequence === fileSequence.current) add(importProfile(text)); })
           .catch(() => { if (sequence === fileSequence.current) setMessage('파일이 손상되었거나 이미 존재합니다. 기존 기준은 유지됩니다.'); }); }} /></label>
       {onReturn && <button type="button" onClick={onReturn}>이전 작업으로</button>}
+      </div>
     </div>
     {profile && <div className="cv-policy-bar">
       {selected && <>
-        <label className="cv-policy-version">기준 판본 <select value={version} onChange={e => { const next = Number(e.target.value); setVersion(next); try { sessionStorage.setItem(key + ':version:' + profile.id, String(next)); } catch { /* optional */ } setDraft(null); invalidate(); }}>
+        <label className="cv-policy-version"><span>판본</span><select value={version} onChange={e => { const next = Number(e.target.value); setVersion(next); try { sessionStorage.setItem(key + ':version:' + profile.id, String(next)); } catch { /* optional */ } setDraft(null); invalidate(); }}>
           {profile.versions.map(v => <option key={v.version} value={v.version}>{v.version} · {v.name}</option>)}</select></label>
-        <button type="button" onClick={() => { cancelPending(); setDraft(structuredClone(selected)); }}>기준 편집</button>
+        <button type="button" onClick={() => { cancelPending(); setDraft(structuredClone(selected)); }}>편집</button>
         <button type="button" onClick={() => add(cloneProfile({ ...profile, versions: [ { ...selected, version: 1 } ] }))}>복제</button>
       </>}
       {profile && <button type="button" onClick={download}>내보내기</button>}
@@ -159,7 +161,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
           <span className="cv-badge cv-tone-muted">참고 미충족 {count(currentResult.conditions, false, 'not_met')}</span>
           <span className="cv-small">판본 {currentResult.version} · 현재 검토 가정으로 계산한 결과입니다.</span>
         </div>
-        <table className="cv-policy-table"><caption className="peak-sr-only">조건별 결과</caption><thead><tr><th scope="col">구분</th><th scope="col">지표</th><th scope="col">기준</th><th scope="col">현재 Run 값</th><th scope="col">결과</th><th scope="col">다음 검토</th></tr></thead><tbody>
+        <table className="cv-policy-table"><caption className="peak-sr-only">조건별 결과</caption><thead><tr><th scope="col">구분</th><th scope="col">지표</th><th scope="col">기준</th><th scope="col">현재 조건 값</th><th scope="col">결과</th><th scope="col">다음 검토</th></tr></thead><tbody>
           {currentResult.conditions.map((r, i) => { const c = selected.conditions[i]; const targets = reverseTargets(c, r);
             return <tr key={r.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td>
               <th scope="row">{names[c.metric]}<details><summary>지표 정의와 근거</summary><p>{String(r.evidence?.definition ?? '정의 없음')} · 사업 단위 · {String(r.evidence?.period ?? '기간 미확인')} · {String(r.evidence?.source ?? '원천 없음')} · 시나리오 한정</p></details></th>
@@ -168,10 +170,10 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
               <td><span className={`cv-badge cv-tone-${statusTone[r.status]}`}>{statusText[r.status]}</span><span className="cv-small">{reasons[r.reason ?? ''] ?? '확인 필요'}</span></td>
               <td>{targets.length ? targets.map(target => <button type="button" className="cv-link-button" key={target.op} onClick={() => onReverse(target)}>역산 목표 {target.op} {target.value}</button>) : r.status === 'not_met' || r.status === 'unknown' ? '사업수지 가정 조정 또는 추가 실사' : '—'}</td></tr>; })}</tbody></table></div>
       : <table className="cv-policy-table"><caption className="peak-sr-only">평가 전 조건</caption><thead><tr><th scope="col">구분</th><th scope="col">지표</th><th scope="col">기준</th><th scope="col">결과</th></tr></thead><tbody>
-          {selected.conditions.map(c => <tr key={c.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td><th scope="row">{names[c.metric]}{c.applicable === false && <span className="cv-small">적용 제외</span>}</th><td>{bound(c)} {unitText(c.unit)}</td><td><span className="cv-small">{session ? '평가 전' : '현재 유효한 사업수지 Run이 필요합니다'}</span></td></tr>)}</tbody></table>}
+          {selected.conditions.map(c => <tr key={c.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td><th scope="row">{names[c.metric]}{c.applicable === false && <span className="cv-small">적용 제외</span>}</th><td>{bound(c)} {unitText(c.unit)}</td><td><span className="cv-small">{session ? '평가 전' : '현재 유효한 사업수지 결과가 필요합니다'}</span></td></tr>)}</tbody></table>}
       <p className="cv-policy-note">{selected.perspective === 'contractor' ? '시공사 관점' : selected.perspective === 'developer' ? '시행사 관점' : '관점 미지정'} · {selected.origin === 'illustrative' ? '가상 예시 · 실제 기업 기준이나 업계 표준이 아닙니다' : '사용자 정의 기준'} · 모든 지표는 사업 단위입니다</p>
     </>}
-    {currentComparisons.length > 1 && <div className="cv-policy-compare"><h3>같은 Run 기준 비교</h3><table className="cv-policy-table"><thead><tr><th scope="col">프로필 · 판본</th><th scope="col">필수 미충족</th><th scope="col">필수 확인 필요</th><th scope="col">참고 미충족</th></tr></thead><tbody>
+    {currentComparisons.length > 1 && <div className="cv-policy-compare"><h3>같은 검토 조건의 기준 비교</h3><table className="cv-policy-table"><thead><tr><th scope="col">프로필 · 판본</th><th scope="col">필수 미충족</th><th scope="col">필수 확인 필요</th><th scope="col">참고 미충족</th></tr></thead><tbody>
       {currentComparisons.map(p => <tr key={`${p.profileId}:${p.version}`}><th scope="row">{p.name} · {p.version}</th>
         <td>{p.results.filter(r => r.required && r.status === 'not_met').length}</td><td>{p.results.filter(r => r.required && r.status === 'unknown').length}</td>
         <td>{p.results.filter(r => !r.required && r.status === 'not_met').length}</td></tr>)}</tbody></table><p className="cv-small">조건별 근거는 해당 탭을 다시 평가해 확인하세요 · 이 비교는 승인 판정이 아닙니다</p></div>}

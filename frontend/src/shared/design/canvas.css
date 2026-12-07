@@ -592,12 +592,18 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-policy-title h2 { margin:0; font-size:22px; line-height:30px; }
 .peak-app .cv-policy-lead, .peak-app .cv-policy-note, .peak-app .cv-policy-empty { margin:0; color:#5F5E56; font-size:14px; line-height:22px; }
 .peak-app .cv-policy-row { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.peak-app .cv-policy-row-with-profiles { align-items:center; }
+.peak-app .cv-policy-row-with-profiles .cv-policy-tabs { min-width:0; flex:1 1 100%; }
+.peak-app .cv-policy-profile-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-left:auto; }
 .peak-app .cv-policy-tabs { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
 .peak-app .cv-policy-tabs a { padding:6px 14px; border-radius:9999px; background:#F2F1ED; color:#3D3C35; text-decoration:none; font-size:15px; line-height:22px; }
 .peak-app .cv-policy-tabs a[aria-current] { background:#FBE3D5; color:#543E35; font-weight:700; }
-.peak-app .cv-policy-bar { display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; }
-.peak-app .cv-policy-version { display:flex; align-items:center; gap:8px; font-size:14px; color:#3D3C35; }
-.peak-app .cv-policy-version select { min-width:200px; }
+.peak-app .cv-policy-bar { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.peak-app .cv-policy-bar > button { flex:none; white-space:nowrap; }
+.peak-app .cv-policy-bar > .cv-policy-spacer { display:none; }
+.peak-app .cv-policy-version { display:flex; align-items:center; gap:8px; font-size:14px; color:#3D3C35; flex:1 1 200px; min-width:0; }
+.peak-app .cv-policy-version > span { white-space:nowrap; flex:none; }
+.peak-app .cv-policy-version select { min-width:0; flex:1; }
 .peak-app .cv-policy-spacer { flex:1; }
 .peak-app .cv-file-button { position:relative; display:inline-flex; align-items:center; height:40px; padding:0 16px; border:1px solid #D6D5CE; border-radius:8px; background:#FFFFFF; font-size:16px; font-weight:500; cursor:pointer; }
 .peak-app .cv-file-button:focus-within { outline:2px solid #543E35; outline-offset:2px; }

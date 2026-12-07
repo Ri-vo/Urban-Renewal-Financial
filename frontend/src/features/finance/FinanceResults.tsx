@@ -95,13 +95,16 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
       tranches_waterfall_covenants: '대출 구간별 상환 순서와 약정 조건',
     } as Record<string, string>)[item] ?? '기타 미지원 금융 항목');
   const reason = reasons[safety.reason] ?? '필수 입력 또는 산정 기준이 비어 있습니다. 아래 미산정 사유와 상세 조건을 확인하세요.';
+  const briefReason = safety.reason === 'partial_inputs_available'
+    ? '나머지 지표는 미산정 지표 및 필요 입력에서 확인하세요.'
+    : reason.replace('아래 미산정 사유', '미산정 사유');
   const warnings = safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
       <li className="bad" key={warning}>{reasons[warning] ?? warning}
         {warning === 'distribution_during_funding_shortfall' && <p>이 가정에서는 자금 부족 또는 만기 미상환 상태인데 분배금 지급이 입력돼 있습니다. 분배 입력과 자금 계획을 검토하세요. 실제 사업의 분배 가능성을 확정하는 판정은 아닙니다.</p>}
         {warning === 'distribution_during_funding_shortfall' && <p>현재 함께 발생한 모델 경고: {safety.warnings.filter(item => item !== warning).map(item => reasons[item] ?? item).join(' · ') || '상세 근거 확인 필요'}</p>}
       </li>)}</ul>;
   if (brief) return <div className="cv-brief-safety">
-    <div><h4>현재 계산 범위</h4><strong>{supportLabel}</strong><p className={isErrorNotice ? 'bad' : 'cv-small'}>{reason}</p></div>
+    <div><h4>현재 계산 범위</h4><strong>{supportLabel}</strong><p className={isErrorNotice ? 'bad' : 'cv-small'}>{briefReason}</p></div>
     <div><h4>계산 제외 항목</h4><ul className="cv-brief-exclusions">{[...excluded, 'IRR', 'DSCR'].map((item, index) => <li key={index}>{item}</li>)}</ul></div>
     <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}<p className="cv-small">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p></div>
   </div>;

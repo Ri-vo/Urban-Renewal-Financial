@@ -1175,3 +1175,24 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-policy-more-panel > :is(button,.cv-file-button) { display:flex; align-items:center; justify-content:flex-start; box-sizing:border-box; width:100%; height:auto; min-height:36px; padding:7px 10px; border:0; border-radius:6px; background:transparent; color:#3D3C35; text-align:left; font-size:14px; font-weight:400; white-space:nowrap; }
 .peak-app .cv-policy-more-panel > :is(button,.cv-file-button):hover { background:#F2F1ED; }
 .peak-app .cv-policy-more-panel > :is(button,.cv-file-button):focus-visible, .peak-app .cv-policy-more-panel .cv-file-button:focus-within { outline:2px solid #543E35; outline-offset:-2px; }
+
+/* 기업 심사 기준 편집: 비교 조건과 입력 단위 중심 */
+.peak-app .cv-policy-edit-simple { min-width:0; gap:16px; }
+.peak-app .cv-policy-edit-label { display:flex; flex-direction:column; gap:6px; min-width:0; font-size:14px; }
+.peak-app .cv-policy-edit-label :is(input,select) { width:100%; min-width:0; }
+.peak-app .cv-policy-condition { display:flex; flex-direction:column; gap:12px; padding:14px; background:#FAF9F6; border-radius:12px; min-width:0; }
+.peak-app .cv-policy-condition-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .cv-policy-condition-head strong { font-size:14px; }
+.peak-app .cv-policy-threshold { display:flex; align-items:flex-start; gap:8px; }
+.peak-app .cv-policy-threshold > .cv-policy-edit-label { flex:1 1 120px; }
+.peak-app .cv-policy-value { flex:2 1 160px; min-width:0; }
+.peak-app .cv-policy-value-control { display:flex; align-items:center; gap:8px; }
+.peak-app .cv-policy-value-control input { width:100%; min-width:0; }
+.peak-app .cv-policy-value-control span { white-space:nowrap; color:#5F5E56; font-size:14px; }
+.peak-app .cv-policy-value input[aria-invalid="true"] { border-color:#A84F39; }
+.peak-app .cv-policy-edit-extra { font-size:13px; color:#5F5E56; }
+.peak-app .cv-policy-edit-extra summary { cursor:pointer; }
+.peak-app .cv-policy-edit-extra > :not(summary) { margin-top:8px; }
+.peak-app .cv-policy-edit-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.peak-app .cv-policy-condition-preview { border-top:1px solid #E6E5E0; padding-top:8px; display:flex; flex-direction:column; gap:4px; }
+.peak-app .cv-policy-condition-preview strong { font-size:14px; overflow-wrap:anywhere; }

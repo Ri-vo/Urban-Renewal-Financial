@@ -3,6 +3,8 @@ import { LatestRequest, type createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { cloneProfile, evaluationMatches, importProfile, newId, newProfile, profileSchema, readProfileVersion, restoreProfiles, reverseTargets, type Evaluation, type PolicyCondition, type PolicyDisclosure, type Profile } from './policy-contract';
 
+import { changeComparison, comparisonOf, describeCondition, editUnit, editValue, wireValue, type Comparison } from './policy-edit-values';
+
 const ratioMetrics = new Set(['construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio']);
 const names = {
   revenue: '일반분양 수입(R)',
@@ -26,6 +28,26 @@ const routeId = () => /^#\/decision\/policy\/([a-f0-9]{32})$/.exec(location.hash
 type Props = { api: ReturnType<typeof createApiClient>; session: Session | null; storageKey: string;
   onReturn?: () => void; onReverse: (target: { metric: string; op: string; value: string }) => void;
   onDisclosure: (policy: PolicyDisclosure | null) => void };
+
+function PolicyBoundInput({ bound, unit, label, onChange }: {
+  bound: NonNullable<PolicyCondition['lower']>; unit: PolicyCondition['unit']; label: string;
+  onChange: (value: string) => void;
+}) {
+  const [raw, setRaw] = useState(() => editValue(bound.value, unit));
+  const valid = wireValue(raw, unit) !== null;
+  return <div className="cv-policy-value">
+    <div className="cv-policy-value-control">
+      <input type="text" inputMode={unit === 'ratio' ? 'text' : 'decimal'} aria-label={label} value={raw}
+        aria-invalid={!valid} onChange={e => {
+          const text = e.currentTarget.value;
+          setRaw(text);
+          onChange(wireValue(text, unit) ?? '');
+        }} />
+      <span>{editUnit(unit)}</span>
+    </div>
+    {!valid && <small className="bad">유효한 {editUnit(unit)} 값을 입력하세요.</small>}
+  </div>;
+}
 
 export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse, onDisclosure }: Props) {
   const key = 'p35:' + storageKey;
@@ -107,7 +129,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
     if (!profile || !draft) return;
     const next = { ...draft, version: profile.versions.length + 1 };
     const parsed = profileSchema.safeParse({ ...profile, versions: [...profile.versions, next] });
-    if (!parsed.success) { setMessage('이름, 조건, 정수 범위 및 단위를 확인하세요.'); return; }
+    if (!parsed.success) { setMessage('기준 이름, 조건 값 및 최소·최대 범위를 확인하세요.'); return; }
     const updated = profilesRef.current.map(p => p.id === profile.id ? parsed.data : p); profilesRef.current = updated; setProfiles(updated); setVersion(next.version); try { sessionStorage.setItem(key + ':version:' + profile.id, String(next.version)); } catch { /* optional */ } setDraft(null); invalidate(); setMessage('새 판본을 저장했습니다. 다시 평가하세요.');
   }
   async function run() {
@@ -134,7 +156,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
     const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'policy-profile.json'; a.click(); URL.revokeObjectURL(url); }
   const statusText = { met: '충족', not_met: '미충족', unknown: '확인 필요', not_applicable: '해당 없음' } as const;
   const statusTone = { met: 'ok', not_met: 'bad', unknown: 'sand', not_applicable: 'muted' } as const;
-  const bound = (c: PolicyCondition) => [c.lower && `${c.lower.value}${c.lower.inclusive ? ' 이상' : ' 초과'}`, c.upper && `${c.upper.value}${c.upper.inclusive ? ' 이하' : ' 미만'}`].filter(Boolean).join(' · ') || '경계 없음';
+  const bound = describeCondition;
   const unitText = (unit: string) => unit === 'KRW' ? '원' : unit === 'month' ? '개월' : unit === 'ratio' ? '비율' : unit;
   const count = (rows: Evaluation['conditions'], required: boolean, status: string) => rows.filter(r => r.required === required && r.status === status).length;
   const settingsRequired = !!profile || !!active || !!onReturn || !!message || currentComparisons.length > 0;
@@ -193,21 +215,55 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
       </div>
     </div>}
     {profile && selected && <>
-      {draft ? <fieldset className="cv-policy-edit"><legend>새 판본 편집</legend>
-        <div className="cv-policy-meta"><label>이름 <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
-        <label>관점 <select value={draft.perspective} onChange={e => setDraft({ ...draft, perspective: e.target.value as 'contractor' | 'developer' | 'unspecified' })}><option value="unspecified">미지정</option><option value="contractor">시공사</option><option value="developer">시행사</option></select></label>
-        <label>기준 출처 <select value={draft.origin} onChange={e => setDraft({ ...draft, origin: e.target.value as 'user_defined' | 'illustrative' })}><option value="user_defined">사용자 정의</option><option value="illustrative">가상 예시</option></select></label></div>
-        {draft.conditions.map((c, i) => <div key={c.id} className="cv-policy-cond">
-          <label>지표 <select value={c.metric} onChange={e => { const metric = e.target.value as PolicyCondition['metric']; const reset = (b: typeof c.lower) => b ? { ...b, value: ratioMetrics.has(metric) ? '0/1' : '0' } : undefined; updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : ratioMetrics.has(metric) ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) }); }}>
-            {Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-          <label className="cv-check"><input type="checkbox" checked={c.required} onChange={e => updateCondition(i, { ...c, required: e.target.checked })} /> 필수</label>
-          <label className="cv-check"><input type="checkbox" checked={c.applicable !== false} onChange={e => updateCondition(i, { ...c, applicable: e.target.checked })} /> 적용</label>
-          {(['lower', 'upper'] as const).map(side => <span key={side} className="cv-policy-bound"><label className="cv-check"><input type="checkbox" checked={!!c[side]} onChange={e => updateCondition(i, { ...c, [side]: e.target.checked ? { value: ratioMetrics.has(c.metric) ? '0/1' : '0', inclusive: true } : undefined })} /> {side === 'lower' ? '하한' : '상한'} 사용</label>
-            {c[side] && <><input aria-label={side === 'lower' ? '하한 값' : '상한 값'} value={c[side]?.value} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, value: e.target.value } })} />
-              <label className="cv-check"><input type="checkbox" checked={c[side]?.inclusive} onChange={e => updateCondition(i, { ...c, [side]: { ...c[side]!, inclusive: e.target.checked } })} /> 경계 포함</label></>}</span>)}
-          <button type="button" className="cv-link-button" onClick={() => setDraft({ ...draft, conditions: draft.conditions.filter((_, j) => i !== j) })}>삭제</button></div>)}
+      {draft ? <fieldset className="cv-policy-edit cv-policy-edit-simple"><legend>심사 기준 편집</legend>
+        <label className="cv-policy-edit-label">기준 이름<input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
+        {draft.conditions.map((c, i) => {
+          const comparison = comparisonOf(c);
+          return <div key={c.id} className="cv-policy-condition">
+            <div className="cv-policy-condition-head"><strong>조건 {i + 1}</strong>
+              <button type="button" className="cv-link-button" aria-label={`조건 ${i + 1} 삭제`} onClick={() => setDraft({ ...draft, conditions: draft.conditions.filter((_, j) => i !== j) })}>삭제</button></div>
+            <label className="cv-policy-edit-label">평가 지표<select value={c.metric} onChange={e => {
+              const metric = e.target.value as PolicyCondition['metric'];
+              const reset = (b: typeof c.lower) => b ? { ...b, value: ratioMetrics.has(metric) ? '0/1' : '0' } : undefined;
+              updateCondition(i, { ...c, metric, unit: metric === 'duration' ? 'month' : ratioMetrics.has(metric) ? 'ratio' : 'KRW', lower: reset(c.lower), upper: reset(c.upper) });
+            }}>{Object.entries(names).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
+            <label className="cv-policy-edit-label">충족 조건<select value={comparison} onChange={e => updateCondition(i, changeComparison(c, e.target.value as Comparison))}>
+              <option value="gte">이상 (≥)</option><option value="gt">초과 (&gt;)</option>
+              <option value="lte">이하 (≤)</option><option value="lt">미만 (&lt;)</option>
+              <option value="range">범위</option>
+            </select></label>
+            {(['lower', 'upper'] as const).map(side => {
+              const b = c[side];
+              if (!b) return null;
+              return <div key={side} className="cv-policy-threshold">
+                {comparison === 'range' && <label className="cv-policy-edit-label">{side === 'lower' ? '최소 기준' : '최대 기준'}
+                  <select value={b.inclusive ? 'inclusive' : 'exclusive'} onChange={e => updateCondition(i, { ...c, [side]: { ...b, inclusive: e.target.value === 'inclusive' } })}>
+                    <option value="inclusive">{side === 'lower' ? '이상 (≥)' : '이하 (≤)'}</option>
+                    <option value="exclusive">{side === 'lower' ? '초과 (>)' : '미만 (<)'}</option>
+                  </select></label>}
+                <PolicyBoundInput key={c.metric + ':' + side} bound={b} unit={c.unit} label={side === 'lower' ? '최소 기준값' : '최대 기준값'}
+                  onChange={value => updateCondition(i, { ...c, [side]: { ...b, value } })} />
+              </div>;
+            })}
+            {c.unit === 'ratio' && <p className="cv-small">100%는 1배입니다. 정확한 분수(예: 100/3)도 입력할 수 있습니다.</p>}
+            <label className="cv-check"><input type="checkbox" checked={c.required} onChange={e => updateCondition(i, { ...c, required: e.target.checked })} /> 필수 충족 조건</label>
+            {c.applicable === false && <p className="cv-small">평가에서 제외된 조건입니다.</p>}
+            <details className="cv-policy-edit-extra"><summary>조건 추가 설정</summary>
+              <label className="cv-check"><input type="checkbox" checked={c.applicable !== false} onChange={e => updateCondition(i, { ...c, applicable: e.target.checked })} /> 평가에 포함</label>
+            </details>
+            <div className="cv-policy-condition-preview"><span className="cv-small">평가 기준</span>
+              <strong>{names[c.metric]} · {[c.lower, c.upper].every(b => !b || b.value !== '') ? describeCondition(c) : '기준값 입력 필요'}</strong></div>
+          </div>;
+        })}
+        <details className="cv-policy-edit-extra"><summary>기준 추가 설정</summary>
+          <div className="cv-policy-edit-meta">
+            <label className="cv-policy-edit-label">검토 관점<select value={draft.perspective} onChange={e => setDraft({ ...draft, perspective: e.target.value as 'contractor' | 'developer' | 'unspecified' })}><option value="unspecified">미지정</option><option value="contractor">시공사</option><option value="developer">시행사</option></select></label>
+            <label className="cv-policy-edit-label">기준 출처<select value={draft.origin} onChange={e => setDraft({ ...draft, origin: e.target.value as 'user_defined' | 'illustrative' })}><option value="user_defined">사용자 정의</option><option value="illustrative">가상 예시</option></select></label>
+          </div>
+        </details>
+        <p className="cv-small">저장하면 기존 기준을 유지하고 새 판본을 만듭니다.</p>
         <div className="cv-policy-actions"><button type="button" onClick={() => setDraft({ ...draft, conditions: [...draft.conditions, { id: newId(), metric: 'closing_cash', scope: 'project', unit: 'KRW', required: true, lower: { value: '0', inclusive: true } }] })}>조건 추가</button>
-          <span className="cv-policy-spacer" /><button type="button" onClick={() => setDraft(null)}>편집 취소</button><button type="button" className="primary" onClick={save}>새 판본 저장</button></div></fieldset>
+          <span className="cv-policy-spacer" /><button type="button" onClick={() => setDraft(null)}>취소</button><button type="button" className="primary" onClick={save}>저장</button></div></fieldset>
       : currentResult ? <div aria-live="polite" className="cv-policy-result">
         {currentResult.conditions.some(condition => condition.evidence?.financing_constraint === 'violated') &&
           <p role="alert">현재 가정에 금융 조건 위반이 있습니다. 개별 지표 충족 여부와 함께 확인하세요.</p>}
@@ -221,12 +277,12 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
           {currentResult.conditions.map((r, i) => { const c = selected.conditions[i]; const targets = reverseTargets(c, r);
             return <tr key={r.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td>
               <th scope="row">{names[c.metric]}<details><summary>지표 정의와 근거</summary><p>{String(r.evidence?.definition ?? '정의 없음')} · 사업 단위 · {String(r.evidence?.period ?? '기간 미확인')} · {String(r.evidence?.source ?? '원천 없음')} · 시나리오 한정</p></details></th>
-              <td>{bound(c)} {unitText(c.unit)}</td>
+              <td>{bound(c)}</td>
               <td>{r.actual ?? '미산정'} {r.actual != null && unitText(r.unit)}{r.gaps && <span className="cv-small">{Object.entries(r.gaps).map(([k, v]) => `${k === 'lower' ? '하한' : '상한'}까지 ${v}`).join(' · ')}</span>}</td>
               <td><span className={`cv-badge cv-tone-${statusTone[r.status]}`}>{statusText[r.status]}</span><span className="cv-small">{reasons[r.reason ?? ''] ?? '확인 필요'}</span></td>
               <td>{targets.length ? targets.map(target => <button type="button" className="cv-link-button" key={target.op} onClick={() => onReverse(target)}>역산 목표 {target.op} {target.value}</button>) : r.status === 'not_met' || r.status === 'unknown' ? '사업수지 가정 조정 또는 추가 실사' : '—'}</td></tr>; })}</tbody></table></div>
       : <table className="cv-policy-table"><caption className="peak-sr-only">평가 전 조건</caption><thead><tr><th scope="col">구분</th><th scope="col">지표</th><th scope="col">기준</th><th scope="col">결과</th></tr></thead><tbody>
-          {selected.conditions.map(c => <tr key={c.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td><th scope="row">{names[c.metric]}{c.applicable === false && <span className="cv-small">적용 제외</span>}</th><td>{bound(c)} {unitText(c.unit)}</td><td><span className="cv-small">{session ? '평가 전' : '현재 유효한 사업수지 결과가 필요합니다'}</span></td></tr>)}</tbody></table>}
+          {selected.conditions.map(c => <tr key={c.id}><td><span className={`cv-badge ${c.required ? 'cv-tone-brown' : 'cv-tone-muted'}`}>{c.required ? '필수' : '참고'}</span></td><th scope="row">{names[c.metric]}{c.applicable === false && <span className="cv-small">적용 제외</span>}</th><td>{bound(c)}</td><td><span className="cv-small">{session ? '평가 전' : '현재 유효한 사업수지 결과가 필요합니다'}</span></td></tr>)}</tbody></table>}
       <p className="cv-policy-note">{selected.perspective === 'contractor' ? '시공사 관점' : selected.perspective === 'developer' ? '시행사 관점' : '관점 미지정'} · {selected.origin === 'illustrative' ? '가상 예시 · 실제 기업 기준이나 업계 표준이 아닙니다' : '사용자 정의 기준'} · 모든 지표는 사업 단위입니다</p>
     </>}
     {currentComparisons.length > 1 && <div className="cv-policy-compare"><h3>같은 검토 조건의 기준 비교</h3><table className="cv-policy-table"><thead><tr><th scope="col">프로필 · 판본</th><th scope="col">필수 미충족</th><th scope="col">필수 확인 필요</th><th scope="col">참고 미충족</th></tr></thead><tbody>

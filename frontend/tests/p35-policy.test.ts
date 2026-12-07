@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { webcrypto } from 'node:crypto';
 import { cloneProfile, evaluationMatches, importProfile, newProfile, profileSchema, readProfileVersion, restoreProfiles, reverseTargets, type Evaluation } from '../src/features/corporate-policy/policy-contract';
+import { changeComparison, comparisonOf, editValue, wireValue } from '../src/features/corporate-policy/policy-edit-values';
 import { pageFromHash } from '../src/shared/design/management-model';
 
 if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
@@ -58,4 +59,24 @@ test('run, profile or version changes hide the previous result immediately', () 
   assert.equal(evaluationMatches(result, 'run-b', 2, 'profile-a', 1), false);
   assert.equal(evaluationMatches(result, 'run-a', 2, 'profile-b', 1), false);
   assert.equal(evaluationMatches(result, 'run-a', 2, 'profile-a', 2), false);
+});
+
+test('policy editor converts units exactly without changing contract bounds', () => {
+  assert.equal(wireValue('100.00000001', 'KRW'), '10000000001');
+  assert.equal(editValue('10000000001', 'KRW'), '100.00000001');
+  assert.equal(wireValue('0.000000001', 'KRW'), null);
+  assert.equal(wireValue('120.5', 'ratio'), '241/200');
+  assert.equal(editValue('1/3', 'ratio'), '100/3');
+  assert.equal(wireValue('100/3', 'ratio'), '1/3');
+  assert.equal(wireValue('48.5', 'month'), null);
+  assert.equal(wireValue('', 'KRW'), null);
+  assert.equal(wireValue('100000000', 'KRW'), null);
+  const c = newProfile().versions[0].conditions[0];
+  const range = { ...c, lower: { value: '1', inclusive: false }, upper: { value: '3', inclusive: true } };
+  assert.equal(comparisonOf(range), 'range');
+  assert.deepEqual(changeComparison(range, 'range'), range);
+  const upper = changeComparison(range, 'lt');
+  assert.equal(upper.lower, undefined);
+  assert.deepEqual(upper.upper, { value: '3', inclusive: false });
+  assert.equal(comparisonOf(upper), 'lt');
 });

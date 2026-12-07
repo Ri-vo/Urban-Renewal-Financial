@@ -1080,3 +1080,18 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-spatial-missing { font-size:13px; }
 /* 12/07 · 지도 축척 글자 11px 이상(impeccable undersized-ui-text) */
 .peak-app .maplibregl-ctrl-scale { font-size:11px; }
+
+/* 판단 보고서: 기존 디자인 토큰과 업무 흐름 유지, 정보 밀도만 조정 */
+.peak-app .cv-review-context > .cv-decision-context { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 16px; }
+.peak-app .cv-decision-context > span { color:#5F5E56; }
+.peak-app .cv-decision-notice { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.peak-app .cv-decision-notice p { margin:4px 0 0; }
+.peak-app .cv-decision-main { gap:28px; }
+.peak-app .cv-decision-form .cv-decision-title { margin-top:0; }
+.peak-app .cv-decision-result-card { padding:12px; overflow-x:auto; }
+.peak-app .cv-decision-empty { padding:16px 20px; }
+.peak-app .cv-decision-empty p { margin:4px 0 0; }
+.peak-app .cv-decision-main .cv-policy-compact { padding:16px 20px; }
+.peak-app .cv-policy-settings { display:flex; flex-direction:column; gap:12px; }
+.peak-app .cv-register.cv-register-compact { padding:20px 24px; gap:12px; }
+.peak-app .cv-register-compact .cv-decision-title { font-size:20px; line-height:28px; }

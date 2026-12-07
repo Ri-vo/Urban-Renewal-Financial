@@ -657,6 +657,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {page === 'screening' ? <div className="cv-screening-context">
         <strong>{reviewLabel}</strong>
         <span>{project ? (project.status === 'catalog_only' ? '카탈로그 자료' : '부분 자료 확보') : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
+      </div> : page === 'decision' ? <div className="cv-decision-context">
+        <strong>{reviewLabel}</strong>
+        <span>개발안 {planVersion}판{project && typeof session.view.request.plan.total_units === 'number' ? ' · 총 ' + session.view.request.plan.total_units.toLocaleString('ko-KR') + '세대' : ''}</span>
+        <span>{project ? (project.status === 'catalog_only' ? '카탈로그 자료' : '부분 자료') : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
       </div> : <>
       <div><span>{entryMode === 'assumed' ? '사업지 미연결' : page === 'spatial' ? '검토 사업지' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
         <strong>{reviewLabel}</strong></div>
@@ -667,9 +671,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </>}
     </section>}
     {(() => {
-      const suppressAtlasMessage = page === 'atlas' && !messageError && !!message && routineRestoreMessage === message;
-      return <p id="message" hidden={!message || suppressAtlasMessage} className={'peak-status' + (messageError ? ' peak-error' : '')}
-        role={messageError ? 'alert' : 'status'} aria-atomic="true">{suppressAtlasMessage ? '' : message}</p>;
+      const suppressRoutineMessage = (page === 'atlas' || page === 'decision') && !messageError && !!message && routineRestoreMessage === message;
+      return <p id="message" hidden={!message || suppressRoutineMessage} className={'peak-status' + (messageError ? ' peak-error' : '')}
+        role={messageError ? 'alert' : 'status'} aria-atomic="true">{suppressRoutineMessage ? '' : message}</p>;
     })()}
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
@@ -967,7 +971,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                   : '목표 충족 조건을 찾으려면 먼저 상단에서 기준안의 사업수지를 산정(또는 재산정)해 주세요.'}</p>)}
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}
+      <DecisionBrief contextProvided={!!session} policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}
         onDisclosure={policy => setPolicyDisclosure(policy && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, policy } : null)}
         onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') { setFinanceMode('risk'); setFinanceTab('scenario'); setScenarioTab('risk'); } navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
         onReverse={target => { if (!analysisSession) return; setPolicyTarget({ ...target, sessionId: analysisSession.session_id,

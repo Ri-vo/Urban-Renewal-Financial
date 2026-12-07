@@ -34,6 +34,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
     catch { return { profiles: [] as Profile[], valid: false }; }
   });
   const [profiles, setProfiles] = useState<Profile[]>(restored.profiles);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const profilesRef = useRef(profiles);
   profilesRef.current = profiles;
   const [active, setActive] = useState<string | null>(routeId);
@@ -100,12 +101,16 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
   const bound = (c: PolicyCondition) => [c.lower && `${c.lower.value}${c.lower.inclusive ? ' 이상' : ' 초과'}`, c.upper && `${c.upper.value}${c.upper.inclusive ? ' 이하' : ' 미만'}`].filter(Boolean).join(' · ') || '경계 없음';
   const unitText = (unit: string) => unit === 'KRW' ? '원' : unit === 'month' ? '개월' : unit === 'ratio' ? '비율' : unit;
   const count = (rows: Evaluation['conditions'], required: boolean, status: string) => rows.filter(r => r.required === required && r.status === status).length;
-  return <section className="cv-policy" aria-labelledby="p35-heading">
+  const settingsRequired = !!profile || !!active || !!onReturn || !!message || currentComparisons.length > 0;
+  const showSettings = settingsRequired || settingsOpen;
+  return <section className={`cv-policy${showSettings ? '' : ' cv-policy-compact'}`} aria-labelledby="p35-heading">
     <div className="cv-policy-head">
       <div className="cv-policy-title"><h2 id="p35-heading">기업 심사 기준</h2>
         {selected && <span className={`cv-badge ${selected.origin === 'illustrative' ? 'cv-tone-sand' : 'cv-tone-muted'}`}>{selected.origin === 'illustrative' ? '가상 예시 기준' : '사용자 정의 기준'}</span>}</div>
+      {!settingsRequired && <button type="button" aria-expanded={showSettings} aria-controls="p35-settings" onClick={() => setSettingsOpen(open => !open)}>{showSettings ? '설정 접기' : '기준 설정'}</button>}
       {profile && selected && !draft && <button type="button" className="primary" disabled={!session || busy} onClick={() => void run()}>{busy ? '평가 중' : '현재 Run 평가'}</button>}
     </div>
+    {showSettings && <div id="p35-settings" className="cv-policy-settings">
     <p className="cv-policy-lead">같은 가정 Run에 기준을 비교합니다 · 결과는 심사 승인이나 실제 금융 가능성 판정이 아닙니다</p>
     <div className="cv-policy-row">
       <nav className="cv-policy-tabs" aria-label="심사 프로필">{profiles.map(p => <a key={p.id} href={route(p.id)} aria-current={p.id === active ? 'page' : undefined} onClick={() => { if (p.id !== active) invalidate(); }}>{p.versions.at(-1)?.name}</a>)}</nav>
@@ -129,6 +134,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
       <span className="cv-policy-spacer" />
     </div>}
     {!profile && <p className="cv-policy-empty">프로필을 만들거나 파일을 가져오세요 · 주소에는 프로필 식별자만 저장합니다</p>}
+    </div>}
     {profile && selected && <>
       {draft ? <fieldset className="cv-policy-edit"><legend>새 판본 편집</legend>
         <div className="cv-policy-meta"><label>이름 <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>

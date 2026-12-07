@@ -1127,3 +1127,28 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-brief-axis-detail { background:#FAF9F6; padding:8px 12px; border-radius:8px; margin-top:8px; }
 .peak-app .cv-brief-axis-detail p { margin:4px 0; }
 .peak-app .cv-brief-axis-detail dl > div { padding:4px 0; }
+
+/* 판단 보고서 펼침 영역의 수치 표 및 입력 안내 */
+.peak-app .cv-brief-sale-unit { margin:8px 0 4px; text-align:right; }
+.peak-app .cv-brief-sale-scroll { max-height:320px; overflow:auto; border:1px solid #E6E5E0; border-radius:8px; }
+.peak-app .cv-brief-sale-table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; font-variant-numeric:tabular-nums; }
+.peak-app .cv-brief-sale-table :is(th,td) { padding:8px 10px; text-align:right; white-space:nowrap; border-bottom:1px solid #E6E5E0; }
+.peak-app .cv-brief-sale-table th:first-child { text-align:left; }
+.peak-app .cv-brief-sale-table thead th { position:sticky; top:0; z-index:1; background:#F2F1ED; color:#5F5E56; font-weight:500; }
+.peak-app .cv-brief-sale-table tbody tr:nth-child(even) { background:#FAF9F6; }
+.peak-app .cv-brief-input-groups { display:grid; gap:8px; }
+.peak-app .cv-brief-input-group { padding:10px 12px; background:#FAF9F6; border-radius:8px; }
+.peak-app .cv-brief-input-head { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
+.peak-app .cv-brief-input-head small { color:#5F5E56; font-size:12px; }
+.peak-app .cv-brief-input-group ul, .peak-app .cv-brief-reasons ul { margin:6px 0; padding-left:18px; font-size:13px; line-height:1.6; }
+.peak-app .cv-brief-impact { margin-top:6px; font-size:13px; color:#5F5E56; }
+.peak-app .cv-brief-reasons > details { padding:7px 0; border-bottom:1px solid #E6E5E0; }
+.peak-app .cv-brief-baseline-missing { margin:10px 0; }
+.peak-app .cv-brief-safety { gap:6px; margin-top:8px; }
+.peak-app .cv-brief-safety > div { padding-bottom:6px; }
+.peak-app .cv-brief-safety > div:last-child { border-bottom:0; padding-bottom:0; }
+.peak-app .cv-brief-safety h4 { margin:4px 0; }
+.peak-app .cv-brief-safety p { margin:2px 0; }
+.peak-app .cv-brief-exclusions { display:flex; flex-wrap:wrap; gap:5px; padding:0; margin:5px 0; list-style:none; }
+.peak-app .cv-brief-exclusions li { padding:3px 7px; border-radius:5px; background:#F2F1ED; font-size:12px; }
+.peak-app .cv-policy-settings button.cv-policy-example-link:not(:disabled) { border:0; background:transparent; box-shadow:none; padding:4px 8px; color:#543E35; text-decoration:underline; text-underline-offset:3px; }

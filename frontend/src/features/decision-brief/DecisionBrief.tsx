@@ -260,13 +260,12 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
             <ScopedFinanceResults session={session} brief summaryMetricKeys={summaryMetricKeys} />
             {(unavailableResults.length > 0 || Object.keys(scoped.unavailable_metrics ?? {}).length > 0) && <details><summary>미산정 지표 및 필요 입력</summary>
               <BriefMissingInputs session={session} />
-              {unavailableResults.length > 0 && resultTable(unavailableResults, '미산정 기준 지표')}
+              {unavailableResults.length > 0 && <details className="cv-brief-baseline-missing"><summary>전체 미산정 기준 지표 ({unavailableResults.length}개)</summary>{resultTable(unavailableResults, '미산정 기준 지표')}</details>}
               <a href="#/finance">사업수지에서 입력 확인</a>
             </details>}
           </div>}
           {session && <details className="cv-surface cv-brief-detail-card"><summary>계산 범위 및 한계</summary>
             <FinanceSafetyDisclosure session={session} current={!!result} brief />
-            <p className="cv-small">현재 계산 범위에 IRR과 DSCR은 포함되지 않습니다.</p>
           </details>}
           {stress.state !== 'idle' && <StressResult value={stress} />}
           {currentPair && <div className="cv-surface cv-decision-result-card"><ComparisonSummary brief comparison={currentPair} a={a} b={result} /></div>}

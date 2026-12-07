@@ -115,7 +115,7 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
     <div className="cv-policy-row">
       <nav className="cv-policy-tabs" aria-label="심사 프로필">{profiles.map(p => <a key={p.id} href={route(p.id)} aria-current={p.id === active ? 'page' : undefined} onClick={() => { if (p.id !== active) invalidate(); }}>{p.versions.at(-1)?.name}</a>)}</nav>
       <button type="button" className={!profile ? 'primary' : undefined} onClick={() => add(newProfile())}>새 기준 만들기</button>
-      <button type="button" className="cv-link-button" onClick={() => add(newProfile('illustrative'))}>가상 예시 만들기</button>
+      <button type="button" className="cv-link-button cv-policy-example-link" onClick={() => add(newProfile('illustrative'))}>가상 예시 만들기</button>
       <label className="cv-file-button">가져오기<input type="file" accept="application/json,.json" aria-label="프로필 가져오기" onChange={e => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
         if (!file) return; if (file.size > 200_000) { setMessage('파일 크기 제한을 초과했습니다.'); return; }
         const sequence = ++fileSequence.current;
@@ -133,7 +133,6 @@ export function CorporatePolicy({ api, session, storageKey, onReturn, onReverse,
       {profile && <button type="button" onClick={download}>내보내기</button>}
       <span className="cv-policy-spacer" />
     </div>}
-    {!profile && <p className="cv-policy-empty">새 기준을 만들거나 기존 프로필을 가져올 수 있습니다.</p>}
     </div>}
     {profile && selected && <>
       {draft ? <fieldset className="cv-policy-edit"><legend>새 판본 편집</legend>

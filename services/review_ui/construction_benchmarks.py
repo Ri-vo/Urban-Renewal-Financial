@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import date
+from decimal import Decimal
 import json
 import re
 from urllib.parse import urlsplit
@@ -15,6 +16,7 @@ from domain.finance.construction_benchmarks import (
 from domain.quantity import c1_engine as c1
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
 from services.x1_consumer.sessions import SessionError
+from .project_review import conflicting_notice_area_keys, is_excluded_official_observation
 
 MONTH_RE = re.compile(r'^(?!0000)\d{4}-(0[1-9]|1[0-2])$')
 MAX_PERIODS = 120
@@ -120,11 +122,47 @@ def _extract_total_gfa_m2(plan: dict, plan_values: dict, project_review: dict | 
     for key in ('observed_total_gfa_m2', 'assumed_total_gfa_m2'):
         if areas.get(key) is not None:
             return areas[key]
-    if isinstance(project_review, dict):
-        for obs in project_review.get('observations') or []:
-            if obs.get('kind') == 'approved_plan' and obs.get('verification') == 'reviewed' and obs.get('label') == '총연면적' and obs.get('value') is not None:
-                return str(obs['value'])
-    return None
+    # Never fall back to historical official observations after a revised plan has been edited,
+    # switched to assumed/FAR/component mode, or intentionally invalidated total_gfa_m2.
+    plan_edited = (
+        plan.get('version', 1) != 1
+        or plan.get('evidence_status') == 'assumed'
+        or plan.get('area_partition') != 'unknown'
+        or any(
+            areas.get(k) is not None
+            for k in (
+                'observed_total_gfa_m2', 'assumed_total_gfa_m2', 'assumed_far_gfa_m2',
+                'assumed_far_percent', 'other_residential_far_m2', 'commercial_far_m2',
+                'above_grade_excluded_m2', 'below_grade_gfa_m2',
+            )
+        )
+    )
+    if plan_edited or not isinstance(project_review, dict) or project_review.get('identity_conflict'):
+        return None
+    notices_meta = (project_review.get('regulatory_evidence') or {}).get('administrative_notices') or {}
+    if 'observed_total_gfa_m2' in conflicting_notice_area_keys(notices_meta):
+        return None
+    candidates: list[tuple[str, str]] = []
+    for obs in project_review.get('observations') or []:
+        if is_excluded_official_observation(obs):
+            continue
+        if (
+            obs.get('kind') == 'approved_plan'
+            and obs.get('verification') == 'reviewed'
+            and (obs.get('field') == 'gross_floor_area_m2' or obs.get('label') == '총연면적')
+            and obs.get('value') is not None
+        ):
+            try:
+                dec = Decimal(str(obs['value']))
+                if dec.is_finite() and dec > 0:
+                    candidates.append((str(obs.get('reference_date') or ''), str(obs['value']).strip()))
+            except Exception:
+                continue
+    if not candidates:
+        return None
+    latest_date = max(ref for ref, _ in candidates)
+    latest_values = {Decimal(val): val for ref, val in candidates if ref == latest_date}
+    return next(iter(latest_values.values())) if len(latest_values) == 1 else None
 
 
 def _extract_floors(plan: dict, project_review: dict | None) -> tuple[int | None, int | None]:

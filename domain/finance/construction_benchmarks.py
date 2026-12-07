@@ -542,6 +542,7 @@ def select_direct_unit_rate_from_project(project: dict | None) -> dict | None:
                 'label': row.get('label') or '공사비 단가',
                 'kind': row.get('status'),
                 'classification': row.get('classification'),
+                'area_basis': row.get('area_basis') or 'unknown',
             },
         ))
 
@@ -585,6 +586,7 @@ def select_direct_unit_rate_from_project(project: dict | None) -> dict | None:
                 'label': obs.get('label') or '공사비 단가',
                 'kind': obs.get('kind'),
                 'classification': obs.get('classification'),
+                'area_basis': obs.get('area_basis') or 'unknown',
             },
         ))
 

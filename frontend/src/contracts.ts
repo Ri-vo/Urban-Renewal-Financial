@@ -162,6 +162,7 @@ const projectObservation = z.object({
   label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
+  area_basis: z.string().nullish(),
   classification: z.string().nullish(),
   is_latest_valid: z.boolean().nullish(),
 });
@@ -175,6 +176,7 @@ export const redevelopmentObservation = z.object({
   published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
   classification: z.string().nullish(),
   is_latest_valid: z.boolean().nullish(),
+  area_basis: z.string().nullish(),
   vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
   source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
 });
@@ -647,6 +649,20 @@ const screening = z.looseObject({
   result: z.looseObject({ threshold: z.string().nullable() }).nullable(),
 }).refine(s => s.result === null || (s.rule_scope.activation !== undefined &&
   (s.rule_scope.activation === 'synthetic' || s.result.threshold === null)));
+export const quantityResultSchema = z.looseObject({
+  site_id: id,
+  plan_id: id,
+  plan_version: version,
+  source_version: id,
+  reference_date: z.string(),
+  model_version: id,
+  input_snapshot_hash: z.string(),
+  area_unit: z.literal('m2'),
+  evidence_status: z.string().optional(),
+  values: z.record(z.string(), z.unknown()),
+  issues: z.record(z.string(), z.string()).optional(),
+});
+export type QuantityResult = z.infer<typeof quantityResultSchema>;
 export const restoreVerificationSchema = z.object({
   revision: version,
   items: z.array(z.object({
@@ -662,6 +678,8 @@ export const viewSchema = z.looseObject({
   mode, source_state: sourceState, freshness, mapping: mappingSchema, source: sourceResponse,
   request: requestSchema,
   result: result.nullable(),
+  quantity_result: quantityResultSchema.nullable().optional(),
+  can_undo: z.boolean().optional(),
   calculation_state: z.enum(['current', 'stale', 'calculating', 'error']),
   calculation_status: calculationStatusSchema.optional(),
   calculation_error: z.object({ code: id, retryable: z.literal(true) }).nullable(),

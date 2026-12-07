@@ -9,7 +9,8 @@ import re
 MODEL = "c1-proposal-1"
 AREA_FIELDS = ("legal_site_area_m2", "building_footprint_m2", "other_residential_far_m2",
                "commercial_far_m2", "above_grade_excluded_m2", "below_grade_gfa_m2", "observed_total_gfa_m2",
-               "assumed_bcr_percent", "assumed_far_percent", "assumed_far_gfa_m2", "assumed_total_gfa_m2")
+               "observed_far_gfa_m2", "assumed_bcr_percent", "assumed_far_percent", "assumed_far_gfa_m2",
+               "assumed_total_gfa_m2")
 PRODUCT_AREAS = ("private_m2", "common_m2", "supply_m2", "other_common_m2", "contract_m2")
 
 
@@ -152,12 +153,22 @@ def _calculate(plan):
         if counts["general_sale"] is not None and totals["general_sale_units"] is not None and (
                 counts["general_sale"] != totals["general_sale_units"]):
             raise ContractError("general sale unit conservation")
+        if plan.get("products") is None and counts["general_sale"] is not None:
+            totals["general_sale_units"] = counts["general_sale"]
         totals["member_units"] = counts["member_including_reserved"]
         totals["rental_units"] = counts["rental"]
+    general_sale_coverage = (
+        "products"
+        if plan.get("products") is not None
+        else ("aggregate" if totals.get("general_sale_units") is not None else "none")
+    )
     a = {k: number(plan.get("areas", {}).get(k), k,
                    positive=k == "legal_site_area_m2") for k in AREA_FIELDS}
     footprint, site = a["building_footprint_m2"], a["legal_site_area_m2"]
-    bcr, far_ratio, far_area, total_area = (a[k] for k in AREA_FIELDS[-4:])
+    observed_far = a["observed_far_gfa_m2"]
+    bcr, far_ratio, far_area, total_area = (
+        a["assumed_bcr_percent"], a["assumed_far_percent"], a["assumed_far_gfa_m2"], a["assumed_total_gfa_m2"]
+    )
     if any(value is not None for value in (bcr, far_ratio, far_area, total_area)) and plan['evidence_status'] != 'assumed':
         raise ContractError('development area assumptions require an assumed plan')
     if bcr is not None:
@@ -178,16 +189,29 @@ def _calculate(plan):
         if far_area is not None or site is None:
             raise ContractError('FAR ratio requires a site area and no direct counted GFA')
         far_area = site * far_ratio / 100
-    residual = None
-    if far_area is not None:
+    if observed_far is not None:
+        if far_ratio is not None or far_area is not None:
+            raise ContractError('direct FAR assumption conflicts with observed FAR GFA')
         known_supply = sum(p['units'] * p['supply_m2'] for p in products
                            if p['units'] is not None and p['supply_m2'] is not None)
         known = known_supply + sum(value for value in (a['other_residential_far_m2'],
                                         a['commercial_far_m2']) if value is not None)
-        if known > far_area:
-            raise ContractError('known FAR components exceed assumed counted GFA')
-        residual = far_area - far if far is not None else None
-        far = far_area
+        if known > observed_far:
+            raise ContractError('known FAR components exceed observed counted GFA')
+        if far is not None and far != observed_far:
+            raise ContractError('observed/derived FAR GFA conservation')
+    residual = None
+    active_far_target = far_area if far_area is not None else observed_far
+    if active_far_target is not None:
+        if far_area is not None:
+            known_supply = sum(p['units'] * p['supply_m2'] for p in products
+                               if p['units'] is not None and p['supply_m2'] is not None)
+            known = known_supply + sum(value for value in (a['other_residential_far_m2'],
+                                            a['commercial_far_m2']) if value is not None)
+            if known > far_area:
+                raise ContractError('known FAR components exceed assumed counted GFA')
+        residual = active_far_target - far if far is not None else None
+        far = active_far_target
     gfa = complete_sum([far, a["above_grade_excluded_m2"], a["below_grade_gfa_m2"]])
     observed_gfa = a["observed_total_gfa_m2"]
     if total_area is not None:
@@ -201,8 +225,12 @@ def _calculate(plan):
         if gfa is not None and gfa != observed_gfa:
             raise ContractError("observed/derived GFA conservation")
         gfa = observed_gfa
-    totals.update({key: a[key] for key in AREA_FIELDS[:7]})
-    if far_area is not None:
+    totals.update({key: a[key] for key in (
+        "legal_site_area_m2", "building_footprint_m2", "other_residential_far_m2",
+        "commercial_far_m2", "above_grade_excluded_m2", "below_grade_gfa_m2",
+        "observed_total_gfa_m2", "observed_far_gfa_m2",
+    )})
+    if active_far_target is not None:
         totals['unallocated_far_gfa_m2'] = residual
     totals.update(total_units=total_units, far_counted_gfa_m2=far, total_gfa_m2=gfa,
                   building_footprint_m2=footprint,
@@ -221,6 +249,7 @@ def _calculate(plan):
             "source_version": plan["source_version"], "reference_date": plan["reference_date"],
             "model_version": MODEL, "input_snapshot_hash": digest(plan), "area_unit": "m2",
             "evidence_status": plan["evidence_status"], "evidence_ids": deepcopy(plan["evidence_ids"]),
+            "general_sale_coverage": general_sale_coverage,
             "legal_status": "needs_expert", "products": products, "values": totals, "issues": issues}
 
 
@@ -268,7 +297,12 @@ def _mock_finance(q, s):
             rows_units = complete_sum(units_by_type[p["type_id"]])
             if rows_units is not None and p["units"] is not None and rows_units != p["units"]:
                 raise ContractError("price/quantity units mismatch")
-        if q["values"]["general_sale_units"] is not None and all(p["units"] is not None for p in q["products"]):
+        has_product_coverage = q.get("general_sale_coverage", "products" if q["products"] else "none") == "products"
+        if (
+            has_product_coverage
+            and q["values"]["general_sale_units"] is not None
+            and all(p["units"] is not None for p in q["products"])
+        ):
             revenue = complete_sum(values)
     rate = number(s.get("commercial_price_krw_m2"), "commercial price")
     commercial = q["values"]["commercial_far_m2"]

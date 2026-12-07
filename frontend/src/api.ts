@@ -7,9 +7,9 @@ import { pfResultsSchema, pfScheduleRiskSchema } from './features/finance/pf-con
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
 import {
-  comparisonSchema, deletionSchema, healthSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
+  comparisonSchema, deletionSchema, healthSchema, quantityResultSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
-import type { Command, ExampleCase, RatioEvidenceInput, Session, SourceCase, SourceSelection } from './contracts';
+import type { Command, ExampleCase, RatioEvidenceInput, ReviewRequest, Session, SourceCase, SourceSelection } from './contracts';
 import { matchesComparison, matchesRegulatorySourceBinding } from './state';
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
@@ -148,6 +148,9 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     pfEvents(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/sites/' + encodeURIComponent(id) + '/events?limit=30&offset=' + offset); },
     pfFacility(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/facilities/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
     pfDisclosure(id: string, offset = 0) { return request(pfResultsSchema, '/api/pf/disclosures/' + encodeURIComponent(id) + '?limit=30&offset=' + offset); },
+    calculateQuantity(plan: ReviewRequest['plan']) {
+      return request(quantityResultSchema, '/api/x1/quantity', undefined, 'POST', { plan });
+    },
     recommendConstructionBenchmarks(session: Session, contractRegime: 'new_2024_2026' | 'amended_legacy_2024_2026' = 'new_2024_2026', signal?: AbortSignal) {
       return request(benchmarkRecommendationSchema, sessionPath(session) + '/construction-benchmarks/recommend', signal, 'POST', { contract_regime: contractRegime });
     },

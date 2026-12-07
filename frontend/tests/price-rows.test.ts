@@ -89,10 +89,100 @@ test('한 행 유형·새 유형·변경 없는 유형의 기존 동작은 그�
   // A: 행 ID·가격 유지, 세대수 110(한 행 유형의 기존 동작). C: 변경 없음.
   assert.deepEqual(units.map(r => [r.row_id, r.units, r.price_krw]), [['r-A', 110, 1000], ['r-C', 30, 500]]);
   const area = rowsOf(edit(single, d => { d.products[0].private_m2 = '61'; }));
-  // 면적이 바뀌면 (기존 동작) 한 행 유형은 새 행 ID studio-0, 가격 미입력이 된다.
-  assert.deepEqual(area.map(r => [r.row_id, r.units, r.price_krw]), [['studio-0', 100, null], ['r-C', 30, 500]]);
+  // 면적이 바뀌면 행 ID·층은 유지하고 가격만 미입력(null)으로 재검증한다.
+  assert.deepEqual(area.map(r => [r.row_id, r.units, r.price_krw]), [['r-A', 100, null], ['r-C', 30, 500]]);
   const added = rowsOf(edit(single, d => { d.products.push({ id: 'D', units: '20', private_m2: '70', common_m2: '30', other_common_m2: '0' }); }));
   assert.deepEqual(added.slice(2).map(r => [r.row_id, r.type_id, r.units, r.price_krw, r.floor]), [['studio-2', 'D', 20, null, '미지정']]);
+});
+
+test('표시명 변경·직접 입력 배분/면적 변경 시 불필요한 무효화를 일으키지 않는다', () => {
+  const req = make([product('59A', 25)], [
+    { row_id: 'r-59a', type_id: '59A', units: 25, price_krw: 900_000_000, floor: '기준층' },
+  ], { general_sale: 25, member_including_reserved: 10, rental: 5 });
+  req.plan.total_units = 40;
+  req.plan.areas = {
+    observed_total_gfa_m2: '147240.40',
+    assumed_total_gfa_m2: null,
+    legal_site_area_m2: '33672.80',
+  };
+
+  // 표시명만 바꾸면 허가유형 ID·공급/계약면적·가격행·직접 입력 총연면적은 유지된다.
+  const renamed = edit(req, d => { d.products[0].id = '59A-신규'; });
+  assert.equal((renamed.plan.products as any)[0].type_id, '59A-신규');
+  assert.equal((renamed.plan.products as any)[0].permit_type_id, '59A');
+  assert.equal((renamed.plan.products as any)[0].supply_m2, '90');
+  assert.equal((renamed.plan.products as any)[0].contract_m2, '90');
+  assert.deepEqual(rowsOf(renamed).map(r => [r.row_id, r.type_id, r.price_krw]), [['r-59a', '59A-신규', 900_000_000]]);
+  assert.equal((renamed.plan.areas as any).observed_total_gfa_m2, '147240.40');
+
+  // 직접 입력 총연면적 모드에서 조합원·임대 배분을 바꿔도 총연면적은 유지된다.
+  const memberChanged = edit(req, d => { d.member = '12'; });
+  assert.equal((memberChanged.plan.areas as any).observed_total_gfa_m2, '147240.40');
+
+  // 용적률 기반 모드로 전환하면 직접 입력 총연면적은 명시적으로 비운다.
+  const farSwitched = edit(req, d => {
+    d.gfaMode = 'far';
+    d.farMode = 'ratio';
+    d.far = '250';
+  });
+  assert.equal((farSwitched.plan.areas as any).observed_total_gfa_m2, null);
+  assert.equal((farSwitched.plan.areas as any).assumed_far_percent, '250');
+
+  // R3-B: 조합원·임대 배분이 미확인(null)이어도 주택형 표시명·면적만 변경 시 기존 총 세대수를 보존한다.
+  const partialReq = make([product('59A', 25)], [
+    { row_id: 'r-59a', type_id: '59A', units: 25, price_krw: 900_000_000, floor: '기준층' },
+  ], { general_sale: 25, member_including_reserved: null, rental: null });
+  partialReq.plan.total_units = 983;
+  const renamedPartial = edit(partialReq, d => { d.products[0].id = '59A-변경'; });
+  assert.equal(renamedPartial.plan.total_units, 983);
+  assert.equal((renamedPartial.plan.allocations as any).general_sale, 25);
+
+  // R3-C: 마지막 주택형 행 삭제 시 합계 유지(products=null)와 일반분양 0세대 확정(products=[])을 명확히 구분한다.
+  const deletedKeepAggregate = edit(req, d => {
+    d.products = [];
+    d.productsMode = 'null';
+    d.generalSale = '25';
+  });
+  assert.equal(deletedKeepAggregate.plan.products, null);
+  assert.equal((deletedKeepAggregate.plan.allocations as any).general_sale, 25);
+  assert.equal(deletedKeepAggregate.scenario.price_rows, null);
+
+  const deletedConfirmZero = edit(req, d => {
+    d.products = [];
+    d.productsMode = 'empty';
+    d.generalSale = '0';
+  });
+  assert.deepEqual(deletedConfirmZero.plan.products, []);
+  assert.equal((deletedConfirmZero.plan.allocations as any).general_sale, 0);
+  assert.deepEqual(deletedConfirmZero.scenario.price_rows, []);
+  assert.equal(deletedConfirmZero.plan.total_units, 15);
+
+  // R5: 구성 면적 합계(documented_partition)에서 직접 입력·용적률 기반으로 전환 시 비활성 분할/가정을 정리한다.
+  const componentReq = make([product('59A', 25)], null, { general_sale: 25, member_including_reserved: 10, rental: 5 });
+  componentReq.plan.area_partition = 'documented_partition';
+  componentReq.plan.areas = {
+    legal_site_area_m2: '10000',
+    other_residential_far_m2: '5000',
+    commercial_far_m2: '2000',
+    above_grade_excluded_m2: '3000',
+    below_grade_gfa_m2: '10000',
+  };
+  const switchedToDirect = edit(componentReq, d => {
+    d.gfaMode = 'direct';
+    d.farMode = 'components';
+    d.area.assumed_total_gfa_m2 = '20000';
+  });
+  assert.equal(switchedToDirect.plan.area_partition, 'unknown');
+  assert.equal((switchedToDirect.plan.areas as any).assumed_total_gfa_m2, '20000');
+
+  const switchedToFar = edit(componentReq, d => {
+    d.gfaMode = 'far';
+    d.farMode = 'ratio';
+    d.far = '250';
+  });
+  assert.equal(switchedToFar.plan.area_partition, 'unknown');
+  assert.equal((switchedToFar.plan.areas as any).assumed_far_percent, '250');
+  assert.equal((switchedToFar.plan.areas as any).assumed_total_gfa_m2, null);
 });
 
 // ---- #301: 상태 구분 --------------------------------------------------------------

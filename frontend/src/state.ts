@@ -32,6 +32,7 @@ const reviewDraft = z.object({
   decision: z.enum(['', 'continue', 'revise', 'hold']),
   note: z.string().max(2000),
   decisionBasis: requestSchema.nullish(),
+  quantityBaseline: requestSchema.nullish(),
   judgmentEvidence: judgmentEvidenceSchema.nullish().catch(null),
   sourceSelection: selectionSchema.nullish(),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
@@ -45,6 +46,7 @@ interface ReviewInputs {
   decision: z.infer<typeof reviewDraft>['decision'];
   note: string;
   decisionBasis?: ReviewRequest | null;
+  quantityBaseline?: ReviewRequest | null;
   judgmentEvidence?: JudgmentEvidence | null;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
@@ -191,10 +193,10 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
   return matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
     version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
-    judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
+    quantityBaseline: quantityBaseline ?? null, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }
 
@@ -224,8 +226,14 @@ function readInputs(raw: string | null): StoredReviewRead {
     ? typeof version === 'string' ? version : JSON.stringify(version) : null;
   const parsed = reviewDraft.safeParse(value);
   if (!parsed.success) return foreign === null ? { state: 'corrupt' } : { state: 'version_mismatch', version: foreign };
-  const { baseline, alternative, sourceSelection, ...context } = parsed.data;
-  const inputs = { ...context, restoreA: baseline, restoreB: alternative, sourceSelection: sourceSelection ?? null };
+  const { baseline, alternative, quantityBaseline, sourceSelection, ...context } = parsed.data;
+  const inputs = {
+    ...context,
+    restoreA: baseline,
+    restoreB: alternative,
+    quantityBaseline: quantityBaseline ?? null,
+    sourceSelection: sourceSelection ?? null,
+  };
   return foreign === null ? { state: 'ok', inputs } : { state: 'version_mismatch', version: foreign, inputs };
 }
 

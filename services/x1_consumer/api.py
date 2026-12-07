@@ -112,6 +112,15 @@ class Handler(BaseHTTPRequestHandler):
                 session_id=parsed.path[len('/api/x1/sessions/'):-len('/commands')]
                 data=self.store().command(session_id,body,wait_for=self.wait_for_operation)
                 self.respond(200,data)
+            elif parsed.path=='/api/x1/quantity':
+                from domain.quantity.c1_engine import ContractError as QuantityContractError, calculate as c1_calculate
+                if set(body) != {'plan'} or not isinstance(body.get('plan'), dict):
+                    raise SessionError('invalid_quantity_request')
+                try:
+                    data = c1_calculate(body['plan'])
+                except QuantityContractError:
+                    raise SessionError('invalid_plan_quantity', 422) from None
+                self.respond(200, data)
             elif parsed.path=='/api/x1/compare':
                 required={'baseline_session_id','alternative_session_id','baseline_event_version','alternative_event_version'}
                 if set(body)!=required: raise SessionError('invalid_comparison_request')

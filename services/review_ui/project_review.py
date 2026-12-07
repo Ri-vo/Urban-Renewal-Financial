@@ -350,6 +350,7 @@ def inspect_project(catalog_id):
         project['published_sale_schedule'] = published_schedule
     from .project_regulatory_evaluation import evaluate_project_regulations
     project['regulatory_evaluations'] = evaluate_project_regulations(source)
+    request = initialize_development_plan(source, request)
     request = initialize_project_finance(source, request)
     return dict(contract_version='review-source-1', fixture_case='recorded', simulated=False,
                 response=source, view=source_view(source), financial_mapping_verified=False), request
@@ -363,6 +364,331 @@ def _validated_published_sale_schedule(raw, *, identity_conflict=False):
     if not isinstance(entries, list) or not entries:
         return None
     return deepcopy(raw)
+
+
+C1_VALID_SCOPE_TYPES = frozenset({
+    'redevelopment', 'reconstruction', 'small_scale', 'urban_env_residential',
+    'urban_env_non_residential', 'residential_improvement', 'non_residential',
+})
+
+_EXCLUDED_OFFICIAL_CLASSIFICATIONS = frozenset({'prior', 'termination', 'superseded'})
+_EXCLUDED_OFFICIAL_STATUSES = frozenset({'invalid', 'superseded', 'estimate', 'terminated'})
+_EXCLUDED_OFFICIAL_RELATIONSHIPS = frozenset({'ambiguous', 'conflicting'})
+_NOTICE_REC_KEY_TO_AREA_KEY = (
+    ('legal_site_area_m2', 'legal_site_area_m2'),
+    ('building_footprint_m2', 'building_footprint_m2'),
+    ('recorded_gross_floor_area_m2', 'observed_total_gfa_m2'),
+    ('far_counted_gfa_m2', 'observed_far_gfa_m2'),
+)
+
+
+def is_excluded_official_observation(obs) -> bool:
+    if not isinstance(obs, dict):
+        return True
+    if obs.get('is_latest_valid') is False:
+        return True
+    if obs.get('classification') in _EXCLUDED_OFFICIAL_CLASSIFICATIONS:
+        return True
+    if obs.get('status') in _EXCLUDED_OFFICIAL_STATUSES:
+        return True
+    if obs.get('relationship') in _EXCLUDED_OFFICIAL_RELATIONSHIPS:
+        return True
+    return False
+
+
+def conflicting_notice_area_keys(notices_meta) -> set[str]:
+    """Return plan area keys explicitly affected by unresolved conflicts in administrative_notices."""
+    if not isinstance(notices_meta, dict) or notices_meta.get('status') != 'conflicting':
+        return set()
+    conflicting: set[str] = set()
+    editions = [
+        ed for ed in (notices_meta.get('editions') or [])
+        if isinstance(ed, dict) and not is_excluded_official_observation(ed)
+    ]
+    selected_key = notices_meta.get('selected_area_edition')
+    selected_ed = None
+    if isinstance(selected_key, list) and len(selected_key) == 2:
+        selected_ed = next(
+            (ed for ed in editions if ed.get('document_id') == selected_key[0] and ed.get('source_sha256') == selected_key[1]),
+            None,
+        )
+    if selected_ed is not None:
+        rec_vals = selected_ed.get('recorded_values') or {}
+        for rec_key, area_key in _NOTICE_REC_KEY_TO_AREA_KEY:
+            if (rec_vals.get(rec_key) or {}).get('status') == 'conflicting':
+                conflicting.add(area_key)
+        return conflicting
+
+    dated = [ed for ed in editions if ed.get('reference_date') and (ed.get('recorded_values') or {})]
+    if not dated:
+        return {area_key for _, area_key in _NOTICE_REC_KEY_TO_AREA_KEY}
+    latest_date = max(str(ed['reference_date']) for ed in dated)
+    latest_editions = [ed for ed in dated if str(ed['reference_date']) == latest_date]
+    for rec_key, area_key in _NOTICE_REC_KEY_TO_AREA_KEY:
+        seen_vals: set[Decimal] = set()
+        for ed in latest_editions:
+            entry = (ed.get('recorded_values') or {}).get(rec_key) or {}
+            if entry.get('status') == 'conflicting':
+                conflicting.add(area_key)
+                break
+            for raw_v in entry.get('values') or ():
+                try:
+                    seen_vals.add(Decimal(str(raw_v).strip()))
+                except Exception:
+                    pass
+        if len(seen_vals) > 1:
+            conflicting.add(area_key)
+    if not conflicting:
+        return {area_key for _, area_key in _NOTICE_REC_KEY_TO_AREA_KEY}
+    return conflicting
+
+
+def _pick_unambiguous_decimal_obs(observations, *, fields, labels=(), units=('㎡', 'm2')):
+    candidates = []
+    for obs in observations:
+        if is_excluded_official_observation(obs):
+            continue
+        if obs.get('kind') != 'approved_plan' or obs.get('verification') != 'reviewed':
+            continue
+        if obs.get('unit') not in units:
+            continue
+        if obs.get('field') not in fields and obs.get('label') not in labels:
+            continue
+        try:
+            dec = number(str(obs.get('value')).strip(), 'obs', positive=True)
+        except ContractError:
+            dec = None
+        if dec is None:
+            continue
+        candidates.append((str(obs.get('reference_date') or ''), str(obs['value']).strip(), obs))
+    if not candidates:
+        return None, None
+    latest = max(ref for ref, _, _ in candidates)
+    latest_rows = [(val, obs) for ref, val, obs in candidates if ref == latest]
+    distinct = {Decimal(val): (val, obs) for val, obs in latest_rows}
+    if len(distinct) != 1:
+        return None, None
+    return next(iter(distinct.values()))
+
+
+def _pick_unambiguous_int_obs(observations, *, fields, labels=(), units=('세대', 'units'), minimum=0):
+    candidates = []
+    for obs in observations:
+        if is_excluded_official_observation(obs):
+            continue
+        if obs.get('kind') not in ('approved_plan', 'published_plan') or obs.get('verification') != 'reviewed':
+            continue
+        if obs.get('unit') not in units:
+            continue
+        if obs.get('field') not in fields and obs.get('label') not in labels:
+            continue
+        raw = str(obs.get('value') or '').strip()
+        if not re.fullmatch(r'\d{1,9}', raw):
+            continue
+        val = int(raw)
+        if val < minimum:
+            continue
+        candidates.append((str(obs.get('reference_date') or ''), val, obs))
+    if not candidates:
+        return None, None
+    latest = max(ref for ref, _, _ in candidates)
+    latest_rows = [(val, obs) for ref, val, obs in candidates if ref == latest]
+    distinct = {val: obs for val, obs in latest_rows}
+    if len(distinct) != 1:
+        return None, None
+    val, obs = next(iter(distinct.items()))
+    return val, obs
+
+
+def initialize_development_plan(source, request):
+    """Automatically adopt eligible official development-plan fields without overriding user assumptions."""
+    project = source.get('project_review') or {}
+    if project.get('identity_conflict'):
+        return request
+
+    from domain.finance.construction_benchmarks import normalize_project_scope
+    from domain.quantity import c1_engine as c1
+    from .construction_benchmarks import _extract_floors, _extract_project_type
+
+    next_req = deepcopy(request)
+    plan = next_req['plan']
+    if plan.get('evidence_status') == 'assumed':
+        return next_req
+
+    areas = plan.setdefault('areas', {})
+    evidence_ids = list(plan.get('evidence_ids') or [])
+    adopted_official = False
+
+    def _add_ref(ref):
+        if isinstance(ref, str) and ref and ref not in evidence_ids:
+            evidence_ids.append(ref)
+
+    # 1. Areas from latest unambiguous approved notice edition
+    notices_meta = (project.get('regulatory_evidence') or {}).get('administrative_notices') or {}
+    conflicting_areas = conflicting_notice_area_keys(notices_meta)
+    selected_key = notices_meta.get('selected_area_edition')
+    if isinstance(selected_key, list) and len(selected_key) == 2:
+        selected_edition = next(
+            (
+                ed for ed in notices_meta.get('editions') or []
+                if not is_excluded_official_observation(ed)
+                and ed.get('document_id') == selected_key[0]
+                and ed.get('source_sha256') == selected_key[1]
+            ),
+            None,
+        )
+        if selected_edition:
+            rec_vals = selected_edition.get('recorded_values') or {}
+            for rec_key, area_key in _NOTICE_REC_KEY_TO_AREA_KEY:
+                if area_key in conflicting_areas:
+                    continue
+                entry = rec_vals.get(rec_key) or {}
+                if (
+                    areas.get(area_key) is None
+                    and entry.get('status') == 'confirmed'
+                    and len(entry.get('values') or []) == 1
+                ):
+                    raw_val = str(entry['values'][0]).strip()
+                    try:
+                        c1.number(raw_val, area_key, positive=area_key == 'legal_site_area_m2')
+                    except ContractError:
+                        continue
+                    candidate = deepcopy(plan)
+                    candidate['areas'][area_key] = raw_val
+                    try:
+                        c1.calculate(candidate)
+                    except ContractError:
+                        continue
+                    areas[area_key] = raw_val
+                    _add_ref(selected_edition.get('document_id'))
+                    adopted_official = True
+
+    # 2. Eligible approved_plan observations (when still missing and not conflicted in notices)
+    observations = project.get('observations') or []
+    for area_key, obs_fields, obs_labels in (
+        ('legal_site_area_m2', ('site_area_m2', 'legal_site_area_m2'), ('대지면적',)),
+        ('building_footprint_m2', ('building_footprint_m2',), ('건축면적',)),
+        ('observed_total_gfa_m2', ('gross_floor_area_m2', 'observed_total_gfa_m2'), ('총연면적',)),
+        ('observed_far_gfa_m2', ('far_counted_gfa_m2', 'observed_far_gfa_m2'), ('용적률 산정용 연면적', '용적률 산정 연면적')),
+    ):
+        if area_key in conflicting_areas or areas.get(area_key) is not None:
+            continue
+        val, obs = _pick_unambiguous_decimal_obs(observations, fields=obs_fields, labels=obs_labels)
+        if val is None:
+            continue
+        candidate = deepcopy(plan)
+        candidate['areas'][area_key] = val
+        try:
+            c1.calculate(candidate)
+        except ContractError:
+            continue
+        areas[area_key] = val
+        _add_ref((obs or {}).get('document_id') or (obs or {}).get('edition'))
+        adopted_official = True
+
+    # 3. Spatial summary rows (applied=True, observed) when still missing, unambiguous, and non-conflicted
+    spatial_field_map = {
+        'site_area_m2': 'legal_site_area_m2',
+        'building_footprint_m2': 'building_footprint_m2',
+        'gross_floor_area_m2': 'observed_total_gfa_m2',
+        'far_counted_gfa_m2': 'observed_far_gfa_m2',
+    }
+    spatial_candidates: dict[str, list[tuple[str, str, dict]]] = {}
+    for row in project.get('spatial') or []:
+        if is_excluded_official_observation(row) or row.get('status') != 'observed' or not row.get('applied'):
+            continue
+        area_key = spatial_field_map.get(row.get('field'))
+        if not area_key or area_key in conflicting_areas or areas.get(area_key) is not None or row.get('unit') not in ('㎡', 'm2'):
+            continue
+        raw_val = str(row.get('value') or '').strip()
+        try:
+            c1.number(raw_val, area_key, positive=area_key == 'legal_site_area_m2')
+        except ContractError:
+            continue
+        spatial_candidates.setdefault(area_key, []).append((str(row.get('date') or ''), raw_val, row))
+    for area_key, entries in spatial_candidates.items():
+        latest_day = max(day for day, _, _ in entries)
+        latest_rows = [(val, row) for day, val, row in entries if day == latest_day]
+        distinct = {Decimal(val): (val, row) for val, row in latest_rows}
+        if len(distinct) != 1:
+            continue
+        raw_val, row = next(iter(distinct.values()))
+        candidate = deepcopy(plan)
+        candidate['areas'][area_key] = raw_val
+        try:
+            c1.calculate(candidate)
+        except ContractError:
+            continue
+        areas[area_key] = raw_val
+        _add_ref(row.get('version'))
+        adopted_official = True
+
+    # 4. Supply quantities from official observations (never inferring allocations from total_units alone)
+    allocations = plan.setdefault('allocations', dict(general_sale=None, member_including_reserved=None, rental=None))
+    official_total, official_total_obs = _pick_unambiguous_int_obs(
+        observations, fields=('total_units',), labels=('총세대수', '전체 세대수'), minimum=1,
+    )
+    catalog_edition = (project.get('basic_information') or {}).get('catalog_edition')
+    if official_total is not None and (plan.get('total_units') is None or plan.get('source_version') == catalog_edition):
+        candidate = deepcopy(plan)
+        candidate['total_units'] = official_total
+        try:
+            c1.calculate(candidate)
+            plan['total_units'] = official_total
+            _add_ref((official_total_obs or {}).get('document_id'))
+            adopted_official = True
+        except ContractError:
+            pass
+
+    for alloc_key, obs_fields, obs_labels in (
+        ('general_sale', ('general_sale_units',), ('일반분양', '일반분양 세대수')),
+        ('member_including_reserved', ('member_units_including_reserved', 'member_units'), ('조합원', '조합원·보류지', '조합원 배정')),
+        ('rental', ('rental_units',), ('임대', '임대 세대수', '임대 배정')),
+    ):
+        if allocations.get(alloc_key) is not None:
+            continue
+        val, obs = _pick_unambiguous_int_obs(observations, fields=obs_fields, labels=obs_labels, minimum=0)
+        if val is None:
+            continue
+        candidate = deepcopy(plan)
+        candidate['allocations'][alloc_key] = val
+        try:
+            c1.calculate(candidate)
+            allocations[alloc_key] = val
+            _add_ref((obs or {}).get('document_id'))
+            adopted_official = True
+        except ContractError:
+            pass
+
+    # 5. Project scope type & floor counts (reusing benchmark extraction rules)
+    if plan.get('project_scope_type') is None:
+        raw_type = _extract_project_type(plan, source, project)
+        norm_scope = normalize_project_scope(raw_type, households=plan.get('total_units'))
+        if norm_scope in C1_VALID_SCOPE_TYPES:
+            plan['project_scope_type'] = norm_scope
+
+    above, below = _extract_floors(plan, project)
+    if plan.get('max_above_ground_floors') is None:
+        if above is None:
+            above, _ = _pick_unambiguous_int_obs(
+                observations, fields=('max_above_ground_floors',), labels=('최고 지상층수', '지상층수'),
+                units=('층', 'floors'), minimum=1,
+            )
+        if isinstance(above, int) and above >= 1:
+            plan['max_above_ground_floors'] = above
+    if plan.get('max_underground_floors') is None:
+        if below is None:
+            below, _ = _pick_unambiguous_int_obs(
+                observations, fields=('max_underground_floors',), labels=('최고 지하층수', '지하층수'),
+                units=('층', 'floors'), minimum=0,
+            )
+        if isinstance(below, int) and below >= 0:
+            plan['max_underground_floors'] = below
+
+    if adopted_official and plan.get('evidence_status') == 'unknown':
+        plan['evidence_status'] = 'observed'
+    plan['evidence_ids'] = evidence_ids
+    return next_req
 
 
 def initialize_project_finance(source, request):
@@ -434,6 +760,15 @@ def initialize_project_finance(source, request):
             source_ref = unit_rate['source_url']
             as_of = unit_rate.get('reference_date') or catalog_date
             vat_basis = unit_rate.get('vat_basis') if unit_rate.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
+            raw_area_basis = unit_rate.get('area_basis') or 'unknown'
+            compatible_area_bases = ('total_gfa_m2', 'explicit_or_total_gfa_required', 'unknown')
+            area_basis_assumption = (
+                'total_gfa_confirmed'
+                if raw_area_basis == 'total_gfa_m2'
+                else 'preliminary_total_gfa'
+                if raw_area_basis in compatible_area_bases
+                else 'incompatible_basis'
+            )
             note_payload = {
                 'classification': 'direct_unit_rate_evidence',
                 'source_classification': unit_rate.get('classification'),
@@ -446,10 +781,24 @@ def initialize_project_finance(source, request):
                 'document_id': unit_rate.get('document_id'),
                 'edition': unit_rate.get('edition'),
                 'vat_basis': vat_basis,
+                'area_basis': raw_area_basis,
+                'area_basis_assumption': area_basis_assumption,
                 'confirmation': 'auto_initial',
             }
             next_req.pop('p33_construction_total', None)
             next_req['scenario']['construction_rate_krw_m2'] = unit_rate['converted_rate_krw_m2']
+            # R4-A / P4: allow total_gfa_m2 for confirmed total_gfa_m2 or preliminary unknown-basis rates,
+            # but never silently substitute total_gfa_m2 when source explicitly specifies an incompatible basis.
+            if (
+                next_req['plan'].get('construction_basis') == 'explicit'
+                and next_req['plan'].get('construction_basis_area_m2') is None
+                and raw_area_basis in compatible_area_bases
+            ):
+                next_req['plan']['construction_basis'] = 'total_gfa_m2'
+            elif (raw_area_basis not in compatible_area_bases
+                  and next_req['plan'].get('construction_basis') == 'total_gfa_m2'):
+                next_req['plan']['construction_basis'] = 'explicit'
+                next_req['plan']['construction_basis_area_m2'] = None
             next_req['budget']['base_evidence']['construction'] = {
                 'status': unit_rate['evidence_status'],
                 'source_ref': source_ref,
@@ -468,11 +817,16 @@ def initialize_project_finance(source, request):
             recommendation = recommend_for_session({'source': source, 'request': next_req})
             cost_rec = recommendation.get('cost') or {}
             if cost_rec.get('classification') == 'supported_benchmark' and cost_rec.get('unit_rate_p50_krw_m2') is not None:
+                preserve_basis = not (
+                    next_req['plan'].get('construction_basis') == 'explicit'
+                    and next_req['plan'].get('construction_basis_area_m2') is None
+                    and cost_rec.get('area_basis') == 'total_gfa_m2'
+                )
                 next_req = build_cost_adoption_request(
                     next_req,
                     recommendation,
                     percentile='p50',
-                    preserve_construction_basis=True,
+                    preserve_construction_basis=preserve_basis,
                     confirmation='auto_initial',
                 )
 

@@ -74,6 +74,18 @@ function matchesPublishedNotice(
   obs: RatioEvaluation['observations'][number],
   notice: NoticeEvidence['notices'][number] & { edition?: string },
 ): boolean {
+  if (obs.evidence.source_sha256 && notice.sha256 && obs.evidence.source_sha256 !== notice.sha256) {
+    return false;
+  }
+  if (notice.edition && obs.evidence.edition && obs.evidence.edition !== notice.edition) {
+    return false;
+  }
+  if (obs.evidence.reference_date && obs.evidence.reference_date !== notice.publication_date) {
+    return false;
+  }
+  if (obs.evidence.source_url && obs.evidence.source_url !== notice.official_url) {
+    return false;
+  }
   if (notice.edition && (obs.evidence.edition === notice.edition || obs.evidence.document_id === notice.edition)) {
     return true;
   }
@@ -87,6 +99,25 @@ function matchesPublishedNotice(
     obs.evidence.reference_date === notice.publication_date
     && obs.evidence.source_url === notice.official_url,
   );
+}
+
+type ApprovalCandidate =
+  | NonNullable<ProjectReview['notices']>[number]
+  | NonNullable<ProjectReview['external_evidence']>['approvals'][number];
+
+function matchesApprovalWithPublishedNotice(
+  item: ApprovalCandidate,
+  notice: NoticeEvidence['notices'][number] & { edition?: string },
+): boolean {
+  const sha = 'source_sha256' in item ? item.source_sha256 : null;
+  if (sha && notice.sha256 && sha !== notice.sha256) return false;
+  if (notice.edition && item.edition && item.edition !== notice.edition) return false;
+  const itemDate = ('publication_date' in item ? item.publication_date : null) ?? item.reference_date;
+  if (itemDate && itemDate !== notice.publication_date) return false;
+  if (item.source_url && item.source_url !== notice.official_url) return false;
+  if (sha && notice.sha256 && sha === notice.sha256) return true;
+  if (notice.edition && (item.edition === notice.edition || item.document_id === notice.edition)) return true;
+  return item.document_id === notice.number;
 }
 
 function RatioArithmeticDetails({
@@ -220,16 +251,22 @@ function NoticesCategory({
       .map(c => ({ metric, change: c }));
   });
 
-  // Deduplicate retained project.notices / external_evidence.approvals against PublishedNotices.
-  const shownSha = new Set(noticeList.map(n => n.sha256).filter(Boolean));
-  const extraApprovals = [
+  // Deduplicate retained project.notices / external_evidence.approvals against PublishedNotices without merging conflicts.
+  const rawApprovals: ApprovalCandidate[] = [
     ...(project?.notices ?? []),
     ...(project?.external_evidence?.approvals ?? []),
-  ].filter(item => {
+  ];
+  const extraApprovals: ApprovalCandidate[] = [];
+  const seenApprovalKeys = new Set<string>();
+  for (const item of rawApprovals) {
+    if (noticeList.some(n => matchesApprovalWithPublishedNotice(item, n))) continue;
     const sha = 'source_sha256' in item ? item.source_sha256 : null;
-    if (sha && shownSha.has(sha)) return false;
-    return !noticeList.some(n => n.number === item.document_id);
-  });
+    const itemDate = ('publication_date' in item ? item.publication_date : null) ?? item.reference_date ?? '';
+    const key = [sha ?? '', item.document_id, item.edition, itemDate, item.source_url ?? ''].join('|');
+    if (seenApprovalKeys.has(key)) continue;
+    seenApprovalKeys.add(key);
+    extraApprovals.push(item);
+  }
 
   const hasAnyContent = noticeList.length > 0 || allObs.length > 0 || hasConflictStatus
     || registryRows.length > 0 || extraApprovals.length > 0 || Boolean(notices?.history);
@@ -396,7 +433,7 @@ function NoticesCategory({
               const regUrl = evidenceUrl(reg.provenance?.source_url ?? reg.provenance?.endpoint);
               return (
                 <li key={idx}>
-                  <strong>{ratioMetricLabels[metric]} {reg.published_percent}%</strong> · {reg.operation} · PNU {reg.pnu} · 기록 {reg.record_id} · 판본 {reg.edition}
+                  <strong>{ratioMetricLabels[metric]} {reg.published_percent}%</strong> · {reg.operation} · PNU {reg.pnu} · 기록 {reg.record_id}
                   {regUrl && <> · <a href={regUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
                 </li>
               );
@@ -482,7 +519,7 @@ function SpatialCategory({
         <h3>공간 규제 조회 근거</h3>
         {loc ? (
           <p className="peak-reader-muted">
-            지역 대표 필지 위치 참고: PNU {loc.pnu} ({project?.regional_evidence?.source.edition}) · 사업지 전체 경계 및 규제 도형 교차는 별도 확인이 필요합니다.
+            지역 대표 필지 위치 참고: PNU {loc.pnu} · 사업지 전체 경계 및 규제 도형 교차는 별도 확인이 필요합니다.
           </p>
         ) : (
           <p className="peak-reader-muted">연결된 공간 규제 조회 근거가 없습니다.</p>
@@ -619,8 +656,6 @@ function SpatialCategory({
                       return (
                         <li key={idx}>
                           {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
-                          {ref.source_edition && <> · {ref.source_edition}</>}
-                          {ref.source_record && <> · 기록 {ref.source_record}</>}
                           {ref.reference_date && <> · {ref.reference_date}</>}
                           {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
                         </li>
@@ -752,7 +787,8 @@ function ConstructionCategory({ project, session }: { project?: ProjectReview; s
               <div>
                 <strong>{item.project_name ?? '사업명 미확인'}</strong>
                 <p className="peak-reader-muted">
-                  {item.issuer ?? '제출자 미확인'} · {item.publication_date ?? '공시일 미확인'} · {item.record_id}
+                  {item.issuer ?? '제출자 미확인'} · {item.publication_date ?? '공시일 미확인'}
+                  {item.receipt_no && <> · 접수번호 {item.receipt_no}</>}
                 </p>
               </div>
               {url && <a href={url} target="_blank" rel="noopener noreferrer">원문 보기 ↗</a>}
@@ -787,14 +823,33 @@ function ConstructionCategory({ project, session }: { project?: ProjectReview; s
   );
 }
 
+function pfDisplayItem(link: NonNullable<ProjectReview['identification']>['relationships'][number]) {
+  const raw = link as Record<string, unknown>;
+  const receiptNo = typeof raw.receipt_no === 'string' && raw.receipt_no.trim() ? raw.receipt_no.trim() : null;
+  const obs = raw.observation && typeof raw.observation === 'object' && !Array.isArray(raw.observation)
+    ? raw.observation as Record<string, unknown>
+    : null;
+  const prov = raw.provenance && typeof raw.provenance === 'object' && !Array.isArray(raw.provenance)
+    ? raw.provenance as Record<string, unknown>
+    : null;
+  const borrower = typeof obs?.borrower === 'string' && obs.borrower.trim() ? obs.borrower.trim() : null;
+  const site = typeof obs?.source_site === 'string' && obs.source_site.trim() ? obs.source_site.trim() : null;
+  const asOf = typeof obs?.as_of_date === 'string' && obs.as_of_date.trim() ? obs.as_of_date.trim() : null;
+  const url = evidenceUrl(prov?.source_url ?? obs?.source_url);
+  if (!receiptNo && !borrower && !site && !asOf && !url) return null;
+  return { receiptNo, label: borrower ?? site ?? 'PF 공시 참고', asOf, url };
+}
+
 function FinanceCategory({ project, session }: { project?: ProjectReview; session?: Session }) {
   const rows = project?.finance.filter(r =>
     !['construction_contract', 'construction_cost_amendment', 'construction_period_months'].includes(r.field ?? ''),
   ) ?? [];
   const schedule = project?.published_sale_schedule;
-  const pfLinks = project?.identification?.relationships.filter(r => r.dataset.startsWith('pf:') && r.status !== 'missing') ?? [];
+  const pfItems = (project?.identification?.relationships.filter(r => r.dataset.startsWith('pf:') && r.status !== 'missing') ?? [])
+    .map(pfDisplayItem)
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
-  if (!rows.length && !schedule && !pfLinks.length) {
+  if (!rows.length && !schedule && !pfItems.length) {
     return (
       <section className="peak-reader-section" aria-label="금융·PF">
         <h3>금융·PF 근거</h3>
@@ -840,12 +895,17 @@ function FinanceCategory({ project, session }: { project?: ProjectReview; sessio
           </p>
         </div>
       )}
-      {pfLinks.length > 0 && (
+      {pfItems.length > 0 && (
         <div className="peak-reader-group">
           <strong>연결된 PF 참조 공시</strong>
           <ul className="peak-reader-clean-list">
-            {pfLinks.map((link, idx) => (
-              <li key={idx}>{link.dataset} · {link.edition} · {link.record_id}</li>
+            {pfItems.map((item, idx) => (
+              <li key={idx}>
+                {item.label}
+                {item.receiptNo && <> · 접수번호 {item.receiptNo}</>}
+                {item.asOf && <> · {formatDotDate(item.asOf)}</>}
+                {item.url && <> · <a href={item.url} target="_blank" rel="noopener noreferrer">원문 ↗</a></>}
+              </li>
             ))}
           </ul>
         </div>
@@ -870,6 +930,13 @@ function MarketCategory({ project }: { project?: ProjectReview }) {
     </section>
   );
 }
+
+const effectiveStatus = {
+  effective: '효력 있음',
+  not_yet_effective: '효력 발생 전',
+  superseded: '대체됨',
+  unknown: '미확인',
+} as const;
 
 function RecordsCategory({
   groupedFields,
@@ -934,7 +1001,41 @@ function RecordsCategory({
               {' · '}<strong>{accessInfo[0]}</strong>
             </p>
             {hasConflicts && (
-              <p className="peak-reader-warning">상충 판본이 있습니다. 발행 기관의 변경 고시와 효력일을 대조해 적용 판본을 확인하세요.</p>
+              <>
+                <p className="peak-reader-warning">상충 판본이 있습니다. 발행 기관의 변경 고시와 효력일을 대조해 적용 판본을 확인하세요.</p>
+                <details className="peak-reader-metadata">
+                  <summary>상충 판본 비교</summary>
+                  {group.items.filter(i => i.original.conflicts.length > 0).map(item => (
+                    <div key={item.field} className="evidence-table">
+                      <table>
+                        <caption>{item.label} 상충 판본 · 적용 판본 미확정</caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">비교 항목</th>
+                            {item.original.conflicts.map((v, i) => (
+                              <th scope="col" key={i}>{v.version ?? '판본 미확인'}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <th scope="row">출처</th>
+                            {item.original.conflicts.map((v, i) => <td key={i}>{sourceName(v.sourceId)}</td>)}
+                          </tr>
+                          <tr>
+                            <th scope="row">기준일</th>
+                            {item.original.conflicts.map((v, i) => <td key={i}>{v.referenceDate ?? '미확인'}</td>)}
+                          </tr>
+                          <tr>
+                            <th scope="row">효력 상태</th>
+                            {item.original.conflicts.map((v, i) => <td key={i}>{effectiveStatus[v.effectiveStatus]}</td>)}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </details>
+              </>
             )}
             <table className="cv-table peak-reader-compact-table" aria-label={`${sourceName(group.source.id)} 기록 항목`}>
               <thead><tr><th scope="col">항목</th><th scope="col">기록 값</th><th scope="col">구분</th></tr></thead>

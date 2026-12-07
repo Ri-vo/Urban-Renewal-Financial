@@ -1,8 +1,11 @@
-import type { ProjectReview, RatioEvaluation, Session, SpatialLayerEvaluation, SpatialLayerKey } from '../../contracts';
+import type {
+  RatioEvaluation, Session, SpatialLayerKey,
+} from '../../contracts';
 import { reviewState } from '../../state';
 import { displayLabel } from '../../shared/display-label';
 import {
-  evidenceRightsRestricted, evidenceUrl, selectedEvidenceRow, type EvidenceCategory,
+  boundLegalNotices, evidenceRightsRestricted, evidenceUrl, selectedEvidenceRow,
+  type EvidenceCategory,
 } from '../evidence/evidence-reader';
 import { evidenceGate } from './ClaimBoundary';
 import {
@@ -122,18 +125,32 @@ function formatSignedPercentDelta(raw?: string | null): string | null {
   return `${raw}%p`;
 }
 
-function nonRestrictedFieldValue(
+type FieldLookupResult =
+  | { state: 'available'; value: string }
+  | { state: 'restricted' }
+  | { state: 'missing' };
+
+function readFieldGroup(
   row: NonNullable<Session['view']['source']['records']>[number] | undefined,
   keys: readonly string[],
-): string | null {
-  if (!row) return null;
+): FieldLookupResult {
+  if (!row) return { state: 'missing' };
+  let sawRestricted = false;
   for (const key of keys) {
     const field = Object.hasOwn(row.fields, key) ? row.fields[key] : undefined;
-    if (!field || evidenceRightsRestricted(field.evidence.usage_rights)) continue;
-    if (typeof field.value === 'string' && field.value.trim()) return field.value.trim();
-    if (typeof field.value === 'number' && Number.isFinite(field.value)) return String(field.value);
+    if (!field) continue;
+    if (evidenceRightsRestricted(field.evidence.usage_rights)) {
+      sawRestricted = true;
+      continue;
+    }
+    if (typeof field.value === 'string' && field.value.trim()) {
+      return { state: 'available', value: field.value.trim() };
+    }
+    if (typeof field.value === 'number' && Number.isFinite(field.value)) {
+      return { state: 'available', value: String(field.value) };
+    }
   }
-  return null;
+  return sawRestricted ? { state: 'restricted' } : { state: 'missing' };
 }
 
 function buildContext(session: Session, permitted: boolean): ScreeningProjectContext {
@@ -154,31 +171,51 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
   const project = view.source.project_review;
   const claim = reviewState.claim(session);
 
-  const siteName = nonRestrictedFieldValue(row, ['site_name'])
-    ?? (project?.basic_information?.fields['구역명칭']?.trim() || null);
+  const siteNameField = readFieldGroup(row, ['site_name']);
+  const siteName = siteNameField.state === 'available'
+    ? siteNameField.value
+    : siteNameField.state === 'restricted'
+      ? null
+      : (project?.basic_information?.fields['구역명칭']?.trim() || null);
 
-  const region = nonRestrictedFieldValue(row, ['jurisdiction', 'district', 'sigungu'])
-    ?? ([project?.basic_information?.fields['시도'], project?.basic_information?.fields['시군구']]
-      .filter((v): v is string => Boolean(v && v.trim()))
-      .join(' ') || null);
+  const regionField = readFieldGroup(row, ['jurisdiction', 'district', 'sigungu']);
+  const region = regionField.state === 'available'
+    ? regionField.value
+    : regionField.state === 'restricted'
+      ? null
+      : ([project?.basic_information?.fields['시도'], project?.basic_information?.fields['시군구']]
+        .filter((v): v is string => Boolean(v && v.trim()))
+        .join(' ') || null);
 
-  const projectType = displayLabel(
-    nonRestrictedFieldValue(row, ['project_type', 'business_type'])
-    ?? project?.catalog_context?.project_type
-    ?? project?.basic_information?.fields['사업유형'],
-  ) ?? null;
+  const projectTypeField = readFieldGroup(row, ['project_type', 'business_type']);
+  const projectType = projectTypeField.state === 'available'
+    ? displayLabel(projectTypeField.value) ?? null
+    : projectTypeField.state === 'restricted'
+      ? null
+      : displayLabel(
+        project?.catalog_context?.project_type
+        ?? project?.basic_information?.fields['사업유형'],
+      ) ?? null;
 
-  const stage = displayLabel(
-    nonRestrictedFieldValue(row, ['project_stage', 'stage'])
-    ?? project?.catalog_context?.stage
-    ?? project?.basic_information?.fields['현 사업추진단계'],
-  ) ?? null;
+  const stageField = readFieldGroup(row, ['project_stage', 'stage']);
+  const stage = stageField.state === 'available'
+    ? displayLabel(stageField.value) ?? null
+    : stageField.state === 'restricted'
+      ? null
+      : displayLabel(
+        project?.catalog_context?.stage
+        ?? project?.basic_information?.fields['현 사업추진단계'],
+      ) ?? null;
 
-  const rawUnits = nonRestrictedFieldValue(row, ['housing_total'])
-    ?? project?.basic_information?.fields['공급 예정 세대수']
-    ?? (project?.regional_evidence?.assumptions.total_units?.value != null
-      ? String(project.regional_evidence.assumptions.total_units.value)
-      : null);
+  const unitsField = readFieldGroup(row, ['housing_total']);
+  const rawUnits = unitsField.state === 'available'
+    ? unitsField.value
+    : unitsField.state === 'restricted'
+      ? null
+      : (project?.basic_information?.fields['공급 예정 세대수']
+        ?? (project?.regional_evidence?.assumptions.total_units?.value != null
+          ? String(project.regional_evidence.assumptions.total_units.value)
+          : null));
 
   const attributes: ScreeningContextAttribute[] = [];
   if (region) attributes.push({ label: '관할 지역', value: region });
@@ -360,8 +397,15 @@ function buildRegulations(session: Session, permitted: boolean): ScreeningRegula
   };
 }
 
+function validatedLegalNotices(session: Session) {
+  const { view } = session;
+  const row = selectedEvidenceRow(view.source, view.mapping.site_id, view.mapping.site_version);
+  if (!row) return null;
+  return boundLegalNotices(view.source, row);
+}
+
 function hasSubsequentUnconfirmedAmendment(session: Session, latestObsDate: string | null): boolean {
-  const legal = session.view.source.legal_notice_evidence;
+  const legal = validatedLegalNotices(session);
   if (!legal) return false;
   const change = legal.change_record;
   if (change && change.document_access === 'contents_unavailable') {
@@ -372,6 +416,15 @@ function hasSubsequentUnconfirmedAmendment(session: Session, latestObsDate: stri
     return true;
   }
   return false;
+}
+
+type RatioNoticeRef = RatioEvaluation['observations'][number]['evidence'];
+
+function matchesRatioNoticeReference(a: RatioNoticeRef, b: RatioNoticeRef): boolean {
+  if (a.source_sha256 && b.source_sha256 && a.source_sha256 !== b.source_sha256) return false;
+  if (a.reference_date && b.reference_date && a.reference_date !== b.reference_date) return false;
+  if (a.source_url && b.source_url && a.source_url !== b.source_url) return false;
+  return a.document_id === b.document_id && a.edition === b.edition;
 }
 
 function buildRatioSummaryItem(
@@ -470,7 +523,10 @@ function buildRatioSummaryItem(
 
   const comparableChange = [...ratio.historical_changes]
     .reverse()
-    .find((c): c is Extract<typeof c, { before: unknown }> => 'before' in c && c.state === 'comparable');
+    .find((c): c is Extract<typeof c, { before: unknown }> =>
+      'before' in c
+      && c.state === 'comparable'
+      && matchesRatioNoticeReference(c.after, primary.evidence));
   const historicalNote = comparableChange
     ? (Number(comparableChange.delta) === 0
       ? `직전 고시(${formatDotDate(comparableChange.before.reference_date) ?? comparableChange.before.document_id})와 동일`
@@ -500,9 +556,16 @@ function buildRatioSummaryItem(
 function buildDocuments(session: Session, permitted: boolean): ScreeningDocumentItem[] {
   if (!permitted) return [];
   const project = session.view.source.project_review;
-  const legal = session.view.source.legal_notice_evidence;
+  const legal = validatedLegalNotices(session);
   const docs: ScreeningDocumentItem[] = [];
   const seenKeys = new Set<string>();
+  const representedNotices: Array<{
+    sha256?: string | null;
+    edition?: string | null;
+    documentId?: string | null;
+    date?: string | null;
+    url?: string | null;
+  }> = [];
 
   const pushUnique = (item: ScreeningDocumentItem) => {
     if (seenKeys.has(item.key)) return;
@@ -511,9 +574,17 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
   };
 
   // 1. Bound administrative notices (latest obtained + unconfirmed subsequent change record)
-  if (legal && !evidenceRightsRestricted(legal.usage_rights)) {
-    const obtainedNotices = (legal.history?.notices.length ? legal.history.notices : legal.notices)
-      .filter(n => !evidenceRightsRestricted(n.usage_rights));
+  if (legal) {
+    const obtainedNotices = legal.history?.notices.length ? legal.history.notices : legal.notices;
+    for (const notice of obtainedNotices) {
+      representedNotices.push({
+        sha256: notice.sha256,
+        edition: 'edition' in notice ? notice.edition : null,
+        documentId: notice.number,
+        date: notice.publication_date,
+        url: evidenceUrl(notice.official_url),
+      });
+    }
     const sortedNotices = [...obtainedNotices].sort((a, b) => b.publication_date.localeCompare(a.publication_date));
     const latestNotice = sortedNotices[0];
     if (latestNotice) {
@@ -530,7 +601,13 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
       });
     }
     const change = legal.change_record;
-    if (change && !evidenceRightsRestricted(change.usage_rights)) {
+    if (change) {
+      representedNotices.push({
+        sha256: change.metadata_sha256,
+        documentId: change.number,
+        date: change.record_date,
+        url: evidenceUrl(change.official_url),
+      });
       pushUnique({
         key: `change:${change.metadata_sha256}:${change.number}:${change.record_date}`,
         title: '후속 변경 기록',
@@ -544,7 +621,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
     }
   }
 
-  // 2. Project notices & retained approvals (deduplicated against obtained legal notices)
+  // 2. Project notices & retained approvals (deduplicated against obtained legal notices without merging conflicts)
   const approvalItems = [
     ...(project?.notices ?? []),
     ...(project?.external_evidence?.approvals ?? []),
@@ -553,9 +630,18 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
     const sha = 'source_sha256' in item ? item.source_sha256 : null;
     const date = ('publication_date' in item ? item.publication_date : null) ?? item.reference_date ?? null;
     const url = evidenceUrl(item.source_url);
-    const dedupeKey = sha ? `sha:${sha}:${item.edition}` : `approval:${item.document_id}:${item.edition}:${date ?? ''}`;
-    // Avoid duplicating a notice already represented by legal_notice_evidence with the same sha256.
-    if (sha && [...seenKeys].some(k => k.includes(sha))) continue;
+    const alreadyRepresented = representedNotices.some(entry => {
+      if (sha && entry.sha256 && sha !== entry.sha256) return false;
+      if (item.edition && entry.edition && item.edition !== entry.edition) return false;
+      if (date && entry.date && date !== entry.date) return false;
+      if (url && entry.url && url !== entry.url) return false;
+      if (sha && entry.sha256 && sha === entry.sha256) return true;
+      if (entry.edition && (item.edition === entry.edition || item.document_id === entry.edition)) return true;
+      return Boolean(entry.documentId && item.document_id === entry.documentId);
+    });
+    if (alreadyRepresented) continue;
+
+    const dedupeKey = `approval:${sha ?? ''}:${item.document_id}:${item.edition}:${date ?? ''}:${url ?? ''}`;
     const isUnavailable = item.status === 'contents_unavailable'
       || item.status === 'observed_metadata'
       || item.status === 'cited_in_acquired_official_successor_not_original_retrieved';
@@ -601,7 +687,6 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
   for (const row of spatialRows) {
     const url = evidenceUrl(row.url);
     if (!url) continue;
-    if (row.sha256 && [...seenKeys].some(k => k.includes(row.sha256!))) continue;
 
     const isSaleNotice = row.version.includes('입주자모집공고') || row.field === 'general_sale_units';
     const isPlanField = row.field === 'total_units'
@@ -613,9 +698,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
 
     if (!isSaleNotice && !isPlanField) continue;
     const title = isSaleNotice ? '최초 분양공고' : '인가 물량';
-    const dedupeKey = row.sha256
-      ? `spatial:${row.sha256}:${title}`
-      : `spatial:${title}:${row.version}:${row.date}:${url}`;
+    const dedupeKey = `spatial:${row.sha256 ?? ''}:${title}:${row.version}:${row.date}:${url}`;
     pushUnique({
       key: dedupeKey,
       title,
@@ -671,7 +754,6 @@ function buildRequirements(
 ): ScreeningRequirementItem[] {
   const project = session.view.source.project_review;
   const claim = reviewState.claim(session);
-  const req = session.view.request as Record<string, any>;
   const items: ScreeningRequirementItem[] = [];
 
   if (!permitted) {
@@ -805,23 +887,6 @@ function buildRequirements(
       detail: '현재 적용할 인가·변경 고시와 법적 상한을 확인해야 합니다.',
       severity: 'action',
       category: 'notices',
-    });
-  }
-
-  // 4. Brief screening-level indication for finance / plan assumptions
-  const constructionStatus = req.budget?.base_evidence?.construction?.status;
-  const saleStatus = req.budget?.base_evidence?.general_sale?.status;
-  const loanRateStatus = req.finance?.loan?.annual_rate_bps?.status;
-  const financeIncomplete = !constructionStatus || constructionStatus === 'unknown'
-    || !saleStatus || saleStatus === 'unknown'
-    || !loanRateStatus || loanRateStatus === 'unknown';
-  if (financeIncomplete) {
-    items.push({
-      id: 'finance-terms',
-      title: '금융 약정 확인 필요',
-      detail: '사업비·차입 조건 등 미확인 항목은 사업수지 단계에서 가정으로 검토하거나 별도 확인이 필요합니다.',
-      severity: 'info',
-      category: 'finance',
     });
   }
 

@@ -107,7 +107,7 @@ export function evidenceRightsRestricted(value: unknown) {
   return typeof value === 'string' && restrictedRights.includes(value);
 }
 
-function boundLegalNotices(source: SiteSource, row: Candidate) {
+export function boundLegalNotices(source: SiteSource, row: Candidate) {
   const evidence = source.legal_notice_evidence;
   if (!evidence || source.mode !== 'recorded' || evidenceSourceStale(source.freshness) ||
       evidenceRightsRestricted(evidence.usage_rights) ||

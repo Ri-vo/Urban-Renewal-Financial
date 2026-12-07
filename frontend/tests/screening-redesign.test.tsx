@@ -410,3 +410,182 @@ test('Screening model derives non-fabricated document classification from struct
   assert.ok(model.documents.some(d => d.title === '인가 물량'));
   assert.ok(model.documents.some(d => d.title === '최초 분양공고'));
 });
+
+test('C1: restricted logical fields never fall back to basic_information, catalog_context, or regional_evidence', () => {
+  const session = baseSession(raw => {
+    raw.view.source.records[0].fields.site_name.evidence.usage_rights = 'restricted';
+    raw.view.source.records[0].fields.district.evidence.usage_rights = 'denied';
+    raw.view.source.records[0].fields.project_type.evidence.usage_rights = 'revoked';
+    raw.view.source.records[0].fields.project_stage.evidence.usage_rights = 'expired';
+    raw.view.source.records[0].fields.housing_total.evidence.usage_rights = 'restricted';
+    raw.view.source.project_review.basic_information.fields = {
+      시도: '서울특별시',
+      시군구: '구로구',
+      구역명칭: '비밀구역',
+      사업유형: '1)재개발',
+      '현 사업추진단계': '6)관리처분인가',
+      '공급 예정 세대수': '983',
+    };
+    raw.view.source.project_review.catalog_context = {
+      project_type: '1)재개발',
+      stage: '6)관리처분인가',
+      url: SOURCE_URL,
+    };
+  });
+  const model = buildScreeningModel(session);
+  assert.equal(model.context.siteName, null);
+  assert.deepEqual(model.context.attributes, []);
+
+  // Missing (non-restricted) fields still fall back normally.
+  const missingSession = baseSession(raw => {
+    delete raw.view.source.records[0].fields.district;
+    raw.view.source.project_review.basic_information.fields = { 시도: '서울특별시', 시군구: '구로구' };
+  });
+  const missingModel = buildScreeningModel(missingSession);
+  assert.ok(missingModel.context.attributes.some(a => a.label === '관할 지역' && a.value === '서울특별시 구로구'));
+});
+
+test('C2: rejected legal_notice_evidence binding prevents raw notice documents and amendment warnings', () => {
+  const session = baseSession(raw => {
+    raw.view.source.legal_notice_evidence = {
+      site_id: 'site-1',
+      site_version: 'wrong-site-version',
+      source_version: 'source-v1',
+      source_snapshot: HASH_A,
+      version: HASH_B,
+      official_project_id: '530900000056X73',
+      notices: [
+        {
+          authority: '구로구', number: '2022-121', publication_date: '2022-09-29', gazette_number: 1,
+          official_url: SOURCE_URL, pdf_page: 1, section: '1', sha256: HASH_A,
+          observations: { site_area_m2: '100', building_footprint_m2: '20', gross_floor_area_m2: '200', building_coverage_ratio_pct: '20.00', floor_area_ratio_pct: '200.00' },
+        },
+        {
+          authority: '구로구', number: '2025-134', publication_date: '2025-08-14', gazette_number: 2,
+          official_url: SOURCE_URL, pdf_page: 1, section: '1', sha256: HASH_B,
+          observations: { site_area_m2: '100', building_footprint_m2: '20', gross_floor_area_m2: '200', building_coverage_ratio_pct: '20.25', floor_area_ratio_pct: '269.80' },
+        },
+      ],
+      change_record: {
+        authority: '구로구', number: '도시개발과-8442', record_date: '2026-08-28',
+        official_url: SOURCE_URL, metadata_sha256: HASH_C, document_access: 'contents_unavailable',
+        change_details: null, effective_date: null, current_disclosure_status: null,
+      },
+    };
+  });
+  const model = buildScreeningModel(session);
+  assert.equal(model.ratios?.BCR.laterChangeNote, null);
+  assert.equal(model.documents.some(d => d.detail?.includes('도시개발과-8442')), false);
+  assert.equal(model.documents.some(d => d.title === '인가·변경 고시'), false);
+});
+
+test('C3: historical change is omitted when it does not correspond to the displayed primary observation', () => {
+  const session = baseSession(raw => {
+    raw.view.source.project_review.regulatory_evaluations.ratios.BCR.historical_changes = [{
+      state: 'comparable',
+      delta: '0.48',
+      reason: null,
+      before: { document_id: '2018-257', edition: '2018-257', reference_date: '2018-12-20', source_url: SOURCE_URL },
+      after: { document_id: '2022-121', edition: '2022-121', reference_date: '2022-09-29', source_url: SOURCE_URL },
+    }];
+  });
+  const model = buildScreeningModel(session);
+  assert.equal(model.ratios?.BCR.publishedPercent, '20.25');
+  assert.equal(model.ratios?.BCR.historicalNote, null);
+});
+
+test('C4: conflicting notice hashes or incompatible editions are never merged across screening and EvidenceReader', async () => {
+  const session = baseSession(raw => {
+    raw.view.source.legal_notice_evidence = {
+      site_id: 'site-1',
+      site_version: HASH_B,
+      source_version: 'source-v1',
+      source_snapshot: HASH_A,
+      version: HASH_B,
+      official_project_id: '530900000056X73',
+      notices: [
+        {
+          authority: '구로구', number: '2022-121', publication_date: '2022-09-29', gazette_number: 1,
+          official_url: SOURCE_URL, pdf_page: 1, section: '1', sha256: HASH_A,
+          observations: { site_area_m2: '100', building_footprint_m2: '20', gross_floor_area_m2: '200', building_coverage_ratio_pct: '20.07', floor_area_ratio_pct: '269.80' },
+        },
+        {
+          authority: '구로구', number: '2025-134', publication_date: '2025-08-14', gazette_number: 2,
+          official_url: SOURCE_URL, pdf_page: 1, section: '1', sha256: HASH_B,
+          observations: { site_area_m2: '100', building_footprint_m2: '20', gross_floor_area_m2: '200', building_coverage_ratio_pct: '20.25', floor_area_ratio_pct: '269.80' },
+        },
+      ],
+      change_record: {
+        authority: '구로구', number: '도시개발과-8442', record_date: '2026-08-28',
+        official_url: SOURCE_URL, metadata_sha256: HASH_C, document_access: 'contents_unavailable',
+        change_details: null, effective_date: null, current_disclosure_status: null,
+      },
+    };
+    // Add an approval record with the SAME document_id '2025-134' but a DIFFERENT sha256!
+    raw.view.source.project_review.notices = [{
+      document_id: '2025-134',
+      edition: '2025-134-alt',
+      reference_date: '2025-08-14',
+      source_url: SOURCE_URL,
+      source_sha256: HASH_C,
+      authority: '구로구',
+      status: 'original_obtained',
+    }];
+    // Add an unmatched ratio observation with the same document_id '2025-134' but a DIFFERENT sha256!
+    raw.view.source.project_review.regulatory_evaluations.ratios.BCR.observations[0].evidence.source_sha256 = HASH_C;
+  });
+
+  const model = buildScreeningModel(session);
+  // Both the bound notice and the conflicting-hash approval survive in documents!
+  assert.equal(model.documents.filter(d => d.detail?.includes('2025-134')).length, 2);
+  // C5: no screening-level finance-terms requirement.
+  assert.equal(model.requirements.some(r => r.id === 'finance-terms'), false);
+
+  let renderer!: ReactTestRenderer;
+  await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  await act(async () => { trigger.props.onClick(); });
+  const noticesText = textOf(renderer.root);
+  assert.match(noticesText, /비교표 외 독립 고시 관측/);
+  assert.match(noticesText, /연결된 인가·고시 기록/);
+  await act(async () => { renderer.unmount(); });
+});
+
+test('C6 & C8: conflicting-version details are preserved and internal PF tracking identifiers are omitted', async () => {
+  const session = baseSession(raw => {
+    raw.view.source.records[0].fields.site_name.evidence.conflicting_versions = [
+      { source_id: 'OA-22856', source_version: 'v1', reference_date: '2025-01-01', effective_status: 'superseded' },
+      { source_id: 'OA-22856', source_version: 'v2', reference_date: '2026-01-01', effective_status: 'effective' },
+    ];
+    raw.view.source.project_review.identification = {
+      state: 'ready',
+      catalog_edition: CATALOG_EDITION,
+      relationships: [{
+        dataset: 'pf:internal_track',
+        edition: 'pf:internal:snapshot:123',
+        record_id: 'obs-9999',
+        status: 'supported',
+      }],
+    };
+  });
+
+  let renderer!: ReactTestRenderer;
+  await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  await act(async () => { trigger.props.onClick(); });
+
+  const financeTab = renderer.root.findAll(node => node.type === 'button' && textOf(node).includes('금융·PF'))[0];
+  await act(async () => { financeTab.props.onClick(); });
+  const financeText = textOf(renderer.root);
+  assert.equal(financeText.includes('pf:internal_track'), false);
+  assert.equal(financeText.includes('obs-9999'), false);
+
+  const recordsTab = renderer.root.findAll(node => node.type === 'button' && textOf(node).includes('사업지 기록'))[0];
+  await act(async () => { recordsTab.props.onClick(); });
+  const recordsText = textOf(renderer.root);
+  assert.match(recordsText, /상충 판본 비교/);
+  assert.match(recordsText, /2025-01-01/);
+  assert.match(recordsText, /대체됨/);
+  assert.match(recordsText, /효력 있음/);
+  await act(async () => { renderer.unmount(); });
+});

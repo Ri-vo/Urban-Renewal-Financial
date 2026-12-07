@@ -198,6 +198,33 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 **First shortfall status (#354).** A month of null in `metrics.first_shortfall_month` can mean either "calculated, with no shortfall" or "not calculated". A calculated point therefore also carries `metrics.first_shortfall_status` with `baseline` and `alternative`. Each takes one of three values:
 
 - `shortfall`: the month is set.
+
+## 정보 노출 정책 (URF Information Exposure Policy, P1–P6 & L0–L3)
+
+`/screening`과 `EvidenceReader`를 포함한 검토 화면은 다음 승인 정책을 따른다. 백엔드의 스키마·결속·신선도·사용권 검증과 실패 닫힘(`fail-closed`) 원칙은 그대로 유지하고, 프런트엔드 노출 계층만 단순화한다.
+
+### 제품 정책 (P1–P6)
+
+- **P1 (대상 사용자)**: 건설사 사업개발·수주 담당자가 사업지 이해, 제약 식별, 예비 사업성 검토 진행 여부를 판단할 수 있도록 구성한다.
+- **P2 (기본 노출 축소)**: 기본 화면에서는 내부 검증 축, 중복 출처, 기술 식별자를 노출하지 않는다.
+- **P3 (맥락적 근거 접근)**: 관련 정보 그룹(토지이용 규제, 건폐율·용적률 등)에서 통합 `EvidenceReader`의 해당 분류로 바로 진입할 수 있다.
+- **P4 (워크플로 분리)**: 각 화면은 자신의 주 정보만 소유하고 다른 단계 정보는 진행 판단에 필요한 요약만 노출한다.
+- **P5 (예외 우선)**: 결속 충돌, 고시 수치 충돌, 산식 불일치, 원문 미확보 후속 변경 등 의사결정에 실질적 영향을 주는 예외만 강조한다.
+- **P6 (결정론적·출처 중심 표현)**: 구조화된 평가 상태에서 결정론적 한국어 문구를 생성하고 동일 출처·범위의 관측을 묶어 표시한다.
+
+### 정보 노출 수준 (L0–L3)
+
+- **L0 (기본 화면)**: 의사결정 핵심 사실, 주요 수치, 실질적 제약, 다음 행동(`/screening` 기본 화면).
+- **L1 (맥락 상세)**: 출처명, 기준일, 변경 이력 요약, 산정 정의, 적용 범위 한계.
+- **L2 (근거 검증)**: 원문 링크, 문서 내 위치(페이지·조항), 필지번호(PNU), 검산 식, 자료 판본(`EvidenceReader` 상세).
+- **L3 (내부 진단)**: 근거 해시(`evidence_digest`, `sha256`), 카탈로그/스냅샷/레코드 내부 식별자, 정상 결속 검증 통과 문구(`검증됨`), 구현 상태 문구(`자동 법적 판정 꺼짐` 등). L3 정보는 일반 사용자 화면과 `EvidenceReader`에 노출하지 않는다.
+
+### 안전 및 데이터 무결성 불변식
+
+- 사용권 제한(`usage_rights`), 신선도 만료(`stale`), 원천 장애(`source_failure`/`timeout`/`auth_error`), 결속 불일치(`binding_conflict`) 시 요약·그룹화·맥락 진입 경로에서도 제한된 값·출처·URL·PNU를 노출하지 않는다.
+- 출처 묶음은 동일한 문서/판본/범위/권한 조건이 실제로 일치할 때만 수행하며, 서로 다른 판본이나 필지 범위를 임의로 병합하지 않는다.
+- 조회 실패(`source_failure`)나 부분 커버리지(`partial_coverage`)는 규제 부재(`verified_absence`)로 표시하지 않으며, 누락·미확정 값은 0이나 현행 법적 적용 수치로 변환하지 않는다.
+
 - `no_shortfall`: the monthly series was calculated and no month has `cash_deficit > 0`.
 - `not_calculated`: that Run is `blocked_missing_inputs`, so no monthly series exists.
 

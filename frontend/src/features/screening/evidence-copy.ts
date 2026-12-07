@@ -141,12 +141,12 @@ export const spatialLayerLabels = {
 } as const;
 
 export const spatialEvalStatusLabels = {
-  confirmed_observation: '교차 확인',
-  verified_absence: '조회 범위 내 부재',
-  partial_coverage: '부분 커버리지',
-  missing_evidence: '근거 누락',
-  source_failure: '원천 실패',
-  binding_conflict: '결속 충돌',
+  confirmed_observation: '조회 범위에서 확인됨',
+  verified_absence: '조회 범위 내 해당 규제 없음',
+  partial_coverage: '일부 범위만 확인됨',
+  missing_evidence: '확인 가능한 자료 없음',
+  source_failure: '규제 자료 조회 실패',
+  binding_conflict: '사업지 또는 자료 판본 불일치',
 } as const;
 
 export const spatialEvalTones = {
@@ -182,7 +182,7 @@ export const ratioEvalTones = {
 export const arithmeticStatusLabels = {
   matches_published: '산식 일치',
   differs_from_published: '산식 불일치',
-  unresolved: '재산식 보류',
+  unresolved: '검산 보류',
 } as const;
 
 export const limitRelationLabels = {

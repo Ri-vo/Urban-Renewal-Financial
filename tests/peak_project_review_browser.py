@@ -75,7 +75,7 @@ def run(page, directory, use_postgres):
     assert first['view']['request']['finance']['loan']['annual_rate_bps']['value'] is None
     assert first['view']['request']['plan']['construction_basis_area_m2'] is None
     expect(context).to_contain_text('고척4')
-    expect(page.get_by_role('region', name='사업지 검토 자료')).to_contain_text('공식 필지 소속')
+    expect(page.get_by_role('region', name='확보 자료 및 확인 사항')).to_contain_text('사업지 전체 경계 확인')
     screenshot('screening')
     stage('물량 편집·기준안과 수정안 비교')
     footprint = page.get_by_role('spinbutton', name='건축면적 (m²)', exact=True)

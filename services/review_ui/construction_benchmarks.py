@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from domain.finance.construction_benchmarks import (
     BENCHMARK_VERSION,
     resolve_combined_assumptions,
-    select_direct_contracts_from_project,
+    select_best_construction_cost_evidence,
 )
 from domain.quantity import c1_engine as c1
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
@@ -162,7 +162,33 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
     total_gfa_m2 = _extract_total_gfa_m2(plan, plan_values, project_review)
     above_floors, below_floors = _extract_floors(plan, project_review)
 
-    direct_cost, direct_duration, unconfirmed_candidates = select_direct_contracts_from_project(project_review)
+    cost_kind, best_cost, direct_duration, unconfirmed_candidates = select_best_construction_cost_evidence(project_review)
+    direct_cost_contract = None
+    if cost_kind == 'total':
+        direct_cost_contract = best_cost
+    elif cost_kind == 'unit_rate' and best_cost is not None:
+        direct_cost_contract = {
+            'classification': 'direct_contract_evidence',
+            'source_classification': best_cost.get('classification'),
+            'evidence_status': best_cost.get('evidence_status') or 'observed',
+            'requires_user_confirmation': True,
+            'pricing_mode': 'direct_unit_rate_evidence',
+            'field': best_cost.get('field'),
+            'kind': best_cost.get('kind'),
+            'unit_rate_p50_krw_m2': float(best_cost['converted_rate_krw_m2']),
+            'total_construction_cost_krw': None,
+            'vat_basis': best_cost.get('vat_basis') or 'unknown',
+            'area_basis': 'explicit_or_total_gfa_required',
+            'document_id': best_cost.get('document_id'),
+            'edition': best_cost.get('edition'),
+            'source_ref': best_cost['source_url'],
+            'as_of': best_cost.get('reference_date'),
+            'warnings': [],
+            'limitations': [
+                '직접 관측된 공사비 단가 근거가 존재하며, 산정 기준면적·VAT·금융비 포함 여부는 별도 확인이 필요합니다.',
+            ],
+            'fallback_trace': ['matched_direct_unit_rate_evidence'],
+        }
     resolved = resolve_combined_assumptions(
         province=province,
         project_type=project_type,
@@ -171,7 +197,7 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
         above_floors=above_floors,
         below_floors=below_floors,
         contract_regime=contract_regime,
-        direct_cost_contract=direct_cost,
+        direct_cost_contract=direct_cost_contract,
         direct_duration_contract=direct_duration,
     )
     resolved['unconfirmed_contract_candidates'] = unconfirmed_candidates
@@ -192,8 +218,10 @@ def build_cost_adoption_request(
     recommendation: dict,
     *,
     percentile: str = 'p50',
+    preserve_construction_basis: bool = False,
+    confirmation: str = 'user',
 ) -> dict:
-    """Apply a user-confirmed benchmark cost rate into ReviewRequest without double-counting."""
+    """Apply a benchmark cost rate into ReviewRequest without double-counting."""
     if percentile not in ('p50', 'p75'):
         raise SessionError('invalid_benchmark_percentile', 422)
     cost = recommendation['cost']
@@ -209,7 +237,8 @@ def build_cost_adoption_request(
     next_req = deepcopy(request)
     next_req.pop('p33_construction_total', None)
     next_req['scenario']['construction_rate_krw_m2'] = str(rate)
-    next_req['plan']['construction_basis'] = 'total_gfa_m2'
+    if not preserve_construction_basis:
+        next_req['plan']['construction_basis'] = 'total_gfa_m2'
 
     provenance_payload = {
         'benchmark_version': cost['benchmark_version'],
@@ -228,7 +257,7 @@ def build_cost_adoption_request(
         'p50_krw_m2': cost['unit_rate_p50_krw_m2'],
         'p75_krw_m2': cost['unit_rate_p75_krw_m2'],
         'warnings': cost['warnings'],
-        'confirmation': 'user',
+        'confirmation': confirmation,
     }
     next_req['budget']['base_evidence']['construction'] = {
         'status': 'assumed',
@@ -289,59 +318,7 @@ def build_duration_adoption_request(
     months = round(float(raw_months))
     construction_end = _add_months(construction_start, months - 1)
 
-    next_req = deepcopy(request)
-    scenario = next_req['scenario']
-    old_periods = list(scenario.get('periods') or [])
-    if old_periods:
-        new_start = min(old_periods[0], construction_start)
-        new_end = max(old_periods[-1], construction_end)
-    else:
-        new_start, new_end = construction_start, construction_end
-    new_periods = _month_range(new_start, new_end)
-    scenario['periods'] = new_periods
-
-    old_index = {m: i for i, m in enumerate(old_periods)}
-    for weight_key in ('payment_weights', 'receipt_weights'):
-        old_w = list(scenario.get(weight_key) or [])
-        if old_w and len(old_w) == len(old_periods):
-            scenario[weight_key] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
-        else:
-            scenario[weight_key] = [None] * len(new_periods)
-
-    budget = next_req['budget']
-    for side in ('revenues', 'costs'):
-        for item in budget[side].values():
-            old_w = item.get('weights')
-            if isinstance(old_w, list) and len(old_w) == len(old_periods):
-                item['weights'] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
-            else:
-                item['weights'] = [None] * len(new_periods)
-
-    finance = next_req['finance']
-    old_schedule = {row['month']: row for row in (finance.get('schedule') or []) if isinstance(row, dict)}
-    today = date.today().isoformat()
-    is_rate = isinstance(finance.get('loan'), dict) and finance['loan'].get('interest_mode') == 'opening_balance_rate'
-    flow_keys = ('fees_paid',) if is_rate else ('fees_paid', 'interest_paid')
-    new_schedule = []
-    for m in new_periods:
-        if m in old_schedule:
-            new_schedule.append(old_schedule[m])
-        else:
-            row = {'month': m, **({'interest_paid': None} if is_rate else {})}
-            for k in flow_keys:
-                row[k] = {
-                    'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': today,
-                    'note': '공사기간 벤치마크 적용으로 추가된 미입력 월입니다.',
-                }
-            new_schedule.append(row)
-    finance['schedule'] = new_schedule
-
-    scope = next_req.get('semantic_scope')
-    if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
-        for entry in scope['cost_finance'].values():
-            if isinstance(entry, dict):
-                entry['periods'] = list(new_periods)
-
+    next_req = extend_request_periods(request, construction_start, construction_end)
     existing_schedule = dict(next_req.get('project_schedule') or {})
     next_req['project_schedule'] = {
         'construction_start': construction_start,
@@ -381,6 +358,67 @@ def build_duration_adoption_request(
         'confirmation': 'user',
     }
     next_req['construction_benchmark'] = existing_meta
+    return next_req
+
+
+def extend_request_periods(request: dict, start_month: str, end_month: str) -> dict:
+    """Extend or initialize scenario.periods and aligned schedule/weights while keeping new months unknown."""
+    next_req = deepcopy(request)
+    scenario = next_req['scenario']
+    old_periods = list(scenario.get('periods') or [])
+    if old_periods:
+        new_start = min(old_periods[0], start_month)
+        new_end = max(old_periods[-1], end_month)
+    else:
+        new_start, new_end = start_month, end_month
+    new_periods = _month_range(new_start, new_end)
+    scenario['periods'] = new_periods
+
+    old_index = {m: i for i, m in enumerate(old_periods)}
+    for weight_key in ('payment_weights', 'receipt_weights'):
+        old_w = list(scenario.get(weight_key) or [])
+        if old_w and len(old_w) == len(old_periods):
+            scenario[weight_key] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
+        else:
+            scenario[weight_key] = [None] * len(new_periods)
+
+    budget = next_req['budget']
+    for side in ('revenues', 'costs'):
+        for item in budget[side].values():
+            old_w = item.get('weights')
+            if isinstance(old_w, list) and len(old_w) == len(old_periods):
+                item['weights'] = [old_w[old_index[m]] if m in old_index else None for m in new_periods]
+            else:
+                item['weights'] = [None] * len(new_periods)
+
+    finance = next_req['finance']
+    old_schedule = {row['month']: row for row in (finance.get('schedule') or []) if isinstance(row, dict)}
+    today = date.today().isoformat()
+    is_rate = isinstance(finance.get('loan'), dict) and finance['loan'].get('interest_mode') == 'opening_balance_rate'
+    flow_keys = ('fees_paid',) if is_rate else ('fees_paid', 'interest_paid')
+    new_schedule = []
+    for m in new_periods:
+        if m in old_schedule:
+            new_schedule.append(old_schedule[m])
+        else:
+            row = {'month': m, **({'interest_paid': None} if is_rate else {})}
+            for k in flow_keys:
+                row[k] = {
+                    'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': today,
+                    'note': '기간 확장으로 추가된 미입력 월입니다.',
+                }
+            new_schedule.append(row)
+    finance['schedule'] = new_schedule
+    if not old_periods and (finance.get('opening_cash') or {}).get('status') == 'unknown':
+        finance['opening_balance_date'] = new_periods[0] + '-01'
+    elif old_periods and new_periods[0] != old_periods[0] and (finance.get('opening_cash') or {}).get('status') == 'unknown':
+        finance['opening_balance_date'] = new_periods[0] + '-01'
+
+    scope = next_req.get('semantic_scope')
+    if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
+        for entry in scope['cost_finance'].values():
+            if isinstance(entry, dict):
+                entry['periods'] = list(new_periods)
     return next_req
 
 

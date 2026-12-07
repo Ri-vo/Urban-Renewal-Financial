@@ -106,8 +106,10 @@ def development_facts(key, matrix, anchor, legal, spatial, targeted):
                 scope='최초 입주자모집공고의 공급 내역', kind='published_plan'))
     for item in matrix:
         if item['document_id'] == '32086338/F0000107999160':
+            classification = 'prior' if item['original_label'] == '기존 공사비' else 'amendment'
             observations.append(matrix_fact(item, 'construction_cost_amendment', 'contract_amendment',
                 published_on=item['publication_date'], decision_date=targeted['amendment']['resolution'],
+                classification=classification,
                 vat_basis='unknown', limitation_detail='공사비 산정면적과 총 도급액 대응 미확인')
                 | {'reference_date': targeted['amendment']['executed']})
     return observations, sorted(notices.values(), key=lambda item: item['document_id'])
@@ -324,6 +326,8 @@ def ingest(conn):
             legal = source.get('legal_notice_evidence')
             fields = dict(site=site, source_version=source['source_version'], request=request, spatial=spatial,
                           finance=finance, legal_notice_evidence=legal)
+            if source.get('published_sale_schedule') is not None:
+                fields['published_sale_schedule'] = source['published_sale_schedule']
             matrix = [item for item in evidence if item['site_id'] == key and item['normalized_value']]
             observations, notices = development_facts(key, matrix, anchor, legal, spatial, targeted[key])
             disclosures = (list(backlog_disclosures(conn)) if key == 'gocheok4' else

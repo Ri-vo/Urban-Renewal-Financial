@@ -1,6 +1,8 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
 from copy import copy, deepcopy
 from datetime import date
+from decimal import Decimal, InvalidOperation
+import math
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
@@ -13,6 +15,58 @@ from .project_schedule import general_sale_weights
 FINANCING_INPUT_ERRORS = frozenset({
     'unsupported_interest_mode',
 })
+
+
+def _expected_payment_pattern_bps(periods, construction_start, construction_end, pattern):
+    if not periods or not isinstance(construction_start, str) or not isinstance(construction_end, str):
+        return None
+    if construction_start > construction_end or construction_start not in periods or construction_end not in periods:
+        return None
+    start_idx = periods.index(construction_start)
+    end_idx = periods.index(construction_end)
+    active = list(range(start_idx, end_idx + 1))
+    k = len(active)
+    try:
+        sy, sm = map(int, construction_start.split('-'))
+        ey, em = map(int, construction_end.split('-'))
+    except ValueError:
+        return None
+    if k <= 0 or k != (ey - sy) * 12 + em - sm + 1 or periods[start_idx:end_idx + 1] != [
+        f'{(sy * 12 + sm - 1 + j) // 12:04d}-{(sy * 12 + sm - 1 + j) % 12 + 1:02d}' for j in range(k)
+    ]:
+        return None
+    active_bps = [0] * k
+    if pattern == 'uniform':
+        base = 10_000 // k
+        rem = 10_000 - base * k
+        offset = (k - rem) // 2
+        for j in range(k):
+            active_bps[j] = base + (1 if offset <= j < offset + rem else 0)
+    elif pattern == 'mid_concentrated':
+        if k == 1:
+            active_bps[0] = 10_000
+        elif k == 2:
+            active_bps[0] = 5000
+            active_bps[1] = 5000
+        else:
+            center = (k - 1) / 2
+            half = (k + 1) / 2
+            raw = [0.25 + 0.75 * (math.cos(((j - center) / half) * (math.pi / 2)) ** 2) for j in range(k)]
+            sum_raw = sum(raw)
+            exact = [(10_000 * v) / sum_raw for v in raw]
+            floors = [math.floor(v) for v in exact]
+            rem = 10_000 - sum(floors)
+            order = sorted(range(k), key=lambda a: (-(exact[a] - floors[a]), abs(a - center), a))
+            for idx in range(k):
+                active_bps[idx] = floors[idx]
+            for idx in range(rem):
+                active_bps[order[idx]] += 1
+    else:
+        return None
+    bps = [0] * len(periods)
+    for j, period_idx in enumerate(active):
+        bps[period_idx] = active_bps[j]
+    return bps
 
 
 def _validate_construction_benchmark(request):
@@ -309,19 +363,32 @@ class Session:
             if general_sale.get('source_ref') == 'user-market-assumption':
                 general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         # 공사비·공사기간 벤치마크 근거는 서버의 채택 명령만 만들 수 있다.
-        replacement.pop('construction_benchmark', None)
+        # 시뮬레이션 지급 패턴 분류는 유효한 payment_weights와 함께 검증해 보존한다.
+        candidate_benchmark = replacement.pop('construction_benchmark', None)
         previous_benchmark = self.request.get('construction_benchmark')
+        kept_benchmark = {}
         if isinstance(previous_benchmark, dict):
-            kept_benchmark = {}
             prev_cost = previous_benchmark.get('cost')
             if isinstance(prev_cost, dict):
                 prev_construction_ev = self.request['budget']['base_evidence']['construction']
                 new_construction_ev = replacement['budget']['base_evidence']['construction']
+                area_confirmed_from_unassigned = (
+                    self.request['plan'].get('construction_basis') == 'explicit'
+                    and self.request['plan'].get('construction_basis_area_m2') is None
+                    and replacement['plan'].get('construction_basis') == 'total_gfa_m2'
+                    and replacement['plan'].get('construction_basis_area_m2') is None
+                )
+                basis_intact = (
+                    area_confirmed_from_unassigned
+                    or (
+                        replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
+                        and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    )
+                )
                 cost_intact = (
                     replacement.get('p33_construction_total') is None
                     and replacement['scenario'].get('construction_rate_krw_m2') == self.request['scenario'].get('construction_rate_krw_m2')
-                    and replacement['plan'].get('construction_basis') == self.request['plan'].get('construction_basis')
-                    and replacement['plan'].get('construction_basis_area_m2') == self.request['plan'].get('construction_basis_area_m2')
+                    and basis_intact
                     and new_construction_ev.get('vat_basis') == prev_cost.get('vat_basis')
                     and new_construction_ev.get('source_ref') == prev_construction_ev.get('source_ref')
                 )
@@ -338,19 +405,81 @@ class Session:
             if isinstance(prev_dur, dict):
                 sched = replacement.get('project_schedule') or {}
                 periods = replacement['scenario'].get('periods') or []
-                dur_intact = (
-                    sched.get('construction_start') == prev_dur.get('construction_start')
-                    and sched.get('construction_end') == prev_dur.get('construction_end')
-                    and prev_dur.get('construction_start') in periods
-                    and prev_dur.get('construction_end') in periods
-                )
+                prev_start = prev_dur.get('construction_start')
+                prev_end = prev_dur.get('construction_end')
+                new_start = sched.get('construction_start')
+                new_end = sched.get('construction_end')
+                adopted_months = prev_dur.get('adopted_months')
+                dur_intact = False
+                if prev_start is None and prev_end is None:
+                    if new_start is None and new_end is None:
+                        dur_intact = True
+                    elif (isinstance(new_start, str) and isinstance(new_end, str)
+                          and new_start in periods and new_end in periods
+                          and adopted_months is not None):
+                        span = (int(new_end[:4]) - int(new_start[:4])) * 12 + (int(new_end[5:7]) - int(new_start[5:7])) + 1
+                        dur_intact = span == adopted_months
+                elif (new_start == prev_start
+                      and new_end == prev_end
+                      and prev_start in periods
+                      and prev_end in periods):
+                    dur_intact = True
                 if dur_intact:
-                    kept_benchmark['duration'] = deepcopy(prev_dur)
-            if kept_benchmark:
-                replacement['construction_benchmark'] = {
-                    'benchmark_version': previous_benchmark.get('benchmark_version'),
-                    **kept_benchmark,
-                }
+                    kept_dur = deepcopy(prev_dur)
+                    kept_dur['construction_start'] = new_start
+                    kept_dur['construction_end'] = new_end
+                    kept_benchmark['duration'] = kept_dur
+        candidate_pa = candidate_benchmark.get('payment_assumption') if isinstance(candidate_benchmark, dict) else None
+        prev_pa = previous_benchmark.get('payment_assumption') if isinstance(previous_benchmark, dict) else None
+        pa_source = candidate_pa if isinstance(candidate_pa, dict) else (
+            prev_pa if (
+                isinstance(prev_pa, dict)
+                and replacement['scenario'].get('payment_weights') == self.request['scenario'].get('payment_weights')
+                and replacement['scenario'].get('periods') == self.request['scenario'].get('periods')
+            ) else None
+        )
+        if isinstance(pa_source, dict):
+            periods = replacement['scenario'].get('periods') or []
+            p_weights = replacement['scenario'].get('payment_weights')
+            sched = replacement.get('project_schedule') if isinstance(replacement.get('project_schedule'), dict) else {}
+            cs = pa_source.get('construction_start')
+            ce = pa_source.get('construction_end')
+            pattern = pa_source.get('pattern')
+            valid_weights = (
+                isinstance(p_weights, list)
+                and bool(periods)
+                and len(p_weights) == len(periods)
+                and all(isinstance(w, str) and w for w in p_weights)
+            )
+            expected_bps = (
+                _expected_payment_pattern_bps(periods, cs, ce, pattern)
+                if (valid_weights and pa_source.get('classification') == 'simulation_assumption'
+                    and sched.get('construction_start') == cs and sched.get('construction_end') == ce)
+                else None
+            )
+            if expected_bps is not None:
+                try:
+                    actual_bps = [Decimal(w) * Decimal('10000') for w in p_weights]
+                except InvalidOperation:
+                    actual_bps = None
+                if actual_bps is not None and all(actual_bps[i] == Decimal(expected_bps[i]) for i in range(len(expected_bps))):
+                    kept_benchmark['payment_assumption'] = {
+                        'classification': 'simulation_assumption',
+                        'pattern': pattern,
+                        'construction_start': cs,
+                        'construction_end': ce,
+                        'total_bps': 10_000,
+                    }
+        if kept_benchmark:
+            bench_ver = (
+                (previous_benchmark.get('benchmark_version') if isinstance(previous_benchmark, dict) else None)
+                or (candidate_benchmark.get('benchmark_version') if isinstance(candidate_benchmark, dict) else None)
+                or 'simulation-assumption-v1'
+            )
+            replacement['construction_benchmark'] = {
+                'benchmark_version': bench_ver,
+                **kept_benchmark,
+            }
         scope = replacement.get('semantic_scope')
         if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
             from .finance_input import sync_construction_semantic_scope

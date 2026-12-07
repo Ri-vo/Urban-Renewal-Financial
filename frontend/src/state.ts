@@ -27,7 +27,7 @@ export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
 const reviewDraft = z.object({
   case: z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold']),
   entryMode: z.enum(['candidate', 'assumed']).optional(),
-  baseline: requestSchema,
+  baseline: requestSchema.nullable(),
   alternative: requestSchema,
   decision: z.enum(['', 'continue', 'revise', 'hold']),
   note: z.string().max(2000),
@@ -40,7 +40,7 @@ const reviewDraft = z.object({
 interface ReviewInputs {
   case: z.infer<typeof reviewDraft>['case'];
   entryMode?: 'candidate' | 'assumed';
-  restoreA: ReviewRequest;
+  restoreA: ReviewRequest | null;
   restoreB: ReviewRequest;
   decision: z.infer<typeof reviewDraft>['decision'];
   note: string;
@@ -386,4 +386,19 @@ function regulatoryEvaluations(session: Session | null): BoundRegulatoryEvaluati
   return boundRegulatoryEvaluations(view.source);
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, semanticDisplayResult, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };
+export function hasValidPreFinancingBaseline(session: Session | null): boolean {
+  if (!session || session.view.calculation_state !== 'current') return false;
+  const full = currentResult(session);
+  if (full?.economics) {
+    return typeof full.economics.revenue === 'number'
+      && typeof full.economics.cost_before_finance === 'number'
+      && typeof full.economics.scoped_margin_before_finance === 'number';
+  }
+  const scoped = currentScopedResult(session);
+  if (!scoped?.scoped_metrics) return false;
+  return typeof scoped.scoped_metrics.revenue === 'number'
+    && typeof scoped.scoped_metrics.cost_before_finance === 'number'
+    && typeof scoped.scoped_metrics.scoped_margin_before_finance === 'number';
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, semanticDisplayResult, hasValidPreFinancingBaseline, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

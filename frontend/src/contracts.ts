@@ -162,6 +162,8 @@ const projectObservation = z.object({
   label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
+  classification: z.string().nullish(),
+  is_latest_valid: z.boolean().nullish(),
 });
 export const redevelopmentObservation = z.object({
   field: id, label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
@@ -171,7 +173,8 @@ export const redevelopmentObservation = z.object({
     'initial_contract', 'contract_amendment', 'order_backlog', 'derived']),
   locator: z.string().optional(), limitation: z.string().optional(), limitation_detail: z.string().optional(),
   published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
-  classification: z.string().optional(),
+  classification: z.string().nullish(),
+  is_latest_valid: z.boolean().nullish(),
   vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
   source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
 });
@@ -403,6 +406,27 @@ const projectReview = z.object({
   spatial: z.array(projectObservation), finance: z.array(projectObservation),
   observations: z.array(redevelopmentObservation).optional(), notices: z.array(redevelopmentNotice).optional(),
   unavailable_fields: z.array(id).optional(),
+  published_sale_schedule: z.looseObject({
+    source_ref: z.string().optional(),
+    reference_date: z.string().nullable().optional(),
+    sale_start: z.string().nullable().optional(),
+    expected_occupancy_month: z.string().nullable().optional(),
+    status: z.string().optional(),
+    actual_receipts_verified: z.boolean().optional(),
+    note: z.string().nullable().optional(),
+    entries: z.array(z.looseObject({
+      kind: z.enum(['deposit', 'installment', 'balance']),
+      label: z.string().optional(),
+      sequence: z.number().int().optional(),
+      month: z.string().nullable().optional(),
+      scheduled_date: z.string().nullable().optional(),
+      reference_month: z.string().nullable().optional(),
+      due_rule: z.string().optional(),
+      first_deposit_per_unit_krw: z.number().nullable().optional(),
+      bps: z.number().int().nullable(),
+      status: z.string().optional(),
+    })),
+  }).optional(),
   regional_evidence: z.object({
     catalog_id: id,
     record_id: id,

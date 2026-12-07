@@ -47,6 +47,7 @@ function retainedTotals(project: ProjectReview | undefined): RedevelopmentObserv
 }
 
 interface UnitRateSource {
+  field: 'construction_contract' | 'construction_cost_amendment';
   label: string;
   value: string;
   unit: '원/평' | '원/㎡';
@@ -54,6 +55,8 @@ interface UnitRateSource {
   referenceDate: string;
   sourceUrl: string;
   status: 'observed' | 'derived';
+  classification?: string | null;
+  is_latest_valid?: boolean | null;
 }
 
 const financeStatusLabels: Record<UnitRateSource['status'], string> = {
@@ -61,16 +64,40 @@ const financeStatusLabels: Record<UnitRateSource['status'], string> = {
   derived: '산출치',
 };
 
+function isExcludedConstructionObs(obs: {
+  classification?: string | null;
+  is_latest_valid?: boolean | null;
+  status?: string | null;
+}): boolean {
+  return (
+    obs.classification === 'prior' ||
+    obs.classification === 'termination' ||
+    obs.classification === 'superseded' ||
+    obs.is_latest_valid === false ||
+    obs.status === 'estimate' ||
+    obs.status === 'invalid' ||
+    obs.status === 'superseded'
+  );
+}
+
 function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] {
+  const excludedKeys = new Set(
+    (project?.observations ?? [])
+      .filter(obs => isExcludedConstructionObs(obs))
+      .map(obs => `${obs.source_url}::${obs.value}::${obs.unit}`),
+  );
   const existingKeys = new Set(
     (project?.observations ?? []).map(obs => `${obs.source_url}::${obs.value}::${obs.unit}`),
   );
   return (project?.finance ?? []).flatMap(row => {
     const raw = String(row.value ?? '').trim();
+    const field = row.field;
+    const fieldOk = field === 'construction_contract' || field === 'construction_cost_amendment';
     if (
+      !fieldOk ||
       (row.unit !== '원/평' && row.unit !== '원/㎡') ||
-      row.status === 'estimate' ||
-      !String(row.label ?? '').includes('공사비') ||
+      (row.status !== 'observed' && row.status !== 'derived') ||
+      isExcludedConstructionObs(row) ||
       !/^\d{1,12}(\.\d{1,6})?$/.test(raw) ||
       Number(raw) <= 0 ||
       !row.date ||
@@ -79,9 +106,10 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
       return [];
     }
     const dedupeKey = `${row.url}::${row.value}::${row.unit}`;
-    if (existingKeys.has(dedupeKey)) return [];
+    if (existingKeys.has(dedupeKey) || excludedKeys.has(dedupeKey)) return [];
     existingKeys.add(dedupeKey);
     return [{
+      field,
       label: row.label,
       value: raw,
       unit: row.unit,
@@ -89,11 +117,14 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
       referenceDate: row.date,
       sourceUrl: row.url,
       status: row.status,
+      classification: row.classification,
+      is_latest_valid: row.is_latest_valid,
     }];
   });
 }
 
 function explicitConstructionAmount(item: RedevelopmentObservation) {
+  if (isExcludedConstructionObs(item)) return null;
   const raw = String(item.value), amount = Number(raw);
   const wholeContract = item.classification === 'disclosed_whole_contract' ||
     (item.kind === 'derived' && item.classification === 'initial_consortium_total');
@@ -130,23 +161,28 @@ export function adoptConstructionReference(request: ReviewRequest, item: Redevel
 }
 
 export function eligibleConstructionUnitRate(item: {
-  field?: string;
+  field?: string | null;
+  classification?: string | null;
+  is_latest_valid?: boolean | null;
+  status?: string | null;
   value: string | number;
   unit: string;
   reference_date?: string | null;
   referenceDate?: string | null;
+  date?: string | null;
   source_url?: string;
   sourceUrl?: string;
 }): boolean {
   const raw = String(item.value).trim();
   const validNum = /^\d{1,12}(\.\d{1,6})?$/.test(raw) && Number(raw) > 0;
-  const fieldOk = item.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(item.field);
+  const fieldOk = item.field === 'construction_contract' || item.field === 'construction_cost_amendment';
   return (
     fieldOk &&
+    !isExcludedConstructionObs(item) &&
     (item.unit === '원/평' || item.unit === '원/㎡') &&
     validNum &&
-    Boolean(item.reference_date ?? item.referenceDate) &&
-    Boolean(item.source_url ?? item.sourceUrl)
+    Boolean(item.reference_date ?? item.referenceDate ?? item.date) &&
+    Boolean(item.source_url ?? item.sourceUrl ?? (item as { url?: string }).url)
   );
 }
 
@@ -180,6 +216,7 @@ export function adoptConstructionUnitRate(
     asOf: refDate ?? undefined,
     note: JSON.stringify({
       label: item.label,
+      field: item.field,
       source_status: isObs ? item.kind : item.status,
       ...(isObs ? { document_id: item.document_id, edition: item.edition } : { version: item.version }),
       original_value: item.value,
@@ -221,6 +258,15 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const [includesFinance, setIncludesFinance] = useState(initialFinance);
   const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(initialBasis);
   const [basisArea, setBasisArea] = useState(initialBasisArea);
+  useEffect(() => {
+    setMode(explicit ? 'total' : 'rate');
+    setValue(original);
+    setNote('');
+    setVatBasis(initialVat);
+    setIncludesFinance(initialFinance);
+    setBasisMode(initialBasis);
+    setBasisArea(initialBasisArea);
+  }, [explicit, original, initialVat, initialFinance, initialBasis, initialBasisArea]);
   const basisChanged = mode === 'rate' && (basisMode !== initialBasis || (basisMode === 'explicit' && basisArea !== initialBasisArea));
   const dirty = mode !== (explicit ? 'total' : 'rate') || value !== original || Boolean(note.trim()) || vatBasis !== initialVat || includesFinance !== initialFinance || basisChanged;
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
@@ -232,7 +278,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   return <details>
     <summary>공사비 산정 기준</summary>
     <p>현재 {explicit ? '입력한 공사비 총액' : '면적 × 단가'} 방식을 사용합니다. 저장 후 재계산하면 새 기준 Run에서 역산할 수 있습니다.</p>
-    {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)),
+    {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')),
       ...retainedTotals(project)].map((item, i) => {
       const eligible = explicitConstructionAmount(item) != null;
       const eligibleRate = eligibleConstructionUnitRate(item);

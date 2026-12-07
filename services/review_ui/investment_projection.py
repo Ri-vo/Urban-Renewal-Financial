@@ -325,7 +325,8 @@ def _assumptions(request, result, loan_rows):
             general.append(('공사비 벤치마크', '벤치마크 경고', str(w), '', label(bc.get('classification', 'assumed')), None, '추정 제한 및 주의사항'))
     if isinstance(benchmark.get('duration'), dict):
         bd = benchmark['duration']
-        general.append(('공사기간 벤치마크', '적용 공사기간·규칙', f"{bd.get('adopted_months', '—')}개월 ({bd.get('construction_start', '')}~{bd.get('construction_end', '')})", '개월',
+        span = f"{bd['construction_start']}~{bd['construction_end']}" if bd.get('construction_start') and bd.get('construction_end') else '착공 월 미입력'
+        general.append(('공사기간 벤치마크', '적용 공사기간·규칙', f"{bd.get('adopted_months', '—')}개월 ({span})", '개월',
                         label(bd.get('classification', 'assumed')), day(bd.get('as_of')),
                         f"판본 {bd.get('benchmark_version', '')} · {bd.get('rule_id', '')} ({bd.get('cell_key', '')}) · n={bd.get('sample_n', '—')} · P25–P75 {bd.get('p25_months', '—')}–{bd.get('p75_months', '—')}개월"))
         for w in bd.get('warnings') or []:

@@ -1,6 +1,8 @@
 """Offline P33 import of the existing reviewed project bindings and DEV1 starting inputs."""
 import csv
 import json
+import re
+from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlencode
@@ -53,6 +55,99 @@ def research_rows(key, fields):
         for row in matrix if row['site_id'] == key
         for label, version, unit, status in fields
         if row['original_label'] == label and row['document_id'] == version
+    }
+
+
+def normalize_published_sale_schedule(payment_rules, *, expected_occupancy_month=None, source_ref=None):
+    """Normalize structured published general-sale payment rules without fabricating missing values."""
+    if not isinstance(payment_rules, dict):
+        return None
+    entries = []
+
+    def _to_bps(raw_rate):
+        if raw_rate is None:
+            return None
+        try:
+            dec = Decimal(str(raw_rate))
+        except Exception:
+            return None
+        if not dec.is_finite() or dec <= 0 or dec > 1:
+            return None
+        bps = int((dec * 10_000).to_integral_value())
+        return bps if 0 < bps <= 10_000 else None
+
+    def _to_month(raw_date):
+        if isinstance(raw_date, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', raw_date):
+            return raw_date[:7]
+        if isinstance(raw_date, str) and re.fullmatch(r'\d{4}-\d{2}', raw_date):
+            return raw_date
+        return None
+
+    deposit_first = payment_rules.get('deposit_first') if isinstance(payment_rules.get('deposit_first'), dict) else {}
+    deposit_second = payment_rules.get('deposit_second') if isinstance(payment_rules.get('deposit_second'), dict) else {}
+    if deposit_first or deposit_second:
+        dep_month = _to_month(deposit_first.get('scheduled_date'))
+        dep_bps = _to_bps(deposit_second.get('rate_of_unit_price'))
+        entries.append({
+            'kind': 'deposit',
+            'label': '계약금' if dep_bps is None else f'계약금 ({dep_bps / 100:g}%)',
+            'month': dep_month,
+            'scheduled_date': deposit_first.get('scheduled_date'),
+            'due_rule': deposit_first.get('due_rule'),
+            'first_deposit_per_unit_krw': deposit_first.get('amount_per_unit_krw'),
+            'bps': dep_bps,
+            'status': 'published' if dep_month and dep_bps is not None else 'date_unconfirmed' if dep_bps is not None else 'unconfirmed',
+        })
+
+    for inst in payment_rules.get('installments') or []:
+        if not isinstance(inst, dict):
+            continue
+        scheduled = inst.get('scheduled_date')
+        month_val = _to_month(scheduled)
+        bps = _to_bps(inst.get('rate_of_unit_price'))
+        seq = inst.get('sequence')
+        entries.append({
+            'kind': 'installment',
+            'label': f'중도금 {seq}차' if seq is not None else '중도금',
+            'sequence': seq,
+            'month': month_val,
+            'scheduled_date': scheduled,
+            'due_rule': inst.get('due_rule'),
+            'bps': bps,
+            'status': 'published' if month_val and bps is not None else 'date_unconfirmed' if bps is not None else 'unconfirmed',
+        })
+
+    balance = payment_rules.get('balance') if isinstance(payment_rules.get('balance'), dict) else None
+    if balance:
+        bal_scheduled = balance.get('scheduled_date')
+        bal_month = _to_month(bal_scheduled)
+        bal_bps = _to_bps(balance.get('rate_of_unit_price'))
+        ref_month = _to_month(expected_occupancy_month)
+        entries.append({
+            'kind': 'balance',
+            'label': '잔금' if bal_bps is None else f'잔금 ({bal_bps / 100:g}%)',
+            'month': bal_month,
+            'scheduled_date': bal_scheduled,
+            'reference_month': ref_month,
+            'due_rule': balance.get('due_rule'),
+            'bps': bal_bps,
+            'status': 'published' if bal_month and bal_bps is not None else 'date_unconfirmed' if bal_bps is not None else 'unconfirmed',
+        })
+
+    if not entries:
+        return None
+    has_all_dates = all(e['month'] is not None for e in entries)
+    has_all_bps = all(type(e['bps']) is int for e in entries) and sum(e['bps'] for e in entries) == 10_000
+    status = 'published' if (has_all_dates and has_all_bps) else 'published_partial'
+    return {
+        'source_ref': source_ref,
+        'reference_date': payment_rules.get('reference_date'),
+        'sale_start': _to_month(payment_rules.get('sale_start')),
+        'expected_occupancy_month': _to_month(expected_occupancy_month),
+        'status': status,
+        'actual_receipts_verified': payment_rules.get('actual_receipts') is not None,
+        'note': payment_rules.get('note'),
+        'entries': entries,
     }
 
 
@@ -110,13 +205,23 @@ def gocheok_inputs(source, request):
         ('임대', housing['rental_units'], 'rental_units'),
         ('조합원·보류지', housing['member_units_including_reserved'], 'member_units_including_reserved'),
     ))
-    finance = [published('최초 공고 분양대금 합계', sale['nominal_krw'], '원', status='derived'),
+    finance = [published('최초 공고 분양대금 합계', sale['nominal_krw'], '원', status='derived', field='general_sale_nominal_total'),
                published('공고상 입주 예정', housing['expected_occupancy_month'], '', applied=False)]
-    finance.extend(research_rows('gocheok4', (
+    normalized_schedule = normalize_published_sale_schedule(
+        data.get('payment_rules'),
+        expected_occupancy_month=housing.get('expected_occupancy_month'),
+        source_ref=sale['sha256'],
+    )
+    if normalized_schedule is not None:
+        source['published_sale_schedule'] = normalized_schedule
+    gocheok_fin = research_rows('gocheok4', (
         ('지출', '구로구 2024-161', '원', 'estimate'),
         ('변경 공사비', '32086338/F0000107999160', '원/평', 'observed'),
         ('사업비 PF 조달금액', '968091', '원', 'observed'),
-    )).values())
+    ))
+    if '변경 공사비' in gocheok_fin:
+        gocheok_fin['변경 공사비']['field'] = 'construction_cost_amendment'
+    finance.extend(gocheok_fin.values())
     return spatial, finance
 
 
@@ -141,7 +246,8 @@ def sindang_inputs(request):
     counterpart = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800465'
     finance = [
         observation('컨소시엄 공사계약액 · 부가세 별도', contract['total_ex_vat'], '원',
-                    'GS 51% 및 HDC 49% 최초 공시 합계', contract['date'], dart, None, status='derived'),
+                    'GS 51% 및 HDC 49% 최초 공시 합계', contract['date'], dart, None, status='derived',
+                    field='construction_contract'),
         observation('공시상 공사기간 · 실제 착공일 기준', contract['months_from_commencement'], '개월',
                     'HDC 최초 계약 공시', contract['date'], counterpart, None, field='construction_period_months'),
     ]

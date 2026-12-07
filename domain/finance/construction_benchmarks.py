@@ -226,13 +226,53 @@ def _valid_iso_date(value: object) -> bool:
         return False
 
 
-def assess_direct_contract_cost(direct_contract: dict | None, *, allow_candidate: bool = False) -> dict | None:
+def _is_excluded_construction_record(row: dict) -> bool:
+    """Return True when a contract/cost record is superseded, invalid, prior, or estimate-only."""
+    if row.get('is_latest_valid') is False:
+        return True
+    if row.get('classification') in ('termination', 'prior'):
+        return True
+    if row.get('status') in ('estimate', 'invalid', 'superseded'):
+        return True
+    return False
+
+
+def _pick_unambiguous_candidate(candidates: list[tuple[tuple, dict]], value_key: str) -> dict | None:
+    """Select the highest-precedence candidate unless top-ranked entries disagree on value."""
+    if not candidates:
+        return None
+    best_rank = max(rank for rank, _ in candidates)
+    top = [item for rank, item in candidates if rank == best_rank]
+    distinct_values = {item.get(value_key) for item in top}
+    if len(distinct_values) > 1:
+        return None
+    return top[-1]
+
+
+def assess_direct_contract_cost(
+    direct_contract: dict | None,
+    *,
+    allow_candidate: bool = False,
+    require_latest_flag: bool = True,
+) -> dict | None:
     """Validate direct contract cost evidence; only verified contracts get direct-contract precedence."""
     if not isinstance(direct_contract, dict):
         return None
-    if direct_contract.get('is_latest_valid') is not True:
+    if (
+        direct_contract.get('classification') == 'direct_contract_evidence'
+        and ('total_construction_cost_krw' in direct_contract or 'unit_rate_p50_krw_m2' in direct_contract)
+    ):
+        relationship = direct_contract.get('relationship')
+        is_verified = direct_contract.get('verified') is True or relationship in VERIFIED_RELATIONSHIPS
+        if not is_verified and not (allow_candidate and relationship in CANDIDATE_RELATIONSHIPS):
+            return None
+        return dict(direct_contract)
+    if require_latest_flag:
+        if direct_contract.get('is_latest_valid') is not True:
+            return None
+    elif direct_contract.get('is_latest_valid') is False:
         return None
-    if direct_contract.get('classification') == 'termination':
+    if direct_contract.get('classification') in ('termination', 'prior'):
         return None
     relationship = direct_contract.get('relationship')
     is_verified = direct_contract.get('verified') is True or relationship in VERIFIED_RELATIONSHIPS
@@ -271,8 +311,10 @@ def assess_direct_contract_cost(direct_contract: dict | None, *, allow_candidate
     if not source_ref:
         return None
 
+    source_classification = direct_contract.get('source_classification') or direct_contract.get('classification')
     return {
         'classification': 'direct_contract_evidence',
+        'source_classification': source_classification,
         'evidence_status': 'assumed' if is_derived else 'observed',
         'requires_user_confirmation': True,
         'pricing_mode': 'initial_consortium_total' if is_derived else 'explicit_document_total',
@@ -398,9 +440,11 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
                 })
 
     for obs in project.get('observations') or []:
-        if obs.get('field') not in ('construction_contract', 'construction_cost_amendment'):
+        if not isinstance(obs, dict) or _is_excluded_construction_record(obs):
             continue
-        if obs.get('verification') != 'reviewed':
+        if obs.get('field') not in UNIT_RATE_FIELDS:
+            continue
+        if obs.get('verification') not in ('reviewed', 'derived'):
             continue
         whole_contract = obs.get('classification') == 'disclosed_whole_contract' or (
             obs.get('kind') == 'derived' and obs.get('classification') == 'initial_consortium_total'
@@ -410,21 +454,249 @@ def select_direct_contracts_from_project(project: dict | None) -> tuple[dict | N
         candidate = {
             'verified': True,
             'relationship': 'verified',
-            'is_latest_valid': True,
-            'classification': 'initial',
+            'is_latest_valid': obs.get('is_latest_valid'),
+            'classification': obs.get('classification'),
             'total_amount_krw': obs.get('value'),
             'vat_basis': obs.get('vat_basis'),
             'reference_date': obs.get('reference_date'),
             'source_url': obs.get('source_url'),
             'document_id': obs.get('document_id'),
         }
-        assessed_cost = assess_direct_contract_cost(candidate)
+        assessed_cost = assess_direct_contract_cost(candidate, require_latest_flag=False)
         if assessed_cost is not None:
+            assessed_cost['edition'] = obs.get('edition') or obs.get('document_id')
+            assessed_cost['field'] = obs.get('field')
+            assessed_cost['kind'] = obs.get('kind')
+            if obs.get('kind') == 'derived':
+                assessed_cost['evidence_status'] = 'derived'
+                if obs.get('classification') == 'initial_consortium_total':
+                    assessed_cost['pricing_mode'] = 'initial_consortium_total'
             cost_candidates.append(((4, 1, obs.get('reference_date') or ''), assessed_cost))
 
-    best_cost = max(cost_candidates, key=lambda item: item[0])[1] if cost_candidates else None
-    best_duration = max(duration_candidates, key=lambda item: item[0])[1] if duration_candidates else None
+    best_cost = _pick_unambiguous_candidate(cost_candidates, 'total_construction_cost_krw')
+    best_duration = _pick_unambiguous_candidate(duration_candidates, 'base_months_rounded')
     return best_cost, best_duration, unconfirmed_candidates
+
+
+PYEONG_TO_M2_RATE_FACTOR = Decimal('0.3025')
+UNIT_RATE_FIELDS = frozenset({'construction_contract', 'construction_cost_amendment'})
+
+
+def _format_rate_decimal(value: Decimal) -> str:
+    text = format(value.quantize(Decimal('0.000001'), rounding=ROUND_HALF_UP), 'f')
+    return text.rstrip('0').rstrip('.') if '.' in text else text
+
+
+def select_direct_unit_rate_from_project(project: dict | None) -> dict | None:
+    """Extract an eligible direct unit-rate construction cost observation (KRW/pyeong or KRW/m2)."""
+    if not isinstance(project, dict) or project.get('identity_conflict'):
+        return None
+
+    excluded_obs_keys: set[tuple[str, str, Decimal]] = set()
+    active_finance_keys: set[tuple[str, str, Decimal]] = set()
+    for obs in project.get('observations') or []:
+        if not isinstance(obs, dict) or not _is_excluded_construction_record(obs):
+            continue
+        dec, err = _parse_positive_decimal(obs.get('value'), 'unit_rate')
+        url = obs.get('source_url')
+        unit = obs.get('unit')
+        if not err and dec is not None and isinstance(url, str) and isinstance(unit, str):
+            excluded_obs_keys.add((url, unit, dec))
+
+    finance_candidates: list[tuple[tuple, dict]] = []
+    for row in project.get('finance') or []:
+        if not isinstance(row, dict) or _is_excluded_construction_record(row):
+            continue
+        if row.get('status') not in ('observed', 'derived'):
+            continue
+        field = row.get('field')
+        if field not in UNIT_RATE_FIELDS:
+            continue
+        unit = row.get('unit')
+        if unit not in ('원/평', '원/㎡'):
+            continue
+        raw_val = row.get('value')
+        dec, err = _parse_positive_decimal(raw_val, 'unit_rate')
+        ref_date = row.get('date')
+        source_url = row.get('url')
+        if err or dec is None or not _valid_iso_date(ref_date) or not isinstance(source_url, str) or not source_url.strip():
+            continue
+        if (source_url, unit, dec) in excluded_obs_keys:
+            continue
+        active_finance_keys.add((source_url, unit, dec))
+        converted = _format_rate_decimal(dec * PYEONG_TO_M2_RATE_FACTOR if unit == '원/평' else dec)
+        amendment_rank = 1 if field == 'construction_cost_amendment' else 0
+        finance_candidates.append((
+            (amendment_rank, ref_date),
+            {
+                'field': field,
+                'converted_rate_krw_m2': converted,
+                'original_value': str(raw_val).strip(),
+                'original_unit': unit,
+                'evidence_status': 'derived' if row.get('status') == 'derived' else 'observed',
+                'vat_basis': 'unknown',
+                'source_url': source_url,
+                'reference_date': ref_date,
+                'document_id': row.get('version') or ref_date,
+                'edition': row.get('version') or ref_date,
+                'label': row.get('label') or '공사비 단가',
+                'kind': row.get('status'),
+                'classification': row.get('classification'),
+            },
+        ))
+
+    obs_candidates: list[tuple[tuple, dict]] = []
+    for obs in project.get('observations') or []:
+        if not isinstance(obs, dict) or _is_excluded_construction_record(obs):
+            continue
+        field = obs.get('field')
+        if field not in UNIT_RATE_FIELDS:
+            continue
+        if obs.get('verification') not in ('reviewed', 'derived'):
+            continue
+        if obs.get('kind') not in ('initial_contract', 'contract_amendment', 'observed', 'derived'):
+            continue
+        unit = obs.get('unit')
+        if unit not in ('원/평', '원/㎡'):
+            continue
+        raw_val = obs.get('value')
+        dec, err = _parse_positive_decimal(raw_val, 'unit_rate')
+        ref_date = obs.get('reference_date')
+        source_url = obs.get('source_url')
+        if err or dec is None or not _valid_iso_date(ref_date) or not isinstance(source_url, str) or not source_url.strip():
+            continue
+        converted = _format_rate_decimal(dec * PYEONG_TO_M2_RATE_FACTOR if unit == '원/평' else dec)
+        vat_basis = obs.get('vat_basis') if obs.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
+        amendment_rank = 1 if (obs.get('kind') == 'contract_amendment' or obs.get('classification') == 'amendment' or field == 'construction_cost_amendment') else 0
+        active_match_rank = 1 if (source_url, unit, dec) in active_finance_keys else 0
+        obs_candidates.append((
+            (active_match_rank, amendment_rank, ref_date),
+            {
+                'field': field,
+                'converted_rate_krw_m2': converted,
+                'original_value': str(raw_val).strip(),
+                'original_unit': unit,
+                'evidence_status': 'derived' if obs.get('kind') == 'derived' else 'observed',
+                'vat_basis': vat_basis,
+                'source_url': source_url,
+                'reference_date': ref_date,
+                'document_id': obs.get('document_id') or ref_date,
+                'edition': obs.get('edition') or obs.get('document_id') or ref_date,
+                'label': obs.get('label') or '공사비 단가',
+                'kind': obs.get('kind'),
+                'classification': obs.get('classification'),
+            },
+        ))
+
+    if obs_candidates:
+        return _pick_unambiguous_candidate(obs_candidates, 'converted_rate_krw_m2')
+    return _pick_unambiguous_candidate(finance_candidates, 'converted_rate_krw_m2')
+
+
+def extract_direct_duration_observation(project: dict | None) -> dict | None:
+    """Extract structured direct construction duration (months) without display-label heuristics."""
+    if not isinstance(project, dict) or project.get('identity_conflict'):
+        return None
+    candidates: list[tuple[tuple[str, int], dict]] = []
+    for source_list, verification_key, date_key, url_key in (
+        (project.get('observations') or [], 'verification', 'reference_date', 'source_url'),
+        (project.get('finance') or [], 'status', 'date', 'url'),
+    ):
+        for idx, row in enumerate(source_list):
+            if not isinstance(row, dict) or row.get('field') != 'construction_period_months':
+                continue
+            if _is_excluded_construction_record(row):
+                continue
+            status = row.get(verification_key)
+            if status not in ('reviewed', 'observed', 'derived'):
+                continue
+            if row.get('unit') not in ('개월', 'months'):
+                continue
+            raw_val = row.get('value')
+            try:
+                months_dec = Decimal(str(raw_val))
+            except Exception:
+                continue
+            if not months_dec.is_finite() or months_dec <= 0 or months_dec != months_dec.to_integral_value():
+                continue
+            months = int(months_dec)
+            if not 1 <= months <= 240:
+                continue
+            ref_date = row.get(date_key)
+            source_url = row.get(url_key)
+            if not isinstance(source_url, str) or not source_url.strip():
+                continue
+            candidates.append(((str(ref_date or ''), idx), {
+                'classification': 'direct_contract_evidence',
+                'evidence_status': 'derived' if status == 'derived' or row.get('kind') == 'derived' else 'observed',
+                'requires_user_confirmation': False,
+                'rule_id': 'direct_contract',
+                'cell_key': 'contract_disclosed',
+                'duration_semantics': 'contractual_construction_period_months',
+                'base_months_p50': float(months),
+                'base_months_rounded': months,
+                'contract_start_month': None,
+                'contract_end_month': None,
+                'document_id': row.get('document_id') or row.get('version') or ref_date,
+                'source_ref': source_url,
+                'as_of': ref_date,
+                'warnings': [],
+                'limitations': [
+                    '공시된 약정 공사기간이며 실제 착공·사용승인 일정과 차이가 발생할 수 있습니다.',
+                ],
+            }))
+    return max(candidates, key=lambda item: item[0])[1] if candidates else None
+
+
+def select_best_construction_cost_evidence(project: dict | None) -> tuple[str | None, dict | None, dict | None, list[dict]]:
+    """Resolve conflicting contract totals and unit rates by contract scope, edition, and amendment precedence."""
+    direct_cost, direct_duration, unconfirmed = select_direct_contracts_from_project(project)
+    resolved_duration = direct_duration or extract_direct_duration_observation(project)
+    unit_rate = select_direct_unit_rate_from_project(project)
+    if direct_cost is None and unit_rate is None:
+        return None, None, resolved_duration, unconfirmed
+    if direct_cost is not None and unit_rate is None:
+        return 'total', direct_cost, resolved_duration, unconfirmed
+    if unit_rate is not None and direct_cost is None:
+        return 'unit_rate', unit_rate, resolved_duration, unconfirmed
+
+    # Both exist: resolve strictly by established amendment status or identical source filing.
+    cost_date = str(direct_cost.get('as_of') or '')
+    rate_date = str(unit_rate.get('reference_date') or '')
+    rate_is_amendment = (
+        unit_rate.get('classification') == 'amendment'
+        or unit_rate.get('kind') == 'contract_amendment'
+        or unit_rate.get('field') == 'construction_cost_amendment'
+    )
+    cost_is_amendment = (
+        direct_cost.get('source_classification') == 'amendment'
+        or direct_cost.get('kind') == 'contract_amendment'
+        or direct_cost.get('field') == 'construction_cost_amendment'
+    )
+    if rate_is_amendment and not cost_is_amendment and _valid_iso_date(rate_date) and _valid_iso_date(cost_date) and rate_date > cost_date:
+        return 'unit_rate', unit_rate, resolved_duration, unconfirmed
+    if cost_is_amendment and not rate_is_amendment and _valid_iso_date(cost_date) and _valid_iso_date(rate_date) and cost_date > rate_date:
+        return 'total', direct_cost, resolved_duration, unconfirmed
+    same_filing = (
+        bool(unit_rate.get('source_url'))
+        and unit_rate.get('source_url') == direct_cost.get('source_ref')
+        and bool(rate_date)
+        and rate_date == cost_date
+    )
+    if same_filing:
+        return 'total', direct_cost, resolved_duration, unconfirmed
+
+    # Unresolved conflict between contract total and unit rate: retain as reference and fall back cleanly.
+    conflict_entries = list(unconfirmed)
+    conflict_entries.append({
+        'relationship': 'conflicting_evidence',
+        'reason': 'unresolved_total_unit_rate_conflict',
+        'total_document_id': direct_cost.get('document_id'),
+        'total_as_of': cost_date or None,
+        'rate_document_id': unit_rate.get('document_id'),
+        'rate_as_of': rate_date or None,
+    })
+    return None, None, resolved_duration, conflict_entries
 
 
 def resolve_cost_assumption(
@@ -442,10 +714,13 @@ def resolve_cost_assumption(
     """Resolve construction cost assumption with direct-contract precedence and fail-closed scope gating."""
     if direct_contract is not None:
         if direct_contract.get('classification') == 'direct_contract_evidence':
-            return direct_contract
-        assessed = assess_direct_contract_cost(direct_contract)
-        if assessed is not None:
-            return assessed
+            relationship = direct_contract.get('relationship')
+            if relationship is None or relationship in VERIFIED_RELATIONSHIPS:
+                return direct_contract
+        else:
+            assessed = assess_direct_contract_cost(direct_contract)
+            if assessed is not None:
+                return assessed
 
     rule_book = rules or load_rules()
     r = rule_book['cost_rules']

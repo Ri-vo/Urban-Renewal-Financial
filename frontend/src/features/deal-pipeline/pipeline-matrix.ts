@@ -14,8 +14,9 @@ export type DealSourceReview = { deal: DealCase; source: DealSource };
 export async function resolveDealSource(deal: DealCase, raw: string | null, inspect: Inspect, signal?: AbortSignal, inspectProject?: (catalogId: string, signal?: AbortSignal) => ReturnType<Inspect>): Promise<DealSource> {
   const draft = reviewState.restoreInputs(raw);
   const selection = draft?.sourceSelection;
+  const boundRequests = draft ? (draft.restoreA ? [draft.restoreA, draft.restoreB] : [draft.restoreB]) : [];
   if (!draft || !selection) return { state: 'unbound', reason: '원천 명시 선택 없음 · 수동 제안은 공식 Site와 자동 연결하지 않습니다.' };
-  if (![draft.restoreA, draft.restoreB].every(input => input.plan.site_id === selection.site_id &&
+  if (!boundRequests.every(input => input.plan.site_id === selection.site_id &&
     input.scenario.site_id === selection.site_id && input.scenario.plan_id === input.plan.plan_id &&
     input.scenario.plan_version === input.plan.version)) {
     return { state: 'unavailable', reason: '제안 입력의 Site/Plan 결속 불일치 · 기존 근거와 자동 연결하지 않습니다.' };
@@ -30,7 +31,7 @@ export async function resolveDealSource(deal: DealCase, raw: string | null, insp
       draft.sourceSnapshot !== source.snapshot_id ||
       // Review selection.py owns this explicit Plan provenance prefix; it is not a B1 edition.
       !(selection.catalog_id && source.project_review?.catalog_id === selection.catalog_id) &&
-      ![draft.restoreA, draft.restoreB].every(input => input.plan.source_version === 'assumed-plan@' + source.source_version)) {
+      !boundRequests.every(input => input.plan.source_version === 'assumed-plan@' + source.source_version)) {
     return { state: 'unavailable', reason: '저장한 원천 판본·snapshot과 현재 자료가 다름 · 다시 조회·선택하세요.' };
   }
   const row = matrixCandidates(source).find(item => item.site_id === selection.site_id);

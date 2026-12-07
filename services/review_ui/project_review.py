@@ -1,6 +1,7 @@
 """Build a review from an exact catalog identity and its retained database evidence."""
 from services.source_geo.site_identity import project_identifiers_conflict, reviewed_site_backlinks
 
+import json
 import re
 from calendar import monthrange
 from copy import deepcopy
@@ -341,10 +342,250 @@ def inspect_project(catalog_id):
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)
+    published_schedule = _validated_published_sale_schedule(
+        fields.get('published_sale_schedule') if isinstance(fields, dict) else None,
+        identity_conflict=bool(project.get('identity_conflict')),
+    )
+    if published_schedule is not None:
+        project['published_sale_schedule'] = published_schedule
     from .project_regulatory_evaluation import evaluate_project_regulations
     project['regulatory_evaluations'] = evaluate_project_regulations(source)
+    request = initialize_project_finance(source, request)
     return dict(contract_version='review-source-1', fixture_case='recorded', simulated=False,
                 response=source, view=source_view(source), financial_mapping_verified=False), request
+
+
+def _validated_published_sale_schedule(raw, *, identity_conflict=False):
+    """Consume pre-normalized published general-sale payment schedule without project-specific inference."""
+    if identity_conflict or not isinstance(raw, dict):
+        return None
+    entries = raw.get('entries')
+    if not isinstance(entries, list) or not entries:
+        return None
+    return deepcopy(raw)
+
+
+def initialize_project_finance(source, request):
+    """Auto-connect eligible direct observations and supported benchmarks into the initial ReviewRequest."""
+    project = source.get('project_review') or {}
+    if project.get('identity_conflict'):
+        return request
+
+    from domain.finance.construction_benchmarks import select_best_construction_cost_evidence
+    from services.x1_consumer.finance_input import sync_construction_semantic_scope
+    from .construction_benchmarks import BENCHMARK_VERSION, build_cost_adoption_request, recommend_for_session
+
+    next_req = deepcopy(request)
+    catalog_date = project.get('catalog_date') or '2026-11-05'
+
+    # 1) Cost initialization (Priority: user-applied > resolved direct total/rate > supported benchmark > unknown)
+    has_existing_cost = (
+        next_req.get('p33_construction_total') is not None
+        or (next_req.get('scenario') or {}).get('construction_rate_krw_m2') is not None
+    )
+    cost_kind, best_cost, direct_duration, _ = select_best_construction_cost_evidence(project)
+    recommendation = None
+
+    if not has_existing_cost:
+        if cost_kind == 'total' and best_cost is not None and best_cost.get('total_construction_cost_krw'):
+            total_krw = int(best_cost['total_construction_cost_krw'])
+            ev_status = best_cost.get('evidence_status') or 'observed'
+            vat_basis = best_cost.get('vat_basis') or 'unknown'
+            source_ref = best_cost.get('source_ref') or ''
+            as_of = best_cost.get('as_of') or catalog_date
+            note_payload = {
+                'classification': best_cost.get('classification') or 'direct_contract_evidence',
+                'source_classification': best_cost.get('source_classification'),
+                'pricing_mode': best_cost.get('pricing_mode'),
+                'evidence_status': ev_status,
+                'vat_basis': vat_basis,
+                'document_id': best_cost.get('document_id'),
+                'edition': best_cost.get('edition'),
+                'source_ref': source_ref,
+                'as_of': as_of,
+                'confirmation': 'auto_initial',
+            }
+            note_text = json.dumps(note_payload, ensure_ascii=False)
+            next_req['scenario']['construction_rate_krw_m2'] = None
+            next_req['p33_construction_total'] = {
+                'value': total_krw,
+                'unit': 'KRW',
+                'status': ev_status,
+                'source_ref': source_ref,
+                'as_of': as_of,
+                'note': note_text,
+            }
+            next_req['budget']['base_evidence']['construction'] = {
+                'status': ev_status,
+                'source_ref': source_ref,
+                'as_of': as_of,
+                'vat_basis': vat_basis,
+                'note': note_text,
+            }
+            sync_construction_semantic_scope(
+                next_req,
+                includes_finance=None,
+                preserve_includes_finance=False,
+                evidence_ref=source_ref,
+                create_if_missing=True,
+            )
+        elif cost_kind == 'unit_rate' and best_cost is not None:
+            unit_rate = best_cost
+            source_ref = unit_rate['source_url']
+            as_of = unit_rate.get('reference_date') or catalog_date
+            vat_basis = unit_rate.get('vat_basis') if unit_rate.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
+            note_payload = {
+                'classification': 'direct_unit_rate_evidence',
+                'source_classification': unit_rate.get('classification'),
+                'field': unit_rate.get('field'),
+                'original_value': unit_rate['original_value'],
+                'original_unit': unit_rate['original_unit'],
+                'converted_rate_krw_m2': unit_rate['converted_rate_krw_m2'],
+                'conversion_factor': '0.3025',
+                'label': unit_rate.get('label'),
+                'document_id': unit_rate.get('document_id'),
+                'edition': unit_rate.get('edition'),
+                'vat_basis': vat_basis,
+                'confirmation': 'auto_initial',
+            }
+            next_req.pop('p33_construction_total', None)
+            next_req['scenario']['construction_rate_krw_m2'] = unit_rate['converted_rate_krw_m2']
+            next_req['budget']['base_evidence']['construction'] = {
+                'status': unit_rate['evidence_status'],
+                'source_ref': source_ref,
+                'as_of': as_of,
+                'vat_basis': vat_basis,
+                'note': json.dumps(note_payload, ensure_ascii=False),
+            }
+            sync_construction_semantic_scope(
+                next_req,
+                includes_finance=None,
+                preserve_includes_finance=False,
+                evidence_ref=source_ref,
+                create_if_missing=True,
+            )
+        else:
+            recommendation = recommend_for_session({'source': source, 'request': next_req})
+            cost_rec = recommendation.get('cost') or {}
+            if cost_rec.get('classification') == 'supported_benchmark' and cost_rec.get('unit_rate_p50_krw_m2') is not None:
+                next_req = build_cost_adoption_request(
+                    next_req,
+                    recommendation,
+                    percentile='p50',
+                    preserve_construction_basis=True,
+                    confirmation='auto_initial',
+                )
+
+    # 2) Construction duration initialization (without fabricating start/end months)
+    existing_sched = next_req.get('project_schedule') or {}
+    existing_bench = next_req.get('construction_benchmark') or {}
+    has_existing_duration = (
+        existing_sched.get('construction_start') is not None
+        or existing_sched.get('construction_end') is not None
+        or isinstance(existing_bench.get('duration'), dict)
+    )
+    if not has_existing_duration:
+        dur_source = direct_duration
+        if dur_source is not None and dur_source.get('base_months_rounded'):
+            dur_meta = {
+                'benchmark_version': BENCHMARK_VERSION,
+                'classification': 'direct_contract_evidence',
+                'rule_id': dur_source.get('rule_id') or 'direct_contract',
+                'cell_key': dur_source.get('cell_key') or 'contract_disclosed',
+                'duration_source': 'direct_contract',
+                'adopted_months': int(dur_source['base_months_rounded']),
+                'construction_start': None,
+                'construction_end': None,
+                'duration_semantics': dur_source.get('duration_semantics') or 'contractual_construction_period_months',
+                'base_months_p50': dur_source.get('base_months_p50'),
+                'document_id': dur_source.get('document_id'),
+                'as_of': dur_source.get('as_of') or catalog_date,
+                'source_ref': dur_source.get('source_ref') or '',
+                'warnings': dur_source.get('warnings') or [],
+                'limitations': dur_source.get('limitations') or [],
+                'confirmation': 'auto_initial',
+            }
+            bench = deepcopy(existing_bench)
+            bench['benchmark_version'] = BENCHMARK_VERSION
+            bench['duration'] = dur_meta
+            next_req['construction_benchmark'] = bench
+        else:
+            if recommendation is None:
+                recommendation = recommend_for_session({'source': source, 'request': next_req})
+            dur_rec = recommendation.get('duration') or {}
+            if dur_rec.get('classification') == 'supported_benchmark' and dur_rec.get('base_months_p50') is not None:
+                months = round(float(dur_rec['base_months_p50']))
+                dur_meta = {
+                    'benchmark_version': dur_rec['benchmark_version'],
+                    'classification': dur_rec['classification'],
+                    'rule_id': dur_rec['rule_id'],
+                    'cell_key': dur_rec['cell_key'],
+                    'duration_source': 'p50',
+                    'adopted_months': months,
+                    'construction_start': None,
+                    'construction_end': None,
+                    'primary_cohort': dur_rec.get('primary_cohort'),
+                    'recent_sensitivity_cohort': dur_rec.get('recent_sensitivity_cohort'),
+                    'duration_semantics': dur_rec.get('duration_semantics'),
+                    'sample_n': dur_rec.get('sample_n'),
+                    'p10_months': dur_rec.get('p10_months'),
+                    'p25_months': dur_rec.get('p25_months'),
+                    'base_months_p50': dur_rec.get('base_months_p50'),
+                    'p75_months': dur_rec.get('p75_months'),
+                    'p90_months': dur_rec.get('p90_months'),
+                    'recent_2020_2026_n': dur_rec.get('recent_2020_2026_n'),
+                    'recent_2020_2026_p50_months': dur_rec.get('recent_2020_2026_p50_months'),
+                    'recent_2020_2026_p75_months': dur_rec.get('recent_2020_2026_p75_months'),
+                    'as_of': dur_rec.get('as_of'),
+                    'source_ref': dur_rec.get('source_ref'),
+                    'source_provenance': dur_rec.get('source_provenance'),
+                    'warnings': dur_rec.get('warnings') or [],
+                    'limitations': dur_rec.get('limitations') or [],
+                    'confirmation': 'auto_initial',
+                }
+                bench = deepcopy(existing_bench)
+                bench['benchmark_version'] = BENCHMARK_VERSION
+                bench['duration'] = dur_meta
+                next_req['construction_benchmark'] = bench
+
+    # 3) Connect complete & horizon-compatible published general-sale receipt schedules (R2.4)
+    published_schedule = project.get('published_sale_schedule')
+    periods = (next_req.get('scenario') or {}).get('periods') or []
+    existing_payments = (next_req.get('project_schedule') or {}).get('payments')
+    existing_receipts = (next_req.get('scenario') or {}).get('receipt_weights')
+    has_receipts = isinstance(existing_receipts, list) and any(w is not None for w in existing_receipts)
+    if (isinstance(published_schedule, dict)
+            and existing_payments is None
+            and not has_receipts
+            and periods):
+        entries = published_schedule.get('entries') or []
+        sale_start = published_schedule.get('sale_start')
+        all_months_valid = (
+            isinstance(sale_start, str)
+            and sale_start in periods
+            and bool(entries)
+            and all(isinstance(row.get('month'), str) and row['month'] in periods and row['month'] >= sale_start
+                    and type(row.get('bps')) is int and 0 < row['bps'] <= 10_000 for row in entries)
+            and sum(row['bps'] for row in entries) == 10_000
+        )
+        if all_months_valid:
+            candidate_schedule = {
+                'construction_start': (next_req.get('project_schedule') or {}).get('construction_start'),
+                'construction_end': (next_req.get('project_schedule') or {}).get('construction_end'),
+                'sale_start': sale_start,
+                'payments': [{'kind': row['kind'], 'month': row['month'], 'bps': row['bps']} for row in entries],
+            }
+            from services.x1_consumer.project_schedule import general_sale_weights
+            candidate_req = deepcopy(next_req)
+            candidate_req['project_schedule'] = candidate_schedule
+            try:
+                weights = general_sale_weights(candidate_req)
+                if weights and all(w is not None for w in weights):
+                    next_req['project_schedule'] = candidate_schedule
+            except ContractError:
+                pass
+
+    return next_req
 
 
 def regional_assumptions(record):

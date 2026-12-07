@@ -151,12 +151,13 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const basisMismatch = basisBlocked && basisA !== null && basisB !== null && basisA !== basisB;
   const includesPlanChange = comparable?.changed_input_paths.some(path => path !== 'plan.version' && (path === 'plan' || path.startsWith('plan.') || path.startsWith('/plan'))) ?? false;
 
+  const baselineEligible = reviewState.hasValidPreFinancingBaseline(alternative);
   return <section className="card" aria-labelledby="scenario-comparison-heading">
     <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '자금조달 조건 비교'}</h2>
     <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '동일 사업지의 자금조달 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
     <section className="run-validity" aria-labelledby="run-validity-heading">
       <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
-      <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '기준 입력 설정됨 · 비교 실행 시 산정' : '기준안 미설정 · 상단의 ‘현재 조건을 기준안으로 설정’으로 지정하세요'}</dd></div>
+      <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '기준 입력 설정됨 · 비교 실행 시 산정' : baselineEligible ? '기준안 미설정 · 상단의 ‘현재 조건을 기준안으로 설정’으로 지정하세요' : '기준안 미설정 · 일반분양 수입·직접공사비·금융 전 부분 수지 산정 후 설정 가능'}</dd></div>
         <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
       {alternative && !hasB && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재산정</a>}
     </section>
@@ -169,9 +170,11 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
         ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.'
         : hasB && baselineConfigured
           ? '기준안 입력이 저장되어 있습니다. ‘기준안과 수정안 비교하기’를 누르면 기준안을 계산해 비교합니다.'
-          : hasB
+          : hasB && baselineEligible
             ? '상단의 ‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.'
-            : '비교하려면 먼저 수정안의 사업수지를 산정(또는 재산정)하세요.'}
+            : hasB
+              ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정되어야 기준안 설정과 비교를 실행할 수 있습니다.'
+              : '비교하려면 먼저 수정안의 사업수지를 산정(또는 재산정)하세요.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}

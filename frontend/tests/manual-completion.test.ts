@@ -82,21 +82,24 @@ test('unit-rate adoption preserves unknown VAT/finance by default and calculates
   };
 
   const financeRow = {
+    field: 'construction_cost_amendment' as const,
     label: '변경 공사비', value: '7130000', unit: '원/평' as const, version: '32086338',
     date: '2024-10-30', url: 'https://opengov.seoul.go.kr/test', sha256: null, applied: false, status: 'observed' as const,
   };
   // Default adoption preserves unresolved VAT & finance inclusion (never fabricates not_applicable / false)
   const rawAdopted = adoptConstructionUnitRate(base, {
+    field: financeRow.field,
     label: financeRow.label, value: financeRow.value, unit: financeRow.unit,
-    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed',
+    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed' as const,
   });
   assert.equal((rawAdopted.budget.base_evidence as any).construction.vat_basis, 'unknown');
   assert.equal((rawAdopted as any).semantic_scope, undefined);
 
   // Explicit user-declared VAT & finance exclusion via real Python Session path
   const declared = adoptConstructionUnitRate(base, {
+    field: financeRow.field,
     label: financeRow.label, value: financeRow.value, unit: financeRow.unit,
-    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed',
+    version: financeRow.version, referenceDate: financeRow.date, sourceUrl: financeRow.url, status: 'observed' as const,
   }, { vatBasis: 'excluded', includesFinance: false, basis: 'total_gfa_m2' });
   const script = `import json,sys\nfrom services.x1_consumer.factory import build_pipeline\np=build_pipeline('manual',calculate=False)\nt=p.view()\nr=json.load(sys.stdin)\np.edit(p.revision,r)\nm=t['screening_mapping']; m['plan_version']=p.request['plan']['version']\np.attach_screening(p.revision,t['screening_input'],t['rule_id'],m)\np.accept(p.execute(p.begin(),p.screening_service))\nv=p.view()\nprint(json.dumps(dict(status=v['calculation_status'], metrics=v['result']['scoped_metrics'], reason=v['result'].get('semantic_reason'))))`;
   const reply = JSON.parse(execFileSync('python', ['-B', '-c', script], { cwd: '..', encoding: 'utf8', input: JSON.stringify(declared) }));
@@ -147,6 +150,7 @@ test('PR B: sequential source adoption prevents carryover, preserves provenance,
     verification: 'derived' as const, scope: '계약 단가', vat_basis: 'excluded' as const,
   };
   const sourceB = {
+    field: 'construction_cost_amendment' as const,
     label: '변경 추정 단가', value: '7500000', unit: '원/평' as const,
     version: 'DOC-B', referenceDate: '2025-02-20',
     sourceUrl: 'https://example.com/doc-b.pdf', status: 'observed' as const,

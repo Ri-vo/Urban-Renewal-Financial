@@ -301,3 +301,127 @@ def test_x1_quantity_endpoint_calculates_statelessly():
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def test_r2_conflicting_notice_blocks_fallback_only_for_conflicted_field():
+    source, request = _base_source_and_request()
+    # Latest notices disagree on recorded_gross_floor_area_m2 (147240 vs 150000),
+    # while earlier/unconflicted document still provides legal_site_area_m2.
+    source['project_review']['regulatory_evidence'] = {
+        'administrative_notices': {
+            'status': 'conflicting',
+            'selected_area_edition': None,
+            'editions': [
+                {
+                    'document_id': 'doc-2025-a',
+                    'source_sha256': 'a' * 64,
+                    'reference_date': '2025-08-14',
+                    'recorded_values': {
+                        'recorded_gross_floor_area_m2': {'status': 'confirmed', 'values': ['147240.40']},
+                    },
+                },
+                {
+                    'document_id': 'doc-2025-b',
+                    'source_sha256': 'b' * 64,
+                    'reference_date': '2025-08-14',
+                    'recorded_values': {
+                        'recorded_gross_floor_area_m2': {'status': 'confirmed', 'values': ['150000.00']},
+                    },
+                },
+            ],
+        },
+    }
+    source['project_review']['observations'] = [
+        {
+            'document_id': 'doc-early-site',
+            'kind': 'approved_plan',
+            'verification': 'reviewed',
+            'status': 'observed',
+            'reference_date': '2023-05-01',
+            'field': 'site_area_m2',
+            'value': '33672.80',
+            'unit': '㎡',
+        },
+        {
+            'document_id': 'doc-2025-a',
+            'kind': 'approved_plan',
+            'verification': 'reviewed',
+            'status': 'observed',
+            'reference_date': '2025-08-14',
+            'field': 'gross_floor_area_m2',
+            'value': '147240.40',
+            'unit': '㎡',
+        },
+    ]
+    source['project_review']['spatial'] = [
+        {
+            'label': '총연면적',
+            'field': 'gross_floor_area_m2',
+            'value': '147240.40',
+            'unit': '㎡',
+            'version': 'doc-2025-a',
+            'date': '2025-08-14',
+            'url': 'https://example.com',
+            'sha256': 'a' * 64,
+            'applied': True,
+            'status': 'observed',
+        },
+    ]
+
+    initialized = initialize_development_plan(source, request)
+    # Conflict blocks observed_total_gfa_m2 fallback, while non-conflicted earlier site_area_m2 stays usable
+    assert initialized['plan']['areas'].get('observed_total_gfa_m2') is None
+    assert initialized['plan']['areas'].get('legal_site_area_m2') == '33672.80'
+
+    rec = recommend_for_session({'request': initialized, 'source': source, 'result': None})
+    assert rec['inputs_used']['total_gfa_m2'] is None
+
+
+def test_r3a_aggregate_general_sale_without_products_preserves_quantity_and_blocks_mock_revenue():
+    _, base_req = _base_source_and_request()
+    plan = deepcopy(base_req['plan'])
+    plan['products'] = None
+    plan['total_units'] = 983
+    plan['allocations'] = {'general_sale': 576, 'member_including_reserved': 259, 'rental': 148}
+
+    q = c1.calculate(plan)
+    assert q['values']['general_sale_units'] == 576
+    assert q['general_sale_coverage'] == 'aggregate'
+
+    scenario = deepcopy(base_req['scenario'])
+    scenario['price_rows'] = []
+    mock = c1.mock_finance(q, scenario)
+    assert mock['general_sale_revenue_krw'] is None
+
+
+def test_r4a_incompatible_unit_rate_area_basis_is_not_substituted_to_total_gfa():
+    source, request = _base_source_and_request()
+    request['plan']['areas']['observed_total_gfa_m2'] = '100000'
+    request['plan']['construction_basis'] = 'explicit'
+    request['plan']['construction_basis_area_m2'] = None
+    source['project_review']['observations'] = [
+        {
+            'document_id': 'doc-rate-incompat',
+            'kind': 'initial_contract',
+            'verification': 'reviewed',
+            'field': 'construction_contract',
+            'label': '공급면적 기준 단가',
+            'value': '7000000',
+            'unit': '원/평',
+            'area_basis': 'supply_m2',
+            'vat_basis': 'excluded',
+            'reference_date': '2025-05-08',
+            'source_url': 'https://example.com/rate',
+        },
+    ]
+
+    fin_req = initialize_project_finance(source, request)
+    assert fin_req['scenario']['construction_rate_krw_m2'] is not None
+    assert fin_req['plan']['construction_basis'] == 'explicit'
+
+    # Unknown basis preliminary estimate defaults to total_gfa_m2 with explicit assumption metadata
+    source['project_review']['observations'][0].pop('area_basis')
+    fin_prelim = initialize_project_finance(source, request)
+    assert fin_prelim['plan']['construction_basis'] == 'total_gfa_m2'
+    note_obj = json.loads(fin_prelim['budget']['base_evidence']['construction']['note'])
+    assert note_obj['area_basis_assumption'] == 'preliminary_total_gfa'

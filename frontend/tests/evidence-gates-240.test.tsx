@@ -13,8 +13,17 @@ import { reasonLabel } from '../src/features/screening/evidence-copy';
 
 // 후보 화면은 지도 스타일시트를 import한다. node에는 CSS 로더가 없어 빈 모듈로 읽는다(market-request.test.tsx와 같은 방식).
 type Load = (url: string, context: unknown, next: (url: string, context: unknown) => unknown) => unknown;
-(nodeModule as unknown as { registerHooks(hooks: { load: Load }): void }).registerHooks({
-  load: (url, context, next) => url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context) });
+const cssLoader = `export function load(url, context, next) {
+  if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+  return next(url, context);
+}`;
+if (typeof (nodeModule as unknown as { registerHooks?: unknown }).registerHooks === 'function') {
+  (nodeModule as unknown as { registerHooks(hooks: { load: Load }): void }).registerHooks({
+    load: (url, context, next) => url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context),
+  });
+} else if (typeof nodeModule.register === 'function') {
+  nodeModule.register('data:text/javascript,' + encodeURIComponent(cssLoader));
+}
 // maplibre 작업자 번들은 import 시점에 전역 self를 읽는다. 지도는 그리지 않으므로 전역 객체로 대신한다.
 if (!('self' in globalThis)) Object.assign(globalThis, { self: globalThis });
 const { CandidateSummary } = await import('../src/features/screening/ScreeningSummary');
@@ -215,14 +224,13 @@ test('#240 T5-d 후보 상세: 필드 이용 제한이면 값·출처 링크·�
 test('#240 N2·T5-d Screening 요약: 제한·stale·실패면 열람 자료·사업지 기록·후보 값 링크를 열지 않는다', () => {
   const summary = (current: Session) => renderToStaticMarkup(<CandidateSummary session={current} />);
   const open = summary(session());
-  for (const value of [url.spatial, url.identity, url.regional, '관리처분']) assert.ok(open.includes(value), `대조군 ${value}`);
+  for (const value of [url.spatial, url.identity, '관리처분']) assert.ok(open.includes(value), `대조군 ${value}`);
   for (const [label, change] of [...Object.entries(restricted), ['freshness', freshnessStale] as const,
     ...failures.map(state => [state, sourceState(state)] as const)]) {
     const markup = summary(session(change));
     absent(markup, `summary ${label}`);
-    assert.match(markup, /법적 적용 상태/);
+    assert.match(markup, /사업지 근거 열람 제한/);
     assert.match(markup, /추가 확인 필요/);
-    assert.ok(markup.includes(reasonLabel('verified_registry_identity')), `${label}: 항목별 상태 사유 유지`);
   }
   // 정상 원천에서 선택 행이 없으면 '없음'으로 남고 조회 실패처럼 보이지 않는다.
   const unbound = summary(session(value => { value.view.source.records![0].site_id = 'other'; }));

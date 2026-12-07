@@ -78,16 +78,27 @@ export function formatCountDisplay(raw: string | number | null | undefined): str
   return Math.trunc(num).toLocaleString('ko-KR');
 }
 
+function hasEvidenceReference(evidenceIds: unknown[], ...candidates: Array<string | null | undefined>): boolean {
+  const valid = candidates.filter((c): c is string => typeof c === 'string' && c.length > 0);
+  if (valid.length === 0) return false;
+  return valid.some(c => evidenceIds.includes(c));
+}
+
 function findMatchingSpatialRow(
   project: ProjectReview | undefined,
   fields: string[],
   value: unknown,
+  plan: Record<string, any>,
 ) {
   if (!project || value == null || project.identity_conflict) return undefined;
+  const evidenceIds = Array.isArray(plan.evidence_ids) ? (plan.evidence_ids as unknown[]) : [];
+  const mustVerifyLink = plan.evidence_status === 'assumed';
   return project.spatial.find(
     row =>
       row.status === 'observed' &&
+      row.applied !== false &&
       !isExcludedObs(row) &&
+      (!mustVerifyLink || hasEvidenceReference(evidenceIds, row.version, row.sha256)) &&
       ((row.field && fields.includes(row.field)) ||
         (fields.includes('total_units') && /^(총\s*세대수|전체\s*세대수|공급\s*세대수|공급 예정 세대수)$/.test(row.label)) ||
         (fields.includes('general_sale_units') && row.label === '일반분양') ||
@@ -103,12 +114,16 @@ function findMatchingApprovedObs(
   fields: string[],
   labels: string[],
   value: unknown,
+  plan: Record<string, any>,
 ) {
   if (!project || value == null || project.identity_conflict) return undefined;
+  const evidenceIds = Array.isArray(plan.evidence_ids) ? (plan.evidence_ids as unknown[]) : [];
+  const mustVerifyLink = plan.evidence_status === 'assumed';
   return (project.observations ?? []).find(
     obs =>
       !isExcludedObs(obs) &&
       (obs.kind === 'approved_plan' || obs.kind === 'published_plan') &&
+      (!mustVerifyLink || hasEvidenceReference(evidenceIds, obs.document_id, obs.edition, obs.source_sha256)) &&
       (fields.includes(obs.field) || labels.includes(obs.label)) &&
       Number(obs.value) === Number(value),
   );
@@ -130,8 +145,8 @@ export function resolveFieldProvenance(
   const rawTotalUnits = plan.total_units;
   if (rawTotalUnits != null) {
     const officialSupply =
-      findMatchingSpatialRow(project, ['total_units'], rawTotalUnits) ??
-      findMatchingApprovedObs(project, ['total_units'], ['총세대수', '전체 세대수'], rawTotalUnits);
+      findMatchingSpatialRow(project, ['total_units'], rawTotalUnits, plan) ??
+      findMatchingApprovedObs(project, ['total_units'], ['총세대수', '전체 세대수'], rawTotalUnits, plan);
     const fromCatalog =
       !officialSupply &&
       catalogUnits != null &&
@@ -165,8 +180,8 @@ export function resolveFieldProvenance(
       generalSale = { kind: 'derived', label: '주택형별 합계' };
     } else {
       const officialSale =
-        findMatchingSpatialRow(project, ['general_sale_units'], rawSale) ??
-        findMatchingApprovedObs(project, ['general_sale_units'], ['일반분양', '일반분양 세대수'], rawSale);
+        findMatchingSpatialRow(project, ['general_sale_units'], rawSale, plan) ??
+        findMatchingApprovedObs(project, ['general_sale_units'], ['일반분양', '일반분양 세대수'], rawSale, plan);
       generalSale = officialSale
         ? { kind: 'official', label: '공식 문서 기록', url: safeUrl('url' in officialSale ? officialSale.url : officialSale.source_url) }
         : { kind: 'assumed', label: '사용자 가정' };
@@ -177,8 +192,8 @@ export function resolveFieldProvenance(
   let totalGfa: FieldProvenance = { kind: 'unknown', label: '미확인' };
   if (areas.observed_total_gfa_m2 != null) {
     const match =
-      findMatchingSpatialRow(project, ['gross_floor_area_m2'], areas.observed_total_gfa_m2) ??
-      findMatchingApprovedObs(project, ['gross_floor_area_m2', 'observed_total_gfa_m2'], ['총연면적'], areas.observed_total_gfa_m2);
+      findMatchingSpatialRow(project, ['gross_floor_area_m2'], areas.observed_total_gfa_m2, plan) ??
+      findMatchingApprovedObs(project, ['gross_floor_area_m2', 'observed_total_gfa_m2'], ['총연면적'], areas.observed_total_gfa_m2, plan);
     totalGfa = {
       kind: 'official',
       label: '인가 문서 기록',
@@ -211,8 +226,8 @@ export function resolveFieldProvenance(
   let siteArea: FieldProvenance = { kind: 'unknown', label: '미확인' };
   if (siteAreaVal != null) {
     const match =
-      findMatchingSpatialRow(project, ['site_area_m2', 'legal_site_area_m2'], siteAreaVal) ??
-      findMatchingApprovedObs(project, ['site_area_m2', 'legal_site_area_m2'], ['대지면적'], siteAreaVal);
+      findMatchingSpatialRow(project, ['site_area_m2', 'legal_site_area_m2'], siteAreaVal, plan) ??
+      findMatchingApprovedObs(project, ['site_area_m2', 'legal_site_area_m2'], ['대지면적'], siteAreaVal, plan);
     siteArea = match
       ? { kind: 'official', label: '인가 문서 기록', shortLabel: '인가 문서' }
       : { kind: 'assumed', label: '사용자 가정', shortLabel: '사용자 가정' };
@@ -224,8 +239,8 @@ export function resolveFieldProvenance(
     footprint = { kind: 'derived', label: '건폐율 역산', shortLabel: '자동 산정' };
   } else if (footprintVal != null) {
     const match =
-      findMatchingSpatialRow(project, ['building_footprint_m2'], footprintVal) ??
-      findMatchingApprovedObs(project, ['building_footprint_m2'], ['건축면적'], footprintVal);
+      findMatchingSpatialRow(project, ['building_footprint_m2'], footprintVal, plan) ??
+      findMatchingApprovedObs(project, ['building_footprint_m2'], ['건축면적'], footprintVal, plan);
     footprint = match
       ? { kind: 'official', label: '인가 문서 기록', shortLabel: '인가 문서' }
       : { kind: 'assumed', label: '사용자 가정', shortLabel: '사용자 가정' };

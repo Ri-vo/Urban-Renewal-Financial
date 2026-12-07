@@ -4,6 +4,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { sessionSchema, type ProjectReview, type ReviewRequest, type Session } from '../src/contracts';
+import { ProjectFinanceInputs } from '../src/features/finance/FinanceAssumptionForm';
 import { DevelopmentPlanEvidence } from '../src/features/site-selection/ProjectReviewEvidence';
 import { SpatialStudio } from '../src/features/spatial-studio/SpatialStudio';
 import {
@@ -15,6 +16,7 @@ import {
   capturePlan,
   quantityForPlan,
 } from '../src/features/spatial-studio/studio-model';
+import { reviewState } from '../src/state';
 
 const SNAPSHOT_HEX = 'a'.repeat(64);
 const SHA_HEX = 'b'.repeat(64);
@@ -474,4 +476,128 @@ test('개발안 근거 모달은 문서별 그룹만 노출하고 molit/sha256/�
   const prov = resolveFieldProvenance(editedSession.view.request, editedSession.view.source.project_review);
   assert.equal(prov.totalGfa.kind, 'assumed');
   assert.equal(prov.totalGfa.label, '사용자 가정');
+
+  // R7: 사용자 가정 상태에서 근거 ID 링크가 빠진 수치는 숫자만 우연히 같아도 '공식 문서 기록'으로 표기하지 않는다.
+  const unlinkedAssumed = makeSpatialSession({
+    requestPatch: req => {
+      req.plan.evidence_status = 'assumed';
+      req.plan.evidence_ids = ['unrelated-user-note'];
+      req.plan.products = null;
+    },
+  });
+  const unlinkedProv = resolveFieldProvenance(unlinkedAssumed.view.request, unlinkedAssumed.view.source.project_review);
+  assert.equal(unlinkedProv.siteArea.kind, 'assumed');
+  assert.equal(unlinkedProv.totalUnits.kind, 'assumed');
+});
+
+test('R1: capturePlan은 명시적 null 또는 다른 개발안 요청에 대안 물량을 대체하지 않고 reviewState는 quantityBaseline을 독립 보존한다', () => {
+  const session = makeSpatialSession();
+  const baseReq = structuredClone(session.view.request);
+  (baseReq.plan.areas as Record<string, unknown>).observed_total_gfa_m2 = '100000';
+
+  // 명시적 null은 session의 물량으로 대체되지 않는다.
+  const failedCapture = capturePlan(session, baseReq, null);
+  assert.equal(failedCapture.quantity, null);
+
+  // 인자를 생략해도 요청이 세션과 다른 개발안이면 세션의 대안 물량을 넣지 않는다.
+  const mismatchedCapture = capturePlan(session, baseReq);
+  assert.equal(mismatchedCapture.quantity, null);
+
+  // Finance restoreA가 null이어도 quantityBaseline이 저장·복원되며, legacy JSON도 계속 읽힌다.
+  const serialized = reviewState.saveInputs({
+    case: 'manual',
+    restoreA: null,
+    restoreB: session.view.request,
+    quantityBaseline: baseReq,
+    decision: '',
+    note: '',
+  });
+  const read = reviewState.readInputs(serialized);
+  assert.equal(read.state, 'ok');
+  if (read.state === 'ok') {
+    assert.equal(read.inputs.restoreA, null);
+    assert.equal((read.inputs.quantityBaseline?.plan.areas as Record<string, unknown>).observed_total_gfa_m2, '100000');
+  }
+  const legacyRaw = JSON.stringify({
+    version: 'review-ui-1',
+    case: 'manual',
+    baseline: null,
+    alternative: session.view.request,
+    decision: '',
+    note: '',
+  });
+  const legacyRead = reviewState.readInputs(legacyRaw);
+  assert.equal(legacyRead.state, 'ok');
+});
+
+test('R4-A/R4-B: 직접 총액 대안 비교 시 기준안 면적을 보존하고 미확인 기준 단가는 총연면적 기준 가정으로 표기한다', () => {
+  const baseSession = makeSpatialSession({
+    requestPatch: req => {
+      req.plan.construction_basis = 'total_gfa_m2';
+      req.scenario.construction_rate_krw_m2 = '2400000';
+      req.budget.base_evidence.construction = {
+        status: 'observed',
+        source_ref: 'https://example.com/rate',
+        as_of: '2025-08-14',
+        vat_basis: 'excluded',
+        note: JSON.stringify({
+          classification: 'direct_unit_rate_evidence',
+          area_basis: 'unknown',
+          area_basis_assumption: 'preliminary_total_gfa',
+        }),
+      };
+    },
+  });
+  const baseline = capturePlan(baseSession, baseSession.view.request);
+
+  const altSession = makeSpatialSession({
+    requestPatch: req => {
+      req.p33_construction_total = {
+        value: 120_000_000_000,
+        status: 'observed',
+        source_ref: 'https://example.com/contract',
+        as_of: '2025-08-14',
+        note: '{}',
+      };
+      req.plan.construction_basis = null;
+      req.plan.construction_basis_area_m2 = null;
+    },
+  });
+
+  const rows = appliedPlanQuantities(baseline, altSession, false);
+  const basisRow = rows.find(r => r.key === 'construction_basis_area_m2');
+  assert.equal(basisRow?.aNotApplicable, false);
+  assert.equal(basisRow?.bNotApplicable, true);
+  assert.equal(basisRow?.incompatibleBasis, true);
+
+  const spatialHtml = renderToStaticMarkup(
+    <SpatialStudio
+      session={altSession}
+      baseline={baseline}
+      locked={false}
+      applying={false}
+      financeDraftDirty={false}
+      onDirtyChange={() => {}}
+      onApplyRequest={async () => {}}
+      onUndo={() => {}}
+      onNavigateFinance={() => {}}
+    />,
+  );
+  // 기준안 면적(147,240.40)은 보존되고 수정안에만 '해당 없음', 증감에는 '기준 상이'가 표시된다.
+  assert.match(spatialHtml, /147,240\.40/);
+  assert.match(spatialHtml, /해당 없음/);
+  assert.match(spatialHtml, /기준 상이/);
+
+  // R4-A: 계약 기준면적이 미확인인 직접 단가는 '총연면적 기준 가정'으로 표시된다.
+  const financeHtml = renderToStaticMarkup(
+    <ProjectFinanceInputs
+      session={baseSession}
+      project={baseSession.view.source.project_review}
+      busy={false}
+      blocked={false}
+      onDraftChange={() => {}}
+      onCalculate={() => {}}
+    />,
+  );
+  assert.match(financeHtml, /총연면적 기준 가정/);
 });

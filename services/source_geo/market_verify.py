@@ -2,7 +2,6 @@
 import argparse
 import json
 import os
-from decimal import Decimal
 from pathlib import Path
 
 import psycopg

@@ -11,7 +11,7 @@ from queue import Empty, LifoQueue
 from threading import BoundedSemaphore
 from urllib.parse import parse_qs
 
-from shapely.geometry import box, mapping, shape
+from shapely.geometry import box
 
 from services.data_adapter.service import digest
 

@@ -142,11 +142,40 @@ export function difference(a: string, b: string) {
   return `${amount < 0n ? '−' : amount > 0n ? '+' : ''}${whole}${fraction ? '.' + fraction : ''}`;
 }
 
+function matchesPlanQuantity(request: ReviewRequest, quantity: QuantityResult | null | undefined): quantity is QuantityResult {
+  const parsed = quantityResultSchema.safeParse(quantity).data;
+  if (!parsed) return false;
+  return (
+    parsed.site_id === request.plan.site_id &&
+    parsed.plan_id === request.plan.plan_id &&
+    parsed.plan_version === request.plan.version &&
+    parsed.source_version === request.plan.source_version
+  );
+}
+
+function samePlanBody(a: ReviewRequest['plan'], b: ReviewRequest['plan']) {
+  const stripVer = (val: unknown) => JSON.stringify(val, (key, item) => (key === 'version' ? undefined : item));
+  return (
+    a.site_id === b.site_id &&
+    a.plan_id === b.plan_id &&
+    a.source_version === b.source_version &&
+    stripVer(a) === stripVer(b)
+  );
+}
+
 export function capturePlan(session: Session, request: ReviewRequest, quantity?: QuantityResult | null) {
   const { view } = session;
+  const resolvedQuantity =
+    quantity !== undefined
+      ? matchesPlanQuantity(request, quantity)
+        ? quantity
+        : null
+      : samePlanBody(request.plan, view.request.plan)
+        ? quantityForPlan(session)
+        : null;
   return {
     request,
-    quantity: quantity ?? quantityForPlan(session),
+    quantity: resolvedQuantity,
     snapshot: view.snapshot_id,
     site: view.mapping.site_id,
     siteVersion: view.mapping.site_version,
@@ -198,6 +227,8 @@ export function appliedPlanQuantities(
   return quantityRows.map(([key, label]) => {
     const left = decimal.safeParse(a?.values[key]).data ?? null;
     const right = decimal.safeParse(b?.values[key]).data ?? null;
+    const aNotApplicable = key === 'construction_basis_area_m2' && aContractTotal;
+    const bNotApplicable = key === 'construction_basis_area_m2' && bContractTotal;
     const incompatibleBasis =
       key === 'construction_basis_area_m2' &&
       !!aRequest &&
@@ -209,6 +240,8 @@ export function appliedPlanQuantities(
       label,
       a: left,
       b: right,
+      aNotApplicable,
+      bNotApplicable,
       incompatibleBasis: compatible && incompatibleBasis,
       delta: compatible && sameBasis && left !== null && right !== null ? difference(left, right) : null,
     };

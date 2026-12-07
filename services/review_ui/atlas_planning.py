@@ -3,7 +3,6 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from hashlib import sha256
 from math import ceil, isfinite
-from time import monotonic
 from urllib.parse import parse_qs
 
 from shapely import to_wkb

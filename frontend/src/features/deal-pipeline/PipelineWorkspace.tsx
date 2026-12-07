@@ -12,6 +12,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { readProposalNote, saveProposalNote } from './proposal-note';
 import { CvModal } from '../../shared/ui/CvModal';
 import type { RestoreCarry } from '../finance/restore-carry';
+import type { BaselinePlan } from '../spatial-studio/studio-model';
 
 export interface LiveReview {
   session: Session;
@@ -19,6 +20,7 @@ export interface LiveReview {
   pair: { reply: Comparison; baseline: Session } | null;
   lastRun: Session | null;
   baseline: ReviewRequest | null;
+  quantityBaseline?: BaselinePlan | null;
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
   decisionInherited: boolean;

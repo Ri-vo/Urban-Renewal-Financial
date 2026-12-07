@@ -16,6 +16,7 @@ from domain.finance.construction_benchmarks import (
 from domain.quantity import c1_engine as c1
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
 from services.x1_consumer.sessions import SessionError
+from .project_review import conflicting_notice_area_keys, is_excluded_official_observation
 
 MONTH_RE = re.compile(r'^(?!0000)\d{4}-(0[1-9]|1[0-2])$')
 MAX_PERIODS = 120
@@ -138,11 +139,12 @@ def _extract_total_gfa_m2(plan: dict, plan_values: dict, project_review: dict | 
     )
     if plan_edited or not isinstance(project_review, dict) or project_review.get('identity_conflict'):
         return None
+    notices_meta = (project_review.get('regulatory_evidence') or {}).get('administrative_notices') or {}
+    if 'observed_total_gfa_m2' in conflicting_notice_area_keys(notices_meta):
+        return None
     candidates: list[tuple[str, str]] = []
     for obs in project_review.get('observations') or []:
-        if not isinstance(obs, dict):
-            continue
-        if obs.get('is_latest_valid') is False or obs.get('classification') in ('prior', 'termination', 'superseded'):
+        if is_excluded_official_observation(obs):
             continue
         if (
             obs.get('kind') == 'approved_plan'

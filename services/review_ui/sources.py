@@ -1,6 +1,6 @@
 """Offline B1 source inspection. Failure cases are explicit UI fixtures, never live claims."""
 from copy import deepcopy
-from services.data_adapter.service import DataService, VERSION, digest
+from services.data_adapter.service import DataService, digest
 from services.x1_consumer.session import source_view
 from .legal_notices import attach_legal_notices
 

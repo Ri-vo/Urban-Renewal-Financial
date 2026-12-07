@@ -291,8 +291,10 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
+          const areaBasis = (item as { area_basis?: string }).area_basis;
+          const compatibleBasis = !areaBasis || ['total_gfa_m2', 'explicit_or_total_gfa_required', 'unknown'].includes(areaBasis);
           onEdit(adoptConstructionUnitRate(request, item, {
-            ...(basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2 ? { basis: 'total_gfa_m2' } : {}),
+            ...(compatibleBasis && (basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2) ? { basis: 'total_gfa_m2' } : {}),
           }));
         }}>이 단가를 가정으로 채택</button>}
       </section>;

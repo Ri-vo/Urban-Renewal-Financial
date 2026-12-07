@@ -18,6 +18,7 @@ type Price = { row_id: string; type_id: string; units: number | null; price_krw:
 const input = (value: unknown) => value == null ? '' : String(value);
 
 export type GfaCalculationMethod = 'direct' | 'far' | 'components';
+export type ProductsMode = 'null' | 'empty' | 'list';
 
 export type ProductDraft = {
   id: string;
@@ -96,6 +97,7 @@ export function developmentDraft(request: ReviewRequest) {
     scopeType: input(plan.project_scope_type),
     aboveFloors: input(plan.max_above_ground_floors),
     belowFloors: input(plan.max_underground_floors),
+    productsMode: (plan.products === null ? 'null' : products.length === 0 ? 'empty' : 'list') as ProductsMode,
     generalSale: products.length === 0 ? input(allocation?.general_sale) : '',
     member: input(allocation?.member_including_reserved),
     rental: input(allocation?.rental),
@@ -167,11 +169,37 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
     });
 
   // Resolve GFA calculation method explicitly without leaving inactive-mode values active.
+  const clearSyntheticFarComponents = () => {
+    if (base.partition === 'synthetic_assumed' || componentAreaChanged) {
+      areas.other_residential_far_m2 = null;
+      areas.commercial_far_m2 = null;
+    }
+  };
+  const numOrZero = (v: unknown) => (v == null ? 0 : Number(v) || 0);
+  const ensureDirectConservation = (directGfa: number | null) => {
+    plan.area_partition = 'unknown';
+    if (directGfa === null) return;
+    const excl = areas.above_grade_excluded_m2 != null ? Number(areas.above_grade_excluded_m2) : null;
+    const below = areas.below_grade_gfa_m2 != null ? Number(areas.below_grade_gfa_m2) : null;
+    const obsFar = areas.observed_far_gfa_m2 != null ? Number(areas.observed_far_gfa_m2) : null;
+    if (obsFar !== null) {
+      const exactTotal = excl !== null && below !== null ? obsFar + excl + below : null;
+      if (obsFar > directGfa || (exactTotal !== null && exactTotal !== directGfa)) {
+        areas.observed_far_gfa_m2 = null;
+      }
+    }
+    if (numOrZero(excl) + numOrZero(below) > directGfa) {
+      areas.above_grade_excluded_m2 = null;
+      areas.below_grade_gfa_m2 = null;
+    }
+  };
+
   if (gfaModeChanged) {
     if (draft.gfaMode === 'direct') {
       areas.assumed_far_percent = null;
       areas.assumed_far_gfa_m2 = null;
-      if (areas.observed_far_gfa_m2 != null) areas.observed_far_gfa_m2 = null;
+      areas.observed_far_gfa_m2 = null;
+      clearSyntheticFarComponents();
       if (draft.area.assumed_total_gfa_m2 !== '') {
         areas.assumed_total_gfa_m2 = value(draft.area.assumed_total_gfa_m2);
         areas.observed_total_gfa_m2 = null;
@@ -179,7 +207,7 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
         areas.assumed_total_gfa_m2 = null;
         areas.observed_total_gfa_m2 = null;
       }
-      if (base.partition === 'synthetic_assumed') plan.area_partition = 'unknown';
+      ensureDirectConservation(areas.assumed_total_gfa_m2 != null ? Number(areas.assumed_total_gfa_m2) : null);
     } else if (draft.gfaMode === 'far') {
       const activeFarMode = draft.farMode === 'components' ? 'ratio' : draft.farMode;
       if (activeFarMode === 'ratio' && !areas.legal_site_area_m2) {
@@ -191,7 +219,8 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
       areas.observed_far_gfa_m2 = null;
       areas.assumed_far_percent = activeFarMode === 'ratio' ? value(draft.far) : null;
       areas.assumed_far_gfa_m2 = activeFarMode === 'area' ? value(draft.far) : null;
-      if (base.partition === 'synthetic_assumed') plan.area_partition = 'unknown';
+      plan.area_partition = 'unknown';
+      clearSyntheticFarComponents();
     } else {
       // components mode
       areas.observed_total_gfa_m2 = null;
@@ -222,6 +251,9 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
     if (totalGfaEdited) {
       areas.observed_total_gfa_m2 = null;
       areas.assumed_total_gfa_m2 = value(draft.area.assumed_total_gfa_m2);
+      if (draft.gfaMode === 'direct') {
+        ensureDirectConservation(areas.assumed_total_gfa_m2 != null ? Number(areas.assumed_total_gfa_m2) : null);
+      }
     }
     const physicalScaleInvalidatesObservedGfa =
       farChanged ||
@@ -261,118 +293,151 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
 
   let prices = request.scenario.price_rows as Price[] | null;
   let priceImpactChanged = false;
-  if (productChanged) {
-    const ids = new Set<string>();
-    const rowMatched = draft.products.map(row => {
-      const id = row.id.trim();
-      if (!id || ids.has(id)) throw Error('빈 이름이나 중복 주택형을 수정하세요.');
-      ids.add(id);
-      const lookupId = row.sourceTypeId || id;
-      const old = previous.find(item => item.type_id === lookupId) ?? previous.find(item => item.type_id === id);
-      const initial =
-        base.products.find(item => (row.sourceTypeId ? item.sourceTypeId === row.sourceTypeId : item.id === id)) ??
-        base.products.find(item => item.id === id);
-      return { row, id, old, initial };
-    });
+  const resolvedEmptyProductsMode: ProductsMode =
+    draft.products.length > 0
+      ? 'list'
+      : draft.productsMode === 'empty' || draft.generalSale.trim() === '0'
+        ? 'empty'
+        : 'null';
 
-    plan.products = rowMatched.map(({ row, id, old, initial }) => {
-      const exactUnchanged =
-        initial &&
-        initial.id.trim() === id &&
-        productFields.every(key => initial[key] === row[key]);
-      if (exactUnchanged && old) return old;
-
-      const areaChanged = !initial || productFields.slice(1).some(key => initial[key] !== row[key]);
-      const unitsChanged = !initial || initial.units !== row.units;
-      if (!areaChanged && !unitsChanged && old) {
-        // Display-name-only modification: preserve permit_type_id and all observed/derived areas.
-        return { ...old, type_id: id };
+  if (productChanged || (draft.products.length === 0 && base.productsMode !== resolvedEmptyProductsMode)) {
+    if (draft.products.length === 0) {
+      if (resolvedEmptyProductsMode === 'empty') {
+        plan.products = [];
+        prices = [];
+      } else {
+        plan.products = null;
+        prices = null;
       }
-      const nextUnits =
-        !unitsChanged && old && row.units === '' && old.units === null ? null : count(row.units);
-      return {
-        ...old,
-        type_id: id,
-        permit_type_id: old?.permit_type_id ?? id,
-        allocation: 'general_sale',
-        units: nextUnits,
-        ...(areaChanged
-          ? {
-              private_m2: value(row.private_m2),
-              common_m2: value(row.common_m2),
-              other_common_m2: value(row.other_common_m2),
-              supply_m2: null,
-              contract_m2: null,
-              derive_areas: true,
-            }
-          : {}),
-      };
-    });
-
-    const occupiedPriceIds = new Set((prices ?? []).map(price => price.row_id));
-    prices = rowMatched.flatMap(({ row, id, old, initial }, index) => {
-      const previousTypeId = old ? String(old.type_id) : id;
-      const matching = (prices ?? []).filter(price => price.type_id === previousTypeId);
-      const areaChanged = !initial || productFields.slice(1).some(key => initial[key] !== row[key]);
-      const unitsChanged = !initial || initial.units !== row.units;
-      if (areaChanged || unitsChanged) priceImpactChanged = true;
-
-      const nextUnits =
-        !unitsChanged && old && row.units === '' && old.units === null ? null : count(row.units);
-      if (nextUnits === 0 || nextUnits === null) return [];
-
-      if (old && !areaChanged && !unitsChanged && matching.length > 0) {
-        return matching.map(price => ({ ...price, type_id: id }));
-      }
-      if (old && matching.length > 1) {
-        return matching.map(price => ({
-          ...price,
-          type_id: id,
-          units: unitsChanged ? null : price.units,
-          price_krw: areaChanged ? null : price.price_krw,
-        }));
-      }
-      if (old && matching.length === 1) {
-        return [{
-          row_id: matching[0].row_id,
-          type_id: id,
-          units: nextUnits,
-          price_krw: areaChanged ? null : matching[0].price_krw,
-          floor: matching[0].floor,
-        }];
-      }
-      const rowId = newPriceRowId(index, occupiedPriceIds);
-      occupiedPriceIds.add(rowId);
-      return [{ row_id: rowId, type_id: id, units: nextUnits, price_krw: null, floor: '미지정' }];
-    });
-    if (rowMatched.length !== previous.length) {
       priceImpactChanged = true;
+    } else {
+      const ids = new Set<string>();
+      const rowMatched = draft.products.map(row => {
+        const id = row.id.trim();
+        if (!id || ids.has(id)) throw Error('빈 이름이나 중복 주택형을 수정하세요.');
+        ids.add(id);
+        const lookupId = row.sourceTypeId || id;
+        const old = previous.find(item => item.type_id === lookupId) ?? previous.find(item => item.type_id === id);
+        const initial =
+          base.products.find(item => (row.sourceTypeId ? item.sourceTypeId === row.sourceTypeId : item.id === id)) ??
+          base.products.find(item => item.id === id);
+        return { row, id, old, initial };
+      });
+
+      plan.products = rowMatched.map(({ row, id, old, initial }) => {
+        const exactUnchanged =
+          initial &&
+          initial.id.trim() === id &&
+          productFields.every(key => initial[key] === row[key]);
+        if (exactUnchanged && old) return old;
+
+        const areaChanged = !initial || productFields.slice(1).some(key => initial[key] !== row[key]);
+        const unitsChanged = !initial || initial.units !== row.units;
+        if (!areaChanged && !unitsChanged && old) {
+          // Display-name-only modification: preserve permit_type_id and all observed/derived areas.
+          return { ...old, type_id: id };
+        }
+        const nextUnits =
+          !unitsChanged && old && row.units === '' && old.units === null ? null : count(row.units);
+        return {
+          ...old,
+          type_id: id,
+          permit_type_id: old?.permit_type_id ?? id,
+          allocation: 'general_sale',
+          units: nextUnits,
+          ...(areaChanged
+            ? {
+                private_m2: value(row.private_m2),
+                common_m2: value(row.common_m2),
+                other_common_m2: value(row.other_common_m2),
+                supply_m2: null,
+                contract_m2: null,
+                derive_areas: true,
+              }
+            : {}),
+        };
+      });
+
+      const occupiedPriceIds = new Set((prices ?? []).map(price => price.row_id));
+      prices = rowMatched.flatMap(({ row, id, old, initial }, index) => {
+        const previousTypeId = old ? String(old.type_id) : id;
+        const matching = (prices ?? []).filter(price => price.type_id === previousTypeId);
+        const areaChanged = !initial || productFields.slice(1).some(key => initial[key] !== row[key]);
+        const unitsChanged = !initial || initial.units !== row.units;
+        if (areaChanged || unitsChanged) priceImpactChanged = true;
+
+        const nextUnits =
+          !unitsChanged && old && row.units === '' && old.units === null ? null : count(row.units);
+        if (nextUnits === 0 || nextUnits === null) return [];
+
+        if (old && !areaChanged && !unitsChanged && matching.length > 0) {
+          return matching.map(price => ({ ...price, type_id: id }));
+        }
+        if (old && matching.length > 1) {
+          return matching.map(price => ({
+            ...price,
+            type_id: id,
+            units: unitsChanged ? null : price.units,
+            price_krw: areaChanged ? null : price.price_krw,
+          }));
+        }
+        if (old && matching.length === 1) {
+          return [{
+            row_id: matching[0].row_id,
+            type_id: id,
+            units: nextUnits,
+            price_krw: areaChanged ? null : matching[0].price_krw,
+            floor: matching[0].floor,
+          }];
+        }
+        const rowId = newPriceRowId(index, occupiedPriceIds);
+        occupiedPriceIds.add(rowId);
+        return [{ row_id: rowId, type_id: id, units: nextUnits, price_krw: null, floor: '미지정' }];
+      });
+      if (rowMatched.length !== previous.length) {
+        priceImpactChanged = true;
+      }
     }
   }
 
-  if (productChanged || base.generalSale !== draft.generalSale || base.member !== draft.member || base.rental !== draft.rental) {
+  const unitsOf = (rows: ProductDraft[]) =>
+    JSON.stringify(rows.map(row => [row.sourceTypeId || row.id.trim(), row.units]).sort());
+  const quantityChanged =
+    unitsOf(base.products) !== unitsOf(draft.products) ||
+    (draft.products.length === 0 && base.productsMode !== resolvedEmptyProductsMode);
+  const householdQuantityChanged =
+    quantityChanged ||
+    base.generalSale !== draft.generalSale ||
+    base.member !== draft.member ||
+    base.rental !== draft.rental;
+
+  if (householdQuantityChanged) {
     const products = plan.products as Product[] | null;
-    const unitsOf = (rows: ProductDraft[]) =>
-      JSON.stringify(rows.map(row => [row.sourceTypeId || row.id.trim(), row.units]).sort());
-    const quantityChanged = unitsOf(base.products) !== unitsOf(draft.products);
+    const prevGeneralSale = (request.plan.allocations as Product | null)?.general_sale ?? null;
     const sale =
       products && products.length > 0
         ? products.every(row => typeof row.units === 'number')
           ? products.reduce((sum, row) => sum + Number(row.units), 0)
           : quantityChanged
             ? null
-            : (request.plan.allocations as Product | null)?.general_sale ?? null
-        : draft.generalSale !== base.generalSale
-          ? draft.generalSale === ''
-            ? null
-            : count(draft.generalSale)
-          : (request.plan.allocations as Product | null)?.general_sale ?? null;
+            : prevGeneralSale
+        : resolvedEmptyProductsMode === 'empty'
+          ? 0
+          : draft.generalSale !== base.generalSale
+            ? draft.generalSale === ''
+              ? null
+              : count(draft.generalSale)
+            : prevGeneralSale;
     const member = draft.member === '' ? null : count(draft.member);
     const rental = draft.rental === '' ? null : count(draft.rental);
     plan.allocations = { general_sale: sale, member_including_reserved: member, rental };
-    plan.total_units = typeof sale === 'number' && member !== null && rental !== null ? sale + member + rental : null;
-    if (typeof plan.total_units === 'number' && !Number.isSafeInteger(plan.total_units)) {
-      throw Error('총 세대수가 지원 범위를 초과했습니다.');
+    if (typeof sale === 'number' && member !== null && rental !== null) {
+      plan.total_units = sale + member + rental;
+      if (!Number.isSafeInteger(plan.total_units)) {
+        throw Error('총 세대수가 지원 범위를 초과했습니다.');
+      }
+    } else {
+      plan.total_units = null;
     }
   }
 

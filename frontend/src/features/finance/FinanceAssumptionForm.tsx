@@ -171,7 +171,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         <p className="muted">
           <strong>적용 구분: {provenance.kindLabel}</strong>
           {explicitCost && p33Total?.value != null && <> · 적용 총액 <strong>{groupNumber(String(p33Total.value))}원</strong></>}
-          {!explicitCost && appliedCost !== null && <> · 적용 단가 <strong>{groupNumber(String(appliedCost))}원/㎡</strong> ({plan.construction_basis === 'total_gfa_m2' ? `총연면적 기준${observedGfa ? ` ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'})</>}
+          {!explicitCost && appliedCost !== null && <> · 적용 단가 <strong>{groupNumber(String(appliedCost))}원/㎡</strong> ({plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적 기준' : '총연면적 기준 가정'}${observedGfa ? ` ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'})</>}
           {provenance.sourceLabel && <> · 출처: {provenance.sourceLabel}</>}
           {(appliedCost !== null || explicitCost) && <> · VAT {baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비 {existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</>}
         </p>

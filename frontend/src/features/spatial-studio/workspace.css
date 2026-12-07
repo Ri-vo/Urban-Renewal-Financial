@@ -175,4 +175,5 @@
 .peak-app .cv-plan-other-list { list-style:none; margin:8px 0 0; padding:0; display:grid; gap:6px; }
 .peak-app .cv-plan-other-list li { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:12px; padding:4px 0; font-size:13px; }
 .peak-app .cv-plan-disclaimer { padding-top:4px; }
+.peak-app .cv-spatial-empty-controls { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
 .peak-app .cv-plan-evidence :is(summary, a, button):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

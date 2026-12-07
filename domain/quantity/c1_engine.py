@@ -153,8 +153,15 @@ def _calculate(plan):
         if counts["general_sale"] is not None and totals["general_sale_units"] is not None and (
                 counts["general_sale"] != totals["general_sale_units"]):
             raise ContractError("general sale unit conservation")
+        if plan.get("products") is None and counts["general_sale"] is not None:
+            totals["general_sale_units"] = counts["general_sale"]
         totals["member_units"] = counts["member_including_reserved"]
         totals["rental_units"] = counts["rental"]
+    general_sale_coverage = (
+        "products"
+        if plan.get("products") is not None
+        else ("aggregate" if totals.get("general_sale_units") is not None else "none")
+    )
     a = {k: number(plan.get("areas", {}).get(k), k,
                    positive=k == "legal_site_area_m2") for k in AREA_FIELDS}
     footprint, site = a["building_footprint_m2"], a["legal_site_area_m2"]
@@ -242,6 +249,7 @@ def _calculate(plan):
             "source_version": plan["source_version"], "reference_date": plan["reference_date"],
             "model_version": MODEL, "input_snapshot_hash": digest(plan), "area_unit": "m2",
             "evidence_status": plan["evidence_status"], "evidence_ids": deepcopy(plan["evidence_ids"]),
+            "general_sale_coverage": general_sale_coverage,
             "legal_status": "needs_expert", "products": products, "values": totals, "issues": issues}
 
 
@@ -289,7 +297,12 @@ def _mock_finance(q, s):
             rows_units = complete_sum(units_by_type[p["type_id"]])
             if rows_units is not None and p["units"] is not None and rows_units != p["units"]:
                 raise ContractError("price/quantity units mismatch")
-        if q["values"]["general_sale_units"] is not None and all(p["units"] is not None for p in q["products"]):
+        has_product_coverage = q.get("general_sale_coverage", "products" if q["products"] else "none") == "products"
+        if (
+            has_product_coverage
+            and q["values"]["general_sale_units"] is not None
+            and all(p["units"] is not None for p in q["products"])
+        ):
             revenue = complete_sum(values)
     rate = number(s.get("commercial_price_krw_m2"), "commercial price")
     commercial = q["values"]["commercial_far_m2"]

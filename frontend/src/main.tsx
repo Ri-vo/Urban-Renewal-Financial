@@ -21,7 +21,7 @@ import { SpatialAnalysisPanel, type ParcelAreaReference } from './features/spati
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
 import { DevelopmentPlanEvidence } from './features/site-selection/ProjectReviewEvidence';
 import { GatedFinanceEvidence } from './features/finance/GatedFinanceEvidence';
-import { capturePlan, planFootprint, quantityForPlan, validFootprint } from './features/spatial-studio/studio-model';
+import { capturePlan, planFootprint, quantityForPlan, validFootprint, type BaselinePlan } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
@@ -172,7 +172,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
-  const baselinePlan = useRef(liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null);
+  const baselinePlan = useRef<BaselinePlan | null>(
+    liveReview?.quantityBaseline ??
+      (liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null),
+  );
   const screeningTemplate = useRef<Session['view'] | null>(liveReview?.screeningTemplate ?? null);
   const lock = useRef(false);
   const pendingReverse = useRef(liveReview?.pendingReverse ?? new Map<string, Session[]>());
@@ -183,7 +186,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
+      quantityBaseline: baselinePlan.current, screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
   useEffect(() => () => {
@@ -200,10 +203,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (reviewState.keepsStoredVersion(storedReview, !!session, mountedEditable.current, [review, caseName, entryMode, decisionBasis])) return;
     const restoreA = session ? baseline.current : (saved?.restoreA ?? null);
     const restoreB = session ? persistedRestoreRequest(session, carry.current) : saved?.restoreB;
+    const quantityBaseline = session ? (baselinePlan.current?.request ?? null) : (saved?.quantityBaseline ?? null);
     if (!restoreB) return;
     try {
       saveReview({
-        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB,
+        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB, quantityBaseline,
         sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
           : saved?.sourceSelection,
       }, session?.view.snapshot_id ?? saved?.sourceSnapshot, draftStorageKey);
@@ -327,21 +331,33 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (inputs.sourceSnapshot && inputs.sourceSnapshot !== next.view.snapshot_id) {
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
-      const migratedA = inputs.restoreA ? migrateLegacySelection(inputs.restoreA, next.view.request, inputs.sourceSelection) : null;
       const regional = next.view.source.project_review?.regional_evidence;
-      const refs = migratedA && Array.isArray(migratedA.plan.evidence_ids) ? migratedA.plan.evidence_ids : [];
-      const regionalParcel = Boolean(migratedA && regional && refs.some(ref => typeof ref === 'string' && ref.startsWith('parcel-area|')));
-      const restoredA = migratedA && regionalParcel ? {
-        ...migratedA,
-        plan: { ...migratedA.plan,
-          evidence_ids: refs.filter(ref => typeof ref !== 'string' || (!ref.startsWith('parcel-area|') &&
-            ref !== regional?.assumptions.assumed_far_percent?.evidence_id)),
-          areas: { ...(migratedA.plan.areas as Record<string, unknown>), legal_site_area_m2: null,
-            assumed_far_percent: null, assumed_bcr_percent: null },
-        },
-      } : migratedA;
-      const restoredB = migrateLegacySelection(inputs.restoreB, next.view.request, inputs.sourceSelection);
+      const prepareSavedRequest = (raw: ReviewRequest, stripRegionalParcel: boolean): ReviewRequest => {
+        const migrated = migrateLegacySelection(raw, next.view.request, inputs.sourceSelection);
+        if (!stripRegionalParcel || !regional) return migrated;
+        const refs = Array.isArray(migrated.plan.evidence_ids) ? migrated.plan.evidence_ids : [];
+        if (!refs.some(ref => typeof ref === 'string' && ref.startsWith('parcel-area|'))) return migrated;
+        return {
+          ...migrated,
+          plan: {
+            ...migrated.plan,
+            evidence_ids: refs.filter(ref => typeof ref !== 'string' || (!ref.startsWith('parcel-area|') &&
+              ref !== regional?.assumptions.assumed_far_percent?.evidence_id)),
+            areas: {
+              ...(migrated.plan.areas as Record<string, unknown>),
+              legal_site_area_m2: null,
+              assumed_far_percent: null,
+              assumed_bcr_percent: null,
+            },
+          },
+        };
+      };
+      const restoredA = inputs.restoreA ? prepareSavedRequest(inputs.restoreA, true) : null;
+      const restoredB = prepareSavedRequest(inputs.restoreB, false);
+      const savedQtyBase = inputs.quantityBaseline ?? inputs.restoreA;
+      const restoredQtyBaseline = savedQtyBase ? prepareSavedRequest(savedQtyBase, true) : null;
       if ((restoredA && !sameInputContext(restoredA, next.view.request)) ||
+          (restoredQtyBaseline && !sameInputContext(restoredQtyBaseline, next.view.request)) ||
           !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
@@ -351,19 +367,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (pair) void release(pair.baseline);
       setPair(null);
       baseline.current = restoredA;
-      let restoredBaselineQty = restoredA ? quantityForPlan(next) : null;
-      if (restoredA) {
-        const stripVer = (r: ReviewRequest) =>
-          JSON.stringify(r, (k, v) => (k === 'version' || k === 'plan_version' ? undefined : v));
-        if (stripVer(restoredA) !== stripVer(next.view.request)) {
+      let restoredBaselineQty = restoredQtyBaseline ? quantityForPlan(next) : null;
+      if (restoredQtyBaseline) {
+        const stripPlanVer = (p: ReviewRequest['plan']) =>
+          JSON.stringify(p, (k, v) => (k === 'version' ? undefined : v));
+        if (stripPlanVer(restoredQtyBaseline.plan) !== stripPlanVer(next.view.request.plan)) {
           try {
-            restoredBaselineQty = await api.calculateQuantity(restoredA.plan);
+            restoredBaselineQty = await api.calculateQuantity(restoredQtyBaseline.plan);
           } catch {
             restoredBaselineQty = null;
           }
         }
       }
-      baselinePlan.current = restoredA ? capturePlan(next, restoredA, restoredBaselineQty) : null;
+      baselinePlan.current = restoredQtyBaseline ? capturePlan(next, restoredQtyBaseline, restoredBaselineQty) : null;
       carry.current = restoreCarry(restoredB, reply);
       publish(hideResult(reply), next);
       setSaved(null);
@@ -650,9 +666,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (!onCapture || !session || switchBlocked || storageUnavailable || captureLock.current) return;
     captureLock.current = true;
     try {
-      const restoreA = baseline.current; const live = currentLiveReview();
+      const restoreA = baseline.current; const quantityBaseline = baselinePlan.current?.request ?? null; const live = currentLiveReview();
       if (live) transferred.current = onCapture(live,
-        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA, quantityBaseline,
           restoreB: persistedRestoreRequest(session, carry.current), sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
     } catch { transferred.current = false; }
     if (!transferred.current) {
@@ -676,6 +692,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {page === 'screening' ? <div className="cv-screening-context">
         <strong>{reviewLabel}</strong>
         <span>{project ? (project.status === 'catalog_only' ? '카탈로그 자료' : '부분 자료 확보') : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
+      </div> : page === 'decision' ? <div className="cv-decision-context">
+        <strong>{reviewLabel}</strong>
+        <span>개발안 {planVersion}판{project && typeof session.view.request.plan.total_units === 'number' ? ' · 총 ' + session.view.request.plan.total_units.toLocaleString('ko-KR') + '세대' : ''}</span>
+        <span>{project ? (project.status === 'catalog_only' ? '카탈로그 자료' : '부분 자료') : session.view.mode === 'recorded' ? '사업지 기록 · 개발안 가정 별도' : '예시 자료 · 개발안 가정'}</span>
       </div> : <>
       <div><span>{entryMode === 'assumed' ? '사업지 미연결' : activeCandidate ? '현재 연결된 사업지' : '현재 검토 대상'}</span>
         <strong>{reviewLabel}</strong></div>
@@ -686,10 +706,12 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </>}
     </section>}
     {(() => {
-      const suppressRoutineMessage =
-        !messageError &&
-        !!message &&
-        ((page === 'atlas' && routineRestoreMessage === message) || page === 'spatial');
+      const suppressRoutineMessage = !messageError && !!message && (
+        ((page === 'atlas' || page === 'decision') && routineRestoreMessage === message)
+        || page === 'spatial'
+        || (page === 'decision' && ((!!currentResult && message === '현재 자금조달 조건으로 산정했습니다.')
+          || (!!scopedResult && message === '현재 가정에서 산출 가능한 항목을 표시했습니다.')))
+      );
       return <p id="message" hidden={!message || suppressRoutineMessage} className={'peak-status' + (messageError ? ' peak-error' : '')}
         role={messageError ? 'alert' : 'status'} aria-atomic="true">{suppressRoutineMessage ? '' : message}</p>;
     })()}
@@ -1013,7 +1035,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                   : '목표 충족 조건을 찾으려면 먼저 상단에서 기준안의 사업수지를 산정(또는 재산정)해 주세요.'}</p>)}
     </div>
     <div hidden={page !== 'decision'}>
-      <DecisionBrief policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}
+      <DecisionBrief contextProvided={!!session} policySlot={<CorporatePolicy key={draftStorageKey ?? 'default'} api={api} session={analysisSession} storageKey={draftStorageKey ?? 'default'}
         onDisclosure={policy => setPolicyDisclosure(policy && exportSession ? { sessionId: exportSession.session_id, event: exportSession.event_version, policy } : null)}
         onReturn={showPolicy && policyOrigin.current !== 'decision' ? () => { setShowPolicy(false); if (policyOrigin.current === 'risk') { setFinanceMode('risk'); setFinanceTab('scenario'); setScenarioTab('risk'); } navigate(policyOrigin.current === 'risk' ? 'finance' : policyOrigin.current); } : undefined}
         onReverse={target => { if (!analysisSession) return; setPolicyTarget({ ...target, sessionId: analysisSession.session_id,

@@ -218,26 +218,25 @@ export function ClaimBoundary({ session, readerEntry = 'screening' }: { session:
       <p className="d4-action-note">자료 부족은 사업 부적합 판정이 아닙니다. 금융 분석은 별도 가정입니다.</p></>}
     </div>
     <h4>항목별 확인 상태</h4>
-    <dl className="claim-overview">
-      {(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
+    <table className="cv-brief-claim-table"><caption className="peak-sr-only">항목별 확인 상태</caption>
+      <thead><tr><th scope="col">확인 항목</th><th scope="col">현재 상태 및 사유</th></tr></thead>
+      <tbody>{(Object.keys(axisNames) as (keyof typeof axisNames)[]).map(key => {
         const project = session?.view.source.project_review;
-        if (key === 'official_identity' && project && permitted && claim.axes[key].state === 'eligible') return <div key={key}><dt>{axisNames[key]}</dt>
-          <dd><OfficialProjectRecord project={project} /></dd></div>;
         const axis = claim.axes[key];
+        if (key === 'official_identity' && project && permitted && axis.state === 'eligible') return <tr key={key}><th scope="row">{axisNames[key]}</th><td><OfficialProjectRecord project={project} /></td></tr>;
         const guidance = readerEntry === 'screening' ? claimGuidance(key, axis.state, axis.reason) : null;
-        return <div key={key}><dt>{axisNames[key]}</dt>
-          <dd><StatusBadge label={key === 'legal_applicability' ? '전문가 검토 필요' :
-            ({ eligible: '근거 확인', limited: '범위 제한', blocked: '미산정', unknown: '미확인', not_tested: '미확인' } as const)[axis.state]} />
-            {guidance && <p className="d4-axis-guidance">{guidance}</p>}
-            <details><summary>{axisNames[key]} 사유·기준일·범위</summary>
-              <p>{axisQuestions[key]}</p>
-              <p>자료 기준일 · {permitted ? axis.as_of.join(', ') || '미확인' : hiddenDate}</p>
-              <p>상태 · {reasonLabel(axis.reason, key)}</p>
-              <p>범위 · {plainText(axis.scope)}</p>
-              <p>다음 할 일 · {plainText(axis.next_action)}</p>
-            </details></dd></div>;
-      })}
-    </dl>
+        return <tr key={key}><th scope="row">{axisNames[key]}</th><td><details className="cv-brief-axis">
+          <summary><span><StatusBadge label={key === 'legal_applicability' ? '전문가 검토 필요' : badgeLabels[axis.state]} /><small>{reasonLabel(axis.reason, key)}</small></span></summary>
+          <div className="cv-brief-axis-detail">
+            {guidance && <p>{guidance}</p>}<p>{axisQuestions[key]}</p><dl>
+              <div><dt>자료 기준일</dt><dd>{permitted ? axis.as_of.join(', ') || '미확인' : hiddenDate}</dd></div>
+              <div><dt>범위</dt><dd>{plainText(axis.scope)}</dd></div>
+              <div><dt>다음 할 일</dt><dd>{plainText(axis.next_action)}</dd></div>
+            </dl>
+          </div>
+        </details></td></tr>;
+      })}</tbody>
+    </table>
     <details className="d4-technical"><summary>자료별로 어디까지 확인했는지 보기</summary><p>{claimVersionLabel(claim.version)} · {modeLabel(claim.mode)} · {rightsLabel(claim.usage_rights)}</p></details>
   </div>;
 }

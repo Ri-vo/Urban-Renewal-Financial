@@ -282,8 +282,8 @@ export function SpatialStudio({
   const hasIncompatibleBasis = quantities.some(row => row.incompatibleBasis);
   const changedCount = quantities.filter(row => row.delta !== null && row.delta !== '0').length;
 
-  const formatCell = (key: string, value: string | null) => {
-    if (key === 'construction_basis_area_m2' && hasContractTotal) {
+  const formatCell = (key: string, value: string | null, notApplicable = false) => {
+    if (key === 'construction_basis_area_m2' && notApplicable) {
       return <span className="cv-spatial-missing">해당 없음</span>;
     }
     if (value === null) return <span className="cv-spatial-missing">미확인</span>;
@@ -292,9 +292,9 @@ export function SpatialStudio({
 
   const renderCompareRow = (row: (typeof quantities)[number]) => {
     const changed = row.delta !== null && row.delta !== '0';
-    const isContractBasis = row.key === 'construction_basis_area_m2' && hasContractTotal;
+    const bothNotApplicable = row.aNotApplicable && row.bNotApplicable;
     let deltaNode: ReactNode;
-    if (isContractBasis) {
+    if (bothNotApplicable) {
       deltaNode = <span className="cv-spatial-missing">—</span>;
     } else if (row.incompatibleBasis) {
       deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
@@ -312,8 +312,10 @@ export function SpatialStudio({
     return (
       <tr key={row.key}>
         <th scope="row">{row.label}</th>
-        <td>{formatCell(row.key, row.a)}</td>
-        <td className={changed ? 'cv-spatial-changed' : undefined}>{formatCell(row.key, row.b)}</td>
+        <td>{formatCell(row.key, row.a, row.aNotApplicable)}</td>
+        <td className={changed || row.incompatibleBasis ? 'cv-spatial-changed' : undefined}>
+          {formatCell(row.key, row.b, row.bNotApplicable)}
+        </td>
         <td className={changed ? 'cv-spatial-changed' : undefined}>{deltaNode}</td>
       </tr>
     );
@@ -1012,6 +1014,7 @@ export function SpatialStudio({
       <HousingTypesTable
         id={housingId}
         products={draft.products}
+        productsMode={draft.productsMode}
         baseProducts={base.products}
         rawProducts={rawProducts}
         aggregateGeneralSale={draft.generalSale}
@@ -1021,8 +1024,45 @@ export function SpatialStudio({
         locked={primaryInputsDisabled}
         open={housingOpen}
         onToggleOpen={setHousingOpen}
-        onProductsChange={products => patch({ products })}
-        onGeneralSaleChange={generalSale => patch({ generalSale })}
+        onProductsChange={nextProducts => {
+          setSubmitError('');
+          setDraft(prev => {
+            if (nextProducts.length > 0) {
+              return { ...prev, products: nextProducts, productsMode: 'list' };
+            }
+            if (prev.products.length > 0) {
+              const prevSum = prev.products.every(r => /^\d+$/.test(r.units.trim()))
+                ? prev.products.reduce((s, r) => s + Number(r.units), 0)
+                : null;
+              const retainedAggregate =
+                prevSum !== null
+                  ? String(prevSum)
+                  : parsedPlan?.allocations?.general_sale != null
+                    ? String(parsedPlan.allocations.general_sale)
+                    : prev.generalSale;
+              return {
+                ...prev,
+                products: [],
+                productsMode: retainedAggregate === '0' ? 'empty' : 'null',
+                generalSale: retainedAggregate,
+              };
+            }
+            return { ...prev, products: [] };
+          });
+        }}
+        onGeneralSaleChange={generalSale =>
+          patch({
+            generalSale,
+            productsMode: generalSale.trim() === '0' ? 'empty' : 'null',
+          })
+        }
+        onConfirmZeroGeneralSale={() =>
+          patch({
+            products: [],
+            productsMode: 'empty',
+            generalSale: '0',
+          })
+        }
         onMemberChange={member => patch({ member })}
         onRentalChange={rental => patch({ rental })}
       />

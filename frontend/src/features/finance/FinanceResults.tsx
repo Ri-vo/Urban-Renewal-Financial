@@ -76,9 +76,9 @@ const periodFields = [
 const quantity = z.object({ values: z.object({ total_gfa_m2: z.union([z.number(), z.string()]).nullable() }) });
 const money = new Intl.NumberFormat('ko-KR');
 
-export function FinanceSafetyDisclosure({ session, current }: { session: Session | null; current: boolean }) {
+export function FinanceSafetyDisclosure({ session, current, brief = false }: { session: Session | null; current: boolean; brief?: boolean }) {
   const safety = reviewState.financeSupport(session);
-  if (!safety || (safety.support === 'limited' && !current)) return null;
+  if (!safety || (safety.support === 'limited' && !current)) return brief ? <p className="cv-small">계산 제외 지표: IRR · DSCR</p> : null;
   const supportLabel = safety.support === 'limited'
     ? '일부 항목을 가정으로 계산'
     : safety.support === 'partial'
@@ -88,20 +88,28 @@ export function FinanceSafetyDisclosure({ session, current }: { session: Session
         : '부분·전체 산정에 필요한 입력·기준 확인 필요';
   const isErrorNotice = safety.support === 'not_calculable' &&
     !['not_yet_calculated', 'partial_inputs_available', 'recalculation_required'].includes(safety.reason ?? '');
-  return <>
-    <p className={isErrorNotice ? 'bad' : 'cv-note-sand'}>금융 지원 범위 · {supportLabel} · {reasons[safety.reason] ?? '필수 입력 또는 산정 기준이 비어 있습니다. 아래 미산정 사유와 상세 조건을 확인하세요.'}</p>
-    {safety.unsupported.length > 0 && <p>계산에서 제외한 항목 · {safety.unsupported.map(item => ({
+  const excluded = safety.unsupported.map(item => ({
       refundable_liability_schedule: '환급금 지급 일정',
       finance_inclusive_cost_reconciliation: '금융비가 포함된 사업비 정산',
       distribution_eligibility: '배분 가능 여부',
       tranches_waterfall_covenants: '대출 구간별 상환 순서와 약정 조건',
-    } as Record<string, string>)[item] ?? '기타 미지원 금융 항목').join(' · ')}</p>}
-    <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
-    {safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
+    } as Record<string, string>)[item] ?? '기타 미지원 금융 항목');
+  const reason = reasons[safety.reason] ?? '필수 입력 또는 산정 기준이 비어 있습니다. 아래 미산정 사유와 상세 조건을 확인하세요.';
+  const warnings = safety.warnings.length > 0 && <ul>{safety.warnings.map(warning =>
       <li className="bad" key={warning}>{reasons[warning] ?? warning}
         {warning === 'distribution_during_funding_shortfall' && <p>이 가정에서는 자금 부족 또는 만기 미상환 상태인데 분배금 지급이 입력돼 있습니다. 분배 입력과 자금 계획을 검토하세요. 실제 사업의 분배 가능성을 확정하는 판정은 아닙니다.</p>}
         {warning === 'distribution_during_funding_shortfall' && <p>현재 함께 발생한 모델 경고: {safety.warnings.filter(item => item !== warning).map(item => reasons[item] ?? item).join(' · ') || '상세 근거 확인 필요'}</p>}
-      </li>)}</ul>}
+      </li>)}</ul>;
+  if (brief) return <div className="cv-brief-safety">
+    <div><h4>현재 계산 범위</h4><strong>{supportLabel}</strong><p className={isErrorNotice ? 'bad' : 'cv-small'}>{reason}</p></div>
+    <div><h4>계산 제외 항목</h4><ul className="cv-brief-exclusions">{[...excluded, 'IRR', 'DSCR'].map((item, index) => <li key={index}>{item}</li>)}</ul></div>
+    <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}<p className="cv-small">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p></div>
+  </div>;
+  return <>
+    <p className={isErrorNotice ? 'bad' : 'cv-note-sand'}>금융 지원 범위 · {supportLabel} · {reason}</p>
+    {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
+    <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
+    {warnings}
     <p className="muted">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p>
   </>;
 }
@@ -179,31 +187,101 @@ export function SemanticDisplayResults({ session }: { session: Session | null })
   </section>;
 }
 
-export function ScopedFinanceResults({ session, visual = false }: { session: Session | null; visual?: boolean }) {
+/** 보고서용 표시: 서버가 제공한 누락 입력을 기존 표시 분류별로 그룹화한다. */
+export function BriefMissingInputs({ session }: { session: Session | null }) {
   const result = reviewState.currentScopedResult(session);
   if (!result) return null;
-  const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key]);
+  const entries = Object.entries(result.unavailable_metrics ?? {});
+  if (!entries.length) return null;
+  type Input = { label: string; metrics: Set<string> };
+  const groups = new Map<string, Map<string, Input>>();
+  const reasonGroups = new Map<string, { label: string; metrics: Map<string, string> }>();
+  for (const [metric, item] of entries) {
+    const metricLabel = scopedMetricLabels[metric] ?? metric;
+    const reason = reasons[item.reason] ?? '필수 입력 누락으로 미산정';
+    const reasonGroup = reasonGroups.get(item.reason) ?? { label: reason, metrics: new Map<string, string>() };
+    reasonGroup.metrics.set(metric, metricLabel);
+    reasonGroups.set(item.reason, reasonGroup);
+    for (const key of item.missing_inputs) {
+      const fullLabel = missingInputLabel(key);
+      // 기존 입력 안내에 명시된 편집 위치만 사용한다. 알 수 없는 입력 키는 별도 유지한다.
+      const match = /^(.*) \(상세 조건 → (.*)\)$/.exec(fullLabel);
+      const location = match?.[2] ?? '기타 미확인 입력';
+      const label = match?.[1] ?? fullLabel;
+      const inputs = groups.get(location) ?? new Map<string, Input>();
+      const inputKey = match ? label : key;
+      const input = inputs.get(inputKey) ?? { label, metrics: new Set<string>() };
+      input.metrics.add(metricLabel);
+      inputs.set(inputKey, input);
+      groups.set(location, inputs);
+    }
+  }
+  return <div className="cv-brief-missing">
+    {groups.size > 0 && <><h4>필요 입력</h4><div className="cv-brief-input-groups">{[...groups.entries()].map(([location, inputs]) => {
+      const affected = new Set([...inputs.values()].flatMap(input => [...input.metrics]));
+      return <section className="cv-brief-input-group" key={location}>
+        <div className="cv-brief-input-head"><strong>{location}</strong><small>영향 지표 {affected.size}개</small></div>
+        <ul>{[...inputs.entries()].map(([key, input]) => <li key={key}>{input.label}</li>)}</ul>
+        <details className="cv-brief-impact"><summary>입력별 영향 지표</summary>
+          <dl>{[...inputs.entries()].map(([key, input]) => <div key={key}><dt>{input.label}</dt><dd>{[...input.metrics].join(' · ')}</dd></div>)}</dl>
+        </details>
+      </section>;
+    })}</div></>}
+    <h4>미산정 사유 ({entries.length}건)</h4>
+    <div className="cv-brief-reasons">{[...reasonGroups.entries()].map(([code, group]) => <details key={code}>
+      <summary>{code === 'missing_required_inputs' ? '필수 입력 누락' : group.label} · {group.metrics.size}개 지표</summary>
+      {code === 'missing_required_inputs' && <p className="cv-small">{group.label}</p>}
+      <ul>{[...group.metrics.entries()].map(([key, label]) => <li key={key}>{label}</li>)}</ul>
+    </details>)}</div>
+  </div>;
+}
+
+// API의 원 단위 정수를 만원으로 정확히 변환한다. 소수 4자리까지 보존한다.
+function briefManwon(value: number): string {
+  if (!Number.isSafeInteger(value)) return '미산정';
+  const integer = BigInt(value);
+  const magnitude = integer < 0n ? -integer : integer;
+  const fraction = String(magnitude % 10000n).padStart(4, '0').replace(/0+$/, '');
+  return (integer < 0n ? '−' : '') + groupedDecimal(String(magnitude / 10000n)) + (fraction ? '.' + fraction : '');
+}
+
+export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [] }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[] }) {
+  const result = reviewState.currentScopedResult(session);
+  if (!result) return null;
+  const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key] && (!brief || !summaryMetricKeys.includes(key)));
   const lines = (result.lines ?? []).filter(line => line.economic_total !== null || line.cash_total !== null);
   const unavailableMetrics = Object.entries(result.unavailable_metrics ?? {});
   if (!metrics.length && !lines.length && !result.priced_sale_rows?.length && !unavailableMetrics.length) return null;
   const chartMetrics = metrics.flatMap(([key,value]) => typeof value === 'number' && key !== 'duration' ? [{key,label:scopedMetricLabels[key],value}] : []);
   const chartRows = chartMetrics.length ? chartMetrics : lines.flatMap(line=>line.economic_total===null?[]:[{key:line.id,label:({general_sale:'일반분양',construction:'직접공사비'} as Record<string,string>)[line.id]??line.id,value:line.economic_total}]);
   const chartMax = Math.max(1,...chartRows.map(row=>Math.abs(row.value)));
-  return <section aria-label="산출 가능한 범위">
-    <h3>산출 가능한 범위</h3>
+  return <section aria-label="산출 가능한 범위" className={brief ? 'cv-brief-scoped' : undefined}>
+    {!brief && <h3>산출 가능한 범위</h3>}
     {visual && chartRows.length>0 && <figure className="cv-surface pf-scoped-chart"><figcaption>현재 산출 가능 금액 · 부분 범위</figcaption><p>월별 자금수지가 아닌 현재 확인된 항목별 금액입니다.</p><dl>{chartRows.map(row=><div key={row.key}><dt>{row.label}</dt><dd><span className="pf-scoped-track"><i style={{width:`${Math.abs(row.value)/chartMax*100}%`,background:row.value<0?"#bd6c40":"#543e35"}}/></span><strong title={exactWon(row.value)}>{displayWon(row.value)}</strong></dd></div>)}</dl></figure>}
     {result.semantic_reason && <p className="bad">{semanticReasonText(result.semantic_reason)} · 이 확인에 의존하는 합계는 표시하지 않습니다.</p>}
-    <dl>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
-      <dd>{formatScopedValue(key, value)}</dd></div>)}</dl>
-    {!!result.priced_sale_rows?.length && <details><summary>가격과 세대수가 확인된 분양 행</summary>
-      <ul>{result.priced_sale_rows.map(row => <li key={row.row_id}>
+    {(!brief || metrics.length > 0) && <dl className={brief ? 'cv-brief-scoped-metrics' : undefined}>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
+      <dd>{formatScopedValue(key, value)}</dd></div>)}</dl>}
+    {!!result.priced_sale_rows?.length && <details><summary>{brief ? '일반분양 수입 산출 내역 (' + result.priced_sale_rows.length + '행)' : '가격과 세대수가 확인된 분양 행'}</summary>
+      {brief ? <>
+        <p className="cv-small cv-brief-sale-unit">금액 단위: 만원</p>
+        <div className="cv-brief-sale-scroll" tabIndex={0} role="region" aria-label="일반분양 수입 산출 내역">
+          <table className="cv-brief-sale-table"><caption className="peak-sr-only">확인된 분양 행 · 금액 단위 만원</caption>
+            <thead><tr><th scope="col">주택형</th><th scope="col">세대수</th><th scope="col">분양가</th><th scope="col">합계</th></tr></thead>
+            <tbody>{result.priced_sale_rows.map(row => <tr key={row.row_id}><th scope="row">{row.type_id}</th>
+              <td>{groupedDecimal(row.units)}</td><td title={exactWon(row.price_krw)}>{briefManwon(row.price_krw)}</td>
+              <td title={exactWon(row.amount_krw)}>{briefManwon(row.amount_krw)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </> : <ul>{result.priced_sale_rows.map(row => <li key={row.row_id}>
         {row.type_id} · {row.units}세대 × {exactWon(row.price_krw)} = {exactWon(row.amount_krw)}
-      </li>)}</ul>
+      </li>)}</ul>}
     </details>}
-    {!!lines.length && <table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
+    {!!lines.length && (brief ? <details><summary>경제 금액·현금 금액 상세</summary><table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
       <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{lineLabels[line.id] ?? line.id}</th>
-        <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table>}
-    {!!result.project_cash_flow?.length && <details open><summary>금융 전 월별 사업 현금흐름 (PF/금융비용 미반영)</summary>
+        <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table></details> : <table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
+      <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{lineLabels[line.id] ?? line.id}</th>
+        <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table>)}
+    {!!result.project_cash_flow?.length && <details open={!brief}><summary>금융 전 월별 사업 현금흐름 (PF/금융비용 미반영)</summary>
       <p className="cv-tech">일반분양 수납과 직접공사비 지급만의 월별 차액과 누적액입니다. 기초 현금 및 이자·수수료는 포함하지 않습니다.</p>
       {result.pre_financing_summary && <dl>
         <div><dt>금융 전 최대 누적 부족액</dt><dd>{exactWon(result.pre_financing_summary.maximum_cash_shortfall)}</dd></div>
@@ -214,7 +292,7 @@ export function ScopedFinanceResults({ session, visual = false }: { session: Ses
         <tbody>{result.project_cash_flow.map(row => <tr key={row.month}><th scope="row">{row.month}</th>
           <td>{exactWon(row.receipts)}</td><td>{exactWon(row.payments)}</td><td>{exactWon(row.project_cf)}</td><td>{exactWon(row.cumulative_project_cf)}</td><td>{exactWon(row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf))}</td></tr>)}</tbody></table>
     </details>}
-    {!!unavailableMetrics.length && <details open><summary>미산정 지표 및 누락 입력 ({unavailableMetrics.length}건)</summary>
+    {!brief && !!unavailableMetrics.length && <details open><summary>미산정 지표 및 누락 입력 ({unavailableMetrics.length}건)</summary>
       <ul>{unavailableMetrics.map(([metric, item]) => {
         const mappedInputs = [...new Set(item.missing_inputs.map(missingInputLabel))];
         return <li key={metric}>

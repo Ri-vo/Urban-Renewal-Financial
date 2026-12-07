@@ -1,7 +1,5 @@
 """X1-only semantic preflight. Raw DEV1 is unchanged; no free-text classification."""
 from copy import deepcopy
-import json
-from services.data_adapter.service import digest
 
 VERSION='x1-finance-input-1'
 VALID_VAT_BASES = ('included', 'excluded', 'not_applicable')

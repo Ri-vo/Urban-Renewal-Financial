@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { blankProduct, type ProductDraft } from './development-draft';
+import { blankProduct, type ProductDraft, type ProductsMode } from './development-draft';
 import { formatAreaDisplay, formatCountDisplay } from './plan-provenance';
 
 interface RawProductObservation {
@@ -22,6 +22,7 @@ function sumIfComplete(a: string, b: string): string | null {
 export function HousingTypesTable({
   id,
   products,
+  productsMode = 'null',
   baseProducts,
   rawProducts,
   aggregateGeneralSale,
@@ -33,11 +34,13 @@ export function HousingTypesTable({
   onToggleOpen,
   onProductsChange,
   onGeneralSaleChange,
+  onConfirmZeroGeneralSale,
   onMemberChange,
   onRentalChange,
 }: {
   id: string;
   products: ProductDraft[];
+  productsMode?: ProductsMode;
   baseProducts: ProductDraft[];
   rawProducts: RawProductObservation[];
   aggregateGeneralSale: string;
@@ -49,6 +52,7 @@ export function HousingTypesTable({
   onToggleOpen: (open: boolean) => void;
   onProductsChange: (products: ProductDraft[]) => void;
   onGeneralSaleChange: (value: string) => void;
+  onConfirmZeroGeneralSale?: () => void;
   onMemberChange: (value: string) => void;
   onRentalChange: (value: string) => void;
 }) {
@@ -265,20 +269,35 @@ export function HousingTypesTable({
             <p className="cv-tech">
               등록된 주택형 구성이 없습니다. 주택형이 확인되지 않은 경우 아래 배정 세대수만 입력하거나 ‘+ 주택형 추가’로 구성표를 작성할 수 있습니다.
             </p>
-            <label className="cv-spatial-inline-field">
-              <span>일반분양 세대수 (합계 가정)</span>
-              <span className="cv-input">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={aggregateGeneralSale}
+            <div className="cv-spatial-empty-controls">
+              <label className="cv-spatial-inline-field">
+                <span>일반분양 세대수 (합계 가정)</span>
+                <span className="cv-input">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={aggregateGeneralSale}
+                    disabled={locked}
+                    placeholder="미확인"
+                    onChange={e => onGeneralSaleChange(e.target.value)}
+                  />
+                  <span aria-hidden="true">세대</span>
+                </span>
+              </label>
+              {onConfirmZeroGeneralSale && productsMode !== 'empty' && (
+                <button
+                  type="button"
+                  className="cv-link-button"
                   disabled={locked}
-                  placeholder="미확인"
-                  onChange={e => onGeneralSaleChange(e.target.value)}
-                />
-                <span aria-hidden="true">세대</span>
-              </span>
-            </label>
+                  onClick={onConfirmZeroGeneralSale}
+                >
+                  일반분양 없음 (0세대)
+                </button>
+              )}
+              {productsMode === 'empty' && (
+                <span className="cv-tech">주택형 없음 · 일반분양 0세대 확정</span>
+              )}
+            </div>
           </div>
         )}
 

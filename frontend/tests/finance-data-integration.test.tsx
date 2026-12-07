@@ -20,6 +20,7 @@ import {
 import { ProjectFinanceInputs } from '../src/features/finance/FinanceAssumptionForm';
 import {
   ConstructionPricing,
+  adoptConstructionUnitRate,
   eligibleConstructionUnitRate,
 } from '../src/features/finance/ConstructionPricing';
 import {
@@ -698,4 +699,26 @@ test('F5 applySchedule saves standard payment pattern independently when receipt
   const badDraft = scheduleDraft(ctx);
   badDraft.values['payment.2026-02'] = '0.500000';
   assert.throws(() => applySchedule(s.view.request, badDraft, true), /배분 비중/);
+});
+
+
+test('area basis survives API parsing and incompatible construction rates cannot inherit total GFA', () => {
+  const s = makeSession({
+    requestPatch: req => { req.plan.construction_basis = 'total_gfa_m2'; },
+    project: {
+      finance: [{ field: 'construction_contract', label: '공급면적 단가', value: '7000000', unit: '원/평', version: 'ed', date: '2025-01-01', url: 'https://example.org/rate', sha256: null, applied: false, status: 'observed', area_basis: 'supply_m2' }],
+      observations: [{ field: 'construction_contract', label: '공급면적 단가', value: '7000000', unit: '원/평', document_id: 'doc', edition: 'ed', reference_date: '2025-01-01', source_url: 'https://example.org/rate', source_sha256: null, scope: '공급면적', verification: 'reviewed', kind: 'initial_contract', area_basis: 'supply_m2' }],
+    },
+  });
+  const parsed = sessionSchema.parse(s);
+  const project = parsed.view.source.project_review!;
+  assert.equal(project.finance[0].area_basis, 'supply_m2');
+  const item = project.observations![0];
+  assert.equal(item.area_basis, 'supply_m2');
+  const incompatible = adoptConstructionUnitRate(parsed.view.request, item);
+  assert.equal(incompatible.plan.construction_basis, 'explicit');
+  assert.equal(incompatible.plan.construction_basis_area_m2, null);
+  const unknown = adoptConstructionUnitRate(parsed.view.request, { ...item, area_basis: undefined });
+  assert.equal(unknown.plan.construction_basis, 'total_gfa_m2');
+  assert.match(String((unknown.budget.base_evidence as Record<string, { note?: string }>).construction.note), /preliminary_total_gfa/);
 });

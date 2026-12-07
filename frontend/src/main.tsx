@@ -369,9 +369,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       baseline.current = restoredA;
       let restoredBaselineQty = restoredQtyBaseline ? quantityForPlan(next) : null;
       if (restoredQtyBaseline) {
-        const stripPlanVer = (p: ReviewRequest['plan']) =>
-          JSON.stringify(p, (k, v) => (k === 'version' ? undefined : v));
-        if (stripPlanVer(restoredQtyBaseline.plan) !== stripPlanVer(next.view.request.plan)) {
+        // Reuse only a quantity bound to the same complete plan, including its version.
+        if (!restoredBaselineQty || JSON.stringify(restoredQtyBaseline.plan) !== JSON.stringify(next.view.request.plan)) {
           try {
             restoredBaselineQty = await api.calculateQuantity(restoredQtyBaseline.plan);
           } catch {

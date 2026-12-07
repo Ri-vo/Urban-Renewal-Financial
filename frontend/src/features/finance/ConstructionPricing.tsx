@@ -57,6 +57,7 @@ interface UnitRateSource {
   status: 'observed' | 'derived';
   classification?: string | null;
   is_latest_valid?: boolean | null;
+  area_basis?: string | null;
 }
 
 const financeStatusLabels: Record<UnitRateSource['status'], string> = {
@@ -119,6 +120,7 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
       status: row.status,
       classification: row.classification,
       is_latest_valid: row.is_latest_valid,
+      area_basis: row.area_basis,
     }];
   });
 }
@@ -204,14 +206,27 @@ export function adoptConstructionUnitRate(
   const convertedRate = item.unit === '원/평' ? pyeongRateToKrwPerM2(raw) : raw;
   const sourceVat = isObs && (item.vat_basis === 'included' || item.vat_basis === 'excluded') ? item.vat_basis : 'unknown';
   const vatBasis = declared?.vatBasis ?? sourceVat;
+  const areaBasis = item.area_basis || 'unknown';
+  const compatibleBasis = ['total_gfa_m2', 'explicit_or_total_gfa_required', 'unknown'].includes(areaBasis);
+  // Preserve an explicit area; an incompatible source must never inherit an active total-GFA basis.
+  const existingExplicitArea = request.plan.construction_basis === 'explicit' && request.plan.construction_basis_area_m2 != null;
+  const basis = !compatibleBasis
+    ? 'explicit'
+    : declared?.basis ?? (existingExplicitArea ? 'explicit' : 'total_gfa_m2');
+  const basisAreaM2 = !compatibleBasis && declared?.basis !== 'explicit' && !existingExplicitArea
+    ? null
+    : declared?.basisAreaM2;
+  const areaBasisAssumption = basis === 'total_gfa_m2'
+    ? (areaBasis === 'total_gfa_m2' ? 'total_gfa_confirmed' : 'preliminary_total_gfa')
+    : (compatibleBasis ? 'explicit_area' : 'incompatible_basis');
   return applyConstructionRateInput(request, {
     rate: convertedRate,
     vatBasis,
     includesFinance: declared?.includesFinance ?? null,
     preserveIncludesFinance: false,
     isSourceAdoption: true,
-    basis: declared?.basis,
-    basisAreaM2: declared?.basisAreaM2,
+    basis,
+    basisAreaM2,
     sourceRef: sourceUrl,
     asOf: refDate ?? undefined,
     note: JSON.stringify({
@@ -225,6 +240,8 @@ export function adoptConstructionUnitRate(
       converted_rate_krw_m2: convertedRate,
       reference_date: refDate,
       vat_basis_source: isObs ? (item.vat_basis ?? 'unknown') : 'unknown',
+      area_basis: areaBasis,
+      area_basis_assumption: areaBasisAssumption,
     }),
   });
 }
@@ -291,11 +308,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
-          const areaBasis = (item as { area_basis?: string }).area_basis;
-          const compatibleBasis = !areaBasis || ['total_gfa_m2', 'explicit_or_total_gfa_required', 'unknown'].includes(areaBasis);
-          onEdit(adoptConstructionUnitRate(request, item, {
-            ...(compatibleBasis && (basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2) ? { basis: 'total_gfa_m2' } : {}),
-          }));
+          onEdit(adoptConstructionUnitRate(request, item));
         }}>이 단가를 가정으로 채택</button>}
       </section>;
     })}
@@ -307,9 +320,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         <button type="button" disabled={disabled || dirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
-          onEdit(adoptConstructionUnitRate(request, item, {
-            ...(basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2 ? { basis: 'total_gfa_m2' } : {}),
-          }));
+          onEdit(adoptConstructionUnitRate(request, item));
         }}>이 단가를 가정으로 채택</button>
       </section>;
     })}

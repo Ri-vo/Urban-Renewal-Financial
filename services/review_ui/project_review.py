@@ -795,6 +795,10 @@ def initialize_project_finance(source, request):
                 and raw_area_basis in compatible_area_bases
             ):
                 next_req['plan']['construction_basis'] = 'total_gfa_m2'
+            elif (raw_area_basis not in compatible_area_bases
+                  and next_req['plan'].get('construction_basis') == 'total_gfa_m2'):
+                next_req['plan']['construction_basis'] = 'explicit'
+                next_req['plan']['construction_basis_area_m2'] = None
             next_req['budget']['base_evidence']['construction'] = {
                 'status': unit_rate['evidence_status'],
                 'source_ref': source_ref,

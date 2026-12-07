@@ -162,6 +162,7 @@ const projectObservation = z.object({
   label: id, value: z.union([z.string(), z.number()]), unit: z.string(),
   version: id, date: evidenceDate, url: officialUrl, sha256: snapshot.nullable(),
   applied: z.boolean(), status: z.enum(['observed', 'derived', 'estimate']),
+  area_basis: z.string().nullish(),
   classification: z.string().nullish(),
   is_latest_valid: z.boolean().nullish(),
 });
@@ -175,6 +176,7 @@ export const redevelopmentObservation = z.object({
   published_on: evidenceDate.optional(), decision_date: evidenceDate.optional(),
   classification: z.string().nullish(),
   is_latest_valid: z.boolean().nullish(),
+  area_basis: z.string().nullish(),
   vat_basis: z.enum(['included', 'excluded', 'unknown']).optional(), participation_pct: z.number().min(0).max(100).optional(),
   source_refs: z.array(z.object({ document_id: id, url: officialUrl, sha256: snapshot })).optional(),
 });

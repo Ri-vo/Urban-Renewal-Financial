@@ -18,7 +18,7 @@ const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, onProjectRetry }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
   onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
@@ -442,8 +442,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       </ul>}
       {(searching || !!candidates.length) && <button type="button" className="cv-link-button" onClick={() => cancelSearch()}>주소 검색 닫기</button>}
     </section> : null;
-  const incompleteProjectLocations = projectsEnabled && !!projectReply?.coverage && projectReply.coverage.located_rows < projectReply.coverage.catalog_rows;
-  const locationWarning = projectsEnabled && (projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial' || incompleteProjectLocations);
   const mapMarket = onGeographicMarket && <button type="button" className="secondary" disabled={busy || !layerViewport}
     onClick={event => {
       if (!layerViewport) return;
@@ -500,12 +498,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>전체 화면</button>
       </div>
     </div>
-    {locationWarning && <p className="cv-note-sand atlas-map-notice" role="status">{(projectFailed || projectReply?.state === 'unavailable')
-      ? '정비사업 위치 자료를 불러오지 못했습니다'
-      : '일부 사업지의 위치 정보가 제공되지 않습니다'}{' '}
-      {(projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial') &&
-        <button type="button" className="cv-link-button" onClick={onProjectRetry}>다시 조회</button>}
-    </p>}
     <div className="cv-surface cv-parcel-map">
       {status && <p className="cv-parcel-message" role="status">{status}
         {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"

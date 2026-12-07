@@ -156,6 +156,15 @@
   border-radius: var(--radius-control);
   box-shadow: 0 12px 28px rgb(38 37 30 / 18%);
 }
+.atlas-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 7px;
+}
+.peak-app .atlas-filter-grid label { font-size: 12px; min-width: 0; }
+.peak-app .atlas-filter-grid select { width: 100%; min-width: 0; margin: 3px 0 0; font-size: 12px; }
+.peak-app .atlas-search-filters button { margin: 6px 6px 0 0; }
 .atlas-filter-popover-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -71,9 +71,19 @@ class CatalogTest(unittest.TestCase):
         groups = base['filter_options'].get('stage_groups')
         self.assertIsInstance(groups, list)
         group_ids = [item['id'] for item in groups]
+        group_labels = {item['id']: item['label'] for item in groups}
         self.assertIn('project_approval', group_ids)
         self.assertIn('under_construction', group_ids)
         self.assertIn('trustee_or_public', group_ids)
+        self.assertEqual(group_labels.get('association'), '조합설립 단계')
+        self.assertEqual(group_labels.get('project_approval'), '사업시행 단계')
+
+        row = base['records'][0]['raw_fields']
+        by_type = catalog.search(urlencode({'q': row['사업유형'], 'page_size': '1'}))
+        self.assertGreater(by_type['total'], 0)
+        combined_region = f"{row['시도'].strip()} {row['시군구'].strip()}".strip()
+        by_region = catalog.search(urlencode({'q': combined_region, 'page_size': '1'}))
+        self.assertGreater(by_region['total'], 0)
 
         self.assertEqual(catalog.normalize_stage_group('01 예정구역'), 'before_designation')
         self.assertEqual(catalog.normalize_stage_group('02 정비구역'), 'zone_designated')

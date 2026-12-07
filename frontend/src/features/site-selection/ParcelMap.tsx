@@ -279,7 +279,13 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       }
       setViewportMessage(viewportStatus(reply));
     }, () => {
-      setDisplayed(previous => previous && viewportOverlaps(previous.viewport, requested) ? previous : null);
+      setDisplayed(previous =>
+        previous &&
+        (previous.viewport.zoom >= 15 || requested.zoom < 15) &&
+        viewportOverlaps(previous.viewport, requested)
+          ? previous
+          : null,
+      );
       setViewportConfirmed(false);
       setViewportMessage('');
     });
@@ -322,6 +328,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   function toggle(id: string) {
     const feature = visibleByPnu.get(id);
     if (busy || !feature) return;
+    const selectableByReference = Boolean(selected[id] || searchIds.has(id) || referenceIds.has(id) || officialIds.has(id));
+    if (!selectableByReference && (!displayed || displayed.viewport.zoom < 15 || !layerViewport || layerViewport.zoom < 15)) return;
     onParcelInspect?.();
     if (stale.has(id)) {
       detailControllers.current.get(id)?.abort();

@@ -1,13 +1,13 @@
 export const STAGE_GROUPS = [
-  { id: 'before_designation', label: '예정구역·사전단계' },
-  { id: 'zone_designated', label: '정비구역 지정' },
-  { id: 'committee', label: '추진위원회' },
-  { id: 'association', label: '조합설립' },
-  { id: 'trustee_or_public', label: '신탁·공공시행자' },
-  { id: 'project_approval', label: '사업시행인가' },
-  { id: 'management_disposal', label: '관리처분인가' },
-  { id: 'under_construction', label: '착공·시공 중' },
-  { id: 'completed', label: '준공·사업완료' },
+  { id: 'before_designation', label: '예정·사전 단계' },
+  { id: 'zone_designated', label: '정비구역 단계' },
+  { id: 'committee', label: '추진위원회 단계' },
+  { id: 'association', label: '조합설립 단계' },
+  { id: 'trustee_or_public', label: '신탁·공공시행 단계' },
+  { id: 'project_approval', label: '사업시행 단계' },
+  { id: 'management_disposal', label: '관리처분·이주 단계' },
+  { id: 'under_construction', label: '착공·시공 단계' },
+  { id: 'completed', label: '준공·완료 단계' },
   { id: 'other', label: '기타·미확인' },
 ] as const;
 

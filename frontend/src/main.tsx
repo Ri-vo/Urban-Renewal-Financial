@@ -156,6 +156,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   }, [proposalId, memoRevision]);
   const [message, setMessage] = useState('');
   const [messageError, setMessageError] = useState(false);
+  const [routineRestoreMessage, setRoutineRestoreMessage] = useState<string | null>(null);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const [runHistoryNotice, setRunHistoryNotice] = useState('');
   const [calculating, setCalculating] = useState(false);
@@ -221,6 +222,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     lock.current = true;
     setBusy(true);
     setMessageError(false);
+    setRoutineRestoreMessage(null);
     try {
       await work();
     } catch (error) {
@@ -353,7 +355,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       carry.current = restoreCarry(restoredB, reply);
       publish(hideResult(reply), next);
       setSaved(null);
-      setMessage(restoreMessage(reply.view.restore_verification));
+      const restoredMsg = restoreMessage(reply.view.restore_verification);
+      setRoutineRestoreMessage(unverifiedRestoreItems(reply.view.restore_verification).length === 0 ? restoredMsg : null);
+      setMessage(restoredMsg);
     } catch (error) {
       await release(next);
       throw error;
@@ -662,8 +666,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         : '사업지 자료의 수치와 검토용 개발안 가정은 별도로 확인할 수 있습니다.'}</p>}
       </>}
     </section>}
-    <p id="message" hidden={!message} className={'peak-status' + (messageError ? ' peak-error' : '')}
-      role={messageError ? 'alert' : 'status'} aria-atomic="true">{message}</p>
+    {(() => {
+      const suppressAtlasMessage = page === 'atlas' && !messageError && !!message && routineRestoreMessage === message;
+      return <p id="message" hidden={!message || suppressAtlasMessage} className={'peak-status' + (messageError ? ' peak-error' : '')}
+        role={messageError ? 'alert' : 'status'} aria-atomic="true">{suppressAtlasMessage ? '' : message}</p>;
+    })()}
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}

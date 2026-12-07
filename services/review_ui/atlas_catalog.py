@@ -9,28 +9,29 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 STAGE_GROUPS = (
-    ('before_designation', '예정구역·사전단계'),
-    ('zone_designated', '정비구역 지정'),
-    ('committee', '추진위원회'),
-    ('association', '조합설립'),
-    ('trustee_or_public', '신탁·공공시행자'),
-    ('project_approval', '사업시행인가'),
-    ('management_disposal', '관리처분인가'),
-    ('under_construction', '착공·시공 중'),
-    ('completed', '준공·사업완료'),
+    ('before_designation', '예정·사전 단계'),
+    ('zone_designated', '정비구역 단계'),
+    ('committee', '추진위원회 단계'),
+    ('association', '조합설립 단계'),
+    ('trustee_or_public', '신탁·공공시행 단계'),
+    ('project_approval', '사업시행 단계'),
+    ('management_disposal', '관리처분·이주 단계'),
+    ('under_construction', '착공·시공 단계'),
+    ('completed', '준공·완료 단계'),
     ('other', '기타·미확인'),
 )
 STAGE_GROUP_IDS = frozenset(group_id for group_id, _ in STAGE_GROUPS)
+_MISSING_STAGE_TOKENS = frozenset({'', '-', '미정', '미상', '해당없음', '없음', 'n/a', 'N/A', 'null'})
 
 
 def normalize_stage_group(value):
     """Map raw source stage strings into construction-opportunity lifecycle categories."""
     raw = (value or '').strip()
-    if raw in R6.MISSING:
+    if raw in _MISSING_STAGE_TOKENS:
         return 'other'
     cleaned = re.sub(r'^\s*\d+\s*[).:\-]?\s*', '', raw)
     compact = re.sub(r'\s+', '', cleaned)
-    if not compact or compact in R6.MISSING:
+    if not compact or compact in _MISSING_STAGE_TOKENS:
         return 'other'
     if any(token in compact for token in ('해제', '취소', '중단', '실효')):
         return 'other'
@@ -166,9 +167,12 @@ def search(query, *, today=None):
     fields = R6.FIELDS
     def matches(record):
         row = record['raw']
-        text = values.get('q', '').casefold()
-        if text and not any(text in row[f].casefold() for f in fields[:3]):
-            return False
+        text = ' '.join(values.get('q', '').split()).casefold()
+        if text:
+            combined_region = ' '.join(part for part in (row[fields[0]].strip(), row[fields[1]].strip()) if part)
+            haystacks = (row[fields[0]], row[fields[1]], combined_region, row[fields[2]], row[fields[4]])
+            if not any(text in value.casefold() for value in haystacks):
+                return False
         if not all(not values.get(key) or values[key] == row[field].strip() for key, field in
                    [('province', fields[0]), ('city', fields[1]), ('type', fields[4]), ('stage', fields[3])]):
             return False

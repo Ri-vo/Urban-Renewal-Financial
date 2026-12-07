@@ -262,12 +262,13 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     if (kind === 'empty') {
       setAddressPromptQuery('');
       setClearAddressTrigger(value => value + 1);
-      setDiscoveryFilter(current => ({ ...current, q: undefined }));
+      setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
       return;
     }
     if (kind === 'pnu' || kind === 'address') {
       setAddressPromptQuery('');
       setProjectFocus(undefined);
+      setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
       setExternalAddressSearch(prev => ({ id: (prev?.id ?? 0) + 1, query: trimmed }));
       return;
     }
@@ -403,18 +404,19 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           </> : <NationwideCatalog api={api} active={active} full={view === 'catalog'} projects={visibleProjects}
             projectFailed={projectFailed || (!!projectReply && !visibleProjects)} registered={registered} bindings={bindings}
             selected={selectedProjectId} selectedLabel={selectedLabel} mapViewport={mapViewport}
-            filter={discoveryFilter}
-            onFilterChange={next => {
+            filter={view === 'map' ? discoveryFilter : undefined}
+            onFilterChange={view === 'map' ? next => {
               setProjectFocus(undefined);
               setDiscoveryFilter(next);
               if (!next.q) setAddressPromptQuery('');
-            }}
+            } : undefined}
             onUnifiedSearch={view === 'map' ? handleUnifiedSearch : undefined}
             searchAccessory={view === 'map' ? <>
               {addressPromptQuery && <div className="atlas-address-hint">
                 <button type="button" className="cv-link-button" onClick={() => {
                   const target = addressPromptQuery;
                   setAddressPromptQuery('');
+                  setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
                   setExternalAddressSearch(prev => ({ id: (prev?.id ?? 0) + 1, query: target }));
                 }}>‘{addressPromptQuery}’ 주소·필지로 찾기</button>
               </div>}

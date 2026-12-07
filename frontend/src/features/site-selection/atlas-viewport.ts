@@ -11,6 +11,8 @@ export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
     a.bounds[1] < b.bounds[3] && a.bounds[3] > b.bounds[1];
 }
 
+export const parcelCacheScale = (zoom: number) => zoom < 15 ? 0 : zoom < 17 ? 1 : 2;
+
 export class ViewportRequests {
   private controller?: AbortController;
   private key = '';
@@ -26,8 +28,7 @@ export class ViewportRequests {
   }
 
   async request(view: AtlasViewport, publish: (result: ViewportReply | null, acquired?: AtlasViewport) => void, start?: () => void) {
-    const scale = (zoom: number) => zoom < 17 ? 0 : 1;
-    const hit = this.cache.get(view, scale);
+    const hit = this.cache.get(view, parcelCacheScale);
     if (hit) {
       this.invalidate(false);
       publish(hit.data, hit.view);

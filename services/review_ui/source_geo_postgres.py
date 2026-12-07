@@ -540,8 +540,13 @@ def catalog(query, *, today=None):
             conditions = ['p.snapshot_id=%s']
             args = [snapshot]
             if values.get('q'):
-                conditions.append('(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0 OR strpos(lower(p.project_name),lower(%s))>0)')
-                args.extend([values['q'].casefold()] * 3)
+                q_val = ' '.join(values['q'].split()).casefold()
+                conditions.append(
+                    "(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0"
+                    " OR strpos(lower(btrim(btrim(coalesce(p.province,'')) || ' ' || btrim(coalesce(p.district,'')))),lower(%s))>0"
+                    " OR strpos(lower(p.project_name),lower(%s))>0 OR strpos(lower(p.project_type),lower(%s))>0)"
+                )
+                args.extend([q_val] * 5)
             for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
                 if values.get(key):
                     conditions.append(f'btrim(p.{column})=%s')
@@ -659,21 +664,28 @@ def catalog(query, *, today=None):
         conditions = [scope_sql]
         args = list(scope_args)
         if values.get('q'):
-            q_val = values['q'].casefold()
+            q_val = ' '.join(values['q'].split()).casefold()
             if reg_snapshot and alias_nat_rows:
                 conditions.append(
                     '(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0'
-                    ' OR strpos(lower(p.project_name),lower(%s))>0'
+                    " OR strpos(lower(btrim(btrim(coalesce(p.province,'')) || ' ' || btrim(coalesce(p.district,'')))),lower(%s))>0"
+                    ' OR strpos(lower(p.project_name),lower(%s))>0 OR strpos(lower(p.project_type),lower(%s))>0'
                     ' OR (p.snapshot_id=%s AND EXISTS ('
                     ' SELECT 1 FROM unnest(%s::integer[], %s::integer[]) AS a(nat_row, reg_row)'
                     ' JOIN catalog.redevelopment_projects rp ON rp.snapshot_id=%s AND rp.source_row=a.reg_row'
                     ' WHERE a.nat_row=p.source_row AND (strpos(lower(rp.province),lower(%s))>0'
-                    ' OR strpos(lower(rp.district),lower(%s))>0 OR strpos(lower(rp.project_name),lower(%s))>0))))'
+                    " OR strpos(lower(rp.district),lower(%s))>0"
+                    " OR strpos(lower(btrim(btrim(coalesce(rp.province,'')) || ' ' || btrim(coalesce(rp.district,'')))),lower(%s))>0"
+                    ' OR strpos(lower(rp.project_name),lower(%s))>0 OR strpos(lower(rp.project_type),lower(%s))>0))))'
                 )
-                args.extend([q_val] * 3 + [nat_snapshot, alias_nat_rows, alias_reg_rows, reg_snapshot] + [q_val] * 3)
+                args.extend([q_val] * 5 + [nat_snapshot, alias_nat_rows, alias_reg_rows, reg_snapshot] + [q_val] * 5)
             else:
-                conditions.append('(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0 OR strpos(lower(p.project_name),lower(%s))>0)')
-                args.extend([q_val] * 3)
+                conditions.append(
+                    '(strpos(lower(p.province),lower(%s))>0 OR strpos(lower(p.district),lower(%s))>0'
+                    " OR strpos(lower(btrim(btrim(coalesce(p.province,'')) || ' ' || btrim(coalesce(p.district,'')))),lower(%s))>0"
+                    ' OR strpos(lower(p.project_name),lower(%s))>0 OR strpos(lower(p.project_type),lower(%s))>0)'
+                )
+                args.extend([q_val] * 5)
         for key, column in [('province', 'province'), ('city', 'district'), ('type', 'project_type'), ('stage', 'stage')]:
             if values.get(key):
                 conditions.append(f'btrim(p.{column})=%s')

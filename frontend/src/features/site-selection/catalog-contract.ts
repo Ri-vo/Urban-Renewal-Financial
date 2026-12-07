@@ -31,6 +31,7 @@ export const catalogSchema = z.object({
     cities: z.array(z.object({ province: z.string(), name: z.string() })),
     types: z.array(z.string()),
     stages: z.array(z.string()),
+    stage_groups: z.array(z.object({ id: z.string(), label: z.string() })).optional(),
   }).optional(),
 }).refine(reply => {
   const ids = new Set(reply.records.map(row => row.catalog_id));
@@ -102,7 +103,7 @@ export type AtlasProjects = z.infer<typeof atlasProjectsSchema>;
 export const locationLabels = { verified: '확인된 사업지 위치', representative: '주소 기반 대표 위치', reference: '기록 필지 기반 참조 위치' };
 export type AtlasProject = z.infer<typeof atlasProjectsSchema>['projects'][number];
 export type CatalogQuery = {
-  q?: string; province?: string; city?: string; type?: string; stage?: string;
+  q?: string; province?: string; city?: string; type?: string; stage?: string; stage_groups?: string;
   page?: number; page_size?: number; include_filters?: 1; edition?: string;
   location?: 'located' | 'unlocated' | 'unknown';
   review?: 'eligible' | 'catalog' | 'unavailable' | 'unknown';

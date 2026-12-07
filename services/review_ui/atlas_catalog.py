@@ -2,10 +2,72 @@
 import hashlib
 import importlib.util
 import json
+import re
 from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import parse_qs
+
+STAGE_GROUPS = (
+    ('before_designation', '예정구역·사전단계'),
+    ('zone_designated', '정비구역 지정'),
+    ('committee', '추진위원회'),
+    ('association', '조합설립'),
+    ('trustee_or_public', '신탁·공공시행자'),
+    ('project_approval', '사업시행인가'),
+    ('management_disposal', '관리처분인가'),
+    ('under_construction', '착공·시공 중'),
+    ('completed', '준공·사업완료'),
+    ('other', '기타·미확인'),
+)
+STAGE_GROUP_IDS = frozenset(group_id for group_id, _ in STAGE_GROUPS)
+
+
+def normalize_stage_group(value):
+    """Map raw source stage strings into construction-opportunity lifecycle categories."""
+    raw = (value or '').strip()
+    if raw in R6.MISSING:
+        return 'other'
+    cleaned = re.sub(r'^\s*\d+\s*[).:\-]?\s*', '', raw)
+    compact = re.sub(r'\s+', '', cleaned)
+    if not compact or compact in R6.MISSING:
+        return 'other'
+    if any(token in compact for token in ('해제', '취소', '중단', '실효')):
+        return 'other'
+    if any(token in compact for token in ('준공', '사용승인', '이전고시', '조합해산', '해산', '청산', '사업완료', '입주완료')):
+        return 'completed'
+    if any(token in compact for token in ('착공', '공사중', '시공중')):
+        return 'under_construction'
+    if any(token in compact for token in ('관리처분', '이주', '철거')):
+        return 'management_disposal'
+    if any(token in compact for token in ('사업시행자', '시행자지정', '신탁', '사업대행', '공공시행', '지정개발자')):
+        return 'trustee_or_public'
+    if any(token in compact for token in ('사업시행', '건축심의', '통합심의')):
+        return 'project_approval'
+    if any(token in compact for token in ('조합설립', '조합인가', '창립총회')):
+        return 'association'
+    if '추진위' in compact:
+        return 'committee'
+    if any(token in compact for token in ('정비구역', '촉진구역', '촉진지구', '구역지정', '정비계획결정', '지구지정')):
+        return 'zone_designated'
+    if any(token in compact for token in ('예정구역', '후보지', '안전진단', '정비계획입안', '정비계획수립', '사전검토', '신속통합', '모아타운')):
+        return 'before_designation'
+    return 'other'
+
+
+def parse_stage_groups(raw_value):
+    if not raw_value:
+        return []
+    groups = []
+    for item in raw_value.split(','):
+        token = item.strip()
+        if not token:
+            continue
+        if token not in STAGE_GROUP_IDS:
+            raise ValueError('invalid_catalog_query')
+        if token not in groups:
+            groups.append(token)
+    return groups
 
 ROOT = Path(__file__).resolve().parents[2] / 'experiments' / 'r6-nationwide-catalog'
 SPEC = importlib.util.spec_from_file_location('r6_catalog_validate', ROOT / 'validate.py')
@@ -48,9 +110,9 @@ def lookup(catalog_id):
 
 
 def filter_options(rows):
-    provinces, cities, types, stages = set(), set(), set(), set()
+    provinces, cities, types, stages, observed_groups = set(), set(), set(), set(), set()
     for row in rows:
-        province, city, project_type, stage = (value.strip() for value in row)
+        province, city, project_type, stage = ((value or '').strip() for value in row)
         if province not in R6.MISSING:
             provinces.add(province)
         if city not in R6.MISSING:
@@ -59,11 +121,13 @@ def filter_options(rows):
             types.add(project_type)
         if stage not in R6.MISSING:
             stages.add(stage)
+        observed_groups.add(normalize_stage_group(stage))
     return {
         'provinces': sorted(provinces),
         'cities': [{'province': province, 'name': city} for province, city in sorted(cities)],
         'types': sorted(types),
         'stages': sorted(stages),
+        'stage_groups': [{'id': gid, 'label': label} for gid, label in STAGE_GROUPS if gid in observed_groups],
     }
 
 
@@ -72,9 +136,9 @@ def search(query, *, today=None):
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition',
+    allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
                'location', 'review', 'eligible_ids', 'check_ids'}
-    limits = {'edition': 200, 'eligible_ids': 10000, 'check_ids': 10000}
+    limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
     if set(params) - allowed or any(len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
@@ -89,6 +153,7 @@ def search(query, *, today=None):
         review_filter = values.get('review') or None
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
+        stage_groups = set(parse_stage_groups(values.get('stage_groups')))
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
     manifest, source, records = _source_catalog()
@@ -106,6 +171,8 @@ def search(query, *, today=None):
             return False
         if not all(not values.get(key) or values[key] == row[field].strip() for key, field in
                    [('province', fields[0]), ('city', fields[1]), ('type', fields[4]), ('stage', fields[3])]):
+            return False
+        if stage_groups and normalize_stage_group(row[fields[3]]) not in stage_groups:
             return False
         if location_filter in ('located', 'unlocated'):
             return False

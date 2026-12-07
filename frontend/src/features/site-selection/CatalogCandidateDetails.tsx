@@ -218,7 +218,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     </dl>}
     {record && source && <details><summary>카탈로그·위치 자료 출처와 판본</summary>
       <dl className="cv-project-facts">
-      <div><dt>원천 기록의 사업 단계</dt><dd>{displayLabel(record?.raw_fields['현 사업추진단계']) || '미확인'}</dd></div>
+      <div><dt>원천 기록의 사업 단계</dt><dd>{record?.raw_fields['현 사업추진단계']?.trim() || '미확인'}</dd></div>
       <div><dt>원천</dt><dd>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">{sourceName}</a> : sourceName}</dd></div>
       <div><dt>자료 기준일</dt><dd>{source.reference_date}</dd></div>
       <div><dt>카탈로그 검토 상태</dt><dd>{project?.identity_conflict ? '공식 사업 식별 자료 충돌'

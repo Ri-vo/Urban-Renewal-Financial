@@ -677,7 +677,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       }}
       onAdoptionError={() => { setNeedsRefresh(true); }} />}
     {storageUnavailable && <p className="peak-notice peak-error">탭 저장을 사용할 수 없습니다. 입력은 현재 화면에서만 유지됩니다.</p>}
-    <RestoreVerificationNotice verification={session?.view.restore_verification} />
+    {page !== 'atlas' && <RestoreVerificationNotice verification={session?.view.restore_verification} />}
     {runHistoryNotice && <p className="peak-notice peak-error" role="status">{runHistoryNotice}</p>}
     {session?.view.request.plan.source_version.startsWith('assumed-plan@') && <p className="peak-notice">이전에 선택한 사업지의 합성 예시에서 시작한 가정입니다. 실제 사업지 관측값으로 확인된 입력이 아닙니다.</p>}
     {caseLabel && <details className="peak-inset"><summary>{caseLabel} · 독립 제안 검토</summary><p>이 제안의 입력·판단·메모를 별도 보관합니다. 공식 ID 참고값은 자동 연결되지 않습니다. 새 세션 복원 뒤 재계산 전 미산정.</p>{manualCase && <button disabled={busy || !!session || !!saved} onClick={startAssumed}>이 제안의 가정 Finance 시작</button>}</details>}
@@ -698,9 +698,17 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
         activeCandidate={activeCandidate} currentReview={session ? reviewLabel : undefined}
-        sessionControls={saved && !session ? <><p>복원한 입력은 사업수지에서 다시 계산할 수 있습니다.</p>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void task(() => restore(saved),
-            '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>이어서 검토하기</button></> : undefined}
+        sessionAlert={unverifiedRestoreItems(session?.view.restore_verification).length > 0}
+        sessionControls={(saved && !session) || (session && (onCapture || (session.view.restore_verification?.items.length ?? 0) > 0)) ? <>
+          {saved && !session && <><p>복원한 입력은 사업수지에서 다시 계산할 수 있습니다.</p>
+            <button type="button" className="secondary" disabled={busy} onClick={() => void task(() => restore(saved),
+              '저장한 검토를 복원하지 못했습니다. 입력은 이 탭에 남아 있습니다. 다시 시도하거나 후보 자료를 확인하세요.')}>이어서 검토하기</button></>}
+          {session && <RestoreVerificationNotice verification={session.view.restore_verification} />}
+          {session && onCapture && <div className="atlas-session-capture">
+            <p className="cv-small">이 탭에 입력·판단·메모를 제안별로 보관합니다.</p>
+            <button type="button" className="secondary" disabled={switchBlocked || storageUnavailable} onClick={() => captureReview()}>현재 검토 보관 (Pipeline)</button>
+          </div>}
+        </> : undefined}
         onResume={() => navigate('screening')}
         onOpenCandidate={independent && !session && !managementAtlasProjectId ? onOpenCandidate : undefined}
         switchBlocked={switchBlocked}
@@ -976,7 +984,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && (page === 'screening' || onCapture) && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
+    {session && (page === 'screening' || (onCapture && page !== 'atlas')) && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
       {page === 'screening' && <a className="peak-button" href="#/atlas">후보 목록으로</a>}
       {onCapture && <details className="peak-inset cv-review-capture">
         <summary>현재 검토 보관</summary>

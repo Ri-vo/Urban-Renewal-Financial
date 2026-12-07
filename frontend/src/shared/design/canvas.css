@@ -217,7 +217,8 @@
 .peak-app .cv-parcel-canvas svg { display:block; width:100%; height:auto; background:#F2F1ED; border-radius:12px; }
 .peak-app .cv-parcel-legend { position:absolute; right:12px; top:12px; background:#FFFFFF; border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:6px; font-size:13px; line-height:18px; }
 .peak-app .cv-parcel-legend span { display:flex; align-items:center; gap:6px; }
-.peak-app .cv-parcel-legend i { width:14px; height:10px; }
+.peak-app .cv-parcel-legend i { width:14px; height:10px; flex-shrink:0; }
+.peak-app .cv-parcel-legend i.cv-legend-dot { width:10px; height:10px; border-radius:50%; border:1.5px solid #ffffff; }
 .peak-app .cv-parcel-legend i.dash { height:0; border-top:2px dashed #543E35; }
 .peak-app .cv-parcel-summary { padding:16px 20px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }
 .peak-app .cv-parcel-summary > div:first-child { display:flex; flex-wrap:wrap; gap:28px; }
@@ -651,15 +652,15 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .pm-inline-block { margin:12px 0; }
 
 /* Atlas · 레이어 카드 · 주소 후보 · 전국 카탈로그 (B) */
-.peak-app .cv-layer-tools { position:relative; display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; }
+.peak-app .cv-layer-tools { position:relative; display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:flex-start; }
 .peak-app .cv-atlas-map-title > button { height:36px; min-height:36px; font-size:14px; }
 .peak-app .cv-atlas-map-title > button[hidden] { display:none; }
 .peak-app .cv-atlas .cv-atlas-list { max-height:280px; overflow:auto; }
-.peak-app .cv-layer-tools > [role=group] { display:flex; flex-wrap:wrap; gap:8px; }
-.peak-app .cv-layer-tools .peak-button { height:36px; min-height:36px; font-size:14px; }
+.peak-app .cv-layer-tools > [role=group] { display:flex; flex-wrap:wrap; gap:5px; }
+.peak-app .cv-layer-tools .peak-button { height:34px; min-height:34px; font-size:13px; }
 .peak-app .cv-layer-tools .peak-button:not(.primary) { background:var(--hover); }
 .peak-app .cv-layer-icon { width:11px; height:8px; border:1px solid currentColor; border-radius:2px; box-shadow:2px 2px 0 -1px currentColor; }
-.peak-app .cv-layer-popover { position:absolute; inset-block-start:calc(100% + 8px); inset-inline-end:0; z-index:8; width:min(360px,100%); max-height:min(560px,70dvh); overflow:auto; border:1px solid var(--control-line); border-radius:8px; background:var(--surface); box-shadow:0 8px 24px rgb(38 37 30 / 16%); }
+.peak-app .cv-layer-popover { position:absolute; inset-block-start:calc(100% + 6px); inset-inline-start:0; z-index:8; width:min(360px,92vw); max-height:min(560px,70dvh); overflow:auto; border:1px solid var(--control-line); border-radius:8px; background:var(--surface); box-shadow:0 8px 24px rgb(38 37 30 / 16%); }
 .peak-app .cv-layer-popover .cv-layer-panel { border-radius:inherit; }
 .peak-app .cv-layer-panel > p, .peak-app .cv-layer-groups h4 { margin:0; }
 .peak-app .cv-layer-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }

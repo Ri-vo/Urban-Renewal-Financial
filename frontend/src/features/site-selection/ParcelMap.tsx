@@ -18,7 +18,7 @@ const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, onProjectRetry }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFailed, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, onProjectRetry }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
   onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
@@ -26,7 +26,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProject?: (project: AtlasProject) => void;
   projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
-
+  selectedProjectId?: string;
+  filterFocus?: Bounds | null;
+  externalSearch?: { id: number; query: string } | null;
+  clearAddressTrigger?: number;
+  hideAddressForm?: boolean;
+  onViewportSettle?: (viewport: AtlasViewport) => void;
 }) {
   const [displayed, setDisplayed] = useState<{
     viewport: AtlasViewport; features: ParcelFeature[]; full: boolean;
@@ -118,14 +123,27 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     const [lon, lat] = projectFocus.position;
     return [lon - .0015, lat - .0012, lon + .0015, lat + .0012];
   }, [projectFocus]);
-  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? (active ? overview : null);
+  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? filterFocus ?? (active ? overview : null);
   useEffect(() => {
     if (projectFocus) setSearchParcelsAt([]);
   }, [projectFocus]);
   const referenceTiles = useAtlasReferenceTiles(active);
-  const layers = useAtlasLayers(active, layerViewport, referenceSiteId ?? anchorSiteId, sourceVersion, projectsEnabled);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
+  const layers = useAtlasLayers(
+    active,
+    layerViewport,
+    referenceSiteId ?? anchorSiteId,
+    sourceVersion,
+    projectsEnabled,
+    {
+      hasProjects: !!projectReply?.projects.length,
+      hasOfficial: officialIds.size > 0,
+      hasReference: referenceIds.size > 0,
+      hasSearch: searchIds.size > 0,
+      hasSelected: selectedIds.size > 0,
+    },
+  );
   const selectionKey = [...selectedIds].sort().join(',');
   const omitted = merged.features.length - parcels.length;
   const staleSelected = Object.keys(selected).filter(pnu => stale.has(pnu) || merged.conflicts.has(pnu));
@@ -133,7 +151,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   useEffect(() => { onSelection?.(analysisSelection); }, [analysisSelection, onSelection]);
   useEffect(() => () => onSelection?.(''), [onSelection]);
   const retained = !!displayed?.features.length && (!viewportConfirmed || !layerViewport || !viewportContains(displayed.viewport, layerViewport));
-  const status = [viewportMessage, retained ? '이전 조회 범위의 필지 표시 중' : '', staleSelected.length ? `선택 필지 판본 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 필지 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const status = [viewportMessage, retained ? '이전 범위 필지 표시 중' : '', staleSelected.length ? `선택 필지 정보 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, source_edition, reference_date } = feature.properties;
     const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);
@@ -148,12 +166,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       row.pnu === pnu && row.site_id === (referenceSiteId ?? anchorSiteId) && row.reference_overlap?.status === 'success');
     return { id: pnu, pnu, addr: address ?? pnu, mapArea: editionValid ? selectedMapArea(feature, stale) ?? detail?.map_area_m2 : null, officialArea: detail?.official_area?.value_m2 ?? null,
       zone: [detail?.designations.groups.zone.items.map(item => item.name).filter(Boolean).join(' · ') || '미확인',
-        detail?.planning.some(layer => layer.partial_reasons.includes('unresolved_geometry')) ? '이 필지의 지구단위계획 범위는 불완전할 수 있음' : '',
-        detail?.planning.some(layer => layer.matches.some(match => match.geometry_quality === 'repaired_reference')) ? '기술 복구 참조 도형 포함' : '',
+        detail?.planning.some(layer => layer.partial_reasons.includes('unresolved_geometry')) ? '지구단위계획 범위 일부 불완전 가능' : '',
+        detail?.planning.some(layer => layer.matches.some(match => match.geometry_quality === 'repaired_reference')) ? '일부 참고 도형 보정됨' : '',
         detail?.designations.limitation].filter(Boolean).join(' · '),
-      source: detail?.official_area?.source ?? source_edition ?? '미확인',
+      source: detail?.official_area?.source ?? '지적 자료',
       cross: overlap ? '참고 경계 교차 기록 · 공식 소속 별도 확인' : '미확인',
-      version: [detail?.reference_date ?? reference_date ?? '기준일 미제공', source_edition].filter(Boolean).join(' · '),
+      version: detail?.reference_date ?? reference_date ?? '기준일 미제공',
       notice: detail?.notices.map(notice => notice.label).join(' · ') || '미확인',
       site: relation?.site_name ?? null, siteId: relation?.site_id, warn: !relation || !editionValid, stale: !editionValid };
   });
@@ -187,10 +205,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     setLayerViewport(null);
     request.invalidate();
     setSearching(false);
-    setMessage('후보 참고 필지 조회 중');
+    setMessage(referenceSiteId || anchorSiteId ? '후보 참고 필지 조회 중' : '');
     const site = referenceSiteId ?? anchorSiteId;
     if (!site) {
-      setMessage('주소 또는 PNU로 위치를 검색하세요');
+      if (!hideAddressForm) setMessage('주소 또는 PNU로 위치를 검색하세요');
       return;
     }
     void candidateRequest.run(async signal => {
@@ -233,10 +251,11 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       previous.bounds.every((value, index) => value === view.bounds[index]) ? previous : view;
     lastViewport.current = requested;
     setLayerViewport(requested);
-    if (view.zoom < 15 || !layers.showParcels) {
+    onViewportSettle?.(requested);
+    if (view.zoom < 14 || !layers.showParcels) {
       viewportRequest.current.invalidate();
       setDisplayed(null);
-      setViewportMessage(layers.showParcels ? '일반 필지는 확대하면 표시됩니다' : '일반 필지 표시 꺼짐');
+      setViewportMessage('');
       return;
     }
     void viewportRequest.current.request(requested, (reply, acquired) => {
@@ -262,9 +281,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     }, () => {
       setDisplayed(previous => previous && viewportOverlaps(previous.viewport, requested) ? previous : null);
       setViewportConfirmed(false);
-      setViewportMessage('현재 범위 갱신 중');
+      setViewportMessage('');
     });
-  }, [layers.showParcels]);
+  }, [layers.showParcels, onViewportSettle]);
 
   useEffect(() => {
     if (lastViewport.current) onViewportChange(lastViewport.current);
@@ -321,7 +340,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     });
   }
 
-  function cancelSearch(message = '주소 검색 취소') {
+  function cancelSearch(message = '') {
     request.invalidate();
     setCandidates([]);
     setSearching(false);
@@ -329,9 +348,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     setMessage(message);
   }
 
-  function find(candidate?: AddressCandidate) {
-    const value = query.trim();
+  function find(candidate?: AddressCandidate, explicitQuery?: string) {
+    const value = (explicitQuery ?? query).trim();
     if (!value) return;
+    if (explicitQuery !== undefined) setQuery(explicitQuery);
     if (candidate && (!candidate.pnu || !isExactAddress(candidate, value) || !candidates.includes(candidate))) return;
     setSearchParcelsAt([]);
     if (!candidate) setCandidates([]);
@@ -348,7 +368,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       if (search.reason === 'missing_credentials') return { features: [], message: '도로명 주소 인증 키 미설정 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_service_unavailable') return { features: [], message: '도로명 주소 서비스 사용 불가 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_retryable') return { features: [], message: '도로명 주소 조회 실패 · 재시도하거나 지번으로 조회하세요' };
-      if (!search.features.length) return { features: [], message: '검색 결과 0건 · 조회 범위 미확인' };
+      if (!search.features.length) return { features: [], message: '일치하는 주소·PNU 필지가 없습니다' };
       // Validate identity and current edition before publishing a selected search result.
       for (const feature of search.features) {
         if (!feature.properties.source_edition) throw Error('atlas_edition_missing');
@@ -358,8 +378,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       const [first] = search.features;
       const label = search.features.length === 1 ? first.properties.address ?? first.properties.pnu
         : `검색 필지 ${search.features.length}건`;
-      return { features: search.features, selected: search.features, message: [`지적 조회 기준 ${label}`,
-        search.state === 'partial' ? '일부 필지 조회' : ''].filter(Boolean).join(' · ') };
+      return { features: search.features, selected: search.features, message: [`필지 조회 완료 · ${label}`,
+        search.state === 'partial' ? '일부 필지만 조회됨' : ''].filter(Boolean).join(' · ') };
     }, reply => {
       setSearching(false);
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
@@ -383,13 +403,25 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     });
   }
 
-  const addressSearch = <section className="cv-surface cv-atlas-address-search" aria-label="필지 주소 검색">
-      <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
+  const lastExternalId = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!externalSearch || externalSearch.id === lastExternalId.current) return;
+    lastExternalId.current = externalSearch.id;
+    find(undefined, externalSearch.query);
+  }, [externalSearch]);
+
+  useEffect(() => {
+    if (clearAddressTrigger) cancelSearch('');
+  }, [clearAddressTrigger]);
+
+  const showAddressBlock = !hideAddressForm || searching || !!candidates.length || !!message;
+  const addressSearch = showAddressBlock ? <section className="cv-surface cv-atlas-address-search" aria-label="주소·PNU 필지 검색">
+      {!hideAddressForm && <form className="cv-parcel-search" onSubmit={event => { event.preventDefault(); find(); }}>
         <span className="cv-input" style={{ flex: 1 }}><input value={query} aria-label="지번, 도로명주소 또는 PNU" placeholder="주소 또는 PNU" title="지번, 도로명주소 또는 PNU로 검색" onChange={event => { cancelSearch(''); setQuery(event.target.value); }} /></span>
         <button type="submit" className="peak-button">주소 검색</button>
-      </form>
+      </form>}
       {message && <p role="status" className="cv-small">{message}</p>}
-      {!!candidates.length && <p className="cv-small cv-address-count">후보 {candidates.length}건 · 하나를 고르면 지도에 표시합니다</p>}
+      {!!candidates.length && <p className="cv-small cv-address-count">주소 후보 {candidates.length}건 · 선택하면 해당 필지로 이동합니다</p>}
       {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
           const exact = isExactAddress(candidate, query);
@@ -400,9 +432,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           </button>{candidate.pnu && <details><summary>필지 식별 정보</summary><span className="cv-small">PNU {candidate.pnu}</span></details>}</li>;
         })}
       </ul>}
-      {(searching || !!candidates.length) && <button type="button" className="peak-button" onClick={() => cancelSearch()}>주소 검색 취소</button>}
-    </section>;
-  const locationWarning = projectsEnabled && (projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial');
+      {(searching || !!candidates.length) && <button type="button" className="cv-link-button" onClick={() => cancelSearch()}>주소 검색 닫기</button>}
+    </section> : null;
+  const incompleteProjectLocations = projectsEnabled && !!projectReply?.coverage && projectReply.coverage.located_rows < projectReply.coverage.catalog_rows;
+  const locationWarning = projectsEnabled && (projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial' || incompleteProjectLocations);
   const mapMarket = onGeographicMarket && <button type="button" className="secondary" disabled={busy || !layerViewport}
     onClick={event => {
       if (!layerViewport) return;
@@ -420,8 +453,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     {unmapped > 0 && <p className="cv-note-sand">공식 소속 미확인 필지 {unmapped}건</p>}
     <div className="cv-stack" style={{ gap: 8 }}>{chosen.map(parcel => <details key={parcel.id} className="cv-surface cv-parcel">
       <summary><span><strong>{parcel.addr}</strong><span className="cv-sub">지도 산출 {format(parcel.mapArea)} m² · 공식 지적 {parcel.officialArea === null ? '미확인' : format(parcel.officialArea)} m²</span></span>
-        <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">{parcel.stale ? '필지 판본 변경 · 다시 선택 필요' : '경계 판본 미확인'}</span>}</span></summary>
-      <dl>{[['PNU', parcel.pnu], ['계획 공간 참고', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일·판본', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <span className="cv-parcel-badges"><span className={`cv-badge ${parcel.site ? 'cv-b-brown' : 'cv-b-sand'}`}>{parcel.site ? `${parcel.site} 매핑` : '미매핑'}</span>{parcel.warn && <span className="cv-badge cv-b-sand">{parcel.stale ? '필지 정보 변경 · 다시 선택 필요' : '소속 사업지 미확인'}</span>}</span></summary>
+      <dl>{[['PNU', parcel.pnu], ['계획 공간 참고', parcel.zone], ['출처', parcel.source], ['교차', parcel.cross], ['기준일', parcel.version], ['고시', parcel.notice]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       <button type="button" className="cv-link-button" onClick={() => {
         setSelected(value => {
           const next = { ...value };
@@ -444,50 +477,47 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   return <section aria-labelledby="parcel-map-title" className="atlas-map-workspace">
     {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
     <div className="atlas-map-toolbar">
-      <h2 id="parcel-map-title" tabIndex={-1}>지도</h2>
-      {mapMarket}
-      <button type="button" className="cv-link-button" onClick={() => {
-        cancelSearch(''); setQuery(''); setRevision(value => value + 1);
-      }}>지도 초기화</button>
-      <button ref={expandButton} type="button" className="peak-button"
-        hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>지도 확대</button>
+      <h2 id="parcel-map-title" tabIndex={-1} className="peak-sr-only">지도</h2>
+      <div className="cv-layer-tools">
+        {layers.primaryControls}
+        <button className="peak-button" ref={layerTrigger} type="button" aria-expanded={layersOpen}
+          aria-controls="atlas-layer-settings" onClick={() => setLayersOpen(value => !value)}>
+          <span className="cv-layer-icon" aria-hidden="true" /> 레이어 <span aria-hidden="true">{layersOpen ? '▴' : '▾'}</span>
+        </button>
+        <div id="atlas-layer-settings" className="cv-layer-popover" ref={layerPanel} hidden={!layersOpen}>{layers.controls}</div>
+      </div>
+      <div className="atlas-map-toolbar-actions">
+        {mapMarket}
+        <button ref={expandButton} type="button" className="peak-button" aria-label="지도 전체 화면"
+          hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>전체 화면</button>
+      </div>
     </div>
-    <div className="cv-layer-tools">
-      {layers.presets}
-      <button className="peak-button" ref={layerTrigger} type="button" aria-expanded={layersOpen}
-        aria-controls="atlas-layer-settings" onClick={() => setLayersOpen(value => !value)}>
-        <span className="cv-layer-icon" aria-hidden="true" /> 레이어 설정 <span aria-hidden="true">{layersOpen ? '▴' : '▾'}</span>
-      </button>
-      <div id="atlas-layer-settings" className="cv-layer-popover" ref={layerPanel} hidden={!layersOpen}>{layers.controls}</div>
-    </div>
-    {locationWarning && <p className="cv-note-sand" role="status">{projectReply?.state === 'partial' && !projectFailed
-      ? '정비사업 위치 근거 일부 미확인' : '정비사업 위치 자료 조회 실패'}{' '}
-      <button type="button" className="cv-link-button" onClick={onProjectRetry}>위치 자료 다시 조회</button>
+    {locationWarning && <p className="cv-note-sand atlas-map-notice" role="status">{(projectFailed || projectReply?.state === 'unavailable')
+      ? '정비사업 위치 자료를 불러오지 못했습니다'
+      : '일부 사업지의 위치 정보가 제공되지 않습니다'}{' '}
+      {(projectFailed || projectReply?.state === 'unavailable' || projectReply?.state === 'partial') &&
+        <button type="button" className="cv-link-button" onClick={onProjectRetry}>다시 조회</button>}
     </p>}
-    {projectsEnabled && projectReply?.coverage && <details className="atlas-map-provenance cv-small">
-      <summary>정비사업 위치 제공 범위</summary>
-      <p>카탈로그 {projectReply.coverage.catalog_rows.toLocaleString('ko-KR')}건 중 위치 근거 {projectReply.coverage.located_rows.toLocaleString('ko-KR')}건
-        · 표시 가능 {projectReply.coverage.displayed_rows.toLocaleString('ko-KR')}건 · 판본 {projectReply.catalog_edition ?? '미제공'}</p>
-    </details>}
     <div className="cv-surface cv-parcel-map">
       {status && <p className="cv-parcel-message" role="status">{status}
-        {/조회 실패|사용할 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
+        {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
           onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
       <div ref={layers.frame} className="cv-atlas-map-frame">
         <dialog ref={dialog} className="cv-atlas-map-dialog"
-          role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '필지 지도 확대' : '필지 지도'}
+          role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '지도 전체 화면' : '필지 지도'}
           onClose={() => setMapFull(false)}>
           {mapFull && <div className="cv-atlas-map-head">
-            <h3>필지 지도 확대</h3>
-            <p>선택 {chosen.length}필지 · 지도 산출 면적 {area === null ? '미확인' : `${format(area)} m²`}</p>
+            <h3>지도 전체 화면</h3>
+            {chosen.length > 0 && <p>선택 {chosen.length}필지{area !== null ? ` · 지도 산출 면적 ${format(area)} m²` : ''}</p>}
             <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} focus={focus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
+            <AtlasMapCanvas active={active} focus={focus} resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
               projects={projectsEnabled && layers.showProjects ? projectReply?.projects : undefined}
+              selectedProjectId={selectedProjectId}
               onProject={project => { setMapFull(false); onProject?.(project); }}
               empty={!parcels.length && (emptyTone === 'error' || emptyTone === 'unsupported') && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
@@ -496,21 +526,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
               </StateBlock>} />
             {layers.legend}
           </div>
-          {!!parcels.length && <div className="cv-atlas-map-key">
-            {loadedBounds && <span><i className="cv-atlas-map-extent" />현재 확인된 범위</span>}
-            <span><i className="cv-atlas-map-reference" />후보 참고 필지</span>
-            {searchParcelsAt.length > 0 && <span><i className="cv-atlas-map-search" />검색 필지 · 주변 조회 범위와 별도</span>}
-            <span><i className="cv-atlas-map-official" />공식 편입 확인</span>
-            <span><i className="cv-atlas-map-selection" />선택 필지</span>
-            <select aria-label="표시 필지 선택 또는 해제" value="" disabled={busy}
-              onChange={event => toggle(event.currentTarget.value)}>
-              <option value="" disabled>표시 필지 선택 / 해제</option>
-              {parcels.map(({ properties: { pnu, address } }) => <option key={pnu} value={pnu}>
-                {address ?? pnu}{selectedIds.has(pnu) ? ' (선택됨)' : ''}
-              </option>)}
-            </select>
-          </div>}
-          {mapFull && layers.statuses}
         </dialog>
       </div>
     </div>

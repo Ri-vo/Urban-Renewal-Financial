@@ -220,9 +220,13 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
     </header>}
     <div className="p32-context">
-    {!props.inline && props.projectReference && <p><strong>{props.candidateLabel ?? references[props.projectReference]}</strong> ·
-      {mode === 'reference' && reference === props.projectReference ? ' 이 사업지의 기록 시장 자료를 참고로 조회합니다.'
-        : mode === 'reference' ? ' 별도로 선택한 참고 사업지를 조회합니다.' : ' 현재 검토 자료의 가격 채택 조건을 확인합니다.'}</p>}
+    {!props.inline && <p className="p32-active-context">
+      {mode === 'geographic'
+        ? <><strong>위치·지역 분석</strong> · {props.location?.label ?? '지정 위치 또는 행정구역 기준'}{session && props.candidateLabel && <span className="p32-context-note"> (활성 검토 사업지 ‘{props.candidateLabel}’와 별도 조회)</span>}</>
+        : mode === 'reference'
+          ? <><strong>참고 사업지</strong> · {reference ? references[reference] : '참고 사업지를 선택하세요'}{props.projectReference && reference === props.projectReference && ' (현재 사업지 기록)'}</>
+          : <><strong>현재 검토 사업지</strong> · {props.candidateLabel ?? '연결된 사업지 없음'}</>}
+    </p>}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
       <button type="button" aria-pressed={mode === 'geographic'} disabled={adoptionRunning}
         onClick={() => switchContext('geographic')}>위치·지역 분석</button>

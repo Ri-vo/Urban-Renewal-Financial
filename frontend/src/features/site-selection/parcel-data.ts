@@ -2,6 +2,17 @@ import { z } from 'zod';
 import { parcelProjection } from './parcel-projection';
 
 const pnu = z.string().regex(/^\d{10}[12]\d{8}$/);
+const LOT_QUERY = /([가-힣0-9]+[동읍면리])\s*(산\s*)?([0-9]{1,4})(?:\s*-\s*([0-9]{1,4}))?(?:번지)?\s*$/;
+const ROAD_QUERY = /(?:.+\s)?\S+(?:대로|로|길)\s*[0-9]+(?:-[0-9]+)?\s*$/;
+
+export function classifyAtlasSearchQuery(raw: string): 'empty' | 'pnu' | 'address' | 'project_or_region' {
+  const q = raw.trim();
+  if (!q) return 'empty';
+  if (pnu.safeParse(q).success) return 'pnu';
+  const base = q.split(' (', 1)[0].trim();
+  if (LOT_QUERY.test(base) || ROAD_QUERY.test(base)) return 'address';
+  return 'project_or_region';
+}
 const point = z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]);
 const rings = z.array(z.array(point).min(4)).min(1);
 const geometry = z.discriminatedUnion('type', [

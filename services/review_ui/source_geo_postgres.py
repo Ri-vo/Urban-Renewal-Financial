@@ -212,13 +212,15 @@ class PostgresParcelInventory:
                 cur.itersize = DISPLAY_FETCH_ROWS
                 cur.execute('''SELECT pnu,address,area_m2,
                     public.ST_AsGeoJSON(public.ST_Transform(
-                        CASE WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0) ELSE geom END,4326),15), edition
+                        CASE WHEN %s THEN public.ST_SimplifyPreserveTopology(geom, 1.5)
+                             WHEN %s THEN public.ST_RemoveRepeatedPoints(geom, 0)
+                             ELSE geom END,4326),15), edition
                     FROM geo.parcels WHERE edition = ANY(%s)
                     AND geom && public.ST_MakeEnvelope(%s,%s,%s,%s,5186)
                     AND public.ST_Intersects(public.ST_Transform(geom,4326),
                         public.ST_MakeEnvelope(%s,%s,%s,%s,4326))
                     ORDER BY geom OPERATOR(public.<->) public.ST_SetSRID(public.ST_MakePoint(%s,%s),5186), edition, pnu
-                    LIMIT %s''', (zoom < 17, list(by_edition), x1-1, y1-1, x2+1, y2+1,
+                    LIMIT %s''', (zoom < 15, zoom < 17, list(by_edition), x1-1, y1-1, x2+1, y2+1,
                                   west, south, east, north, (x1+x2)/2, (y1+y2)/2, limit))
                 for pnu, address, area, geojson, edition in cur:
                     region = by_edition[edition][0]
@@ -483,14 +485,31 @@ def _review_filter_condition(review_filter, eligible_pairs):
     raise ValueError()
 
 
+def _stage_group_condition(db, scope_sql, scope_args, stage_groups):
+    from .atlas_catalog import normalize_stage_group
+
+    if not stage_groups:
+        return None, []
+    distinct = db.execute(
+        f"SELECT DISTINCT COALESCE(btrim(p.stage), '') FROM catalog.redevelopment_projects p WHERE {scope_sql}",
+        scope_args,
+    ).fetchall()
+    matched = [raw for raw, in distinct if normalize_stage_group(raw) in stage_groups]
+    if not matched:
+        return 'FALSE', []
+    if '' in matched:
+        return "COALESCE(btrim(p.stage), '') = ANY(%s)", [matched]
+    return 'btrim(p.stage) = ANY(%s)', [matched]
+
+
 def catalog(query, *, today=None):
-    from .atlas_catalog import filter_options
+    from .atlas_catalog import filter_options, parse_stage_groups
     from .atlas_projects import located_catalog_ids
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        allowed = {'q', 'province', 'city', 'type', 'stage', 'page', 'page_size', 'include_filters', 'edition',
+        allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
                    'location', 'review', 'eligible_ids', 'check_ids'}
-        limits = {'edition': 200, 'eligible_ids': 10000, 'check_ids': 10000}
+        limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
         if set(params) - allowed or any(
                 len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
             raise ValueError()
@@ -502,6 +521,7 @@ def catalog(query, *, today=None):
         review_filter = values.get('review') or None
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
+        stage_groups = set(parse_stage_groups(values.get('stage_groups')))
         eligible_pairs = _parse_id_list(values.get('eligible_ids'))
         check_pairs = _parse_id_list(values.get('check_ids'))
         has_check_ids = 'check_ids' in values
@@ -531,6 +551,12 @@ def catalog(query, *, today=None):
             if aliases:
                 conditions.append('NOT (p.source_row=ANY(%s))')
                 args.append(aliases)
+            if stage_groups:
+                sg_scope = 'p.snapshot_id=%s AND NOT (p.source_row=ANY(%s))' if aliases else 'p.snapshot_id=%s'
+                sg_args = [snapshot, aliases] if aliases else [snapshot]
+                sg_cond, sg_params = _stage_group_condition(db, sg_scope, sg_args, stage_groups)
+                conditions.append(sg_cond)
+                args.extend(sg_params)
             if location_filter:
                 if regional:
                     reg_located = {
@@ -652,6 +678,10 @@ def catalog(query, *, today=None):
             if values.get(key):
                 conditions.append(f'btrim(p.{column})=%s')
                 args.append(values[key])
+        if stage_groups:
+            sg_cond, sg_params = _stage_group_condition(db, scope_sql, scope_args, stage_groups)
+            conditions.append(sg_cond)
+            args.extend(sg_params)
         if location_filter:
             loc_ids, usable_loc = located_catalog_ids(
                 db, nat_snapshot, nat_source, manifest,

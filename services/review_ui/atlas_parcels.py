@@ -241,13 +241,13 @@ def viewport_response(inventory, bounds, zoom, membership=None):
 def display_viewport_response(inventory, bounds, zoom):
     """A display-only view; authoritative geometry and membership use other routes."""
     try:
-        minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '15'))
+        minimum = float(os.environ.get('ATLAS_PARCEL_MIN_ZOOM', '14'))
         cap = int(os.environ.get('ATLAS_PARCEL_CAP', '10000'))
         if not 0 <= minimum <= 24 or not 1 <= cap <= 10000:
             raise ValueError('invalid_configuration')
         metadata = dict(min_zoom=minimum, source_edition=None, reference_date=None,
                         coverage='unknown', sources=[], geometry_role='display_only')
-        if zoom < minimum or bounds[2]-bounds[0] > .1 or bounds[3]-bounds[1] > .1:
+        if zoom < minimum or bounds[2]-bounds[0] > .18 or bounds[3]-bounds[1] > .18:
             return 200, collection(state='zoom_in_required', reason='insufficient_zoom', **metadata)
         reader = getattr(inventory, 'display_viewport', None)
         result = reader(bounds, cap+1, zoom) if reader else inventory.viewport(bounds, cap+1)

@@ -65,5 +65,36 @@ class CatalogTest(unittest.TestCase):
             self.assertEqual(second['raw_fields'], original_fields)
             self.assertEqual(parse.call_count, 1)
 
+    def test_stage_groups_normalization_and_multi_filter(self):
+        from urllib.parse import urlencode
+        base = catalog.search('include_filters=1&page_size=1')
+        groups = base['filter_options'].get('stage_groups')
+        self.assertIsInstance(groups, list)
+        group_ids = [item['id'] for item in groups]
+        self.assertIn('project_approval', group_ids)
+        self.assertIn('under_construction', group_ids)
+        self.assertIn('trustee_or_public', group_ids)
+
+        self.assertEqual(catalog.normalize_stage_group('01 예정구역'), 'before_designation')
+        self.assertEqual(catalog.normalize_stage_group('02 정비구역'), 'zone_designated')
+        self.assertEqual(catalog.normalize_stage_group('조합설립인가'), 'association')
+        self.assertEqual(catalog.normalize_stage_group('05 사업시행'), 'project_approval')
+        self.assertEqual(catalog.normalize_stage_group('관리처분인가'), 'management_disposal')
+        self.assertEqual(catalog.normalize_stage_group('07 착공'), 'under_construction')
+        self.assertEqual(catalog.normalize_stage_group('준공인가'), 'completed')
+        self.assertEqual(catalog.normalize_stage_group('신탁방식 사업시행자 지정'), 'trustee_or_public')
+        self.assertEqual(catalog.normalize_stage_group('기타'), 'other')
+
+        permit = catalog.search(urlencode({'stage_groups': 'project_approval', 'page_size': '100'}))
+        construction = catalog.search(urlencode({'stage_groups': 'under_construction', 'page_size': '100'}))
+        combined = catalog.search(urlencode({'stage_groups': 'project_approval,under_construction', 'page_size': '100'}))
+        self.assertEqual(combined['total'], permit['total'] + construction['total'])
+        for rec in combined['records']:
+            raw = rec['raw_fields']
+            self.assertIn(catalog.normalize_stage_group(raw['현 사업추진단계']), {'project_approval', 'under_construction'})
+
+        with self.assertRaises(ValueError):
+            catalog.search('stage_groups=not_a_group')
+
 if __name__ == '__main__':
     unittest.main()

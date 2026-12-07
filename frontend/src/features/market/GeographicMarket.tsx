@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { FilterForm, defaultFilters, type Filters } from './MarketFilters';
+import { displayWon, exactWon } from '../finance/money-format';
 import { obj, quartiles, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
@@ -172,16 +173,32 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     } finally { setRunning(false); onBusy(false); }
   }
 
+  const executedParams = new URLSearchParams(active);
+  const executedScope = executedParams.get('scope') ?? 'district';
+  const executedRadius = executedParams.get('radius_m') || (executedScope === 'relaxed' ? '1500' : '1000');
+  const executedBasisLabel = !active
+    ? ''
+    : executedScope === 'district'
+      ? `행정구역 기준 (${data?.regions.join(' · ') || executedParams.get('region') || '미확인'})`
+      : executedParams.has('pnus')
+        ? `선택 필지 ${executedParams.get('pnus')!.split(',').length}건 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`
+        : `지도 위치 기준 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`;
+
   return <>
-    {location?.label && <p>{location.label}</p>}
-    {located && <label><input type="checkbox" checked={useLocation} disabled={running}
+    {location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
+    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
-      {location?.pnus?.length ? `선택 필지 ${location.pnus.length}개의 도형 기준` : '선택한 지도 위치 기준'}</label>}
-    <div className="p32-region-inputs"><label>분석 지역 (시·도 시군구)<input value={region} maxLength={50} disabled={running}
-      onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" /></label>
-    <label>거래 유형<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>
-      <option value="brokered">중개거래</option><option value="direct">직거래</option>
-    </select></label></div>
+      <span>{location?.pnus?.length ? `선택 필지 ${location.pnus.length}개의 위치 기준` : '선택한 지도 위치 반경 기준'}</span></label>}
+    <div className="p32-region-inputs">
+      <label>분석 지역 (시·도 시군구)
+        <input value={useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}
+          maxLength={50} disabled={running || useLocation}
+          onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" />
+      </label>
+      <label>거래 유형<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>
+        <option value="brokered">중개거래</option><option value="direct">직거래</option>
+      </select></label>
+    </div>
     <details><summary>상세 조회 조건{Object.values(dates).filter(Boolean).length > 0 && ` · 날짜 ${Object.values(dates).filter(Boolean).length}개 입력`}</summary>
       <div className="p32-region-inputs p32-dates">
       {([['announced_from','공고 시작일'],['announced_to','공고 종료일'],
@@ -205,36 +222,44 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     {message && <p role="status">{message}</p>}
     {data && market && <>
       <section><h3>아파트 실거래 관측</h3>
-        <p>{data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {new URLSearchParams(active).get('deal') === 'direct' ? '직거래' : '중개거래'}</p>
-        <p>{states[market.state]}</p>
+        <p className="p32-executed-summary">{executedBasisLabel} · {data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {executedParams.get('deal') === 'direct' ? '직거래' : '중개거래'} · <strong>{states[market.state]}</strong></p>
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
           <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>
-          <div><dt>단지 가중 중앙값 · 원/전용㎡</dt><dd>{won(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}</dd></div>
+          <div><dt>단지 가중 중앙값 · 원/전용㎡</dt><dd title={exactWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}>{displayWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}</dd></div>
         </dl>}
         {Object.keys(market.district_months ?? {}).length > 0 && <details><summary>시군구별 거래 자료 수집 범위</summary>
           <ul>{Object.entries(market.district_months ?? {}).map(([district, months]) =>
             <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>
         </details>}
-        {data.missing_pnus.length > 0 && <p>미조회 필지 {data.missing_pnus.length}개</p>}
-        {(market.missing_location != null || !!market.indistinguishable_rows || market.summary) && <details>
+        {data.missing_pnus.length > 0 && <p className="p32-status p32-status-error">미조회 필지 {data.missing_pnus.length}개 · 일부 필지가 위치 조회에서 제외되었습니다.</p>}
+        {market.missing_location != null && market.missing_location > 0 && <p className="cv-small">위치 연결 정보가 없는 주변 거래 {market.missing_location}건은 반경 집계에서 제외되었습니다.</p>}
+        {!!market.observations.length && <>
+          <Table heads={['계약일', '단지', '전용㎡', '실거래가', '㎡당 단가', ...(session ? ['참고'] : [])]} numeric={[2, 3, 4]}>
+            {market.observations.map(row => <tr key={row.id}>
+              <td className="p32-date-cell">{row.date}</td>
+              <th scope="row">{row.name ?? '미확인'}</th>
+              <td>{area(row.exclusive_m2)}</td>
+              <td title={exactWon(row.price_krw)}>{displayWon(row.price_krw)}</td>
+              <td title={exactWon(row.krw_per_exclusive_m2)}>{displayWon(row.krw_per_exclusive_m2)}</td>
+              {session && <td><button type="button" aria-pressed={selected === row.id} disabled={running || adoptionBlocked}
+                onClick={() => { setSelected(row.id); setPrice(''); setPreview(undefined); }}>선택</button></td>}
+            </tr>)}
+          </Table>
+          <details className="p32-evidence-detail"><summary>거래별 정밀 금액·공간 매칭 근거 ({market.observations.length}건)</summary>
+            <ul>{market.observations.map(row => <li key={row.id}>
+              {row.date} · {row.name ?? '미확인'} ({area(row.exclusive_m2)}㎡) · {exactWon(row.price_krw)} ({exactWon(row.krw_per_exclusive_m2)}/㎡) · {row.distance_m != null ? `지번 대표점 ${row.distance_m}m` : '행정지역'}{row.reb_id ? ' · REB 단지 대조' : ''}
+            </li>)}</ul>
+          </details>
+        </>}
+        {(market.indistinguishable_rows || market.summary) && <details className="p32-evidence-detail">
           <summary>가격 분포 및 거래 집계 기준</summary>
-          {market.missing_location != null && <p>주변 시군구에서 위치 연결 없이 제외된 거래 {market.missing_location}건. 거리는 거래 지번 필지의 대표점에서 선택 범위까지 계산합니다.</p>}
           {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}
           {market.summary && <>
             <p>거래 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.transaction_weighted_krw_per_exclusive_m2))}</p>
             <p>단지 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.complex_weighted_krw_per_exclusive_m2))}</p>
           </>}
         </details>}
-        {!!market.observations.length && <Table heads={['계약일', '단지', '전용㎡', '실거래 원', '원/전용㎡', '공간 근거', '가격 참고']}>
-          {market.observations.map(row => <tr key={row.id}>
-            <td>{row.date}</td><th scope="row">{row.name ?? '미확인'}</th><td>{area(row.exclusive_m2)}</td>
-            <td>{won(row.price_krw)}</td><td>{won(row.krw_per_exclusive_m2)}</td>
-            <td>{row.distance_m != null ? `지번 대표점 ${row.distance_m}m` : '행정지역'}{row.reb_id && ' · REB 단지 대조'}</td>
-            <td>{session && <button type="button" aria-pressed={selected === row.id} disabled={running || adoptionBlocked}
-              onClick={() => { setSelected(row.id); setPrice(''); setPreview(undefined); }}>참고 선택</button>}</td>
-          </tr>)}
-        </Table>}
         {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
       </section>
       {observation && session && <section><h3>사업수지 가격 가정</h3>

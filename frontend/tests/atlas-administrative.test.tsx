@@ -22,12 +22,15 @@ test('administrative layer rejects stale viewport results and can recover indepe
   const view: AtlasViewport = { bounds: [126, 37, 127, 38], zoom: 10 };
   function Harness({ viewport }: { viewport: AtlasViewport }) {
     latest = useAtlasLayers(true, viewport, 'site', '', false);
-    return latest.controls;
+    return <>{latest.primaryControls}{latest.controls}</>;
   }
+  const togglePrimary = (label: string) =>
+    renderer!.root.findAllByType('button').find(button => button.children.includes(label))!.props.onClick();
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
     await act(async () => {
-      for (const index of [0, 3]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      togglePrimary('용도지역');
     });
     await act(wait);
     assert.equal(requests.length, 0);

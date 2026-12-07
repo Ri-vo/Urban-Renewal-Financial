@@ -1,4 +1,4 @@
-import { ScopedFinanceResults } from '../finance/FinanceResults';
+import { BriefMissingInputs, ScopedFinanceResults } from '../finance/FinanceResults';
 import { PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { displayWon, exactWon, groupedDecimal } from '../finance/money-format';
 import { quantityForPlan } from '../spatial-studio/studio-model';
@@ -164,14 +164,15 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   ];
   const availableResults = baselineResults.filter(([, value]) => value !== '미산정');
   const unavailableResults = baselineResults.filter(([, value]) => value === '미산정');
-  const resultTable = (rows: typeof baselineResults, caption: string) => <table className="cv-table cv-decision-result"><caption>{caption}</caption>
-    <thead><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>
-    <tbody>{rows.map(([label, value, exact]) => <tr key={label}><th scope="row">{label}</th><td title={exact}>{value}</td></tr>)}</tbody>
+  const resultTable = (rows: typeof baselineResults, caption: string, summary = false) => <table className={`cv-table cv-decision-result${summary ? ' cv-brief-metrics' : ''}${summary && rows.length === 1 ? ' cv-brief-metric-single' : ''}`}><caption className={summary ? 'peak-sr-only' : undefined}>{caption}</caption>
+    <thead className={summary ? 'peak-sr-only' : undefined}><tr><th scope="col">항목</th><th scope="col">기준</th></tr></thead>
+    <tbody>{rows.map(([label, value, exact]) => <tr key={label}><th scope="row">{label}</th><td title={exact}>{value}{summary && exact && exact !== value && value !== '미산정' && <small className="cv-brief-exact">{exact}</small>}</td></tr>)}</tbody>
   </table>;
   const memoPlaceholder = review.decision === 'continue' ? '검토를 계속하는 이유와 확인할 조건'
     : review.decision === 'revise' ? '수정할 조건과 이유'
     : review.decision === 'hold' ? '보류 사유와 필요한 자료' : '판단 이유와 확인할 조건을 적어 주세요';
   const hasStress = stress.state === 'calculated' && stress.reply.result.state === 'calculated';
+  const summaryMetricKeys = scoped && !hasStress ? (['revenue', 'scoped_margin_after_finance', 'pre_financing_max_cash_shortfall'] as const).filter(key => scopedAmount(key) !== null) : [];
   const [steps, setSteps] = useState<boolean[]>([false, false, false]);
   const [register, setRegister] = useState<'idle' | 'form' | 'saving' | 'done'>('idle');
   const [registeredId, setRegisteredId] = useState<string | null>(null);
@@ -243,7 +244,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         </section>}
         <section aria-labelledby="dc-assume" className="cv-stack"><h3 id="dc-assume" className="cv-h2">주요 검토 조건</h3>
           {!session && restoredRequest && <p className="cv-tech">임시 보관한 입력입니다. '이어서 검토하기'를 누른 뒤 현재 입력으로 재계산하세요.</p>}
-          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status, text], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') && !text ? exactWon(value) : undefined}>{text ?? (value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit)}</strong><span><span className="cv-badge cv-b-sand">{value == null && !text ? '미확인' : status}</span></span></div>)}</div>
+          <div className="cv-surface" style={{ padding: 8 }}>{assumptions.map(([label, value, unit, status, text], index) => <div key={label} className={`cv-decision-assume${index % 2 ? '' : ' is-alt'}`}><span className="cv-muted">{label}</span><strong className="cv-num" title={unit.startsWith('원/') && !text ? exactWon(value) : undefined}>{text ?? (value == null ? '미입력' : unit.startsWith('원/') ? displayWon(value) + unit.slice(1) : groupedDecimal(value) + ' ' + unit)}</strong><span><span className={(value == null && !text) || status === '미확인' ? 'cv-badge cv-b-sand' : 'cv-brief-provenance'}>{value == null && !text ? '미확인' : status}</span></span></div>)}</div>
           <details><summary>상세 가정 및 출처 (참고 금리 계산 미반영)</summary>{request && <PfAssumptionSummary request={request} />}<dl>{assumptions.filter(([, , unit]) => unit.startsWith('원/')).map(([label, value, unit, , text]) => <div key={label}><dt>{label}</dt><dd>{text ?? exactWon(value) + unit.slice(1)}</dd></div>)}</dl>
             <p className="cv-tech">공사기간은 공시된 공사 계약 기간이며 금융 계산 기간과 다릅니다.{result?.periods.length ? ' 금융 계산 기간 ' + result.periods[0]?.month + ' ~ ' + result.periods.at(-1)?.month : ' 금융 계산 기간 미확인'}.</p>
             <p className="cv-tech">{project ? '최초 공고 가격과 계약 공시 등 기록 자료는 사업수지에서 확인할 수 있습니다.' : '개발 물량·가격·공사비는 검토를 위해 입력한 가정입니다. 건축면적과 공사비 기준면적을 구분합니다.'}</p>
@@ -252,12 +253,21 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
         <section aria-labelledby="dc-result" className="cv-stack">
           <div className="cv-head-row"><h3 id="dc-result" className="cv-h2">사업수지 결과</h3>{(result || scoped) && <span className="cv-sub">{result ? '현재 가정으로 계산한 결과' : '현재 입력으로 산출 가능한 지표만 · 부분 범위' + (scoped?.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '')}</span>}</div>
           {!hasStress && (result || scoped ? <div className="cv-surface cv-decision-result-card">
-            {result ? resultTable(baselineResults, '현재 기준 결과') : availableResults.length > 0
-              ? resultTable(availableResults, '현재 산정된 기준 결과') : <p className="cv-muted">주요 기준 지표 미산정</p>}
-            {scoped && unavailableResults.length > 0 && <details><summary>미산정 기준 지표 ({unavailableResults.length}개)</summary>{resultTable(unavailableResults, '미산정 기준 지표')}</details>}
-            {availableResults.some(([, , exact]) => exact) && <details><summary>기준 결과 정확한 금액</summary><dl>{availableResults.filter(([, , exact]) => exact).map(([label, , exact]) => <div key={label}><dt>{label}</dt><dd>{exact}</dd></div>)}</dl></details>}
+            {result ? resultTable(baselineResults, '현재 기준 결과', true) : availableResults.length > 0
+              ? resultTable(availableResults, '현재 산정된 기준 결과', true) : <p className="cv-muted">주요 기준 지표 미산정</p>}
           </div> : <div className="cv-surface cv-decision-empty"><strong>계산 결과 없음</strong><p className="cv-muted">사업수지 계산 후 결과를 확인할 수 있습니다.</p></div>)}
-          {scoped && <details className="cv-surface cv-decision-result-card"><summary>부분 산출 상세 및 누락 입력</summary><ScopedFinanceResults session={session} /></details>}
+          {scoped && <div className="cv-surface cv-brief-detail-card">
+            <ScopedFinanceResults session={session} brief summaryMetricKeys={summaryMetricKeys} />
+            {(unavailableResults.length > 0 || Object.keys(scoped.unavailable_metrics ?? {}).length > 0) && <details><summary>미산정 지표 및 필요 입력</summary>
+              <BriefMissingInputs session={session} />
+              {unavailableResults.length > 0 && resultTable(unavailableResults, '미산정 기준 지표')}
+              <a href="#/finance">사업수지에서 입력 확인</a>
+            </details>}
+          </div>}
+          {session && <details className="cv-surface cv-brief-detail-card"><summary>계산 범위 및 한계</summary>
+            <FinanceSafetyDisclosure session={session} current={!!result} brief />
+            <p className="cv-small">현재 계산 범위에 IRR과 DSCR은 포함되지 않습니다.</p>
+          </details>}
           {stress.state !== 'idle' && <StressResult value={stress} />}
           {currentPair && <div className="cv-surface cv-decision-result-card"><ComparisonSummary brief comparison={currentPair} a={a} b={result} /></div>}
         </section>
@@ -270,8 +280,6 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           <details>
             <summary>항목별 제약·근거 열람</summary>
             <ClaimBoundary session={session} readerEntry="brief" />
-            <FinanceSafetyDisclosure session={session} current={!!result} />
-            {session && <p className="muted">현재 계산 범위에 IRR과 DSCR은 포함되지 않습니다.</p>}
           </details>
           {review.decision && <details open={!!needsRecheck}><summary>판단 당시·현재 근거 비교</summary><BriefEvidence title="판단 당시 근거" evidence={recordedEvidence} /><BriefEvidence title="현재 근거" evidence={currentEvidence} />{recheck === 'evidence_changed' && <p role="status">판단 당시와 현재의 원천이 다릅니다. 출처와 판본을 다시 확인하세요.</p>}{recheck === 'current_unavailable' && <p role="status">현재 원천을 다시 조회해 판단 당시 근거와 대조하세요.</p>}</details>}
           {boundaryEvidence.length > 0 && <details><summary>필지·획지 관련 자료</summary><ul>{boundaryEvidence.map(row => <li key={row.label + row.version}>{row.label} · {row.value} {row.unit} · {row.date} · <a href={row.url}>원문</a></li>)}</ul></details>}

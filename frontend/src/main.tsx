@@ -671,7 +671,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </>}
     </section>}
     {(() => {
-      const suppressRoutineMessage = (page === 'atlas' || page === 'decision') && !messageError && !!message && routineRestoreMessage === message;
+      const suppressRoutineMessage = !messageError && !!message && (
+        ((page === 'atlas' || page === 'decision') && routineRestoreMessage === message)
+        || (page === 'decision' && ((!!currentResult && message === '현재 자금조달 조건으로 산정했습니다.')
+          || (!!scopedResult && message === '현재 가정에서 산출 가능한 항목을 표시했습니다.')))
+      );
       return <p id="message" hidden={!message || suppressRoutineMessage} className={'peak-status' + (messageError ? ' peak-error' : '')}
         role={messageError ? 'alert' : 'status'} aria-atomic="true">{suppressRoutineMessage ? '' : message}</p>;
     })()}

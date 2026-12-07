@@ -6,6 +6,7 @@ import math
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
+from domain.quantity.c1_engine import ContractError as QuantityContractError, calculate as c1_calculate
 from services.data_adapter.consumer import atlas_screening_input
 from services.data_adapter.service import digest
 
@@ -288,10 +289,15 @@ class Session:
             else ('current' if self.current is not None
                   else ('calculating' if self.pending else 'stale'))
         )
+        try:
+            quantity_result = c1_calculate(self.request['plan'])
+        except (QuantityContractError, KeyError, TypeError, ValueError):
+            quantity_result = None
         value = deepcopy(dict(contract_version=CONTRACT, revision=self.revision, request_sequence=self.sequence, mode=self.response['mode'],
             source_state=self.response['state'], freshness=self.response['freshness'],
             snapshot_id=self.response['snapshot_id'], mapping=self.mapping,
             source=self.response, request=self.request, result=self.current,
+            quantity_result=quantity_result, can_undo=bool(self.history),
             calculation_state=calc_state,
             calculation_error=self.calculation_error,
             screening_state='needs_data', legal_status='needs_expert'))

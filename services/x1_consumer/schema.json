@@ -145,6 +145,15 @@
         "null"
       ]
     },
+    "quantity_result": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "can_undo": {
+      "type": "boolean"
+    },
     "calculation_state": {
       "enum": [
         "current",

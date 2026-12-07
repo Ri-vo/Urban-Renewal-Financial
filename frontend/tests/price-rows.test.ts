@@ -89,10 +89,44 @@ test('한 행 유형·새 유형·변경 없는 유형의 기존 동작은 그�
   // A: 행 ID·가격 유지, 세대수 110(한 행 유형의 기존 동작). C: 변경 없음.
   assert.deepEqual(units.map(r => [r.row_id, r.units, r.price_krw]), [['r-A', 110, 1000], ['r-C', 30, 500]]);
   const area = rowsOf(edit(single, d => { d.products[0].private_m2 = '61'; }));
-  // 면적이 바뀌면 (기존 동작) 한 행 유형은 새 행 ID studio-0, 가격 미입력이 된다.
-  assert.deepEqual(area.map(r => [r.row_id, r.units, r.price_krw]), [['studio-0', 100, null], ['r-C', 30, 500]]);
+  // 면적이 바뀌면 행 ID·층은 유지하고 가격만 미입력(null)으로 재검증한다.
+  assert.deepEqual(area.map(r => [r.row_id, r.units, r.price_krw]), [['r-A', 100, null], ['r-C', 30, 500]]);
   const added = rowsOf(edit(single, d => { d.products.push({ id: 'D', units: '20', private_m2: '70', common_m2: '30', other_common_m2: '0' }); }));
   assert.deepEqual(added.slice(2).map(r => [r.row_id, r.type_id, r.units, r.price_krw, r.floor]), [['studio-2', 'D', 20, null, '미지정']]);
+});
+
+test('표시명 변경·직접 입력 배분/면적 변경 시 불필요한 무효화를 일으키지 않는다', () => {
+  const req = make([product('59A', 25)], [
+    { row_id: 'r-59a', type_id: '59A', units: 25, price_krw: 900_000_000, floor: '기준층' },
+  ], { general_sale: 25, member_including_reserved: 10, rental: 5 });
+  req.plan.total_units = 40;
+  req.plan.areas = {
+    observed_total_gfa_m2: '147240.40',
+    assumed_total_gfa_m2: null,
+    legal_site_area_m2: '33672.80',
+  };
+
+  // 표시명만 바꾸면 허가유형 ID·공급/계약면적·가격행·직접 입력 총연면적은 유지된다.
+  const renamed = edit(req, d => { d.products[0].id = '59A-신규'; });
+  assert.equal((renamed.plan.products as any)[0].type_id, '59A-신규');
+  assert.equal((renamed.plan.products as any)[0].permit_type_id, '59A');
+  assert.equal((renamed.plan.products as any)[0].supply_m2, '90');
+  assert.equal((renamed.plan.products as any)[0].contract_m2, '90');
+  assert.deepEqual(rowsOf(renamed).map(r => [r.row_id, r.type_id, r.price_krw]), [['r-59a', '59A-신규', 900_000_000]]);
+  assert.equal((renamed.plan.areas as any).observed_total_gfa_m2, '147240.40');
+
+  // 직접 입력 총연면적 모드에서 조합원·임대 배분을 바꿔도 총연면적은 유지된다.
+  const memberChanged = edit(req, d => { d.member = '12'; });
+  assert.equal((memberChanged.plan.areas as any).observed_total_gfa_m2, '147240.40');
+
+  // 용적률 기반 모드로 전환하면 직접 입력 총연면적은 명시적으로 비운다.
+  const farSwitched = edit(req, d => {
+    d.gfaMode = 'far';
+    d.farMode = 'ratio';
+    d.far = '250';
+  });
+  assert.equal((farSwitched.plan.areas as any).observed_total_gfa_m2, null);
+  assert.equal((farSwitched.plan.areas as any).assumed_far_percent, '250');
 });
 
 // ---- #301: 상태 구분 --------------------------------------------------------------

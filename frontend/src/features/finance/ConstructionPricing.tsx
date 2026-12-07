@@ -292,7 +292,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
           onEdit(adoptConstructionUnitRate(request, item, {
-            ...(basisMode === 'total_gfa_m2' ? { basis: 'total_gfa_m2' } : {}),
+            ...(basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2 ? { basis: 'total_gfa_m2' } : {}),
           }));
         }}>이 단가를 가정으로 채택</button>}
       </section>;
@@ -306,7 +306,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
           onEdit(adoptConstructionUnitRate(request, item, {
-            ...(basisMode === 'total_gfa_m2' ? { basis: 'total_gfa_m2' } : {}),
+            ...(basisMode === 'total_gfa_m2' || !plan.construction_basis_area_m2 ? { basis: 'total_gfa_m2' } : {}),
           }));
         }}>이 단가를 가정으로 채택</button>
       </section>;

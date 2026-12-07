@@ -126,12 +126,13 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const explicitCost = !!p33Total;
   const appliedRate = current.finance.loan.annual_rate_bps?.value ?? null;
   const plan = request.plan as Record<string, any>;
+  const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
+  const missingTotalGfaForBasis = !explicitCost && plan.construction_basis === 'total_gfa_m2' && !observedGfa;
   const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
-  const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
   const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
   const inlineBusy = busy || blocked;
   function read(form: HTMLFormElement) {
@@ -182,6 +183,9 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
             R1–R3 P50 단가({groupNumber(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡) 바로 적용
           </Button>
         )}
+      </div>}
+      {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요">
+        <p className="muted">공사비 기준면적이 총연면적으로 설정되어 있으나 총연면적이 아직 입력되지 않았습니다. <a href="#/spatial">개발안 물량 검토</a>에서 총연면적을 입력하거나 상세 조건에서 별도 기준면적을 지정하세요.</p>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

@@ -143,8 +143,8 @@ def test_gocheok_806_auto_initializes_unit_rate_schedule_and_preserves_prior_and
     assert ev['vat_basis'] == 'unknown'
     assert req['semantic_scope']['cost_finance']['construction']['includes_finance'] is None
 
-    # Basis area stays explicit/unconfirmed with observed GFA preserved as candidate.
-    assert req['plan']['construction_basis'] == 'explicit'
+    # P4: compatible direct unit-rate auto-selects total_gfa_m2 with observed GFA preserved.
+    assert req['plan']['construction_basis'] == 'total_gfa_m2'
     assert req['plan']['construction_basis_area_m2'] is None
     assert req['plan']['areas']['observed_total_gfa_m2'] == '147240.4031'
 
@@ -278,10 +278,10 @@ def test_sindang_1185_adopts_derived_consortium_total_and_contract_duration(monk
 
 
 def test_ordinary_projects_benchmark_gate_and_session_edit_rules():
-    # 1161 (Seoul Jung-gu) -> supported_benchmark P50 auto-adopted
+    # 1161 (Seoul Jung-gu) -> supported_benchmark P50 auto-adopted with total_gfa_m2 basis (P4)
     _, req_1161 = inspect_project(_catalog_id(1161))
     assert req_1161['scenario']['construction_rate_krw_m2'] == '2667401'
-    assert req_1161['plan']['construction_basis'] == 'explicit'
+    assert req_1161['plan']['construction_basis'] == 'total_gfa_m2'
     assert req_1161['plan']['construction_basis_area_m2'] is None
     assert req_1161['construction_benchmark']['cost']['classification'] == 'supported_benchmark'
     assert req_1161['construction_benchmark']['duration']['adopted_months'] == 33

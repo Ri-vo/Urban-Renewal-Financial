@@ -326,6 +326,8 @@ def ingest(conn):
             legal = source.get('legal_notice_evidence')
             fields = dict(site=site, source_version=source['source_version'], request=request, spatial=spatial,
                           finance=finance, legal_notice_evidence=legal)
+            if source.get('published_sale_schedule') is not None:
+                fields['published_sale_schedule'] = source['published_sale_schedule']
             matrix = [item for item in evidence if item['site_id'] == key and item['normalized_value']]
             observations, notices = development_facts(key, matrix, anchor, legal, spatial, targeted[key])
             disclosures = (list(backlog_disclosures(conn)) if key == 'gocheok4' else

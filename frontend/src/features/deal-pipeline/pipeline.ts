@@ -65,10 +65,11 @@ export function withBoundDraft(deal: DealCase, rawDraft: string | null): DealCas
   const identity = deal.identity;
   if (!identity?.sourceSnapshot || !identity.selectedSiteId) return deal;
   const draft = reviewState.restoreInputs(rawDraft);
+  const boundRequests = draft?.restoreA ? [draft.restoreA, draft.restoreB] : draft ? [draft.restoreB] : [];
   if (draft?.sourceSnapshot === identity.sourceSnapshot &&
       draft.sourceSelection?.source_snapshot === identity.sourceSnapshot &&
       draft.sourceSelection.site_id === identity.selectedSiteId &&
-      [draft.restoreA, draft.restoreB].every(request =>
+      boundRequests.every(request =>
         request.plan.site_id === identity.selectedSiteId && request.scenario.site_id === identity.selectedSiteId)) return deal;
   return { ...deal, identity: null, identityReason: '저장된 제안의 선택 사업지·스냅샷과 식별 근거가 다름 · 별도 관리' };
 }

@@ -27,7 +27,7 @@ export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
 const reviewDraft = z.object({
   case: z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold']),
   entryMode: z.enum(['candidate', 'assumed']).optional(),
-  baseline: requestSchema,
+  baseline: requestSchema.nullable(),
   alternative: requestSchema,
   decision: z.enum(['', 'continue', 'revise', 'hold']),
   note: z.string().max(2000),
@@ -40,7 +40,7 @@ const reviewDraft = z.object({
 interface ReviewInputs {
   case: z.infer<typeof reviewDraft>['case'];
   entryMode?: 'candidate' | 'assumed';
-  restoreA: ReviewRequest;
+  restoreA: ReviewRequest | null;
   restoreB: ReviewRequest;
   decision: z.infer<typeof reviewDraft>['decision'];
   note: string;

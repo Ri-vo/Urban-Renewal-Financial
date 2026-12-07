@@ -61,7 +61,27 @@ const financeStatusLabels: Record<UnitRateSource['status'], string> = {
   derived: '산출치',
 };
 
+function isExcludedConstructionObs(obs: {
+  classification?: string | null;
+  is_latest_valid?: boolean;
+  status?: string | null;
+}): boolean {
+  return (
+    obs.classification === 'prior' ||
+    obs.classification === 'termination' ||
+    obs.is_latest_valid === false ||
+    obs.status === 'estimate' ||
+    obs.status === 'invalid' ||
+    obs.status === 'superseded'
+  );
+}
+
 function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] {
+  const excludedKeys = new Set(
+    (project?.observations ?? [])
+      .filter(obs => isExcludedConstructionObs(obs as { classification?: string; is_latest_valid?: boolean }))
+      .map(obs => `${obs.source_url}::${obs.value}::${obs.unit}`),
+  );
   const existingKeys = new Set(
     (project?.observations ?? []).map(obs => `${obs.source_url}::${obs.value}::${obs.unit}`),
   );
@@ -70,7 +90,8 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
     const fieldOk = row.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(row.field);
     if (
       (row.unit !== '원/평' && row.unit !== '원/㎡') ||
-      row.status === 'estimate' ||
+      (row.status !== 'observed' && row.status !== 'derived') ||
+      isExcludedConstructionObs(row as { classification?: string; is_latest_valid?: boolean; status?: string }) ||
       !fieldOk ||
       !/^\d{1,12}(\.\d{1,6})?$/.test(raw) ||
       Number(raw) <= 0 ||
@@ -80,7 +101,7 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
       return [];
     }
     const dedupeKey = `${row.url}::${row.value}::${row.unit}`;
-    if (existingKeys.has(dedupeKey)) return [];
+    if (existingKeys.has(dedupeKey) || excludedKeys.has(dedupeKey)) return [];
     existingKeys.add(dedupeKey);
     return [{
       label: row.label,
@@ -95,6 +116,7 @@ function financeUnitRates(project: ProjectReview | undefined): UnitRateSource[] 
 }
 
 function explicitConstructionAmount(item: RedevelopmentObservation) {
+  if (isExcludedConstructionObs(item as { classification?: string; is_latest_valid?: boolean })) return null;
   const raw = String(item.value), amount = Number(raw);
   const wholeContract = item.classification === 'disclosed_whole_contract' ||
     (item.kind === 'derived' && item.classification === 'initial_consortium_total');
@@ -134,6 +156,7 @@ export function eligibleConstructionUnitRate(item: {
   field?: string;
   classification?: string | null;
   is_latest_valid?: boolean;
+  status?: string | null;
   value: string | number;
   unit: string;
   reference_date?: string | null;
@@ -144,11 +167,13 @@ export function eligibleConstructionUnitRate(item: {
 }): boolean {
   const raw = String(item.value).trim();
   const validNum = /^\d{1,12}(\.\d{1,6})?$/.test(raw) && Number(raw) > 0;
-  const fieldOk = item.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(item.field);
-  const currentClassification = item.classification !== 'prior' && item.classification !== 'termination' && item.is_latest_valid !== false;
+  const isStructuredObservation = 'document_id' in item;
+  const fieldOk = isStructuredObservation
+    ? ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')
+    : (item.field === undefined || ['construction_contract', 'construction_cost_amendment'].includes(item.field));
   return (
     fieldOk &&
-    currentClassification &&
+    !isExcludedConstructionObs(item) &&
     (item.unit === '원/평' || item.unit === '원/㎡') &&
     validNum &&
     Boolean(item.reference_date ?? item.referenceDate ?? item.date) &&

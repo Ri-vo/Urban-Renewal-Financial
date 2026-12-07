@@ -4,8 +4,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 import { sessionSchema, type ProjectReview, type Session } from '../src/contracts';
-import { hasValidPreFinancingBaseline } from '../src/state';
+import { hasValidPreFinancingBaseline, reviewState } from '../src/state';
+import { withBoundDraft, type DealCase } from '../src/features/deal-pipeline/pipeline';
+import { resolveDealSource } from '../src/features/deal-pipeline/pipeline-matrix';
+import { ScenarioComparison } from '../src/features/scenario-comparison/ScenarioComparison';
 import {
+  applySchedule,
   applyStandardConstructionPaymentPattern,
   buildStandardConstructionPaymentWeights,
   hasExistingPaymentWeights,
@@ -43,7 +47,7 @@ function makeSession(overrides: {
       reference_date: '2025-05-08',
       area_unit: 'm2',
       evidence_status: 'observed',
-      evidence_ids: [snap],
+      evidence_ids: [snap, '고시'],
       scope: 'general_sale_notice',
       products: [{ type_id: '59A', units: 25, supply_m2: '83.1365', contract_m2: '135.0940', allocation: 'general_sale' }],
       total_units: 983,
@@ -412,4 +416,196 @@ test('R2.2/R4 ConstructionPricing rejects prior observations and ProjectReviewEv
     onEdit: () => {},
   }));
   assert.match(pricingHtml, /기존 공사비/);
+});
+
+test('F1 persistence saves current inputs with null baseline and keeps deal binding intact without baseline inheritance', async () => {
+  const s = makeSession();
+  const snap = s.view.snapshot_id;
+  const serialized = reviewState.saveInputs({
+    case: 'gocheok_hold',
+    entryMode: 'candidate',
+    restoreA: null,
+    restoreB: s.view.request,
+    decision: 'hold',
+    note: '기준안 이전 사용자 입력 보존',
+    sourceSelection: {
+      source_case: 'recorded',
+      source_snapshot: snap,
+      site_id: 'gocheok4',
+      use_fallback: false,
+      confirm_assumptions: true,
+      catalog_id: s.view.source.project_review!.catalog_id,
+    },
+    sourceSnapshot: snap,
+  });
+
+  const read = reviewState.readInputs(serialized);
+  assert.equal(read.state, 'ok');
+  assert.equal(read.inputs?.restoreA, null);
+  assert.equal(read.inputs?.restoreB.scenario.construction_rate_krw_m2, '2156825');
+  assert.equal(read.inputs?.note, '기준안 이전 사용자 입력 보존');
+
+  const restored = reviewState.restoreInputs(serialized);
+  assert.equal(restored?.restoreA, null);
+  assert.equal(restored?.restoreB.plan.site_id, 'gocheok4');
+
+  const deal: DealCase = {
+    local_deal_id: '11111111-1111-4111-8111-111111111111',
+    display_name: '고척4재개발',
+    entry_origin: 'atlas',
+    provenance: 'test',
+    official_id_hint: 'off-806',
+    lifecycle: 'active',
+    created_at: '2026-11-05T00:00:00Z',
+    identity: {
+      officialId: 'off-806',
+      jurisdiction: '서울특별시 구로구',
+      businessScope: '주택재개발',
+      edition: 'molit:15160169',
+      sourceMode: 'recorded',
+      reviewedCatalog: true,
+      sourceState: 'partial',
+      sourceVersion: 'v1',
+      siteVersion: 'v1',
+      evidenceRefs: [snap],
+      sourceSnapshot: snap,
+      selectedSiteId: 'gocheok4',
+    },
+    identityReason: '확인됨',
+  };
+  const bound = withBoundDraft(deal, serialized);
+  assert.ok(bound.identity !== null);
+
+  const mockInspect = async () => ({
+    response: {
+      ...s.view.source,
+      records: [{
+        site_id: 'gocheok4',
+        version: 'v1',
+        jurisdiction: '서울특별시 구로구',
+        business_scope: '주택재개발',
+        official_project_id: 'off-806',
+      }],
+    } as any,
+  });
+  const sourceRes = await resolveDealSource(
+    deal,
+    serialized,
+    mockInspect as any,
+    undefined,
+    mockInspect as any,
+  );
+  assert.equal(sourceRes.state, 'available');
+
+  // Project mismatch still unbinds instead of inheriting unrelated baseline/inputs
+  const otherSnap = 'b'.repeat(64);
+  const mismatched = withBoundDraft({ ...deal, identity: { ...deal.identity!, sourceSnapshot: otherSnap, evidenceRefs: [otherSnap] } }, serialized);
+  assert.equal(mismatched.identity, null);
+});
+
+test('F2 strict evidence adoption flags exclude prior/unmatched/user-entered and verify general-sale row totals', () => {
+  const s = makeSession({
+    requestPatch: req => {
+      req.scenario.price_rows = [{ row_id: 'G4-001', type_id: '59A', floor: '5-10', units: 25, price_krw: 987900000 }];
+      req.plan.allocations.general_sale = 25;
+      req.plan.construction_basis = 'total_gfa_m2';
+    },
+  });
+  const baseUrl = 'https://opengov.seoul.go.kr/test';
+  const baseDate = '2024-10-30';
+
+  // Exact match on field + url + date + converted rate -> true
+  assert.equal(isFinanceEvidenceApplied({ label: '변경 공사비', value: '7130000', unit: '원/평', version: 'v1', date: baseDate, url: baseUrl, sha256: null, applied: false, status: 'observed', field: 'construction_cost_amendment' }, s), true);
+
+  // Same URL + amount alone with prior/superseded/wrong-date/field mismatch -> false (reference only)
+  assert.equal(isFinanceEvidenceApplied({ label: '기존 공사비', value: '7130000', unit: '원/평', version: 'v0', date: baseDate, url: baseUrl, sha256: null, applied: true, status: 'observed', field: 'construction_contract', classification: 'prior' } as any, s), false);
+  assert.equal(isFinanceEvidenceApplied({ label: '과거 일자 공사비', value: '7130000', unit: '원/평', version: 'v0', date: '2023-03-01', url: baseUrl, sha256: null, applied: true, status: 'observed', field: 'construction_cost_amendment' }, s), false);
+  assert.equal(isFinanceEvidenceApplied({ label: '미분류 참고', value: '7130000', unit: '원/평', version: 'v1', date: baseDate, url: baseUrl, sha256: null, applied: true, status: 'observed' }, s), false);
+
+  // General-sale total: 25 * 987,900,000 = 24,697,500,000 -> matches ONLY when exact sum & unit count match
+  const saleEvidence = { label: '일반분양 수입', value: '24697500000', unit: '원', version: '공고', date: '2025-05-08', url: 'notice', sha256: null, applied: false, status: 'derived', field: 'general_sale_nominal_total' } as any;
+  assert.equal(isFinanceEvidenceApplied(saleEvidence, s), true);
+
+  // Different URL fails strict F2 matching even with matching amount -> false (reference)
+  assert.equal(isFinanceEvidenceApplied({ ...saleEvidence, url: 'https://example.org/other-notice' }, s), false);
+
+  const sEditedSale = makeSession({
+    requestPatch: req => {
+      req.scenario.price_rows = [{ row_id: 'G4-001', type_id: '59A', floor: '5-10', units: 25, price_krw: 990000000 }];
+      req.plan.allocations.general_sale = 25;
+    },
+  });
+  assert.equal(isFinanceEvidenceApplied(saleEvidence, sEditedSale), false);
+
+  // Benchmark or manual user input NEVER marks direct evidence as applied
+  const sUserRate = makeSession({
+    requestPatch: req => {
+      req.budget.base_evidence.construction.status = 'assumed';
+      req.budget.base_evidence.construction.source_ref = 'user-input-construction';
+    },
+  });
+  assert.equal(isFinanceEvidenceApplied(s.view.source.project_review!.finance[0], sUserRate), false);
+
+  // Spatial evidence requires field match (missing field stays reference=false)
+  assert.equal(isSpatialEvidenceApplied({ label: '총연면적', value: '147240.4031', unit: '㎡', version: '고시', date: '2025-08-14', url: 'https://example.org', sha256: null, applied: true, status: 'observed' }, s), false);
+  assert.equal(isSpatialEvidenceApplied({ label: '총연면적', value: '147240.4031', unit: '㎡', version: '고시', date: '2025-08-14', url: 'https://example.org', sha256: null, applied: false, status: 'observed', field: 'gross_floor_area_m2' }, s), true);
+});
+
+test('F4 baseline gating rejects revenue-only partial runs and ScenarioComparison requires baseline', () => {
+  const baseBinding = { site_id: 'gocheok4', site_version: 'v1', snapshot_id: 'a'.repeat(64), plan_site_id: 'gocheok4', plan_id: 'plan-1', plan_version: 1, scenario_id: 'sc-1', scenario_version: 1, input_hash: 'h1' };
+  const revenueOnly = makeSession({
+    calcState: 'current',
+    result: {
+      binding: baseBinding,
+      status: 'blocked_missing_inputs',
+      missing_inputs: ['construction.rate_krw_m2'],
+      scoped_metrics: { revenue: 584993500000, cost_before_finance: null, scoped_margin_before_finance: null },
+      economics: null,
+      periods: null,
+    },
+  });
+  assert.equal(hasValidPreFinancingBaseline(revenueOnly), false);
+
+  const compHtml = renderToStaticMarkup(React.createElement(ScenarioComparison, {
+    comparison: null,
+    baseline: null,
+    alternative: revenueOnly,
+    lastRun: revenueOnly,
+    ready: false,
+    baselineConfigured: false,
+    onCompare: () => {},
+  }));
+  assert.match(compHtml, /기준안 미설정/);
+});
+
+test('F5 applySchedule saves standard payment pattern independently when receipts are blank and clears assumption on manual edit', () => {
+  const s = makeSession();
+  const ctx = scheduleContext(s.view.request)!;
+  const draft = scheduleDraft(ctx);
+  draft.values.construction_start = '2026-02';
+  draft.values.construction_end = '2026-05';
+
+  // Blank receipts + approved standard payment pattern -> succeeds and preserves payment_assumption
+  const appliedDraft = applyStandardConstructionPaymentPattern(ctx, draft, 'mid_concentrated', { approved: true });
+  const reqWithPattern = applySchedule(s.view.request, appliedDraft, true);
+  assert.equal((reqWithPattern.scenario.receipt_weights as (string | null)[]).every(w => w === null), true);
+  assert.equal((reqWithPattern as any).construction_benchmark?.payment_assumption?.classification, 'simulation_assumption');
+  assert.equal((reqWithPattern as any).construction_benchmark?.payment_assumption?.pattern, 'mid_concentrated');
+
+  // Manual payment weight edit clears paymentPattern -> payment_assumption is removed on save
+  const ctx2 = scheduleContext(reqWithPattern)!;
+  const draft2 = scheduleDraft(ctx2);
+  assert.equal(draft2.paymentPattern?.pattern, 'mid_concentrated');
+  draft2.values['payment.2026-02'] = '0.250000';
+  draft2.values['payment.2026-03'] = '0.250000';
+  draft2.values['payment.2026-04'] = '0.250000';
+  draft2.values['payment.2026-05'] = '0.250000';
+  draft2.paymentPattern = undefined;
+  const reqManual = applySchedule(reqWithPattern, draft2, true);
+  assert.equal((reqManual as any).construction_benchmark?.payment_assumption, undefined);
+
+  // Partially filled weights still fail strict sum/completeness validation
+  const badDraft = scheduleDraft(ctx);
+  badDraft.values['payment.2026-02'] = '0.500000';
+  assert.throws(() => applySchedule(s.view.request, badDraft, true), /배분 비중/);
 });

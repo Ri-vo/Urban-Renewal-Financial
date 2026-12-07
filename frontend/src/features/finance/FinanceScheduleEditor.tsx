@@ -41,11 +41,19 @@ const schema = z.looseObject({
   project_schedule: projectSchedule.optional(),
 });
 type Context = z.infer<typeof schema>;
+export type SchedulePaymentPatternMeta = {
+  pattern: ConstructionPaymentPattern;
+  classification: 'simulation_assumption';
+  constructionStart: string;
+  constructionEnd: string;
+  totalBps: number;
+};
 export type ScheduleDraft = {
   months: string[];
   values: Record<string, string>;
   payments?: PaymentDraft[];
   interestMode?: 'opening_balance_rate' | 'explicit_schedule';
+  paymentPattern?: SchedulePaymentPatternMeta;
 };
 function allocationRows(c: Context) {
   return [
@@ -78,7 +86,26 @@ export function scheduleDraft(c: Context): ScheduleDraft {
   const payments = c.project_schedule?.payments?.map(payment => ({
     kind: payment.kind, month: payment.month ?? '', bps: String(payment.bps ?? ''),
   }));
-  return { months: [...c.scenario.periods], values, payments, interestMode: c.finance.loan.interest_mode };
+  const pa = (c as {
+    construction_benchmark?: {
+      payment_assumption?: {
+        classification?: string; pattern?: string; construction_start?: string; construction_end?: string; total_bps?: number;
+      };
+    };
+  }).construction_benchmark?.payment_assumption;
+  const paymentPattern: SchedulePaymentPatternMeta | undefined =
+    pa && pa.classification === 'simulation_assumption' &&
+    (pa.pattern === 'uniform' || pa.pattern === 'mid_concentrated') &&
+    typeof pa.construction_start === 'string' && typeof pa.construction_end === 'string'
+      ? {
+          pattern: pa.pattern,
+          classification: 'simulation_assumption',
+          constructionStart: pa.construction_start,
+          constructionEnd: pa.construction_end,
+          totalBps: pa.total_bps ?? 10000,
+        }
+      : undefined;
+  return { months: [...c.scenario.periods], values, payments, interestMode: c.finance.loan.interest_mode, paymentPattern };
 }
 // Explicit user action only: never infer zero for an existing or unknown month.
 export function fillNewMonthBlanks(context: Context, draft: ScheduleDraft, target: string) {
@@ -159,7 +186,13 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   const result = structuredClone(c);
   result.scenario.periods = [...draft.months];
   for (const row of allocationRows(c)) {
-    const parts = draft.months.map(m => v[`${row.key}.${m}`]);
+    const parts = draft.months.map(m => (v[`${row.key}.${m}`] ?? '').trim());
+    if (parts.every(p => !p)) {
+      const emptyWeights = draft.months.map(() => null);
+      if (row.key === 'receipt') result.scenario.receipt_weights = emptyWeights;
+      else result.scenario.payment_weights = emptyWeights;
+      continue;
+    }
     if (parts.some(p => !p || !/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/.test(p))) throw Error(`${row.label}: 월별 배분 비중을 0~1, 소수점 6자리 이내로 입력하세요.`);
     const units = parts.map(p => { const [whole, fraction = ''] = p.split('.'); return BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0')); });
     if (units.reduce((a,b) => a+b, 0n) !== 1000000n) throw Error(`${row.label}: 월별 배분 비중의 합은 1이어야 합니다.`);
@@ -192,9 +225,33 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     return row;
   });
   for (const scope of Object.values(result.semantic_scope.cost_finance)) scope.periods = [...draft.months];
-  const { project_schedule: _previous, ...rest } = request;
+  const { project_schedule: _previous, construction_benchmark: prevBenchmark, ...rest } = request;
+  const hasSavedPayments = result.scenario.payment_weights.some(w => w !== null);
+  const pa = draft.paymentPattern;
+  const patternValid = Boolean(
+    hasSavedPayments &&
+    pa &&
+    pa.classification === 'simulation_assumption' &&
+    draft.months.includes(pa.constructionStart) &&
+    draft.months.includes(pa.constructionEnd),
+  );
+  const { payment_assumption: _oldPa, ...keptBenchFields } = (prevBenchmark && typeof prevBenchmark === 'object' ? prevBenchmark : {}) as Record<string, any>;
+  const nextBenchmark = patternValid
+    ? {
+        benchmark_version: keptBenchFields.benchmark_version ?? 'simulation-assumption-v1',
+        ...keptBenchFields,
+        payment_assumption: {
+          classification: 'simulation_assumption',
+          pattern: pa!.pattern,
+          construction_start: pa!.constructionStart,
+          construction_end: pa!.constructionEnd,
+          total_bps: 10000,
+        },
+      }
+    : (Object.keys(keptBenchFields).length > 0 ? keptBenchFields : undefined);
   return { ...rest, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance,
     ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}),
+    ...(nextBenchmark ? { construction_benchmark: nextBenchmark as ReviewRequest['construction_benchmark'] } : {}),
     ...(terms ? { project_schedule: terms } : {}) };
 }
 export function addMonthsToYearMonth(ym: string, delta: number): string {
@@ -288,7 +345,17 @@ export function applyStandardConstructionPaymentPattern(
   if (totalBps !== 10000) throw Error('지급 비중 합계가 10,000 bps와 일치하지 않습니다.');
   const values = { ...draft.values };
   draft.months.forEach((m, i) => { values[`payment.${m}`] = weights[i]; });
-  return { ...draft, values };
+  return {
+    ...draft,
+    values,
+    paymentPattern: {
+      pattern,
+      classification: 'simulation_assumption',
+      constructionStart: cs,
+      constructionEnd: ce,
+      totalBps: 10000,
+    },
+  };
 }
 export function retainedDurations(project: ProjectReview | undefined) {
   return (project?.external_evidence?.contracts ?? []).flatMap(contract => {
@@ -353,7 +420,15 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     });
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
-  const change = (key: string, value: string) => { setDraft(d => ({ ...d, values: { ...d.values, [key]: value } })); setError(''); };
+  const change = (key: string, value: string) => {
+    setDraft(d => ({
+      ...d,
+      values: { ...d.values, [key]: value },
+      ...(key.startsWith('payment.') || key === 'construction_start' || key === 'construction_end'
+        ? { paymentPattern: undefined } : {}),
+    }));
+    setError('');
+  };
   const changePayment = (index: number, update: Partial<PaymentDraft>) => {
     setDraft(d => ({ ...d, payments: d.payments?.map((row, i) => i === index ? { ...row, ...update } : row) }));
     setError('');
@@ -496,6 +571,10 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         <p>각 항목의 비중 합계를 1로 입력하세요. 0.5는 해당 총액의 50%입니다. 총액·VAT·비용 분류는 변경하지 않습니다. 금액 입력과 달리 아래 값은 원 단위가 아닙니다.</p>
         <section aria-label="공사비 표준 지급 시뮬레이션 패턴">
           <p><strong>직접공사비 표준 지급 패턴 (시뮬레이션 가정 · 실측 기성·도급계약 일정 아님)</strong></p>
+          {(request.construction_benchmark as { payment_assumption?: { classification?: string; pattern?: string; construction_start?: string; construction_end?: string } } | undefined)?.payment_assumption?.classification === 'simulation_assumption' && (() => {
+            const pa = (request.construction_benchmark as { payment_assumption: { pattern: string; construction_start: string; construction_end: string } }).payment_assumption;
+            return <p role="status">현재 적용된 공사비 지급 배분 분류: <strong>시뮬레이션 가정 (Simulation Assumption)</strong> · {pa.pattern === 'uniform' ? '월별 균등 배분' : '중반 집중 S-커브'} ({pa.construction_start}~{pa.construction_end}, 합계 10,000 bps · 실제 기성 조건 아님)</p>;
+          })()}
           <p className="muted">착공 월과 공사 완료 월 기준으로 합계 10,000 bps(1.0000)의 지급 비중을 생성합니다. 기존 입력된 지급 비중은 자동 덮어쓰기하지 않습니다.</p>
           <div className="fields">
             <label>표준 지급 패턴
@@ -525,7 +604,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
             }}>시뮬레이션 지급 패턴 적용</button>
           </div>
         </section>
-        {allocationRows(context).map(row => <fieldset key={row.key}><legend>{row.label} · 배분 비중</legend><div className="fields">{draft.months.map(m => <label key={m}>{m}{input(`${row.key}.${m}`,`${row.label} ${m} 배분 비중`,'number','0.000001')}</label>)}</div></fieldset>)}
+        {allocationRows(context).map(row => <fieldset key={row.key}><legend>{row.label} · 배분 비중</legend><div className="fields">{draft.months.map(m => <label key={m}>{m}{input(`${row.key}.${m}`,`${row.label} ${m} 배분 비중`,'number','0.000001',false)}</label>)}</div></fieldset>)}
       </details>
       <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />변경 기간에도 기존 수입 분류·비용의 금융비 포함범위·VAT 가정을 유지함을 검토했습니다. 실제 약정·법적 적격의 확인은 아닙니다.</label>
       <button type="submit">기간·금융 가정 적용 · 이전 결과 숨기기</button>

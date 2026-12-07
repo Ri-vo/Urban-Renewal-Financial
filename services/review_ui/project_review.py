@@ -7,7 +7,6 @@ from calendar import monthrange
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
-from pathlib import Path
 
 from domain.finance.dev1_model import CONTRACT, MODEL
 from domain.quantity.c1_engine import ContractError, number
@@ -343,7 +342,10 @@ def inspect_project(catalog_id):
     if legal:
         from .legal_notices import bind_notice_evidence
         bind_notice_evidence(source, site, legal)
-    published_schedule = _extract_published_sale_schedule(project, fields, source)
+    published_schedule = _validated_published_sale_schedule(
+        fields.get('published_sale_schedule') if isinstance(fields, dict) else None,
+        identity_conflict=bool(project.get('identity_conflict')),
+    )
     if published_schedule is not None:
         project['published_sale_schedule'] = published_schedule
     from .project_regulatory_evaluation import evaluate_project_regulations
@@ -353,91 +355,19 @@ def inspect_project(catalog_id):
                 response=source, view=source_view(source), financial_mapping_verified=False), request
 
 
-def _extract_published_sale_schedule(project, fields, source):
-    """Preserve structured published general-sale payment rules without altering the pinned snapshot."""
-    if project.get('identity_conflict'):
+def _validated_published_sale_schedule(raw, *, identity_conflict=False):
+    """Consume pre-normalized published general-sale payment schedule without project-specific inference."""
+    if identity_conflict or not isinstance(raw, dict):
         return None
-    explicit = fields.get('published_sale_schedule') if isinstance(fields, dict) else None
-    if isinstance(explicit, dict):
-        return deepcopy(explicit)
-
-    from services.source_geo.gocheok_notice import NOTICE_HASH
-    hashes = {row.get('source_sha256') for row in (project.get('notices') or []) if isinstance(row, dict)}
-    hashes.update(row.get('sha256') for row in (project.get('finance') or []) if isinstance(row, dict))
-    legal = source.get('legal_notice_evidence') if isinstance(source, dict) else None
-    if isinstance(legal, dict):
-        hashes.update(row.get('sha256') for row in (legal.get('notices') or []) if isinstance(row, dict))
-    if NOTICE_HASH not in hashes:
+    entries = raw.get('entries')
+    if not isinstance(entries, list) or not entries:
         return None
-
-    dataset_path = Path(__file__).resolve().parent / 'data' / 'gocheok4_initial_sale_dataset.json'
-    if not dataset_path.is_file():
-        return None
-    dataset = json.loads(dataset_path.read_text(encoding='utf-8'))
-    rules = dataset.get('payment_rules')
-    site_info = dataset.get('site') or {}
-    if not isinstance(rules, dict):
-        return None
-
-    entries = []
-    deposit_second = rules.get('deposit_second') or {}
-    deposit_first = rules.get('deposit_first') or {}
-    deposit_bps = int((Decimal(str(deposit_second.get('rate_of_unit_price', '0.10'))) * 10_000).to_integral_value())
-    entries.append({
-        'kind': 'deposit',
-        'label': '계약금 (1·2차 합계 10%)',
-        'month': None,
-        'scheduled_date': None,
-        'due_rule': deposit_first.get('due_rule') or 'contract_date',
-        'first_deposit_per_unit_krw': deposit_first.get('amount_per_unit_krw'),
-        'bps': deposit_bps,
-        'status': 'date_unconfirmed',
-    })
-    for inst in rules.get('installments') or []:
-        scheduled = inst.get('scheduled_date')
-        rate = Decimal(str(inst.get('rate_of_unit_price', '0')))
-        bps = int((rate * 10_000).to_integral_value())
-        month_val = scheduled[:7] if isinstance(scheduled, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', scheduled) else None
-        seq = inst.get('sequence')
-        entries.append({
-            'kind': 'installment',
-            'label': f'중도금 {seq}차' if seq is not None else '중도금',
-            'sequence': seq,
-            'month': month_val,
-            'scheduled_date': scheduled,
-            'due_rule': 'scheduled_date',
-            'bps': bps,
-            'status': 'published' if month_val else 'date_unconfirmed',
-        })
-    balance = rules.get('balance') or {}
-    bal_rate = Decimal(str(balance.get('rate_of_unit_price', '0.30')))
-    bal_scheduled = balance.get('scheduled_date')
-    bal_month = bal_scheduled[:7] if isinstance(bal_scheduled, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', bal_scheduled) else None
-    expected_occ = site_info.get('expected_occupancy_month')
-    entries.append({
-        'kind': 'balance',
-        'label': '잔금 (30%)',
-        'month': bal_month,
-        'scheduled_date': bal_scheduled,
-        'reference_month': expected_occ if isinstance(expected_occ, str) and re.fullmatch(r'\d{4}-\d{2}', expected_occ) else None,
-        'due_rule': balance.get('due_rule') or 'designated_occupancy_date',
-        'bps': int((bal_rate * 10_000).to_integral_value()),
-        'status': 'published' if bal_month else 'date_unconfirmed',
-    })
-    return {
-        'source_ref': NOTICE_HASH,
-        'reference_date': rules.get('reference_date'),
-        'sale_start': None,
-        'expected_occupancy_month': expected_occ,
-        'status': 'published_partial',
-        'actual_receipts_verified': False,
-        'note': rules.get('note'),
-        'entries': entries,
-    }
+    return deepcopy(raw)
 
 
 def _extract_direct_duration_observation(project):
     """Extract structured direct construction duration (months) without display-label heuristics."""
+    from domain.finance.construction_benchmarks import _is_excluded_construction_record
     candidates = []
     for source_list, verification_key, date_key, url_key in (
         (project.get('observations') or [], 'verification', 'reference_date', 'source_url'),
@@ -446,12 +376,10 @@ def _extract_direct_duration_observation(project):
         for idx, row in enumerate(source_list):
             if not isinstance(row, dict) or row.get('field') != 'construction_period_months':
                 continue
+            if _is_excluded_construction_record(row):
+                continue
             status = row.get(verification_key)
             if status not in ('reviewed', 'observed', 'derived'):
-                continue
-            if row.get('is_latest_valid') is False:
-                continue
-            if row.get('classification') in ('termination', 'prior'):
                 continue
             if row.get('unit') not in ('개월', 'months'):
                 continue
@@ -497,37 +425,35 @@ def initialize_project_finance(source, request):
     if project.get('identity_conflict'):
         return request
 
-    from domain.finance.construction_benchmarks import (
-        select_direct_contracts_from_project,
-        select_direct_unit_rate_from_project,
-    )
+    from domain.finance.construction_benchmarks import select_best_construction_cost_evidence
     from services.x1_consumer.finance_input import sync_construction_semantic_scope
     from .construction_benchmarks import BENCHMARK_VERSION, build_cost_adoption_request, recommend_for_session
 
     next_req = deepcopy(request)
     catalog_date = project.get('catalog_date') or '2026-11-05'
 
-    # 1) Cost initialization (Priority: user-applied > direct total/rate > supported benchmark > unknown)
+    # 1) Cost initialization (Priority: user-applied > resolved direct total/rate > supported benchmark > unknown)
     has_existing_cost = (
         next_req.get('p33_construction_total') is not None
         or (next_req.get('scenario') or {}).get('construction_rate_krw_m2') is not None
     )
-    direct_cost, direct_duration, _ = select_direct_contracts_from_project(project)
+    cost_kind, best_cost, direct_duration, _ = select_best_construction_cost_evidence(project)
     recommendation = None
 
     if not has_existing_cost:
-        if direct_cost is not None and direct_cost.get('total_construction_cost_krw'):
-            total_krw = int(direct_cost['total_construction_cost_krw'])
-            ev_status = direct_cost.get('evidence_status') or 'observed'
-            vat_basis = direct_cost.get('vat_basis') or 'unknown'
-            source_ref = direct_cost.get('source_ref') or ''
-            as_of = direct_cost.get('as_of') or catalog_date
+        if cost_kind == 'total' and best_cost is not None and best_cost.get('total_construction_cost_krw'):
+            total_krw = int(best_cost['total_construction_cost_krw'])
+            ev_status = best_cost.get('evidence_status') or 'observed'
+            vat_basis = best_cost.get('vat_basis') or 'unknown'
+            source_ref = best_cost.get('source_ref') or ''
+            as_of = best_cost.get('as_of') or catalog_date
             note_payload = {
-                'classification': direct_cost.get('classification') or 'direct_contract_evidence',
-                'pricing_mode': direct_cost.get('pricing_mode'),
+                'classification': best_cost.get('classification') or 'direct_contract_evidence',
+                'pricing_mode': best_cost.get('pricing_mode'),
                 'evidence_status': ev_status,
                 'vat_basis': vat_basis,
-                'document_id': direct_cost.get('document_id'),
+                'document_id': best_cost.get('document_id'),
+                'edition': best_cost.get('edition'),
                 'source_ref': source_ref,
                 'as_of': as_of,
                 'confirmation': 'auto_initial',
@@ -556,50 +482,51 @@ def initialize_project_finance(source, request):
                 evidence_ref=source_ref,
                 create_if_missing=True,
             )
+        elif cost_kind == 'unit_rate' and best_cost is not None:
+            unit_rate = best_cost
+            source_ref = unit_rate['source_url']
+            as_of = unit_rate.get('reference_date') or catalog_date
+            vat_basis = unit_rate.get('vat_basis') if unit_rate.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
+            note_payload = {
+                'classification': 'direct_unit_rate_evidence',
+                'field': unit_rate.get('field'),
+                'original_value': unit_rate['original_value'],
+                'original_unit': unit_rate['original_unit'],
+                'converted_rate_krw_m2': unit_rate['converted_rate_krw_m2'],
+                'conversion_factor': '0.3025',
+                'label': unit_rate.get('label'),
+                'document_id': unit_rate.get('document_id'),
+                'edition': unit_rate.get('edition'),
+                'vat_basis': vat_basis,
+                'confirmation': 'auto_initial',
+            }
+            next_req.pop('p33_construction_total', None)
+            next_req['scenario']['construction_rate_krw_m2'] = unit_rate['converted_rate_krw_m2']
+            next_req['budget']['base_evidence']['construction'] = {
+                'status': unit_rate['evidence_status'],
+                'source_ref': source_ref,
+                'as_of': as_of,
+                'vat_basis': vat_basis,
+                'note': json.dumps(note_payload, ensure_ascii=False),
+            }
+            sync_construction_semantic_scope(
+                next_req,
+                includes_finance=None,
+                preserve_includes_finance=False,
+                evidence_ref=source_ref,
+                create_if_missing=True,
+            )
         else:
-            unit_rate = select_direct_unit_rate_from_project(project)
-            if unit_rate is not None:
-                source_ref = unit_rate['source_url']
-                as_of = unit_rate.get('reference_date') or catalog_date
-                vat_basis = unit_rate.get('vat_basis') if unit_rate.get('vat_basis') in ('included', 'excluded', 'not_applicable') else 'unknown'
-                note_payload = {
-                    'classification': 'direct_unit_rate_evidence',
-                    'original_value': unit_rate['original_value'],
-                    'original_unit': unit_rate['original_unit'],
-                    'converted_rate_krw_m2': unit_rate['converted_rate_krw_m2'],
-                    'conversion_factor': '0.3025',
-                    'label': unit_rate.get('label'),
-                    'document_id': unit_rate.get('document_id'),
-                    'vat_basis': vat_basis,
-                    'confirmation': 'auto_initial',
-                }
-                next_req.pop('p33_construction_total', None)
-                next_req['scenario']['construction_rate_krw_m2'] = unit_rate['converted_rate_krw_m2']
-                next_req['budget']['base_evidence']['construction'] = {
-                    'status': unit_rate['evidence_status'],
-                    'source_ref': source_ref,
-                    'as_of': as_of,
-                    'vat_basis': vat_basis,
-                    'note': json.dumps(note_payload, ensure_ascii=False),
-                }
-                sync_construction_semantic_scope(
+            recommendation = recommend_for_session({'source': source, 'request': next_req})
+            cost_rec = recommendation.get('cost') or {}
+            if cost_rec.get('classification') == 'supported_benchmark' and cost_rec.get('unit_rate_p50_krw_m2') is not None:
+                next_req = build_cost_adoption_request(
                     next_req,
-                    includes_finance=None,
-                    preserve_includes_finance=False,
-                    evidence_ref=source_ref,
-                    create_if_missing=True,
+                    recommendation,
+                    percentile='p50',
+                    preserve_construction_basis=True,
+                    confirmation='auto_initial',
                 )
-            else:
-                recommendation = recommend_for_session({'source': source, 'request': next_req})
-                cost_rec = recommendation.get('cost') or {}
-                if cost_rec.get('classification') == 'supported_benchmark' and cost_rec.get('unit_rate_p50_krw_m2') is not None:
-                    next_req = build_cost_adoption_request(
-                        next_req,
-                        recommendation,
-                        percentile='p50',
-                        preserve_construction_basis=True,
-                        confirmation='auto_initial',
-                    )
 
     # 2) Construction duration initialization (without fabricating start/end months)
     existing_sched = next_req.get('project_schedule') or {}
@@ -677,9 +604,10 @@ def initialize_project_finance(source, request):
     periods = (next_req.get('scenario') or {}).get('periods') or []
     existing_payments = (next_req.get('project_schedule') or {}).get('payments')
     existing_receipts = (next_req.get('scenario') or {}).get('receipt_weights')
+    has_receipts = isinstance(existing_receipts, list) and any(w is not None for w in existing_receipts)
     if (isinstance(published_schedule, dict)
             and existing_payments is None
-            and existing_receipts is None
+            and not has_receipts
             and periods):
         entries = published_schedule.get('entries') or []
         sale_start = published_schedule.get('sale_start')

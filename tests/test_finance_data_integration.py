@@ -9,10 +9,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from domain.finance.construction_benchmarks import (
+    select_best_construction_cost_evidence,
+    select_direct_unit_rate_from_project,
+)
 from services.review_ui.atlas_catalog import legacy_edition
 from services.review_ui.investment_projection import _assumptions, _loan_rows
 from services.review_ui.project_review import build_project, initialize_project_finance, inspect_project
 from services.review_ui.project_screening import project_screening
+from services.source_geo.redevelopment_seed import normalize_published_sale_schedule
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.project_schedule import general_sale_weights
@@ -64,6 +69,8 @@ def _with_mock_db_project(monkeypatch, catalog_id: str, extra_observations=None,
     }
     if seed_source.get('legal_notice_evidence') is not None:
         fields['legal_notice_evidence'] = deepcopy(seed_source['legal_notice_evidence'])
+    if seed_source.get('published_sale_schedule') is not None:
+        fields['published_sale_schedule'] = deepcopy(seed_source['published_sale_schedule'])
 
     evidence = {
         'binding': {
@@ -336,3 +343,266 @@ def test_priority_preserves_existing_user_input_and_connects_complete_published_
     # Complete schedule connected cleanly
     assert res['project_schedule']['sale_start'] == '2026-01'
     assert general_sale_weights(res) == ['0.1000', '0.6000', '0.0000', '0.3000']
+
+
+def test_f3_unit_rate_requires_structured_field_and_resolves_conflicts():
+    # 1. field=None observation with monetary unit must NOT be auto-adopted as direct unit rate
+    project_untagged = {
+        'observations': [
+            {
+                'field': None,
+                'label': '참고 단가',
+                'value': '7500000',
+                'unit': '원/평',
+                'reference_date': '2025-04-01',
+                'source_url': 'https://example.org/untagged',
+                'verification': 'reviewed',
+                'kind': 'observed',
+                'is_latest_valid': True,
+            },
+        ],
+        'finance': [
+            {
+                'label': '참고 금융 행',
+                'value': '7600000',
+                'unit': '원/평',
+                'date': '2025-04-02',
+                'url': 'https://example.org/fin-untagged',
+                'status': 'observed',
+            },
+        ],
+    }
+    assert select_direct_unit_rate_from_project(project_untagged) is None
+    assert select_best_construction_cost_evidence(project_untagged)[:3] == (None, None, None)
+
+    # Fallback to benchmark (1161) while preserving field=None observation as reference
+    src_1161, req_1161_init = inspect_project(_catalog_id(1161))
+    src_untagged = deepcopy(src_1161['response'])
+    src_untagged['project_review']['observations'] = deepcopy(project_untagged['observations'])
+    req_mock = initialize_project_finance(src_untagged, deepcopy(req_1161_init))
+    assert src_untagged['project_review']['observations'][0]['value'] == '7500000'
+    assert req_mock['construction_benchmark']['cost']['p50_krw_m2'] == 2667401
+    assert req_mock['scenario']['construction_rate_krw_m2'] == '2667401'
+
+    # 2. Conflicting historical contract total (2023-03) vs newer valid amendment unit rate (2024-10)
+    conflict_project = {
+        'observations': [
+            {
+                'field': 'construction_contract',
+                'label': '기존 도급액',
+                'value': '580000000000',
+                'unit': '원',
+                'edition': '2023-03-01',
+                'reference_date': '2023-03-01',
+                'source_url': 'https://example.org/old-contract',
+                'verification': 'reviewed',
+                'kind': 'initial_contract',
+                'classification': 'disclosed_whole_contract',
+                'is_latest_valid': True,
+            },
+            {
+                'field': 'construction_cost_amendment',
+                'label': '변경 공사비 단가',
+                'value': '7130000',
+                'unit': '원/평',
+                'edition': '2024-10-30',
+                'reference_date': '2024-10-30',
+                'source_url': 'https://example.org/amendment-rate',
+                'verification': 'reviewed',
+                'kind': 'contract_amendment',
+                'classification': 'amendment',
+                'is_latest_valid': True,
+            },
+        ],
+        'finance': [],
+    }
+    kind, chosen, direct_dur, _ = select_best_construction_cost_evidence(conflict_project)
+    assert kind == 'unit_rate'
+    assert chosen is not None and chosen['original_value'] == '7130000'
+    assert chosen['converted_rate_krw_m2'] == '2156825'
+    assert direct_dur is None
+
+    # 3. Observations missing is_latest_valid must NOT fabricate is_latest_valid=True,
+    #    and terminated/superseded/prior records are excluded.
+    unverified_project = {
+        'observations': [
+            {
+                'field': 'construction_contract',
+                'label': '해지 도급',
+                'value': '610000000000',
+                'unit': '원',
+                'edition': '2025-01-01',
+                'reference_date': '2025-01-01',
+                'source_url': 'https://example.org/terminated',
+                'verification': 'reviewed',
+                'classification': 'termination',
+                'is_latest_valid': True,
+            },
+            {
+                'field': 'construction_contract',
+                'label': '만료 미표기 도급',
+                'value': '620000000000',
+                'unit': '원',
+                'edition': '2025-02-01',
+                'reference_date': '2025-02-01',
+                'source_url': 'https://example.org/missing-latest',
+                'verification': 'reviewed',
+                'classification': 'disclosed_whole_contract',
+            },
+        ],
+        'finance': [],
+    }
+    kind_u, chosen_u, _, unconfirmed_u = select_best_construction_cost_evidence(unverified_project)
+    assert kind_u is None and chosen_u is None
+    assert len(unconfirmed_u) == 0  # external contracts unconfirmed is separate; observations missing is_latest_valid excluded cleanly
+
+    # 4. Ambiguous tied same-edition unit rate candidates are rejected safely
+    tied_project = {
+        'observations': [
+            {
+                'field': 'construction_cost_amendment',
+                'label': '변경 단가 A',
+                'value': '7100000',
+                'unit': '원/평',
+                'edition': '2025-03-01',
+                'reference_date': '2025-03-01',
+                'source_url': 'https://example.org/a',
+                'verification': 'reviewed',
+                'kind': 'contract_amendment',
+                'classification': 'amendment',
+                'is_latest_valid': True,
+            },
+            {
+                'field': 'construction_cost_amendment',
+                'label': '변경 단가 B',
+                'value': '7300000',
+                'unit': '원/평',
+                'edition': '2025-03-01',
+                'reference_date': '2025-03-01',
+                'source_url': 'https://example.org/b',
+                'verification': 'reviewed',
+                'kind': 'contract_amendment',
+                'classification': 'amendment',
+                'is_latest_valid': True,
+            },
+        ],
+        'finance': [],
+    }
+    assert select_direct_unit_rate_from_project(tied_project) is None
+    assert select_best_construction_cost_evidence(tied_project)[:3] == (None, None, None)
+
+
+def test_f5_payment_assumption_persists_through_session_and_clears_on_manual_edit():
+    src_resp, init_req = inspect_project(_catalog_id(1161))
+    source = src_resp['response']
+    pip = build_project(source, init_req)
+
+    periods = ['2026-01', '2026-02', '2026-03', '2026-04']
+    req = deepcopy(pip.view()['request'])
+    req['plan']['construction_basis'] = 'total_gfa_m2'
+    req['plan']['construction_basis_area_m2'] = None
+    req['scenario']['periods'] = periods
+    req['scenario']['receipt_weights'] = [None] * 4
+    req['scenario']['payment_weights'] = ['0.150000', '0.350000', '0.350000', '0.150000']
+    req['finance']['schedule'] = [{
+        'month': m,
+        'fees_paid': {'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': 'u'},
+        'interest_paid': {'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': 'u'},
+    } for m in periods]
+    req['project_schedule'] = {
+        'construction_start': '2026-01',
+        'construction_end': '2026-04',
+        'sale_start': None,
+        'payments': None,
+    }
+    req['construction_benchmark'] = {
+        **(req.get('construction_benchmark') or {}),
+        'payment_assumption': {
+            'classification': 'simulation_assumption',
+            'pattern': 'mid_concentrated',
+            'construction_start': '2026-01',
+            'construction_end': '2026-04',
+            'total_bps': 10000,
+        },
+    }
+    sync_construction_semantic_scope(req, includes_finance=False, preserve_includes_finance=True)
+
+    pip.edit(pip.view()['revision'], req)
+    v1 = pip.view()
+    assert v1['request']['construction_benchmark']['payment_assumption']['pattern'] == 'mid_concentrated'
+    assert v1['request']['scenario']['receipt_weights'] == [None] * 4
+
+    calc_view = _calc(pip, source)
+    assert calc_view['calculation_state'] == 'current'
+    assert calc_view['request']['construction_benchmark']['payment_assumption']['classification'] == 'simulation_assumption'
+    # Receipt weights are still blank -> monthly cash flow remains unavailable cleanly
+    assert calc_view['result']['periods'] is None
+
+    # Restoring request into a fresh pipeline preserves payment_assumption
+    pip2 = build_project(source, init_req)
+    pip2.edit(pip2.view()['revision'], calc_view['request'])
+    restored = pip2.view()
+    assert restored['request']['construction_benchmark']['payment_assumption']['pattern'] == 'mid_concentrated'
+
+    # Clearing payment_assumption (as Frontend does on manual payment weight edits) removes it cleanly
+    manual_req = deepcopy(restored['request'])
+    manual_req['scenario']['payment_weights'] = ['0.250000', '0.250000', '0.250000', '0.250000']
+    manual_req['construction_benchmark'].pop('payment_assumption', None)
+    pip2.edit(restored['revision'], manual_req)
+    assert 'payment_assumption' not in pip2.view()['request']['construction_benchmark']
+
+
+def test_f6_normalized_published_sale_schedule_without_hardcoded_project_rules():
+    # Incomplete notice stays published_partial with NO fabricated default ratios or dates
+    incomplete = normalize_published_sale_schedule(
+        {
+            'reference_date': '2026-05-01',
+            'sale_start': '2026-06',
+            'deposit_first': {'scheduled_date': '2026-06-15'},
+            'deposit_second': {'rate_of_unit_price': 0.1},
+            'balance': {'due_rule': '입주지정일', 'rate_of_unit_price': None},
+        },
+        source_ref='https://example.org/notice',
+    )
+    assert incomplete is not None
+    assert incomplete['status'] == 'published_partial'
+    assert incomplete['actual_receipts_verified'] is False
+    assert [e['kind'] for e in incomplete['entries']] == ['deposit', 'balance']
+    assert incomplete['entries'][0]['bps'] == 1000
+    assert incomplete['entries'][1]['bps'] is None
+    assert incomplete['entries'][1]['status'] == 'unconfirmed'
+
+    # No file reads or project-specific dataset/hash logic inside project_review.py
+    import services.review_ui.project_review as pr_mod
+    assert not hasattr(pr_mod, 'NOTICE_HASH')
+    pr_source = Path(pr_mod.__file__).read_text(encoding='utf-8')
+    assert 'gocheok4_initial_sale_dataset' not in pr_source
+
+    # Any project (e.g., 1161) connects a complete normalized published_sale_schedule generically
+    src_resp, req_init = inspect_project(_catalog_id(1161))
+    source = deepcopy(src_resp['response'])
+    req = deepcopy(req_init)
+    periods = ['2026-06', '2026-07', '2026-08']
+    req['scenario']['periods'] = periods
+    req['scenario']['receipt_weights'] = [None] * 3
+    req['scenario']['payment_weights'] = [None] * 3
+    req['finance']['schedule'] = [{
+        'month': m,
+        'fees_paid': {'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': 'u'},
+        'interest_paid': {'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': 'u'},
+    } for m in periods]
+    complete = normalize_published_sale_schedule(
+        {
+            'reference_date': '2026-06-01',
+            'sale_start': '2026-06',
+            'deposit_first': {'scheduled_date': '2026-06-15'},
+            'deposit_second': {'rate_of_unit_price': 0.2},
+            'balance': {'scheduled_date': '2026-08-20', 'rate_of_unit_price': 0.8},
+        },
+        source_ref='https://example.org/generic-notice',
+    )
+    assert complete['status'] == 'published'
+    source['project_review']['published_sale_schedule'] = complete
+    connected = initialize_project_finance(source, req)
+    assert connected['project_schedule']['sale_start'] == '2026-06'
+    assert general_sale_weights(connected) == ['0.2000', '0.0000', '0.8000']

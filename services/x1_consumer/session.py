@@ -1,6 +1,7 @@
 """Bind actual B1 Site evidence to an explicit DEV1 scenario in one session."""
 from copy import copy, deepcopy
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
@@ -309,10 +310,11 @@ class Session:
             if general_sale.get('source_ref') == 'user-market-assumption':
                 general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         # 공사비·공사기간 벤치마크 근거는 서버의 채택 명령만 만들 수 있다.
-        replacement.pop('construction_benchmark', None)
+        # 시뮬레이션 지급 패턴 분류는 유효한 payment_weights와 함께 검증해 보존한다.
+        candidate_benchmark = replacement.pop('construction_benchmark', None)
         previous_benchmark = self.request.get('construction_benchmark')
+        kept_benchmark = {}
         if isinstance(previous_benchmark, dict):
-            kept_benchmark = {}
             prev_cost = previous_benchmark.get('cost')
             if isinstance(prev_cost, dict):
                 prev_construction_ev = self.request['budget']['base_evidence']['construction']
@@ -374,11 +376,51 @@ class Session:
                     kept_dur['construction_start'] = new_start
                     kept_dur['construction_end'] = new_end
                     kept_benchmark['duration'] = kept_dur
-            if kept_benchmark:
-                replacement['construction_benchmark'] = {
-                    'benchmark_version': previous_benchmark.get('benchmark_version'),
-                    **kept_benchmark,
-                }
+        candidate_pa = candidate_benchmark.get('payment_assumption') if isinstance(candidate_benchmark, dict) else None
+        prev_pa = previous_benchmark.get('payment_assumption') if isinstance(previous_benchmark, dict) else None
+        pa_source = candidate_pa if isinstance(candidate_pa, dict) else (
+            prev_pa if (
+                isinstance(prev_pa, dict)
+                and replacement['scenario'].get('payment_weights') == self.request['scenario'].get('payment_weights')
+                and replacement['scenario'].get('periods') == self.request['scenario'].get('periods')
+            ) else None
+        )
+        if isinstance(pa_source, dict):
+            periods = replacement['scenario'].get('periods') or []
+            p_weights = replacement['scenario'].get('payment_weights')
+            valid_weights = (
+                isinstance(p_weights, list)
+                and bool(periods)
+                and len(p_weights) == len(periods)
+                and all(isinstance(w, str) and w for w in p_weights)
+            )
+            if valid_weights:
+                try:
+                    total_w = sum(Decimal(w) for w in p_weights)
+                except InvalidOperation:
+                    total_w = Decimal(0)
+                if (total_w == Decimal('1')
+                        and pa_source.get('classification') == 'simulation_assumption'
+                        and pa_source.get('pattern') in ('uniform', 'mid_concentrated')
+                        and pa_source.get('construction_start') in periods
+                        and pa_source.get('construction_end') in periods):
+                    kept_benchmark['payment_assumption'] = {
+                        'classification': 'simulation_assumption',
+                        'pattern': pa_source['pattern'],
+                        'construction_start': pa_source['construction_start'],
+                        'construction_end': pa_source['construction_end'],
+                        'total_bps': 10_000,
+                    }
+        if kept_benchmark:
+            bench_ver = (
+                (previous_benchmark.get('benchmark_version') if isinstance(previous_benchmark, dict) else None)
+                or (candidate_benchmark.get('benchmark_version') if isinstance(candidate_benchmark, dict) else None)
+                or 'simulation-assumption-v1'
+            )
+            replacement['construction_benchmark'] = {
+                'benchmark_version': bench_ver,
+                **kept_benchmark,
+            }
         scope = replacement.get('semantic_scope')
         if isinstance(scope, dict) and isinstance(scope.get('cost_finance'), dict):
             from .finance_input import sync_construction_semantic_scope

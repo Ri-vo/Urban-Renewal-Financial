@@ -12,8 +12,8 @@ test('zoom policy independently gates administrative, zoning, districts and buil
   assert.equal(layerEligible('LT_C_UQ111', 7), true);
   assert.equal(layerEligible('LT_C_UQ121', 12.9), false);
   assert.equal(layerEligible('LT_C_UQ121', 13), true);
-  assert.equal(layerEligible('buildings', 16.9), false);
-  assert.equal(layerEligible('buildings', 17), true);
+  assert.equal(layerEligible('buildings', 15.9), false);
+  assert.equal(layerEligible('buildings', 16), true);
 });
 
 test('planning remains visible across overlapping scale transitions', async () => {
@@ -27,12 +27,15 @@ test('planning remains visible across overlapping scale transitions', async () =
   let latest: ReturnType<typeof useAtlasLayers>;
   let renderer: ReactTestRenderer;
   function Harness({ view, site }: { view: AtlasViewport; site: string }) {
-    latest = useAtlasLayers(true, view, site, '', false); return <>{latest.controls}{latest.legend}</>;
+    latest = useAtlasLayers(true, view, site, '', false); return <>{latest.primaryControls}{latest.controls}{latest.legend}</>;
   }
+  const primaryBtn = (label: string) =>
+    renderer!.root.findAllByType('button').find(button => button.children.includes(label))!;
   try {
     await act(async () => { renderer = create(<Harness view={base} site="a" />); });
     await act(async () => {
-      for (const index of [0, 1]) renderer!.root.findAllByType('input')[index].props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      primaryBtn('건물').props.onClick();
     });
     await act(wait);
     const resolveZoning = (i: number) => calls[i].resolve(new Response(JSON.stringify({ type: 'FeatureCollection',
@@ -64,7 +67,7 @@ test('planning remains visible across overlapping scale transitions', async () =
     await act(wait);
     assert.equal(latest!.planning.features.length, 1);
     assert.equal(calls[3].url.searchParams.get('zoom'), '7');
-    assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
+    assert.equal(primaryBtn('용도지역').props['aria-pressed'], true);
     await act(async () => { resolveZoning(3); await Promise.resolve(); });
     await act(async () => { renderer!.update(<Harness view={{ ...wide, zoom: 6 }} site="b" />); });
     assert.equal(latest!.planning.features.length, 0);
@@ -93,18 +96,20 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
   let latest: ReturnType<typeof useAtlasLayers>;
   function Harness({ viewport }: { viewport: AtlasViewport }) {
     latest = useAtlasLayers(true, viewport, 'site', '', false);
-    return latest.controls;
+    return <>{latest.primaryControls}{latest.controls}</>;
   }
+  const primaryBtn = (label: string) =>
+    renderer!.root.findAllByType('button').find(button => button.children.includes(label))!;
   try {
     await act(async () => { renderer = create(<Harness viewport={view} />); });
     await act(async () => {
-      for (const input of renderer!.root.findAllByType('input').slice(0, 2)) input.props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      primaryBtn('건물').props.onClick();
     });
     await act(wait);
     assert.equal(calls.length, 1);
-    const checkbox = renderer!.root.findAllByType('input')[1];
     await act(async () => {
-      checkbox.props.onChange({ currentTarget: { checked: true } });
+      primaryBtn('건물').props.onClick();
     });
     await act(wait);
     assert.equal(calls.length, 2);
@@ -133,7 +138,7 @@ test('layer controls suppress disabled requests, cancel old views and isolate fa
     await act(async () => { renderer!.update(<Harness viewport={moved} />); });
     await act(wait);
     assert.equal(calls.length, 5);
-    await act(async () => { checkbox.props.onChange({ currentTarget: { checked: false } }); });
+    await act(async () => { primaryBtn('건물').props.onClick(); });
     await act(wait);
     assert.equal(calls.length, 5);
     await act(async () => { renderer!.unmount(); });
@@ -161,23 +166,26 @@ test('planning layers can overlap and preferences survive site changes', async (
   const view: AtlasViewport = { bounds: [126.1, 37.1, 126.12, 37.12], zoom: 17 };
   let latest: ReturnType<typeof useAtlasLayers>;
   let renderer: ReactTestRenderer;
-  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site, '', false); return latest.controls; }
+  function Harness({ site }: {site: string}) { latest = useAtlasLayers(true, view, site, '', false); return <>{latest.primaryControls}{latest.controls}</>; }
+  const primaryBtn = (label: string) =>
+    renderer!.root.findAllByType('button').find(button => button.children.includes(label))!;
   const wait = () => new Promise<void>(resolve => setTimeout(resolve, 250));
   try {
     await act(async () => { renderer = create(<Harness site="one" />); });
     await act(async () => {
-      for (const input of renderer!.root.findAllByType('input').slice(0, 2)) input.props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      primaryBtn('건물').props.onClick();
     });
     await act(wait);
-    const landscape = renderer!.root.findAllByType('input')[4];
+    const landscape = renderer!.root.findAllByType('input')[1];
     await act(async () => { landscape.props.onChange({ currentTarget: { checked: true } }); });
     await act(wait);
     assert.deepEqual(calls, ['LT_C_UQ111', 'LT_C_UQ121']);
     assert.deepEqual(latest!.planning.features.map(f => f.properties?.layer), ['LT_C_UQ111', 'LT_C_UQ121']);
     await act(async () => { renderer!.update(<Harness site="two" />); });
     await act(wait);
-    assert.equal(renderer!.root.findAllByType('input')[3].props.checked, true);
-    assert.equal(renderer!.root.findAllByType('input')[4].props.checked, true);
+    assert.equal(primaryBtn('용도지역').props['aria-pressed'], true);
+    assert.equal(renderer!.root.findAllByType('input')[1].props.checked, true);
     assert.equal(calls.length, 2);
     await act(async () => { renderer!.unmount(); });
   } finally { globalThis.fetch = oldFetch; Object.assign(globalThis, {window: oldWindow, IS_REACT_ACT_ENVIRONMENT: false}); }

@@ -23,8 +23,8 @@ def test_display_cap_zoom_and_isolation(monkeypatch):
             assert limit == 10001
             return [feature(i) for i in range(limit)], 'full', []
     inventory = Inventory()
-    assert display_viewport_response(inventory, BBOX, 14.9)[1]['state'] == 'zoom_in_required'
-    for zoom in (15, 16, 17, 18):
+    assert display_viewport_response(inventory, BBOX, 13.9)[1]['state'] == 'zoom_in_required'
+    for zoom in (14, 15, 16, 17, 18):
         status, data = display_viewport_response(inventory, BBOX, zoom)
         assert status == 200 and data['state'] == 'partial' and data['coverage'] == 'partial'
         assert data['reason'] == 'feature_limit' and len(data['features']) == 10000
@@ -151,3 +151,34 @@ def test_display_http_compression_preserves_geojson(monkeypatch):
         finally:
             server.shutdown()
             thread.join()
+
+
+def test_display_viewport_simplifies_zoom14_geometry(monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(pg, 'PARCEL_EDITIONS', {'AL_D002_11_test': 'digest'})
+    monkeypatch.setattr(pg, 'native_bounds', lambda bounds: (1, 2, 3, 4))
+    monkeypatch.setattr(pg, 'parcel_refs', lambda db: {'11': SimpleNamespace(edition_id='AL_D002_11_test', sha256='digest')})
+    recorded = []
+
+    class Cursor:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def execute(self, sql, args):
+            recorded.append((sql, args))
+        def __iter__(self):
+            return iter([('1153010600100000000', 'address', 123, json.dumps(GEOM), 'AL_D002_11_test')])
+
+    class DB:
+        def execute(self, sql, args=None): pass
+        def cursor(self, name): return Cursor()
+
+    @contextmanager
+    def connection(): yield DB()
+
+    monkeypatch.setattr(pg, 'connection', connection)
+    rows14, _, _ = pg.PostgresParcelInventory().display_viewport(BBOX, 3, 14)
+    rows15, _, _ = pg.PostgresParcelInventory().display_viewport(BBOX, 3, 15)
+    assert len(rows14) == 1 and len(rows15) == 1
+    assert 'ST_SimplifyPreserveTopology(geom, 1.5)' in recorded[0][0]
+    assert recorded[0][1][:2] == (True, True)
+    assert recorded[1][1][:2] == (False, True)

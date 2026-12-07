@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeParcels, officialParcelIds, ViewportRequests, viewportStatus } from '../src/features/site-selection/atlas-viewport';
+import { mergeParcels, officialParcelIds, parcelCacheScale, ViewportRequests, viewportStatus } from '../src/features/site-selection/atlas-viewport';
 import { parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
 import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
 import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
@@ -130,4 +130,23 @@ test('truncated buffered parcels retry the visible bounds and cannot satisfy a n
   assert.deepEqual(fetched[1], view.bounds);
   await requests.request({ ...view, bounds: [126.801, 37.48, 126.811, 37.49] }, () => {});
   assert.equal(fetched.length, 4);
+});
+
+test('C1 parcelCacheScale isolates zoom 14 simplified, zoom 15-16 interactive, and zoom 17+ original tiers', async () => {
+  assert.equal(parcelCacheScale(14), 0);
+  assert.equal(parcelCacheScale(14.9), 0);
+  assert.equal(parcelCacheScale(15), 1);
+  assert.equal(parcelCacheScale(16.9), 1);
+  assert.equal(parcelCacheScale(17), 2);
+  const fetchedZooms: number[] = [];
+  const requests = new ViewportRequests(async (_bounds, zoom) => {
+    fetchedZooms.push(zoom);
+    return { ...reply, features: [feature('a')] };
+  });
+  const baseBounds: AtlasViewport['bounds'] = [126.8, 37.48, 126.805, 37.485];
+  await requests.request({ bounds: baseBounds, zoom: 14.5 }, () => {});
+  await requests.request({ bounds: baseBounds, zoom: 15.2 }, () => {});
+  await requests.request({ bounds: baseBounds, zoom: 16.4 }, () => {});
+  await requests.request({ bounds: baseBounds, zoom: 17.1 }, () => {});
+  assert.deepEqual(fetchedZooms, [14.5, 15.2, 17.1]);
 });

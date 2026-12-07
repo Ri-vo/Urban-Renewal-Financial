@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { loadViewportParcels, type ParcelFeature } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
-import { boundedDisplay, bufferedViewport, geometryWeight, SpatialCache } from './atlas-spatial-cache';
+import { boundedParcelDisplay, bufferedViewport, geometryWeight, SpatialCache } from './atlas-spatial-cache';
 
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
 
@@ -10,6 +10,8 @@ export function viewportOverlaps(a: AtlasViewport, b: AtlasViewport) {
   return a.bounds[0] < b.bounds[2] && a.bounds[2] > b.bounds[0] &&
     a.bounds[1] < b.bounds[3] && a.bounds[3] > b.bounds[1];
 }
+
+export const parcelCacheScale = (zoom: number) => zoom < 15 ? 0 : zoom < 17 ? 1 : 2;
 
 export class ViewportRequests {
   private controller?: AbortController;
@@ -26,8 +28,7 @@ export class ViewportRequests {
   }
 
   async request(view: AtlasViewport, publish: (result: ViewportReply | null, acquired?: AtlasViewport) => void, start?: () => void) {
-    const scale = (zoom: number) => zoom < 17 ? 0 : 1;
-    const hit = this.cache.get(view, scale);
+    const hit = this.cache.get(view, parcelCacheScale);
     if (hit) {
       this.invalidate(false);
       publish(hit.data, hit.view);
@@ -39,7 +40,7 @@ export class ViewportRequests {
     const controller = new AbortController();
     this.controller = controller;
     this.key = key;
-    let acquired = bufferedViewport(view, boundedDisplay);
+    let acquired = bufferedViewport(view, boundedParcelDisplay);
     start?.();
     try {
       let result = await this.load(acquired.bounds, view.zoom, controller.signal);
@@ -121,18 +122,18 @@ export function selectedMapArea(feature: ParcelFeature, stale: ReadonlySet<strin
 }
 
 export function viewportStatus(reply: ViewportReply | null) {
-  if (!reply) return '현재 범위 조회 실패 · 후보 참고 필지는 유지됩니다';
+  if (!reply) return '현재 범위 필지 조회 실패 · 후보 참고 필지는 유지됩니다';
   if (reply.state === 'zoom_in_required') {
-    if (reply.reason === 'insufficient_zoom') return '확대가 필요합니다';
-    if (reply.reason === 'feature_limit') return '조회 건수 한도를 초과했습니다';
+    if (reply.reason === 'insufficient_zoom') return '필지를 보려면 지도를 확대하세요 (확대가 필요합니다)';
+    if (reply.reason === 'feature_limit') return '조회 건수 한도를 초과했습니다 · 더 확대하세요';
     return '확대가 필요하거나 조회 건수 한도를 초과했습니다';
   }
   if (reply.state === 'partial') return reply.reason === 'identity_conflict'
-    ? '필지 식별 정보 충돌 · 일부 필지 제외' : '일부 필지만 표시 · 조회 한도 초과 · 더 확대하세요';
-  if (reply.state !== 'ok') return '현재 범위 자료를 사용할 수 없습니다';
-  if (reply.coverage === 'outside') return '현재 범위는 지원 범위 밖입니다';
-  const coverage = { full: '제공 범위 전체', partial: '제공 범위 일부', unknown: '제공 범위 미확인', outside: '지원 범위 밖' }[reply.coverage];
-  return reply.features.length ? `현재 범위 조회 완료 · ${coverage}` : `반환된 필지 0건 · ${coverage} · 필지 존재 여부 미확인`;
+    ? '필지 식별 정보 충돌 · 일부 필지를 제외했습니다' : '일부 필지만 표시 · 조회 한도 초과 · 더 확대하세요';
+  if (reply.state !== 'ok') return '현재 범위 지적 자료를 불러올 수 없습니다';
+  if (reply.coverage === 'outside') return '현재 범위는 지적 자료 지원 범위 밖입니다';
+  if (!reply.features.length) return '조회 범위 내 확인된 필지 0건';
+  return '';
 }
 
 export function officialParcelIds(

@@ -1,7 +1,10 @@
 import { observationLabel, plainText } from '../screening/evidence-copy';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LatestRequest } from '../../api';
-import { catalogFacts, NationwideCatalog, projectIndex, type DiscoveryRow, type ReviewEligibility } from './NationwideCatalog';
+import { catalogFacts, matchesDiscoveryFilter, NationwideCatalog, projectIndex, type DiscoveryFilter, type DiscoveryRow, type ReviewEligibility } from './NationwideCatalog';
+import { classifyAtlasSearchQuery } from './parcel-data';
+import type { AtlasViewport } from './AtlasMapCanvas';
+import type { Bounds } from './parcel-projection';
 import { CatalogCandidateDetails } from './CatalogCandidateDetails';
 import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
 import { RetainedConstructionEvidence } from '../finance/RetainedConstructionEvidence';
@@ -118,6 +121,7 @@ interface Props {
   activeCandidate?: { id: string; version: string; snapshot: string };
   currentReview?: string;
   sessionControls?: ReactNode;
+  sessionAlert?: boolean;
   onResume?: () => void;
   onOpenCandidate?: () => void;
   switchBlocked?: boolean;
@@ -130,7 +134,7 @@ interface Props {
 }
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate,
-  currentReview, sessionControls, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket,
+  currentReview, sessionControls, sessionAlert, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket,
   onGeographicMarket, onParcelSelection }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
   const [parcelSlot, setParcelSlot] = useState<HTMLDivElement | null>(null);
@@ -139,7 +143,11 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [catalogSelection, setCatalogSelection] = useState<DiscoveryRow>();
   const [detail, setDetail] = useState<'project' | 'parcel'>();
   const [parcelCount, setParcelCount] = useState(0);
-  const [searchMode, setSearchMode] = useState<'project' | 'address'>('project');
+  const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>({});
+  const [mapViewport, setMapViewport] = useState<AtlasViewport | null>(null);
+  const [externalAddressSearch, setExternalAddressSearch] = useState<{ id: number; query: string } | null>(null);
+  const [clearAddressTrigger, setClearAddressTrigger] = useState(0);
+  const [addressPromptQuery, setAddressPromptQuery] = useState('');
   const [view, setView] = useState<'map' | 'catalog'>('map');
   const [section, setSection] = useState<'discovery' | 'evidence' | 'sources'>('discovery');
   const [projectFocus, setProjectFocus] = useState<AtlasProject>();
@@ -219,7 +227,56 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   }, [siteId]);
   const revealParcels = useCallback(() => setDetail('parcel'), []);
   const visibleProjects = projectReply && (!catalogEdition || projectReply.catalog_edition === catalogEdition) ? projectReply : undefined;
+  const filteredProjectsReply = useMemo<AtlasProjects | undefined>(() => {
+    if (!visibleProjects) return undefined;
+    const hasFilter = !!(discoveryFilter.q?.trim() || discoveryFilter.province || discoveryFilter.city || discoveryFilter.type || discoveryFilter.stageGroups?.length);
+    if (!hasFilter) return visibleProjects;
+    return {
+      ...visibleProjects,
+      projects: visibleProjects.projects.filter(marker => matchesDiscoveryFilter(catalogFacts(marker.record), discoveryFilter)),
+    };
+  }, [visibleProjects, discoveryFilter]);
+  const filterFocus = useMemo<Bounds | null>(() => {
+    const hasGeoFilter = !!(discoveryFilter.q?.trim() || discoveryFilter.province || discoveryFilter.city);
+    if (!hasGeoFilter || !filteredProjectsReply?.projects.length) return null;
+    let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+    for (const marker of filteredProjectsReply.projects) {
+      const [lon, lat] = marker.position;
+      if (lon < west) west = lon;
+      if (lat < south) south = lat;
+      if (lon > east) east = lon;
+      if (lat > north) north = lat;
+    }
+    if (!Number.isFinite(west)) return null;
+    const padLon = Math.max(0.004, (east - west) * 0.12);
+    const padLat = Math.max(0.003, (north - south) * 0.12);
+    return [west - padLon, south - padLat, east + padLon, north + padLat];
+  }, [filteredProjectsReply, discoveryFilter.q, discoveryFilter.province, discoveryFilter.city]);
   const detailVisible = (detail === 'project' && !!(catalogSelection?.record || selectedSite)) || (detail === 'parcel' && parcelCount > 0);
+  const selectedProjectId = detail === 'project' ? (catalogSelection?.id ?? siteId) : undefined;
+  const selectedLabel = catalogSelection?.name ?? (selectedSite ? siteName(selectedSite) : undefined);
+
+  function handleUnifiedSearch(raw: string) {
+    const trimmed = raw.trim();
+    const kind = classifyAtlasSearchQuery(trimmed);
+    if (kind === 'empty') {
+      setAddressPromptQuery('');
+      setClearAddressTrigger(value => value + 1);
+      setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
+      return;
+    }
+    if (kind === 'pnu' || kind === 'address') {
+      setAddressPromptQuery('');
+      setProjectFocus(undefined);
+      setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
+      setExternalAddressSearch(prev => ({ id: (prev?.id ?? 0) + 1, query: trimmed }));
+      return;
+    }
+    setClearAddressTrigger(value => value + 1);
+    setAddressPromptQuery(trimmed);
+    setProjectFocus(undefined);
+    setDiscoveryFilter(current => ({ ...current, q: trimmed }));
+  }
 
   function locateProject(project: AtlasProject) {
     setProjectFocus({ ...project });
@@ -314,14 +371,14 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     <div className="atlas-workspace-toolbar">
       {!managementProjectId && <div className="atlas-segment" role="group" aria-label="Atlas 화면">
         <button type="button" aria-pressed={view === 'map'} onClick={() => { setView('map'); setSection('discovery'); }}>지도</button>
-        <button type="button" aria-pressed={view === 'catalog'} onClick={() => { setView('catalog'); setSection('discovery'); setSearchMode('project'); }}>전체 카탈로그</button>
+        <button type="button" aria-pressed={view === 'catalog'} onClick={() => { setView('catalog'); setSection('discovery'); }}>전체 카탈로그</button>
       </div>}
       {!managementProjectId && <button type="button" className="cv-link-button" aria-pressed={section === 'evidence'}
         onClick={() => { setDetail(undefined); setSection(section === 'evidence' ? 'discovery' : 'evidence'); }}>공시 검색</button>}
       {choices.length > 0 && <button type="button" className="cv-link-button" aria-pressed={section === 'sources'}
         onClick={() => { setDetail(undefined); setSection(section === 'sources' ? 'discovery' : 'sources'); }}>출처 비교</button>}
       {(!managementProjectId || sessionControls) && <details className="atlas-session">
-        <summary>검토 세션 <strong>{currentReview ?? (sessionControls ? '저장된 입력' : '연결된 사업지 없음')}</strong></summary>
+        <summary>검토 세션 <strong>{currentReview ?? (sessionControls ? '저장된 입력' : '연결된 사업지 없음')}</strong>{sessionAlert && <span className="cv-badge cv-b-sand">확인 필요</span>}</summary>
         <div>{currentReview && <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>}
           {sessionControls}
         </div>
@@ -333,25 +390,39 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         <h2 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>{section === 'evidence' ? '공시 검색' : section === 'sources'
           ? '사업지별 출처 비교' : view === 'catalog' ? '사업지 카탈로그' : '사업지 탐색'}</h2>
         <div hidden={section !== 'discovery'}>
-          {view === 'map' && <div className="atlas-segment atlas-search-mode" role="group" aria-label="검색 대상">
-            <button type="button" aria-pressed={searchMode === 'project'} onClick={() => setSearchMode('project')}>사업지</button>
-            <button type="button" aria-pressed={searchMode === 'address'} onClick={() => setSearchMode('address')}>주소 / PNU</button>
-          </div>}
-          <div hidden={searchMode !== 'address'} ref={setAddressSlot} />
-          <div hidden={searchMode !== 'project'}>
-            {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && retryInspection &&
-              <button type="button" className="cv-link-button" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}
-            {source && !selectable(source) && <p role="status" className="peak-notice">{sourceProblem(source.state)}
-              {['timeout', 'source_failure', 'stale', 'version_changed'].includes(source.state) &&
-                <button type="button" className="cv-link-button" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}
-            </p>}
-            {managementProjectId ? choices.map(site => <button type="button" className="atlas-result" key={site.site_id}
+          {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && retryInspection &&
+            <button type="button" className="cv-link-button" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}
+          {source && !selectable(source) && <p role="status" className="peak-notice">{sourceProblem(source.state)}
+            {['timeout', 'source_failure', 'stale', 'version_changed'].includes(source.state) &&
+              <button type="button" className="cv-link-button" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}
+          </p>}
+          {managementProjectId ? <>
+            <div ref={setAddressSlot} />
+            {choices.map(site => <button type="button" className="atlas-result" key={site.site_id}
               aria-pressed={siteId === site.site_id && detail === 'project'}
-              onClick={event => chooseSite(site.site_id, event.currentTarget)}>{siteName(site)}</button>)
-              : <NationwideCatalog api={api} active={active} full={view === 'catalog'} projects={visibleProjects}
-                projectFailed={projectFailed || (!!projectReply && !visibleProjects)} registered={registered} bindings={bindings} selected={detail === 'project' ? catalogSelection?.id ?? siteId : undefined}
-                onSelect={chooseProject} onCatalogEdition={setCatalogEdition} />}
-          </div>
+              onClick={event => chooseSite(site.site_id, event.currentTarget)}>{siteName(site)}</button>)}
+          </> : <NationwideCatalog api={api} active={active} full={view === 'catalog'} projects={visibleProjects}
+            projectFailed={projectFailed || (!!projectReply && !visibleProjects)} registered={registered} bindings={bindings}
+            selected={selectedProjectId} selectedLabel={selectedLabel} mapViewport={mapViewport}
+            filter={view === 'map' ? discoveryFilter : undefined}
+            onFilterChange={view === 'map' ? next => {
+              setProjectFocus(undefined);
+              setDiscoveryFilter(next);
+              if (!next.q) setAddressPromptQuery('');
+            } : undefined}
+            onUnifiedSearch={view === 'map' ? handleUnifiedSearch : undefined}
+            searchAccessory={view === 'map' ? <>
+              {addressPromptQuery && <div className="atlas-address-hint">
+                <button type="button" className="cv-link-button" onClick={() => {
+                  const target = addressPromptQuery;
+                  setAddressPromptQuery('');
+                  setDiscoveryFilter(current => current.q ? { ...current, q: undefined } : current);
+                  setExternalAddressSearch(prev => ({ id: (prev?.id ?? 0) + 1, query: target }));
+                }}>‘{addressPromptQuery}’ 주소·필지로 찾기</button>
+              </div>}
+              <div ref={setAddressSlot} />
+            </> : undefined}
+            onSelect={chooseProject} onCatalogEdition={setCatalogEdition} />}
         </div>
         {section === 'evidence' && <div className="atlas-evidence-search">
           <PfEvidenceSearch api={api} readOnly />
@@ -362,9 +433,12 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds} onInspect={chooseSite} />}
       </section>
       <div className="atlas-map-pane" hidden={view !== 'map'}>
-        <ParcelMap onGeographicMarket={onGeographicMarket} projectReply={visibleProjects}
+        <ParcelMap onGeographicMarket={onGeographicMarket} projectReply={filteredProjectsReply}
           projectFailed={projectFailed || (!!projectReply && !visibleProjects)} onProjectRetry={() => setLocationRetry(value => value + 1)}
-          projectFocus={projectFocus} active={active} addressSlot={addressSlot} parcelSlot={parcelSlot}
+          projectFocus={projectFocus} selectedProjectId={selectedProjectId} filterFocus={filterFocus}
+          externalSearch={externalAddressSearch} clearAddressTrigger={clearAddressTrigger}
+          hideAddressForm={!managementProjectId} onViewportSettle={setMapViewport}
+          active={active} addressSlot={addressSlot} parcelSlot={parcelSlot}
           onParcelInspect={revealParcels} onParcelCount={setParcelCount} onSelection={onParcelSelection}
           anchorSiteId={selectedSite?.site_id} sourceVersion={source?.source_version ?? ''} siteIds={siteIds} onSite={chooseSite}
           onProject={managementProjectId ? undefined : marker => {

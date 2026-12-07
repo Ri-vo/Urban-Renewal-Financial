@@ -63,6 +63,7 @@ export class SpatialCache<T> {
 }
 
 export const boundedDisplay = ({ bounds: [w, s, e, n] }: AtlasViewport) => e - w <= .1 && n - s <= .1;
+export const boundedParcelDisplay = ({ bounds: [w, s, e, n] }: AtlasViewport) => e - w <= .18 && n - s <= .18;
 
 export function geometryWeight(value: unknown): number {
   if (!Array.isArray(value)) return 0;

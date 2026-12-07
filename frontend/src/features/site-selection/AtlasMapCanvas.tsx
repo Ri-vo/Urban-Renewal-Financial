@@ -17,8 +17,9 @@ const style: StyleSpecification = {
 };
 const parcelFill = 'atlas-parcel-fill';
 const projectPoint = 'atlas-project-point';
+const projectSelected = 'atlas-project-selected';
 const projectName = 'atlas-project-name';
-const interactiveLayers = [projectName, projectPoint, parcelFill];
+const interactiveLayers = [projectName, projectSelected, projectPoint, parcelFill];
 const fit = { padding: 36, maxZoom: 16, duration: 0 };
 const loadTimeout = 20_000;
 const referenceBounds: Bounds = [124, 32, 132, 40];
@@ -44,15 +45,17 @@ type Props = {
   administrative?: AtlasPolygons;
   administrativeLabels?: { id: string; name: string; position: [number, number]; level: string }[];
   projects?: AtlasProject[];
+  selectedProjectId?: string;
   onProject?: (project: AtlasProject) => void;
+  resetFocus?: Bounds | null;
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
   referenceTiles?: boolean;
 };
 
-export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, parcels, selected, busy,
+export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
   onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels,
-  projects, onProject, referenceTiles }: Props) {
+  projects, selectedProjectId, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
@@ -77,9 +80,14 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
     features: (projects ?? []).map(({ record, position, location }) => ({
       type: 'Feature' as const, id: record.catalog_id,
       geometry: { type: 'Point' as const, coordinates: position },
-      properties: { catalogId: record.catalog_id, locationKind: location.kind, name: record.raw_fields['구역명칭'] },
+      properties: {
+        catalogId: record.catalog_id,
+        locationKind: location.kind,
+        name: record.raw_fields['구역명칭'],
+        selected: selectedProjectId === record.catalog_id,
+      },
     })),
-  }), [projects]);
+  }), [projects, selectedProjectId]);
   const coverage = useMemo<AtlasPolygons>(() => {
     if (!loadedBounds) return { type: 'FeatureCollection', features: [] };
     const [w, s, e, n] = loadedBounds;
@@ -147,19 +155,22 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       onMouseOut={() => setHover(false)}
       onClick={event => {
         if (busy) return;
+        const marker = event.features?.find(feature =>
+          feature.layer.id === projectSelected || feature.layer.id === projectPoint || feature.layer.id === projectName);
+        if (marker && (event.target.getZoom() < 15 || !event.features?.some(f => f.layer.id === parcelFill && f.properties?.selected))) {
+          const project = projects?.find(item => item.record.catalog_id === marker.properties.catalogId);
+          if (project) { onProject?.(project); return; }
+        }
         const parcel = event.features?.find(feature => feature.layer.id === parcelFill);
-        if (event.target.getZoom() >= 15 && typeof parcel?.properties.pnu === 'string') {
+        if (parcel && typeof parcel.properties.pnu === 'string' &&
+            (event.target.getZoom() >= 15 || parcel.properties.reference || parcel.properties.official || parcel.properties.search)) {
           onParcel(parcel.properties.pnu);
           return;
         }
-        const marker = event.features?.find(feature => feature.layer.id === projectPoint || feature.layer.id === projectName);
         if (marker) {
           const project = projects?.find(item => item.record.catalog_id === marker.properties.catalogId);
           if (project) onProject?.(project);
-          return;
         }
-        const pnu: unknown = event.features?.[0]?.properties.pnu;
-        if (typeof pnu === 'string') onParcel(pnu);
       }}
       onLoad={event => {
         event.target.once('webglcontextlost', () => setFailed(true));
@@ -197,60 +208,71 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
       </Source>
       <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
         <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .5 }} />
+          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .28 }} />
         <Layer id="atlas-planning-zoning-line" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'line-color': '#77766c', 'line-width': 1 }} />
+          paint={{ 'line-color': '#8e8c81', 'line-width': .75, 'line-opacity': .6 }} />
         <Layer id="atlas-planning-landscape" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ121']}
-          paint={{ 'line-color': '#476e86', 'line-width': 2, 'line-dasharray': [2, 2] }} />
+          paint={{ 'line-color': '#476e86', 'line-width': 1.75, 'line-dasharray': [2, 2], 'line-opacity': .8 }} />
         <Layer id="atlas-planning-height" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ123']}
-          paint={{ 'line-color': '#a16b44', 'line-width': 2, 'line-dasharray': [1, 2] }} />
+          paint={{ 'line-color': '#a16b44', 'line-width': 1.75, 'line-dasharray': [1, 2], 'line-opacity': .8 }} />
         <Layer id="atlas-planning-district" type="line" filter={['==', ['get', 'layer'], 'LT_C_UPISUQ161']}
-          paint={{ 'line-color': '#805d83', 'line-width': 2, 'line-dasharray': [4, 2] }} />
+          paint={{ 'line-color': '#805d83', 'line-width': 1.75, 'line-dasharray': [4, 2], 'line-opacity': .85 }} />
       </Source>
       <Source id="atlas-buildings" type="geojson" data={buildings ?? emptyOverlay}>
-        <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#766d63', 'fill-opacity': .15 }} />
-        <Layer id="atlas-buildings-line" type="line" paint={{ 'line-color': '#766d63', 'line-width': 1 }} />
+        <Layer id="atlas-buildings-fill" type="fill" paint={{ 'fill-color': '#766d63', 'fill-opacity': .14 }} />
+        <Layer id="atlas-buildings-line" type="line" paint={{ 'line-color': '#766d63', 'line-width': .9, 'line-opacity': .7 }} />
       </Source>
       <Source id="atlas-parcels" type="geojson" data={parcelData}>
         <Layer id={parcelFill} type="fill" paint={{
           'fill-color': ['case', ['boolean', ['get', 'selected'], false], '#f4a983', ['boolean', ['get', 'official'], false], '#c57443', ['boolean', ['get', 'reference'], false], '#fce1cf', '#fff'],
-          'fill-opacity': ['case', ['any', ['boolean', ['get', 'selected'], false], ['boolean', ['get', 'official'], false], ['boolean', ['get', 'reference'], false]], 0.85, 0.25],
+          'fill-opacity': ['case', ['any', ['boolean', ['get', 'selected'], false], ['boolean', ['get', 'official'], false], ['boolean', ['get', 'reference'], false]], 0.72, 0.14],
         }} />
         <Layer id="atlas-parcel-official" type="line"
           filter={['==', ['get', 'official'], true]}
-          paint={{ 'line-color': '#62351e', 'line-width': 4 }} />
+          paint={{ 'line-color': '#62351e', 'line-width': 3.5 }} />
         <Layer id="atlas-parcel-search" type="line"
           filter={['==', ['get', 'search'], true]}
           paint={{ 'line-color': '#335f75', 'line-width': 3, 'line-dasharray': [2, 2] }} />
         <Layer id="atlas-parcel-line" type="line" paint={{
-          'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#b6afa3'],
-          'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, 1],
+          'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#c4beb3'],
+          'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, .9],
         }} />
       </Source>
       <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
         <Layer id="atlas-administrative-line" type="line" paint={{
-          'line-color': '#6d7980', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.8, 15, 1.15],
-          'line-opacity': .8, 'line-dasharray': [3, 2],
+          'line-color': '#7e8990', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.3, 15, .9],
+          'line-opacity': .48, 'line-dasharray': [3, 2],
         }} />
       </Source>
       <Source id="atlas-administrative-names" type="geojson" data={adminNames}>
         <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={19} layout={{
           'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
-          'text-size': ['match', ['get', 'level'], 'sido', 16, 'sigungu', 14, 12],
-          'text-padding': 5, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
+          'text-size': ['match', ['get', 'level'], 'sido', 15, 'sigungu', 13, 11],
+          'text-padding': 6, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
           'text-radial-offset': .25,
-        }} paint={{ 'text-color': '#33464f', 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
+        }} paint={{ 'text-color': '#495a63', 'text-opacity': .78, 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
       </Source>
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
-        <Layer id={projectPoint} type="circle" minzoom={7} paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 13, 6],
-          'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'], 'circle-stroke-color': '#faf8f2', 'circle-stroke-width': 1.5,
+        <Layer id={projectPoint} type="circle" minzoom={7} filter={['!=', ['get', 'selected'], true]} paint={{
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 13, 8],
+          'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'],
+          'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
         }} />
-        <Layer id={projectName} type="symbol" minzoom={12} layout={{
-          'text-field': ['get', 'name'], 'text-font': ['sans-serif'], 'text-size': 12,
+        <Layer id={projectSelected} type="circle" minzoom={7} filter={['==', ['get', 'selected'], true]} paint={{
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 8, 13, 12],
+          'circle-color': '#a54b18',
+          'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
+        }} />
+        <Layer id={projectName} type="symbol" minzoom={11} layout={{
+          'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
+          'text-size': ['case', ['boolean', ['get', 'selected'], false], 13.5, 12],
+          'symbol-sort-key': ['case', ['boolean', ['get', 'selected'], false], 0, 1],
           'text-padding': 5, 'text-variable-anchor': ['right', 'left', 'top', 'bottom'],
-          'text-radial-offset': .65, 'text-max-width': 13,
-        }} paint={{ 'text-color': '#60301f', 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
+          'text-radial-offset': .75, 'text-max-width': 13,
+        }} paint={{
+          'text-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', '#4d2618'],
+          'text-halo-color': '#ffffff', 'text-halo-width': 2,
+        }} />
       </Source>
     </Map>
     {empty}
@@ -263,8 +285,11 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, loadedBounds, p
         onClick={() => map.current?.zoomIn({ duration: 0 })}>+</button>
       <button type="button" className="peak-button" aria-label="축소" disabled={!ready}
         onClick={() => map.current?.zoomOut({ duration: 0 })}>−</button>
-      <button type="button" className="peak-button" disabled={!ready || !candidateBounds}
-        onClick={() => { if (candidateBounds) map.current?.fitBounds(candidateBounds, fit); }}>후보 위치</button>
+      {(resetFocus ?? candidateBounds) && <button type="button" className="peak-button" disabled={!ready}
+        onClick={() => {
+          const target = resetFocus ?? candidateBounds;
+          if (target) map.current?.fitBounds(target, fit);
+        }}>{candidateBounds ? '후보 위치' : '초기 위치'}</button>}
     </div>
   </>;
 }

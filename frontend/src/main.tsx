@@ -506,13 +506,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           template.mapping.site_version !== current.view.mapping.site_version) {
         throw new ApiError('binding_mismatch');
       }
-      current = await api.command(current, {
-        operation: 'attach_screening', input: template.screening_input, rule_id: template.rule_id,
-        mapping: { ...template.screening_mapping, plan_version: current.view.request.plan.version },
-      });
+      current = {
+        ...await api.command(current, {
+          operation: 'attach_screening', input: template.screening_input, rule_id: template.rule_id,
+          mapping: { ...template.screening_mapping, plan_version: current.view.request.plan.version },
+        }),
+        source_selection: base.source_selection,
+      };
       onAttach?.(current);
     }
-    return api.command(current, { operation: 'calculate' });
+    return {
+      ...await api.command(current, { operation: 'calculate' }),
+      source_selection: base.source_selection,
+    };
   }
 
   useEffect(() => {

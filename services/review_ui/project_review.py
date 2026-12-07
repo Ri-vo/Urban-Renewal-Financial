@@ -365,60 +365,6 @@ def _validated_published_sale_schedule(raw, *, identity_conflict=False):
     return deepcopy(raw)
 
 
-def _extract_direct_duration_observation(project):
-    """Extract structured direct construction duration (months) without display-label heuristics."""
-    from domain.finance.construction_benchmarks import _is_excluded_construction_record
-    candidates = []
-    for source_list, verification_key, date_key, url_key in (
-        (project.get('observations') or [], 'verification', 'reference_date', 'source_url'),
-        (project.get('finance') or [], 'status', 'date', 'url'),
-    ):
-        for idx, row in enumerate(source_list):
-            if not isinstance(row, dict) or row.get('field') != 'construction_period_months':
-                continue
-            if _is_excluded_construction_record(row):
-                continue
-            status = row.get(verification_key)
-            if status not in ('reviewed', 'observed', 'derived'):
-                continue
-            if row.get('unit') not in ('개월', 'months'):
-                continue
-            raw_val = row.get('value')
-            try:
-                months_dec = Decimal(str(raw_val))
-            except Exception:
-                continue
-            if not months_dec.is_finite() or months_dec <= 0 or months_dec != months_dec.to_integral_value():
-                continue
-            months = int(months_dec)
-            if not 1 <= months <= 240:
-                continue
-            ref_date = row.get(date_key)
-            source_url = row.get(url_key)
-            if not isinstance(source_url, str) or not source_url.strip():
-                continue
-            candidates.append(((ref_date or '', idx), {
-                'classification': 'direct_contract_evidence',
-                'evidence_status': 'derived' if status == 'derived' or row.get('kind') == 'derived' else 'observed',
-                'requires_user_confirmation': False,
-                'rule_id': 'direct_contract',
-                'cell_key': 'contract_disclosed',
-                'duration_semantics': 'contractual_construction_period_months',
-                'base_months_p50': float(months),
-                'base_months_rounded': months,
-                'contract_start_month': None,
-                'contract_end_month': None,
-                'document_id': row.get('document_id') or row.get('version') or ref_date,
-                'source_ref': source_url,
-                'as_of': ref_date,
-                'warnings': [],
-                'limitations': [
-                    '공시된 약정 공사기간이며 실제 착공·사용승인 일정과 차이가 발생할 수 있습니다.',
-                ],
-            }))
-    return max(candidates, key=lambda item: item[0])[1] if candidates else None
-
-
 def initialize_project_finance(source, request):
     """Auto-connect eligible direct observations and supported benchmarks into the initial ReviewRequest."""
     project = source.get('project_review') or {}
@@ -537,7 +483,7 @@ def initialize_project_finance(source, request):
         or isinstance(existing_bench.get('duration'), dict)
     )
     if not has_existing_duration:
-        dur_source = direct_duration or _extract_direct_duration_observation(project)
+        dur_source = direct_duration
         if dur_source is not None and dur_source.get('base_months_rounded'):
             dur_meta = {
                 'benchmark_version': BENCHMARK_VERSION,
@@ -550,6 +496,7 @@ def initialize_project_finance(source, request):
                 'construction_end': None,
                 'duration_semantics': dur_source.get('duration_semantics') or 'contractual_construction_period_months',
                 'base_months_p50': dur_source.get('base_months_p50'),
+                'document_id': dur_source.get('document_id'),
                 'as_of': dur_source.get('as_of') or catalog_date,
                 'source_ref': dur_source.get('source_ref') or '',
                 'warnings': dur_source.get('warnings') or [],

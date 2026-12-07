@@ -581,25 +581,113 @@ def select_direct_unit_rate_from_project(project: dict | None) -> dict | None:
     return _pick_unambiguous_candidate(finance_candidates, 'converted_rate_krw_m2')
 
 
+def extract_direct_duration_observation(project: dict | None) -> dict | None:
+    """Extract structured direct construction duration (months) without display-label heuristics."""
+    if not isinstance(project, dict) or project.get('identity_conflict'):
+        return None
+    candidates: list[tuple[tuple[str, int], dict]] = []
+    for source_list, verification_key, date_key, url_key in (
+        (project.get('observations') or [], 'verification', 'reference_date', 'source_url'),
+        (project.get('finance') or [], 'status', 'date', 'url'),
+    ):
+        for idx, row in enumerate(source_list):
+            if not isinstance(row, dict) or row.get('field') != 'construction_period_months':
+                continue
+            if _is_excluded_construction_record(row):
+                continue
+            status = row.get(verification_key)
+            if status not in ('reviewed', 'observed', 'derived'):
+                continue
+            if row.get('unit') not in ('개월', 'months'):
+                continue
+            raw_val = row.get('value')
+            try:
+                months_dec = Decimal(str(raw_val))
+            except Exception:
+                continue
+            if not months_dec.is_finite() or months_dec <= 0 or months_dec != months_dec.to_integral_value():
+                continue
+            months = int(months_dec)
+            if not 1 <= months <= 240:
+                continue
+            ref_date = row.get(date_key)
+            source_url = row.get(url_key)
+            if not isinstance(source_url, str) or not source_url.strip():
+                continue
+            candidates.append(((str(ref_date or ''), idx), {
+                'classification': 'direct_contract_evidence',
+                'evidence_status': 'derived' if status == 'derived' or row.get('kind') == 'derived' else 'observed',
+                'requires_user_confirmation': False,
+                'rule_id': 'direct_contract',
+                'cell_key': 'contract_disclosed',
+                'duration_semantics': 'contractual_construction_period_months',
+                'base_months_p50': float(months),
+                'base_months_rounded': months,
+                'contract_start_month': None,
+                'contract_end_month': None,
+                'document_id': row.get('document_id') or row.get('version') or ref_date,
+                'source_ref': source_url,
+                'as_of': ref_date,
+                'warnings': [],
+                'limitations': [
+                    '공시된 약정 공사기간이며 실제 착공·사용승인 일정과 차이가 발생할 수 있습니다.',
+                ],
+            }))
+    return max(candidates, key=lambda item: item[0])[1] if candidates else None
+
+
 def select_best_construction_cost_evidence(project: dict | None) -> tuple[str | None, dict | None, dict | None, list[dict]]:
-    """Resolve conflicting contract totals and unit rates by edition recency and contract scope."""
+    """Resolve conflicting contract totals and unit rates by contract scope, edition, and supersession."""
     direct_cost, direct_duration, unconfirmed = select_direct_contracts_from_project(project)
+    resolved_duration = direct_duration or extract_direct_duration_observation(project)
     unit_rate = select_direct_unit_rate_from_project(project)
     if direct_cost is None and unit_rate is None:
-        return None, None, direct_duration, unconfirmed
+        return None, None, resolved_duration, unconfirmed
     if direct_cost is not None and unit_rate is None:
-        return 'total', direct_cost, direct_duration, unconfirmed
+        return 'total', direct_cost, resolved_duration, unconfirmed
     if unit_rate is not None and direct_cost is None:
-        return 'unit_rate', unit_rate, direct_duration, unconfirmed
+        return 'unit_rate', unit_rate, resolved_duration, unconfirmed
 
-    # Both exist: a strictly newer valid amendment unit rate supersedes an older initial contract total.
+    # Both exist: resolve strictly by established amendment/supersession or identical source filing.
     cost_date = str(direct_cost.get('as_of') or '')
     rate_date = str(unit_rate.get('reference_date') or '')
-    rate_is_amendment = unit_rate.get('classification') == 'amendment' or unit_rate.get('kind') == 'contract_amendment' or unit_rate.get('field') == 'construction_cost_amendment'
+    rate_is_amendment = (
+        unit_rate.get('classification') == 'amendment'
+        or unit_rate.get('kind') == 'contract_amendment'
+        or unit_rate.get('field') == 'construction_cost_amendment'
+    )
     cost_is_amendment = direct_cost.get('classification') == 'amendment'
-    if (rate_is_amendment and not cost_is_amendment and rate_date > cost_date) or (rate_date > cost_date and rate_date):
-        return 'unit_rate', unit_rate, direct_duration, unconfirmed
-    return 'total', direct_cost, direct_duration, unconfirmed
+    rate_supersedes_doc = (
+        bool(unit_rate.get('supersedes'))
+        and unit_rate.get('supersedes') in (direct_cost.get('document_id'), direct_cost.get('edition'))
+    )
+    if (
+        (rate_is_amendment and not cost_is_amendment and _valid_iso_date(rate_date) and _valid_iso_date(cost_date) and rate_date > cost_date)
+        or rate_supersedes_doc
+    ):
+        return 'unit_rate', unit_rate, resolved_duration, unconfirmed
+    if cost_is_amendment and not rate_is_amendment and _valid_iso_date(cost_date) and _valid_iso_date(rate_date) and cost_date > rate_date:
+        return 'total', direct_cost, resolved_duration, unconfirmed
+    same_filing = (
+        bool(unit_rate.get('source_url'))
+        and unit_rate.get('source_url') == direct_cost.get('source_ref')
+        and bool(rate_date)
+        and rate_date == cost_date
+    )
+    if same_filing:
+        return 'total', direct_cost, resolved_duration, unconfirmed
+
+    # Unresolved conflict between contract total and unit rate: retain as reference and fall back cleanly.
+    conflict_entries = list(unconfirmed)
+    conflict_entries.append({
+        'relationship': 'conflicting_evidence',
+        'reason': 'unresolved_total_unit_rate_conflict',
+        'total_document_id': direct_cost.get('document_id'),
+        'total_as_of': cost_date or None,
+        'rate_document_id': unit_rate.get('document_id'),
+        'rate_as_of': rate_date or None,
+    })
+    return None, None, resolved_duration, conflict_entries
 
 
 def resolve_cost_assumption(

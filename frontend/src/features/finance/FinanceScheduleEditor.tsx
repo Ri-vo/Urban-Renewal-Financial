@@ -96,7 +96,10 @@ export function scheduleDraft(c: Context): ScheduleDraft {
   const paymentPattern: SchedulePaymentPatternMeta | undefined =
     pa && pa.classification === 'simulation_assumption' &&
     (pa.pattern === 'uniform' || pa.pattern === 'mid_concentrated') &&
-    typeof pa.construction_start === 'string' && typeof pa.construction_end === 'string'
+    typeof pa.construction_start === 'string' && typeof pa.construction_end === 'string' &&
+    c.project_schedule?.construction_start === pa.construction_start &&
+    c.project_schedule?.construction_end === pa.construction_end &&
+    matchesStandardPaymentPattern(c.scenario.periods, c.scenario.payment_weights, pa.construction_start, pa.construction_end, pa.pattern)
       ? {
           pattern: pa.pattern,
           classification: 'simulation_assumption',
@@ -232,8 +235,15 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     hasSavedPayments &&
     pa &&
     pa.classification === 'simulation_assumption' &&
-    draft.months.includes(pa.constructionStart) &&
-    draft.months.includes(pa.constructionEnd),
+    terms?.construction_start === pa.constructionStart &&
+    terms?.construction_end === pa.constructionEnd &&
+    matchesStandardPaymentPattern(
+      draft.months,
+      result.scenario.payment_weights,
+      pa.constructionStart,
+      pa.constructionEnd,
+      pa.pattern,
+    ),
   );
   const { payment_assumption: _oldPa, ...keptBenchFields } = (prevBenchmark && typeof prevBenchmark === 'object' ? prevBenchmark : {}) as Record<string, any>;
   const nextBenchmark = patternValid
@@ -320,6 +330,30 @@ export function buildStandardConstructionPaymentWeights(
   const weights = bps.map(val => `${Math.floor(val / 10000)}.${String(val % 10000).padStart(4, '0')}`);
   const totalBps = bps.reduce((acc, val) => acc + val, 0);
   return { weights, bps, totalBps };
+}
+export function matchesStandardPaymentPattern(
+  periods: string[],
+  weights: Array<string | number | null | undefined>,
+  constructionStart: string | null | undefined,
+  constructionEnd: string | null | undefined,
+  pattern: ConstructionPaymentPattern,
+): boolean {
+  if (!constructionStart || !constructionEnd || periods.length === 0 || weights.length !== periods.length) {
+    return false;
+  }
+  try {
+    const expectedBps = buildStandardConstructionPaymentWeights(periods, constructionStart, constructionEnd, pattern).bps;
+    return weights.every((raw, idx) => {
+      if (raw === null || raw === undefined) return false;
+      const str = String(raw).trim();
+      if (!/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/.test(str)) return false;
+      const [whole, fraction = ''] = str.split('.');
+      const micro = BigInt(whole) * 1000000n + BigInt(fraction.padEnd(6, '0'));
+      return micro === BigInt(expectedBps[idx]) * 100n;
+    });
+  } catch {
+    return false;
+  }
 }
 export function hasExistingPaymentWeights(context: Context, draft: ScheduleDraft): boolean {
   const fromDraft = draft.months.some(m => {
@@ -447,7 +481,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       {retainedDurations(project).map(item => <p key={item.id}>
         공시 공사기간 참조 · {item.issuer} · {item.projectName} ({item.relationship})
         {item.startMonth && item.endMonth && <> · {item.startMonth} ~ {item.endMonth} <button type="button" className="secondary" onClick={() => {
-          setDraft(d => ({ ...d, values: { ...d.values, construction_start: item.startMonth!, construction_end: item.endMonth! } }));
+          setDraft(d => ({ ...d, values: { ...d.values, construction_start: item.startMonth!, construction_end: item.endMonth! }, paymentPattern: undefined }));
           setError('');
           setNotice(`공시 착공·완료 월(${item.startMonth} ~ ${item.endMonth})을 가정 초안에 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
         }}>공시 착공·완료 월 채우기</button></>}
@@ -455,7 +489,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           const cs = draft.values.construction_start ?? '';
           if (!month.safeParse(cs).success) { setError('상대 공사기간을 적용하려면 먼저 착공 월(YYYY-MM)을 입력하세요.'); return; }
           const ce = addMonthsToYearMonth(cs, item.durationMonths! - 1);
-          setDraft(d => ({ ...d, values: { ...d.values, construction_end: ce } }));
+          setDraft(d => ({ ...d, values: { ...d.values, construction_end: ce }, paymentPattern: undefined }));
           setError('');
           setNotice(`착공 월(${cs}) 기준 ${item.durationMonths}개월(포함 월 기준)로 공사 완료 월(${ce})을 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
         }}>공시 {item.durationMonths}개월로 완료 월 채우기</button></>}
@@ -471,7 +505,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           const nextMonths = periodRange(nextStart, nextEnd);
           setStart(nextStart);
           setEnd(nextEnd);
-          setDraft(d => ({ ...d, months: nextMonths, values: { ...d.values, construction_end: ce } }));
+          setDraft(d => ({ ...d, months: nextMonths, values: { ...d.values, construction_end: ce }, paymentPattern: undefined }));
           setError('');
           setNotice(`착공 월(${cs}) 기준 ${appliedDurationMeta.adopted_months}개월로 공사 완료 월(${ce})과 시뮬레이션 기간(${nextStart}~${nextEnd})을 채웠습니다.`);
         }}>적용 {appliedDurationMeta.adopted_months}개월로 완료 월·기간 채우기</button>
@@ -502,7 +536,17 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         </>}
         {benchmark.duration.warnings.length > 0 && <ul>{benchmark.duration.warnings.map(w => <li className={benchmark.duration.classification === 'reference_only' || benchmark.duration.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
       </section>}
-      <button type="button" className="secondary" onClick={() => { try { setDraft(d => ({ ...d, months: periodRange(start,end) })); setError(''); } catch(e) { setError((e as Error).message); } }}>월별 입력란 갱신</button>
+      <button type="button" className="secondary" onClick={() => {
+        try {
+          const nextMonths = periodRange(start, end);
+          setDraft(d => ({
+            ...d,
+            months: nextMonths,
+            paymentPattern: d.paymentPattern && nextMonths.every(m => d.months.includes(m)) && d.months.length === nextMonths.length ? d.paymentPattern : undefined,
+          }));
+          setError('');
+        } catch (e) { setError((e as Error).message); }
+      }}>월별 입력란 갱신</button>
       <details open={draft.payments !== undefined || !!publishedSaleSchedule || undefined}><summary>일반분양 납부 조건</summary>
         {publishedSaleSchedule && <section aria-label="공고상 일반분양 납부 일정">
           <p><strong>공고상 일반분양 예정 납부 일정</strong> (입주자모집공고 {publishedSaleSchedule.reference_date ?? ''} · 실제 계약일·수납 실적 아님)</p>
@@ -571,9 +615,9 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         <p>각 항목의 비중 합계를 1로 입력하세요. 0.5는 해당 총액의 50%입니다. 총액·VAT·비용 분류는 변경하지 않습니다. 금액 입력과 달리 아래 값은 원 단위가 아닙니다.</p>
         <section aria-label="공사비 표준 지급 시뮬레이션 패턴">
           <p><strong>직접공사비 표준 지급 패턴 (시뮬레이션 가정 · 실측 기성·도급계약 일정 아님)</strong></p>
-          {(request.construction_benchmark as { payment_assumption?: { classification?: string; pattern?: string; construction_start?: string; construction_end?: string } } | undefined)?.payment_assumption?.classification === 'simulation_assumption' && (() => {
-            const pa = (request.construction_benchmark as { payment_assumption: { pattern: string; construction_start: string; construction_end: string } }).payment_assumption;
-            return <p role="status">현재 적용된 공사비 지급 배분 분류: <strong>시뮬레이션 가정 (Simulation Assumption)</strong> · {pa.pattern === 'uniform' ? '월별 균등 배분' : '중반 집중 S-커브'} ({pa.construction_start}~{pa.construction_end}, 합계 10,000 bps · 실제 기성 조건 아님)</p>;
+          {initialDraft.paymentPattern && (() => {
+            const pa = initialDraft.paymentPattern;
+            return <p role="status">현재 적용된 공사비 지급 배분 분류: <strong>시뮬레이션 가정 (Simulation Assumption)</strong> · {pa.pattern === 'uniform' ? '월별 균등 배분' : '중반 집중 S-커브'} ({pa.constructionStart}~{pa.constructionEnd}, 합계 10,000 bps · 실제 기성 조건 아님)</p>;
           })()}
           <p className="muted">착공 월과 공사 완료 월 기준으로 합계 10,000 bps(1.0000)의 지급 비중을 생성합니다. 기존 입력된 지급 비중은 자동 덮어쓰기하지 않습니다.</p>
           <div className="fields">

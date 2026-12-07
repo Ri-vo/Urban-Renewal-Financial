@@ -59,22 +59,36 @@ function parseJsonNote(note: unknown): Record<string, unknown> | null {
 }
 
 function isExcludedEvidenceRow(
-  row: { status?: string; url?: string; value?: string | number; unit?: string },
+  row: {
+    status?: string;
+    url?: string;
+    value?: string | number;
+    unit?: string;
+    classification?: string | null;
+    is_latest_valid?: boolean | null;
+  },
   project?: ProjectReview,
 ): boolean {
   if (row.status === 'estimate') return true;
-  const rawRow = row as { classification?: string; is_latest_valid?: boolean };
-  if (rawRow.classification === 'prior' || rawRow.classification === 'termination' || rawRow.is_latest_valid === false) {
+  if (
+    row.classification === 'prior' ||
+    row.classification === 'termination' ||
+    row.classification === 'superseded' ||
+    row.is_latest_valid === false
+  ) {
     return true;
   }
   const obsMatch = (project?.observations ?? []).find(obs =>
     obs.source_url === row.url &&
     obs.unit === row.unit &&
     String(obs.value).trim() === String(row.value).trim(),
-  ) as { classification?: string; is_latest_valid?: boolean } | undefined;
+  );
   return Boolean(
     obsMatch &&
-    (obsMatch.classification === 'prior' || obsMatch.classification === 'termination' || obsMatch.is_latest_valid === false),
+    (obsMatch.classification === 'prior' ||
+      obsMatch.classification === 'termination' ||
+      obsMatch.classification === 'superseded' ||
+      obsMatch.is_latest_valid === false),
   );
 }
 
@@ -89,10 +103,14 @@ function documentIdentityMatches(
   const edition = typeof noteObj?.edition === 'string' && noteObj.edition ? noteObj.edition : null;
   const version = typeof noteObj?.version === 'string' && noteObj.version ? noteObj.version : null;
   const docId = typeof noteObj?.document_id === 'string' && noteObj.document_id ? noteObj.document_id : null;
-  if (edition) return row.version === edition;
-  if (version) return row.version === version;
-  if (docId) return row.version === docId || Boolean(row.url && row.url.includes(docId));
-  return true;
+  const candidates = [edition, version, docId].filter((v): v is string => Boolean(v));
+  if (candidates.length === 0) return true;
+  if (candidates.some(id => row.version === id)) return true;
+  if (docId) {
+    const tokens = docId.split(/\s*\+\s*/).map(t => t.trim()).filter(t => t.length >= 6);
+    if (tokens.some(token => Boolean(row.url && row.url.includes(token)))) return true;
+  }
+  return false;
 }
 
 export function isFinanceEvidenceApplied(
@@ -116,46 +134,48 @@ export function isFinanceEvidenceApplied(
     duration?: { classification?: string; source_ref?: string; as_of?: string; adopted_months?: number; document_id?: string };
   } | undefined;
 
-  if (p33 && req.scenario?.construction_rate_krw_m2 == null) {
-    if (!p33.source_ref || USER_INPUT_CONSTRUCTION_REFS.has(p33.source_ref) || p33.status === 'unknown') {
-      return false;
+  if (CONSTRUCTION_COST_FIELDS.has(row.field ?? '')) {
+    if (row.unit === '원') {
+      if (!p33 || req.scenario?.construction_rate_krw_m2 != null) return false;
+      if (!p33.source_ref || USER_INPUT_CONSTRUCTION_REFS.has(p33.source_ref) || p33.status === 'unknown') {
+        return false;
+      }
+      const noteObj = parseJsonNote(p33.note ?? baseConstruction?.note);
+      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      return (
+        Number(row.value) === Number(p33.value) &&
+        row.url === p33.source_ref &&
+        (!p33.as_of || row.date === p33.as_of) &&
+        documentIdentityMatches(row, noteObj)
+      );
     }
-    const noteObj = parseJsonNote(p33.note ?? baseConstruction?.note);
-    return (
-      row.unit === '원' &&
-      CONSTRUCTION_COST_FIELDS.has(row.field ?? '') &&
-      Number(row.value) === Number(p33.value) &&
-      row.url === p33.source_ref &&
-      (!p33.as_of || row.date === p33.as_of) &&
-      documentIdentityMatches(row, noteObj)
-    );
+    if (row.unit === '원/평' || row.unit === '원/㎡') {
+      if (p33 || req.scenario?.construction_rate_krw_m2 == null || benchMeta?.cost) return false;
+      const srcRef = baseConstruction?.source_ref;
+      if (!srcRef || USER_INPUT_CONSTRUCTION_REFS.has(srcRef) || srcRef.startsWith('urf-r3-consolidated-lookup-rules-v1:')) {
+        return false;
+      }
+      const noteObj = parseJsonNote(baseConstruction?.note);
+      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      const num = Number(row.value);
+      const converted = row.unit === '원/평' && Number.isFinite(num) ? num * 0.3025 : num;
+      const rate = Number(req.scenario.construction_rate_krw_m2);
+      return (
+        srcRef === row.url &&
+        (!baseConstruction?.as_of || row.date === baseConstruction.as_of) &&
+        documentIdentityMatches(row, noteObj) &&
+        (noteObj?.original_value == null || String(row.value).trim() === String(noteObj.original_value).trim()) &&
+        Number.isFinite(converted) &&
+        Number.isFinite(rate) &&
+        Math.abs(converted - rate) <= 0.01
+      );
+    }
+    return false;
   }
 
-  if (!p33 && req.scenario?.construction_rate_krw_m2 != null && (row.unit === '원/평' || row.unit === '원/㎡')) {
-    if (benchMeta?.cost) return false;
-    const srcRef = baseConstruction?.source_ref;
-    if (!srcRef || USER_INPUT_CONSTRUCTION_REFS.has(srcRef) || srcRef.startsWith('urf-r3-consolidated-lookup-rules-v1:')) {
-      return false;
-    }
-    const noteObj = parseJsonNote(baseConstruction?.note);
-    if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
-    const num = Number(row.value);
-    const converted = row.unit === '원/평' && Number.isFinite(num) ? num * 0.3025 : num;
-    const rate = Number(req.scenario.construction_rate_krw_m2);
-    return (
-      CONSTRUCTION_COST_FIELDS.has(row.field ?? '') &&
-      srcRef === row.url &&
-      (!baseConstruction?.as_of || row.date === baseConstruction.as_of) &&
-      documentIdentityMatches(row, noteObj) &&
-      (noteObj?.original_value == null || String(row.value).trim() === String(noteObj.original_value).trim()) &&
-      Number.isFinite(converted) &&
-      Number.isFinite(rate) &&
-      Math.abs(converted - rate) <= 0.01
-    );
-  }
-
-  const dur = benchMeta?.duration;
-  if (row.field === 'construction_period_months' && dur && dur.classification === 'direct_contract_evidence') {
+  if (row.field === 'construction_period_months') {
+    const dur = benchMeta?.duration;
+    if (!dur || dur.classification !== 'direct_contract_evidence') return false;
     return (
       (row.unit === '개월' || row.unit === 'months') &&
       dur.source_ref === row.url &&
@@ -165,7 +185,7 @@ export function isFinanceEvidenceApplied(
     );
   }
 
-  if (row.field === 'general_sale_nominal_total' || (row.status === 'derived' && row.unit === '원' && row.applied && !CONSTRUCTION_COST_FIELDS.has(row.field ?? ''))) {
+  if (row.field === 'general_sale_nominal_total' || (row.status === 'derived' && row.unit === '원' && row.applied)) {
     const baseGs = req.budget?.base_evidence?.general_sale as { status?: string; source_ref?: string; as_of?: string } | undefined;
     const rows = req.scenario?.price_rows as Array<{ units?: number | null; price_krw?: number | null }> | undefined;
     if (!baseGs || (baseGs.status !== 'observed' && baseGs.status !== 'derived')) return false;

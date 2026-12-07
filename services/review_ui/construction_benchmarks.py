@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 from domain.finance.construction_benchmarks import (
     BENCHMARK_VERSION,
     resolve_combined_assumptions,
-    select_direct_contracts_from_project,
+    select_best_construction_cost_evidence,
 )
 from domain.quantity import c1_engine as c1
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
@@ -162,7 +162,31 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
     total_gfa_m2 = _extract_total_gfa_m2(plan, plan_values, project_review)
     above_floors, below_floors = _extract_floors(plan, project_review)
 
-    direct_cost, direct_duration, unconfirmed_candidates = select_direct_contracts_from_project(project_review)
+    cost_kind, best_cost, direct_duration, unconfirmed_candidates = select_best_construction_cost_evidence(project_review)
+    direct_cost_contract = None
+    if cost_kind == 'total':
+        direct_cost_contract = best_cost
+    elif cost_kind == 'unit_rate' and best_cost is not None:
+        direct_cost_contract = {
+            'classification': 'direct_contract_evidence',
+            'evidence_status': best_cost.get('evidence_status') or 'observed',
+            'requires_user_confirmation': True,
+            'pricing_mode': 'direct_unit_rate_evidence',
+            'field': best_cost.get('field'),
+            'unit_rate_p50_krw_m2': float(best_cost['converted_rate_krw_m2']),
+            'total_construction_cost_krw': None,
+            'vat_basis': best_cost.get('vat_basis') or 'unknown',
+            'area_basis': 'explicit_or_total_gfa_required',
+            'document_id': best_cost.get('document_id'),
+            'edition': best_cost.get('edition'),
+            'source_ref': best_cost['source_url'],
+            'as_of': best_cost.get('reference_date'),
+            'warnings': [],
+            'limitations': [
+                '직접 관측된 공사비 단가 근거가 존재하며, 산정 기준면적·VAT·금융비 포함 여부는 별도 확인이 필요합니다.',
+            ],
+            'fallback_trace': ['matched_direct_unit_rate_evidence'],
+        }
     resolved = resolve_combined_assumptions(
         province=province,
         project_type=project_type,
@@ -171,7 +195,7 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
         above_floors=above_floors,
         below_floors=below_floors,
         contract_regime=contract_regime,
-        direct_cost_contract=direct_cost,
+        direct_cost_contract=direct_cost_contract,
         direct_duration_contract=direct_duration,
     )
     resolved['unconfirmed_contract_candidates'] = unconfirmed_candidates

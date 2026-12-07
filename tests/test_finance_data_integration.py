@@ -345,7 +345,7 @@ def test_priority_preserves_existing_user_input_and_connects_complete_published_
     assert general_sale_weights(res) == ['0.1000', '0.6000', '0.0000', '0.3000']
 
 
-def test_f3_unit_rate_requires_structured_field_and_resolves_conflicts():
+def test_f3_unit_rate_requires_structured_field_and_resolves_conflicts(monkeypatch):
     # 1. field=None observation with monetary unit must NOT be auto-adopted as direct unit rate
     project_untagged = {
         'observations': [
@@ -491,6 +491,51 @@ def test_f3_unit_rate_requires_structured_field_and_resolves_conflicts():
     assert select_direct_unit_rate_from_project(tied_project) is None
     assert select_best_construction_cost_evidence(tied_project)[:3] == (None, None, None)
 
+    # 5. C4: Newer non-amendment rate without established supersession must NOT replace initial contract total
+    non_superseding_project = {
+        'observations': [
+            {
+                'field': 'construction_contract',
+                'label': '최초 도급계약 총액',
+                'value': '580000000000',
+                'unit': '원',
+                'edition': '2024-01-15',
+                'reference_date': '2024-01-15',
+                'source_url': 'https://example.org/contract-2024',
+                'verification': 'reviewed',
+                'kind': 'initial_contract',
+                'classification': 'disclosed_whole_contract',
+                'vat_basis': 'excluded',
+                'is_latest_valid': True,
+            },
+            {
+                'field': 'construction_contract',
+                'label': '후속 단순 단가 관측',
+                'value': '7800000',
+                'unit': '원/평',
+                'edition': '2025-02-01',
+                'reference_date': '2025-02-01',
+                'source_url': 'https://example.org/plain-rate-2025',
+                'verification': 'reviewed',
+                'kind': 'observed',
+                'is_latest_valid': True,
+            },
+        ],
+        'finance': [],
+    }
+    kind_c, chosen_c, _, unconfirmed_c = select_best_construction_cost_evidence(non_superseding_project)
+    assert kind_c is None and chosen_c is None
+    assert any(c.get('reason') == 'unresolved_total_unit_rate_conflict' for c in unconfirmed_c)
+
+    # Consistent C4 path: Gocheok 4 initial adoption & recommend_for_session agree on direct unit rate
+    from services.review_ui.construction_benchmarks import recommend_for_session
+    cid_806 = _with_mock_db_project(monkeypatch, _catalog_id(806))
+    src_806, req_806 = inspect_project(cid_806)
+    rec_806 = recommend_for_session({'source': src_806['response'], 'request': req_806})
+    assert req_806['scenario']['construction_rate_krw_m2'] == '2156825'
+    assert rec_806['cost']['classification'] == 'direct_contract_evidence'
+    assert rec_806['cost']['unit_rate_p50_krw_m2'] == 2156825.0
+
 
 def test_f5_payment_assumption_persists_through_session_and_clears_on_manual_edit():
     src_resp, init_req = inspect_project(_catalog_id(1161))
@@ -503,7 +548,7 @@ def test_f5_payment_assumption_persists_through_session_and_clears_on_manual_edi
     req['plan']['construction_basis_area_m2'] = None
     req['scenario']['periods'] = periods
     req['scenario']['receipt_weights'] = [None] * 4
-    req['scenario']['payment_weights'] = ['0.150000', '0.350000', '0.350000', '0.150000']
+    req['scenario']['payment_weights'] = ['0.177100', '0.322900', '0.322900', '0.177100']
     req['finance']['schedule'] = [{
         'month': m,
         'fees_paid': {'value': None, 'status': 'unknown', 'unit': 'KRW', 'as_of': '2026-11-05', 'note': 'u'},
@@ -550,6 +595,17 @@ def test_f5_payment_assumption_persists_through_session_and_clears_on_manual_edi
     manual_req['construction_benchmark'].pop('payment_assumption', None)
     pip2.edit(restored['revision'], manual_req)
     assert 'payment_assumption' not in pip2.view()['request']['construction_benchmark']
+
+    # C5: Even if caller leaves stale payment_assumption in payload after altering weights or dates, session strips it
+    stale_weights_req = deepcopy(restored['request'])
+    stale_weights_req['scenario']['payment_weights'] = ['0.250000', '0.250000', '0.250000', '0.250000']
+    pip2.edit(pip2.view()['revision'], stale_weights_req)
+    assert 'payment_assumption' not in pip2.view()['request'].get('construction_benchmark', {})
+
+    stale_dates_req = deepcopy(restored['request'])
+    stale_dates_req['project_schedule']['construction_end'] = '2026-03'
+    pip2.edit(pip2.view()['revision'], stale_dates_req)
+    assert 'payment_assumption' not in pip2.view()['request'].get('construction_benchmark', {})
 
 
 def test_f6_normalized_published_sale_schedule_without_hardcoded_project_rules():

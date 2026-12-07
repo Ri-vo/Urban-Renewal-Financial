@@ -418,6 +418,90 @@ test('R2.2/R4 ConstructionPricing rejects prior observations and ProjectReviewEv
   assert.match(pricingHtml, /기존 공사비/);
 });
 
+test('C1/C2/C3 API schema preserves classification/is_latest_valid, rejects untagged rates, and dispatches p33/sale/duration indicators independently', () => {
+  const s = makeSession({
+    requestPatch: req => {
+      req.scenario.construction_rate_krw_m2 = null;
+      req.scenario.price_rows = [{ row_id: 'G4-001', type_id: '59A', floor: '5-10', units: 25, price_krw: 987900000 }];
+      req.plan.allocations.general_sale = 25;
+      req.budget.base_evidence.general_sale.source_ref = 'https://example.org/sale-notice';
+      req.budget.base_evidence.general_sale.as_of = '2025-05-08';
+      req.p33_construction_total = {
+        value: '616808000000',
+        unit: 'KRW',
+        status: 'derived',
+        source_ref: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800423',
+        as_of: '2025-12-23',
+        note: JSON.stringify({
+          classification: 'initial_consortium_total',
+          document_id: '20251223800423 + 20251223800465',
+          edition: '20251223800423 + 20251223800465',
+        }),
+      };
+      req.construction_benchmark = {
+        benchmark_version: 'r1-r3-v1',
+        duration: {
+          classification: 'direct_contract_evidence',
+          adopted_months: 43,
+          source_ref: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800465',
+          as_of: '2025-12-23',
+          document_id: 'HDC 최초 계약 공시',
+        },
+      };
+    },
+    project: {
+      finance: [
+        { label: '컨소시엄 공사계약액', value: 616808000000, unit: '원', version: 'GS 51% 및 HDC 49% 최초 공시 합계', date: '2025-12-23', url: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800423', sha256: null, applied: true, status: 'derived', field: 'construction_contract' },
+        { label: '공시상 공사기간', value: 43, unit: '개월', version: 'HDC 최초 계약 공시', date: '2025-12-23', url: 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800465', sha256: null, applied: false, status: 'observed', field: 'construction_period_months' },
+        { label: '일반분양 합계', value: 24697500000, unit: '원', version: '공고', date: '2025-05-08', url: 'https://example.org/sale-notice', sha256: null, applied: false, status: 'derived', field: 'general_sale_nominal_total' },
+        { label: '미분류 참고 단가', value: '7500000', unit: '원/평', version: 'v1', date: '2025-04-01', url: 'https://example.org/untagged-rate', sha256: null, applied: false, status: 'observed' },
+        { label: '해지 단가', value: '7400000', unit: '원/평', version: 'v2', date: '2025-04-02', url: 'https://example.org/stale-rate', sha256: null, applied: false, status: 'observed', field: 'construction_cost_amendment', classification: 'prior', is_latest_valid: false },
+      ],
+      observations: [
+        {
+          field: 'construction_contract', label: '만료 계약 단가', value: '7200000', unit: '원/평',
+          document_id: 'doc-exp', edition: 'ed-exp', reference_date: '2024-01-01',
+          source_url: 'https://example.org/expired', source_sha256: null, scope: '과거 계약',
+          verification: 'reviewed', kind: 'initial_contract', is_latest_valid: false,
+        },
+        {
+          field: 'general_sale', label: '기존 관측(메타 생략)', value: '100', unit: '세대',
+          document_id: 'doc-legacy', edition: 'ed-legacy', reference_date: '2024-01-01',
+          source_url: 'https://example.org/legacy', source_sha256: null, scope: '기존 호환',
+          verification: 'reviewed', kind: 'observed',
+        },
+      ],
+    },
+  });
+
+  // Exercise real API Zod schema boundary (sessionSchema.parse)
+  const parsed = sessionSchema.parse(s);
+  const parsedProject = parsed.view.source.project_review!;
+  assert.equal(parsedProject.finance[4].classification, 'prior');
+  assert.equal(parsedProject.finance[4].is_latest_valid, false);
+  assert.equal(parsedProject.observations![0].is_latest_valid, false);
+  assert.equal(parsedProject.observations![1].is_latest_valid, undefined);
+
+  // C1: Untyped/unclassified finance rate and is_latest_valid=false observations are ineligible for manual adoption
+  assert.equal(eligibleConstructionUnitRate(parsedProject.finance[3]), false);
+  assert.equal(eligibleConstructionUnitRate(parsedProject.finance[4]), false);
+  assert.equal(eligibleConstructionUnitRate(parsedProject.observations![0]), false);
+  const pricingNoAdoptHtml = renderToStaticMarkup(React.createElement(ConstructionPricing, {
+    request: parsed.view.request,
+    disabled: false,
+    project: parsedProject,
+    onEdit: () => {},
+  }));
+  assert.doesNotMatch(pricingNoAdoptHtml, /이 단가를 가정으로 채택/);
+
+  // C3: Active p33 total must NOT suppress construction_period_months or general_sale_nominal_total indicators
+  assert.equal(isFinanceEvidenceApplied(parsedProject.finance[0], parsed, parsedProject), true);
+  assert.equal(isFinanceEvidenceApplied(parsedProject.finance[1], parsed, parsedProject), true);
+  assert.equal(isFinanceEvidenceApplied(parsedProject.finance[2], parsed, parsedProject), true);
+  assert.equal(isFinanceEvidenceApplied(parsedProject.finance[3], parsed, parsedProject), false);
+  assert.equal(isFinanceEvidenceApplied(parsedProject.finance[4], parsed, parsedProject), false);
+});
+
 test('F1 persistence saves current inputs with null baseline and keeps deal binding intact without baseline inheritance', async () => {
   const s = makeSession();
   const snap = s.view.snapshot_id;
@@ -592,7 +676,7 @@ test('F5 applySchedule saves standard payment pattern independently when receipt
   assert.equal((reqWithPattern as any).construction_benchmark?.payment_assumption?.classification, 'simulation_assumption');
   assert.equal((reqWithPattern as any).construction_benchmark?.payment_assumption?.pattern, 'mid_concentrated');
 
-  // Manual payment weight edit clears paymentPattern -> payment_assumption is removed on save
+  // Incompatible modified payment weights (same sum=1, different pattern distribution) or changed dates clear pattern metadata
   const ctx2 = scheduleContext(reqWithPattern)!;
   const draft2 = scheduleDraft(ctx2);
   assert.equal(draft2.paymentPattern?.pattern, 'mid_concentrated');
@@ -600,9 +684,15 @@ test('F5 applySchedule saves standard payment pattern independently when receipt
   draft2.values['payment.2026-03'] = '0.250000';
   draft2.values['payment.2026-04'] = '0.250000';
   draft2.values['payment.2026-05'] = '0.250000';
-  draft2.paymentPattern = undefined;
-  const reqManual = applySchedule(reqWithPattern, draft2, true);
-  assert.equal((reqManual as any).construction_benchmark?.payment_assumption, undefined);
+  const reqManualEvenWithMeta = applySchedule(reqWithPattern, draft2, true);
+  assert.equal((reqManualEvenWithMeta as any).construction_benchmark?.payment_assumption, undefined);
+
+  // Changed construction dates also invalidate existing pattern metadata even if old weights remain in draft
+  const draftDatesChanged = scheduleDraft(ctx2);
+  draftDatesChanged.values.construction_end = '2026-04';
+  const reqDatesChanged = applySchedule(reqWithPattern, draftDatesChanged, true);
+  assert.equal((reqDatesChanged as any).construction_benchmark?.payment_assumption, undefined);
+  assert.equal(scheduleDraft(scheduleContext(reqManualEvenWithMeta)!).paymentPattern, undefined);
 
   // Partially filled weights still fail strict sum/completeness validation
   const badDraft = scheduleDraft(ctx);

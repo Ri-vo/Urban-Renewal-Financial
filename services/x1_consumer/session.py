@@ -2,6 +2,7 @@
 from copy import copy, deepcopy
 from datetime import date
 from decimal import Decimal, InvalidOperation
+import math
 
 from domain.finance.dev1_model import LIMITATIONS, ContractError
 from domain.finance.dev1_model import binding as model_binding, calculate_fresh as model_calculate_fresh
@@ -14,6 +15,58 @@ from .project_schedule import general_sale_weights
 FINANCING_INPUT_ERRORS = frozenset({
     'unsupported_interest_mode',
 })
+
+
+def _expected_payment_pattern_bps(periods, construction_start, construction_end, pattern):
+    if not periods or not isinstance(construction_start, str) or not isinstance(construction_end, str):
+        return None
+    if construction_start > construction_end or construction_start not in periods or construction_end not in periods:
+        return None
+    start_idx = periods.index(construction_start)
+    end_idx = periods.index(construction_end)
+    active = list(range(start_idx, end_idx + 1))
+    k = len(active)
+    try:
+        sy, sm = map(int, construction_start.split('-'))
+        ey, em = map(int, construction_end.split('-'))
+    except ValueError:
+        return None
+    if k <= 0 or k != (ey - sy) * 12 + em - sm + 1 or periods[start_idx:end_idx + 1] != [
+        f'{(sy * 12 + sm - 1 + j) // 12:04d}-{(sy * 12 + sm - 1 + j) % 12 + 1:02d}' for j in range(k)
+    ]:
+        return None
+    active_bps = [0] * k
+    if pattern == 'uniform':
+        base = 10_000 // k
+        rem = 10_000 - base * k
+        offset = (k - rem) // 2
+        for j in range(k):
+            active_bps[j] = base + (1 if offset <= j < offset + rem else 0)
+    elif pattern == 'mid_concentrated':
+        if k == 1:
+            active_bps[0] = 10_000
+        elif k == 2:
+            active_bps[0] = 5000
+            active_bps[1] = 5000
+        else:
+            center = (k - 1) / 2
+            half = (k + 1) / 2
+            raw = [0.25 + 0.75 * (math.cos(((j - center) / half) * (math.pi / 2)) ** 2) for j in range(k)]
+            sum_raw = sum(raw)
+            exact = [(10_000 * v) / sum_raw for v in raw]
+            floors = [math.floor(v) for v in exact]
+            rem = 10_000 - sum(floors)
+            order = sorted(range(k), key=lambda a: (-(exact[a] - floors[a]), abs(a - center), a))
+            for idx in range(k):
+                active_bps[idx] = floors[idx]
+            for idx in range(rem):
+                active_bps[order[idx]] += 1
+    else:
+        return None
+    bps = [0] * len(periods)
+    for j, period_idx in enumerate(active):
+        bps[period_idx] = active_bps[j]
+    return bps
 
 
 def _validate_construction_benchmark(request):
@@ -388,27 +441,33 @@ class Session:
         if isinstance(pa_source, dict):
             periods = replacement['scenario'].get('periods') or []
             p_weights = replacement['scenario'].get('payment_weights')
+            sched = replacement.get('project_schedule') if isinstance(replacement.get('project_schedule'), dict) else {}
+            cs = pa_source.get('construction_start')
+            ce = pa_source.get('construction_end')
+            pattern = pa_source.get('pattern')
             valid_weights = (
                 isinstance(p_weights, list)
                 and bool(periods)
                 and len(p_weights) == len(periods)
                 and all(isinstance(w, str) and w for w in p_weights)
             )
-            if valid_weights:
+            expected_bps = (
+                _expected_payment_pattern_bps(periods, cs, ce, pattern)
+                if (valid_weights and pa_source.get('classification') == 'simulation_assumption'
+                    and sched.get('construction_start') == cs and sched.get('construction_end') == ce)
+                else None
+            )
+            if expected_bps is not None:
                 try:
-                    total_w = sum(Decimal(w) for w in p_weights)
+                    actual_bps = [Decimal(w) * Decimal('10000') for w in p_weights]
                 except InvalidOperation:
-                    total_w = Decimal(0)
-                if (total_w == Decimal('1')
-                        and pa_source.get('classification') == 'simulation_assumption'
-                        and pa_source.get('pattern') in ('uniform', 'mid_concentrated')
-                        and pa_source.get('construction_start') in periods
-                        and pa_source.get('construction_end') in periods):
+                    actual_bps = None
+                if actual_bps is not None and all(actual_bps[i] == Decimal(expected_bps[i]) for i in range(len(expected_bps))):
                     kept_benchmark['payment_assumption'] = {
                         'classification': 'simulation_assumption',
-                        'pattern': pa_source['pattern'],
-                        'construction_start': pa_source['construction_start'],
-                        'construction_end': pa_source['construction_end'],
+                        'pattern': pattern,
+                        'construction_start': cs,
+                        'construction_end': ce,
                         'total_bps': 10_000,
                     }
         if kept_benchmark:

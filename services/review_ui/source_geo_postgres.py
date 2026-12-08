@@ -9,6 +9,8 @@ from contextlib import contextmanager, suppress
 from datetime import date, timedelta
 from queue import Empty, LifoQueue
 from threading import BoundedSemaphore
+from time import monotonic
+from .read_request import current_read_request, ReadRequestCancelled
 from urllib.parse import parse_qs
 
 from shapely.geometry import box
@@ -73,13 +75,32 @@ class SourceGeoPool:
 
     @contextmanager
     def borrow(self, driver, dsn):
-        if not self.slots.acquire(timeout=self.wait):
+        request = current_read_request()
+        if request is None:
+            acquired = self.slots.acquire(timeout=self.wait)
+        else:
+            deadline = monotonic() + self.wait
+            while True:
+                request.check()
+                acquired = self.slots.acquire(timeout=max(0, min(.05, deadline - monotonic())))
+                if acquired or monotonic() >= deadline:
+                    break
+        if not acquired:
             raise InventoryUnavailable('source_geo_unavailable')
         db = None
         discard = False
         try:
+            if request:
+                request.check()
             db = self._checkout(driver, dsn)
-            yield db
+            if request:
+                with request.bind(db) as guarded:
+                    yield guarded
+            else:
+                yield db
+        except ReadRequestCancelled:
+            discard = True
+            raise
         except driver.OperationalError:
             discard = True
             raise
@@ -115,7 +136,7 @@ def connection():
         import psycopg
         with _pool.borrow(psycopg, dsn) as db:
             yield db
-    except InventoryUnavailable:
+    except (InventoryUnavailable, ReadRequestCancelled):
         raise
     except Exception:
         # Driver failures may contain connection configuration.

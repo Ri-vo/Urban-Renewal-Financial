@@ -474,8 +474,8 @@ test('Screening UI displays compact regulatory table, ratio summary, and preserv
   assert.match(markup, /상한 초과 \(\+0\.25%p · 법적 준수 판정 아님\)/);
   assert.match(markup, /용적률<\/span><strong[^>]*>269\.80%<\/strong>/);
   assert.match(markup, /후속 변경 기록이 있어 현재 유효한 인가판본을 확인해야 합니다/);
-  assert.match(markup, /고시 이력 및 상세 근거/);
-  assert.match(markup, /상세 근거 보기/);
+  assert.match(markup, /근거·판본 열람/);
+  assert.doesNotMatch(markup, /고시 이력 및 상세 근거|상세 근거 보기/);
 
   // ClaimBoundary axes (preserved for DecisionBrief) still reflect regulatory evaluations.
   const claimMarkup = renderToStaticMarkup(<ClaimBoundary session={session} />);

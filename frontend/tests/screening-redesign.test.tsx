@@ -355,24 +355,22 @@ test('EvidenceReader groups identical sources once, keeps differing editions/sco
   await act(async () => { renderer.unmount(); });
 });
 
-test('Screening contextual entry buttons open the matching EvidenceReader category directly', async () => {
+test('Screening uses a single primary reader entry and retains category navigation', async () => {
   const session = baseSession();
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<CandidateSummary session={session} />); });
 
-  const spatialBtn = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '상세 근거 보기')[0];
-  await act(async () => { spatialBtn.props.onClick({ currentTarget: spatialBtn }); });
+  const triggers = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람');
+  assert.equal(triggers.length, 1);
+  assert.equal(renderer.root.findAll(node => node.type === 'button' && ['상세 근거 보기', '고시 이력 및 상세 근거'].includes(textOf(node))).length, 0);
+  await act(async () => { triggers[0].props.onClick(); });
 
   const spatialNav = renderer.root.findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined && textOf(node).includes('공간 규제'))[0];
+  await act(async () => { spatialNav.props.onClick(); });
   assert.equal(spatialNav.props['aria-pressed'], true);
 
-  const closeBtn = renderer.root.findAll(node => node.type === 'button' && node.props['aria-label'] === '근거 열람 닫기')[0];
-  await act(async () => { closeBtn.props.onClick(); });
-
-  const noticesBtn = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '고시 이력 및 상세 근거')[0];
-  await act(async () => { noticesBtn.props.onClick({ currentTarget: noticesBtn }); });
-
   const noticesNav = renderer.root.findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined && textOf(node).includes('인가·고시'))[0];
+  await act(async () => { noticesNav.props.onClick(); });
   assert.equal(noticesNav.props['aria-pressed'], true);
   await act(async () => { renderer.unmount(); });
 });

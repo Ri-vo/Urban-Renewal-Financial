@@ -391,6 +391,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .peak-reader-workspace { display:grid; grid-template-columns:196px minmax(0, 1fr); gap:16px; align-items:start; }
 .peak-app .peak-reader-nav { display:grid; gap:4px; padding:6px; border-radius:14px; background:var(--surface); position:sticky; top:0; }
 .peak-app .peak-reader-nav .cv-list-button { padding:10px 12px; font-size:14px; }
+.peak-app .peak-reader-nav .cv-list-button[aria-pressed=true] { background:var(--selection); font-weight:700; }
 .peak-app .peak-reader-content { min-width:0; display:grid; gap:14px; }
 .peak-app .peak-reader-section-stack { display:grid; gap:14px; min-width:0; }
 .peak-app .peak-reader-section, .peak-app .peak-reader-group {
@@ -416,7 +417,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .peak-reader-ratio-detail > summary strong { font-variant-numeric:tabular-nums; }
 .peak-app .peak-reader-ratio-body { padding:0 0 12px; display:grid; gap:8px; font-size:14px; }
 .peak-app .peak-reader-footer { justify-content:flex-end; border-top:1px solid var(--line); }
-.peak-app .peak-reader-overview { display:grid; grid-template-columns:minmax(0, 1.95fr) minmax(0, 1fr); gap:14px; align-items:start; }
+.peak-app .peak-reader-overview { display:grid; grid-template-columns:minmax(0, 1fr); gap:14px; align-items:start; }
 .peak-app :is(.peak-reader-comparison,.peak-reader-applicability,.peak-reader-observation) {
   min-width:0; padding:14px 16px; border-radius:16px; background:var(--surface); display:grid; gap:8px;
 }
@@ -434,7 +435,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
   padding:8px 12px; height:40px; box-sizing:border-box; white-space:nowrap; text-align:center;
 }
 .peak-app .peak-reader-comparison th:first-child { width:120px; text-align:left; }
-.peak-app .peak-reader-comparison thead th,
+.peak-app .peak-reader-comparison thead th { text-align:center; white-space:normal; overflow-wrap:anywhere; }
 .peak-app .peak-reader-comparison :is(.peak-reader-table-date,.peak-reader-table-links) td { text-align:center; }
 .peak-app .peak-reader-quantity { display:inline-grid; grid-template-columns:8ch 5ch 2ch; text-align:left; }
 .peak-app .peak-reader-quantity > :first-child { text-align:right; }

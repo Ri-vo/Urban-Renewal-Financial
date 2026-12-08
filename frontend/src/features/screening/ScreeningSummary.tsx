@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import type { Session } from '../../contracts';
 import { EvidenceReader, type EvidenceReaderHandle } from '../evidence/EvidenceReader';
 import { ClaimBoundary } from './ClaimBoundary';
+import { reviewState } from '../../state';
 import { buildScreeningModel, formatDotDate, type ScreeningRatioSummaryItem } from './screening-presentation';
 
 function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
@@ -50,6 +51,16 @@ export function CandidateSummary({ session }: { session: Session | null }) {
 
   const model = buildScreeningModel(session);
   const { permitted, gateNotice, context, regulations, ratios, documents, requirements } = model;
+
+  // Collapse only the identical, explicitly location-missing state; preserve mixed, failed and conflicting results.
+  const regulatory = permitted && regulations && !regulations.conflict ? reviewState.regulatoryEvaluations(session) : null;
+  const spatialLayers = regulatory?.state === 'bound' ? Object.values(regulatory.evaluations.spatial) : [];
+  const allLocationMissing = spatialLayers.length === 4 && spatialLayers.every(layer =>
+    layer.status === 'missing_evidence' && layer.reasons.includes('location_missing')
+    && layer.reasons.every(reason => reason === 'location_missing' || reason === 'project_extent_unverified' || reason === 'query_coverage_unverified')
+    && layer.queries.every(query => query.status === 'missing_evidence' && query.matches.length === 0 && !query.pnu && !query.dataset_edition && !query.references.length
+      && query.reasons.every(reason => reason === 'location_missing' || reason === 'project_extent_unverified' || reason === 'query_coverage_unverified')));
+  const bothRatiosMissing = permitted && ratios?.BCR.status === 'missing' && ratios.FAR.status === 'missing';
 
   const laterChangeWarning = ratios
     ? (ratios.BCR.laterChangeNote ?? ratios.FAR.laterChangeNote)
@@ -106,13 +117,6 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <section className="cv-surface cv-screening-card" aria-labelledby="screening-regulatory">
               <div className="cv-screening-card-head">
                 <h3 id="screening-regulatory">토지이용 규제</h3>
-                <button
-                  type="button"
-                  className="cv-link-button"
-                  onClick={e => readerRef.current?.open('spatial', e.currentTarget)}
-                >
-                  상세 근거 보기
-                </button>
               </div>
 
               {regulations.conflict && regulations.conflictNotice && (
@@ -123,6 +127,9 @@ export function CandidateSummary({ session }: { session: Session | null }) {
                 <p className="cv-screening-scope-note">{regulations.sharedScopeNotice}</p>
               )}
 
+              {allLocationMissing ? (
+                <p className="cv-small">{regulations.rows.map(row => row.label).join(' · ')}</p>
+              ) : <>
               <table className="cv-table cv-screening-reg-table" aria-label="토지이용 규제 요약">
                 <thead>
                   <tr>
@@ -153,6 +160,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
                 </span>
                 <span className="cv-small">현재 법적 적용 여부는 별도 확인 필요</span>
               </div>
+              </>}
             </section>
           )}
 
@@ -160,13 +168,6 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <section className="cv-surface cv-screening-card" aria-labelledby="screening-ratios">
               <div className="cv-screening-card-head">
                 <h3 id="screening-ratios">건폐율 · 용적률</h3>
-                <button
-                  type="button"
-                  className="cv-link-button"
-                  onClick={e => readerRef.current?.open('notices', e.currentTarget)}
-                >
-                  고시 이력 및 상세 근거
-                </button>
               </div>
 
               {ratios.hasBindingConflict ? (
@@ -175,10 +176,14 @@ export function CandidateSummary({ session }: { session: Session | null }) {
                 </p>
               ) : (
                 <>
-                  <div className="cv-screening-ratios">
-                    <RatioCard item={ratios.BCR} />
-                    <RatioCard item={ratios.FAR} />
-                  </div>
+                  {bothRatiosMissing ? (
+                    <p className="cv-screening-ratio-empty">확인 가능한 인가·고시 수치가 없습니다.</p>
+                  ) : (
+                    <div className="cv-screening-ratios">
+                      <RatioCard item={ratios.BCR} />
+                      <RatioCard item={ratios.FAR} />
+                    </div>
+                  )}
                   {laterChangeWarning && (
                     <p className="cv-note-sand cv-screening-later-change" role="status">
                       {laterChangeWarning}

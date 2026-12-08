@@ -427,3 +427,19 @@
 }
 .peak-app .atlas-project-detail .atlas-related-item { padding: 10px 0; border-top: 1px solid var(--line); }
 .peak-app .atlas-project-detail .atlas-related-item ul { margin: 6px 0 0; padding-inline-start: 17px; }
+
+/* Constrain long source records inside the Atlas inspector. */
+.peak-app .atlas-inspector-pane:has(.atlas-project-detail) { overflow-x: hidden; }
+.peak-app .atlas-project-detail,
+.peak-app .atlas-project-detail > *,
+.peak-app .atlas-project-detail :is(.atlas-detail-related, .atlas-registered-facts, details, ul, li) {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.peak-app .atlas-project-detail .atlas-detail-related {
+  grid-template-columns: minmax(0, 1fr);
+}
+.peak-app .atlas-project-detail :is(summary, li, a) { white-space: normal; overflow-wrap: anywhere; }
+.peak-app .atlas-project-detail .atlas-detail-related > details > summary > span { color: var(--muted); font-size: 12px; }
+.peak-app .atlas-project-detail .atlas-related-item > p { margin: 8px 0 0; }

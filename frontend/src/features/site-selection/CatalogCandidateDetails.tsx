@@ -22,6 +22,15 @@ function sourceLink(url: unknown, label: string) {
   return href ? <a href={href} target="_blank" rel="noopener noreferrer">{label}</a> : <>{label}</>;
 }
 
+// Presentation only: keep meaningful document names and hide known technical identifiers.
+function readableSourceName(value?: string) {
+  const label = value?.trim();
+  if (!label || /^(?:gocheok-control:|seoul:OA-|kind:|molit:)/i.test(label) ||
+      /^S\d+$/i.test(label) || /^\d{8,}(?:[A-Z]\d*)?$/i.test(label) ||
+      /^[a-f0-9]{32,}$/i.test(label) || label.length > 100) return null;
+  return label;
+}
+
 function RegionalSummary({ project }: { project: ProjectReview }) {
   const evidence = project.regional_evidence;
   if (!evidence) return null;
@@ -67,19 +76,35 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasC
         (!item.relationship || item.relationship === 'observed'));
     }) })).filter(entry => entry.sources.length > 0);
   return <>
-    {available.map(({ key, row, sources }) => <div key={key} className="atlas-related-item">
-      <strong>{evidenceLabels[key] ?? '기타 자료'}</strong>
-      {row.status === 'reference' && <span> · 참고 자료</span>}
-      {row.status === 'observed' && <span> · 기록 자료</span>}
-      <ul>{sources.map((source, index) => <li key={index}>
-        {sourceLink(source.source_url, source.source_record_id ?? '원천 자료')}
-        {source.reference_date && <> · {source.reference_date}</>}
-        {source.relationship === 'candidate' && <> · 연결 후보</>}
-        {source.relationship === 'ambiguous' && <> · 복수 후보</>}
-        {source.relationship === 'conflicting' && <> · 연결 충돌</>}
-        {!evidenceUrl(source.source_url) && <> · 원문 링크 없음</>}
-      </li>)}</ul>
-    </div>)}
+    {available.map(({ key, row, sources }) => {
+      const label = evidenceLabels[key] ?? '기타 자료';
+      const relationshipLabel = (relationship?: string) => relationship === 'candidate' ? '연결 후보'
+        : relationship === 'ambiguous' ? '복수 후보' : relationship === 'conflicting' ? '연결 충돌'
+        : relationship === 'verified' ? '확인된 기록' : relationship === 'supported' ? '근거 연결'
+        : '참고 기록';
+      const visible = sources.filter(source => evidenceUrl(source.source_url) || readableSourceName(source.source_record_id));
+      const withoutLink = sources.filter(source => !evidenceUrl(source.source_url) && !readableSourceName(source.source_record_id));
+      const counts = new Map<string, number>();
+      for (const source of withoutLink) {
+        const status = relationshipLabel(source.relationship);
+        counts.set(status, (counts.get(status) ?? 0) + 1);
+      }
+      return <details key={key} className="atlas-related-item">
+        <summary>{label}{key === 'spatial' ? ' 출처' : ''}
+          {row.status === 'reference' && <span> · 참고 자료</span>}
+          {row.status === 'observed' && <span> · 기록 자료</span>}
+        </summary>
+        {visible.length > 0 && <ul>{visible.map((source, index) => <li key={index}>
+          {sourceLink(source.source_url, readableSourceName(source.source_record_id) ?? `${label} 원문`)}
+          {source.reference_date && <> · {source.reference_date}</>}
+          {source.relationship === 'candidate' && <> · 연결 후보</>}
+          {source.relationship === 'ambiguous' && <> · 복수 후보</>}
+          {source.relationship === 'conflicting' && <> · 연결 충돌</>}
+          {!evidenceUrl(source.source_url) && <> · 원문 링크 없음</>}
+        </li>)}</ul>}
+        {counts.size > 0 && <p className="atlas-detail-muted">원문 링크 없는 근거 기록: {Array.from(counts, ([status, count]) => `${status} ${count.toLocaleString('ko-KR')}건`).join(' · ')}</p>}
+      </details>;
+    })}
     {missing.length > 0 && <details><summary>추가 확인이 필요한 자료</summary>
       <p>{[...new Set(missing)].join(' · ')} — 현재 연결된 자료 없음</p>
     </details>}
@@ -276,10 +301,11 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <dl className="cv-project-facts atlas-detail-facts">
       <div><dt>사업시행자</dt><dd>{displayLabel(project?.basic_information?.fields['사업시행자']) ?? '미확인'}</dd></div>
       <div><dt>지도 위치</dt><dd>{marker ? <>
-        {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
+        {locationLabels[marker.location.kind]}
+        {marker.location.address && !/^\d{19}$/.test(marker.location.address.trim()) && <> · {marker.location.address}</>}
         {locationSource && <> · {sourceLink(locationSource, '출처')}</>}
 
-        {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도에서 주변 보기</button>}
+        {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도 보기</button>}
       </> : record?.location_state === 'located'
         ? '지도 위치 있음 · 좌표 미조회'
         : record?.location_state === 'unlocated'

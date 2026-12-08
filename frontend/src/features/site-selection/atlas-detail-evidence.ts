@@ -1,3 +1,4 @@
+import type { CatalogRecord } from './catalog-contract';
 import type { ProjectReview } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
 
@@ -62,11 +63,39 @@ export function atlasNumber(value: string | number) {
 type Quantity = {
   label: string; group: 'supply' | 'area'; value: string | number; unit: string;
   date: string | null; url: string | null; edition: string; hash: string | null;
-  scope?: string | null; history?: string | null; note: string;
+  scope?: string | null; areaBasis?: string | null; record?: string;
+  classification?: string | null; latest?: boolean | null; history?: string | null; note: string;
 };
+
+const scopeLabels: Record<string, string> = {
+  project: '사업지 전체', reference_parcel: '참고 필지', reference_point: '참고 위치',
+  ...regionalSemantics,
+};
+
+function quantityScope(row: Quantity) {
+  return [...new Set([row.scope, row.areaBasis].flatMap(value => {
+    if (!value) return [];
+    const label = scopeLabels[value] ?? (/[가-힣]/.test(value) ? value : null);
+    return label ? [label] : [];
+  }))].join(' · ');
+}
+
+export function isCatalogSupplySource(
+  item: NonNullable<ProjectReview['assessment']>[string]['sources'][number],
+  snapshot: CatalogRecord['source_snapshot'],
+  overviewUrl: string,
+) {
+  const edition = snapshot.edition_id ?? `molit:15160169:${snapshot.sha256}`;
+  return item.source_record_id === '공급 예정 세대수' && item.source_version === edition &&
+    (item.source_sha256 === snapshot.sha256 || (!item.source_sha256 && edition === `molit:15160169:${snapshot.sha256}`)) &&
+    atlasSourceUrl(item.source_url) === atlasSourceUrl(overviewUrl) && !!atlasSourceUrl(overviewUrl) &&
+    item.reference_date === snapshot.reference_date && !item.parcel_edition &&
+    (!item.relationship || item.relationship === 'observed');
+}
 
 export function atlasQuantities(project: ProjectReview, additional: ProjectReview[], supply?: {
   value: number; date?: string | null; url: string | null; edition?: string | null; hash?: string | null;
+  catalogId: string; regionalRecordId?: string;
 }) {
   const rows: Quantity[] = [];
   for (const item of project.observations ?? []) {
@@ -77,7 +106,8 @@ export function atlasQuantities(project: ProjectReview, additional: ProjectRevie
     if (!known && !area) continue;
     rows.push({ ...known, group: known?.group ?? 'area', label: item.label, value: item.value, unit: item.unit,
       date: item.reference_date, url: evidenceUrl(item.source_url), edition: item.edition, hash: item.source_sha256,
-      scope: item.area_basis ?? item.scope, history: historical(item.classification, item.is_latest_valid),
+      scope: item.scope, areaBasis: item.area_basis, record: item.document_id,
+      classification: item.classification, latest: item.is_latest_valid, history: historical(item.classification, item.is_latest_valid),
       note: [
         item.kind === 'approved_plan' ? '인가 계획' : item.kind === 'published_plan' ? '공고 계획' : '기록 수치',
         readableAtlasSource(item.limitation_detail),
@@ -87,14 +117,16 @@ export function atlasQuantities(project: ProjectReview, additional: ProjectRevie
     const known = quantities[item.field ?? ''] ?? legacyQuantities[item.label];
     if (!known || item.status !== 'observed') continue;
     const row: Quantity = { ...known, value: item.value, unit: item.unit, date: item.date, url: evidenceUrl(item.url),
-      edition: item.version, hash: item.sha256, scope: item.area_basis, history: historical(item.classification, item.is_latest_valid),
+      edition: item.version, hash: item.sha256, areaBasis: item.area_basis,
+      classification: item.classification, latest: item.is_latest_valid, history: historical(item.classification, item.is_latest_valid),
       note: '문서 기록' };
-    // The spatial projection omits observation scope. Match only when the source and value agree.
-    if (rows.some(existing => existing.label === row.label && existing.unit === row.unit &&
-      Number(existing.value) === Number(row.value) && existing.url && atlasSourceUrl(existing.url) === atlasSourceUrl(row.url) && existing.date === row.date &&
-      (existing.edition === row.edition || Boolean(existing.hash && existing.hash === row.hash)) &&
-      !(existing.hash && row.hash && existing.hash !== row.hash) && existing.history === row.history &&
-      (!row.scope || existing.scope === row.scope))) continue;
+    // The spatial projection drops observation scope. Require one unambiguous source match.
+    const matches = rows.filter(existing => existing.label === row.label && existing.unit === row.unit &&
+      Number(existing.value) === Number(row.value) && existing.url && atlasSourceUrl(existing.url) === atlasSourceUrl(row.url) &&
+      existing.date === row.date && existing.edition === row.edition && Boolean(row.hash && existing.hash === row.hash) &&
+      (existing.classification ?? null) === (row.classification ?? null) && (existing.latest ?? null) === (row.latest ?? null) &&
+      (!row.areaBasis || (existing.areaBasis ?? existing.scope) === row.areaBasis));
+    if (matches.length === 1) continue;
     rows.push(row);
   }
   for (const item of [project, ...additional]) {
@@ -107,21 +139,37 @@ export function atlasQuantities(project: ProjectReview, additional: ProjectRevie
         ({ households: '공급 세대수', area_m2: '면적', bcr_percent: '건폐율', far_percent: '용적률' }[key] ?? '기록 수치');
       const unit = ({ m2: '㎡', households: '세대', percent: '%' } as Record<string, string>)[field.unit ?? ''];
       if (!unit || !/^-?\d+(\.\d+)?$/.test(field.value)) continue;
+      const hash = typeof evidence.source.source_sha256 === 'string' ? evidence.source.source_sha256 : null;
+      const classification = typeof field.classification === 'string' ? field.classification : null;
+      const latest = typeof field.is_latest_valid === 'boolean' ? field.is_latest_valid : null;
+      // A regional value may repeat the overview only when both came from the same regional record.
+      if (key === 'households' && supply?.regionalRecordId && evidence.catalog_id === supply.catalogId &&
+          evidence.record_id === supply.regionalRecordId && field.status !== 'ambiguous' &&
+          ['planned_supply', 'planned_supply_total'].includes(field.semantic ?? '') &&
+          field.semantic === project.regional_evidence?.fields.households?.semantic && !classification && latest !== false &&
+          Number(field.value) === supply.value && supply.url && atlasSourceUrl(evidence.source.source_url) === supply.url &&
+          evidence.source.reference_date === supply.date && evidence.source.edition === supply.edition && hash && hash === supply.hash) continue;
       rows.push({ label, group: key === 'households' ? 'supply' : 'area', value: field.value, unit,
         date: evidence.source.reference_date, url: evidenceUrl(evidence.source.source_url), edition: evidence.source.edition,
-        hash: null, scope: field.semantic, note: field.status === 'ambiguous' ? '의미 확인 필요' : '지역 자료 기록' });
+        hash, record: evidence.record_id, scope: field.semantic, classification, latest,
+        history: historical(classification, latest), note: field.status === 'ambiguous' ? '의미 확인 필요' : '지역 자료 기록' });
     }
   }
   const seen = new Set<string>();
-  return rows.filter(row => {
+  const unique = rows.filter(row => {
     if (!/^-?\d+(\.\d+)?$/.test(String(row.value))) return false;
-    if (supply && row.group === 'supply' && ['총세대수', '공급계획', '건립 계획 총합'].includes(row.label) &&
-      Number(row.value) === supply.value && row.url && atlasSourceUrl(row.url) === supply.url && row.date === supply.date &&
-      (row.edition === supply.edition || Boolean(row.hash && row.hash === supply.hash))) return false;
-    const key = JSON.stringify([row.label, row.value, row.unit, atlasSourceUrl(row.url), row.edition, row.date, row.hash, row.scope, row.history, row.note]);
+    const key = JSON.stringify([row.label, row.value, row.unit, atlasSourceUrl(row.url), row.edition, row.date, row.hash,
+      row.record, row.scope, row.areaBasis, row.classification, row.latest, row.note]);
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
+  });
+  return unique.map(row => {
+    const scope = quantityScope(row);
+    const ambiguous = unique.some(other => other.group === row.group && other.label === row.label &&
+      ((other.scope ?? null) !== (row.scope ?? null) || (other.areaBasis ?? null) !== (row.areaBasis ?? null)));
+    if (!ambiguous || (scope && [row.label, row.note].some(text => text.includes(scope)))) return row;
+    return { ...row, note: [row.note, scope || '관측 범위 미확인'].filter(Boolean).join(' · ') };
   }).sort((a, b) => Number(Boolean(a.history)) - Number(Boolean(b.history)) || (b.date ?? '').localeCompare(a.date ?? ''));
 }
 

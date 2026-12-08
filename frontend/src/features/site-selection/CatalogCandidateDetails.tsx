@@ -7,7 +7,7 @@ import type { ReviewEligibility } from './NationwideCatalog';
 import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
-import { atlasDocuments, atlasNumber, atlasQuantities, atlasSourceUrl, readableAtlasSource, relationshipLabel } from './atlas-detail-evidence';
+import { atlasDocuments, atlasNumber, atlasQuantities, atlasSourceUrl, isCatalogSupplySource, readableAtlasSource, relationshipLabel } from './atlas-detail-evidence';
 import { displayLabel } from '../../shared/display-label';
 import type { PfEvidenceApi } from '../finance/PfEvidenceSearch';
 
@@ -91,20 +91,14 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
       if (href && documentRows.some(doc => doc.id === item.source_record_id && doc.edition === item.source_version &&
         doc.date === item.reference_date && atlasSourceUrl(doc.url) === href &&
         (doc.hash ?? null) === (item.source_sha256 ?? null))) return false;
-      if (href && (key === 'spatial' || key === 'planning') && observedRows.some(observation =>
+      if (href && item.source_record_id !== '공급 예정 세대수' && (key === 'spatial' || key === 'planning') && observedRows.some(observation =>
         observation.label === item.source_record_id && observation.edition === item.source_version &&
         observation.date === item.reference_date && atlasSourceUrl(observation.url) === href &&
         observation.hash === (item.source_sha256 ?? null))) return false;
       if (key === 'identity' && row.status === 'verified' && href &&
         href === atlasSourceUrl(project.registry_identity?.source_url ?? project.identity_url)) return false;
-      const snapshot = record?.source_snapshot;
-      // Only hide the exact catalog supply evidence already rendered above.
-      const sameEdition = !!snapshot && (item.source_version === snapshot.edition_id && !!snapshot.edition_id ||
-        item.source_sha256 === snapshot.sha256 || item.source_version === `molit:15160169:${snapshot.sha256}`);
       return !(key === 'planning' && record?.households != null && sourceUrl &&
-        item.source_record_id === '공급 예정 세대수' && evidenceUrl(item.source_url) === sourceUrl &&
-        sameEdition && item.reference_date === snapshot?.reference_date &&
-        (!item.relationship || item.relationship === 'observed'));
+        isCatalogSupplySource(item, record.source_snapshot, sourceUrl));
     }) })).filter(entry => entry.sources.length > 0);
   return <>
     {available.length > 0 && <details className="atlas-related-item"><summary>자료 유형별 출처</summary>
@@ -258,7 +252,8 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const documentRows = project ? atlasDocuments(project) : [];
   const observedRows = project ? atlasQuantities(project, extraRegional.items, record?.households == null ? undefined : {
     value: record.households, date: source?.reference_date, url: atlasSourceUrl(sourceUrl),
-    edition: source?.edition_id, hash: source?.sha256,
+    edition: source?.edition_id, hash: source?.sha256, catalogId: record.catalog_id,
+    regionalRecordId: record.regional_record_id,
   }) : [];
   const hasMarketAction = !!((record && onGeographicMarket) || (lookup.source && onProjectMarket) || registered?.market);
   const marketLocation = {

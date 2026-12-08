@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ProjectReview } from '../src/contracts';
-import { atlasDocuments, atlasQuantities } from '../src/features/site-selection/atlas-detail-evidence';
+import { atlasDocuments, atlasQuantities, isCatalogSupplySource } from '../src/features/site-selection/atlas-detail-evidence';
 
 const url = 'https://example.org/notice?year=2025&id=1';
 const notice = {
@@ -54,7 +54,10 @@ test('Atlas retains differing observation values and groups linked contract amou
     { ...observation, field: 'construction_cost_amendment', kind: 'contract_amendment', label: '기존 공사비', value: '150', unit: '원' },
     { ...observation, field: 'construction_cost_amendment', kind: 'contract_amendment', label: '변경 공사비', value: '160', unit: '원', vat_basis: 'excluded' },
   ] };
-  assert.deepEqual(atlasQuantities(project, []).map(row => row.value), ['120.25','130.25']);
+  const quantities = atlasQuantities(project, []);
+  assert.deepEqual(quantities.map(row => row.value), ['120.25','130.25']);
+  assert.deepEqual(quantities.map(row => row.note), ['인가 계획 · 사업지 전체', '인가 계획 · 참고 필지']);
+  assert.equal(atlasQuantities({ ...project, observations: [observation] }, [])[0].note, '인가 계획');
   const docs = atlasDocuments(project);
   assert.equal(docs.length, 1);
   assert.ok(docs[0].notes.includes('기존 공사비 150 원'));
@@ -71,4 +74,70 @@ test('Atlas uses public PF titles and leaves candidate status explicit', () => {
   assert.equal(doc.title, '채무보증 결정');
   assert.equal(doc.date, '2025-02-03');
   assert.ok(doc.notes.includes('연결 후보'));
+});
+
+
+test('Atlas keeps same-number supply observations with different source or history', () => {
+  const item = {
+    field: 'development_plan', label: '총세대수', value: '100', unit: '세대',
+    document_id: notice.document_id, edition: notice.edition, reference_date: notice.reference_date,
+    source_url: url, source_sha256: notice.source_sha256, scope: 'project', verification: 'reviewed' as const,
+    kind: 'approved_plan' as const,
+  };
+  const rows = atlasQuantities({ ...base, observations: [
+    item, { ...item },
+    { ...item, edition: 'superseding-edition' },
+    { ...item, source_sha256: 'b'.repeat(64) },
+    { ...item, scope: 'reference_parcel', area_basis: 'total_gfa_m2' },
+    { ...item, scope: 'reference_point', area_basis: 'total_gfa_m2' },
+    { ...item, classification: 'prior' },
+    { ...item, is_latest_valid: false },
+  ] }, [], {
+    value: 100, date: notice.reference_date, url: 'https://example.org/notice?id=1&year=2025',
+    edition: notice.edition, hash: notice.source_sha256, catalogId: 'catalog',
+  });
+  assert.equal(rows.length, 7);
+  assert.equal(rows.filter(row => row.history === '이전 기록').length, 2);
+  assert.ok(rows.some(row => row.edition === 'superseding-edition'));
+  assert.ok(rows.some(row => row.hash === 'b'.repeat(64)));
+  assert.ok(rows.some(row => row.note.includes('참고 필지')));
+  assert.ok(rows.some(row => row.note.includes('참고 위치')));
+});
+
+
+test('Atlas removes only the exact catalog supply source reference', () => {
+  const snapshot = {
+    file: 'catalog.csv', url, sha256: notice.source_sha256, reference_date: notice.reference_date,
+    retrieved_at: null, encoding: 'cp949', edition_id: notice.edition,
+  };
+  const item = {
+    source_record_id: '공급 예정 세대수', source_sha256: notice.source_sha256,
+    source_version: notice.edition, reference_date: notice.reference_date, source_url: url,
+  };
+  assert.equal(isCatalogSupplySource(item, snapshot, url), true);
+  const different = [
+    { source_version: 'older' }, { source_sha256: 'b'.repeat(64) }, { source_sha256: undefined },
+    { relationship: 'prior' }, { parcel_edition: 'reference-parcel' }, { reference_date: '2024-01-01' },
+  ];
+  for (const change of different) assert.equal(isCatalogSupplySource({ ...item, ...change }, snapshot, url), false);
+});
+
+test('Atlas merges the same spatial projection without hiding a different supply edition or scope', () => {
+  const observation = {
+    field: 'development_plan', label: '총세대수', value: '100', unit: '세대', scope: 'project',
+    document_id: notice.document_id, edition: notice.edition, reference_date: notice.reference_date,
+    source_url: url, source_sha256: notice.source_sha256, verification: 'reviewed' as const,
+    kind: 'published_plan' as const,
+  };
+  const spatial = {
+    field: 'total_units', label: observation.label, value: '100', unit: '세대', status: 'observed' as const,
+    applied: false, url, sha256: notice.source_sha256, version: notice.edition, date: notice.reference_date,
+  };
+  const rows = atlasQuantities({ ...base, observations: [observation], spatial: [
+    spatial, { ...spatial, version: 'another-edition' }, { ...spatial, area_basis: 'reference_parcel' },
+  ] }, []);
+  assert.equal(rows.length, 3);
+  assert.equal(rows.filter(row => row.note.startsWith('공고 계획')).length, 1);
+  assert.ok(rows.some(row => row.edition === 'another-edition'));
+  assert.ok(rows.some(row => row.note.endsWith('참고 필지')));
 });

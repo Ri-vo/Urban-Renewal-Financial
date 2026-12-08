@@ -1,4 +1,4 @@
-"""DB-L4: ingest retained P32 observations; never calls external data providers."""
+"""Ingest the retained P32 replay or an independently reviewed MOLIT trade capture."""
 import argparse
 import csv
 import importlib
@@ -17,10 +17,8 @@ from services.market_intelligence.market import normalize_transaction, reb_addre
 from services.market_intelligence.supply import normalize_notice, normalize_model, month, units
 from services.market_intelligence.competition import capture_rows, normalize_general, normalize_special
 from services.source_geo.ingest import file_hash, snapshot
+from services.source_geo.market_transaction_source import reviewed_transactions
 from services.source_geo.run_batches import probe_disk
-
-XML_REPLAY=importlib.import_module('experiments.p32-v-a-market.spatial_replay')
-
 
 def j(value):
     return Jsonb(value,dumps=lambda x:json.dumps(x,ensure_ascii=False,default=str,separators=(',',':')))
@@ -39,6 +37,7 @@ def retained_manifest(folder):
     path=Path(folder)/'manifest.json';manifest=json.loads(path.read_text(encoding='utf8'))
     groups=manifest['groups'];pages=[];seen=set()
     if manifest.get('source')!='15126468' or len(groups)!=432:raise ValueError('transaction capture scope mismatch')
+    xml_replay = importlib.import_module('experiments.p32-v-a-market.spatial_replay')
     for group in groups:
         pair=(group['district'],group['month'])
         if pair in seen or not group.get('complete'):raise ValueError('duplicate or incomplete district-month')
@@ -49,7 +48,7 @@ def retained_manifest(folder):
             if page['outcome']!='success' or page['http_status']!=200 or page['service_code']!='000':raise ValueError('transaction page failed')
             payload=Path(folder)/name
             if file_hash(payload)!=page['saved_sha256'] or page['saved_sha256']!=page['response_sha256']:raise ValueError('transaction page hash mismatch')
-            rows=XML_REPLAY.xml_rows(payload)
+            rows=xml_replay.xml_rows(payload)
             if len(rows)!=page['record_count']:raise ValueError('transaction page record count mismatch')
             if reported is not None and reported!=page['total_count']:raise ValueError('transaction page totals conflict')
             reported=page['total_count'];total+=len(rows)
@@ -239,6 +238,8 @@ def count_snapshot(conn,kind,sid):
 
 def run_dataset(conn,kind,source,sid,checkpoint,checkpoint_path,batch_size,probe,minimum,replay=False):
     digest=file_hash(source['file']);identity={'dataset':kind,'snapshot_id':sid,'input_sha256':digest,'replay':replay}
+    if source.get('sha256', digest) != digest:
+        raise ValueError('reviewed transaction manifest changed')
     state=checkpoint.get(kind)
     if state and state['identity']!=identity:raise ValueError(f'{kind}: checkpoint identity mismatch')
     if state:
@@ -282,11 +283,33 @@ def read_checkpoint(path):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--market-capture',required=True);p.add_argument('--supply-capture',required=True);p.add_argument('--competition',required=True);p.add_argument('--dart-summary')
+    p=argparse.ArgumentParser(description=__doc__)
+    entries = p.add_mutually_exclusive_group(required=True)
+    entries.add_argument('--market-capture', help='retained DB-L4 research replay')
+    entries.add_argument('--transaction-manifest', type=Path, help='new retained MOLIT detail XML capture')
+    p.add_argument('--transaction-scope', type=Path, help='independently reviewed source, units, manifest hash and periods')
+    p.add_argument('--supply-capture');p.add_argument('--competition');p.add_argument('--dart-summary')
     p.add_argument('--checkpoint',required=True);p.add_argument('--report',required=True);p.add_argument('--dsn-env',default='SOURCE_GEO_POSTGRES_DSN');p.add_argument('--batch-size',type=int,default=10000);p.add_argument('--disk-probe-argv-json');p.add_argument('--minimum-free-bytes',type=int,default=4000000000);p.add_argument('--replay',action='store_true');p.add_argument('--preflight',action='store_true')
     a=p.parse_args()
     if a.batch_size<1:p.error('batch size must be positive')
-    sources=dataset_sources(a);probe=json.loads(a.disk_probe_argv_json) if a.disk_probe_argv_json else None
+    if a.transaction_manifest:
+        if not a.transaction_scope or any((a.supply_capture, a.competition, a.dart_summary)):
+            p.error('--transaction-manifest requires --transaction-scope and excludes replay inputs')
+        try:
+            source = reviewed_transactions(a.transaction_manifest, a.transaction_scope)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError, SyntaxError) as error:
+            p.error(f'invalid reviewed transaction input: {error}')
+        sources = {'transactions': source}
+        if a.preflight:
+            print(json.dumps({'transactions': {'source_rows': source['meta']['rows'], 'sha256': source['sha256'],
+                                              'page_evidence_rows': source['meta']['pages'],
+                                              'district_months': source['meta']['district_months']}}, ensure_ascii=False))
+            return
+    else:
+        if not (a.supply_capture and a.competition) or a.transaction_scope:
+            p.error('--market-capture requires --supply-capture and --competition and excludes --transaction-scope')
+        sources = dataset_sources(a)
+    probe=json.loads(a.disk_probe_argv_json) if a.disk_probe_argv_json else None
     if a.preflight:
         summary={}
         for kind,source in sources.items():
@@ -317,7 +340,9 @@ def main():
                 continue
             try:
                 with conn.transaction(),conn.cursor() as cur:
-                    sid,_=snapshot(cur,source['source'],source['file'],reference_date=source.get('reference'),acquired_at=source.get('acquired'),metadata=source.get('meta'))
+                    sid,digest=snapshot(cur,source['source'],source['file'],reference_date=source.get('reference'),acquired_at=source.get('acquired'),metadata=source.get('meta'))
+                    if source.get('sha256', digest) != digest:
+                        raise ValueError('reviewed transaction manifest changed')
                 report['datasets'][kind]=run_dataset(conn,kind,source,sid,checkpoint,checkpoint_path,a.batch_size,probe,a.minimum_free_bytes,a.replay)
                 if kind=='transactions':
                     report['datasets']['page_evidence']=run_dataset(conn,'page_evidence',source,sid,checkpoint,checkpoint_path,a.batch_size,probe,a.minimum_free_bytes,a.replay)

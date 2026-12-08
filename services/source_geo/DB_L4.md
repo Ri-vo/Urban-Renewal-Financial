@@ -1,5 +1,28 @@
 # DB-L4 시장 관측 적재
 
+## 신규 국토부 아파트 거래 판본
+
+신규 거래의 원천은 국토교통부 실거래 상세 API `15126468`의 보관된 XML 응답이다. 기존 `--market-capture`는 아래 DB-L4 연구 캡처의 건수와 범위를 재현한다. 신규 거래는 `--transaction-manifest`와 `--transaction-scope`로 받으며 신규 기간이나 건수를 연구 상수에 맞출 필요가 없다.
+
+검토자가 공급자·단위·예정 수집 범위를 확인하고 보관된 manifest의 SHA-256을 별도로 대조한 뒤 아래 형식으로 범위 파일을 제공한다. 각 지역에 필요한 계약월을 모두 열거한다.
+
+```json
+{
+  "source": "15126468",
+  "units": {"dealAmount": "KRW_10000", "excluUseAr": "m2"},
+  "manifest_sha256": "<검토한 manifest.json의 SHA-256>",
+  "district_months": {"11110": ["202611"]}
+}
+```
+
+```text
+python -m services.source_geo.market_ingest --transaction-manifest <manifest.json> --transaction-scope <scope.json> --checkpoint <new-checkpoint.json> --report <new-report.json> --preflight
+```
+
+사전 검사는 DB 연결 없이 원본 해시, 페이지 순서·전체 건수, 실제 거래의 계약월·지역·수치 스키마를 검증한다. 성공 응답이 확인된 0건은 해당 월의 수집 증거로 보존한다. 누락되거나 실패한 페이지 및 잘못된 단위·중복 페이지는 사전 검사에서 거절한다. 공급자 행의 독립 거래 식별자는 알 수 없으므로 동일한 공개 필드가 반복되어도 원천 페이지와 순번을 유지한다.
+
+승인된 Source & Geo 쓰기 계정으로 같은 명령에서 `--preflight`를 빼면 원천 관측과 페이지 증거가 새 해시 판본에 기록된다. 기존 시장 묶음 등록·검증 및 활성화는 별도 절차다. 다른 공급·단지·경쟁률·입주 판본과 함께 검토한 `market` 묶음을 기존 `planning_editions validate`로 검증한 뒤 승인된 경우에만 `activate`한다. 사업지별 검토 스냅샷은 [DB-L5-C](DB_L5.md)의 독립 등록·선택 경로를 사용한다. 원천 적재는 가격 승인이나 금융 적용을 수행하지 않는다.
+
 기준: PR #216 head `8f62a1022b326636cc61243eb964a8609b1ec42e`, Source & Geo DB `source_geo`. DB-L2/L3의 판본·기본키·공간 데이터를 재사용한다. 앱 읽기 경로, Business DB, Vector DB 및 프런트엔드는 변경하지 않는다. 원천 파일과 인증정보는 Git에 포함하지 않는다.
 
 ## 스키마와 출처 계약

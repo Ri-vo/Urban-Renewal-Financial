@@ -24,6 +24,27 @@ test('unique exact address resolves only its PNU; lot address and 19 digit strin
   assert.equal(calls.length, 2);
 });
 
+test('multi-page address results require explicit navigation and selection', async t => {
+  const calls: URL[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string) => {
+    const request = new URL(url, 'http://fixture');
+    calls.push(request);
+    if (request.searchParams.has('pnu')) return json(collection('unmatched'));
+    const page = Number(request.searchParams.get('page') ?? '1');
+    return json({ ...collection('candidates', [row(page === 1 ? A : B)]),
+      pagination: { page, page_size: 20, total_count: 21, has_next: page === 1 } });
+  });
+  const first = await searchParcels(road, signal());
+  assert.equal(first.pagination?.has_next, true);
+  assert.equal(calls.length, 1);
+  const next = await searchParcels(road, signal(), 2);
+  assert.equal(next.pagination?.page, 2);
+  assert.equal(next.candidates[0].pnu, B);
+  assert.equal(calls.length, 2);
+  await resolvePnu(B, signal());
+  assert.equal(calls[2].searchParams.get('pnu'), B);
+});
+
 test('multiple exact candidates require explicit choice; non-exact and invalid PNU are not selectable', async t => {
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => { calls++; return json(collection('candidates', [row(A), row(B), row('invalid'), row(null), row(A, '다른로 20', true)])); });

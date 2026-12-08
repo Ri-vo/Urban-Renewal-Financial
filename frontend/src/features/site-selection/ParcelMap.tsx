@@ -9,7 +9,7 @@ import { drawableParcels, parcelBounds } from './atlas-map-geometry';
 import { useAtlasLayers, useAtlasReferenceTiles } from './atlas-layers';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LatestRequest } from '../../api';
-import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type ParcelDetails, type ParcelFeature } from './parcel-data';
+import { isExactAddress, loadCandidateParcels, parcelFailure, resolvePnu, searchParcels, type AddressCandidate, type AddressPagination, type ParcelDetails, type ParcelFeature } from './parcel-data';
 import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 import type { AtlasProject, AtlasProjects } from './catalog-contract';
 import type { Bounds } from './parcel-projection';
@@ -102,6 +102,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   }, [active, mapFull]);
   useEffect(() => { setQuery(''); }, [anchorSiteId, referenceSiteId]);
   const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
+  const [pagination, setPagination] = useState<AddressPagination>();
   const [searching, setSearching] = useState(false);
   const [message, setMessage] = useState('');
   const [revision, setRevision] = useState(0);
@@ -189,6 +190,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   useEffect(() => {
     if (!active) return;
     setCandidates([]);
+    setPagination(undefined);
     setReferenceParcels([]);
     setSearchParcelsAt([]);
     setSelected({});
@@ -351,31 +353,43 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   function cancelSearch(message = '') {
     request.invalidate();
     setCandidates([]);
+    setPagination(undefined);
     setSearching(false);
     setSearchParcelsAt([]);
     setMessage(message);
   }
 
-  function find(candidate?: AddressCandidate, explicitQuery?: string) {
+  function find(candidate?: AddressCandidate, explicitQuery?: string, page?: number) {
     const value = (explicitQuery ?? query).trim();
     if (!value) return;
     if (explicitQuery !== undefined) setQuery(explicitQuery);
     if (candidate && (!candidate.pnu || !isExactAddress(candidate, value) || !candidates.includes(candidate))) return;
     setSearchParcelsAt([]);
-    if (!candidate) setCandidates([]);
+    if (!candidate && page === undefined) {
+      setCandidates([]);
+      setPagination(undefined);
+    }
     setSearching(true);
     setMessage('주소·PNU 조회 중');
-    void request.run<{ features: ParcelFeature[]; message: string; candidates?: AddressCandidate[]; selected?: ParcelFeature[] }>(async signal => {
-      const search = candidate ? await resolvePnu(candidate.pnu!, signal) : await searchParcels(value, signal);
-      if (search.state === 'candidates') return { features: [], candidates: search.candidates,
+    void request.run<{ features: ParcelFeature[]; message: string; candidates?: AddressCandidate[]; pagination?: AddressPagination; selected?: ParcelFeature[]; limit?: boolean }>(async signal => {
+      const search = candidate ? await resolvePnu(candidate.pnu!, signal) : await searchParcels(value, signal, page);
+      if (search.state === 'candidates') return { features: [], candidates: search.candidates, pagination: search.pagination,
         message: search.candidates.some(row => isExactAddress(row, value) && row.pnu)
           ? '정확한 주소 후보를 선택하세요 · 선택 전에는 필지를 확정하지 않습니다'
-          : '선택 가능한 정확 후보가 없습니다 · 지번 또는 전체 도로명주소로 다시 검색하세요' };
+          : search.pagination?.has_next
+            ? '이 페이지에 선택 가능한 주소가 없습니다 · 다음 주소 후보를 확인하세요'
+            : '선택 가능한 정확 후보가 없습니다 · 지번 또는 전체 도로명주소로 다시 검색하세요' };
+      if (search.state === 'address_page_exhausted') return { features: [], candidates: [], pagination: search.pagination,
+        message: '이 페이지에 남은 주소 후보가 없습니다' };
+      if (search.state === 'address_search_limit') return { features: [], limit: true,
+        message: '도로명 주소 조회 범위를 초과했습니다 · 시·군·구를 포함해 검색하세요' };
       if (search.reason === 'rate_limited') return { features: [], message: '도로명 주소 호출 제한 · 잠시 후 다시 시도하세요' };
       if (search.reason === 'access_denied') return { features: [], message: '도로명 주소 서비스 인증 실패 · 지번 또는 PNU로 조회하세요' };
       if (search.reason === 'missing_credentials') return { features: [], message: '도로명 주소 인증 키 미설정 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_service_unavailable') return { features: [], message: '도로명 주소 서비스 사용 불가 · 지번 또는 PNU로 조회하세요' };
       if (search.state === 'address_retryable') return { features: [], message: '도로명 주소 조회 실패 · 재시도하거나 지번으로 조회하세요' };
+      if (search.state === 'unmatched' && search.pagination) return { features: [], pagination: search.pagination,
+        message: '일치하는 도로명 주소 후보가 없습니다 · 0건' };
       if (!search.features.length) return { features: [], message: '일치하는 주소·PNU 필지가 없습니다' };
       // Validate identity and current edition before publishing a selected search result.
       for (const feature of search.features) {
@@ -391,7 +405,12 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     }, reply => {
       setSearching(false);
       if ('error' in reply) { setMessage(parcelFailure(reply.error)); return; }
-      setCandidates(reply.value.candidates ?? []);
+      if ((!candidate && page === undefined) || reply.value.pagination || reply.value.selected?.length) {
+        setCandidates(reply.value.candidates ?? []);
+        setPagination(reply.value.pagination);
+      } else if (reply.value.limit && pagination && page !== undefined && page > pagination.page) {
+        setPagination({ ...pagination, has_next: false });
+      }
       const matchedParcels = reply.value.selected ?? [];
       for (const feature of matchedParcels) {
         const id = feature.properties.pnu;
@@ -429,7 +448,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
         <button type="submit" className="peak-button">주소 검색</button>
       </form>}
       {message && <p role="status" className="cv-small">{message}</p>}
-      {!!candidates.length && <p className="cv-small cv-address-count">주소 후보 {candidates.length}건 · 선택하면 해당 필지로 이동합니다</p>}
+      {pagination && <p className="cv-small cv-address-count">
+        주소 후보 전체 {format(pagination.total_count)}건 · {pagination.page}페이지
+        {candidates.length > 0 && ` · ${format((pagination.page - 1) * pagination.page_size + 1)}–${format((pagination.page - 1) * pagination.page_size + candidates.length)}번째`}
+      </p>}
       {!!candidates.length && <ul aria-label="도로명 주소 후보" className="cv-address-list">
         {candidates.map((candidate, index) => {
           const exact = isExactAddress(candidate, query);
@@ -440,7 +462,13 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           </button>{candidate.pnu && <details><summary>필지 식별 정보</summary><span className="cv-small">PNU {candidate.pnu}</span></details>}</li>;
         })}
       </ul>}
-      {(searching || !!candidates.length) && <button type="button" className="cv-link-button" onClick={() => cancelSearch()}>주소 검색 닫기</button>}
+      {pagination && (pagination.page > 1 || pagination.total_count > pagination.page_size) && <div className="cv-parcel-actions" aria-label="주소 후보 페이지">
+        <button type="button" className="cv-link-button" disabled={busy || searching || pagination.page === 1}
+          onClick={() => find(undefined, undefined, pagination.page - 1)}>이전 주소 후보</button>
+        {<button type="button" className="cv-link-button" disabled={busy || searching || !pagination.has_next}
+          onClick={() => find(undefined, undefined, pagination.page + 1)}>다음 주소 후보</button>}
+      </div>}
+      {(searching || !!candidates.length || !!pagination) && <button type="button" className="cv-link-button" onClick={() => cancelSearch()}>주소 검색 닫기</button>}
     </section> : null;
   const mapMarket = onGeographicMarket && <button type="button" className="secondary" disabled={busy || !layerViewport}
     onClick={event => {

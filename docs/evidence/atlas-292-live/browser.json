@@ -1,0 +1,770 @@
+{
+  "revision": "fcb76478615fd082434182f62a572a38ea468293",
+  "start_utc": "2026-12-08T10:34:23.352459+00:00",
+  "browser_seconds": 45.24844670295715,
+  "requests": 41,
+  "completed": 36,
+  "p95_api_ms": 3444.547,
+  "p95_spatial_ms": 2447.002,
+  "status_503": 0,
+  "completed_response_bytes": 5564309,
+  "actions": [
+    {
+      "workspace": "workspace-b",
+      "action": "open",
+      "start_epoch": 1796726071.9528363,
+      "end_epoch": 1796726073.1163254
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "open",
+      "start_epoch": 1796726071.8115928,
+      "end_epoch": 1796726073.1618233
+    },
+    {
+      "workspace": "workspace-b",
+      "action": "PNU search and selection",
+      "start_epoch": 1796726074.2607434,
+      "end_epoch": 1796726074.3873248
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "PNU search and selection",
+      "start_epoch": 1796726074.3160305,
+      "end_epoch": 1796726074.3879645
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "deselect",
+      "start_epoch": 1796726087.6548493,
+      "end_epoch": 1796726087.8480866
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "zoom in",
+      "start_epoch": 1796726087.848239,
+      "end_epoch": 1796726088.1123188
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "small pan",
+      "start_epoch": 1796726088.6393495,
+      "end_epoch": 1796726092.5655315
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "landscape on",
+      "start_epoch": 1796726093.475433,
+      "end_epoch": 1796726094.3595877
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "height on",
+      "start_epoch": 1796726094.359638,
+      "end_epoch": 1796726095.5999427
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "height off",
+      "start_epoch": 1796726095.8160727,
+      "end_epoch": 1796726095.8640387
+    },
+    {
+      "workspace": "workspace-a",
+      "action": "select parcel on map",
+      "start_epoch": 1796726097.383029,
+      "end_epoch": 1796726097.874051
+    }
+  ],
+  "records": [
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/catalog?page=1&page_size=20&include_filters=1",
+      "start_epoch": 1796726073.2470524,
+      "status": 200,
+      "ms": 92.512,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 956,
+        "responseBodySize": 32256,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.0260658,
+      "state": "ready",
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/reference-tile-status",
+      "start_epoch": 1796726073.2479966,
+      "status": 200,
+      "ms": 9.768,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 856,
+        "responseBodySize": 127,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726073.8600774,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/projects",
+      "start_epoch": 1796726073.248688,
+      "failed": "net::ERR_ABORTED",
+      "finished_epoch": 1796726074.2604141
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/review/source?case=recorded",
+      "start_epoch": 1796726073.2489595,
+      "status": 200,
+      "ms": 136.677,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 932,
+        "responseBodySize": 180651,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.034519,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/management/projects",
+      "start_epoch": 1796726073.24932,
+      "status": 200,
+      "ms": 44.018,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 900,
+        "responseBodySize": 109,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.0258079
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/catalog?page=1&page_size=20&include_filters=1",
+      "start_epoch": 1796726073.3504193,
+      "status": 200,
+      "ms": 104.434,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 956,
+        "responseBodySize": 32256,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.0334291,
+      "state": "ready",
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/reference-tile-status",
+      "start_epoch": 1796726073.3512132,
+      "status": 200,
+      "ms": 20.995,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 856,
+        "responseBodySize": 127,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.0291338,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/projects",
+      "start_epoch": 1796726073.3518353,
+      "failed": "net::ERR_ABORTED",
+      "finished_epoch": 1796726074.2597313
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/review/source?case=recorded",
+      "start_epoch": 1796726073.3522487,
+      "status": 200,
+      "ms": 154.149,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 932,
+        "responseBodySize": 180651,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.0350533,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/management/projects",
+      "start_epoch": 1796726073.3525076,
+      "status": 200,
+      "ms": 54.754,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 900,
+        "responseBodySize": 109,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.029728
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/projects?edition=molit%3A15160169%3A0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6%2Curf%3Aregional-catalog%3Abceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd",
+      "start_epoch": 1796726074.141411,
+      "status": 200,
+      "ms": 1356.138,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 1014,
+        "responseBodySize": 227868,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726075.569679,
+      "state": "ok",
+      "error": null,
+      "coverage": {
+        "catalog_rows": 3250,
+        "located_rows": 1424,
+        "displayed_rows": 1424
+      },
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/review/project-source?site_id=seoul%3AOA-22856%3A1081",
+      "start_epoch": 1796726074.1420252,
+      "status": 200,
+      "ms": 3616.354,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 966,
+        "responseBodySize": 824773,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9857373,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/projects?edition=molit%3A15160169%3A0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6%2Curf%3Aregional-catalog%3Abceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd",
+      "start_epoch": 1796726074.2540946,
+      "status": 200,
+      "ms": 1599.444,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 1014,
+        "responseBodySize": 227859,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726075.9701679,
+      "state": "ok",
+      "error": null,
+      "coverage": {
+        "catalog_rows": 3250,
+        "located_rows": 1424,
+        "displayed_rows": 1424
+      },
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/review/project-source?site_id=seoul%3AOA-22856%3A1081",
+      "start_epoch": 1796726074.2545738,
+      "status": 200,
+      "ms": 3444.547,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 966,
+        "responseBodySize": 824764,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.934929,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/address-search?pnu=4121010300101230004",
+      "start_epoch": 1796726074.3818367,
+      "status": 200,
+      "ms": 201.411,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 866,
+        "responseBodySize": 170,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726075.4128506,
+      "state": "unmatched",
+      "error": null,
+      "coverage": null,
+      "features": 0
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/address-search?pnu=1153010600101480001",
+      "start_epoch": 1796726074.3829074,
+      "status": 200,
+      "ms": 78.618,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 866,
+        "responseBodySize": 2427,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726074.4543557,
+      "state": "matched",
+      "error": null,
+      "coverage": null,
+      "features": 1
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/parcel-details?pnu=1153010600101480001&edition=AL_D002_11_20261108",
+      "start_epoch": 1796726074.451487,
+      "status": 200,
+      "ms": 1518.249,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 894,
+        "responseBodySize": 5340,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.927427,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/administrative-boundaries?bbox=126.89208984375%2C37.4853515625%2C127.06787109375%2C37.59521484375&zoom=11.3",
+      "start_epoch": 1796726075.661809,
+      "status": 200,
+      "ms": 401.599,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 946,
+        "responseBodySize": 17461,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9341352,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 18
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/planning?bbox=126.89208984375%2C37.4853515625%2C127.06787109375%2C37.59521484375&view=map&zoom=11&layer=LT_C_UQ111",
+      "start_epoch": 1796726075.6675446,
+      "status": 200,
+      "ms": 2447.002,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 936,
+        "responseBodySize": 92827,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9860048,
+      "state": "ok",
+      "error": null,
+      "coverage": "full",
+      "features": 19
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/administrative-boundaries?bbox=126.9195556640625%2C37.496337890625%2C127.034912109375%2C37.5732421875&zoom=13",
+      "start_epoch": 1796726075.9626393,
+      "failed": "net::ERR_ABORTED",
+      "finished_epoch": 1796726081.8146899
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.9195556640625%2C37.496337890625%2C127.034912109375%2C37.5732421875&view=map&zoom=13&layer=LT_C_UQ111",
+      "start_epoch": 1796726075.9630558,
+      "failed": "net::ERR_ABORTED",
+      "finished_epoch": 1796726081.8150213
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/display-parcels?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&zoom=16",
+      "start_epoch": 1796726081.8143518,
+      "status": 200,
+      "ms": 1447.744,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 938,
+        "responseBodySize": 485228,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.985432,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 3113
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/administrative-boundaries?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&zoom=16",
+      "start_epoch": 1796726081.8155844,
+      "status": 200,
+      "ms": 565.667,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 958,
+        "responseBodySize": 5615,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.977489,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 4
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/buildings?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&view=map&zoom=16",
+      "start_epoch": 1796726081.8159583,
+      "status": 200,
+      "ms": 1317.108,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 935,
+        "responseBodySize": 356596,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9786248,
+      "state": "partial",
+      "error": null,
+      "coverage": "partial",
+      "features": 2511
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&view=map&zoom=15&layer=LT_C_UQ111",
+      "start_epoch": 1796726081.816451,
+      "status": 200,
+      "ms": 1317.121,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 950,
+        "responseBodySize": 9152,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9848554,
+      "state": "ok",
+      "error": null,
+      "coverage": "full",
+      "features": 44
+    },
+    {
+      "workspace": "workspace-b",
+      "url": "/api/atlas/catalog?page=1&page_size=20&include_filters=1&check_ids=molit%3A15160169%3A0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6%3A806",
+      "start_epoch": 1796726081.822369,
+      "status": 200,
+      "ms": 63.861,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 1056,
+        "responseBodySize": 32364,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9862487,
+      "state": "ready",
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/catalog?page=1&page_size=20&include_filters=1&check_ids=molit%3A15160169%3A0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6%3A806",
+      "start_epoch": 1796726081.824363,
+      "status": 200,
+      "ms": 61.152,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 1056,
+        "responseBodySize": 32364,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726081.9933157,
+      "state": "ready",
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/display-parcels?bbox=126.85466766357422%2C37.50114440917969%2C126.86153411865234%2C37.505950927734375&zoom=17",
+      "start_epoch": 1796726088.1110344,
+      "status": 200,
+      "ms": 128.148,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 938,
+        "responseBodySize": 152488,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726088.5532827,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 974
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85466766357422%2C37.50114440917969%2C126.86153411865234%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ111",
+      "start_epoch": 1796726088.1959884,
+      "failed": "net::ERR_ABORTED",
+      "finished_epoch": 1796726088.572743
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/display-parcels?bbox=126.85466766357422%2C37.501487731933594%2C126.86153411865234%2C37.505950927734375&zoom=17",
+      "start_epoch": 1796726088.3686242,
+      "status": 200,
+      "ms": 287.348,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 939,
+        "responseBodySize": 144369,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726089.3241594,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 907
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85466766357422%2C37.501487731933594%2C126.86153411865234%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ111",
+      "start_epoch": 1796726089.3181849,
+      "status": 200,
+      "ms": 215.066,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 951,
+        "responseBodySize": 5500,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726089.3249393,
+      "state": "ok",
+      "error": null,
+      "coverage": "full",
+      "features": 12
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85466766357422%2C37.50114440917969%2C126.86153411865234%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ121",
+      "start_epoch": 1796726094.4268234,
+      "status": 200,
+      "ms": 289.641,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 950,
+        "responseBodySize": 793,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726094.9519908,
+      "state": "no_result",
+      "error": null,
+      "coverage": "full",
+      "features": 0
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85466766357422%2C37.50114440917969%2C126.86153411865234%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ123",
+      "start_epoch": 1796726095.6772654,
+      "status": 200,
+      "ms": 210.765,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 950,
+        "responseBodySize": 793,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726095.851157,
+      "state": "no_result",
+      "error": null,
+      "coverage": "full",
+      "features": 0
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/candidate-outlines?site_id=seoul%3AOA-22856%3A1081",
+      "start_epoch": 1796726097.533269,
+      "status": 200,
+      "ms": 41.49,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 882,
+        "responseBodySize": 4111,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726097.7810035,
+      "state": "ok",
+      "error": null,
+      "coverage": null,
+      "features": 1
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/review/project-source?catalog_id=urf%3Aregional-catalog%3Abceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd%3A461",
+      "start_epoch": 1796726097.533698,
+      "status": 200,
+      "ms": 1197.743,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 1041,
+        "responseBodySize": 827568,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726104.2964697,
+      "state": null,
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/membership?site_id=molit%3A15160169%3A0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6%3A806",
+      "start_epoch": 1796726097.5339644,
+      "status": 200,
+      "ms": 26.001,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 932,
+        "responseBodySize": 164,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726097.812368,
+      "state": "missing",
+      "error": null,
+      "coverage": null,
+      "features": null
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/display-parcels?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&zoom=16",
+      "start_epoch": 1796726097.5342083,
+      "status": 200,
+      "ms": 933.538,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 938,
+        "responseBodySize": 485228,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726098.5499654,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 3113
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/administrative-boundaries?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&zoom=16",
+      "start_epoch": 1796726097.8652246,
+      "status": 200,
+      "ms": 441.381,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 958,
+        "responseBodySize": 5615,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726098.5093443,
+      "state": "ok",
+      "error": null,
+      "coverage": "unknown",
+      "features": 4
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/buildings?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&view=map&zoom=16",
+      "start_epoch": 1796726097.8656378,
+      "status": 200,
+      "ms": 773.995,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 935,
+        "responseBodySize": 356641,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726098.88139,
+      "state": "partial",
+      "error": null,
+      "coverage": "partial",
+      "features": 2511
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&view=map&zoom=15&layer=LT_C_UQ111",
+      "start_epoch": 1796726097.868628,
+      "status": 200,
+      "ms": 680.063,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 950,
+        "responseBodySize": 9152,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726098.5125165,
+      "state": "ok",
+      "error": null,
+      "coverage": "full",
+      "features": 44
+    },
+    {
+      "workspace": "workspace-a",
+      "url": "/api/atlas/planning?bbox=126.85089111328125%2C37.49908447265625%2C126.86531066894531%2C37.508697509765625&view=map&zoom=15&layer=LT_C_UQ121",
+      "start_epoch": 1796726097.8732955,
+      "status": 200,
+      "ms": 636.116,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 950,
+        "responseBodySize": 793,
+        "responseHeadersSize": 0
+      },
+      "finished_epoch": 1796726098.5114872,
+      "state": "no_result",
+      "error": null,
+      "coverage": "full",
+      "features": 0
+    }
+  ],
+  "errors": [
+    {
+      "workspace": "workspace-b",
+      "step_error": "Locator.wait_for: Timeout 18000ms exceeded.\nCall log:\n  - waiting for get_by_role(\"button\", name=\"선택 해제\", exact=True) to be visible\n"
+    }
+  ]
+}

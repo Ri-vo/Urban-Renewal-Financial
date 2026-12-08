@@ -199,7 +199,7 @@ def spatial_scope(db, context, radius, parcel_regions, district_names):
 def coverage_for(db, edition, districts):
     rows = db.execute("""SELECT payload->>'district',payload->>'contract_month'
         FROM evidence.source_records WHERE snapshot_id=%s AND record_key LIKE 'page:%%'
-        AND status='observed' AND payload->>'outcome'='success' GROUP BY 1,2""", (edition,)).fetchall()
+        AND status='observed' AND payload->>'outcome' IN ('success','empty') GROUP BY 1,2""", (edition,)).fetchall()
     months = defaultdict(set)
     for district, period in rows:
         if district in districts and period and re.fullmatch(r'[0-9]{4}(0[1-9]|1[0-2])', period):

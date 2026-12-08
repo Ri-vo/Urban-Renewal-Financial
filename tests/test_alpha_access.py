@@ -126,7 +126,8 @@ def test_visitor_cookie_and_ingress(server):
                       {'X-Forwarded-For': '127.0.0.1'}, {'Forwarded': 'proto=https'},
                       {'X-Peak-Proxy-Token': None}, {'X-Peak-Proxy-Token': SECRET}):
         assert request(server, endpoint, method='POST', body={}, cookie=a, overrides=overrides)[0] == 403
-    for path in ('/ready', '/health', '/sp2.html', '/api/atlas/reference-wms', '/api/x1/schema'):
+    for path in ('/ready', '/health', '/sp2.html', '/api/atlas/reference-wfs',
+                 '/api/atlas/reference-wms', '/api/x1/schema'):
         assert request(server, path, cookie=a)[0] == 404
     assert request(server, '/health', overrides={'Host': f'127.0.0.1:{server.server_port}',
                                                'X-Peak-Proxy-Token': None})[0] == 200

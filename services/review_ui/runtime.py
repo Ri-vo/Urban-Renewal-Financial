@@ -1,5 +1,6 @@
 """Startup configuration and dependency probes for the integrated Review UI."""
 import os
+from ipaddress import ip_address
 import re
 from secrets import token_hex
 from pathlib import Path
@@ -30,6 +31,21 @@ def load_secrets():
         except (OSError, ValueError):
             raise ValueError(f'Cannot load {name}_FILE') from None
         os.environ[name] = value
+
+
+def atlas_read_cancel_peers(value=None):
+    """Explicit private IPs only; no inferred Docker network or wildcard trust."""
+    peers = {'127.0.0.1', '::1'}
+    if value is not None:
+        for part in value.split(','):
+            try:
+                address = ip_address(part.strip())
+                if not address.is_private:
+                    raise ValueError()
+            except ValueError:
+                raise ValueError('Invalid URF_ATLAS_READ_CANCEL_PEERS: explicit private IPs required') from None
+            peers.add(str(address))
+    return frozenset(peers)
 
 
 def allowed_origins(value):

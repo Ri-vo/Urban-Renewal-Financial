@@ -443,3 +443,13 @@
 .peak-app .atlas-project-detail :is(summary, li, a) { white-space: normal; overflow-wrap: anywhere; }
 .peak-app .atlas-project-detail .atlas-detail-related > details > summary > span { color: var(--muted); font-size: 12px; }
 .peak-app .atlas-project-detail .atlas-related-item > p { margin: 8px 0 0; }
+.peak-app .atlas-project-detail .atlas-detail-content { min-width: 0; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.peak-app .atlas-project-detail .atlas-detail-content :is(h4,h5) { margin: 0 0 7px; font-size: 14px; }
+.peak-app .atlas-project-detail .atlas-detail-content h5 { color: var(--muted); font-size: 13px; margin-top: 10px; }
+.peak-app .atlas-project-detail .atlas-observed-facts dd > small { display: block; color: var(--muted); }
+.peak-app .atlas-project-detail .atlas-observed-facts a { font-size: 12px; }
+.peak-app .atlas-project-detail .atlas-document-list { list-style: none; padding: 0; }
+.peak-app .atlas-project-detail .atlas-document-list li { padding: 8px 0; border-top: 1px solid var(--line); }
+.peak-app .atlas-project-detail .atlas-document-list small,.peak-app .atlas-project-detail .atlas-related-item summary > span { color: var(--muted); }
+.peak-app .atlas-project-detail .atlas-detail-support { margin-top: 12px; }
+.peak-app .atlas-project-detail .atlas-detail-support > p { margin: 4px 0 8px; }

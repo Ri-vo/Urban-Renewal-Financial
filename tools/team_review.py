@@ -87,7 +87,6 @@ def load_vworld(identity, encrypted_settings=None):
     settings = {
         "v_world_api": key,
         "VWORLD_DOMAIN": domain,
-        "ATLAS_ENABLE_REFERENCE_WMS": "1",
     }
     address_key = values.get("road_add_search_api")
     if address_key:

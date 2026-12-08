@@ -1,0 +1,295 @@
+{
+  "kind": "actual Chrome + loopback HTTP; synthetic GIS; real PostGIS SQL with injected DB delay",
+  "warmup_selection_details": [
+    {
+      "path": "/api/atlas/parcel-details?pnu=1153010600101480001&edition=atlas-pilot-fixture-v1",
+      "status": 200,
+      "response_body_bytes": 2094,
+      "server_ms": 465.33100004307926
+    }
+  ],
+  "requests": 16,
+  "browser_completed": 8,
+  "response_body_bytes": 11032,
+  "browser_response_body_bytes": 2505,
+  "browser_response_wire_bytes": 4078,
+  "p95_completed_http_ms": 1889.274,
+  "http_503": 0,
+  "cpu_ms": 437.5,
+  "rss_peak_bytes": 89960448,
+  "wall_ms": 9864.717699994799,
+  "other_workspace": [
+    {
+      "status": 200,
+      "ms": 365.5861999723129
+    },
+    {
+      "status": 200,
+      "ms": 376.82910001603886
+    },
+    {
+      "status": 200,
+      "ms": 132.799300015904
+    }
+  ],
+  "canceled_slow_layer_server_ms": [
+    1023.562700022012
+  ],
+  "remaining_active": {},
+  "errors": [],
+  "db_connections_peak": 3,
+  "db_active_peak": 2,
+  "container_samples": [
+    {
+      "BlockIO": "0B / 8.19kB",
+      "CPUPerc": "46.31%",
+      "Container": "peak-292-postgis-20261208",
+      "ID": "970f5e4ab903",
+      "MemPerc": "4.45%",
+      "MemUsage": "167.9MiB / 3.685GiB",
+      "Name": "peak-292-postgis-20261208",
+      "NetIO": "120kB / 67.4kB",
+      "PIDs": "10"
+    },
+    {
+      "BlockIO": "0B / 8.19kB",
+      "CPUPerc": "4.42%",
+      "Container": "peak-292-postgis-20261208",
+      "ID": "970f5e4ab903",
+      "MemPerc": "4.58%",
+      "MemUsage": "172.7MiB / 3.685GiB",
+      "Name": "peak-292-postgis-20261208",
+      "NetIO": "134kB / 76.5kB",
+      "PIDs": "10"
+    },
+    {
+      "BlockIO": "0B / 8.19kB",
+      "CPUPerc": "1.73%",
+      "Container": "peak-292-postgis-20261208",
+      "ID": "970f5e4ab903",
+      "MemPerc": "4.58%",
+      "MemUsage": "172.7MiB / 3.685GiB",
+      "Name": "peak-292-postgis-20261208",
+      "NetIO": "146kB / 87.4kB",
+      "PIDs": "10"
+    },
+    {
+      "BlockIO": "0B / 8.19kB",
+      "CPUPerc": "1.65%",
+      "Container": "peak-292-postgis-20261208",
+      "ID": "970f5e4ab903",
+      "MemPerc": "4.57%",
+      "MemUsage": "172.6MiB / 3.685GiB",
+      "Name": "peak-292-postgis-20261208",
+      "NetIO": "152kB / 94.9kB",
+      "PIDs": "10"
+    },
+    {
+      "BlockIO": "0B / 8.19kB",
+      "CPUPerc": "1.77%",
+      "Container": "peak-292-postgis-20261208",
+      "ID": "970f5e4ab903",
+      "MemPerc": "4.52%",
+      "MemUsage": "170.6MiB / 3.685GiB",
+      "Name": "peak-292-postgis-20261208",
+      "NetIO": "154kB / 97.2kB",
+      "PIDs": "9"
+    }
+  ],
+  "records": [
+    {
+      "path": "/api/atlas/display-parcels?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 427,
+      "server_ms": 5.751400021836162,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/display-parcels?bbox=126.85501098632812%2C37.501487731933594%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 427,
+      "server_ms": 22.3204999929294,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 28.560300008393824,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.501487731933594%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 7.179800013545901,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 10.883800045121461,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/planning?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ111",
+      "status": 200,
+      "response_body_bytes": 923,
+      "server_ms": 928.0503999907523,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/planning?bbox=126.85501098632812%2C37.501487731933594%2C126.86050415039062%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ111",
+      "status": 200,
+      "response_body_bytes": 924,
+      "server_ms": 756.643999950029,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/catalog?page_size=1",
+      "status": 200,
+      "response_body_bytes": 1739,
+      "server_ms": 243.82139998488128,
+      "owner": "workspace-2"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 3.900800016708672,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 1.7355000018142164,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/catalog?page_size=1",
+      "status": 200,
+      "response_body_bytes": 1739,
+      "server_ms": 364.9841999867931,
+      "owner": "workspace-2"
+    },
+    {
+      "path": "/api/atlas/planning?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ111",
+      "status": 200,
+      "response_body_bytes": 923,
+      "server_ms": 1803.6581999622285,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/catalog?page_size=1",
+      "status": 200,
+      "response_body_bytes": 1739,
+      "server_ms": 118.69289999594912,
+      "owner": "workspace-2"
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&zoom=17",
+      "status": 200,
+      "response_body_bytes": 113,
+      "server_ms": 2.278400002978742,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/planning?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ121",
+      "status": 200,
+      "response_body_bytes": 590,
+      "server_ms": 432.17420001747087,
+      "owner": "workspace-1"
+    },
+    {
+      "path": "/api/atlas/planning?bbox=126.85501098632812%2C37.50114440917969%2C126.86050415039062%2C37.505950927734375&view=map&zoom=17&layer=LT_C_UQ123",
+      "status": 200,
+      "response_body_bytes": 923,
+      "server_ms": 1023.562700022012,
+      "owner": "workspace-1"
+    }
+  ],
+  "completed": [
+    {
+      "path": "/api/atlas/display-parcels",
+      "ms": 376.738,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 853,
+        "responseBodySize": 427,
+        "responseHeadersSize": 232
+      }
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries",
+      "ms": 388.286,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 863,
+        "responseBodySize": 113,
+        "responseHeadersSize": 185
+      }
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries",
+      "ms": 102.925,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 863,
+        "responseBodySize": 113,
+        "responseHeadersSize": 185
+      }
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries",
+      "ms": 95.334,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 863,
+        "responseBodySize": 113,
+        "responseHeadersSize": 185
+      }
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries",
+      "ms": 30.221,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 863,
+        "responseBodySize": 113,
+        "responseHeadersSize": 185
+      }
+    },
+    {
+      "path": "/api/atlas/planning",
+      "ms": 1889.274,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 846,
+        "responseBodySize": 923,
+        "responseHeadersSize": 208
+      }
+    },
+    {
+      "path": "/api/atlas/administrative-boundaries",
+      "ms": 25.82,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 863,
+        "responseBodySize": 113,
+        "responseHeadersSize": 185
+      }
+    },
+    {
+      "path": "/api/atlas/planning",
+      "ms": 436.343,
+      "sizes": {
+        "requestBodySize": 0,
+        "requestHeadersSize": 846,
+        "responseBodySize": 590,
+        "responseHeadersSize": 208
+      }
+    }
+  ]
+}

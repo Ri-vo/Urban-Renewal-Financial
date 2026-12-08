@@ -67,8 +67,9 @@ def _market(db, artifact):
             or set(manifest['members']) != set(MARKET_MEMBERS) or set(manifest['counts']) != set(MARKET_MEMBERS)):
         raise ValueError('market_bundle_members_incomplete')
     members = manifest['members']
+    transaction_meta = {}
     for kind, (provider, table) in MARKET_MEMBERS.items():
-        row = db.execute("""SELECT source_id,sha256,status FROM evidence.source_snapshots
+        row = db.execute("""SELECT source_id,sha256,status,metadata FROM evidence.source_snapshots
             WHERE snapshot_id=%s""", (members[kind],)).fetchone()
         if kind == 'supply' and row:
             from . import market_supply
@@ -79,11 +80,21 @@ def _market(db, artifact):
         if kind == 'supply' and provider == market_supply.SOURCE:
             market_supply.validate(db, members[kind], row[1])
         rows, = db.execute(f'SELECT count(*) FROM market.{table} WHERE snapshot_id=%s', (members[kind],)).fetchone()
-        if type(manifest['counts'][kind]) is not int or rows <= 0 or rows != manifest['counts'][kind]:
+        if kind == 'transactions' and (row[3] or {}).get('capture_contract') == 'reviewed_transactions':
+            transaction_meta = row[3]
+        if (type(manifest['counts'][kind]) is not int or rows != manifest['counts'][kind]
+                or (rows <= 0 and not (kind == 'transactions' and transaction_meta))):
             raise ValueError('market_member_incomplete')
+    if transaction_meta:
+        pages, = db.execute("""SELECT count(*) FROM evidence.source_records
+            WHERE snapshot_id=%s AND record_key LIKE 'page:%%' AND status='observed'
+            AND payload->>'outcome' IN ('success','empty')""", (members['transactions'],)).fetchone()
+        if (transaction_meta['pages'] != pages or transaction_meta['rows'] != manifest['counts']['transactions']
+                or transaction_meta['district_months'] != manifest['district_months']):
+            raise ValueError('reviewed_market_transactions_incomplete')
     periods = db.execute("""SELECT DISTINCT payload->>'district',payload->>'contract_month'
         FROM evidence.source_records WHERE snapshot_id=%s AND record_key LIKE 'page:%%'
-        AND status='observed' AND payload->>'outcome'='success'""", (members['transactions'],)).fetchall()
+        AND status='observed' AND payload->>'outcome' IN ('success','empty')""", (members['transactions'],)).fetchall()
     districts = manifest['districts']
     if (not periods or set(districts) != {code for code, _ in periods}
             or any(not re.fullmatch('[0-9]{5}', code or '') or not re.fullmatch('[0-9]{4}(0[1-9]|1[0-2])', period or '')

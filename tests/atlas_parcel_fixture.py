@@ -107,7 +107,7 @@ class FixtureHandler(Handler):
     def atlas_membership(self):
         return MembershipService(synthetic_membership_repository())
 
-    def atlas_address_search(self, keyword):
+    def atlas_address_search(self, keyword, page=1):
         if keyword.endswith('예시로 99'):
             raise TimeoutError('synthetic timeout')
         if keyword.endswith('예시로 98'):
@@ -126,7 +126,7 @@ class FixtureHandler(Handler):
         rows = [dict(roadAddr=road, jibunAddr=lot, admCd=code, mtYn='0', lnbrMnnm=main, lnbrSlno=sub)
                 for suffix, items in captures.items() if address_key_text.endswith(suffix)
                 for road, lot, code, main, sub in items]
-        return {'results': {'common': {'errorCode': '0', 'totalCount': str(len(rows))}, 'juso': rows}}
+        return {'results': {'common': {'errorCode': '0', 'totalCount': str(len(rows)), 'currentPage': page, 'countPerPage': 20}, 'juso': rows}}
 
 
 

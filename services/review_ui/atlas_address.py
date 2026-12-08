@@ -27,12 +27,15 @@ def lot_address(value):
 
 def parse_search(query):
     params = parse_qs(query, keep_blank_values=True)
-    if set(params) != {'q'} or len(params['q']) != 1:
+    if set(params) - {'q', 'page'} or 'q' not in params or any(len(values) != 1 for values in params.values()):
         raise ValueError('invalid_address_query')
     value = normalize(params['q'][0])
     if not 2 <= len(value) <= 120 or any(ord(char) < 32 for char in value):
         raise ValueError('invalid_address_query')
-    return value
+    raw_page = params.get('page', ['1'])[0]
+    if not re.fullmatch(r'[1-9][0-9]{0,8}', raw_page):
+        raise ValueError('invalid_address_query')
+    return value, int(raw_page)
 
 
 def primary_pnu(row):
@@ -44,11 +47,11 @@ def primary_pnu(row):
     return build_pnu(code, '2' if mountain == '1' else '1', int(main), int(sub))
 
 
-def official_address_search(keyword):
+def official_address_search(keyword, page=1):
     key = os.environ.get('road_add_search_api') or os.environ.get('ATLAS_JUSO_SEARCH_KEY')
     if not key:
         raise RuntimeError('address_service_unconfigured')
-    payload = urlencode(dict(confmKey=key, keyword=keyword, currentPage=1, countPerPage=LIMIT,
+    payload = urlencode(dict(confmKey=key, keyword=keyword, currentPage=page, countPerPage=LIMIT,
                              resultType='json', addInfoYn='Y', hstryYn='N', firstSort='road'))
     request = Request('https://business.juso.go.kr/addrlink/addrLinkApi.do?' + payload)
     with urlopen(request, timeout=4) as response:
@@ -85,26 +88,40 @@ def parcel_response(inventory, **lookup):
     ))
 
 
-def search_response(inventory, keyword, provider=official_address_search):
+def search_response(inventory, keyword, provider=official_address_search, *, page=1):
     lot = lot_address(keyword)
+    road = ROAD.fullmatch(keyword.split(' (', 1)[0]) if lot is None else None
+    if page != 1 and road is None:
+        raise ValueError('invalid_address_query')
     if lot is not None:
         status, result = parcel_response(inventory, lot=lot)
         alternate = alternate_address(lot) if result['state'] == 'unmatched' else None
         return parcel_response(inventory, lot=alternate) if alternate else (status, result)
     keyword = keyword.split(' (', 1)[0]
-    road = ROAD.fullmatch(keyword)
     if road is None:
         return 200, collection(state='unmatched')
 
     try:
-        body = provider(keyword)['results']
-        if str(body['common']['errorCode']) != '0':
+        body = provider(keyword, page)['results']
+        common = body['common']
+        code = str(common['errorCode'])
+        if code == 'E0015':
+            return 200, collection(state='address_search_limit')
+        if code != '0':
             return 200, collection(state='address_service_unavailable', reason='provider_error')
         rows = body['juso']
         if rows is None:
             rows = []
         if not isinstance(rows, list) or len(rows) > LIMIT:
             raise ValueError('invalid_address_response')
+        if (not re.fullmatch(r'[0-9]{1,9}', str(common['totalCount']))
+                or str(common['currentPage']) != str(page) or str(common['countPerPage']) != str(LIMIT)):
+            raise ValueError('invalid_address_pagination')
+        total = int(common['totalCount'])
+        offset = (page - 1) * LIMIT
+        if len(rows) != min(LIMIT, max(0, total - offset)):
+            raise ValueError('invalid_address_page_size')
+        pagination = dict(page=page, page_size=LIMIT, total_count=total, has_next=offset + len(rows) < total)
         candidates = []
         for row in rows:
             road_address = row.get('roadAddr') or row.get('roadAddrPart1')
@@ -132,4 +149,5 @@ def search_response(inventory, keyword, provider=official_address_search):
     except (ValueError, TypeError, KeyError, AttributeError):
         return 200, collection(state='address_service_unavailable', reason='invalid_payload')
 
-    return 200, collection(state='candidates' if candidates else 'unmatched', candidates=candidates)
+    state = 'candidates' if candidates else 'address_page_exhausted' if page > 1 else 'unmatched'
+    return 200, collection(state=state, candidates=candidates, pagination=pagination)

@@ -89,7 +89,7 @@ python -m services.source_geo.administrative_ingest <normalized.json> --edition 
 
 An isolated PostGIS database verified migration 0001 and 0005, initial insert of 1,098 real features and idempotent repeat with zero inserts, geometry validity and SRID for all rows, GiST query plan, bounded output, zoom-level spatial queries, provenance and a separate synthetic edition.
 
-The existing product frontend has no references to `/api/atlas/reference-wfs` or `/api/atlas/reference-wms`. The server retains those opt-in preview routes and tests. The legacy optional Guro-gu preview is absent from the current product frontend. Planning, address resolution and reference intersections have separate external dependencies. Administrative context does not supply roads, imagery, a general basemap or a redevelopment boundary.
+The Guro-gu HTTP preview routes `/api/atlas/reference-wfs` and `/api/atlas/reference-wms` have been retired. The provider diagnostic is available via `python -m tools.team_review --check-wfs`. Planning, address resolution and reference intersections have separate external dependencies. Administrative context does not supply roads, imagery, a general basemap or a redevelopment boundary.
 
 ### Atlas C 지도 자료 범위
 

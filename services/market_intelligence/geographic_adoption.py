@@ -5,6 +5,7 @@ from services.data_adapter.service import digest
 from services.x1_consumer.sessions import SessionError
 
 from .geographic import parse, query
+from .price_target import price_row_target
 
 FIELDS = frozenset(('market_query', 'observation_id', 'sample_version', 'row_id', 'price_krw',
                     'scenario_id', 'event_version', 'revision'))
@@ -37,21 +38,13 @@ def evaluate(envelope, values, packet):
     observation = next((row for row in analysis['observations'] if row['id'] == values['observation_id']), None)
     if observation is None:
         raise SessionError('market_observation_changed', 409)
-    request = envelope['view']['request']
-    targets = [r for r in request['scenario']['price_rows'] or [] if r['row_id'] == values['row_id']]
-    if len(targets) != 1:
+    # 행 식별·상품·세대수 정합성은 승인 경로와 같은 규칙(price_target)을 쓴다(#299).
+    target = price_row_target(envelope['view']['request'], values['row_id'])
+    if target is None:
         raise SessionError('finance_target_row_unverified', 409)
-    row, = targets
-    products = [p for p in request['plan']['products'] or [] if p['type_id'] == row['type_id']]
-    # 다층 유형(#299): 같은 type_id의 가격 행 세대수가 모두 양의 정수이고 합이 product 세대수와
-    # 같을 때만 지정한 한 행을 채택한다. 다른 type_id 행은 합에 넣지 않고, 다른 층 행은 바꾸지 않는다.
-    floor_units = [r.get('units') for r in request['scenario']['price_rows'] or [] if r.get('type_id') == row['type_id']]
-    if (len(products) != 1 or products[0].get('allocation') != 'general_sale'
-            or any(type(units) is not int or units <= 0 for units in floor_units)
-            or type(products[0].get('units')) is not int or sum(floor_units) != products[0]['units']):
-        raise SessionError('finance_target_row_unverified', 409)
+    row, product = target
     candidate = dict(method='user_assumption_with_market_observation', row_id=row['row_id'],
-                     house_type=row['type_id'], target_exclusive_m2=products[0].get('private_m2'),
+                     house_type=row['type_id'], target_exclusive_m2=product.get('private_m2'),
                      price_krw=values['price_krw'], previous_price_krw=row.get('price_krw'),
                      observation=observation, sample_version=analysis['sample_version'], contract_window=analysis['period'],
                      filters=packet['filters'], context=packet['context'], districts=packet['districts'],

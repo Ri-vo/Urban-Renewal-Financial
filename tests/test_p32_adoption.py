@@ -157,6 +157,54 @@ def test_approved_price_can_initialize_the_row_before_finance_calculation(contra
     assert preview['candidate']['price_krw'] == 1200
 
 
+def multifloor_envelope(contract, split=(None, None)):
+    """승인 행(synthetic-S60)을 같은 유형의 두 층 행으로 쪼갠 세션(#299): 승인 행은 2층, 1층은 승인 대상이 아니다."""
+    envelope = deepcopy(contract.envelope)
+    request = envelope['view']['request']
+    row, = request['scenario']['price_rows']
+    units = request['plan']['products'][0]['units']
+    first = units // 2 if split[0] is None else split[0]
+    second = units - first if split[1] is None else split[1]
+    request['scenario']['price_rows'] = [
+        dict(row, row_id='synthetic-S60-1F', floor='1층', units=first, price_krw=1000),
+        dict(row, row_id='synthetic-S60', floor='2층', units=second, price_krw=1100)]
+    return envelope
+
+
+def test_approved_price_changes_only_the_named_row_of_a_multifloor_type(contract):
+    from services.market_intelligence.adoption import evaluate, verify_applied
+
+    snapshot = ({'sample': contract.entry}, None)
+    envelope = multifloor_envelope(contract)
+    preview = evaluate(envelope, contract.body, snapshot=snapshot)
+    assert preview['state'] == 'eligible'
+    assert preview['candidate']['row_id'] == 'synthetic-S60' and preview['candidate']['previous_price_krw'] == 1100
+    # 저장본 재검증도 같은 대상 행 규칙을 쓴다: 적용 뒤 가격이 승인가와 같으면 통과한다.
+    applied = deepcopy(envelope)
+    applied['view']['request']['scenario']['price_rows'][1]['price_krw'] = 1200
+    assert verify_applied(applied, preview['candidate'], snapshot=snapshot) is None
+    applied['view']['request']['scenario']['price_rows'][0]['price_krw'] = 999   # 다른 행 변경은 근거에 영향 없음
+    assert verify_applied(applied, preview['candidate'], snapshot=snapshot) is None
+    applied['view']['request']['scenario']['price_rows'][1]['price_krw'] = 1300  # 대상 행이 바뀌면 거절
+    assert verify_applied(applied, preview['candidate'], snapshot=snapshot) == 'finance_target_row_unverified'
+
+
+@pytest.mark.parametrize('mutate', [
+    lambda e: e['view']['request']['scenario']['price_rows'][1].update(units=1),             # 층별 세대수 합 불일치
+    lambda e: e['view']['request']['scenario']['price_rows'][0].update(units=None),          # 세대수 미확정
+    lambda e: e['view']['request']['scenario']['price_rows'][0].update(row_id='synthetic-S60'),  # 대상 행 중복
+    lambda e: e['view']['request']['scenario']['price_rows'][1].update(row_id='another-row'),    # 승인 행 없음
+    lambda e: e['view']['request']['scenario']['price_rows'][1].update(type_id='OTHER'),         # 승인 유형과 다른 행
+])
+def test_approved_price_still_blocks_unclear_multifloor_targets(contract, mutate):
+    from services.market_intelligence.adoption import evaluate
+
+    envelope = multifloor_envelope(contract)
+    mutate(envelope)
+    preview = evaluate(envelope, contract.body, snapshot=({'sample': contract.entry}, None))
+    assert preview['state'] == 'ineligible' and preview['reasons'] == ['finance_target_row_unverified']
+
+
 def test_p32_declines_missing_approval_stale_source_wrong_target_and_bad_sample(contract):
     c = contract
     sid = c.envelope['session_id']

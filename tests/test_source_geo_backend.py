@@ -14,6 +14,8 @@ from services.review_ui.server import Handler
 
 def test_database_mode_is_explicit_and_rejects_typos(monkeypatch):
     monkeypatch.delenv('URF_SOURCE_GEO_MODE', raising=False)
+    assert pg.database_mode()   # 운영 기본값은 PostgreSQL(#247). 파일 모드는 명시한 오프라인 시험에서만 쓴다.
+    monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'file')
     assert not pg.database_mode()
     monkeypatch.setenv('URF_SOURCE_GEO_MODE', 'postgres')
     assert pg.database_mode()

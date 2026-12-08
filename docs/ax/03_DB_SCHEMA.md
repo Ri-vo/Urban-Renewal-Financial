@@ -214,6 +214,8 @@ PR 보고 보강 기준: 2026-12-09 KST, main `88dfa3c6698c63a902076b5a56c8fc4a9
 
 ## 10. D5-B 보완 목록 (Codex의 좁은 작업 범위)
 
+D6-A 후속 직접 검토(2026-12-09, main `ede86669482df465635547242f914d2cee3561ae`): [04_DATA_LINEAGE.md §10](04_DATA_LINEAGE.md#10-d5-bd6-b-통합-검증-인계) L01~L07은 아래 G 항목과 같은 backlog이다. G04의 시장 raw/normalized 저장 구조 및 page evidence, G05의 거래→PNU→REB 일대일 검사 및 공고→주택형/경쟁률 SQL, G06의 PF observation key 및 도급공시 조회 게이트, G07의 market bundle 6 member/manifest/활성 선택, G08의 planning 조회 좌표·status 일부가 추가 확인됐다. G02/G03의 inspect_project canonical/충돌/세션 결속도 확인했다. 세부 근거·잔여는 04의 해당 절을 먼저 읽고 기존 확인을 반복하지 않는다. 특히 직접 공고→주택형 결합은 확인됐으나 정비사업 ID→공급 공고의 공식 관계·표본은 미검증이다. D5-B/D6-B는 통합 Queue로 인계한다.
+
 PR 보고에서 이미 확인된 역사적 검증을 재사용하며 D5-A의 DDL 표를 전면 재작성하지 않는다. 아래 잔여 항목만 코드/기존 자료에서 확인한다. REPORTED_OPERATIONAL/REPORTED_TEST는 재검증 범위를 좁힐 근거이지 전체 G 항목의 완료 판정이 아니다.
 
 | ID | 이미 확보한 근거 | 남은 상태 / 표적 작업 |

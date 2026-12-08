@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { createApiClient, LatestRequest } from '../src/api';
-import { boundIdList, MAX_CATALOG_ID_LIST, projectIndex, resolveCatalogLocation } from '../src/features/site-selection/NationwideCatalog';
+import { boundIdList, catalogSiteLinks, MAX_CATALOG_ID_LIST, projectIndex, resolveCatalogLocation } from '../src/features/site-selection/NationwideCatalog';
 import { atlasProjectsSchema, catalogSchema, type AtlasProjects } from '../src/features/site-selection/catalog-contract';
 const data = JSON.parse(execFileSync('python', ['-c', "import json; from services.review_ui.atlas_catalog import search; print(json.dumps(search('page_size=3'), ensure_ascii=True))"], { cwd: '..', encoding: 'utf8' }));
 test('actual catalog response validates and rejects fabricated geometry', async () => {
@@ -201,4 +201,17 @@ test('projectIndex associates markers across unified multi-edition responses', (
   const indexed = projectIndex(reply, `${natEdition},${regEdition}`);
   assert.equal(indexed.projects.size, 2);
   assert.equal(indexed.registered.get('site-nat')?.record.catalog_id, first.catalog_id);
+});
+test('#328 marker-verified site link fills a missing lookup without duplicating or overriding it', () => {
+  const ed = 'molit:15160169:' + 'a'.repeat(64);
+  const marker = (id: string) => ({ record: { catalog_id: `${ed}:${id}` } }) as never;
+  const bySite = new Map([['site-1', marker('1')], ['site-2', marker('2')], ['site-3', marker('3')]]);
+  const bindings = { 'site-2': `${ed}:2`, 'site-4': `${ed}:3` };
+  const counts = new Map<string, number>();
+  Object.values(bindings).forEach(id => counts.set(id, (counts.get(id) ?? 0) + 1));
+  const links = catalogSiteLinks(bindings, counts, bySite, [ed]);
+  assert.equal(links.get(`${ed}:1`), 'site-1');   // 조회가 비었어도 marker 관계로 한 행에 연결
+  assert.equal(links.get(`${ed}:2`), 'site-2');   // 조회와 marker가 같으면 하나
+  assert.equal(links.get(`${ed}:3`), 'site-4');   // 조회가 이미 다른 사업지에 연결했으면 marker로 덮지 않음
+  assert.equal([...links.values()].includes('site-3'), false);
 });

@@ -106,6 +106,18 @@ export function inViewportBounds([lon, lat]: [number, number], viewport?: AtlasV
   return lon >= west && lon <= east && lat >= south && lat <= north;
 }
 
+// 식별 조회(bindings)가 비어도 같은 판본에서 서버가 검증한 지도 marker의 site_id↔catalog_id(일대일)는 같은 관계다.
+// 조회에 있는 사업지·카탈로그 행과 겹치면 쓰지 않아 동일 사업지가 두 행으로 나오거나 비교가 갈리지 않게 한다(#328).
+export function catalogSiteLinks(bindings: Record<string, string>, bindingCounts: Map<string, number>,
+    bySite: Map<string, AtlasProject>, replyEditions: string[]) {
+  return new Map<string, string>([
+    ...Object.entries(bindings).filter(([, id]) =>
+      bindingCounts.get(id) === 1 && replyEditions.some(ed => id.startsWith(ed + ':'))).map(([site, id]) => [id, site] as [string, string]),
+    ...[...bySite].filter(([site, marker]) => !(site in bindings) && !bindingCounts.has(marker.record.catalog_id))
+      .map(([site, marker]) => [marker.record.catalog_id, site] as [string, string]),
+  ]);
+}
+
 export function projectIndex(reply?: AtlasProjects, edition?: string) {
   const projects = new Map<string, AtlasProject>();
   const registered = new Map<string, AtlasProject>();
@@ -352,8 +364,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projects, edition), [projects, edition]);
   const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
     && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
-  const byCatalogSite = new Map(Object.entries(bindings).filter(([, id]) =>
-    bindingCounts.get(id) === 1 && replyEditions.some(ed => id.startsWith(ed + ':'))).map(([site, id]) => [id, site]));
+  const byCatalogSite = catalogSiteLinks(bindings, bindingCounts, bySite, replyEditions);
   const matchesLocal = (facts: Facts) => matchesDiscoveryFilter(facts, full ? fullQuery : query);
   const catalogRow = (record: CatalogRecord): DiscoveryRow => {
     const marker = byId.get(record.catalog_id);
@@ -424,9 +435,13 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     return current ? { ...row, ...current, registered: current } : row;
   });
 
+  // 같은 등록 사업지는 식별 관계가 확인되기 전(siteId)과 후(catalog_id)의 행 id가 달라도 한 항목으로 본다.
+  const sameCompared = (a: DiscoveryRow, b: DiscoveryRow) =>
+    a.id === b.id || (!!a.registered && !!b.registered && a.registered.siteId === b.registered.siteId);
+
   function toggleCompare(row: DiscoveryRow) {
-    setComparison(current => current.some(item => item.id === row.id)
-      ? current.filter(item => item.id !== row.id) : [...current, row]);
+    setComparison(current => current.some(item => sameCompared(item, row))
+      ? current.filter(item => !sameCompared(item, row)) : [...current, row]);
   }
 
   const stageChoices = options?.stage_groups?.length
@@ -671,11 +686,11 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         <th scope="row"><button type="button" className="cv-link-button" onClick={event => onSelect(row, event.currentTarget)}>{row.name}</button></th>
         <td>{row.region || '미확인'}</td><td>{[displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '미확인'}</td>
         <td>{mapLabels[row.location]}</td><td>{reviewLabels[row.eligibility]}</td>
-        <td><CompareChoice row={row} checked={comparison.some(item => item.id === row.id)} onChange={toggleCompare} /></td>
+        <td><CompareChoice row={row} checked={comparison.some(item => sameCompared(item, row))} onChange={toggleCompare} /></td>
       </tr>)}</tbody>
     </table></div> : <ul ref={listRef} className="atlas-results" aria-label="사업지 검색 결과">{rows.map(row => {
       const isSelected = selected === row.id;
-      const isCompared = comparison.some(item => item.id === row.id);
+      const isCompared = comparison.some(item => sameCompared(item, row));
       return <li key={row.id} data-project-id={row.id} data-selected={isSelected || undefined} data-compared={isCompared || undefined}>
         <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
           <strong>{row.name}</strong>

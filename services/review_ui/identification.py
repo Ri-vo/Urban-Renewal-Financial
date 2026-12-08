@@ -44,7 +44,7 @@ def _dependency(path):
             return state.st_mtime_ns, state.st_size
         except OSError:
             return None
-    if os.environ.get('URF_SOURCE_GEO_MODE') == 'postgres' and os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'):
+    if os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') == 'postgres' and os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'):
         from .source_geo_postgres import connection
         from .atlas_parcels import InventoryUnavailable
         try:
@@ -79,7 +79,7 @@ def _load(edition):
 def project_relationships(catalog_id):
     edition = catalog_id.rpartition(':')[0]
     path = os.environ.get('URF_IDENTIFICATION_SNAPSHOT_FILE')
-    key = (edition, path, os.environ.get('URF_SOURCE_GEO_MODE'), os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'))
+    key = (edition, path, os.environ.get('URF_SOURCE_GEO_MODE', 'postgres'), os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'))
     dependency = _dependency(path)
     with _lock:
         now = monotonic()

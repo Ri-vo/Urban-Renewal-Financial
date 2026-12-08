@@ -48,8 +48,8 @@ def check(base):
         assert reviewed['project_review']['key'] == project
         assert reviewed['project_review']['spatial'] and reviewed['project_review']['finance']
     finance = request(base, '/api/x1/examples?case=synthetic')['result']['economics']
-    # The existing X1 synthetic contract expects revenue less modeled cost to equal 562.
-    assert finance['project_profit'] == 562
+    # Synthetic residential revenue minus direct construction and modeled financing: 1000 - 580 - 8.
+    assert finance['scope'] == 'partial' and finance['scoped_margin_after_finance'] == 412
     request(base, '/api/x1/examples?case=invalid', 400)
     request(base, '/assets/absent.js', 404)
     assert request(base, '/api/p32/market-evidence?site=gocheok4', 503)['error'] == 'market_snapshot_unavailable'

@@ -46,21 +46,32 @@ function RegionalSummary({ project }: { project: ProjectReview }) {
   </details>;
 }
 
-function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasConstruction, hasApprovals }: {
+function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasConstruction, hasApprovals, record, sourceUrl }: {
   project: ProjectReview; hasCatalogSource: boolean; hasMarketAction: boolean; hasConstruction: boolean; hasApprovals: boolean;
+  record?: CatalogRecord; sourceUrl: string | null;
 }) {
   const entries = Object.entries(project.assessment ?? {});
   const missing = entries.filter(([, row]) => row.status === 'missing').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const unavailable = entries.filter(([, row]) => row.status === 'unavailable').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const available = entries.filter(([key, row]) => !['missing', 'unavailable', 'queryable'].includes(row.status) &&
     row.sources.length > 0 && !(key === 'catalog' && hasCatalogSource) && !(key === 'market' && hasMarketAction) &&
-    !(key === 'construction' && hasConstruction) && !(key === 'approval' && hasApprovals));
+    !(key === 'construction' && hasConstruction) && !(key === 'approval' && hasApprovals))
+    .map(([key, row]) => ({ key, row, sources: row.sources.filter(item => {
+      const snapshot = record?.source_snapshot;
+      // Only hide the exact catalog supply evidence already rendered above.
+      const sameEdition = !!snapshot && (item.source_version === snapshot.edition_id && !!snapshot.edition_id ||
+        item.source_sha256 === snapshot.sha256 || item.source_version === `molit:15160169:${snapshot.sha256}`);
+      return !(key === 'planning' && record?.households != null && sourceUrl &&
+        item.source_record_id === '공급 예정 세대수' && evidenceUrl(item.source_url) === sourceUrl &&
+        sameEdition && item.reference_date === snapshot?.reference_date &&
+        (!item.relationship || item.relationship === 'observed'));
+    }) })).filter(entry => entry.sources.length > 0);
   return <>
-    {available.map(([key, row]) => <div key={key}>
+    {available.map(({ key, row, sources }) => <div key={key} className="atlas-related-item">
       <strong>{evidenceLabels[key] ?? '기타 자료'}</strong>
       {row.status === 'reference' && <span> · 참고 자료</span>}
       {row.status === 'observed' && <span> · 기록 자료</span>}
-      <ul>{row.sources.map((source, index) => <li key={index}>
+      <ul>{sources.map((source, index) => <li key={index}>
         {sourceLink(source.source_url, source.source_record_id ?? '원천 자료')}
         {source.reference_date && <> · {source.reference_date}</>}
         {source.relationship === 'candidate' && <> · 연결 후보</>}
@@ -178,7 +189,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const marker = atlasProjects?.projects.find(item => item.record.catalog_id === catalogId);
   const boundaries = atlasProjects?.boundaries.filter(item => item.catalog_id === catalogId) ?? [];
   const source = record?.source_snapshot;
-  const sourceName = record?.regional_source ? '지역 정비사업 자료' : '국토교통부 전국 도시정비사업 CSV';
+  const sourceName = record?.regional_source ? '지역 정비사업 자료' : '국토교통부';
   const sourceUrl = evidenceUrl(typeof record?.regional_source?.source_url === 'string' ? record.regional_source.source_url : source?.url);
   const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
@@ -207,42 +218,62 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       site_id: site.site_id, use_fallback: false, confirm_assumptions: true,
       ...(adoptSupply ? { regional_assumptions: ['total_units'] as ['total_units'] } : {}) }, selected, selected);
   }
-  return <section className="cv-surface cv-atlas-detail" aria-label="사업지 상세">
-    <div className="cv-head-row"><h3 ref={heading} tabIndex={-1}>{record?.raw_fields['구역명칭'] || registered?.name || '이름 미확인 후보'}</h3>
-      <button type="button" className="secondary" onClick={onBack}>상세 닫기</button></div>
-    <div className="cv-atlas-connection">
+  const reviewButton = project && (isActive
+    ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
+    : connectLock ? null
+    : onOpenCandidate ? <button type="button" className="primary" disabled={busy || switchBlocked} onClick={onOpenCandidate}>사업지 검토</button>
+    : <button type="button" className="primary" disabled={busy || !confirmed} onClick={connect}>
+        {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
+      </button>);
+  return <section className="cv-surface cv-atlas-detail atlas-project-detail" aria-label="사업지 상세">
+    <header className="atlas-detail-header">
+      <div className="cv-head-row"><h3 ref={heading} tabIndex={-1}>{record?.raw_fields['구역명칭'] || registered?.name || '이름 미확인 후보'}</h3>
+        <button type="button" className="secondary atlas-detail-close" aria-label="상세 닫기" onClick={onBack}>×</button></div>
+      {record && <>
+        <p className="atlas-detail-region">{marketLocation.region || '지역 미확인'}</p>
+        <div className="atlas-detail-tags">
+          <span>{displayLabel(record.raw_fields['사업유형']) || '유형 미확인'}</span>
+          <span title={record.raw_fields['현 사업추진단계'] || undefined}>{displayLabel(record.raw_fields['현 사업추진단계']) || '단계 미확인'}</span>
+        </div>
+      </>}
+    </header>
+    <div className="atlas-detail-actions">
+      {reviewButton}
+      {hasMarketAction && <button type="button" className="secondary" disabled={busy} onClick={event => {
+        if (lookup.source?.project_review && onProjectMarket) onProjectMarket(event.currentTarget, lookup.source, record ? marketLocation : undefined);
+        else if (record) onGeographicMarket?.(event.currentTarget, marketLocation);
+        else registered?.market?.(event.currentTarget);
+      }}>시장 분석</button>}
+    </div>
+    <div className="atlas-detail-feedback">
       {project ? <>
-        {project.status === 'catalog_only' && <p>사업 기본 정보로 검토를 시작하며, 미확인 자료는 별도 입력이 필요합니다.</p>}
-        {isActive ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
-          : connectLock ? <p>{connectLock}</p>
-          : onOpenCandidate ? <><button type="button" className="primary" disabled={busy || switchBlocked} onClick={onOpenCandidate}>사업지 검토 열기</button>
-            {switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}</> : <>
-            <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
-              onChange={event => setConfirmed(event.target.checked)} /> 기록된 사업지와 검토 자료의 범위를 확인했습니다.</label>
-            {project.regional_evidence?.assumptions.total_units && <label className="cv-atlas-confirm">
-              <input type="checkbox" checked={adoptSupply} disabled={busy}
-                onChange={event => setAdoptSupply(event.target.checked)} /> 공급 {project.regional_evidence.assumptions.total_units.value.toLocaleString('ko-KR')}세대를 분석 가정으로 사용
-            </label>}
-            <button type="button" className="primary" disabled={busy || !confirmed} onClick={connect}>
-              {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
-            </button>
-          </>}
+        {project.status === 'catalog_only' && <p>미확인 자료는 검토 단계에서 별도 입력</p>}
+        {!isActive && connectLock && <p>{connectLock}</p>}
+        {!isActive && !connectLock && onOpenCandidate && switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}
+        {!isActive && !connectLock && !onOpenCandidate && <>
+          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
+            onChange={event => setConfirmed(event.target.checked)} /> 기록된 사업지와 검토 자료의 범위를 확인했습니다.</label>
+          {project.regional_evidence?.assumptions.total_units && <label className="cv-atlas-confirm">
+            <input type="checkbox" checked={adoptSupply} disabled={busy}
+              onChange={event => setAdoptSupply(event.target.checked)} /> 공급 {project.regional_evidence.assumptions.total_units.value.toLocaleString('ko-KR')}세대를 분석 가정으로 사용
+          </label>}
+        </>}
       </> : connectLock && !catalogId ? <p>{connectLock}</p> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
         : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
       {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}
     </div>
-    {hasMarketAction && <button type="button" disabled={busy} onClick={event => {
-      if (lookup.source?.project_review && onProjectMarket) onProjectMarket(event.currentTarget, lookup.source, record ? marketLocation : undefined);
-      else if (record) onGeographicMarket?.(event.currentTarget, marketLocation);
-      else registered?.market?.(event.currentTarget);
-    }}>시장 분석</button>}
     {registered && <div className="atlas-registered-facts">{registered.facts}{children}
       <details><summary>등록 기록 출처와 기준일</summary>{registered.provenance}</details></div>}
-    {record && source && <dl className="cv-project-facts">
-      <div><dt>지역</dt><dd>{record?.raw_fields['시도']} {record?.raw_fields['시군구']}</dd></div>
-      <div><dt>사업 유형</dt><dd>{displayLabel(record?.raw_fields['사업유형']) || '미확인'}</dd></div>
-      <div><dt>추진 단계</dt><dd title={record.raw_fields['현 사업추진단계'] || undefined}>{displayLabel(record.raw_fields['현 사업추진단계']) || '미확인'}</dd></div>
-      <div><dt>공급 예정 세대수</dt><dd>{record.households === null ? '미확인' : `${record.households.toLocaleString('ko-KR')}세대`}{record.households !== null && sourceUrl && <> · {sourceLink(sourceUrl, '출처')}</>}</dd></div>
+    {record && source && <section className="atlas-detail-overview" aria-label="사업 개요">
+      <h4>사업 개요</h4>
+      <div className="atlas-detail-supply">
+        <span className="atlas-detail-muted">공급 예정 세대수</span>
+        <div className="atlas-detail-supply-line">
+          <div>{record.households == null ? <span className="atlas-detail-muted">미확인</span> : <><strong>{record.households.toLocaleString('ko-KR')}</strong><span> 세대</span></>}</div>
+          {record.households != null && sourceUrl && sourceLink(sourceUrl, '출처 ↗')}
+        </div>
+      </div>
+      <dl className="cv-project-facts atlas-detail-facts">
       <div><dt>사업시행자</dt><dd>{displayLabel(project?.basic_information?.fields['사업시행자']) ?? '미확인'}</dd></div>
       <div><dt>지도 위치</dt><dd>{marker ? <>
         {locationLabels[marker.location.kind]} · {marker.location.address ?? marker.location.pnu}
@@ -259,9 +290,10 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
               ? '확인 가능한 위치 없음' : '위치 자료 미조회'}</dd></div>
       {boundaries.length > 0 && <div><dt>참고 경계</dt><dd>참고 경계 {boundaries.length}건 · 공식 경계 미확인</dd></div>}
       <div><dt>법적 사업지 면적</dt><dd>{record.legal_site_area ?? '미확인'}</dd></div>
-    </dl>}
-    {record && source && <p>{sourceLink(sourceUrl, sourceName)}{source.reference_date && <> · 기준 {source.reference_date}</>}</p>}
-    <section className="atlas-project-evidence" aria-label="사업지 참고 자료"><h4>사업지 참고 자료</h4>
+      </dl>
+      <p className="atlas-detail-source">{sourceLink(sourceUrl, sourceName + (sourceUrl ? ' ↗' : ''))}{source.reference_date && <> · {source.reference_date.replace(/-/g, '.')} 기준</>}</p>
+    </section>}
+    <section className="atlas-project-evidence atlas-detail-related" aria-label="사업지 참고 자료">
     {project?.identity_conflict && <p role="status">공식 사업지 식별 자료가 일치하지 않습니다.</p>}
     {project && <RegionalSummary project={project} />}
     {extraRegional.loading && <p role="status">연결된 추가 지역 근거를 불러오는 중입니다.</p>}
@@ -306,13 +338,13 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <p role="status">일부 사업지 연결 근거에 추가 확인이 필요합니다.</p>}
     {project && <AtlasEvidenceSummary project={project} hasCatalogSource={!!(record && sourceUrl)}
       hasMarketAction={hasMarketAction} hasConstruction={contracts.length > 0 || contractObservations.length > 0}
-      hasApprovals={notices.length > 0 || approvals.length > 0} />}
+      hasApprovals={notices.length > 0 || approvals.length > 0} record={record} sourceUrl={sourceUrl} />}
     {project?.external_evidence?.contract_state === 'unavailable' && project.assessment?.construction?.status !== 'unavailable' &&
       <p role="status">도급 공시 조회 불가</p>}
     {project?.external_evidence?.approval_state === 'unavailable' && project.assessment?.approval?.status !== 'unavailable' &&
       <p role="status">인허가 자료 조회 불가</p>}
     </section>
-    {catalogId && <details><summary>공간 정보{membership && !failed && official.length === 0 ? ' · 공식 필지 소속 미확인' : ''}</summary>
+    {catalogId && <details className="atlas-detail-spatial"><summary>공간 정보{membership && !failed && official.length === 0 ? ' · 공식 필지 소속 미확인' : ''}</summary>
       <p role="status">{failed ? '필지 자료 조회 실패' : !membership ? '필지 자료 확인 중'
         : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건 · 공식 소속과 별개` : '확인된 참고 경계 교차 자료 없음'}</p>
       {failed && <button type="button" className="cv-link-button" onClick={() => {

@@ -359,3 +359,57 @@
   .atlas-layout[data-catalog-inspector="open"] .atlas-inspector-pane { grid-area: 2 / 1; }
   .atlas-reopen-parcels { bottom: 7px; inset-inline-end: 7px; }
 }
+
+/* Atlas candidate inspector: local layout only. */
+.peak-app .atlas-inspector-pane .atlas-project-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+.peak-app .atlas-project-detail .atlas-detail-header { display: grid; gap: 7px; }
+.peak-app .atlas-project-detail .cv-head-row { display: flex; justify-content: space-between; align-items: center; margin: 0; }
+.peak-app .atlas-project-detail .cv-head-row h3 { font-size: 21px; overflow-wrap: anywhere; }
+.peak-app .atlas-project-detail .atlas-detail-close {
+  width: 30px; min-width: 30px; min-height: 30px; height: 30px;
+  padding: 0; margin: 0; border: 0; background: transparent; color: var(--muted); font-size: 22px;
+}
+.peak-app .atlas-project-detail :is(.atlas-detail-region,.atlas-detail-source,.atlas-detail-feedback p) {
+  margin: 0; color: var(--muted); font-size: 12px; line-height: 1.5;
+}
+.atlas-detail-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+.atlas-detail-tags > span { padding: 3px 7px; border-radius: 4px; background: var(--surface-alt); font-size: 12px; overflow-wrap: anywhere; }
+.atlas-detail-actions { display: flex; gap: 8px; margin-top: 16px; }
+.atlas-detail-actions:empty,.atlas-detail-feedback:empty,.atlas-detail-related:empty { display: none; }
+.peak-app .atlas-project-detail .atlas-detail-actions > button {
+  flex: 1 1 0; min-width: 0; width: auto; height: auto; min-height: 36px; margin: 0;
+  padding: 7px 6px; font-size: 13px; line-height: 1.35; white-space: normal;
+}
+.atlas-detail-feedback { display: grid; gap: 7px; margin-top: 7px; }
+.atlas-detail-overview { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+.peak-app .atlas-project-detail .atlas-detail-overview > h4 { margin: 0 0 13px; font-size: 14px; }
+.atlas-detail-muted { color: var(--muted); font-size: 12px; }
+.atlas-detail-supply { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.atlas-detail-supply-line { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.atlas-detail-supply-line strong { font-size: 32px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.atlas-detail-supply-line a { flex: none; white-space: nowrap; font-size: 12px; }
+.peak-app .atlas-inspector-pane .atlas-project-detail .atlas-detail-facts { display: grid; gap: 0; margin: 8px 0; }
+.peak-app .atlas-inspector-pane .atlas-project-detail .atlas-detail-facts > div {
+  display: grid; grid-template-columns: minmax(90px, 0.85fr) minmax(0, 1.45fr);
+  align-items: baseline; gap: 8px; padding: 7px 0; margin: 0; border: 0;
+}
+.peak-app .atlas-project-detail .atlas-detail-facts :is(dt,dd) { margin: 0; font-size: 13px; line-height: 1.45; }
+.peak-app .atlas-project-detail .atlas-detail-facts dt { color: var(--muted); }
+.peak-app .atlas-project-detail .atlas-detail-facts dd { text-align: end; min-width: 0; overflow-wrap: anywhere; }
+.peak-app .atlas-project-detail .atlas-detail-facts dd button { display: block; margin: 5px 0 0 auto; font-size: 12px; }
+.peak-app .atlas-project-detail .atlas-detail-source { margin: 3px 0 12px; }
+.peak-app .atlas-project-detail .atlas-detail-related { display: grid; gap: 0; padding: 0; margin: 0; border: 0; }
+.peak-app .atlas-project-detail .atlas-detail-related:empty { display: none; }
+.peak-app .atlas-project-detail :is(.atlas-detail-related > details,.atlas-detail-spatial) {
+  margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--line); background: transparent; border-radius: 0;
+}
+.peak-app .atlas-project-detail :is(.atlas-detail-related > details,.atlas-detail-spatial) > summary {
+  padding: 0; margin: 0; font-size: 13px; line-height: 1.5;
+}
+.peak-app .atlas-project-detail .atlas-related-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.peak-app .atlas-project-detail .atlas-related-item ul { margin: 6px 0 0; padding-inline-start: 17px; }

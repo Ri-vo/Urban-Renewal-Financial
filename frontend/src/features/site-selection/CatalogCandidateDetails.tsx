@@ -233,7 +233,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     <section className="atlas-project-evidence" aria-label="사업지 연결 근거"><h4>사업지 연결 근거</h4>
     {project?.assessment && <details><summary>연결 자료 현황 · {Object.values(project.assessment).filter(item =>
       item.status === 'missing' || item.status === 'unavailable').length}개 항목 확인 필요</summary>
-      <ProjectEvidenceStatus project={project} /></details>}
+      <ProjectEvidenceStatus project={project} compactSources /></details>}
     {project && <RegionalEvidence project={project} />}
     {extraRegional.loading && <p role="status">연결된 추가 지역 근거를 불러오는 중입니다.</p>}
     {extraRegional.items.map(item => <RegionalEvidence key={item.regional_evidence?.catalog_id ?? item.catalog_id} project={item} />)}

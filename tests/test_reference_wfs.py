@@ -1,18 +1,14 @@
-"""Offline HTTP contract for the fixed administrative reference."""
+"""Offline contract for the WFS provider used by the team review CLI."""
 from copy import deepcopy
-from http.client import HTTPConnection
-from http.server import ThreadingHTTPServer
 import json
-from threading import Thread
 import unittest
 from unittest.mock import MagicMock, patch
 
 import requests
 from urllib3.exceptions import ReadTimeoutError
 
-from services.review_ui.server import Handler
+from services.review_ui.reference_wfs import WfsUnavailable, get_district_reference
 
-PATH = "/api/atlas/reference-wfs"
 FIXTURE_RING = [[126.82, 37.48], [126.89, 37.48], [126.89, 37.51],
                 [126.82, 37.51], [126.82, 37.48]]
 
@@ -38,38 +34,19 @@ def upstream_response(body, status=200):
 
 
 class ReferenceWfsTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
-        cls.thread.start()
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-        cls.thread.join()
-
-    def get(self, path=PATH):
-        conn = HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
-        try:
-            conn.request("GET", path)
-            result = conn.getresponse()
-            self.assertEqual(result.getheader("Cache-Control"), "no-store")
-            return result.status, json.load(result)
-        finally:
-            conn.close()
-
     @patch("services.review_ui.reference_wfs.requests.get")
-    def test_gate_query_and_missing_key_do_not_contact_provider(self, provider):
+    def test_missing_key_does_not_contact_provider(self, provider):
         with patch.dict("os.environ", {}, clear=True):
-            self.assertEqual(self.get(), (404, {"error": "not_found"}))
-        with patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1"}, clear=True):
-            self.assertEqual(self.get(PATH + "?sig_cd=11680"), (400, {"error": "invalid_wfs_query"}))
             self.assertEqual(self.get(), (503, {"error": "credential_missing"}))
         provider.assert_not_called()
 
-    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private-key"}, clear=True)
+    def get(self):
+        try:
+            return 200, get_district_reference()
+        except WfsUnavailable as error:
+            return error.status, {"error": str(error)}
+
+    @patch.dict("os.environ", {"v_world_api": "private-key"}, clear=True)
     @patch("services.review_ui.reference_wfs.requests.get")
     def test_valid_response_allowlists_public_geometry_and_provenance(self, provider):
         provider.return_value = upstream_response(json.dumps(upstream_fixture()).encode())
@@ -93,7 +70,7 @@ class ReferenceWfsTests(unittest.TestCase):
         self.assertIn("<ogc:Literal>11530</ogc:Literal>", kwargs["params"]["filter"])
         self.assertFalse(kwargs["allow_redirects"])
 
-    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True)
+    @patch.dict("os.environ", {"v_world_api": "private"}, clear=True)
     @patch("services.review_ui.reference_wfs.requests.get")
     def test_rejects_empty_malformed_wrong_identity_crs_and_geometry(self, provider):
         empty, wrong_crs, duplicate, wrong_id = [upstream_fixture() for _ in range(4)]
@@ -120,7 +97,7 @@ class ReferenceWfsTests(unittest.TestCase):
             provider.return_value = upstream_response(body)
             self.assertEqual(self.get(), (502, {"error": "wfs_invalid_response"}))
 
-    @patch.dict("os.environ", {"ATLAS_ENABLE_REFERENCE_WMS": "1", "v_world_api": "private"}, clear=True)
+    @patch.dict("os.environ", {"v_world_api": "private"}, clear=True)
     @patch("services.review_ui.reference_wfs.requests.get")
     def test_timeout_transport_and_http_errors_are_sanitized_then_recover(self, provider):
         interrupted = upstream_response(b"")

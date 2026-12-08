@@ -88,6 +88,9 @@ def build_r5_pipeline(*, calculate=True):
     """Opt-in offline X1 example; not the standard Review Recorded entry."""
     request = classified_r5_request()
     source = inspect('recorded')['response']
+    # 기록 자료를 읽지 못하면(예: DB 모드인데 DB 없음) 아래 분해가 TypeError로 끝나 500이 되지 않도록 명시적 자료 불가로 알린다(#247).
+    if not source.get('records'):
+        raise R5InputError('r5_recorded_source_unavailable')
     site, = source['records']
     if site['fields']['site_name']['value'] != '고척4':
         raise R5InputError('r5_recorded_candidate_changed')

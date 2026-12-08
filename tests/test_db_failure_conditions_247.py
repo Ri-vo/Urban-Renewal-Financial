@@ -76,3 +76,13 @@ def test_database_invalid_query_and_internal_failure_stay_distinct(mode, monkeyp
     assert get(CATALOG) == (400, {'error': 'invalid_catalog_query'})
     monkeypatch.setattr('services.review_ui.source_geo_postgres.catalog', broken)
     assert get(CATALOG) == (503, {'error': 'catalog_unavailable'})
+
+
+def test_offline_r5_example_reports_unavailable_source_instead_of_crashing(mode):
+    """기록 자료를 읽을 수 없는 DB 모드에서 R5 예시는 TypeError(500)가 아니라 명시적 자료 불가 오류다."""
+    from services.x1_consumer.factory import build_pipeline
+    from services.x1_consumer.sessions import SessionError
+
+    mode('postgres')
+    with pytest.raises(SessionError, match='r5_recorded_source_unavailable'):
+        build_pipeline('r5_gocheok_hybrid', calculate=False)

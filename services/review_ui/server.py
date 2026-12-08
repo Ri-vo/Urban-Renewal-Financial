@@ -214,9 +214,9 @@ class Handler(ApiHandler):
                 feature['properties'].pop(key, None)
         return [parcel_membership(feature, membership) for feature in features]
 
-    def atlas_address_search(self, keyword):
+    def atlas_address_search(self, keyword, page=1):
         from .atlas_address import official_address_search
-        return official_address_search(keyword)
+        return official_address_search(keyword, page)
 
     def atlas_parcel_request(self, parsed):
         from domain.site_parcel_membership import valid_pnu
@@ -231,8 +231,8 @@ class Handler(ApiHandler):
                     if set(selection) != {'pnu'} or len(values) != 1 or not PNU.fullmatch(values[0]):
                         raise ValueError('invalid_parcel_selection')
                     return self.respond(*resolve_parcel(self, values[0]))
-                keyword = parse_search(parsed.query)
-                return self.respond(*search_response(self, keyword, self.atlas_address_search))
+                keyword, page = parse_search(parsed.query)
+                return self.respond(*search_response(self, keyword, self.atlas_address_search, page=page))
             query = parse_qs(parsed.query, keep_blank_values=True)
             if (set(query) != {'pnu', 'edition'} or any(len(values) != 1 for values in query.values())
                     or not valid_pnu(query['pnu'][0]) or not 1 <= len(query['edition'][0]) <= 120):

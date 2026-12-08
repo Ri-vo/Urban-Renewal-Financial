@@ -43,11 +43,13 @@ const viewport = collection.extend({
   reason: z.enum(['insufficient_zoom', 'feature_limit', 'identity_conflict']).optional(),
 });
 const search = collection.extend({
-  state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_retryable', 'address_service_unavailable']),
+  state: z.enum(['matched', 'partial', 'unmatched', 'candidates', 'address_page_exhausted', 'address_search_limit', 'address_retryable', 'address_service_unavailable']),
   reason: z.enum(['rate_limited', 'access_denied', 'provider_http_failure', 'transport_failure',
     'missing_credentials', 'invalid_payload', 'provider_error']).optional(),
   candidates: z.array(z.object({ road_address: z.string(), lot_address: z.string().default(''),
     pnu: pnu.nullable().catch(null), different_road: z.boolean() })).default([]),
+  pagination: z.object({ page: z.number().int().positive(), page_size: z.number().int().positive(),
+    total_count: z.number().int().nonnegative(), has_next: z.boolean() }).optional(),
   administrative_lookup: z.object({ requested_pnu: pnu, matched_pnu: pnu, effective_date: z.string(),
     basis: z.literal('legal_dong_code_change') }).optional(),
 });
@@ -69,6 +71,7 @@ const details = z.object({
 
 export type ParcelFeature = z.infer<typeof feature>;
 export type ParcelDetails = z.infer<typeof details>;
+export type AddressPagination = NonNullable<z.infer<typeof search>['pagination']>;
 export type AddressCandidate = z.infer<typeof search>['candidates'][number];
 type Bounds = [number, number, number, number];
 
@@ -108,10 +111,11 @@ export function isExactAddress(candidate: AddressCandidate, q: string) {
   return !!query && !candidate.different_road && (address === query || address.endsWith(' ' + query));
 }
 
-export async function searchParcels(q: string, signal: AbortSignal) {
+export async function searchParcels(q: string, signal: AbortSignal, page?: number) {
   if (pnu.safeParse(q).success) return resolvePnu(q, signal);
-  const reply = await get('address-search', { q }, search, signal);
-  if (reply.state !== 'candidates') return reply;
+  const reply = await get('address-search', { q, ...(page === undefined ? {} : { page: String(page) }) }, search, signal);
+  if (reply.pagination && reply.pagination.page !== (page ?? 1)) throw Error('atlas_address_page_mismatch');
+  if (reply.state !== 'candidates' || page !== undefined || reply.pagination?.has_next) return reply;
   const exact = reply.candidates.filter(candidate => isExactAddress(candidate, q));
   if (exact.length !== 1 || !exact[0].pnu) return reply;
   return resolvePnu(exact[0].pnu, signal);

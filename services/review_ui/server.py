@@ -5,6 +5,7 @@ import json
 import os
 import re
 import signal
+import socket
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -23,6 +24,7 @@ from .atlas_parcels import InventoryUnavailable
 
 from . import atlas_reference_tiles, runtime
 from .request_capacity import RequestCapacity
+from .read_request import read_request, ReadRequestCancelled
 from .reference_wms import InvalidTile, WmsUnavailable
 from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
                            MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
@@ -673,6 +675,30 @@ class Handler(ApiHandler):
         self.wfile.write(body)
 
     def do_GET(self):
+        parsed = urlsplit(self.path)
+        spatial = parsed.path in ('/api/atlas/display-parcels', '/api/atlas/administrative-boundaries') or (
+            parsed.path in ('/api/atlas/planning', '/api/atlas/buildings') and
+            parse_qs(parsed.query).get('view') == ['map'])
+        alpha = getattr(self.server, 'alpha_access', None)
+        # EOF means abort only under this authenticated ingress contract. Direct
+        # HTTP clients may legitimately half-close their request and await a reply.
+        trusted_ingress = (alpha is not None and alpha.secure and
+            getattr(self, 'alpha_workspace', None) is not None and
+            self.client_address[0] in getattr(self.server, 'atlas_read_cancel_peers', frozenset(('127.0.0.1', '::1'))) and
+            self.request_version == 'HTTP/1.0' and
+            self.headers.get('Connection', '').lower() == 'close' and
+            self.headers.get('Content-Length') in (None, '0') and
+            isinstance(getattr(self, 'connection', None), socket.socket))
+        if spatial and trusted_ingress:
+            try:
+                with read_request(self.connection):
+                    return self._do_GET()
+            except ReadRequestCancelled:
+                self.close_connection = True
+                return
+        return self._do_GET()
+
+    def _do_GET(self):
         parsed=urlsplit(self.path)
         if parsed.path == '/ready':
             return self.readiness()
@@ -997,13 +1023,15 @@ class Handler(ApiHandler):
         self.wfile.write(body)
 
 
-def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False, alpha_access=None):
+def create_server(host, port, *, origins=None, management_dsn=None, management_memory=False, alpha_access=None, read_cancel_peers=None):
     if management_dsn and management_memory:
         raise ValueError('Business PostgreSQL and temporary memory are mutually exclusive')
     if alpha_access is not None and origins != frozenset((alpha_access.origin,)):
         raise ValueError('Alpha origin must match server origins')
+    cancel_peers = runtime.atlas_read_cancel_peers(read_cancel_peers)
     server = ThreadingHTTPServer((host, port), Handler)
     server.alpha_access = alpha_access
+    server.atlas_read_cancel_peers = cancel_peers
     if alpha_access is not None:
         server.alpha_stores = {}
         server.alpha_active = {}
@@ -1046,7 +1074,8 @@ def main():
             runtime.business_security_acceptance(management_dsn)
         server = create_server(args.host, args.port, origins=origins,
                                management_dsn=management_dsn,
-                               management_memory=args.management_memory, alpha_access=alpha_access)
+                               management_memory=args.management_memory, alpha_access=alpha_access,
+                               read_cancel_peers=os.environ.get('URF_ATLAS_READ_CANCEL_PEERS'))
     except ValueError as error:
         parser.error(str(error))
 

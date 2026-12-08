@@ -53,3 +53,7 @@ location / {
 tests/test_alpha_access.py, services/management/test_postgres_repository.py, 전체 core 및 frontend typecheck/build를 #235/#236 최종 통합 트리에서 실행한다. 실제 HTTPS 프록시 쿠키 속성, 재방문, 위조 헤더·교차 워크스페이스 요청, 동일 참조 사업 등록, PostgreSQL 재시작, P34 다운로드, 실제 데이터 권리·DB 역할 및 롤백을 별도로 검증한다. 이 설정 문서는 운영 검증 결과가 아니다.
 
 업스트림은 버퍼링된 HTTP/1.0 요청과 Nginx가 계산한 Content-Length를 사용한다. 브라우저의 Content-Length를 수동으로 복사하지 않는다. Chunked/중복 Content-Length 헤더는 백엔드에서 거부한다. 실제 프록시에서 HTTP/2 브라우저 POST가 정상 변환되고 P34 XLSX가 다운로드되는지 확인한다.
+
+### Atlas 지도 읽기 취소 (#292)
+
+`URF_ATLAS_READ_CANCEL_PEERS`는 인증된 HTTPS ingress의 HTTP1.0/Connection-close 지도 GET에서 DB 읽기 취소를 허용할 **정확한 private proxy IP**만 지정한다. 기본값은 loopback이며 Docker 전체 대역을 자동 신뢰하지 않는다. CIDR/wildcard/public IP는 거절한다. Docker gateway를 승인받아 한 주소씩 등록하고 실제 Nginx client-abort 전달·취소된 연결 폐기·다른 workspace를 검증해야 한다. 이 설정은 DB/HTTP 상한과 별개다. libpq 안전 취소 기능이 없으면 기존 SQL timeout을 유지한다. 운영 적용은 별도 승인하며 자세한 근거는 [#292 운영 후속](../docs/evidence/atlas-live-db-292.md)에 기록한다.

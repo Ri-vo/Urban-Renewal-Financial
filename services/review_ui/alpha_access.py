@@ -21,7 +21,7 @@ HEALTH = frozenset(('/health', '/ready'))
 INTERNAL_ONLY = frozenset((
     '/sp2.html', '/api/atlas/sp2-synthetic-reference',
     '/api/atlas/reference-wfs', '/api/atlas/reference-wms',
-    '/api/x1/schema', '/api/x1/comparison-schema', '/api/x1/source-schema',
+    '/api/x1/examples', '/api/x1/schema', '/api/x1/comparison-schema', '/api/x1/source-schema',
     '/api/b2/schema',
 ))
 

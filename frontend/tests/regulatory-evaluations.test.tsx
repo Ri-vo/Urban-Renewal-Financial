@@ -474,7 +474,7 @@ test('Screening UI displays compact regulatory table, ratio summary, and preserv
   assert.match(markup, /상한 초과 \(\+0\.25%p · 법적 준수 판정 아님\)/);
   assert.match(markup, /용적률<\/span><strong[^>]*>269\.80%<\/strong>/);
   assert.match(markup, /후속 변경 기록이 있어 현재 유효한 인가판본을 확인해야 합니다/);
-  assert.match(markup, /근거·판본 열람/);
+  assert.match(markup, /검토 자료 열람/);
   assert.doesNotMatch(markup, /고시 이력 및 상세 근거|상세 근거 보기/);
 
   // ClaimBoundary axes (preserved for DecisionBrief) still reflect regulatory evaluations.
@@ -533,12 +533,18 @@ test('EvidenceReader exposes categorized regulatory provenance without L3 diagno
   const session = makeRawSession();
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
-  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
   await act(async () => { trigger.props.onClick(); });
 
   const noticesText = JSON.stringify(renderer.toJSON());
   assert.match(noticesText, /고시별 공개 수치 비교/);
   assert.match(noticesText, /limit-2024/);
+  const arithmetic = renderer.root.findByProps({ 'aria-label': '비율 산식 검산 및 상한 비교' });
+  assert.equal(arithmetic.type, 'details');
+  assert.equal(arithmetic.props.open, undefined);
+  const warning = renderer.root.findByProps({ 'aria-label': '비율 검산 및 상한 비교 주의' });
+  assert.match(textOf(warning), /상한 초과/);
+  assert.equal(arithmetic.findAll(node => node === warning).length, 0);
   assert.match(noticesText, /permit-99/);
   assert.equal(noticesText.includes('규제 근거 해시'), false);
   assert.equal(noticesText.includes('R1 근거 결속'), false);

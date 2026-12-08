@@ -56,7 +56,7 @@ with sync_playwright() as p:
   note.fill('세 진입점 왕복 후 유지할 메모')
   before_storage=page.evaluate('JSON.stringify(sessionStorage)')
   for entry in ('Inspector','Screening','Brief'):
-   opener=page.get_by_role('button',name=('검토 근거 보기' if entry == 'Screening' else entry+' 근거·판본 열람'),exact=True)
+   opener=page.get_by_role('button',name=('검토 자료 열람' if entry == 'Screening' else entry+' 근거·판본 열람'),exact=True)
    opener.press('Enter');expect(page.get_by_role('dialog')).to_be_visible()
    for key in ('Tab','Shift+Tab')*3:
     page.keyboard.press(key);assert page.get_by_role('dialog').evaluate('(el)=>el.contains(document.activeElement)')

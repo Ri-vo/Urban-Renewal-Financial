@@ -5,7 +5,7 @@ import type {
 } from '../../contracts';
 import {
   arithmeticStatusLabels, limitRelationLabels, modeLabel, observationLabel, plainText,
-  projectCoverageLabels, queryCoverageLabels, queryScopeLabels, ratioDefinitionLabels,
+  projectCoverageLabels, queryScopeLabels, ratioDefinitionLabels,
   ratioFieldLabels, ratioMetricLabels, reasonLabel, regulatoryReasonLabel, rightsLabel,
   sourceName, spatialEvalStatusLabels, spatialLayerLabels, spatialRelationLabels,
 } from '../screening/evidence-copy';
@@ -18,7 +18,7 @@ import { ConstructionObservation } from '../finance/RetainedConstructionEvidence
 import {
   candidateEvidenceContext, computeEvidenceCategories, evidenceContext,
   evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl, groupObservedFields,
-  groupSpatialQueries, projectCandidateEvidence, projectCandidateRegulatoryEvaluations,
+  groupSpatialDisplayScopes, groupSpatialQueries, projectCandidateEvidence, projectCandidateRegulatoryEvaluations,
   projectEvidence, projectRegulatoryEvaluations, selectedEvidenceRow, sessionEvidence,
   type EvidenceCategory, type EvidenceContext, type EvidenceEntry,
 } from './evidence-reader';
@@ -34,7 +34,6 @@ const fieldLabels: Record<string, string> = {
 };
 const RATIO_KEYS: readonly RatioMetricKey[] = ['BCR', 'FAR'];
 const availabilityLabels = {
-  available: '확인',
   reference: '참고',
   unavailable: '조회 실패',
   missing: '미확보',
@@ -123,7 +122,9 @@ function matchesApprovalWithPublishedNotice(
 function RatioArithmeticDetails({
   metric,
   obs,
+  showPublished = true,
 }: {
+  showPublished?: boolean;
   metric: RatioMetricKey;
   obs: RatioEvaluation['observations'][number];
 }) {
@@ -136,10 +137,10 @@ function RatioArithmeticDetails({
   const statusLabel = arithmeticStatusLabels[obs.arithmetic.arithmetic_status];
 
   return (
-    <details className={`peak-reader-ratio-detail${mismatch ? ' is-mismatch' : ''}`} open={mismatch}>
-      <summary>
-        <span>{ratioMetricLabels[metric]} ({metric}) · {formatDotDate(obs.evidence.reference_date) ?? obs.evidence.document_id}</span>
-        <strong>{obs.published_percent}%</strong>
+    <div className={`peak-reader-ratio-detail${mismatch ? ' is-mismatch' : ''}`}>
+      <h6>
+        <span>{ratioMetricLabels[metric]}</span>
+        {showPublished && <strong>{obs.published_percent}%</strong>}
         <span className="cv-axis-status" data-tone={mismatch ? 'review' : obs.arithmetic.arithmetic_status === 'matches_published' ? 'recorded' : 'neutral'}>
           {statusLabel}
         </span>
@@ -148,11 +149,9 @@ function RatioArithmeticDetails({
             ? limitRelationLabels[obs.limit_comparison.relation]
             : '적용 상한 미확인'}
         </span>
-      </summary>
+      </h6>
       <div className="peak-reader-ratio-body">
         <dl className="peak-reader-provenance">
-          <div><dt>고시 판본</dt><dd>{obs.evidence.document_id} ({obs.evidence.reference_date ?? '기준일 미확인'})</dd></div>
-          <div><dt>공고 비율</dt><dd>{obs.published_percent}%</dd></div>
           <div><dt>산식 검산</dt><dd>{obs.arithmetic.calculated_percent ? `${obs.arithmetic.calculated_percent}%` : statusLabel}</dd></div>
           <div><dt>산정 정의</dt><dd>{ratioDefinitionLabels[obs.definition] ?? obs.definition}</dd></div>
           {locator && <div><dt>문서 위치</dt><dd>{locator}</dd></div>}
@@ -180,7 +179,7 @@ function RatioArithmeticDetails({
           <p className="peak-reader-muted">상한 비교 보류: {regulatoryReasonLabel(obs.limit_comparison.reason)}</p>
         )}
       </div>
-    </details>
+    </div>
   );
 }
 
@@ -231,6 +230,19 @@ function NoticesCategory({
   }
   const matchedObs = allObs.filter(item => item.matched);
   const unmatchedObs = allObs.filter(item => !item.matched);
+  const ratioExceptions = allObs.filter(({ obs }) =>
+    obs.arithmetic.arithmetic_status === 'differs_from_published' || obs.limit_comparison.relation === 'above_limit',
+  );
+  const noticeRatios = noticeList.map(notice => ({
+    notice,
+    entries: matchedObs.filter(({ obs }) => matchesPublishedNotice(obs, notice)),
+  })).filter(({ entries }) => entries.length > 0);
+  const sharedFar = noticeRatios.length > 1 && noticeRatios.every(({ entries }) => (
+    entries.filter(item => item.metric === 'FAR').length === 1
+  )) ? noticeRatios[0].entries.find(item => item.metric === 'FAR')?.obs.published_percent : undefined;
+  const commonFar = sharedFar && noticeRatios.every(({ entries }) => entries.some(({ metric, obs }) =>
+    metric === 'FAR' && obs.published_percent === sharedFar && !ratioExceptions.some(item => item.obs === obs),
+  )) ? sharedFar : undefined;
 
   const conflicts = [
     ...(bcr?.conflicts.map(c => ({ metric: 'BCR' as const, entry: c })) ?? []),
@@ -294,7 +306,7 @@ function NoticesCategory({
             <h3>고시별 공개 수치 비교</h3>
             <p className="peak-reader-muted">{authorities.join(' · ')}</p>
             <div className="evidence-table">
-              <table aria-label="고시별 공개된 수치">
+              <table aria-label="고시별 공개된 수치" style={noticeList.length > 3 ? { minWidth: 120 + noticeList.length * 150 } : undefined}>
                 <thead>
                   <tr>
                     <th scope="col">항목</th>
@@ -396,24 +408,40 @@ function NoticesCategory({
         </section>
       )}
 
-      {(matchedObs.length > 0 || unmatchedObs.length > 0) && (
-        <section className="peak-reader-section" aria-label="비율 산식 검산 및 상한 비교">
-          <details className="peak-reader-details" open={hasConflictStatus || unmatchedObs.length > 0 || allObs.some(({ obs }) =>
-            obs.arithmetic.arithmetic_status === 'differs_from_published' || obs.limit_comparison.relation === 'above_limit')}>
-          <summary>{matchedObs.length > 0 ? '고시별 비율 검산 및 상한 비교' : '개별 고시 비율 검증'}</summary>
-          <div className="peak-reader-ratio-list">
-            {(matchedObs.length > 0 ? matchedObs : unmatchedObs).map(({ metric, obs }, idx) => (
-              <RatioArithmeticDetails key={`${metric}-${obs.evidence.document_id}-${idx}`} metric={metric} obs={obs} />
+      {ratioExceptions.length > 0 && (
+        <section className="cv-regulatory-conflict" role="status" aria-label="비율 검산 및 상한 비교 주의">
+          <ul className="peak-reader-clean-list">
+            {ratioExceptions.map(({ metric, obs }, idx) => (
+              <li key={idx}>
+                {obs.evidence.document_id} ({obs.evidence.reference_date ?? '기준일 미확인'}) · {ratioMetricLabels[metric]} {obs.published_percent}%
+                {obs.arithmetic.arithmetic_status === 'differs_from_published' && <> · 산식 불일치 {obs.arithmetic.calculated_percent && ' (' + obs.arithmetic.calculated_percent + '%)'}</>}
+                {obs.limit_comparison.relation === 'above_limit' && <> · 기록 상한 초과 (법적 준수 판정 아님)</>}
+              </li>
             ))}
-          </div>
-          {matchedObs.length > 0 && unmatchedObs.length > 0 && (
-            <div className="peak-reader-ratio-list">
-              <h5>비교표 외 독립 고시 관측</h5>
-              {unmatchedObs.map(({ metric, obs }, idx) => (
-                <RatioArithmeticDetails key={`unmatched-${metric}-${idx}`} metric={metric} obs={obs} />
-              ))}
-            </div>
-          )}
+          </ul>
+        </section>
+      )}
+
+      {allObs.length > 0 && (
+        <details className="peak-reader-details" aria-label="비율 산식 검산 및 상한 비교">
+          <summary>고시별 비율 검산 및 상한 비교</summary>
+          <div className="peak-reader-ratio-list">
+            {commonFar && <p>비교표 내 검산 자료의 용적률 공통 고시값 · {commonFar}%</p>}
+            {noticeRatios.map(({ notice, entries }) => (
+              <section key={notice.number} className="peak-reader-ratio-notice">
+                <h5>{notice.number} · {formatDotDate(notice.publication_date)}</h5>
+                {entries.map(({ metric, obs }, idx) => (
+                  <RatioArithmeticDetails key={idx} metric={metric} obs={obs} showPublished={!(commonFar && metric === 'FAR')} />
+                ))}
+              </section>
+            ))}
+            {unmatchedObs.length > 0 && noticeRatios.length > 0 && <h5>비교표 외 독립 고시 관측</h5>}
+            {unmatchedObs.map(({ metric, obs }, idx) => (
+              <section key={idx} className="peak-reader-ratio-notice">
+                <h5>{obs.evidence.document_id} · {formatDotDate(obs.evidence.reference_date) ?? '기준일 미확인'}</h5>
+                <RatioArithmeticDetails metric={metric} obs={obs} />
+              </section>
+            ))}
           {comparableHistory.length > 0 && (
             <ul className="peak-reader-history-list">
               {comparableHistory.map(({ metric, change: c }, idx) => (
@@ -423,8 +451,8 @@ function NoticesCategory({
               ))}
             </ul>
           )}
-          </details>
-        </section>
+          </div>
+        </details>
       )}
 
       {registryRows.length > 0 && (
@@ -550,13 +578,16 @@ function SpatialCategory({
     );
   }
 
+  const scopes = groupSpatialDisplayScopes(groups);
+
   return (
     <div className="peak-reader-section-stack">
       <div className="peak-reader-section-head">
         <h3>공간 규제 조회 근거</h3>
         <p className="peak-reader-muted">조회 범위 기준의 도형 교차 기록이며 법적 적합성·사업 전역 확정 판정이 아닙니다.</p>
       </div>
-      {groups.map(group => {
+      {scopes.map(groups => {
+        const group = groups[0];
         if (!group.queried) {
           return (
             <section key={group.groupKey} className="peak-reader-group">
@@ -585,98 +616,99 @@ function SpatialCategory({
           <section key={group.groupKey} className="peak-reader-group" aria-label={`${scopeLabel} 공간 규제 조회 근거`}>
             <div className="peak-reader-group-head">
               <div>
-                <strong>조회 대상: {scopeLabel}</strong>
+                <strong>{scopeLabel}{group.pnu && <> · {group.pnu}</>}</strong>
                 <p className="peak-reader-muted">
                   {projectCoverageLabels[group.projectCoverage]}
-                  {group.coverage === 'partial' && ' · 부분 커버리지 (미교차를 부재로 보지 않음)'}
-                  {group.coverage === 'unknown' && ' · 조회 커버리지 미확인'}
+                  {group.coverage === 'partial' && ' · 부분 조회'}
+                  {group.coverage === 'unknown' && ' · 조회 범위 미확인'}
                 </p>
               </div>
-              {group.source && (
-                <span className="peak-reader-muted">
-                  자료: {group.sourceUrl
-                    ? <a href={group.sourceUrl} target="_blank" rel="noopener noreferrer">{group.source}</a>
-                    : group.source}
-                </span>
-              )}
+              {group.source && <span className="peak-reader-muted">{group.source}</span>}
             </div>
 
             <table className="cv-table peak-reader-compact-table" aria-label="공간 규제 조회 결과">
               <thead><tr><th scope="col">규제 항목</th><th scope="col">결과</th></tr></thead>
-              <tbody>
-                {group.layers.map(layer => {
-                  let resultNode;
-                  if (layer.status === 'confirmed_observation' || (layer.status === 'partial_coverage' && layer.matches.length > 0)) {
-                    resultNode = (
-                      <ul className="peak-reader-match-list">
-                        {layer.matches.map((m, idx) => {
-                          const noticeUrl = evidenceUrl(m.notice?.url);
-                          return (
-                            <li key={idx}>
-                              <strong>{m.label || spatialLayerLabels[layer.key]}</strong>
-                              {m.code && <span> ({m.code})</span>}
-                              {m.relation && <span> · {spatialRelationLabels[m.relation] ?? m.relation}</span>}
-                              {layer.status === 'partial_coverage' && <span> · 부분 범위 관측</span>}
-                              {m.notice?.label && (
-                                <span> · {noticeUrl
-                                  ? <a href={noticeUrl} target="_blank" rel="noopener noreferrer">{m.notice.label}</a>
-                                  : m.notice.label}</span>
-                              )}
-                              {m.plan_notices?.related?.map((rel, rIdx) => {
-                                const relUrl = evidenceUrl(rel.url);
-                                return (
-                                  <span key={rIdx}> · {relUrl
-                                    ? <a href={relUrl} target="_blank" rel="noopener noreferrer">{rel.label ?? '관련 고시'}</a>
-                                    : rel.label}</span>
-                                );
-                              })}
-                            </li>
-                          );
-                        })}
-                        {layer.matches.length === 0 && <li>{spatialEvalStatusLabels[layer.status]}</li>}
-                      </ul>
-                    );
-                  } else if (layer.status === 'verified_absence') {
-                    resultNode = <span>교차 도형 없음 (조회 범위 내)</span>;
-                  } else if (layer.status === 'partial_coverage') {
-                    resultNode = <span>일부 범위만 확인됨 (빈 결과를 부재로 보지 않음)</span>;
-                  } else {
-                    const reasonsText = layer.reasons.filter(r => r !== 'project_extent_unverified').map(regulatoryReasonLabel).join(' · ');
-                    resultNode = <span>{spatialEvalStatusLabels[layer.status]}{reasonsText && ` · ${reasonsText}`}</span>;
-                  }
+              {groups.map(query => (
+                <tbody key={query.groupKey}>
+                  {query.layers.map((layer, idx) => {
+                      let resultNode;
+                      if (layer.status === 'confirmed_observation' || (layer.status === 'partial_coverage' && layer.matches.length > 0)) {
+                        resultNode = (
+                          <ul className="peak-reader-match-list">
+                            {layer.matches.map((m, idx) => {
+                              const noticeUrl = evidenceUrl(m.notice?.url);
+                              return (
+                                <li key={idx}>
+                                  <strong>{m.label || spatialLayerLabels[layer.key]}</strong>
+                                  {m.code && <span> ({m.code})</span>}
+                                  {m.relation && <span> · {spatialRelationLabels[m.relation] ?? m.relation}</span>}
+                                  {layer.status === 'partial_coverage' && <span> · 부분 범위 관측</span>}
+                                  {m.notice?.label && (
+                                    <span> · {noticeUrl
+                                      ? <a href={noticeUrl} target="_blank" rel="noopener noreferrer">{m.notice.label}</a>
+                                      : m.notice.label}</span>
+                                  )}
+                                  {m.plan_notices?.related?.map((rel, rIdx) => {
+                                    const relUrl = evidenceUrl(rel.url);
+                                    return (
+                                      <span key={rIdx}> · {relUrl
+                                        ? <a href={relUrl} target="_blank" rel="noopener noreferrer">{rel.label ?? '관련 고시'}</a>
+                                        : rel.label}</span>
+                                    );
+                                  })}
+                                </li>
+                              );
+                            })}
+                            {layer.matches.length === 0 && <li>{spatialEvalStatusLabels[layer.status]}</li>}
+                          </ul>
+                        );
+                      } else if (layer.status === 'verified_absence') {
+                        resultNode = <span>교차 도형 없음 (조회 범위 내)</span>;
+                      } else if (layer.status === 'partial_coverage') {
+                        resultNode = <span>일부 범위만 확인됨 (빈 결과를 부재로 보지 않음)</span>;
+                      } else {
+                        const reasonsText = layer.reasons.filter(r => r !== 'project_extent_unverified').map(regulatoryReasonLabel).join(' · ');
+                        resultNode = <span>{spatialEvalStatusLabels[layer.status]}{reasonsText && ` · ${reasonsText}`}</span>;
+                      }
 
-                  return (
-                    <tr key={layer.key}>
-                      <th scope="row">{spatialLayerLabels[layer.key]}</th>
-                      <td>{resultNode}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
+                      return (
+                        <tr key={idx}>
+                          <th scope="row">{spatialLayerLabels[layer.key]}</th>
+                          <td>
+                            {resultNode}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              ))}
             </table>
 
-            {group.partialReasons.length > 0 && (
-              <p className="peak-reader-muted">제한 사유: {group.partialReasons.map(regulatoryReasonLabel).join(' · ')}</p>
-            )}
-
-            {(group.pnu || group.parcelEdition || group.datasetEdition || group.referenceDate || group.references.length > 0) && (
-              <details className="peak-reader-details">
-                <summary>조회 필지 및 자료 판본</summary>
+            {groups.map(query => (
+              <details key={query.groupKey} className="peak-reader-details">
+                <summary>{[...new Set(query.layers.map(layer => spatialLayerLabels[layer.key]))].join(' · ')} 조회 근거</summary>
+                {query.partialReasons.length > 0 && (
+                  <p className="peak-reader-muted">조회 제한: {query.partialReasons.map(regulatoryReasonLabel).join(' · ')}</p>
+                )}
+                {query.truncated && (
+                  <p className="peak-reader-muted">일부 결과 생략{query.omittedFeatures != null && ' · ' + query.omittedFeatures + '건'}</p>
+                )}
                 <dl className="peak-reader-provenance">
-                  {group.pnu && <div><dt>필지번호 (PNU)</dt><dd>{group.pnu}</dd></div>}
-                  {group.parcelEdition && <div><dt>필지 판본</dt><dd>{group.parcelEdition}</dd></div>}
-                  {group.datasetEdition && <div><dt>계획 자료 판본</dt><dd>{group.datasetEdition}</dd></div>}
-                  {group.referenceDate && <div><dt>기준일</dt><dd>{group.referenceDate}</dd></div>}
-                  {group.sourceUrl && <div><dt>원문 출처</dt><dd><a href={group.sourceUrl} target="_blank" rel="noopener noreferrer">출처 열기 ↗</a></dd></div>}
+                  {query.parcelEdition && <div><dt>필지 판본</dt><dd>{query.parcelEdition}</dd></div>}
+                  {query.datasetEdition && <div><dt>자료 판본</dt><dd>{query.datasetEdition}</dd></div>}
+                  {query.referenceDate && <div><dt>기준일</dt><dd>{query.referenceDate}</dd></div>}
+                  {query.observedAt && <div><dt>조회 시각</dt><dd>{query.observedAt}</dd></div>}
+                  {query.sourceUrl && <div><dt>원문 출처</dt><dd><a href={query.sourceUrl} target="_blank" rel="noopener noreferrer">출처 열기 ↗</a></dd></div>}
                 </dl>
-                {group.references.length > 0 && (
+                {query.references.length > 0 && (
                   <ul className="peak-reader-clean-list">
-                    {group.references.map((ref, idx) => {
+                    {query.references.map((ref, idx) => {
                       const rUrl = evidenceUrl(ref.source_document_url ?? ref.source_url);
                       return (
                         <li key={idx}>
                           {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
-                          {ref.reference_date && <> · {ref.reference_date}</>}
+                          {[ref.reference_date, ref.source_edition, ref.source_record, ref.parcel_edition, ref.pnu]
+                            .filter(Boolean).map((value, index) => <span key={index}> · {value}</span>)}
                           {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
                         </li>
                       );
@@ -684,7 +716,7 @@ function SpatialCategory({
                   </ul>
                 )}
               </details>
-            )}
+            ))}
           </section>
         );
       })}
@@ -1242,7 +1274,7 @@ export function EvidenceReader(props: ReaderProps) {
   const trigger = (
     <button type="button" className="secondary" ref={opener} disabled={!canOpen}
       onClick={() => openReader()}>
-      {entry === 'screening' ? '근거·판본 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
+      {entry === 'screening' ? '검토 자료 열람' : `${'openerContainer' in props ? '선택 후보' : entries[entry]} 근거·판본 열람`}
     </button>
   );
 
@@ -1297,13 +1329,14 @@ export function EvidenceReader(props: ReaderProps) {
                     onClick={() => setActiveCategory(cat.id)}
                   >
                     <span>{cat.label}</span>
-                    {cat.availability !== 'available' && <span className="cv-axis-status" data-tone={
-                      cat.availability === 'reference' ? 'limited'
-                        : cat.availability === 'unavailable' ? 'review'
-                        : 'neutral'
-                    }>
-                      {availabilityLabels[cat.availability]}
-                    </span>}
+                    {cat.availability !== 'available' && (
+                      <span className="cv-axis-status" data-tone={
+                        cat.availability === 'reference' ? 'limited'
+                          : cat.availability === 'unavailable' ? 'review' : 'neutral'
+                      }>
+                        {availabilityLabels[cat.availability]}
+                      </span>
+                    )}
                   </button>
                 ))}
               </nav>

@@ -340,7 +340,7 @@ test('EvidenceReader groups identical sources once, keeps differing editions/sco
 
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
-  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
   await act(async () => { trigger.props.onClick(); });
 
   const recordsTab = renderer.root.findAll(node => node.type === 'button' && textOf(node).includes('사업지 기록'))[0];
@@ -355,23 +355,23 @@ test('EvidenceReader groups identical sources once, keeps differing editions/sco
   await act(async () => { renderer.unmount(); });
 });
 
-test('Screening uses a single primary reader entry and retains category navigation', async () => {
-  const session = baseSession();
+test('Screening has one Reader entry and retains category navigation', async () => {
   let renderer!: ReactTestRenderer;
-  await act(async () => { renderer = create(<CandidateSummary session={session} />); });
+  await act(async () => { renderer = create(<CandidateSummary session={baseSession()} />); });
 
-  const triggers = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람');
-  assert.equal(triggers.length, 1);
-  assert.equal(renderer.root.findAll(node => node.type === 'button' && ['상세 근거 보기', '고시 이력 및 상세 근거'].includes(textOf(node))).length, 0);
-  await act(async () => { triggers[0].props.onClick(); });
+  const readerEntries = renderer.root.findAll(node => node.type === 'button'
+    && /^(검토 자료 열람|상세 근거 보기|고시 이력 및 상세 근거|근거 보기)$/.test(textOf(node)));
+  assert.deepEqual(readerEntries.map(textOf), ['검토 자료 열람']);
+  await act(async () => { readerEntries[0].props.onClick(); });
 
-  const spatialNav = renderer.root.findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined && textOf(node).includes('공간 규제'))[0];
-  await act(async () => { spatialNav.props.onClick(); });
-  assert.equal(spatialNav.props['aria-pressed'], true);
-
-  const noticesNav = renderer.root.findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined && textOf(node).includes('인가·고시'))[0];
-  await act(async () => { noticesNav.props.onClick(); });
-  assert.equal(noticesNav.props['aria-pressed'], true);
+  const nav = renderer.root.findAll(node => node.type === 'button' && node.props['aria-pressed'] !== undefined);
+  const spatial = nav.find(node => textOf(node).includes('공간 규제'))!;
+  await act(async () => { spatial.props.onClick(); });
+  assert.equal(spatial.props['aria-pressed'], true);
+  assert.equal(textOf(spatial), '공간 규제');
+  const notices = nav.find(node => textOf(node).includes('인가·고시'))!;
+  await act(async () => { notices.props.onClick(); });
+  assert.equal(notices.props['aria-pressed'], true);
   await act(async () => { renderer.unmount(); });
 });
 
@@ -541,7 +541,7 @@ test('C4: conflicting notice hashes or incompatible editions are never merged ac
 
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
-  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
   await act(async () => { trigger.props.onClick(); });
   const noticesText = textOf(renderer.root);
   assert.match(noticesText, /비교표 외 독립 고시 관측/);
@@ -569,7 +569,7 @@ test('C6 & C8: conflicting-version details are preserved and internal PF trackin
 
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
-  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
   await act(async () => { trigger.props.onClick(); });
 
   const financeTab = renderer.root.findAll(node => node.type === 'button' && textOf(node).includes('금융·PF'))[0];

@@ -32,7 +32,7 @@ def check_history(page, origin):
         if entry == 'Brief':
             page.get_by_role('link', name='판단 보고서', exact=True).click()
             page.get_by_text('항목별 제약·근거 열람', exact=True).click()
-        opener = page.get_by_role('button', name='근거·판본 열람' if entry == 'Screening' else f'{entry} 근거·판본 열람', exact=True)
+        opener = page.get_by_role('button', name='검토 자료 열람' if entry == 'Screening' else f'{entry} 근거·판본 열람', exact=True)
         opener.click()
         dialog = page.get_by_role('dialog', name='판단 전에 확인할 근거')
         expect(dialog).to_contain_text('Rule OFF')

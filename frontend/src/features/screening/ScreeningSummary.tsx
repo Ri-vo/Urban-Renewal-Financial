@@ -1,9 +1,8 @@
-import { useRef } from 'react';
 import type { Session } from '../../contracts';
-import { EvidenceReader, type EvidenceReaderHandle } from '../evidence/EvidenceReader';
-import { ClaimBoundary } from './ClaimBoundary';
+import { EvidenceReader } from '../evidence/EvidenceReader';
 import { reviewState } from '../../state';
-import { buildScreeningModel, formatDotDate, type ScreeningRatioSummaryItem } from './screening-presentation';
+import { ClaimBoundary } from './ClaimBoundary';
+import { buildScreeningModel, formatDotDate, summarizeScreeningDocuments, type ScreeningRatioSummaryItem } from './screening-presentation';
 
 function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
   return (
@@ -45,8 +44,6 @@ function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
 }
 
 export function CandidateSummary({ session }: { session: Session | null }) {
-  const readerRef = useRef<EvidenceReaderHandle | null>(null);
-
   if (!session) return <ClaimBoundary session={null} />;
 
   const model = buildScreeningModel(session);
@@ -90,7 +87,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             </span>
           </div>
           <div className="cv-screening-project-actions">
-            <EvidenceReader session={session} entry="screening" readerRef={readerRef} />
+            <EvidenceReader session={session} entry="screening" />
           </div>
         </div>
 
@@ -130,36 +127,36 @@ export function CandidateSummary({ session }: { session: Session | null }) {
               {allLocationMissing ? (
                 <p className="cv-small">{regulations.rows.map(row => row.label).join(' · ')}</p>
               ) : <>
-              <table className="cv-table cv-screening-reg-table" aria-label="토지이용 규제 요약">
-                <thead>
-                  <tr>
-                    <th scope="col">항목</th>
-                    <th scope="col">조회 결과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {regulations.rows.map(row => (
-                    <tr key={row.key}>
-                      <th scope="row">{row.label}</th>
-                      <td>
-                        <span className="cv-screening-reg-result" data-tone={row.tone}>
-                          {row.resultText}
-                        </span>
-                        {row.qualifier && <span className="cv-screening-reg-qualifier">{row.qualifier}</span>}
-                      </td>
+                <table className="cv-table cv-screening-reg-table" aria-label="토지이용 규제 요약">
+                  <thead>
+                    <tr>
+                      <th scope="col">항목</th>
+                      <th scope="col">조회 결과</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {regulations.rows.map(row => (
+                      <tr key={row.key}>
+                        <th scope="row">{row.label}</th>
+                        <td>
+                          <span className="cv-screening-reg-result" data-tone={row.tone}>
+                            {row.resultText}
+                          </span>
+                          {row.qualifier && <span className="cv-screening-reg-qualifier">{row.qualifier}</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
 
-              <div className="cv-screening-card-foot">
-                <span className="cv-small">
-                  {regulations.sources.length > 0
-                    ? regulations.sources.join(' · ')
-                    : permitted ? '조회 출처 미확인' : '표시 제한'}
-                </span>
-                <span className="cv-small">현재 법적 적용 여부는 별도 확인 필요</span>
-              </div>
+                <div className="cv-screening-card-foot">
+                  <span className="cv-small">
+                    {regulations.sources.length > 0
+                      ? regulations.sources.join(' · ')
+                      : permitted ? '조회 출처 미확인' : '표시 제한'}
+                  </span>
+                  <span className="cv-small">현재 법적 적용 여부는 별도 확인 필요</span>
+                </div>
               </>}
             </section>
           )}
@@ -204,50 +201,15 @@ export function CandidateSummary({ session }: { session: Session | null }) {
           </div>
           {documents.length > 0 ? (
             <ul className="cv-screening-documents">
-              {documents.map(doc => (
-                <li key={doc.key}>
-                  <svg
-                    aria-hidden="true"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zm0 0v6h6M9 13h6m-6 4h6" />
-                  </svg>
-                  <div>
-                    <strong>{doc.title}</strong>
-                    <span className="cv-screening-doc-meta">
-                      {doc.detail && <>{doc.detail} · </>}
-                      {doc.referenceDate
-                        ? <time dateTime={doc.referenceDate}>{formatDotDate(doc.referenceDate)}</time>
-                        : '기준일 미확인'}
-                      {' · '}{doc.statusLabel}
-                    </span>
-                  </div>
-                  {doc.url && doc.availability !== 'contents_unavailable' ? (
-                    <a
-                      className="peak-button"
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${doc.title} 열람 (새 탭)`}
-                    >
-                      열람 <span aria-hidden="true">›</span>
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="cv-link-button"
-                      onClick={e => readerRef.current?.open(doc.category, e.currentTarget)}
-                    >
-                      근거 보기
-                    </button>
-                  )}
+              {summarizeScreeningDocuments(documents).map(doc => (
+                <li key={doc.title}>
+                  <strong>{doc.title}</strong>
+                  <span className="cv-screening-doc-meta">
+                    {doc.referenceDate
+                      ? <time dateTime={doc.referenceDate}>{formatDotDate(doc.referenceDate)}</time>
+                      : '기준일 미확인'}
+                    {' · '}{doc.originalStatus}
+                  </span>
                 </li>
               ))}
             </ul>

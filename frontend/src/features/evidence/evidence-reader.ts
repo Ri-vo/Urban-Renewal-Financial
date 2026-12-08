@@ -498,6 +498,21 @@ export function groupSpatialQueries(evaluations: RegulatoryEvaluations): Spatial
   return [...groups.values()];
 }
 
+/** Share display headers while keeping the underlying query conditions intact. */
+export function groupSpatialDisplayScopes(groups: SpatialQueryGroup[]): SpatialQueryGroup[][] {
+  const scopes = new Map<string, SpatialQueryGroup[]>();
+  for (const group of groups) {
+    const key = group.queried ? JSON.stringify([
+      group.scope, group.pnu, group.parcelEdition, group.coverage, group.projectCoverage, group.source,
+      group.source ? null : group.sourceUrl,
+    ]) : group.groupKey;
+    const scope = scopes.get(key);
+    if (scope) scope.push(group);
+    else scopes.set(key, [group]);
+  }
+  return [...scopes.values()];
+}
+
 export type ProjectedFieldUnion = ReturnType<typeof projectEvidence> | ReturnType<typeof projectCandidateEvidence>;
 
 type AvailableField = Extract<ReturnType<typeof projectCandidateEvidence>, { state: 'available' }>;

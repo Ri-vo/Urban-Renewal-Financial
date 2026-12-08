@@ -224,7 +224,8 @@ test('#240 T5-d 후보 상세: 필드 이용 제한이면 값·출처 링크·�
 test('#240 N2·T5-d Screening 요약: 제한·stale·실패면 열람 자료·사업지 기록·후보 값 링크를 열지 않는다', () => {
   const summary = (current: Session) => renderToStaticMarkup(<CandidateSummary session={current} />);
   const open = summary(session());
-  for (const value of [url.spatial, url.identity, '관리처분']) assert.ok(open.includes(value), `대조군 ${value}`);
+  for (const value of [url.identity, '관리처분']) assert.ok(open.includes(value), `대조군 ${value}`);
+  assert.doesNotMatch(open, /https:\/\/example\.org\/gate\/spatial/);
   for (const [label, change] of [...Object.entries(restricted), ['freshness', freshnessStale] as const,
     ...failures.map(state => [state, sourceState(state)] as const)]) {
     const markup = summary(session(change));
@@ -243,7 +244,7 @@ test('#240 N2·T5-d Screening 요약: 제한·stale·실패면 열람 자료·�
 async function reader(current: Session) {
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={current} entry="screening" />); });
-  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '근거·판본 열람')[0];
+  const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
   await act(async () => { trigger.props.onClick(); });
   return renderer;
 }

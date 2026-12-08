@@ -21,7 +21,7 @@ def main():
         before = page.evaluate('JSON.stringify(sessionStorage)')
         report = {'provider': 'offline Review/X1 product API', 'entries': [], 'nvda': 'NOT RUN', 'participants': 0}
         for entry in ['Inspector', 'Screening', 'Brief']:
-            opener = page.get_by_role('button', name=('검토 근거 보기' if entry == 'Screening' else entry + ' 근거·판본 열람'), exact=True)
+            opener = page.get_by_role('button', name=('검토 자료 열람' if entry == 'Screening' else entry + ' 근거·판본 열람'), exact=True)
             opener.press('Enter')
             dialog = page.get_by_role('dialog', name='판단 전에 확인할 근거')
             expect(dialog).to_be_visible()

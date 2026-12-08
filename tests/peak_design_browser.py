@@ -104,7 +104,7 @@ def workflow(page, origin, out):
     row.get_by_role('button', name='공간 범위 근거 열람으로 이동').click()
     expect(page.get_by_role('heading', name='항목별 근거 열람하기')).to_be_focused()
     expect(page.get_by_role('group', name='확인할 항목').get_by_role('button', name='공간 범위', exact=False)).to_have_attribute('aria-pressed', 'true')
-    reader = page.get_by_role('button', name='근거·판본 열람', exact=True)
+    reader = page.get_by_role('button', name='검토 자료 열람', exact=True)
     reader.click()
     expect(page.get_by_role('dialog')).to_be_visible()
     page.get_by_role('dialog').get_by_role('button', name='Screening으로 돌아가기', exact=True).click()

@@ -1,8 +1,7 @@
-import { useRef } from 'react';
 import type { Session } from '../../contracts';
-import { EvidenceReader, type EvidenceReaderHandle } from '../evidence/EvidenceReader';
+import { EvidenceReader } from '../evidence/EvidenceReader';
 import { ClaimBoundary } from './ClaimBoundary';
-import { buildScreeningModel, formatDotDate, type ScreeningRatioSummaryItem } from './screening-presentation';
+import { buildScreeningModel, formatDotDate, summarizeScreeningDocuments, type ScreeningRatioSummaryItem } from './screening-presentation';
 
 function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
   return (
@@ -44,8 +43,6 @@ function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
 }
 
 export function CandidateSummary({ session }: { session: Session | null }) {
-  const readerRef = useRef<EvidenceReaderHandle | null>(null);
-
   if (!session) return <ClaimBoundary session={null} />;
 
   const model = buildScreeningModel(session);
@@ -79,7 +76,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             </span>
           </div>
           <div className="cv-screening-project-actions">
-            <EvidenceReader session={session} entry="screening" readerRef={readerRef} />
+            <EvidenceReader session={session} entry="screening" />
           </div>
         </div>
 
@@ -106,13 +103,6 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <section className="cv-surface cv-screening-card" aria-labelledby="screening-regulatory">
               <div className="cv-screening-card-head">
                 <h3 id="screening-regulatory">토지이용 규제</h3>
-                <button
-                  type="button"
-                  className="cv-link-button"
-                  onClick={e => readerRef.current?.open('spatial', e.currentTarget)}
-                >
-                  상세 근거 보기
-                </button>
               </div>
 
               {regulations.conflict && regulations.conflictNotice && (
@@ -160,13 +150,6 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             <section className="cv-surface cv-screening-card" aria-labelledby="screening-ratios">
               <div className="cv-screening-card-head">
                 <h3 id="screening-ratios">건폐율 · 용적률</h3>
-                <button
-                  type="button"
-                  className="cv-link-button"
-                  onClick={e => readerRef.current?.open('notices', e.currentTarget)}
-                >
-                  고시 이력 및 상세 근거
-                </button>
               </div>
 
               {ratios.hasBindingConflict ? (
@@ -199,50 +182,15 @@ export function CandidateSummary({ session }: { session: Session | null }) {
           </div>
           {documents.length > 0 ? (
             <ul className="cv-screening-documents">
-              {documents.map(doc => (
-                <li key={doc.key}>
-                  <svg
-                    aria-hidden="true"
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M13 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9zm0 0v6h6M9 13h6m-6 4h6" />
-                  </svg>
-                  <div>
-                    <strong>{doc.title}</strong>
-                    <span className="cv-screening-doc-meta">
-                      {doc.detail && <>{doc.detail} · </>}
-                      {doc.referenceDate
-                        ? <time dateTime={doc.referenceDate}>{formatDotDate(doc.referenceDate)}</time>
-                        : '기준일 미확인'}
-                      {' · '}{doc.statusLabel}
-                    </span>
-                  </div>
-                  {doc.url && doc.availability !== 'contents_unavailable' ? (
-                    <a
-                      className="peak-button"
-                      href={doc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`${doc.title} 열람 (새 탭)`}
-                    >
-                      열람 <span aria-hidden="true">›</span>
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="cv-link-button"
-                      onClick={e => readerRef.current?.open(doc.category, e.currentTarget)}
-                    >
-                      근거 보기
-                    </button>
-                  )}
+              {summarizeScreeningDocuments(documents).map(doc => (
+                <li key={doc.title}>
+                  <strong>{doc.title}</strong>
+                  <span className="cv-screening-doc-meta">
+                    {doc.referenceDate
+                      ? <time dateTime={doc.referenceDate}>{formatDotDate(doc.referenceDate)}</time>
+                      : '기준일 미확인'}
+                    {' · '}{doc.originalStatus}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -71,7 +71,7 @@ def main():
    expect(screening.locator('.claim-warning')).to_contain_text('자동 법적 판정 꺼짐')
    expect(screening.get_by_role('list',name='추가 실사 자료').get_by_role('listitem')).to_have_count(3)
    expect(screening.locator('.d4-next-action')).to_contain_text('사업 부적합 판정이 아닙니다')
-   reader=screening.get_by_role('button',name='검토 근거 보기',exact=True)
+   reader=screening.get_by_role('button',name='검토 자료 열람',exact=True)
    reader.press('Enter');expect(page.get_by_role('dialog')).to_be_visible();page.keyboard.press('Escape');expect(reader).to_be_focused()
    audit('d4-screening');screening.screenshot(path=str(OUT/'after-screening.png'))
    for zoom in [2,4]:

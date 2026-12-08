@@ -85,6 +85,7 @@ export interface ScreeningDocumentItem {
   url: string | null;
   availability: 'original_available' | 'contents_unavailable' | 'reference_only' | 'applicability_unresolved';
   statusLabel: string;
+  originalObtained?: boolean;
   category: EvidenceCategory;
 }
 
@@ -597,6 +598,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
         url: evidenceUrl(latestNotice.official_url),
         availability: 'applicability_unresolved',
         statusLabel: '현재 적용 미확인',
+        originalObtained: true,
         category: 'notices',
       });
     }
@@ -649,7 +651,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
       && (item.relationship === 'candidate' || item.relationship === 'ambiguous' || item.relationship === 'conflicting');
     pushUnique({
       key: dedupeKey,
-      title: isUnavailable ? '후속 변경·고시 기록' : '인가·변경 고시',
+      title: '인가·변경 고시',
       detail: item.document_id,
       referenceDate: date,
       url: isUnavailable ? null : url,
@@ -657,6 +659,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
         : isUnadopted ? 'reference_only'
         : 'applicability_unresolved',
       statusLabel: isUnavailable ? '원문 미확보' : isUnadopted ? '미채택 참고' : '현재 적용 미확인',
+      originalObtained: item.status === 'original_obtained',
       category: 'notices',
     });
   }
@@ -707,6 +710,7 @@ function buildDocuments(session: Session, permitted: boolean): ScreeningDocument
       url,
       availability: row.applied ? 'original_available' : 'reference_only',
       statusLabel: row.applied ? '원문 열람' : '참고 자료',
+      originalObtained: true,
       category: isSaleNotice ? 'finance' : 'planning',
     });
   }
@@ -891,6 +895,28 @@ function buildRequirements(
   }
 
   return items;
+}
+
+// Group display rows after the existing document identity and access checks.
+export function summarizeScreeningDocuments(documents: ScreeningDocumentItem[]) {
+  const groups = new Map<string, ScreeningDocumentItem[]>();
+  for (const document of documents) {
+    const group = groups.get(document.title);
+    if (group) group.push(document);
+    else groups.set(document.title, [document]);
+  }
+  return Array.from(groups, ([title, group]) => {
+    const referenceDate = group.reduce<string | null>((latest, item) => (
+      item.referenceDate && (!latest || item.referenceDate > latest) ? item.referenceDate : latest
+    ), null);
+    const originals = group.filter(item => item.originalObtained || item.availability === 'original_available').length;
+    const originalStatus = originals === group.length ? '원문 확보'
+      : originals > 0 ? '일부 원문 확보'
+      : group.every(item => item.availability === 'contents_unavailable') ? '원문 미확보'
+      : group.some(item => item.url && item.availability !== 'contents_unavailable') ? '출처 링크 있음'
+      : '원문 확보 미확인';
+    return { title, referenceDate, originalStatus };
+  });
 }
 
 export function buildScreeningModel(session: Session): ScreeningModel {

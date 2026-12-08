@@ -167,13 +167,15 @@ export function SpatialStudio({
     setDraft(prev => {
       if (prev.gfaMode === nextMode) return prev;
       if (nextMode === 'far') {
-        const useSource = !prev.far && Boolean(sourceFar);
+        // Non-FAR modes must never carry a previously entered area into the ratio field.
+        const retainedRatio = prev.farMode === 'area' ? '' : prev.far;
+        const useSource = !retainedRatio && Boolean(sourceFar);
         const hasParcelReference = prev.references.parcel.length > 0;
         return {
           ...prev,
           gfaMode: 'far',
-          farMode: prev.farMode === 'components' ? 'ratio' : prev.farMode,
-          far: prev.far || sourceFar,
+          farMode: 'ratio',
+          far: retainedRatio || sourceFar,
           area: {
             ...prev.area,
             ...(hasParcelReference ? { legal_site_area_m2: '' } : {}),
@@ -183,21 +185,17 @@ export function SpatialStudio({
           references: {
             ...prev.references,
             parcel: [],
-            regionalFar: useSource && regionalFar ? [regionalFar.evidence_id] : [],
+            regionalFar: regionalFar && (useSource || (retainedRatio === regionalFar.value && prev.references.regionalFar.includes(regionalFar.evidence_id)))
+              ? [regionalFar.evidence_id] : [],
           },
-        };
-      }
-      if (nextMode === 'components') {
-        return {
-          ...prev,
-          gfaMode: 'components',
-          farMode: 'components',
         };
       }
       return {
         ...prev,
-        gfaMode: 'direct',
+        gfaMode: nextMode,
         farMode: 'components',
+        // Retain a ratio for reuse, but discard an area (㎡) when leaving FAR mode.
+        far: prev.farMode === 'area' ? '' : prev.far,
       };
     });
   };
@@ -630,6 +628,7 @@ export function SpatialStudio({
               {draft.farMode === 'ratio' && sourceFar && draft.far === sourceFar && (
                 <p className="cv-tech">
                   {sourceFarLabel} {sourceFar}%{publishedPlanFar && !regionalFar && <> · {publishedPlanFar.referenceDateText}</>} · 입력값은 수정안 가정
+                  {publishedPlanFar && !regionalFar && publishedPlanFar.laterChangeNote && <> · {publishedPlanFar.laterChangeNote}</>}
                 </p>
               )}
               <div className="cv-spatial-preview-box">

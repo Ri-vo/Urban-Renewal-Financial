@@ -20,19 +20,21 @@
 | D2 | [02_API_CONTRACTS.md](02_API_CONTRACTS.md), [06_SESSION_LIFECYCLE.md](06_SESSION_LIFECYCLE.md) | 주요 API 및 세션 실행 계약 작성 완료 (정적 검토) | Chat |
 | D3 | [05_CALCULATION_ENGINES.md](05_CALCULATION_ENGINES.md) | 주요 계산 엔진 및 지표 의존성 작성 완료 (정적 검토) | Chat |
 | D4 | [07_RESEARCH_INVENTORY.md](07_RESEARCH_INVENTORY.md), [08_CAPABILITY_LIMITS.md](08_CAPABILITY_LIMITS.md) | 주요 연구 자산 및 지원 한계 작성 완료 (정적 검토) | Chat |
-| D5-A | [03_DB_SCHEMA.md](03_DB_SCHEMA.md) | 주요 DDL/기존 기록 기반 초안 완료 | Chat |
-| D5-B | 03_DB_SCHEMA.md 보완 | G01~G10 검증 및 정정 미착수 | Codex |
+| D5-A | [03_DB_SCHEMA.md](03_DB_SCHEMA.md) | 주요 DDL 및 기존 PR 운영/격리 검증 근거 보강 완료 | Chat |
+| D5-B | 03_DB_SCHEMA.md 보완 | G01~G10 잔여 필드·결합·변경분 검증 미착수 | Codex |
 | D6-A | 04_DATA_LINEAGE.md | 미착수 | Chat |
 | D6-B | 04_DATA_LINEAGE.md 보완 | 미착수 | Codex |
 | D7 | 09_AX_IMPLEMENTATION_MAP.md | 미착수 | Chat |
 
-미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 기존 문서 및 확인 가능한 실제 코드로 Chat에서 A단계 초안을 먼저 작성하고, Codex는 B단계에서 누락·상충·미검증 및 관련 변경분을 표적 검증한다. SOURCE_VERIFIED는 DDL/소스 확인이며 운영 실측이 아니다. HISTORICAL/UNVERIFIED/CONFLICT/MISSING을 구분한다. 전수 재조사 및 실측 추정은 하지 않는다.
+미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 기존 문서 및 확인 가능한 실제 코드로 Chat에서 A단계 초안을 먼저 작성하고, Codex는 B단계에서 누락·상충·미검증 및 관련 변경분을 표적 검증한다. SOURCE_VERIFIED는 DDL/소스 확인이며 운영 실측이 아니다. HISTORICAL/UNVERIFIED/CONFLICT/MISSING을 구분하고, 기존 PR의 운영 확인(REPORTED_OPERATIONAL)과 격리/로컬 시험(REPORTED_TEST)은 당시 보고 범위에서만 재사용한다. 전수 재조사 및 실측 추정은 하지 않는다.
 
 ### 재개 지점
 
-다음은 **D6-A: 데이터 계보 초안 (Chat)**이다. [D5-A 스키마 지도](03_DB_SCHEMA.md)의 확인된 키 및 DB-L2~L6, PF/공시, market, catalog, 연구 기록을 사용하여 수집→원천/판본→검증·활성화→결합→조회/API→제품 계산 흐름을 04_DATA_LINEAGE.md에 기록한다. 확인하지 못한 실제 JSON 필드와 join/lineage는 G 항목으로 인계한다. 이후 D5-B/D6-B는 Codex가 기존 초안의 누락/오류/상충 및 관련 변경분만 확인하고 보완한다. D7은 그 이후 진행한다.
+다음은 **D6-A: 데이터 계보 초안 (Chat)**이다. [D5-A 스키마 지도](03_DB_SCHEMA.md)의 확인된 키 및 DB-L2~L6, PF/공시, market, catalog, 연구 기록 및 D5-A §8의 기존 PR별 운영/격리 검증 근거를 사용하여 수집→원천/판본→검증·활성화→결합→조회/API→제품 계산 흐름을 04_DATA_LINEAGE.md에 기록한다. 확인하지 못한 실제 JSON 필드와 join/lineage는 G 항목으로 인계한다. 이후 D5-B/D6-B는 Codex가 기존 초안의 누락/오류/상충 및 관련 변경분만 확인하고 보완한다. D7은 그 이후 진행한다.
 
 D5-A 검증 범위: main `e959cb21ef21392fab0289f7941709c7ed573f41`의 Source & Geo migration 0001~0008 원문, 대표 조회/판본/지역 카탈로그 코드 및 기존 DB-L2(README)/L3/L4/L5/L6 기록, Management 일부 DDL. 실제 운영 DB, 전체 migration 목록, JSON 내부 필드 및 모든 논리 결합은 미검증. DB-L1 원본 위치 미확인; D5-B의 G01~G10에 공백 기록.
+
+D5-A PR 보강(2026-12-09): #216/217/267/288/338~340/345/353/355/356/363/365/366/385 본문·병합 상태 확인. #345의 376,875 거래행 운영 판본 적용 보고와 #363의 3,250개 운영 결속 및 필드별 가용성을 반영. #365는 미병합 연구, #366/385는 실제 병합 구현. 03 §8 및 07 연구 지도의 근거 갱신과 G01~G10 잔여 검증 범위 축소. 운영 DB·PR 시험 재실행 및 전체 diff 대조는 미수행. D6-A에서 이를 재사용하며 과거 보고와 현재 상태를 구분한다.
 
 D4 검증 범위: main `e4cea1e3c60fe76171e401e5119d13c336a3c11e`의 대표 R2/R8, R6, 배치 식별, PF, DART/KIND, benchmark 룰북/resolver, P32, P33 문서와 #408 12/08 코멘트 검토. 연구 수치는 당시 범위, PF/P33의 과거 계약은 현행 코드 우선. 법령 최신성, 원자료 전수, 운영 DB/API, 연구 및 테스트 재실행은 미검증/미수행.
 

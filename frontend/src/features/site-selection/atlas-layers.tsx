@@ -192,6 +192,12 @@ type SpatialPolicy<T> = {
 function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, viewport: Viewport | null, version: string) {
   const [cache] = useState(() => new SpatialCache<T>());
   const [revision, setRevision] = useState(0);
+  type Pending = { key: string; controller: AbortController; promise: Promise<T> };
+  const pending = useRef<Pending | undefined>(undefined);
+  function cancelPending() {
+    pending.current?.controller.abort();
+    pending.current = undefined;
+  }
   type Result = { view: Viewport; acquired: Viewport; data: T | null; policy: SpatialPolicy<T>; version: string };
   const [result, setResult] = useState<Result>();
   const [lastUsable, setLastUsable] = useState<Result>();
@@ -202,25 +208,42 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
       setLastUsable(previous => previous?.data?.edition === next.data?.edition ? previous : undefined);
     }
   }
-  useEffect(() => { cache.clear(); }, [cache, policy, version]);
   useEffect(() => {
-    if (!policy || !viewport) { setResult(undefined); setLastUsable(undefined); return; }
+    cache.clear();
+    return cancelPending;
+  }, [cache, policy, version]);
+  useEffect(() => {
+    if (!policy || !viewport) { cancelPending(); setResult(undefined); setLastUsable(undefined); return; }
     const hit = cache.get(viewport, policy.scale);
     if (hit) {
+      cancelPending();
       publish({ view: viewport, acquired: hit.view, data: hit.data, policy, version });
       return;
     }
-    const controller = new AbortController();
+    let acquired = bufferedViewport(viewport, policy.supported);
+    // The snapped buffer and scale identify the work, not the viewport object.
+    // Keep ownership inside this hook (and therefore this workspace/page).
+    const key = JSON.stringify([acquired.bounds, policy.scale(acquired.zoom)]);
+    if (pending.current?.key !== key) cancelPending();
+    let subscribed = true;
+    let exact: AbortController | undefined;
     const timer = window.setTimeout(async () => {
-      let acquired = bufferedViewport(viewport, policy.supported);
+      let entry = pending.current;
+      if (!entry) {
+        const controller = new AbortController();
+        entry = { key, controller, promise: policy.load(acquired, controller.signal) };
+        pending.current = entry;
+      }
+      const current = entry;
       try {
-        let data = await policy.load(acquired, controller.signal);
-        if (controller.signal.aborted) return;
+        let data = await current.promise;
+        if (!subscribed || current.controller.signal.aborted) return;
         if (acquired !== viewport && data.clipped) {
           acquired = viewport;
-          data = await policy.load(viewport, controller.signal);
+          exact = new AbortController();
+          data = await policy.load(viewport, exact.signal);
         }
-        if (controller.signal.aborted) return;
+        if (!subscribed || current.controller.signal.aborted) return;
         cache.observeEdition(data.edition);
         if (data.edition && data.exhaustive) {
           cache.put(acquired, data, data.edition, data.geometry.features.reduce(
@@ -228,17 +251,19 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
         }
         publish({ view: viewport, acquired, data, policy, version });
       } catch {
-        if (!controller.signal.aborted) publish({ view: viewport, acquired, data: null, policy, version });
+        if (subscribed && !current.controller.signal.aborted) publish({ view: viewport, acquired, data: null, policy, version });
+      } finally {
+        if (pending.current === current && subscribed) pending.current = undefined;
       }
     }, 40);
-    return () => { window.clearTimeout(timer); controller.abort(); };
+    return () => { subscribed = false; window.clearTimeout(timer); exact?.abort(); };
   }, [cache, policy, viewport, revision, version]);
   const compatible = policy && result?.policy === policy && result.version === version ? result : undefined;
   const retained = policy && lastUsable?.policy === policy && lastUsable.version === version ? lastUsable : undefined;
   return { data: compatible?.view === viewport ? compatible?.data : undefined,
     previous: retained && viewport && viewportOverlaps(retained.acquired, viewport) &&
       (policy?.retainAcrossScales || policy?.scale(retained.acquired.zoom) === policy?.scale(viewport.zoom)) ? retained.data : undefined,
-    retry: () => { cache.clear(); setResult(undefined); setRevision(value => value + 1); } };
+    retry: () => { cancelPending(); cache.clear(); setResult(undefined); setRevision(value => value + 1); } };
 }
 
 function layerPolicy(layer: Layer): SpatialPolicy<Awaited<ReturnType<typeof loadLayer>>> {

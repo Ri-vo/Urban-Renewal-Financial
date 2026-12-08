@@ -8,7 +8,7 @@
 
 /* 2. Compact horizontal quantity summary (4 cards) */
 .peak-app .cv-spatial-kpi-grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
-.peak-app .cv-spatial-kpi { display:grid; gap:4px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; }
+.peak-app .cv-spatial-kpi { display:grid; align-content:start; gap:4px; padding:14px 16px; border:1px solid var(--line); border-radius:14px; }
 .peak-app .cv-spatial-kpi-label { font-size:13px; line-height:18px; color:#5F5E56; }
 .peak-app .cv-spatial-kpi-value { font-size:22px; line-height:28px; font-weight:700; color:#26251E; }
 .peak-app .cv-spatial-kpi-value small { font-size:13px; font-weight:400; color:#5F5E56; }
@@ -38,11 +38,11 @@
 
 /* Collapsible sections inside cards */
 .peak-app .cv-spatial-collapsible { border-top:1px solid var(--line); padding-top:10px; display:grid; gap:10px; }
-.peak-app .cv-spatial-collapse-btn { display:inline-flex; align-items:center; gap:6px; width:fit-content; border:0; background:transparent; padding:0; color:#26251E; font-size:14px; font-weight:600; cursor:pointer; }
-.peak-app .cv-spatial-collapse-btn:hover { color:#543E35; }
-.peak-app .cv-spatial-collapse-sub { font-size:13px; color:#5F5E56; }
-.peak-app .cv-spatial-collapse-trigger { display:flex; align-items:flex-start; gap:8px; border:0; background:transparent; padding:0; text-align:left; cursor:pointer; color:#26251E; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button:is(.cv-spatial-collapse-btn,.cv-spatial-collapse-trigger) { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:28px; height:auto; border:0; border-radius:0; background:transparent; box-shadow:none; padding:0; text-align:left; color:#26251E; font-size:14px; font-weight:600; cursor:pointer; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button:is(.cv-spatial-collapse-btn,.cv-spatial-collapse-trigger):hover { color:#543E35; background:transparent; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-collapse-sub { font-size:13px; color:#5F5E56; }
 .peak-app .cv-spatial-chevron { font-size:14px; line-height:24px; color:#5F5E56; flex:none; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button:is(.cv-spatial-collapse-btn,.cv-spatial-collapse-trigger,.cv-spatial-text-action):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
 .peak-app .cv-spatial-detail-body { display:grid; gap:12px; }
 .peak-app .cv-spatial-two-inputs { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
 .peak-app .cv-spatial-helper-link { justify-self:start; font-size:13px; }
@@ -59,10 +59,9 @@
 .peak-app .cv-spatial-segmented button[aria-selected="true"] { background:#EFE3DA; color:#543E35; font-weight:700; }
 .peak-app .cv-spatial-segmented button:hover:not([aria-selected="true"]):not(:disabled) { background:#FAF9F6; }
 
-.peak-app .cv-spatial-sub-panel { padding:12px; border-radius:10px; background:#F7F6F2; }
+.peak-app .cv-spatial-sub-panel { padding:8px 0; border-top:1px solid var(--line); background:transparent; }
 .peak-app .cv-spatial-info-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; margin-top:8px; }
 .peak-app .cv-spatial-info-grid strong { display:block; font-size:14px; font-weight:600; color:#26251E; }
-.peak-app .cv-spatial-info-note { grid-column:1 / -1; margin-top:2px; }
 .peak-app .cv-spatial-far-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
 .peak-app .cv-spatial-preview-box { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; padding:10px 12px; border-radius:8px; background:#FFFFFF; }
 .peak-app .cv-spatial-preview-box strong { display:block; font-size:15px; font-weight:700; color:#26251E; }
@@ -81,8 +80,6 @@
 .peak-app .cv-spatial-components-preview hr { border:0; border-top:1px solid #D6D5CE; margin:2px 0; }
 
 .peak-app .cv-spatial-select { width:100%; height:40px; padding:0 10px; border:1px solid #8F8C82; border-radius:8px; background:#FFFFFF; color:#26251E; font-size:14px; }
-.peak-app .cv-spatial-foot-note { justify-self:stretch; text-align:left; padding:8px 12px; border:0; border-radius:8px; background:#F7F6F2; color:#5F5E56; font-size:12px; cursor:pointer; }
-.peak-app .cv-spatial-foot-note:hover { background:#EFEFE9; color:#26251E; }
 
 /* Right comparison card */
 .peak-app .cv-spatial-compare-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
@@ -94,11 +91,15 @@
 .peak-app .cv-table.cv-spatial-table :is(th,td):not(:first-child) { text-align:right; }
 .peak-app .cv-table.cv-spatial-table td.cv-spatial-changed { font-weight:700; color:#543E35; }
 .peak-app .cv-spatial-missing { color:#8F8C82; }
-.peak-app .cv-spatial-comparison > .cv-link-button { justify-self:start; min-height:24px; font-size:13px; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-compare-toggle { font-size:13px; color:#5F5E56; }
 .peak-app .cv-spatial-compare-status { margin:0; padding:10px 12px; border-radius:8px; background:#F7F6F2; color:#5F5E56; font-size:13px; }
 
 /* 4. Full-width housing-type table */
-.peak-app .cv-spatial-section-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+.peak-app .cv-spatial-section-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px; }
+.peak-app .cv-spatial-section-head .cv-h2 { margin:0; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-text-action { border:0; background:transparent; box-shadow:none; min-height:28px; height:auto; padding:2px 4px; font-size:12px; font-weight:500; color:#5F5E56; cursor:pointer; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-text-action:hover:not(:disabled) { text-decoration:underline; color:#543E35; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-text-action:disabled { opacity:.5; cursor:default; }
 .peak-app .cv-spatial-housing-tools { display:flex; align-items:center; gap:16px; }
 .peak-app .cv-table.cv-spatial-housing-table { min-width:0; font-size:13px; }
 .peak-app .cv-table.cv-spatial-housing-table :is(th,td) { padding:6px 6px; border-bottom:1px solid var(--line); border-radius:0; }
@@ -138,7 +139,8 @@
 /* 7. Consolidated bottom action bar */
 .peak-app .cv-spatial-action-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 16px; padding:14px 20px; border:1px solid var(--line); border-radius:14px; }
 .peak-app .cv-spatial-action-status { font-size:13px; }
-.peak-app .cv-spatial-action-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.peak-app .cv-spatial-action-status:empty { display:none; }
+.peak-app .cv-spatial-action-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
 
 @media (max-width:1100px) {
   .peak-app .cv-spatial-kpi-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }

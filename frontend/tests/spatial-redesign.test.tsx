@@ -357,7 +357,7 @@ test('SpatialStudio는 4개 KPI 요약, 기본 접힘 상세, 통합 주택형 �
   assert.match(html, /147,240\.4/);
 
   assert.match(html, /수정안 편집/);
-  assert.match(html, /주택형 구성 편집/);
+  assert.doesNotMatch(html, /주택형 구성 편집|사업유형·층수 등은 하단 상세 조건에서 확인/);
   assert.match(html, /<span[^>]*>—<\/span><\/td>/);
 
   assert.match(html, /주택형·세대 구성/);
@@ -367,8 +367,7 @@ test('SpatialStudio는 4개 KPI 요약, 기본 접힘 상세, 통합 주택형 �
   assert.match(html, /조합원 배정/);
   assert.match(html, /임대 배정/);
 
-  assert.match(html, /편집 취소/);
-  assert.match(html, /수정안 적용/);
+  assert.doesNotMatch(html, /편집 취소|수정안 적용|미적용 변경사항 없음|현재 확인 가능한 물량의 변경사항이 없습니다/);
   assert.match(html, /사업수지 검토/);
 
   assert.doesNotMatch(html, /molit:/);

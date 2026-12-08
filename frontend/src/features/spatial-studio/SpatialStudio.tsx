@@ -121,7 +121,6 @@ export function SpatialStudio({
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode !== 'direct');
   const [farInfoOpen, setFarInfoOpen] = useState(false);
   const [basisOpen, setBasisOpen] = useState(false);
-  const [housingOpen, setHousingOpen] = useState(() => base.products.length > 0);
   const [conditionsOpen, setConditionsOpen] = useState(false);
   const [showCompareDetails, setShowCompareDetails] = useState(false);
 
@@ -280,7 +279,6 @@ export function SpatialStudio({
     );
   const detailRows = quantities.filter(row => !(primaryQuantityKeys as readonly string[]).includes(row.key));
   const hasIncompatibleBasis = quantities.some(row => row.incompatibleBasis);
-  const changedCount = quantities.filter(row => row.delta !== null && row.delta !== '0').length;
 
   const formatCell = (key: string, value: string | null, notApplicable = false) => {
     if (key === 'construction_basis_area_m2' && notApplicable) {
@@ -347,26 +345,6 @@ export function SpatialStudio({
     }
   }
 
-  function focusHousingTable() {
-    setHousingOpen(true);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(housingId);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      const firstInput = el?.querySelector<HTMLInputElement>('input');
-      firstInput?.focus();
-    });
-  }
-
-  function focusConditions() {
-    setConditionsOpen(true);
-    requestAnimationFrame(() => {
-      const el = document.getElementById(conditionsId);
-      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      const firstControl = el?.querySelector<HTMLElement>('select, input');
-      firstControl?.focus();
-    });
-  }
-
   function handleNavigateFinance() {
     if (dirty) {
       if (!window.confirm('적용하지 않은 물량 변경사항이 있습니다. 변경사항을 버리고 사업수지 검토로 이동할까요?')) {
@@ -394,7 +372,9 @@ export function SpatialStudio({
               '미확인'
             )}
           </strong>
-          <span className="cv-spatial-kpi-prov">{provenance.totalUnits.label}</span>
+          {(summaryTotalUnits != null) && provenance.totalUnits.kind !== 'unknown' && (
+            <span className="cv-spatial-kpi-prov">{provenance.totalUnits.label}</span>
+          )}
         </div>
 
         <div className="cv-surface cv-spatial-kpi">
@@ -408,7 +388,9 @@ export function SpatialStudio({
               '미확인'
             )}
           </strong>
-          <span className="cv-spatial-kpi-prov">{provenance.generalSale.label}</span>
+          {(summaryGeneralSale != null) && provenance.generalSale.kind !== 'unknown' && (
+            <span className="cv-spatial-kpi-prov">{provenance.generalSale.label}</span>
+          )}
         </div>
 
         <div className="cv-surface cv-spatial-kpi">
@@ -422,7 +404,9 @@ export function SpatialStudio({
               '미확인'
             )}
           </strong>
-          <span className="cv-spatial-kpi-prov">{provenance.totalGfa.label}</span>
+          {(summaryTotalGfa != null) && provenance.totalGfa.kind !== 'unknown' && (
+            <span className="cv-spatial-kpi-prov">{provenance.totalGfa.label}</span>
+          )}
         </div>
 
         <div className="cv-surface cv-spatial-kpi">
@@ -438,7 +422,9 @@ export function SpatialStudio({
               '미지정'
             )}
           </strong>
-          <span className="cv-spatial-kpi-prov">{provenance.constructionBasis.label}</span>
+          {(hasContractTotal || summaryBasisArea != null) && provenance.constructionBasis.kind !== 'unknown' && (
+            <span className="cv-spatial-kpi-prov">{provenance.constructionBasis.label}</span>
+          )}
         </div>
       </section>
 
@@ -531,9 +517,6 @@ export function SpatialStudio({
                 {generalSaleLiveCount !== null ? `${formatCountDisplay(generalSaleLiveCount)} 세대` : '미확인'}
               </strong>
             </div>
-            <button type="button" className="cv-link-button" onClick={focusHousingTable}>
-              주택형 구성 편집 ↓
-            </button>
           </div>
 
           {/* Collapsible Section: Development Area Details */}
@@ -544,8 +527,8 @@ export function SpatialStudio({
               aria-expanded={areaDetailOpen}
               onClick={() => setAreaDetailOpen(v => !v)}
             >
-              <span aria-hidden="true">{areaDetailOpen ? '⌄' : '›'}</span>
               <span>개발 면적 상세</span>
+              <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '⌄' : '›'}</span>
             </button>
 
             {areaDetailOpen && (
@@ -690,8 +673,8 @@ export function SpatialStudio({
                       aria-expanded={farInfoOpen}
                       onClick={() => setFarInfoOpen(v => !v)}
                     >
-                      <span aria-hidden="true">{farInfoOpen ? '⌄' : '›'}</span>
                       <span>용적률 및 구성 면적 정보</span>
+                      <span className="cv-spatial-chevron" aria-hidden="true">{farInfoOpen ? '⌄' : '›'}</span>
                     </button>
                     {farInfoOpen && (
                       <div className="cv-spatial-info-grid">
@@ -711,9 +694,6 @@ export function SpatialStudio({
                               : '미확인'}
                           </strong>
                         </div>
-                        <p className="cv-tech cv-spatial-info-note">
-                          현재 직접 입력 방식에서는 구성 면적 입력이 필요하지 않습니다.
-                        </p>
                       </div>
                     )}
                   </div>
@@ -899,8 +879,8 @@ export function SpatialStudio({
               aria-expanded={basisOpen}
               onClick={() => setBasisOpen(v => !v)}
             >
-              <span aria-hidden="true">{basisOpen ? '⌄' : '›'}</span>
               <span>공사비 기준면적</span>
+              <span className="cv-spatial-chevron" aria-hidden="true">{basisOpen ? '⌄' : '›'}</span>
             </button>
 
             {basisOpen && (
@@ -953,18 +933,12 @@ export function SpatialStudio({
             )}
           </div>
 
-          <button type="button" className="cv-spatial-foot-note" onClick={focusConditions}>
-            사업유형·층수 등은 하단 상세 조건에서 확인
-          </button>
         </section>
 
         {/* Right column: Quantity comparison */}
         <section className="cv-surface cv-spatial-card cv-spatial-comparison" aria-labelledby={`${titleId}-result`}>
           <div className="cv-spatial-compare-head">
             <h2 id={`${titleId}-result`} className="cv-h2">물량 비교</h2>
-            <span className="cv-tech">
-              {dirty ? '미적용 변경사항 있음' : changedCount > 0 ? '수정안 반영됨' : '동일 개발안 기준'}
-            </span>
           </div>
 
           <div className="cv-spatial-table-wrap">
@@ -992,21 +966,23 @@ export function SpatialStudio({
 
           <button
             type="button"
-            className="cv-link-button"
+            className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
             aria-expanded={showCompareDetails}
             aria-controls={`${titleId}-details`}
             onClick={() => setShowCompareDetails(v => !v)}
           >
-            {showCompareDetails ? '세부 물량 접기' : '세부 물량 보기'}
+            <span>{showCompareDetails ? '세부 물량 접기' : '세부 물량 보기'}</span>
+            <span className="cv-spatial-chevron" aria-hidden="true">{showCompareDetails ? '⌄' : '›'}</span>
           </button>
 
-          <p className="cv-spatial-compare-status" role="status">
-            {dirty
-              ? '편집 중인 변경사항은 ‘수정안 적용’ 후 비교표에 반영됩니다.'
-              : changedCount > 0
-                ? `기준안 대비 ${changedCount}개 항목이 변경되었습니다.`
-                : '현재 확인 가능한 물량의 변경사항이 없습니다.'}
-          </p>
+          {dirty && (
+            <p className="cv-spatial-compare-status" role="status">
+              편집 중인 변경사항은 ‘수정안 적용’ 후 비교표에 반영됩니다.
+            </p>
+          )}
+          {!dirty && (!baseline?.quantity || !committedQuantity) && (
+            <p className="cv-tech" role="status">기준안 또는 수정안의 물량 결과를 확인할 수 없어 증감을 산정하지 못했습니다.</p>
+          )}
         </section>
       </div>
 
@@ -1019,11 +995,10 @@ export function SpatialStudio({
         rawProducts={rawProducts}
         aggregateGeneralSale={draft.generalSale}
         observedTotalUnits={parsedPlan?.total_units ?? null}
+        observedTotalProvenance={provenance.totalUnits.label}
         member={draft.member}
         rental={draft.rental}
         locked={primaryInputsDisabled}
-        open={housingOpen}
-        onToggleOpen={setHousingOpen}
         onProductsChange={nextProducts => {
           setSubmitError('');
           setDraft(prev => {
@@ -1076,8 +1051,8 @@ export function SpatialStudio({
           aria-controls={`${conditionsId}-body`}
           onClick={() => setConditionsOpen(v => !v)}
         >
-          <span className="cv-spatial-chevron" aria-hidden="true">{conditionsOpen ? '⌄' : '›'}</span>
           <h2 id={`${conditionsId}-heading`} className="cv-h2">사업 조건 상세</h2>
+          <span className="cv-spatial-chevron" aria-hidden="true">{conditionsOpen ? '⌄' : '›'}</span>
         </button>
 
         <div id={`${conditionsId}-body`} hidden={!conditionsOpen} className="cv-spatial-conditions-grid">
@@ -1138,34 +1113,36 @@ export function SpatialStudio({
             <span className="bad">{submitError || validationError}</span>
           ) : dirty ? (
             <span>현재 개발안 · 미적용 변경사항 있음</span>
-          ) : (
-            <span className="cv-tech">현재 개발안 · 미적용 변경사항 없음</span>
-          )}
+          ) : null}
         </div>
         <div className="cv-spatial-action-buttons">
-          <Button
-            disabled={!dirty || applying}
-            onClick={() => {
-              setDraft(base);
-              setSubmitError('');
-            }}
-          >
-            편집 취소
-          </Button>
+          {dirty && (
+            <Button
+              disabled={applying}
+              onClick={() => {
+                setDraft(base);
+                setSubmitError('');
+              }}
+            >
+              편집 취소
+            </Button>
+          )}
           {!dirty && canUndo && (
             <Button disabled={locked || financeDraftDirty || applying} onClick={onUndo}>
               직전 적용 되돌리기
             </Button>
           )}
-          <Button
-            kind={dirty && valid ? 'primary' : 'secondary'}
-            disabled={locked || financeDraftDirty || !dirty || !valid}
-            loading={applying}
-            loadingLabel="적용 중…"
-            onClick={() => void handleApply()}
-          >
-            수정안 적용
-          </Button>
+          {dirty && (
+            <Button
+              kind={valid ? 'primary' : 'secondary'}
+              disabled={locked || financeDraftDirty || !valid}
+              loading={applying}
+              loadingLabel="적용 중…"
+              onClick={() => void handleApply()}
+            >
+              수정안 적용
+            </Button>
+          )}
           <Button
             kind={dirty ? 'secondary' : 'primary'}
             onClick={handleNavigateFinance}

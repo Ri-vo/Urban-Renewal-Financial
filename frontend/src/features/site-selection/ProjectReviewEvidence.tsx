@@ -313,7 +313,7 @@ export function DevelopmentPlanEvidence({
   return <>
     {!hideTrigger && (
       <button type="button" className={triggerClassName} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        개발안 근거 ↗
+        개발안 근거
       </button>
     )}
     <CvModal open={open} onClose={() => setOpen(false)} title="개발안 근거" className="cv-plan-evidence">

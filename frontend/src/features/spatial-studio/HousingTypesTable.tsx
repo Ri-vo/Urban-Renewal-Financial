@@ -27,11 +27,10 @@ export function HousingTypesTable({
   rawProducts,
   aggregateGeneralSale,
   observedTotalUnits,
+  observedTotalProvenance,
   member,
   rental,
   locked,
-  open,
-  onToggleOpen,
   onProductsChange,
   onGeneralSaleChange,
   onConfirmZeroGeneralSale,
@@ -45,11 +44,10 @@ export function HousingTypesTable({
   rawProducts: RawProductObservation[];
   aggregateGeneralSale: string;
   observedTotalUnits: number | null;
+  observedTotalProvenance: string;
   member: string;
   rental: string;
   locked: boolean;
-  open: boolean;
-  onToggleOpen: (open: boolean) => void;
   onProductsChange: (products: ProductDraft[]) => void;
   onGeneralSaleChange: (value: string) => void;
   onConfirmZeroGeneralSale?: () => void;
@@ -67,7 +65,6 @@ export function HousingTypesTable({
   };
 
   const addRow = () => {
-    if (!open) onToggleOpen(true);
     onProductsChange([...products, { ...blankProduct }]);
   };
 
@@ -90,7 +87,9 @@ export function HousingTypesTable({
       ? generalSaleSum + memberNum + rentalNum
       : null;
   const displayedTotal = derivedTotal ?? (!hasProducts && member === '' && rental === '' ? observedTotalUnits : null);
-  const totalBadge = derivedTotal !== null ? '자동 산정' : observedTotalUnits !== null && displayedTotal === observedTotalUnits ? '공식 문서 기록' : '미확인';
+  const totalBadge = displayedTotal !== null && displayedTotal === observedTotalUnits
+    ? observedTotalProvenance
+    : derivedTotal !== null ? '자동 산정' : '미확인';
 
   // Duplicate / empty name validation
   const seenNames = new Map<string, number>();
@@ -102,21 +101,9 @@ export function HousingTypesTable({
   return (
     <section id={id} className="cv-surface cv-spatial-card cv-spatial-housing" aria-labelledby={`${id}-heading`}>
       <div className="cv-spatial-section-head">
-        <button
-          type="button"
-          className="cv-spatial-collapse-trigger"
-          aria-expanded={open}
-          aria-controls={`${id}-body`}
-          onClick={() => onToggleOpen(!open)}
-        >
-          <span className="cv-spatial-chevron" aria-hidden="true">{open ? '⌄' : '›'}</span>
-          <span>
-            <h2 id={`${id}-heading`} className="cv-h2">주택형·세대 구성</h2>
-            <span className="cv-tech">일반분양 물량과 공급면적을 함께 편집합니다.</span>
-          </span>
-        </button>
+        <h2 id={`${id}-heading`} className="cv-h2">주택형·세대 구성</h2>
         <div className="cv-spatial-housing-tools">
-          {open && hasProducts && (
+          {hasProducts && (
             <button
               type="button"
               className="cv-link-button"
@@ -132,7 +119,7 @@ export function HousingTypesTable({
         </div>
       </div>
 
-      <div id={`${id}-body`} hidden={!open} className="cv-stack">
+      <div id={`${id}-body`} className="cv-stack">
         {hasProducts ? (
           <div className="cv-spatial-table-wrap">
             <table className="cv-table cv-spatial-housing-table">
@@ -267,7 +254,7 @@ export function HousingTypesTable({
         ) : (
           <div className="cv-spatial-empty-products">
             <p className="cv-tech">
-              등록된 주택형 구성이 없습니다. 주택형이 확인되지 않은 경우 아래 배정 세대수만 입력하거나 ‘+ 주택형 추가’로 구성표를 작성할 수 있습니다.
+              주택형 정보 미확인 · 일반분양 합계만 입력할 수 있습니다.
             </p>
             <div className="cv-spatial-empty-controls">
               <label className="cv-spatial-inline-field">
@@ -287,7 +274,7 @@ export function HousingTypesTable({
               {onConfirmZeroGeneralSale && productsMode !== 'empty' && (
                 <button
                   type="button"
-                  className="cv-link-button"
+                  className="cv-spatial-text-action"
                   disabled={locked}
                   onClick={onConfirmZeroGeneralSale}
                 >
@@ -333,7 +320,7 @@ export function HousingTypesTable({
             />
           </label>
           <div className="cv-spatial-summary-total">
-            <span className="cv-tech">전체 세대수 · {totalBadge}</span>
+            <span className="cv-tech">전체 세대수{totalBadge !== '미확인' ? ` · ${totalBadge}` : ''}</span>
             <strong className="cv-num">{displayedTotal !== null ? `${formatCountDisplay(displayedTotal)}세대` : '미확인'}</strong>
           </div>
         </div>

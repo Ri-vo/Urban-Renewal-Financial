@@ -87,7 +87,7 @@ assert.match(markup, /주택형·세대 구성/);
 assert.match(markup, /scope="row">일반분양 세대수<\/th><td>100<\/td>/);
 assert.equal((markup.match(/cv-spatial-comparison/g) ?? []).length, 1);
 assert.doesNotMatch(markup, /표시 보류|사업수지에 적용된 입력|기준안과 수정안 계산 물량 비교|적용 주택형 상세/);
-assert.match(markup, /type="button"[^>]*>수정안 적용/);
+assert.doesNotMatch(markup, /type="button"[^>]*>수정안 적용/);
 assert.match(finance, /name="footprint"[^>]+value="2,600\.1"/);
 assert.doesNotMatch(markup, /Fixture|>9000<|>8400</);
 

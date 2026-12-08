@@ -369,6 +369,9 @@ test('Screening has one Reader entry and retains category navigation', async () 
   await act(async () => { spatial.props.onClick(); });
   assert.equal(spatial.props['aria-pressed'], true);
   assert.equal(textOf(spatial), '공간 규제');
+  const notices = nav.find(node => textOf(node).includes('인가·고시'))!;
+  await act(async () => { notices.props.onClick(); });
+  assert.equal(notices.props['aria-pressed'], true);
   await act(async () => { renderer.unmount(); });
 });
 

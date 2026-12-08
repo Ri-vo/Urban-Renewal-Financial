@@ -559,7 +559,26 @@ function SpatialCategory({
     );
   }
 
-  const scopes = groupSpatialDisplayScopes(groupSpatialQueries(evaluations));
+  const groups = groupSpatialQueries(evaluations);
+  // Only collapse an evidence-free, common location-missing group; retain all queried evidence and differing reasons.
+  const locationMissingGroup = groups.length === 1 && groups[0].layers.length === 4
+    && !groups[0].pnu && !groups[0].datasetEdition && !groups[0].parcelEdition && !groups[0].source
+    && !groups[0].sourceUrl && !groups[0].referenceDate && !groups[0].references.length
+    && groups[0].layers.every(layer => layer.status === 'missing_evidence'
+      && layer.matches.length === 0 && layer.reasons.includes('location_missing')
+      && layer.reasons.every(reason => reason === 'location_missing' || reason === 'project_extent_unverified' || reason === 'query_coverage_unverified'));
+  if (locationMissingGroup) {
+    return (
+      <section className="peak-reader-section" aria-label="공간 규제 조회 근거">
+        <h3>공간 규제 조회 근거</h3>
+        <strong>조회 가능한 위치 근거가 없습니다.</strong>
+        <p className="peak-reader-muted">사업지 위치 및 필지 근거 미확인으로 규제 자료를 조회하지 못했습니다.</p>
+        <p className="peak-reader-muted">{groups[0].layers.map(layer => spatialLayerLabels[layer.key]).join(' · ')}</p>
+      </section>
+    );
+  }
+
+  const scopes = groupSpatialDisplayScopes(groups);
 
   return (
     <div className="peak-reader-section-stack">

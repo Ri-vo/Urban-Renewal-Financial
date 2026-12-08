@@ -30,7 +30,9 @@ class CatalogTest(unittest.TestCase):
 
     def test_http_unavailable_is_explicit(self):
         from services.review_ui.server import Handler
+        from types import SimpleNamespace
         handler = Handler.__new__(Handler)
+        handler.server = SimpleNamespace()  # do_GET이 server의 인증 진입 설정을 읽는다
         handler.path = '/api/atlas/catalog'
         handler.check_origin = lambda: None
         handler.respond = lambda status, body: (status, body)

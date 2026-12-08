@@ -3,6 +3,8 @@
 
 DB 미설정·접속 불가는 모의 없이 실제 연결 경로로 확인한다(127.0.0.1:1은 즉시 거절된다).
 """
+from types import SimpleNamespace
+
 import pytest
 
 from services.review_ui.server import Handler
@@ -15,6 +17,7 @@ UNREACHABLE = 'postgresql://reader:unused@127.0.0.1:1/source_geo'
 
 def get(path):
     handler = Handler.__new__(Handler)
+    handler.server = SimpleNamespace()  # do_GET이 server의 인증 진입 설정을 읽는다
     handler.path = path
     handler.check_origin = lambda: None
     handler.respond = lambda status, body: (status, body)

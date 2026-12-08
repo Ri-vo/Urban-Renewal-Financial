@@ -23,6 +23,7 @@ import {
   type BaselinePlan,
 } from './studio-model';
 import { HousingTypesTable } from './HousingTypesTable';
+import { buildScreeningModel } from '../screening/screening-presentation';
 
 const planDetailSchema = z.object({
   total_units: z.int().nonnegative().nullish(),
@@ -107,7 +108,14 @@ export function SpatialStudio({
 
   const request = session.view.request;
   const project: ProjectReview | undefined = session.view.source.project_review;
-  const regionalFar = project?.regional_evidence?.assumptions.assumed_far_percent;
+  const screening = useMemo(() => buildScreeningModel(session), [session]);
+  const regionalFar = screening.permitted ? project?.regional_evidence?.assumptions.assumed_far_percent : undefined;
+  const noticeFar = screening.ratios?.FAR;
+  const publishedPlanFar = screening.permitted && !screening.ratios?.hasBindingConflict &&
+    noticeFar?.publishedPercent && !noticeFar.discrepancyNote && !noticeFar.conflictSummary
+    ? noticeFar : null;
+  const sourceFar = regionalFar?.value ?? publishedPlanFar?.publishedPercent ?? '';
+  const sourceFarLabel = regionalFar ? '공개 신축 용적률' : '인가 고시의 계획 용적률';
 
   const [base] = useState<DevelopmentDraft>(() => {
     const initial = developmentDraft(request);
@@ -118,7 +126,8 @@ export function SpatialStudio({
   });
   const [draft, setDraft] = useState<DevelopmentDraft>(base);
   const [submitError, setSubmitError] = useState('');
-  const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode !== 'direct');
+  const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
+  const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
   const [basisOpen, setBasisOpen] = useState(false);
   const [conditionsOpen, setConditionsOpen] = useState(false);
@@ -158,10 +167,24 @@ export function SpatialStudio({
     setDraft(prev => {
       if (prev.gfaMode === nextMode) return prev;
       if (nextMode === 'far') {
+        const useSource = !prev.far && Boolean(sourceFar);
+        const hasParcelReference = prev.references.parcel.length > 0;
         return {
           ...prev,
           gfaMode: 'far',
           farMode: prev.farMode === 'components' ? 'ratio' : prev.farMode,
+          far: prev.far || sourceFar,
+          area: {
+            ...prev.area,
+            ...(hasParcelReference ? { legal_site_area_m2: '' } : {}),
+            above_grade_excluded_m2: '',
+            below_grade_gfa_m2: '',
+          },
+          references: {
+            ...prev.references,
+            parcel: [],
+            regionalFar: useSource && regionalFar ? [regionalFar.evidence_id] : [],
+          },
         };
       }
       if (nextMode === 'components') {
@@ -250,7 +273,7 @@ export function SpatialStudio({
       const val = parseNonNegative(draft.far);
       if (val === null) return null;
       if (draft.farMode === 'area') return val;
-      if (draftSiteArea && draftSiteArea > 0) return (draftSiteArea * val) / 100;
+      if (draft.references.parcel.length === 0 && draftSiteArea && draftSiteArea > 0) return (draftSiteArea * val) / 100;
       return null;
     }
     if (draft.gfaMode === 'components') {
@@ -258,7 +281,7 @@ export function SpatialStudio({
       return productSupplyAggregate + draftOtherRes + draftCommercial;
     }
     return committedValues.far_counted_gfa_m2 != null ? Number(committedValues.far_counted_gfa_m2) : null;
-  }, [draft.gfaMode, draft.farMode, draft.far, draftSiteArea, productSupplyAggregate, draftOtherRes, draftCommercial, committedValues.far_counted_gfa_m2]);
+  }, [draft.gfaMode, draft.farMode, draft.far, draftSiteArea, productSupplyAggregate, draftOtherRes, draftCommercial, draft.references.parcel.length, committedValues.far_counted_gfa_m2]);
 
   const previewTotalGfa = useMemo(() => {
     if (draft.gfaMode === 'direct') {
@@ -444,70 +467,226 @@ export function SpatialStudio({
             </p>
           )}
 
-          {/* Primary Input 1: Total GFA */}
-          <div className="cv-spatial-primary-field">
-            <label htmlFor={`${titleId}-total-gfa`} className="cv-label">
-              <span>총연면적 (㎡)</span>
-              {draft.gfaMode === 'direct' ? (
-                <span className="cv-input cv-spatial-input-with-tag">
+          <div className="cv-spatial-method-block">
+            <span className="cv-spatial-field-label">총연면적 산정 방식</span>
+            <div className="cv-spatial-segmented" role="group" aria-label="총연면적 산정 방식">
+              {([
+                ['direct', '직접 입력'],
+                ['far', '용적률 기반'],
+              ] as const).map(([mode, label]) => (
+                <button key={mode} type="button" aria-pressed={draft.gfaMode === mode}
+                  disabled={primaryInputsDisabled} onClick={() => switchGfaMode(mode)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {draft.gfaMode === 'components' && <p className="cv-tech">구성 면적 합계 방식 적용 중</p>}
+          </div>
+
+          {draft.gfaMode !== 'far' && (
+            <div className="cv-spatial-primary-field">
+              <label htmlFor={`${titleId}-total-gfa`} className="cv-label">
+                <span>총연면적 (㎡)</span>
+                {draft.gfaMode === 'direct' ? (
+                  <span className="cv-input cv-spatial-input-with-tag">
+                    <input
+                      id={`${titleId}-total-gfa`}
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.assumed_total_gfa_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('assumed_total_gfa_m2', e.target.value)}
+                    />
+                    {provenance.totalGfa.kind === 'official' &&
+                    draft.area.assumed_total_gfa_m2 === base.area.assumed_total_gfa_m2 &&
+                    onOpenEvidence ? (
+                      <button
+                        type="button"
+                        className="cv-spatial-inline-prov"
+                        onClick={onOpenEvidence}
+                      >
+                        인가 문서 ↗
+                      </button>
+                    ) : (
+                      <span className="cv-spatial-inline-tag">
+                        {dirty && draft.area.assumed_total_gfa_m2 !== base.area.assumed_total_gfa_m2
+                          ? '수정 중'
+                          : provenance.totalGfa.shortLabel ?? '㎡'}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <div className="cv-spatial-derived-box">
+                    <strong className="cv-num">
+                      {previewTotalGfa !== null ? `${formatAreaDisplay(previewTotalGfa, 2)} ㎡` : '미산정'}
+                    </strong>
+                    <span className="cv-spatial-inline-tag">
+                      구성 면적 합계
+                    </span>
+                  </div>
+                )}
+              </label>
+
+              {conflicts.observed_total_gfa_m2 && draft.gfaMode === 'direct' && (
+                <div className="cv-spatial-conflict-picker" role="group" aria-label="총연면적 상충 출처 선택">
+                  <span className="cv-tech">동일 기준일의 상충 문서가 있습니다. 적용할 수치를 선택하세요:</span>
+                  <div className="cv-spatial-conflict-options">
+                    {conflicts.observed_total_gfa_m2.map(opt => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        className="cv-link-button"
+                        disabled={primaryInputsDisabled}
+                        onClick={() => patchArea('assumed_total_gfa_m2', opt.value)}
+                      >
+                        {opt.documentName} · {formatAreaDisplay(opt.value, 2)} ㎡
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {draft.gfaMode === 'far' && (
+            <div className="cv-spatial-sub-panel cv-stack">
+              <div className="cv-spatial-far-header">
+                <span className="cv-tech">
+                  {draft.farMode === 'area' ? '용적률 산정 연면적 직접 입력' : '대지면적 × 용적률로 산정'}
+                </span>
+                <button
+                  type="button"
+                  className="cv-link-button"
+                  disabled={primaryInputsDisabled}
+                  onClick={() =>
+                    patch({
+                      farMode: draft.farMode === 'area' ? 'ratio' : 'area',
+                      far: '',
+                      references: { ...draft.references, regionalFar: [] },
+                    })
+                  }
+                >
+                  {draft.farMode === 'area' ? '용적률(%) 입력으로 전환' : '용적률 산정 연면적 직접 입력'}
+                </button>
+              </div>
+
+              {draft.references.parcel.length > 0 && draft.farMode === 'ratio' && (
+                <p role="status">선택 필지 합계는 참고 범위입니다. 사업 전체의 법적 대지면적을 입력하세요.</p>
+              )}
+              {sourceFar && (draft.farMode !== 'ratio' || draft.far !== sourceFar) && (
+                <button
+                  type="button"
+                  className="cv-link-button cv-spatial-helper-link"
+                  disabled={primaryInputsDisabled}
+                  onClick={() =>
+                    patch({
+                      farMode: 'ratio',
+                      far: sourceFar,
+                      references: { ...draft.references, regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
+                    })
+                  }
+                >
+                  {sourceFarLabel} {sourceFar}% 사용
+                </button>
+              )}
+
+              {draft.farMode !== 'area' && (
+                <label className="cv-label">
+                  <span>법적 사업 대지면적 (㎡)</span>
+                  <span className="cv-input">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.legal_site_area_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('legal_site_area_m2', e.target.value)}
+                    />
+                  </span>
+                </label>
+              )}
+              <p className="cv-tech">사업 전체의 법적 대지면적과 신축 계획에 적용할 용적률을 사용하세요. 법적 상한은 별도 기준입니다.</p>
+              <label className="cv-label">
+                <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '신축 계획 용적률 가정 (%)'}</span>
+                <span className="cv-input">
                   <input
-                    id={`${titleId}-total-gfa`}
                     type="text"
                     inputMode="decimal"
-                    value={draft.area.assumed_total_gfa_m2}
+                    value={draft.far}
                     disabled={primaryInputsDisabled}
-                    placeholder="미확인"
-                    onChange={e => patchArea('assumed_total_gfa_m2', e.target.value)}
+                    placeholder={draft.farMode === 'area' ? '연면적 입력' : '예: 250'}
+                    onChange={e =>
+                      patch({
+                        far: e.target.value,
+                        references: { ...draft.references, regionalFar: [] },
+                      })
+                    }
                   />
-                  {provenance.totalGfa.kind === 'official' &&
-                  draft.area.assumed_total_gfa_m2 === base.area.assumed_total_gfa_m2 &&
-                  onOpenEvidence ? (
-                    <button
-                      type="button"
-                      className="cv-spatial-inline-prov"
-                      onClick={onOpenEvidence}
-                    >
-                      인가 문서 ↗
-                    </button>
-                  ) : (
-                    <span className="cv-spatial-inline-tag">
-                      {dirty && draft.area.assumed_total_gfa_m2 !== base.area.assumed_total_gfa_m2
-                        ? '수정 중'
-                        : provenance.totalGfa.shortLabel ?? '㎡'}
-                    </span>
-                  )}
+                  <span aria-hidden="true">{draft.farMode === 'area' ? '㎡' : '%'}</span>
                 </span>
-              ) : (
-                <div className="cv-spatial-derived-box">
+              </label>
+
+              {draft.farMode === 'ratio' && sourceFar && draft.far === sourceFar && (
+                <p className="cv-tech">
+                  {sourceFarLabel} {sourceFar}%{publishedPlanFar && !regionalFar && <> · {publishedPlanFar.referenceDateText}</>} · 입력값은 수정안 가정
+                </p>
+              )}
+              <div className="cv-spatial-preview-box">
+                <div>
+                  <span className="cv-tech">용적률 산정 연면적</span>
+                  <strong className="cv-num">
+                    {farPreviewCounted !== null ? `${formatAreaDisplay(farPreviewCounted, 2)} ㎡` : '미산정'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="cv-tech">총연면적 (제외·지하 포함)</span>
                   <strong className="cv-num">
                     {previewTotalGfa !== null ? `${formatAreaDisplay(previewTotalGfa, 2)} ㎡` : '미산정'}
                   </strong>
-                  <span className="cv-spatial-inline-tag">
-                    {draft.gfaMode === 'far' ? '용적률 기반' : '구성 면적 합계'}
-                  </span>
-                </div>
-              )}
-            </label>
-
-            {conflicts.observed_total_gfa_m2 && draft.gfaMode === 'direct' && (
-              <div className="cv-spatial-conflict-picker" role="group" aria-label="총연면적 상충 출처 선택">
-                <span className="cv-tech">동일 기준일의 상충 문서가 있습니다. 적용할 수치를 선택하세요:</span>
-                <div className="cv-spatial-conflict-options">
-                  {conflicts.observed_total_gfa_m2.map(opt => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      className="cv-link-button"
-                      disabled={primaryInputsDisabled}
-                      onClick={() => patchArea('assumed_total_gfa_m2', opt.value)}
-                    >
-                      {opt.documentName} · {formatAreaDisplay(opt.value, 2)} ㎡
-                    </button>
-                  ))}
                 </div>
               </div>
-            )}
-          </div>
+              {previewTotalGfa === null && (
+                <p className="cv-tech">확인된 총연면적을 직접 입력하거나 지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
+              )}
+              <button type="button" className="cv-link-button" aria-expanded={farBreakdownOpen}
+                onClick={() => setFarBreakdownOpen(value => !value)}>
+                총연면적 상세 산정
+              </button>
+              {farBreakdownOpen && (
+                <div className="cv-spatial-two-inputs">
+                  <label className="cv-label">
+                    <span>지상 용적률 제외 면적 (㎡)</span>
+                    <span className="cv-input">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={draft.area.above_grade_excluded_m2}
+                        disabled={primaryInputsDisabled}
+                        placeholder="미확인"
+                        onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
+                      />
+                    </span>
+                  </label>
+                  <label className="cv-label">
+                    <span>지하 연면적 (㎡)</span>
+                    <span className="cv-input">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={draft.area.below_grade_gfa_m2}
+                        disabled={primaryInputsDisabled}
+                        placeholder="미확인"
+                        onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
+                      />
+                    </span>
+                  </label>
+                </div>
+              )}
+              <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
+                onClick={() => switchGfaMode('direct')}>확인된 총연면적 직접 입력</button>
+            </div>
+          )}
 
           {/* Primary Input 2: General Sale Units */}
           <div className="cv-spatial-primary-field cv-spatial-sale-row">
@@ -534,8 +713,9 @@ export function SpatialStudio({
             {areaDetailOpen && (
               <div className="cv-spatial-detail-body">
                 <div className="cv-spatial-two-inputs">
+                  {(draft.gfaMode !== 'far' || draft.farMode === 'area') && (
                   <label className="cv-label">
-                    <span>대지면적 (㎡)</span>
+                    <span>법적 사업 대지면적 (㎡)</span>
                     <span className="cv-input">
                       <input
                         type="text"
@@ -547,6 +727,8 @@ export function SpatialStudio({
                       />
                     </span>
                   </label>
+
+                  )}
 
                   {draft.bcrMode === 'area' ? (
                     <label className="cv-label">
@@ -590,7 +772,7 @@ export function SpatialStudio({
                   )}
                 </div>
 
-                {!project?.regional_evidence && selectedParcelArea !== undefined && (
+                {draft.gfaMode !== 'far' && !project?.regional_evidence && selectedParcelArea !== undefined && (
                   <button
                     type="button"
                     className="cv-link-button cv-spatial-helper-link"
@@ -639,32 +821,6 @@ export function SpatialStudio({
                   </div>
                 </div>
 
-                {/* Method Selector (P3) */}
-                <div className="cv-spatial-method-block">
-                  <span className="cv-spatial-field-label">총연면적 산정 방식</span>
-                  <div className="cv-spatial-segmented" role="tablist" aria-label="총연면적 산정 방식">
-                    {(
-                      [
-                        ['direct', '직접 입력'],
-                        ['far', '용적률 기반'],
-                        ['components', '구성 면적 합계'],
-                      ] as const
-                    ).map(([modeKey, label]) => (
-                      <button
-                        key={modeKey}
-                        type="button"
-                        role="tab"
-                        aria-selected={draft.gfaMode === modeKey}
-                        disabled={primaryInputsDisabled}
-                        onClick={() => switchGfaMode(modeKey)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Conditional content per GFA calculation method */}
                 {draft.gfaMode === 'direct' && (
                   <div className="cv-spatial-sub-panel">
                     <button
@@ -699,110 +855,13 @@ export function SpatialStudio({
                   </div>
                 )}
 
-                {draft.gfaMode === 'far' && (
-                  <div className="cv-spatial-sub-panel cv-stack">
-                    <div className="cv-spatial-far-header">
-                      <span className="cv-tech">
-                        {draft.farMode === 'area' ? '용적률 산정 연면적 직접 입력' : '대지면적 × 용적률로 산정'}
-                      </span>
-                      <button
-                        type="button"
-                        className="cv-link-button"
-                        disabled={primaryInputsDisabled}
-                        onClick={() =>
-                          patch({
-                            farMode: draft.farMode === 'area' ? 'ratio' : 'area',
-                            far: '',
-                            references: { ...draft.references, regionalFar: [] },
-                          })
-                        }
-                      >
-                        {draft.farMode === 'area' ? '용적률(%) 입력으로 전환' : '용적률 산정 연면적 직접 입력'}
-                      </button>
-                    </div>
-
-                    {regionalFar && (
-                      <button
-                        type="button"
-                        className="cv-link-button cv-spatial-helper-link"
-                        disabled={primaryInputsDisabled}
-                        onClick={() =>
-                          patch({
-                            farMode: 'ratio',
-                            far: regionalFar.value,
-                            references: { ...draft.references, regionalFar: [regionalFar.evidence_id] },
-                          })
-                        }
-                      >
-                        공개 신축 용적률 {regionalFar.value}% 적용
-                      </button>
-                    )}
-
-                    <label className="cv-label">
-                      <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '용적률 가정 (%)'}</span>
-                      <span className="cv-input">
-                        <input
-                          type="text"
-                          inputMode="decimal"
-                          value={draft.far}
-                          disabled={primaryInputsDisabled}
-                          placeholder={draft.farMode === 'area' ? '연면적 입력' : '예: 250'}
-                          onChange={e =>
-                            patch({
-                              far: e.target.value,
-                              references: { ...draft.references, regionalFar: [] },
-                            })
-                          }
-                        />
-                        <span aria-hidden="true">{draft.farMode === 'area' ? '㎡' : '%'}</span>
-                      </span>
-                    </label>
-
-                    <div className="cv-spatial-two-inputs">
-                      <label className="cv-label">
-                        <span>지상 용적률 제외 면적 (㎡)</span>
-                        <span className="cv-input">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={draft.area.above_grade_excluded_m2}
-                            disabled={primaryInputsDisabled}
-                            placeholder="미확인"
-                            onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
-                          />
-                        </span>
-                      </label>
-                      <label className="cv-label">
-                        <span>지하 연면적 (㎡)</span>
-                        <span className="cv-input">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={draft.area.below_grade_gfa_m2}
-                            disabled={primaryInputsDisabled}
-                            placeholder="미확인"
-                            onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
-                          />
-                        </span>
-                      </label>
-                    </div>
-
-                    <div className="cv-spatial-preview-box">
-                      <div>
-                        <span className="cv-tech">용적률 산정 연면적</span>
-                        <strong className="cv-num">
-                          {farPreviewCounted !== null ? `${formatAreaDisplay(farPreviewCounted, 2)} ㎡` : '미산정'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span className="cv-tech">총연면적 (제외·지하 포함)</span>
-                        <strong className="cv-num">
-                          {previewTotalGfa !== null ? `${formatAreaDisplay(previewTotalGfa, 2)} ㎡` : '미산정'}
-                        </strong>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                <div className="cv-spatial-method-block">
+                  <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
+                    aria-pressed={draft.gfaMode === 'components'} onClick={() => switchGfaMode('components')}>
+                    구성 면적 합계 방식
+                  </button>
+                  <p className="cv-tech">용도별 면적과 지하 연면적이 확인된 경우 사용합니다.</p>
+                </div>
 
                 {draft.gfaMode === 'components' && (
                   <div className="cv-spatial-sub-panel cv-spatial-components-panel">

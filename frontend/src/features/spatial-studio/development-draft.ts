@@ -120,10 +120,13 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
     ...((request.plan.evidence_ids as string[]) ?? []).filter(
       id => !/^(parcel-area|planning-footprint|planning-gfa)\|/.test(id) && !base.references.regionalFar.includes(id),
     ),
-    ...Object.values(draft.references).flat(),
+    ...draft.references.parcel,
+    ...draft.references.footprint,
+    ...(draft.gfaMode === 'direct' ? draft.references.gfa : []),
+    ...(draft.gfaMode === 'far' && draft.farMode === 'ratio' ? draft.references.regionalFar : []),
   ];
   const planningEditions = new Set(
-    [...draft.references.footprint, ...draft.references.gfa].map(id => id.split('|').slice(1, 3).join('|')),
+    [...draft.references.footprint, ...(draft.gfaMode === 'direct' ? draft.references.gfa : [])].map(id => id.split('|').slice(1, 3).join('|')),
   );
   if (planningEditions.size > 1) throw Error('서로 다른 인가 판본의 건축면적과 총연면적을 함께 적용할 수 없습니다.');
 
@@ -144,6 +147,9 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
 
   const gfaModeChanged = base.gfaMode !== draft.gfaMode;
   const farChanged = base.farMode !== draft.farMode || base.far !== draft.far;
+  if (draft.gfaMode === 'far' && draft.farMode === 'ratio' && draft.references.parcel.length > 0) {
+    throw Error('선택 필지 합계 대신 사업 전체의 법적 대지면적을 입력하세요.');
+  }
   const totalGfaEdited = base.area.assumed_total_gfa_m2 !== draft.area.assumed_total_gfa_m2;
   const componentAreaChanged =
     areaFields.slice(1, 5).some(([key]) => base.area[key] !== draft.area[key]);
@@ -196,6 +202,8 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
 
   if (gfaModeChanged) {
     if (draft.gfaMode === 'direct') {
+      areas.above_grade_excluded_m2 = null;
+      areas.below_grade_gfa_m2 = null;
       areas.assumed_far_percent = null;
       areas.assumed_far_gfa_m2 = null;
       areas.observed_far_gfa_m2 = null;
@@ -210,7 +218,7 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
       ensureDirectConservation(areas.assumed_total_gfa_m2 != null ? Number(areas.assumed_total_gfa_m2) : null);
     } else if (draft.gfaMode === 'far') {
       const activeFarMode = draft.farMode === 'components' ? 'ratio' : draft.farMode;
-      if (activeFarMode === 'ratio' && !areas.legal_site_area_m2) {
+      if (activeFarMode === 'ratio' && !(Number(areas.legal_site_area_m2) > 0)) {
         throw Error('용적률 계산에는 대지면적 가정이 필요합니다.');
       }
       if (!draft.far) throw Error('용적률 가정 또는 산정 연면적을 입력하세요.');
@@ -234,7 +242,7 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
           : 'synthetic_assumed';
     }
   } else {
-    if (draft.farMode === 'ratio' && !areas.legal_site_area_m2) {
+    if (draft.farMode === 'ratio' && !(Number(areas.legal_site_area_m2) > 0)) {
       throw Error('용적률 계산에는 대지면적 가정이 필요합니다.');
     }
     if (farChanged) {

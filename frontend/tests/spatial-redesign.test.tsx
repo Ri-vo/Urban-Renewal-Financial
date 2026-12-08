@@ -7,6 +7,7 @@ import { sessionSchema, type ProjectReview, type ReviewRequest, type Session } f
 import { ProjectFinanceInputs } from '../src/features/finance/FinanceAssumptionForm';
 import { DevelopmentPlanEvidence } from '../src/features/site-selection/ProjectReviewEvidence';
 import { SpatialStudio } from '../src/features/spatial-studio/SpatialStudio';
+import { developmentDraft, developmentRequest } from '../src/features/spatial-studio/development-draft';
 import {
   buildDevelopmentEvidenceModel,
   resolveFieldProvenance,
@@ -599,4 +600,52 @@ test('R4-A/R4-B: 직접 총액 대안 비교 시 기준안 면적을 보존하�
     />,
   );
   assert.match(financeHtml, /총연면적 기준 가정/);
+});
+
+test('#394 two-input FAR plan remains usable with unknown total GFA and no inactive area references', () => {
+  const request = makeSpatialSession().view.request;
+  const base = developmentDraft(request);
+  const draft = structuredClone(base);
+  draft.gfaMode = 'far';
+  draft.farMode = 'ratio';
+  draft.far = '250';
+  draft.area.legal_site_area_m2 = '10000';
+  draft.area.above_grade_excluded_m2 = '';
+  draft.area.below_grade_gfa_m2 = '';
+  draft.references.gfa = ['planning-gfa|old|old'];
+  const partial = developmentRequest(request, base, draft);
+  const areas = partial.plan.areas as Record<string, unknown>;
+  assert.equal(areas.assumed_far_percent, '250');
+  assert.equal(areas.assumed_total_gfa_m2, null);
+  assert.equal(areas.observed_total_gfa_m2, null);
+  assert.equal(areas.above_grade_excluded_m2, null);
+  assert.equal(areas.below_grade_gfa_m2, null);
+  assert.equal((partial.plan.evidence_ids as string[]).includes('planning-gfa|old|old'), false);
+  assert.equal(developmentDraft(partial).gfaMode, 'far');
+  draft.references.parcel = ['parcel-area|snapshot|reference-parcel'];
+  assert.throws(() => developmentRequest(request, base, draft), /사업 전체의 법적 대지면적/);
+});
+
+test('#394 partial FAR shows calculated quantity without requiring detailed areas, and restores components separately', () => {
+  const render = (session: Session) => renderToStaticMarkup(<SpatialStudio session={session} baseline={null}
+    locked={false} applying={false} financeDraftDirty={false} onDirtyChange={() => {}}
+    onApplyRequest={async () => {}} onUndo={() => {}} onNavigateFinance={() => {}} />);
+  const partial = makeSpatialSession({ requestPatch: req => {
+    Object.assign(req.plan.areas, { legal_site_area_m2: '10000', assumed_far_percent: '250',
+      observed_total_gfa_m2: null, above_grade_excluded_m2: null, below_grade_gfa_m2: null });
+    req.plan.evidence_status = 'assumed';
+  } });
+  const markup = render(partial);
+  assert.match(markup, /25,000(?:\.00)? ㎡/);
+  assert.match(markup, /총연면적 상세 산정/);
+  assert.doesNotMatch(markup, /지하 연면적 \(㎡\)<\/span><span class="cv-input"/);
+  assert.match(markup, /사업수지 검토/);
+  const components = makeSpatialSession({ requestPatch: req => {
+    req.plan.area_partition = 'synthetic_assumed';
+    req.plan.evidence_status = 'assumed';
+    req.plan.areas.observed_total_gfa_m2 = null;
+  } });
+  assert.equal(developmentDraft(components.view.request).gfaMode, 'components');
+  assert.match(render(components), /구성 면적 합계 방식 적용 중/);
+  assert.match(render(components), /기타 주거 용적률 산정 면적/);
 });

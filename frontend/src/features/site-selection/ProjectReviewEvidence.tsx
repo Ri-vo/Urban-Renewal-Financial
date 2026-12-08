@@ -26,7 +26,7 @@ const assessmentCoverage: Record<string, string> = {
   source_scoped_identity: '선택한 목록 행과 기관 사업 기록의 연결',
 };
 
-export function ProjectEvidenceStatus({ project, axes }: { project: ProjectReview; axes?: string[] }) {
+export function ProjectEvidenceStatus({ project, axes, compactSources = false }: { project: ProjectReview; axes?: string[]; compactSources?: boolean }) {
   if (!project.assessment) return null;
   const assessments = Object.entries(project.assessment).filter(([key]) => !axes || axes.includes(key));
   // 12/07 · 출처 없이 상태·사유·범위가 같은 항목(예: 공사비·금융·PF 모두 '연결 자료 없음')은 한 줄로 묶는다.
@@ -43,7 +43,15 @@ export function ProjectEvidenceStatus({ project, axes }: { project: ProjectRevie
       <dd><strong>{assessmentStatus[row.status]}</strong> · {reasonLabel(row.reason)}
         {row.count !== null && <> · {row.count.toLocaleString('ko-KR')}건</>}
         <p>{assessmentCoverage[row.coverage]}{dates.length > 0 && <> · 기준 {dates.join(', ')}</>}</p>
-        {row.sources.length > 0 && <details><summary>출처와 판본</summary>
+        {compactSources ? (row.sources.length > 0 && (() => {
+          const sourceLinks = row.sources.map((source, index) => {
+            const label = source.source_record_id ?? '원천 자료';
+            const url = evidenceUrl(source.source_url);
+            return { index, node: url ? <a href={url} target="_blank" rel="noopener noreferrer">{label}</a> : <>{label} · 원문 링크 없음</> };
+          });
+          return sourceLinks.length === 1 ? <p>{sourceLinks[0].node}</p>
+            : <ul>{sourceLinks.map(({ index, node }) => <li key={index}>{node}</li>)}</ul>;
+        })()) : (row.sources.length > 0 && <details><summary>출처와 판본</summary>
           <ul>{row.sources.map((source, index) => {
             const label = source.source_record_id ?? source.source_id ?? '원천 자료';
             const url = evidenceUrl(source.source_url);
@@ -51,7 +59,7 @@ export function ProjectEvidenceStatus({ project, axes }: { project: ProjectRevie
               {source.relationship && <> · 관계 {({ verified: '검증', supported: '근거 연결', candidate: '후보', ambiguous: '복수 후보', conflicting: '충돌' } as Record<string, string>)[source.relationship] ?? source.relationship}</>}
               {source.source_version && <> · {source.source_version}</>}
               {source.reference_date && <> · {source.reference_date}</>}</li>;
-          })}</ul></details>}
+          })}</ul></details>)}
       </dd></div>;
   })}</dl>;
 }

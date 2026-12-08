@@ -19,7 +19,7 @@
 | D1 | README, [01_FUNCTION_MAP.md](01_FUNCTION_MAP.md) | 핵심 기능 지도 작성 완료 (정적 검토) | Chat |
 | D2 | [02_API_CONTRACTS.md](02_API_CONTRACTS.md), [06_SESSION_LIFECYCLE.md](06_SESSION_LIFECYCLE.md) | 주요 API 및 세션 실행 계약 작성 완료 (정적 검토) | Chat |
 | D3 | [05_CALCULATION_ENGINES.md](05_CALCULATION_ENGINES.md) | 주요 계산 엔진 및 지표 의존성 작성 완료 (정적 검토) | Chat |
-| D4 | 07_RESEARCH_INVENTORY.md, 08_CAPABILITY_LIMITS.md | 미착수 | Chat |
+| D4 | [07_RESEARCH_INVENTORY.md](07_RESEARCH_INVENTORY.md), [08_CAPABILITY_LIMITS.md](08_CAPABILITY_LIMITS.md) | 주요 연구 자산 및 지원 한계 작성 완료 (정적 검토) | Chat |
 | D5 | 03_DB_SCHEMA.md | 미착수 | Codex |
 | D6 | 04_DATA_LINEAGE.md | 미착수 | Codex |
 | D7 | 09_AX_IMPLEMENTATION_MAP.md | 미착수 | Chat |
@@ -28,7 +28,9 @@
 
 ### 재개 지점
 
-다음은 **D4: 연구 및 검증 자산·기능 한계**이다. 기존 R2/R8 법적 연구, 공사비·기간 benchmark, P32 시장자료, P33 역산, 배치 식별 및 #408 인계 코멘트의 원본 위치·재사용 결과·검증 시점·기각/실패 접근을 확인한다. 기존 연구를 다시 수행하거나 전국 DB를 검증하지 않고, 연구의 과거 결과와 현재 제품 지원 계약을 구분한다. D5/D6 DB 구조·계보는 Codex에 인계한다.
+다음은 **D5: DB 스키마 및 결합 구조 (Codex 인계)**이다. 실제 DDL/migration, schema·table·column·PK/FK/논리 키, 단위/좌표계, active edition, source/record identity와 SQL/service 진입점을 조사하여 03_DB_SCHEMA.md를 작성한다. D6 데이터 계보는 그 다음 독립 단계다. 기존 [D4 연구 지도](07_RESEARCH_INVENTORY.md)와 [한계 및 재검증 조건](08_CAPABILITY_LIMITS.md)을 먼저 사용한다. 운영 DB는 필요한 경우 승인된 읽기 전용 변경분 확인만 수행하고, 전국 재수집·전수 검증·마이그레이션·제품 코드 변경은 제외한다. D5/D6 완료 후 D7을 Chat에서 통합한다.
+
+D4 검증 범위: main `e4cea1e3c60fe76171e401e5119d13c336a3c11e`의 대표 R2/R8, R6, 배치 식별, PF, DART/KIND, benchmark 룰북/resolver, P32, P33 문서와 #408 12/08 코멘트 검토. 연구 수치는 당시 범위, PF/P33의 과거 계약은 현행 코드 우선. 법령 최신성, 원자료 전수, 운영 DB/API, 연구 및 테스트 재실행은 미검증/미수행.
 
 D3 검증 범위: main `853fb87519cdb4d10ea3df8e85be8534e2b05373` 기준 C1 물량/가격, DEV1 부분 수지/월별 원장, X1 의미 검증, 일정, Risk, Fixed Stress, P33 및 비교 경로 정적 검토. 실제 실행, DB, 운영 수치, 전체 테스트 목록 및 실행 결과는 미검증.
 
@@ -50,9 +52,9 @@ D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 �
 | Issue | 우선 확인 |
 | --- | --- |
 | [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) 공통 실행 | D1의 진입점/세션/독립 계산 및 [D2 API](02_API_CONTRACTS.md) / [세션](06_SESSION_LIFECYCLE.md) |
-| [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, D4~D6 |
+| [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, [D4 연구](07_RESEARCH_INVENTORY.md), D5/D6 |
 | [#409](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/409) 유사사업 | D1 시장/benchmark, D5/D6 결합 가능성 |
-| [#410](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410) 개발안 추천 | D1 초기화/계산, [D3 계산](05_CALCULATION_ENGINES.md), D4 및 D5/D6 |
+| [#410](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410) 개발안 추천 | D1 초기화/계산, [D3 계산](05_CALCULATION_ENGINES.md), [D4 한계](08_CAPABILITY_LIMITS.md) 및 D5/D6 |
 | [#411](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/411) 자금수지 조정 | D1 계산/세션, D2/[D3 계산](05_CALCULATION_ENGINES.md); #398 금융비용 계약 |
 | [#412](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/412) 가정 검증 | D1 assessment/Risk/P33, D2/D3/D4 |
 | [#414](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/414) 사용자 경험 | D2 API 및 세션 계약, D7 통합 지도 |

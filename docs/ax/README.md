@@ -17,7 +17,7 @@
 | 단계 | 예정 산출물 | 상태 | 권장 실행 |
 | --- | --- | --- | --- |
 | D1 | README, [01_FUNCTION_MAP.md](01_FUNCTION_MAP.md) | 핵심 기능 지도 작성 완료 (정적 검토) | Chat |
-| D2 | 02_API_CONTRACTS.md, 06_SESSION_LIFECYCLE.md | 미착수 | Chat |
+| D2 | [02_API_CONTRACTS.md](02_API_CONTRACTS.md), [06_SESSION_LIFECYCLE.md](06_SESSION_LIFECYCLE.md) | 주요 API 및 세션 실행 계약 작성 완료 (정적 검토) | Chat |
 | D3 | 05_CALCULATION_ENGINES.md | 미착수 | Chat |
 | D4 | 07_RESEARCH_INVENTORY.md, 08_CAPABILITY_LIMITS.md | 미착수 | Chat |
 | D5 | 03_DB_SCHEMA.md | 미착수 | Codex |
@@ -28,7 +28,9 @@
 
 ### 재개 지점
 
-D1에서 확인한 진입점/함수 지도를 바탕으로 다음은 **D2: API 및 세션 계약**을 검토한다. 우선 server.py, x1_consumer/api.py, sessions.py, session.py, pipeline.py, alpha_access.py 및 API_CONTRACT.md, 시장/PF/benchmark preview/apply 경로를 대조한다. 실제 payload, 응답 상태, binding, revision/event/run, 권한, operation idempotency, 동시성 및 읽기/쓰기 경계를 기록한다. 기존 문서에 있는 계약은 연결하고 중복 서술을 최소화한다.
+다음은 **D3: 계산 엔진 및 입출력·의존성**이다. D1/D2의 계산 진입점과 세션·API 경계를 사용한다. C1, DEV1, session.calculate/binding, finance_input, finance_safety, Risk, Fixed Stress, P33의 지원 변수/지표/단위/미산정 원인 및 입력·출력·검증 계약을 실제 코드와 대조한다. 기존 엔진을 수정하거나 신규 계산식을 구현하지 않는다.
+
+D2 검증 범위: main `76e706c9614c9d5b68228ed43f7fda69ba50ee48` 기준 주요 route, 세션 명령, workspace 격리, revision/event/run, 채택 및 P33 fork, 실패/용량 계약 정적 검토. API 하위 전체 필드, 실제 운영 호출·DB·frontend 복원 상세, 테스트 실행은 미검증.
 
 D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 조사에서 확보한 관련 함수 본문과 API 계약 확인. 운영 DB/API 실행, 테스트, 전체 저장소 전수 검사 미수행.
 
@@ -45,7 +47,7 @@ D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 �
 
 | Issue | 우선 확인 |
 | --- | --- |
-| [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) 공통 실행 | D1의 진입점/세션/독립 계산 및 D2 |
+| [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) 공통 실행 | D1의 진입점/세션/독립 계산 및 [D2 API](02_API_CONTRACTS.md) / [세션](06_SESSION_LIFECYCLE.md) |
 | [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, D4~D6 |
 | [#409](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/409) 유사사업 | D1 시장/benchmark, D5/D6 결합 가능성 |
 | [#410](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410) 개발안 추천 | D1 초기화/계산, D3/D4 및 D5/D6 |

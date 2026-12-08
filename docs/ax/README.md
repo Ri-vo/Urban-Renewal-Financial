@@ -20,15 +20,19 @@
 | D2 | [02_API_CONTRACTS.md](02_API_CONTRACTS.md), [06_SESSION_LIFECYCLE.md](06_SESSION_LIFECYCLE.md) | 주요 API 및 세션 실행 계약 작성 완료 (정적 검토) | Chat |
 | D3 | [05_CALCULATION_ENGINES.md](05_CALCULATION_ENGINES.md) | 주요 계산 엔진 및 지표 의존성 작성 완료 (정적 검토) | Chat |
 | D4 | [07_RESEARCH_INVENTORY.md](07_RESEARCH_INVENTORY.md), [08_CAPABILITY_LIMITS.md](08_CAPABILITY_LIMITS.md) | 주요 연구 자산 및 지원 한계 작성 완료 (정적 검토) | Chat |
-| D5 | 03_DB_SCHEMA.md | 미착수 | Codex |
-| D6 | 04_DATA_LINEAGE.md | 미착수 | Codex |
+| D5-A | [03_DB_SCHEMA.md](03_DB_SCHEMA.md) | 주요 DDL/기존 기록 기반 초안 완료 | Chat |
+| D5-B | 03_DB_SCHEMA.md 보완 | G01~G10 검증 및 정정 미착수 | Codex |
+| D6-A | 04_DATA_LINEAGE.md | 미착수 | Chat |
+| D6-B | 04_DATA_LINEAGE.md 보완 | 미착수 | Codex |
 | D7 | 09_AX_IMPLEMENTATION_MAP.md | 미착수 | Chat |
 
-미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 광범위한 DDL, SQL, 수집기, 활성 판본, 결합 경로 검토가 필요하므로 Codex에 별도 인계한다. 현재 단계에서 DB 스키마나 실측 수치를 추정하여 작성하지 않는다.
+미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 기존 문서 및 확인 가능한 실제 코드로 Chat에서 A단계 초안을 먼저 작성하고, Codex는 B단계에서 누락·상충·미검증 및 관련 변경분을 표적 검증한다. SOURCE_VERIFIED는 DDL/소스 확인이며 운영 실측이 아니다. HISTORICAL/UNVERIFIED/CONFLICT/MISSING을 구분한다. 전수 재조사 및 실측 추정은 하지 않는다.
 
 ### 재개 지점
 
-다음은 **D5: DB 스키마 및 결합 구조 (Codex 인계)**이다. 실제 DDL/migration, schema·table·column·PK/FK/논리 키, 단위/좌표계, active edition, source/record identity와 SQL/service 진입점을 조사하여 03_DB_SCHEMA.md를 작성한다. D6 데이터 계보는 그 다음 독립 단계다. 기존 [D4 연구 지도](07_RESEARCH_INVENTORY.md)와 [한계 및 재검증 조건](08_CAPABILITY_LIMITS.md)을 먼저 사용한다. 운영 DB는 필요한 경우 승인된 읽기 전용 변경분 확인만 수행하고, 전국 재수집·전수 검증·마이그레이션·제품 코드 변경은 제외한다. D5/D6 완료 후 D7을 Chat에서 통합한다.
+다음은 **D6-A: 데이터 계보 초안 (Chat)**이다. [D5-A 스키마 지도](03_DB_SCHEMA.md)의 확인된 키 및 DB-L2~L6, PF/공시, market, catalog, 연구 기록을 사용하여 수집→원천/판본→검증·활성화→결합→조회/API→제품 계산 흐름을 04_DATA_LINEAGE.md에 기록한다. 확인하지 못한 실제 JSON 필드와 join/lineage는 G 항목으로 인계한다. 이후 D5-B/D6-B는 Codex가 기존 초안의 누락/오류/상충 및 관련 변경분만 확인하고 보완한다. D7은 그 이후 진행한다.
+
+D5-A 검증 범위: main `e959cb21ef21392fab0289f7941709c7ed573f41`의 Source & Geo migration 0001~0008 원문, 대표 조회/판본/지역 카탈로그 코드 및 기존 DB-L2(README)/L3/L4/L5/L6 기록, Management 일부 DDL. 실제 운영 DB, 전체 migration 목록, JSON 내부 필드 및 모든 논리 결합은 미검증. DB-L1 원본 위치 미확인; D5-B의 G01~G10에 공백 기록.
 
 D4 검증 범위: main `e4cea1e3c60fe76171e401e5119d13c336a3c11e`의 대표 R2/R8, R6, 배치 식별, PF, DART/KIND, benchmark 룰북/resolver, P32, P33 문서와 #408 12/08 코멘트 검토. 연구 수치는 당시 범위, PF/P33의 과거 계약은 현행 코드 우선. 법령 최신성, 원자료 전수, 운영 DB/API, 연구 및 테스트 재실행은 미검증/미수행.
 
@@ -52,8 +56,8 @@ D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 �
 | Issue | 우선 확인 |
 | --- | --- |
 | [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) 공통 실행 | D1의 진입점/세션/독립 계산 및 [D2 API](02_API_CONTRACTS.md) / [세션](06_SESSION_LIFECYCLE.md) |
-| [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, [D4 연구](07_RESEARCH_INVENTORY.md), D5/D6 |
-| [#409](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/409) 유사사업 | D1 시장/benchmark, D5/D6 결합 가능성 |
+| [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, [D4 연구](07_RESEARCH_INVENTORY.md), [D5 스키마](03_DB_SCHEMA.md)/D6 |
+| [#409](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/409) 유사사업 | D1 시장/benchmark, [D5 스키마](03_DB_SCHEMA.md)/D6 결합 가능성 |
 | [#410](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410) 개발안 추천 | D1 초기화/계산, [D3 계산](05_CALCULATION_ENGINES.md), [D4 한계](08_CAPABILITY_LIMITS.md) 및 D5/D6 |
 | [#411](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/411) 자금수지 조정 | D1 계산/세션, D2/[D3 계산](05_CALCULATION_ENGINES.md); #398 금융비용 계약 |
 | [#412](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/412) 가정 검증 | D1 assessment/Risk/P33, D2/D3/D4 |

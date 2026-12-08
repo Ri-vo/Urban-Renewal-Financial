@@ -66,7 +66,7 @@ PF_EVIDENCE 문서의 검색 경로(/api/pf/search, sites/{id}/candidates 등)�
 
 ## 4. 공사비·공사기간 benchmark
 
-현행 룰북 `urf-r3-consolidated-lookup-rules-v1`은 no_ml_no_regression=true, no_unsupported_multiplicative_factors=true. 기존 결정론 lookup을 재사용한다. 연구의 모든 표본 원장 및 검증 산출물은 이번에 별도 열람하지 않았으며 #365 원 연구의 세부 재현은 해당 이슈/보존본에서 확인한다.
+현행 룰북 `urf-r3-consolidated-lookup-rules-v1`은 no_ml_no_regression=true, no_unsupported_multiplicative_factors=true. 기존 결정론 lookup을 재사용한다. 연구의 모든 표본 원장 및 검증 산출물은 별도 열람하지 않았다. [#365 연구 PR](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/365)은 미병합이며 연구 결과의 실제 제품 연동은 병합된 [#366](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/366) 및 [#385](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/385)에서 확인한다.
 
 현재 resolver가 명시한 기준:
 - 공사비: 2026-10 KICT 주거용 CCI 136.31(2020=100, 잠정), total_gfa_m2(지하 포함), VAT 별도. 2024~2026 신규 계약과 amended legacy 구분.
@@ -85,7 +85,7 @@ PF_EVIDENCE 문서의 검색 경로(/api/pf/search, sites/{id}/candidates 등)�
 - 공급 공고 회차/정정/취소, 최초 공급과 잔여/재공급, 전체 사업 세대수와 분양공급 구별. 경쟁률 분모/분자와 공급 공고값 다를 수 있음.
 - 11/27 FS validation: Python 통합 57, V-A/B 17, Node 110, typecheck/build 및 로컬 Chrome의 참고 조회/필터/기준 입력 불변 검증이 기록됨. 당시 실제 승인 중앙값 및 검증된 제품 교차표 부재, 합성 승인 테스트는 실제 승인 아님. 이후 geographic 및 DB 활성화는 최신 소스·판본에서 확인.
 
-#408 인계에 포함된 과거 대화 보고: 거래 75,703→376,875행, 공급 2,594, 주택형 13,210; 지역 대표점 1,269 중 1km/12개월/59~85㎡/중개 거래 연결 283→492(22.30→38.77%). 최신 전국 판본 활성 및 공급 주택형-정비사업 결합률은 미검증. D5/D6에서 확인할 실제 데이터 조건이지 현재 수치 단정이 아니다.
+#408 인계에 포함된 과거 대화 보고: 거래 75,703→376,875행, 공급 2,594, 주택형 13,210; 지역 대표점 1,269 중 1km/12개월/59~85㎡/중개 거래 연결 283→492(22.30→38.77%). 후속 PR 본문 검토(2026-12-09): 병합된 [#345](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/345)는 376,875 거래행의 운영 DB 판본 적용을 보고한다. 이는 과거 운영 검증 보고이며 현재 활성 market 포인터·전국 거래 완전성 및 공급 주택형-정비사업 결합률은 미확인이다. [D5-A §8](03_DB_SCHEMA.md#8-기존-검증-결과-및-pr-근거-historical)의 PR 근거를 참조한다. D5/D6에서 확인할 실제 데이터 조건이지 현재 수치 단정이 아니다.
 
 ## 6. P33 및 검증 재사용
 

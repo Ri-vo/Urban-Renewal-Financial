@@ -154,11 +154,10 @@ def calculate(request,expected):
         result.pop('project_cash_flow', None)
         result.pop('pre_financing_summary', None)
         unavailable = result.setdefault('unavailable_metrics', {})
+        # 의미 선언 때문에 빼는 합계는 모두 사유와 함께 남긴다. 키 목록을 따로 두면 추가 조달 필요액·잔여 자금 같은
+        # 합계가 이유 없이 사라진다(#371). 이미 다른 사유가 있는 지표는 setdefault가 덮지 않는다.
         for key in unsupported | {'project_cash_flow'}:
-            if key in ('revenue', 'cost_before_finance', 'scoped_margin_before_finance',
-                       'construction_cost_coverage_ratio', 'finance_cost',
-                       'scoped_margin_after_finance', 'project_cash_flow'):
-                unavailable.setdefault(key, {'reason': code, 'missing_inputs': ['semantic_scope']})
+            unavailable.setdefault(key, {'reason': code, 'missing_inputs': ['semantic_scope']})
     return result
 
 def display_only_metrics(request, result):

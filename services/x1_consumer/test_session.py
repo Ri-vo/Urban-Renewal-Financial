@@ -497,6 +497,10 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(r_vat['scoped_metrics']['revenue'], 1000)
         self.assertNotIn('cost_before_finance', r_vat['scoped_metrics'])
         self.assertIn('construction.vat_basis', r_vat['unavailable_metrics']['cost_before_finance']['missing_inputs'])
+        # #371: 의미 선언 때문에 빠진 합계는 모두 사유와 함께 남는다(추가 조달 필요액·잔여 자금 포함).
+        for key in ('additional_funding_required', 'remaining_funds', 'construction_and_financing_cost_coverage_ratio'):
+            self.assertNotIn(key, r_vat['scoped_metrics'])
+            self.assertEqual(r_vat['unavailable_metrics'][key]['reason'], r_vat['semantic_reason'])
 
         # 4. R & C calculate R-C and R/C without schedules/financing; explicit 0 != unknown; edit/Undo -> recalculation_required
         rc_only = deepcopy(base)

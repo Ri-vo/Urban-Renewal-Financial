@@ -23,7 +23,7 @@ from .atlas_parcels import InventoryUnavailable
 
 from . import atlas_reference_tiles, runtime
 from .request_capacity import RequestCapacity
-from .reference_wms import InvalidTile, WmsUnavailable, get_map_png, parse_bbox, preview_enabled
+from .reference_wms import InvalidTile, WmsUnavailable
 from .alpha_access import (AccessError, AlphaAccess, MAX_ACTIVE_REQUESTS,
                            MAX_RESIDENT_STORES, MAX_SESSIONS_PER_WORKSPACE, STORE_IDLE_TTL)
 
@@ -931,29 +931,6 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except ConnectionError:
                 return
-        if parsed.path == '/api/atlas/reference-wfs':
-            if not preview_enabled():
-                return self.respond(404, {'error': 'not_found'})
-            if parsed.query:
-                return self.respond(400, {'error': 'invalid_wfs_query'})
-            from .reference_wfs import WfsUnavailable, get_district_reference
-            try:
-                reference = get_district_reference()
-            except WfsUnavailable as error:
-                return self.respond(error.status, {'error': str(error)})
-            return self.respond(200, reference)
-        if parsed.path == '/api/atlas/reference-wms':
-            if not preview_enabled():
-                return self.respond(404, {'error': 'not_found'})
-            try:
-                bbox = parse_bbox(parsed.query)
-                png = get_map_png(bbox)
-            except InvalidTile:
-                return self.respond(400, {'error': 'invalid_wms_bbox'})
-            except WmsUnavailable as error:
-                status = 503 if str(error) == 'credential_missing' else 502
-                return self.respond(status, {'error': 'wms_unavailable' if status == 503 else 'wms_failed'})
-            return self.send_atlas_image(png)
         if parsed.path == '/api/review/project-source':
             from .project_review import inspect_project, project_catalog_id
             try:

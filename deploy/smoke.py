@@ -38,8 +38,8 @@ def check(base):
     assert request(base, '/design/peak-v04/peak-logo.png')[1].startswith(b'\x89PNG')
     assert request(base, '/health')['status'] == 'ok'
     assert request(base, '/ready')['status'] == 'ready'
-    catalog = request(base, '/api/atlas/catalog?page_size=1')
-    assert catalog['total_snapshot_records'] == 1566 and len(catalog['records']) == 1
+    # 파일 모드 컨테이너는 CSV로 catalog를 대신 답하지 않는다(#247). DB 연결 조회는 DB 검증에서 확인한다.
+    assert request(base, '/api/atlas/catalog?page_size=1', 503)['error'] == 'catalog_unavailable'
     source = request(base, '/api/review/source?case=recorded')['response']
     assert source['mode'] == 'recorded' and source['legal_notice_evidence']['official_project_id'] == '530900000056X73'
     for code, project in (('1081', 'gocheok4'), ('2065', 'sindang10')):

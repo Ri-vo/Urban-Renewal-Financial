@@ -750,11 +750,13 @@ class Handler(ApiHandler):
             except Exception:
                 return self.respond(503, {'error': 'atlas_projects_unavailable'})
         if parsed.path == '/api/atlas/catalog':
-            from .atlas_catalog import search
             from .source_geo_postgres import catalog, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, (catalog if database_mode() else search)(parsed.query))
+                # 운영 조회는 PostgreSQL 단일 원천이다(#247). 파일 모드에서 CSV로 대신 답하지 않고 자료 불가를 알린다.
+                if not database_mode():
+                    return self.respond(503, {'error': 'catalog_unavailable'})
+                return self.respond(200, catalog(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:

@@ -2,7 +2,7 @@
 
 ## 상태
 
-기준 main/운영 image revision은 모두 `fcb76478615fd082434182f62a572a38ea468293`이다. 기존 #415의 요청 공유를 보존했다. 새 브랜치 `perf/292-live-db-followup-20261208`에서 실제 운영 관측과 로컬 취소 구현을 진행했다. 운영 배포·설정·DB 스키마·판본·상한·timer는 바꾸지 않았다. 전체 #292 수락은 아직이며 Open 유지한다.
+기준 main/운영 image revision은 모두 `fcb76478615fd082434182f62a572a38ea468293`이다. 기존 #415의 요청 공유를 보존했다. 새 브랜치 `perf/292-live-db-followup-20261208`에서 실제 운영 관측과 로컬 취소 구현을 진행했다. 이후 main `6c3159d439575c45014051157cfa49c6655d88ef`의 #416/#418 레거시·연구 HTTP 차단 및 #419 문서를 통합했고 서버 import 충돌에서 새 차단을 보존했다. 운영 baseline의 revision은 통합 전 fcb7647로 고정한다. 운영 배포·설정·DB 스키마·판본·상한·timer는 바꾸지 않았다. 전체 #292 수락은 아직이며 Open 유지한다.
 
 사용자는 두 새 workspace에서 정상 이동·확대·토글·선택 동선을 각1회, 총2분 이내 재현하고 동시에 DB/CPU/메모리를 읽는 것을 명시 승인했다. 인위적 운영 burst, 지연 SQL, 배포·설정 변경은 승인하지 않았다. 실제 브라우저 조작은45.25초, 읽기 관측은 약70초이며 주입/반복 부하 없이1회 수행했다.
 
@@ -71,7 +71,7 @@ HTTP P95는 nearest-rank, 완료 응답만의 표본이며 지도 표시 완료 
 
 이는 로컬 의도적 지연 SQL의 가용성 검증이며 운영 P95 개선이 아니다. 이전 실행도2,017→92ms 및1,852→72ms로 확인했다.
 
-`tests/test_atlas_read_cancel.py` + SourceGeo backend/planning/request capacity/duplicate capacity/Alpha access/cookie 표적 **37 passed**. 취소가 끝나기 전 연결 반환 금지, pool 대기 취소 시 연결 미생성, 구버전 libpq fallback, 실제 PostgreSQL 취소·다른 workspace, 미등록 peer, 정상 프록시 응답, 직접 HTTP1.1 half-close, 명시 peer 설정을 검증했다. 프런트 코드 변경이 없어 #415 타입/빌드 검증을 반복하지 않았으며 실제 운영 화면은 위 제한을 별도 기록했다. diff check 통과.
+`tests/test_atlas_read_cancel.py` + SourceGeo backend/planning/request capacity/duplicate capacity/Alpha access/cookie 표적 초기 **37 passed**. 최신 main 통합 후 같은 실제 DB 회귀와 `test_atlas_retired_preview.py`/`test_research_http_access.py`를 함께 실행해 **최종52 passed**. 취소가 끝나기 전 연결 반환 금지, pool 대기 취소 시 연결 미생성, 구버전 libpq fallback, 실제 PostgreSQL 취소·다른 workspace, 미등록 peer, 정상 프록시 응답, 직접 HTTP1.1 half-close, 명시 peer 설정을 검증했다. 프런트 코드 변경이 없어 #415 타입/빌드 검증을 반복하지 않았으며 실제 운영 화면은 위 제한을 별도 기록했다. diff check 통과.
 
 재현: disposable loopback DB 이름 `peak292`의 DSN을 `URF_292_TEST_DSN`에 지정하고 위 pytest7개 파일 실행. 실제 DB 테스트는 DSN이 없으면 skip하며 운영 DSN을 사용하지 않는다. 요청/연결 상한이나 SQL timeout을 늘리지 않았다.
 

@@ -7,6 +7,7 @@ import type { ReviewEligibility } from './NationwideCatalog';
 import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
+import { atlasDocuments, atlasNumber, atlasQuantities, atlasSourceUrl, readableAtlasSource, relationshipLabel } from './atlas-detail-evidence';
 import { displayLabel } from '../../shared/display-label';
 import type { PfEvidenceApi } from '../finance/PfEvidenceSearch';
 
@@ -17,55 +18,85 @@ const evidenceLabels: Record<string, string> = {
   approval: '인허가', legal: '법적 검토 자료', construction: '공사비·도급', finance: '금융', pf: 'PF 공시', market: '시장',
 };
 
-function sourceLink(url: unknown, label: string) {
+function sourceLink(url: unknown, label: string, name?: string) {
   const href = evidenceUrl(typeof url === 'string' ? url : undefined);
-  return href ? <a href={href} target="_blank" rel="noopener noreferrer">{label}</a> : <>{label}</>;
+  return href ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={name}>{label}</a> : <>{label}</>;
 }
 
-// Presentation only: keep meaningful document names and hide known technical identifiers.
-function readableSourceName(value?: string) {
-  const label = value?.trim();
-  if (!label || /^(?:gocheok-control:|seoul:OA-|kind:|molit:)/i.test(label) ||
-      /^S\d+$/i.test(label) || /^\d{8,}(?:[A-Z]\d*)?$/i.test(label) ||
-      /^[a-f0-9]{32,}$/i.test(label) || label.length > 100) return null;
-  return label;
+function AtlasObservedDetails({ rows }: { rows: ReturnType<typeof atlasQuantities> }) {
+  if (rows.length === 0) return null;
+  const groups = [
+    { key: 'supply', label: '개발 계획 및 공급 구성' },
+    { key: 'area', label: '면적 및 공간 자료' },
+  ] as const;
+  return <section className="atlas-detail-content" aria-label="사업 상세 정보">
+    <h4>사업 상세 정보</h4>
+    {groups.map(({ key, label }) => {
+      const group = rows.filter(row => row.group === key);
+      return group.length > 0 && <section key={key} aria-label={label}>
+        <h5>{label}</h5>
+        <dl className="atlas-detail-facts atlas-observed-facts">
+          {group.map((row, idx) => <div key={idx}>
+            <dt>{row.label}</dt>
+            <dd>
+              <strong>{atlasNumber(row.value)} {row.unit}</strong>
+              {row.url && <> · {sourceLink(row.url, '출처 ↗', row.label + ' 출처')}</>}
+              <small>{[row.note, row.history, row.date].filter(Boolean).join(' · ')}</small>
+            </dd>
+          </div>)}
+        </dl>
+      </section>;
+    })}
+  </section>;
 }
 
-function RegionalSummary({ project }: { project: ProjectReview }) {
-  const evidence = project.regional_evidence;
-  if (!evidence) return null;
-  const labels: Record<string, string> = { area_m2: '면적', bcr_percent: '건폐율', far_percent: '용적률', households: '공급 세대수' };
-  const semantics: Record<string, string> = {
-    redevelopment_zone_area: '정비구역 면적', zone_or_site_area_unspecified: '구역·대지 범위 미확인',
-    source_area_definition_unverified: '면적 정의 미확인', reference_far: '기준 용적률',
-    new_build_far: '신축 용적률', project_implementation_households: '사업시행 세대수',
-    planned_supply_total: '건립 계획 총합', planned_supply: '공급계획',
-    source_households_definition_unverified: '세대수 정의 미확인',
-  };
-  const fields = Object.entries(evidence.fields).filter(([key, field]) =>
-    labels[key] && field.value != null && ['observed', 'explicit_zero', 'ambiguous'].includes(field.status));
-  if (!fields.length) return null;
-  return <details><summary>지역 사업 자료</summary>
-    <dl className="cv-project-facts">{fields.map(([key, field]) => <div key={key}>
-      <dt>{labels[key]}</dt><dd>{field.value} {field.unit === 'm2' ? '㎡' : field.unit === 'percent' ? '%' : field.unit === 'households' ? '세대' : ''}
-        {field.semantic && <> · {semantics[field.semantic] ?? '정의 미확인'}</>}
-        {field.status !== 'observed' && <> · 의미 확인 필요</>}</dd>
-    </div>)}</dl>
-    <p>{sourceLink(evidence.source.source_url, '원천 자료')}{evidence.source.reference_date && <> · 기준 {evidence.source.reference_date}</>}</p>
-  </details>;
+function AtlasRelatedDocuments({ rows }: { rows: ReturnType<typeof atlasDocuments> }) {
+  if (rows.length === 0) return null;
+  const groups = [
+    { key: 'approval', label: '인허가·고시' },
+    { key: 'construction', label: '시공·도급' },
+    { key: 'finance', label: '금융·PF' },
+  ] as const;
+  return <section className="atlas-detail-content atlas-detail-related" aria-label="관련 문서">
+    <h4>관련 문서</h4>
+    {groups.map(({ key, label }) => {
+      const group = rows.filter(row => row.group === key);
+      return group.length > 0 && <details key={key} className="atlas-related-item">
+        <summary>{label} <span>{group.length.toLocaleString('ko-KR')}건</span></summary>
+        <ul className="atlas-document-list">{group.map((row, idx) => <li key={idx}>
+          <strong>{row.title}</strong>
+          <div>{row.date && <time dateTime={row.date}>{row.date}</time>}
+            {row.url && <>{row.date && ' · '}{sourceLink(row.url, '원문 ↗')}</>}
+            {row.links?.map((link, index) => <span key={link}> · {sourceLink(link, '추가 출처 ' + (index + 1) + ' ↗')}</span>)}
+          </div>
+          <small>{row.notes.filter(Boolean).join(' · ')}</small>
+        </li>)}</ul>
+      </details>;
+    })}
+  </section>;
 }
 
-function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasConstruction, hasApprovals, record, sourceUrl }: {
-  project: ProjectReview; hasCatalogSource: boolean; hasMarketAction: boolean; hasConstruction: boolean; hasApprovals: boolean;
+function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, record, sourceUrl, documentRows, observedRows }: {
+  project: ProjectReview; hasCatalogSource: boolean; hasMarketAction: boolean;
   record?: CatalogRecord; sourceUrl: string | null;
+  documentRows: ReturnType<typeof atlasDocuments>; observedRows: ReturnType<typeof atlasQuantities>;
 }) {
   const entries = Object.entries(project.assessment ?? {});
   const missing = entries.filter(([, row]) => row.status === 'missing').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const unavailable = entries.filter(([, row]) => row.status === 'unavailable').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const available = entries.filter(([key, row]) => !['missing', 'unavailable', 'queryable'].includes(row.status) &&
-    row.sources.length > 0 && !(key === 'catalog' && hasCatalogSource) && !(key === 'market' && hasMarketAction) &&
-    !(key === 'construction' && hasConstruction) && !(key === 'approval' && hasApprovals))
+    row.sources.length > 0 && !(key === 'catalog' && hasCatalogSource) && !(key === 'market' && hasMarketAction))
     .map(([key, row]) => ({ key, row, sources: row.sources.filter(item => {
+      const href = atlasSourceUrl(item.source_url);
+      if (href && documentRows.some(doc => doc.id === item.source_record_id && doc.edition === item.source_version &&
+        doc.date === item.reference_date && atlasSourceUrl(doc.url) === href &&
+        (doc.hash ?? null) === (item.source_sha256 ?? null))) return false;
+      if (href && (key === 'spatial' || key === 'planning') && observedRows.some(observation =>
+        observation.label === item.source_record_id && observation.edition === item.source_version &&
+        observation.date === item.reference_date && atlasSourceUrl(observation.url) === href &&
+        observation.hash === (item.source_sha256 ?? null))) return false;
+      if (key === 'identity' && row.status === 'verified' && href &&
+        href === atlasSourceUrl(project.registry_identity?.source_url ?? project.identity_url)) return false;
       const snapshot = record?.source_snapshot;
       // Only hide the exact catalog supply evidence already rendered above.
       const sameEdition = !!snapshot && (item.source_version === snapshot.edition_id && !!snapshot.edition_id ||
@@ -76,14 +107,20 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasC
         (!item.relationship || item.relationship === 'observed'));
     }) })).filter(entry => entry.sources.length > 0);
   return <>
+    {available.length > 0 && <details className="atlas-related-item"><summary>자료 유형별 출처</summary>
     {available.map(({ key, row, sources }) => {
       const label = evidenceLabels[key] ?? '기타 자료';
-      const relationshipLabel = (relationship?: string) => relationship === 'candidate' ? '연결 후보'
-        : relationship === 'ambiguous' ? '복수 후보' : relationship === 'conflicting' ? '연결 충돌'
-        : relationship === 'verified' ? '확인된 기록' : relationship === 'supported' ? '근거 연결'
-        : '참고 기록';
-      const visible = sources.filter(source => evidenceUrl(source.source_url) || readableSourceName(source.source_record_id));
-      const withoutLink = sources.filter(source => !evidenceUrl(source.source_url) && !readableSourceName(source.source_record_id));
+      const seen = new Set<string>();
+      const unique = sources.filter(source => {
+        if (!source.source_record_id || !source.source_version) return true;
+        const identity = JSON.stringify([source.source_record_id, source.source_version, source.source_sha256,
+          source.reference_date, atlasSourceUrl(source.source_url), source.relationship, source.source_id, source.parcel_edition]);
+        if (seen.has(identity)) return false;
+        seen.add(identity);
+        return true;
+      });
+      const visible = unique.filter(source => evidenceUrl(source.source_url) || readableAtlasSource(source.source_record_id));
+      const withoutLink = unique.filter(source => !evidenceUrl(source.source_url) && !readableAtlasSource(source.source_record_id));
       const counts = new Map<string, number>();
       for (const source of withoutLink) {
         const status = relationshipLabel(source.relationship);
@@ -95,16 +132,16 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, hasC
           {row.status === 'observed' && <span> · 기록 자료</span>}
         </summary>
         {visible.length > 0 && <ul>{visible.map((source, index) => <li key={index}>
-          {sourceLink(source.source_url, readableSourceName(source.source_record_id) ?? `${label} 원문`)}
+          {sourceLink(source.source_url, readableAtlasSource(source.source_record_id) ?? `${label} 원문`)}
           {source.reference_date && <> · {source.reference_date}</>}
           {source.relationship === 'candidate' && <> · 연결 후보</>}
           {source.relationship === 'ambiguous' && <> · 복수 후보</>}
           {source.relationship === 'conflicting' && <> · 연결 충돌</>}
-          {!evidenceUrl(source.source_url) && <> · 원문 링크 없음</>}
         </li>)}</ul>}
         {counts.size > 0 && <p className="atlas-detail-muted">원문 링크 없는 근거 기록: {Array.from(counts, ([status, count]) => `${status} ${count.toLocaleString('ko-KR')}건`).join(' · ')}</p>}
       </details>;
     })}
+    </details>}
     {missing.length > 0 && <details><summary>추가 확인이 필요한 자료</summary>
       <p>{[...new Set(missing)].join(' · ')} — 현재 연결된 자료 없음</p>
     </details>}
@@ -218,10 +255,11 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const sourceUrl = evidenceUrl(typeof record?.regional_source?.source_url === 'string' ? record.regional_source.source_url : source?.url);
   const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
-  const contracts = project?.external_evidence?.contracts ?? [];
-  const contractObservations = project?.observations?.filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field)) ?? [];
-  const notices = project?.notices ?? [];
-  const approvals = project?.external_evidence?.approvals ?? [];
+  const documentRows = project ? atlasDocuments(project) : [];
+  const observedRows = project ? atlasQuantities(project, extraRegional.items, record?.households == null ? undefined : {
+    value: record.households, date: source?.reference_date, url: atlasSourceUrl(sourceUrl),
+    edition: source?.edition_id, hash: source?.sha256,
+  }) : [];
   const hasMarketAction = !!((record && onGeographicMarket) || (lookup.source && onProjectMarket) || registered?.market);
   const marketLocation = {
     label: [record?.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
@@ -287,8 +325,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
       {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}
     </div>
-    {registered && <div className="atlas-registered-facts">{registered.facts}{children}
-      <details><summary>등록 기록 출처와 기준일</summary>{registered.provenance}</details></div>}
+    {registered?.facts && <div className="atlas-registered-facts">{registered.facts}</div>}
     {record && source && <section className="atlas-detail-overview" aria-label="사업 개요">
       <h4>사업 개요</h4>
       <div className="atlas-detail-supply">
@@ -319,57 +356,36 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       </dl>
       <p className="atlas-detail-source">{sourceLink(sourceUrl, sourceName + (sourceUrl ? ' ↗' : ''))}{source.reference_date && <> · {source.reference_date.replace(/-/g, '.')} 기준</>}</p>
     </section>}
-    <section className="atlas-project-evidence atlas-detail-related" aria-label="사업지 참고 자료">
-    {project?.identity_conflict && <p role="status">공식 사업지 식별 자료가 일치하지 않습니다.</p>}
-    {project && <RegionalSummary project={project} />}
+    <AtlasObservedDetails rows={observedRows} />
+    <AtlasRelatedDocuments rows={documentRows} />
+    <div className="atlas-detail-related atlas-detail-support">
+    {project && <p role={project.identity_conflict ? 'status' : undefined}>
+      {project.identity_conflict ? '공식 사업지 식별 자료가 일치하지 않습니다.'
+        : project.registry_identity || (project.official_project_id && project.assessment?.identity?.status === 'verified')
+          ? '공식 사업지 연결 확인' : '공식 사업지 연결 미확인'}
+      {!project.identity_conflict && evidenceUrl(project.registry_identity?.source_url ?? project.identity_url) &&
+        <> · {sourceLink(project.registry_identity?.source_url ?? project.identity_url, '공식 연결 출처 ↗')}</>}
+    </p>}
     {extraRegional.loading && <p role="status">연결된 추가 지역 근거를 불러오는 중입니다.</p>}
-    {extraRegional.items.map(item => <RegionalSummary key={item.regional_evidence?.catalog_id ?? item.catalog_id} project={item} />)}
     {extraRegional.failedCount > 0 && <p role="status" className="cv-note-sand">
       연결된 지역 근거 {extraRegional.failedCount}건을 불러오지 못했습니다.{' '}
       <button type="button" className="cv-link-button" onClick={() => setRetry(count => count + 1)}>다시 조회</button>
     </p>}
-    {contracts.length > 0 && <details><summary>관련 시공·도급 공시 ({contracts.length}건)</summary>
-      <ul>{contracts.map(item => <li key={item.edition + ':' + item.record_id}>
-        {sourceLink(item.observation.source_url ?? item.observation.public_disclosure_url, item.project_name ?? '도급 공시')}
-        {item.issuer && <> · {item.issuer}</>}{item.publication_date && <> · {item.publication_date}</>}
-        {item.status === 'derived_report_only' ? ' · 공시 요약' : ' · 참고 기록'}
-        {item.observation.scope === 'issuer_reported_order_book_not_full_project_budget' && <> · 시공사 수주상황 범위</>}
-      </li>)}</ul>
-    </details>}
-    {contractObservations.length > 0 && <details><summary>도급 계약·변경 기록 ({contractObservations.length}건)</summary>
-      <ul>{contractObservations.map((item, index) => <li key={item.document_id + ':' + index}>
-        {item.label} {String(item.value)} {item.unit}
-        {item.vat_basis && <> · VAT {item.vat_basis === 'included' ? '포함' : item.vat_basis === 'excluded' ? '별도' : '미확인'}</>}
-        {item.participation_pct != null && <> · 시공사 지분 {item.participation_pct}%</>}
-        {item.is_latest_valid === false || ['prior', 'termination', 'superseded'].includes(item.classification ?? '') ? ' · 과거·종료 기록' : ''}
-        {item.reference_date && <> · {item.reference_date}</>} · {sourceLink(item.source_url, '원문')}
-        {item.limitation_detail && <p>{item.limitation_detail}</p>}
-      </li>)}</ul>
-    </details>}
-    {(notices.length > 0 || approvals.length > 0) && <details><summary>인허가 자료 ({notices.length + approvals.length}건)</summary>
-      <ul>{notices.map(item => <li key={item.document_id + item.edition}>
-        {sourceLink(item.source_url, item.document_id)} · {item.authority} · {item.published_on ?? item.reference_date}
-        {item.status !== 'original_obtained' && <> · 내용 미확인</>}
-      </li>)}
-      {approvals.map((item, index) => <li key={item.document_id + ':' + index}>
-        {sourceLink(item.source_url, item.document_id)}{item.authority && <> · {item.authority}</>}
-        {(item.publication_date ?? item.reference_date) && <> · {item.publication_date ?? item.reference_date}</>}
-        {' · 참고 자료 · 공식 인가 내용 별도 확인'}
-        {item.source_refs?.filter(ref => ref.method === 'GET' && ref.source_url !== item.source_url && evidenceUrl(ref.source_url))
-          .map(ref => <span key={ref.source_event}> · {sourceLink(ref.source_url, '추가 출처')}</span>)}
-      </li>)}</ul>
-    </details>}
     {project?.identification?.state === 'unavailable' && <p role="status">사업지 연결 자료 조회 불가</p>}
     {project?.identification?.relationships.some(item => item.status === 'ambiguous' || item.status === 'conflicting') &&
       <p role="status">일부 사업지 연결 근거에 추가 확인이 필요합니다.</p>}
     {project && <AtlasEvidenceSummary project={project} hasCatalogSource={!!(record && sourceUrl)}
-      hasMarketAction={hasMarketAction} hasConstruction={contracts.length > 0 || contractObservations.length > 0}
-      hasApprovals={notices.length > 0 || approvals.length > 0} record={record} sourceUrl={sourceUrl} />}
+      hasMarketAction={hasMarketAction} record={record} sourceUrl={sourceUrl} documentRows={documentRows} observedRows={observedRows} />}
     {project?.external_evidence?.contract_state === 'unavailable' && project.assessment?.construction?.status !== 'unavailable' &&
       <p role="status">도급 공시 조회 불가</p>}
     {project?.external_evidence?.approval_state === 'unavailable' && project.assessment?.approval?.status !== 'unavailable' &&
       <p role="status">인허가 자료 조회 불가</p>}
-    </section>
+    {registered && (registered.provenance || children) && <details className="atlas-related-item">
+      <summary>등록 자료 출처 및 상세 근거</summary>
+      {registered.provenance}
+      {children}
+    </details>}
+    </div>
     {catalogId && <details className="atlas-detail-spatial"><summary>공간 정보{membership && !failed && official.length === 0 ? ' · 공식 필지 소속 미확인' : ''}</summary>
       <p role="status">{failed ? '필지 자료 조회 실패' : !membership ? '필지 자료 확인 중'
         : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건 · 공식 소속과 별개` : '확인된 참고 경계 교차 자료 없음'}</p>

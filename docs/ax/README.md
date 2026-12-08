@@ -1,0 +1,70 @@
+# AX 구현 기술 지식 기반
+
+목적: 기존 PEAK 백엔드, 데이터, 계산 및 연구 자산을 LLM 작업자가 빠르게 찾아 재사용하도록 한다. 사용자 업무 대행 AX(#407~#412, #414)의 사전 문서화이며 제품 기능 구현이나 신규 데이터 수집이 아니다.
+
+기준 조사: main `284a784ca12fb09e25ca352b5c12312f7f46783c` (2026-12-08 KST). 문서별 검토 SHA/범위를 별도로 남긴다. 현재 문서는 최신 main을 대신하는 사양이 아니다. [AGENTS.md](../../AGENTS.md) 및 실제 코드, 승인된 계약·이슈가 우선한다.
+
+## 1. 작업자가 읽는 순서
+
+1. 이 문서에서 현재 완료 범위와 담당 문서를 확인한다.
+2. [01_FUNCTION_MAP.md](01_FUNCTION_MAP.md)에서 필요한 실제 파일/함수/기존 실행 경로를 찾는다.
+3. 관련 계약 및 원본 코드만 최신 main에서 재확인한다. 전체 저장소, 전국 DB, 연구를 무조건 재조사하지 않는다.
+4. 해당 이슈의 최신 본문/코멘트와 이미 반영된 PR을 대조한 후 구현한다. 이슈의 미완료 조건을 임의 삭제하지 않는다.
+5. 검증 시 실제 변경 경로의 핵심 회귀를 확인하고 완료/미완료/미검증 및 다음 착수 지점을 분리 기록한다.
+
+## 2. 문서화 진행표
+
+| 단계 | 예정 산출물 | 상태 | 권장 실행 |
+| --- | --- | --- | --- |
+| D1 | README, [01_FUNCTION_MAP.md](01_FUNCTION_MAP.md) | 핵심 기능 지도 작성 완료 (정적 검토) | Chat |
+| D2 | 02_API_CONTRACTS.md, 06_SESSION_LIFECYCLE.md | 미착수 | Chat |
+| D3 | 05_CALCULATION_ENGINES.md | 미착수 | Chat |
+| D4 | 07_RESEARCH_INVENTORY.md, 08_CAPABILITY_LIMITS.md | 미착수 | Chat |
+| D5 | 03_DB_SCHEMA.md | 미착수 | Codex |
+| D6 | 04_DATA_LINEAGE.md | 미착수 | Codex |
+| D7 | 09_AX_IMPLEMENTATION_MAP.md | 미착수 | Chat |
+
+미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 광범위한 DDL, SQL, 수집기, 활성 판본, 결합 경로 검토가 필요하므로 Codex에 별도 인계한다. 현재 단계에서 DB 스키마나 실측 수치를 추정하여 작성하지 않는다.
+
+### 재개 지점
+
+D1에서 확인한 진입점/함수 지도를 바탕으로 다음은 **D2: API 및 세션 계약**을 검토한다. 우선 server.py, x1_consumer/api.py, sessions.py, session.py, pipeline.py, alpha_access.py 및 API_CONTRACT.md, 시장/PF/benchmark preview/apply 경로를 대조한다. 실제 payload, 응답 상태, binding, revision/event/run, 권한, operation idempotency, 동시성 및 읽기/쓰기 경계를 기록한다. 기존 문서에 있는 계약은 연결하고 중복 서술을 최소화한다.
+
+D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 조사에서 확보한 관련 함수 본문과 API 계약 확인. 운영 DB/API 실행, 테스트, 전체 저장소 전수 검사 미수행.
+
+## 3. 권위 있는 기존 자료
+
+- [Review API 계약](../../services/review_ui/API_CONTRACT.md): HTTP, source/finance/market 등 제품 계약.
+- [X1 세션 스키마](../../services/x1_consumer/schema.json): 세션 view의 구조. 중첩 필드 및 교차 binding은 실제 코드/테스트도 확인.
+- [Source 스키마](../../services/data_adapter/schema.json), [Screening 스키마](../../services/screening_adapter/schema.json): B1/B2 계약.
+- [R2 Rule Matrix](../../experiments/r2-screening-rules/reports/RULE_MATRIX.md), [R8 Feasibility Boundary](../../experiments/r8-legal-api/FEASIBILITY_BOUNDARY.md): 법적 검토 연구. 연구 결과는 법적 확정이나 Rule ON 승인이 아니다.
+- [P33 제품 인계](../../experiments/p33-integrated/PRODUCT_HANDOFF.md): 역산 계약의 시작점. 최신 구현과 대조.
+- [#408 기존 데이터 검증 인계](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408#issuecomment-7514723299), [최신 Queue 범위 조정](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408#issuecomment-7515794184): 과거 검증 재사용, 기존 DB 우선, 외부 adapter 및 LLM API 제외 범위. 과거 수치와 최신 운영 수치 구분.
+
+## 4. AX별 탐색 출발점
+
+| Issue | 우선 확인 |
+| --- | --- |
+| [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) 공통 실행 | D1의 진입점/세션/독립 계산 및 D2 |
+| [#408](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/408) 근거 보완 | D1 사업지/공시, 기존 코멘트, D4~D6 |
+| [#409](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/409) 유사사업 | D1 시장/benchmark, D5/D6 결합 가능성 |
+| [#410](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410) 개발안 추천 | D1 초기화/계산, D3/D4 및 D5/D6 |
+| [#411](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/411) 자금수지 조정 | D1 계산/세션, D2/D3; #398 금융비용 계약 |
+| [#412](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/412) 가정 검증 | D1 assessment/Risk/P33, D2/D3/D4 |
+| [#414](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/414) 사용자 경험 | D2 API 및 세션 계약, D7 통합 지도 |
+
+#403/#398/#399/#405 등은 별도 AX 선행 Phase 1로 수행하지 않는다. 필요한 계약만 최신 구현과 조율한다.
+
+## 5. 유지 규칙
+
+- 각 문서에 검토 commit SHA, 실제 소스 경로/함수/근거 및 검증 범위를 명시한다. 줄 번호는 변경될 수 있으므로 함수명을 우선한다.
+- 관측값·산출값·가정·미확인·범위 제외·명시적 0을 구분한다. 현재 활성 데이터 규모는 실제 검증 시점 없이는 단정하지 않는다.
+- DB 스키마는 DDL/마이그레이션과 실제 query를 대조한다. 테이블·키·단위·좌표계·판본의 미검증 사항은 그대로 표시한다. 필요한 경우 제한적인 승인된 읽기 전용 검증만 수행한다.
+- 기존 연구는 원본 위치, 적용 범위, 실패/기각 가설, 재검증 조건을 기록한다. 기존 전국 전수 검증이나 원문 수집을 반복하지 않는다.
+- API/DB/계산/세션 변경 PR은 영향을 받는 지도만 갱신한다. 문서가 오래되었으면 코드와 계약을 확인하고 차이를 명시한다.
+- 비밀키·접근 자격·비공개 원자료를 문서에 기록하지 않는다. 이 문서는 새 제품 사양, 도구 실행 권한, 임의 DB 수정, 법적 판정 승인을 부여하지 않는다.
+- 작업 중단 시 이 진행표의 단계/산출물, 실제 반영 커밋, 마지막 확인 위치, 미완료·미검증·차단 이유를 보고한다.
+
+## 6. 적용 원칙
+
+현재 작업은 문서화만 수행한다. AX 구현은 #407부터 시작하는 기존 계획을 유지하며, 문서화 과정에서 기능 수정·리팩터링·신규 수집으로 범위를 확대하지 않는다.

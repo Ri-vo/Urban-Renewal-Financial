@@ -33,7 +33,9 @@ test('initial D11 task binds active HTTP context and reads individual DEV1 accou
   assert.equal(projectRow(current, 'F03').state.text, '29000 ㎡');
   assert.equal(projectRow(current, 'F04').state.text, '1,000 원');
   assert.equal(projectRow(current, 'F05').state.text, '580 원');
-  assert.equal(projectRow(current, 'F06').state.text, '0 원');
+  // F06은 최대 월말 부족액이다. 월별 자금수지 단순화(#378, ebf13fa)로 차입 실행·출자 납입이 원장에서 빠져
+  // synthetic의 값은 0이 아니라 183이다(services/x1_consumer/test_comparison.py:60, tests/test_b3_contract.py:110).
+  assert.equal(projectRow(current, 'F06').state.text, '183 원');
   assert.equal(model.rulePrimary, false);
   assert.equal(studioD11(current, false, 'stage').rulePrimary, true);
   assert.equal(projectRow(current, 'F03').primary, false);
@@ -49,7 +51,8 @@ test('null, zero, and source failure remain distinct', async () => {
   const withoutAccount = structuredClone(current);
   Object.assign(withoutAccount.view.result!, { lines: [] });
   assert.equal(projectRow(withoutAccount, 'F05').state.status, '미확인');
-  assert.equal(projectRow(withoutAccount, 'F06').state.text, '0 원');
+  // 계정 행이 없어도 Run의 최대 월말 부족액(183, #378 뒤 값)은 미확인과 구분되어 남는다. 유효한 0은 아래 F04가 본다.
+  assert.equal(projectRow(withoutAccount, 'F06').state.text, '183 원');
   const zeroAccount = structuredClone(current);
   Object.assign(zeroAccount.view.result!, { lines: [{ id: 'general_sale', side: 'revenue', economic_total: 0 }] });
   assert.equal(projectRow(zeroAccount, 'F04').state.text, '0 원');

@@ -10,7 +10,9 @@ const comparison = comparisonSchema.parse(fixtures.comparisons[0]);
 assert.equal(state.claim(current)?.legal_rule_active, false);
 assert.equal(state.claim(current)?.legal_threshold, null);
 assert.equal(state.claim(current)?.axes.official_identity.state, 'unknown');
-assert.equal(state.currentResult(current)?.periods[0].cash_deficit, 0);
+// 월별 자금수지 단순화(#378, ebf13fa)로 차입 실행·출자 납입이 원장에서 빠져 synthetic 첫 달은
+// 10 + 100 - 290 - 3 = -183, 부족액 183이다(tests/test_b3_contract.py:110이 같은 값을 단언).
+assert.equal(state.currentResult(current)?.periods[0].cash_deficit, 183);
 const hidden = hideResult(current);
 assert.equal(state.currentResult(hidden), null);
 assert.equal(state.financeSupport(hidden)?.reason, 'stale');
@@ -35,7 +37,9 @@ assert.equal(state.currentResult(mismatched), null);
 
 const context = { case: 'synthetic' as const, restoreA: current.view.request, restoreB: alternative.view.request, decision: 'hold' as const, note: '조건 검토' };
 const saved = state.saveInputs(context);
-assert.deepEqual(state.restoreInputs(saved), { ...context, sourceSelection: null });
+// 물량 기준안(quantityBaseline)을 저장본에 따로 보존하게 된 뒤(#391, c1c08c2) 복원 결과는 값이 없으면 null을 함께 돌려준다
+// (frontend/src/state.ts의 restoreInputs, frontend/tests/spatial-redesign.test.tsx의 R1 시험).
+assert.deepEqual(state.restoreInputs(saved), { ...context, quantityBaseline: null, sourceSelection: null });
 for (const metadata of [{ sourceSnapshot: 'invalid' }, { decision: 'approve' }, { note: 'x'.repeat(2001) }]) {
   assert.equal(state.restoreInputs(JSON.stringify({ ...JSON.parse(saved), ...metadata })), null);
 }

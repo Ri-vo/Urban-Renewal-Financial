@@ -17,6 +17,9 @@ def fixtures():
     ]
     available = store.compare(a['session_id'], b['session_id'], 1, 1)
     return dict(
+        # 예시는 사례 이름으로 고른다. CASES 맨 앞에 manual·illustrative가 추가된 뒤(a145f6c)
+        # 위치(0번·2번)로 고르던 계약 시험이 다른 사례를 보게 됐다.
+        example_cases=list(CASES),
         examples=[example(case) for case in CASES],
         sources=[inspect(case) for case in SOURCE_CASES],
         sessions=[a, b, *calculated],

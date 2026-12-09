@@ -47,7 +47,8 @@ assert.deepEqual(await api.rebind(intent), target);
 const stillOriginal = await api.refresh(committed);
 assert.equal(stillOriginal.event_version, committed.event_version);
 assert.deepEqual(stillOriginal.view.request, committed.view.request);
-assert.deepEqual(reviewState.restoreInputs(originalDraft), { ...note, sourceSelection: null });
+// 물량 기준안(quantityBaseline)을 저장본에 따로 보존하게 된 뒤(#391, c1c08c2) 복원 결과는 값이 없으면 null을 함께 돌려준다.
+assert.deepEqual(reviewState.restoreInputs(originalDraft), { ...note, quantityBaseline: null, sourceSelection: null });
 
 const mismatched = structuredClone(target);
 mismatched.rebinding.operation_id = randomUUID();

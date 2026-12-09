@@ -46,6 +46,25 @@ D2 검증 범위: main `76e706c9614c9d5b68228ed43f7fda69ba50ee48` 기준 주요 
 
 D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 조사에서 확보한 관련 함수 본문과 API 계약 확인. 운영 DB/API 실행, 테스트, 전체 저장소 전수 검사 미수행.
 
+### D7 인계 — 공통 Review Snapshot 및 변경 영향 분석 (2026-12-10, LIMITED)
+
+연구 기준 main `8f4c45fc66803e93c662c855476575e1f0da454b`. 방법론 연구는 사용자 승인으로 종료하고 실제 제품 검증을 해당 이슈에 이관한다. D7 작성 및 D5-B/D6-B 잔여 검증은 완료로 처리하지 않는다.
+
+| 책임 | 소유/참조 |
+| --- | --- |
+| 기존 업무 실행·권한·binding·preview/apply 및 재사용 적격성 | [#407](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/407) |
+| 공통 Review Snapshot 계약 및 통합 결과 생산 | [#427](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/427) |
+| 기존 검토 결과 소비 및 복수 사업지 비교 | [#428](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/428) |
+| 정규화 Diff·정적 업무군 영향 매핑·선택적 재검토 | [#429](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/429) |
+| 읽기 전용 LLM 실무 문서 작성 | [#430](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/430) |
+| 미등록 검토 저장/복원, 기존 관리 화면, AX UI | #405, #392, #414 (기존 책임 유지) |
+
+- Live Review는 기존 X1 세션/AX 결과에서 구성하며 Archived Review는 기존 Management의 등록 판단·기준판본·과거 계산 및 source edition을 우선 활용한다. [ManagementService.capture_decision/baseline_calculations](../../services/management/service.py), [MB1 계약](../../services/management/MB1_CONTRACT.md), [등록 판단 테스트](../../services/management/test_registration_decision.py), [SessionStore](../../services/x1_consumer/sessions.py), [Pipeline 실행 snapshot](../../services/x1_consumer/pipeline.py), [판본 참조](../../services/source_geo/edition_refs.py)를 출발점으로 사용한다. 세션/실행 snapshot은 영속 기록이 아니며, 기존 기록의 필수 보존 공백만 확인 후 보완한다. 미등록 장기 보존·시장/법률/유사사례/Risk/P33 전체 보존 및 운영 DB는 미검증.
+- 공통 계약은 사업지·제안·세션/판본·기준시점·근거별 값/단위/정의/상태/출처·적용/가정/고정 입력·섹션 결과/binding·미산정 사유·판단 조건을 연결한다. 참조의 실제 재조회 가능성과 현재 재사용 적격성을 검증한다. 다른 사업지/판본의 기존 X1 비교 및 Run 결속을 완화하지 않는다.
+- #429는 값 변경/판본/메타데이터/신규 확보/소실/상충/조회 실패/비교 불가/무변경을 구분하고 기존 엔진을 업무군 단위로 선택 실행한다. DEV1 내부 계산은 그대로 유지하며 Risk/P33은 요청/기존 분석 범위에 한정한다. 신규 DB·범용 DAG·이벤트 소싱·전역 캐시·감시 시스템을 선제 도입하지 않는다.
+- 합성 검증: 고척4·신당10 구형 DEV1 1.0 fixture에서 지원 입력 필드만 추출, 8가지 변화씩 동일 모의 함수/사전 지정 영향군 비교. 전체 96회 → 선택 54회, 16/16 결과 일치. 이는 실제 제품 성능·의존성 완전성·실제 엔진/DB 검증이 아니다. #429의 직접 엔진 대조 및 #407/#427의 결속/보존 표적 검증으로 이관한다.
+- 구현 순서: #407 실행 계약 → #427 공통 결과 → #428/#430 소비 → #429 통합 재검토. 순수 Diff/Impact Map은 병행 가능. 후속 업무 완료를 #407의 완료 선행조건으로 추가하지 않는다. 기존 보존 범위가 충족되는 조건에서 #428/#429 복잡도 2~3/5를 잠정 목표로 하되 실측/확정치로 쓰지 않는다.
+
 ## 3. 권위 있는 기존 자료
 
 - [Review API 계약](../../services/review_ui/API_CONTRACT.md): HTTP, source/finance/market 등 제품 계약.

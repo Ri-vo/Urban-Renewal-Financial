@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
+import { priceAdoptionNote } from './price-adoption';
 
 export function HousingPrices({ request, locked, onDirty, onApply }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
@@ -116,6 +117,8 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
                 return entries;
               });
             }} />}
+          {priceAdoptionNote(request, row.row_id, row.price_krw) &&
+            <small className="cv-input-provenance"> 단가 출처 · {priceAdoptionNote(request, row.row_id, row.price_krw)}</small>}
         </label>)}
         <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
           <option value="not_applicable">해당 없음</option>

@@ -5,6 +5,9 @@ RUN npm ci --no-audit --no-fund
 
 FROM frontend-deps AS frontend
 COPY frontend/ ./
+# Finance evidence binds the UI to the existing verified public notice dataset.
+COPY services/review_ui/data/gocheok4_initial_sale_dataset.json /build/services/review_ui/data/
+COPY services/review_ui/data/r5/official_pdf_check.json /build/services/review_ui/data/r5/
 RUN npm run build
 
 FROM python:3.12.13-slim-bookworm@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2 AS python-base

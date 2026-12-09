@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { CvModal } from '../../shared/ui/CvModal';
 import { buildDevelopmentEvidenceModel, formatCountDisplay } from '../spatial-studio/plan-provenance';
-import { z } from 'zod';
+import { FinanceEvidenceSurface } from '../finance/FinanceEvidenceSurface';
 import type { ProjectReview, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
 import { reasonLabel } from '../screening/evidence-copy';
-
-const status = { observed: '기록', derived: '산출', estimate: '계획 추계' };
-const saleRows = z.array(z.object({ row_id: z.string(), type_id: z.string(),
-  floor: z.string(), units: z.number(), price_krw: z.number() }));
-const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value))
-  ? Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : value;
 
 const assessmentLabels: Record<string, string> = {
   catalog: '카탈로그', identity: '사업지 연결', spatial: '공간', planning: '개발 계획',
@@ -260,25 +254,11 @@ export function ProjectReviewEvidence({ project, page, session }: {
     <RegionalEvidence project={project} session={session} />
     <ProjectEvidenceStatus project={project} />
   </section>;
-  const rows = project.finance;
-  const prices = saleRows.safeParse(session?.view.request.scenario.price_rows).data;
-  return <section className="cv-surface cv-atlas-detail peak-stack" aria-label="사업지 금융 근거">
-    <h3 className="cv-h2">사업지 금융 근거</h3>
-    <p>공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.</p>
-    <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
-    <RegionalEvidence project={project} session={session} />
-    {rows.length === 0 && <p>연결된 상세 문서 수치가 없습니다.</p>}
-    <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
-      <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>
-        <span>{status[row.status]} · {isFinanceEvidenceApplied(row, session, project) ? (session ? '현재 적용' : '초기 입력') : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
-    </div>)}</dl>
-    {!!prices?.length && <details><summary>최초 분양공고 · 주택형 및 층별 가격</summary>
-      <table className="cv-table"><thead><tr><th>주택형</th><th>층</th><th>세대수</th><th>공고 가격 (원)</th></tr></thead>
-        <tbody>{prices.map(row => <tr key={row.row_id}><th scope="row">{row.type_id}</th>
-          <td>{row.floor}</td><td>{row.units}</td><td>{display(row.price_krw)}</td></tr>)}</tbody>
-      </table>
-    </details>}
-  </section>;
+  return <FinanceEvidenceSurface project={project} session={session}
+    isApplied={row => isFinanceEvidenceApplied(row, session, project)} sources={<>
+      <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
+      <RegionalEvidence project={project} session={session} />
+    </>} />;
 }
 
 export function DevelopmentPlanEvidence({

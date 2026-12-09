@@ -1,0 +1,63 @@
+.peak-app .pf-evidence { display:block; padding:24px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px; }
+.peak-app .pf-evidence-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+.peak-app .pf-evidence-head h3 { margin:0; font-size:21px; line-height:30px; }
+.peak-app .pf-evidence-head button,.peak-app .pf-evidence-table button,.peak-app .pf-evidence-sale-trigger button { background:transparent; border:0; color:var(--accent); font-size:12px; min-height:30px; padding:4px 0; }
+.peak-app .pf-evidence-intro { margin:5px 0 20px; color:var(--muted); font-size:12px; line-height:20px; }
+.peak-app .pf-evidence-metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:0; padding:20px 0; background:var(--surface-alt); border-radius:6px; }
+.peak-app .pf-evidence-metrics > div { min-width:0; padding:0 18px; border-left:1px solid var(--control-line); }
+.peak-app .pf-evidence-metrics > div:first-child { border-left:0; }
+.peak-app .pf-evidence-metrics dt { color:var(--muted); font-size:12px; line-height:20px; }
+.peak-app .pf-evidence-metrics dd { margin:8px 0 0; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.peak-app .pf-evidence-metrics strong { font-size:clamp(20px,2vw,28px); line-height:36px; font-weight:700; }
+.peak-app .pf-evidence-metrics small { font-size:11px; color:var(--muted); }
+.peak-app .pf-evidence-metrics dd > span { display:block; color:var(--muted); font-size:11px; line-height:20px; margin-top:4px; }
+.peak-app .pf-evidence-table-title { font-size:15px; line-height:24px; margin:22px 0 8px; }
+.peak-app .pf-evidence-table-scroll { overflow:auto; }
+.peak-app .pf-evidence-table { width:100%; border-collapse:collapse; font-size:12px; line-height:20px; margin:0; }
+.peak-app .pf-evidence-table :is(th,td) { padding:6px 10px; font-size:12px; line-height:20px; text-align:left; border:0; border-bottom:1px solid var(--line); }
+.peak-app .pf-evidence-table thead { color:var(--muted); background:var(--surface-alt); }
+.peak-app .pf-evidence-table tbody th { font-weight:500; width:23%; }
+.peak-app .pf-evidence-table td:nth-child(2) { width:36%; overflow-wrap:anywhere; }
+.peak-app .pf-evidence-table :is(td:nth-child(3),td:nth-child(4),td:last-child) { white-space:nowrap; }
+.peak-app .pf-evidence-table :is(th:last-child,td:last-child) { text-align:right; }
+.peak-app .pf-evidence-sources { padding:16px 0; font-size:12px; }
+.peak-app .pf-evidence-sources .cv-project-facts { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.peak-app .pf-evidence-sale-trigger { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); margin-top:16px; padding-top:12px; font-size:12px; color:var(--muted); }
+.peak-app dialog.cv-modal.pf-initial-sale { width:min(1010px,calc(100vw - 48px)); height:min(615px,calc(100dvh - 48px)); border-radius:12px; overflow:hidden; }
+.peak-app .pf-initial-sale .cv-modal-body { height:100%; padding:20px 30px 14px; gap:16px; min-height:0; }
+.peak-app .pf-initial-sale .cv-modal-head { position:static; margin:0 0 -10px; padding:0; }
+.peak-app .pf-initial-sale .cv-modal-head h2 { font-size:23px; line-height:32px; }
+.peak-app .pf-sale-meta { display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); }
+.peak-app .pf-sale-total { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 20px; background:var(--surface-alt); border-radius:6px; }
+.peak-app .pf-sale-total > div { display:grid; gap:8px; }
+.peak-app .pf-sale-total span,.peak-app .pf-sale-total p { font-size:12px; color:var(--muted); }
+.peak-app .pf-sale-total strong { font-size:29px; line-height:32px; }
+.peak-app .pf-sale-total small { font-size:13px; color:var(--muted); font-weight:400; }
+.peak-app .pf-sale-total p { text-align:right; line-height:22px; }
+.peak-app .pf-sale-filter { display:flex; justify-content:space-between; align-items:center; gap:16px; font-size:12px; color:var(--muted); }
+.peak-app .pf-sale-filter > div { display:flex; gap:8px; flex-wrap:wrap; }
+.peak-app .pf-sale-filter button { min-width:70px; min-height:31px; font-size:12px; padding:4px 12px; border:1px solid var(--control-line); border-radius:5px; background:var(--surface); color:var(--accent); }
+.peak-app .pf-sale-filter button[aria-pressed=true] { background:var(--accent); color:var(--accent-text); border-color:var(--accent); }
+.peak-app .pf-sale-scroll { flex:1; min-height:80px; overflow:auto; overscroll-behavior:contain; }
+.peak-app .pf-sale-scroll:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.peak-app .pf-sale-scroll table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; line-height:20px; table-layout:fixed; margin:0; }
+.peak-app .pf-sale-scroll :is(td,th) { padding:4px 18px; border:0; border-bottom:1px solid var(--line); text-align:left; font-weight:400; }
+.peak-app .pf-sale-scroll thead th { position:sticky; top:0; z-index:1; padding-block:7px; background:var(--surface-alt); font-size:12px; color:var(--muted); }
+.peak-app .pf-sale-scroll :is(td,th):nth-last-child(-n+2) { text-align:right; }
+.peak-app .pf-sale-scroll .pf-sale-group th { background:var(--canvas); padding-block:3px; font-size:12px; text-align:left; }
+.peak-app .pf-sale-group th > span:first-child { font-weight:700; }
+.peak-app .pf-sale-group th > span:last-child { float:right; color:var(--muted); }
+.peak-app .pf-sale-footer { border-top:1px solid var(--line); padding-top:8px; display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--muted); }
+.peak-app .pf-sale-footer button { min-width:80px; min-height:29px; padding:3px 12px; font-size:12px; border:1px solid var(--control-line); border-radius:5px; background:var(--surface); color:var(--accent); }
+@media(max-width:1000px) { .peak-app .pf-evidence-metrics { overflow-x:auto; grid-template-columns:repeat(5,minmax(180px,1fr)); } }
+@media(max-width:600px) { .peak-app .pf-evidence { display:block; padding:16px; } .peak-app .pf-evidence-sources .cv-project-facts { grid-template-columns:1fr; } .peak-app .pf-sale-filter { flex-wrap:wrap; } .peak-app .pf-initial-sale .cv-modal-body { padding:16px; } .peak-app .pf-sale-meta { flex-wrap:wrap; } .peak-app .pf-initial-sale .cv-modal-head h2 { font-size:18px; } }
+
+.peak-app .pf-sale-scroll .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0; }
+
+/* Scope over the workspace's inherited table margins and fixed control heights. */
+.peak-app .pf-evidence table.pf-evidence-table { margin:0; font-size:12px; line-height:20px; }
+.peak-app .pf-evidence :is(.pf-evidence-head,.pf-evidence-table,.pf-evidence-sale-trigger) button { height:30px; line-height:20px; }
+.peak-app .pf-initial-sale .pf-sale-scroll table { margin:0; font-size:13px; line-height:20px; }
+.peak-app .pf-initial-sale .pf-sale-scroll :is(th,td) { line-height:20px; }
+.peak-app .pf-initial-sale .pf-sale-filter button { height:31px; line-height:20px; }
+.peak-app .pf-initial-sale .pf-sale-footer button { height:29px; line-height:20px; }

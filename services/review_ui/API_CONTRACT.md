@@ -125,6 +125,12 @@ bound Wondae evidence packet exists. Callers must preserve source-specific right
 
 ## DEV10 historical notice evidence
 
+`GET /api/review/source?case=` serves only `recorded` unless the server runs with
+`URF_ENABLE_SOURCE_FIXTURES=1` (tests and offline demos). The simulated cases (`mock`, `empty`, `auth_error`,
+`timeout`, `source_failure`, `stale`, `version_changed`) answer `404 {"error":"source_fixture_disabled"}` otherwise;
+an unknown case stays `400 invalid_source_case`. A saved selection that names a closed case fails to rebind with
+that error instead of being answered by synthetic data.
+
 `GET /api/review/source?case=recorded` may supply `response.legal_notice_evidence`.
 An explicitly chosen Recorded fallback can carry the same field under `response.fallback`.
 The existing selected-session response retains it in `view.source` for the matching Site.

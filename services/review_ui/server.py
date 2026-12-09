@@ -984,7 +984,9 @@ class Handler(ApiHandler):
             if set(query)-{'case'} or len(query.get('case',['recorded']))!=1:
                 return self.respond(400,{'error':'invalid_source_query'})
             try:return self.respond(200,inspect(query.get('case',['recorded'])[0]))
-            except ValueError:return self.respond(400,{'error':'invalid_source_case'})
+            except ValueError as error:
+                if str(error)=='source_fixture_disabled':return self.respond(404,{'error':'source_fixture_disabled'})
+                return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
         if match := DESIGN_ASSET.fullmatch(parsed.path):

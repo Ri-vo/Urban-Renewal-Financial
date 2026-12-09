@@ -116,6 +116,7 @@ jobs:
         if: ${{ hashFiles('frontend/package-lock.json') != '' }}
         env:
           URF_SOURCE_GEO_MODE: file
+          URF_ENABLE_SOURCE_FIXTURES: '1'
         run: |
           python -m pip install -r requirements-dev.txt
           python -m tests.rt1_http_runner
@@ -123,6 +124,7 @@ jobs:
         if: ${{ hashFiles('frontend/package-lock.json') != '' }}
         env:
           URF_SOURCE_GEO_MODE: file
+          URF_ENABLE_SOURCE_FIXTURES: '1'
         run: |
           python -m pip install playwright==1.64.1
           python -m tests.peak_project_review_browser tmp/peak-project-review

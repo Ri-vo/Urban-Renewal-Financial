@@ -7,3 +7,5 @@
 import os
 
 os.environ.setdefault('URF_SOURCE_GEO_MODE', 'file')
+# 합성(mock)·장애 시뮬레이션 원천 사례는 제품 서버에서 닫혀 있고(#247) 시험만 명시적으로 연다.
+os.environ.setdefault('URF_ENABLE_SOURCE_FIXTURES', '1')

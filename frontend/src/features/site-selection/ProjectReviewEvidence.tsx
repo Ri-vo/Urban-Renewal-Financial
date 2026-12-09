@@ -132,6 +132,14 @@ export function isFinanceEvidenceApplied(
   const resolvedProject = project ?? session.view.source.project_review;
   if (isExcludedEvidenceRow(row, resolvedProject)) return false;
 
+  // Older production finance rows omit field. Resolve it only from an unambiguous
+  // observation with the same source, reference date, unit and value; provenance
+  // and document checks below still decide whether the input is actually applied.
+  const matchingFields = new Set((resolvedProject?.observations ?? []).filter(obs =>
+    obs.source_url === row.url && obs.reference_date === row.date &&
+    obs.unit === row.unit && String(obs.value).trim() === String(row.value).trim(),
+  ).map(obs => obs.field).filter(Boolean));
+  const field = row.field ?? (matchingFields.size === 1 ? [...matchingFields][0] : undefined);
   const req = session.view.request as Record<string, any>;
   const p33 = req.p33_construction_total as {
     value?: string | number; source_ref?: string; as_of?: string; status?: string; note?: string;
@@ -144,14 +152,14 @@ export function isFinanceEvidenceApplied(
     duration?: { classification?: string; source_ref?: string; as_of?: string; adopted_months?: number; document_id?: string };
   } | undefined;
 
-  if (CONSTRUCTION_COST_FIELDS.has(row.field ?? '')) {
+  if (CONSTRUCTION_COST_FIELDS.has(field ?? '')) {
     if (row.unit === '원') {
       if (!p33 || req.scenario?.construction_rate_krw_m2 != null) return false;
       if (!p33.source_ref || USER_INPUT_CONSTRUCTION_REFS.has(p33.source_ref) || p33.status === 'unknown') {
         return false;
       }
       const noteObj = parseJsonNote(p33.note ?? baseConstruction?.note);
-      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      if (noteObj?.field && field && String(noteObj.field) !== field) return false;
       return (
         Number(row.value) === Number(p33.value) &&
         row.url === p33.source_ref &&
@@ -166,7 +174,7 @@ export function isFinanceEvidenceApplied(
         return false;
       }
       const noteObj = parseJsonNote(baseConstruction?.note);
-      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      if (noteObj?.field && field && String(noteObj.field) !== field) return false;
       const num = Number(row.value);
       const converted = row.unit === '원/평' && Number.isFinite(num) ? num * 0.3025 : num;
       const rate = Number(req.scenario.construction_rate_krw_m2);
@@ -183,7 +191,7 @@ export function isFinanceEvidenceApplied(
     return false;
   }
 
-  if (row.field === 'construction_period_months') {
+  if (field === 'construction_period_months') {
     const dur = benchMeta?.duration;
     if (!dur || dur.classification !== 'direct_contract_evidence') return false;
     return (

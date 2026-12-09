@@ -96,3 +96,26 @@ test('금융 자료가 없는 사업지를 0원이나 임의의 공고 가격으
   assert.ok(!markup.includes('5,849.94'));
   assert.ok(!markup.includes('0억원'));
 });
+
+
+test('운영의 field 없는 계약 총액은 동일 출처·기준일 관측으로만 적용 판정하며 상충·다른 판본은 참고다', async () => {
+  const { isFinanceEvidenceApplied } = await import('../src/features/site-selection/ProjectReviewEvidence');
+  const url = 'https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20251223800423';
+  const contract = { label:'컨소시엄 공사계약액 · 부가세 별도', value:616808000000, unit:'원',
+    status:'derived' as const, applied:false, sha256:null, url, date:'2025-12-23', version:'GS 51% 및 HDC 49% 최초 공시 합계' };
+  const observation = { kind:'derived', field:'construction_contract', value:contract.value, unit:contract.unit,
+    source_url:url, reference_date:contract.date, classification:'initial_consortium_total' };
+  const p = {...project, finance:[contract], observations:[observation]} as ProjectReview;
+  const session = {view:{source:{project_review:p},request:{scenario:{construction_rate_krw_m2:null},
+    p33_construction_total:{value:contract.value,source_ref:url,as_of:contract.date,status:'derived',
+      note:JSON.stringify({edition:'20251223800423 + 20251223800465', document_id:'20251223800423 + 20251223800465'})}}}} as unknown as Session;
+  assert.equal(isFinanceEvidenceApplied(contract,session,p),true);
+  for (const changed of [{date:'2025-12-24'},{url:url+'x'},{value:1},{field:'pf_amount'}]) {
+    assert.equal(isFinanceEvidenceApplied({...contract,...changed},session,p),false);
+  }
+  assert.equal(isFinanceEvidenceApplied(contract,session,{...p,observations:[]}),false);
+  assert.equal(isFinanceEvidenceApplied(contract,session,{...p,observations:[observation,{...observation,field:'pf_amount'}]} as ProjectReview),false);
+  const otherEdition = structuredClone(session);
+  (otherEdition.view.request as any).p33_construction_total.note = JSON.stringify({edition:'other-edition',document_id:'99999999999999'});
+  assert.equal(isFinanceEvidenceApplied(contract,otherEdition,p),false);
+});

@@ -52,7 +52,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
         <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 공간 스튜디오에서 주택형을 확인하세요.</p></div>
     </details>;
   }
-  return <details className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
+  return <details id="housing-prices" className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
     <form onSubmit={async event => {
       event.preventDefault();
       if (!dirty || locked) return;

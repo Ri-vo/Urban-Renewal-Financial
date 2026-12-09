@@ -242,7 +242,9 @@ export type CompositionDraft = {
   dirty: boolean;
 };
 
-export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false, baseline, externalSubmit }: {
+export function Composition({ session, busy, formId, footprint, onFootprint, onDraftChange, onEdit, onUndo, recalculate = false, recalculateDisabled = false, baseline, externalSubmit, onOpenPriceRows }: {
+  /** 복수 가격 행의 행별 편집(상세 조건 → 일반분양 주택형별 가격)을 연다. */
+  onOpenPriceRows?: () => void;
   baseline?: ReviewRequest | null;
   externalSubmit?: boolean;
   recalculate?: boolean;
@@ -334,7 +336,8 @@ export function Composition({ session, busy, formId, footprint, onFootprint, onD
         ? <>첫 일반분양 단가 · 채택한 시장 근거 {approved.approval_ref}. 단가를 직접 바꾸면 새 가정으로 계산합니다.</>
         : marketAssumed ? <>첫 일반분양 단가 · 사용자 가정 · 참고 거래 {selectedMarket.observation.date} ({selectedMarket.observation.id}).</>
         : '아래 단가는 검토용 가정입니다. 사업지의 관측 가격이나 금융 일정은 별도로 확인하세요.'}
-        {current.scenario.price_rows.length > 1 && ' 이 화면에서는 첫 일반분양 가격 항목을 편집합니다.'}</p>
+        {current.scenario.price_rows.length > 1 && <> 일반분양 가격 행이 {current.scenario.price_rows.length}개입니다. 이 단가는 첫 번째 행의 값이며 전체 일반분양 가격이 아닙니다. 행별 가격은 상세 조건의 '일반분양 주택형별 가격'에서 편집하세요.
+          {onOpenPriceRows && <> <button type="button" onClick={onOpenPriceRows}>행별 가격 편집</button></>}</>}</p>
       <div className="pf-condition-grid"><ConditionHead/>{fields.map(({name,label}) => <ConditionRow key={name} label={label} baseline={baseValues[name]} value={name==='footprint'?footprint:values[name]}>
         {name === 'footprint' ? <GroupedNumberInput aria-label={label} name={name} min={0.1} decimals={1} required value={footprint}
             onRawChange={onFootprint} aria-invalid={invalidFootprint || undefined} aria-describedby={invalidFootprint ? errorId : undefined} />

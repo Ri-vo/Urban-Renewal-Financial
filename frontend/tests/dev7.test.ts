@@ -283,3 +283,25 @@ test('project finance starts with identical confirmed baseline and alternative, 
   assert.match(unknown,/name="cost"[^>]*value=""/);
   assert.doesNotMatch(unknown,/참고 저장 연 금리/);
 });
+
+test('multiple price rows: the single-row form says the price is the first row only and opens the per-row editor (#299 P7)',async()=>{
+  const { Composition }=await import('../src/features/finance/FinanceAssumptionForm');
+  const s=session();
+  const req=s.view.request;
+  const row={row_id:'A-1F',type_id:'A',floor:'1층',units:10,price_krw:1000};
+  const base={...req.plan,areas:{building_footprint_m2:'100'}};
+  const render=(rows:unknown[],link=true)=>{
+    s.view.request={...req,plan:base,finance:{loan:{annual_rate_bps:{value:0}}},scenario:{...req.scenario,construction_rate_krw_m2:'1',price_rows:rows}} as typeof req;
+    return renderToStaticMarkup(createElement(Composition,{session:s,busy:false,footprint:'100',onFootprint:()=>{},onEdit:()=>{},onUndo:()=>{},
+      ...(link?{onOpenPriceRows:()=>{}}:{})})).replace(/<!-- -->/g,'');
+  };
+  const single=render([row]);
+  assert.match(single,/name="price"/);
+  assert.doesNotMatch(single,/첫 번째 행의 값|행별 가격 편집/);          // 단일 행: 기존 간편 입력 그대로
+  const html=render([row,{...row,row_id:'A-2F',floor:'2층'}]);
+  assert.match(html,/일반분양 가격 행이 2개입니다\. 이 단가는 첫 번째 행의 값이며 전체 일반분양 가격이 아닙니다/);
+  assert.match(html,/<button type="button">행별 가격 편집<\/button>/);
+  const withoutLink=render([row,{...row,row_id:'A-2F'}],false);
+  assert.match(withoutLink,/첫 번째 행의 값/);
+  assert.doesNotMatch(withoutLink,/행별 가격 편집/);
+});

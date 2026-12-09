@@ -1,6 +1,17 @@
-"""Production-build Chrome acceptance with retained project and market evidence."""
+"""Production-build Chrome acceptance for the current Atlas candidate screen (reduced scope, #247).
+
+Runs in the explicit `file` source mode with deterministic synthetic inputs only (a synthetic market snapshot file).
+In this mode the server has no catalog and no registered-project evidence: the registered project 고척4 is listed from
+the recorded file registry, `/api/review/project-source` answers 404 and `/api/atlas/catalog` answers 503. The test checks
+that the screen reports exactly that and never offers to start a review without evidence.
+
+Not covered here (needs a PostgreSQL/PostGIS database with approved source data, never available to routine CI):
+the registered-project evidence flow (project-source, session creation from a catalog candidate, spatial/finance/decision
+stages for 고척4·신당10). Those server contracts stay covered by `tests/test_review_ui.py` and related pytest modules.
+"""
 import argparse
 import os
+import re
 from pathlib import Path
 from threading import Thread
 
@@ -11,50 +22,20 @@ from services.market_intelligence.snapshot import write_snapshot
 from services.review_ui.server import create_server
 
 
-def run(page, directory, use_postgres):
+def run(page, directory):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
-    nav = page.get_by_role('navigation', name='peak 작업 흐름')
-    context = page.get_by_role('region', name='현재 검토 대상')
-    catalog = page.get_by_role('region', name='전국 정비사업 카탈로그')
-    detail = catalog.get_by_role('region', name='전국 카탈로그 후보 상세')
+    detail = page.get_by_role('region', name='사업지 상세')
     market = page.get_by_test_id('market-panel')
+    compare = page.get_by_role('checkbox', name='고척4 비교 선택')
 
-    def screenshot(name):
-        page.evaluate('document.fonts.ready')
-        page.evaluate('scrollTo(0, 0)')
-        if name == 'atlas':
-            detail.evaluate("element => element.scrollIntoView({block:'center'})")
-        page.screenshot(path=directory / f'after-{name}.png')
+    def candidate(name):
+        page.get_by_role('button', name=re.compile(f'^{name}')).first.click()
 
-    def stage(label):
-        nav.get_by_role('link', name=label, exact=True).click()
-
-    def candidate(q, name):
-        catalog.get_by_role('searchbox').fill(q)
-        catalog.get_by_role('button', name='전국 검색').click()
-        catalog.get_by_role('button', name=f'{name} 상세').click()
-
-    def connect(label):
-        detail.get_by_role('checkbox').check()
-        with page.expect_response('**/api/review/sessions') as response:
-            detail.get_by_role('button', name=label).click()
-        assert response.value.status == 201, response.value.text()
-        return response.value.json()
-
-    registered = page.get_by_role('complementary', name='열람 중인 사업지 상세')
-    expect(registered).to_contain_text('부분 자료로 검토 가능')
-    expect(page.get_by_role('region', name='지도에서 필지 찾기')).to_be_visible()
-    layer_settings = page.get_by_role('button', name='레이어 설정')
-    layer_settings.click()
-    expect(page.get_by_role('checkbox', name='건물 윤곽')).to_be_visible()
-    expect(page.get_by_role('checkbox', name='도시지역')).to_be_visible()
-    layer_settings.click()
-    expect(catalog.locator('tbody tr')).to_have_count(5)
-    catalog.get_by_role('button', name='전체 목록 보기').click()
-    expect(catalog.locator('tbody tr')).to_have_count(20)
-    catalog.get_by_role('button', name='목록 접기').click()
-    expect(catalog.locator('tbody tr')).to_have_count(5)
+    # 서버 응답 그대로: 파일 모드에는 카탈로그와 검토 근거가 없으므로 위치가 확인된 사업지만 목록에 나온다.
+    expect(page.get_by_role('button', name=re.compile('^고척4'))).to_have_count(1)
+    expect(page.get_by_text('사업지 카탈로그를 불러오지 못해 지도 위치가 확인된 사업지만 표시합니다.')).to_be_visible()
+    expect(page.get_by_role('button', name='다시 조회', exact=True)).to_be_visible()
     removed = ['합성 예시 및 상태 시험', '자료 조회 및 원천 설정', '행정구 참고 지도',
                '문의용 자료 번호', '문의용 계산 설정 보기', '독립 검토에 사업지를 연결하는 방법',
                '공식 사업 식별 미확인', '3D 미표시', '데이터·권리 미확인']
@@ -62,159 +43,40 @@ def run(page, directory, use_postgres):
         expect(page.get_by_text(label, exact=True)).to_have_count(0)
     page.screenshot(path=directory / 'after-atlas-product.png', full_page=True)
 
-    candidate('고척', '고척제4')
-    expect(detail).to_contain_text('부분 자료로 검토 가능')
-    screenshot('atlas')
-    detail.get_by_role('button', name='이 사업지 시장 근거').click()
-    expect(market.get_by_test_id('market-summary')).to_contain_text('고척')
-    expect(market.get_by_test_id('market-adoption')).to_be_disabled()
-    screenshot('market-atlas')
-    market.get_by_test_id('market-return').click()
-    first = connect('이 사업지 검토 시작')
-    assert first['view']['mapping']['site_id'] == 'seoul:OA-22856:1081'
-    assert first['view']['request']['finance']['loan']['annual_rate_bps']['value'] is None
-    assert first['view']['request']['plan']['construction_basis_area_m2'] is None
-    expect(context).to_contain_text('고척4')
-    expect(page.get_by_role('region', name='확보 자료 및 확인 사항')).to_contain_text('사업지 전체 경계 확인')
-    screenshot('screening')
-    stage('물량 편집·기준안과 수정안 비교')
-    footprint = page.get_by_role('spinbutton', name='건축면적 (m²)', exact=True)
-    expect(footprint).to_have_value('6820.3287')
-    expect(page.get_by_role('region', name='개발안 출처')).to_contain_text('147,240.4031')
-    footprint.fill('6900')
-    page.get_by_role('button', name='수정안에 적용').click()
-    expect(page.get_by_text('건축면적 · 사용자가 수정한 가정')).to_be_visible()
-    screenshot('spatial')
-    stage('사업수지·자금')
-    rate = page.get_by_role('textbox', name='연 금리 (bps)', exact=True)
-    expect(rate).to_have_value('')
-    rate.fill('525')
-    with page.expect_response(lambda r: r.url.endswith('/commands') and 'calculate' in (r.request.post_data or '')) as calc:
-        page.locator('.pf-primary').click()
-    reply = calc.value.json()['view']
-    assert reply['result']['status'] == 'blocked_missing_inputs'
-    assert reply['request']['finance']['loan']['annual_rate_bps']['value'] == 525
-    assert reply['request']['finance']['loan']['annual_rate_bps']['status'] == 'assumed'
-    assert reply['request']['plan']['areas']['building_footprint_m2'] == '6900'
-    assert reply['request']['plan']['evidence_status'] == 'assumed'
-    expect(page.get_by_role('region', name='사업지 금융 근거')).to_contain_text('584,993,500,000')
-    expect(rate).to_have_value('525')
-    screenshot('finance')
+    # 비교 선택은 상세 열기·닫기 전후로 유지되고 같은 사업지의 중복 행을 만들지 않는다(#328).
+    compare.check()
+    expect(page.get_by_role('button', name='사업지 비교 (1)')).to_be_visible()
 
-    stage('판단 보고서')
-    page.get_by_text('항목별 제약·근거 열람', exact=True).click()
-    expect(page.get_by_role('link', name='공식 사업 번호 530900000056X73')).to_be_visible()
-    expect(page.get_by_role('region', name='제약').get_by_text('법적 적용 미판정 · 전문가 검토 필요', exact=False)).to_be_visible()
-    screenshot('decision-gocheok')
-    stage('사업수지·자금')
-    page.get_by_role('button', name='사업성 분석', exact=True).click()
-    page.get_by_role('button', name='검토 대상 변경 ▾', exact=True).click()
-    page.get_by_role('button', name='직접 조건 입력', exact=True).click()
-    expect(context).to_contain_text('독립 가정 분석')
-    expect(rate).to_have_value('')
-    expect(page.locator('.pf-condition-base').last).to_have_text('미확인')
-    ledger = page.get_by_role('table', name='월별 원장 (원)', exact=True)
-    expect(ledger).to_be_hidden()
-    page.get_by_role('button', name='사업성 분석', exact=True).click()
-    page.get_by_role('button', name='검토 대상 변경 ▾', exact=True).click()
-    page.get_by_role('button', name='사업지 기반 분석', exact=True).click()
-    expect(context).to_contain_text('고척4')
-    expect(rate).to_have_value('525')
-    page.get_by_role('button', name='검토 대상 변경 ▾', exact=True).click()
-    page.get_by_role('button', name='직접 조건 입력', exact=True).click()
-    expect(rate).to_have_value('')
-    expect(ledger).to_be_hidden()
-    page.get_by_role('button', name='사업성 분석', exact=True).click()
-    page.get_by_role('button', name='검토 대상 변경 ▾', exact=True).click()
-    page.get_by_role('button', name='사업지 기반 분석', exact=True).click()
-    expect(context).to_contain_text('고척4')
-    rate.fill('650')
-
-    stage('후보 목록·지도')
-    candidate('신당', '신당제10')
-    expect(detail).to_contain_text('부분 자료로 검토 가능')
-    detail.get_by_role('checkbox').check()
-    page.once('dialog', lambda dialog: dialog.dismiss())
-    detail.get_by_role('button', name='이 사업지로 검토 변경').click()
-    stage('사업수지·자금')
-    expect(rate).to_have_value('650')
-    page.get_by_role('button', name='편집 중인 입력 모두 취소').click()
-    expect(rate).to_have_value('525')
-    stage('물량 편집·기준안과 수정안 비교')
-    footprint.fill('6999')
-    stage('후보 목록·지도')
-    candidate('신당', '신당제10')
-    expect(detail).to_contain_text('부분 자료로 검토 가능')
-    detail.get_by_role('checkbox').check()
-    page.route('**/api/review/sessions',
+    # 검토 자료 조회가 실패하면 연결 버튼 없이 실패를 알리고, 다시 조회하면 서버의 실제 응답(404)을 반영한다.
+    page.route('**/api/review/project-source?*',
                lambda route: route.fulfill(status=503, json={'error': 'project_evidence_unavailable'}), times=1)
-    page.once('dialog', lambda dialog: dialog.accept())
-    with page.expect_response('**/api/review/sessions') as failed:
-        detail.get_by_role('button', name='이 사업지로 검토 변경').click()
-    assert failed.value.status == 503
-    expect(page.locator('#message')).to_contain_text('기존 검토 대상과 입력을 유지했습니다')
-    expect(context).to_contain_text('고척4')
-    stage('물량 편집·기준안과 수정안 비교')
-    expect(footprint).to_have_value('6999')
-    stage('후보 목록·지도')
-    candidate('신당', '신당제10')
-    page.once('dialog', lambda dialog: dialog.accept())
-    second = connect('이 사업지로 검토 변경')
-    assert second['view']['mapping']['site_id'] == 'seoul:OA-22856:2065'
-    assert second['view']['request']['plan']['areas']['building_footprint_m2'] is None
-    assert second['view']['request']['finance']['loan']['annual_rate_bps']['value'] is None
-    expect(context).to_contain_text('신당10')
-    screenshot('screening-sindang')
+    candidate('고척4')
+    expect(detail.get_by_role('heading', name='고척4')).to_be_visible()
+    expect(detail).to_contain_text('사업지 검토 자료를 불러오지 못했습니다.')
+    expect(detail.get_by_role('button', name='이 사업지 검토 시작')).to_have_count(0)
+    page.screenshot(path=directory / 'after-atlas-failed.png')
+    detail.get_by_role('button', name='검토 자료 다시 조회').click()
+    expect(detail).to_contain_text('검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.')
+    expect(detail.get_by_role('button', name='이 사업지 검토 시작')).to_have_count(0)
+    expect(detail.get_by_role('button', name='이 사업지로 검토 변경')).to_have_count(0)
+    expect(detail).to_contain_text('구로구')
+    expect(detail).to_contain_text('주택정비형 재개발')
+    page.screenshot(path=directory / 'after-atlas-detail.png')
 
-    page.get_by_role('tab', name='시장 근거').click()
-    expect(market.get_by_test_id('market-summary')).to_contain_text('신당')
-    expect(market.get_by_test_id('market-adoption')).to_be_disabled()
-    screenshot('market-sindang')
-    if not use_postgres:
-        path = os.environ.pop('P32_MARKET_SNAPSHOT')
-        try:
-            stage('사업수지·자금')
-            page.get_by_test_id('market-open-finance').click()
-            expect(market.get_by_role('alert')).to_contain_text('거래 건수와 가격을 확인할 수 없습니다')
-            expect(market.get_by_test_id('market-summary')).to_have_count(0)
-            screenshot('market-unavailable')
-            market.get_by_test_id('market-return').click()
-        finally:
-            os.environ['P32_MARKET_SNAPSHOT'] = path
-    stage('물량 편집·기준안과 수정안 비교')
-    expect(footprint).to_have_value('')
-    expect(page.get_by_role('region', name='개발안 출처')).to_contain_text('1,426')
-    screenshot('spatial-sindang')
-    stage('사업수지·자금')
-    expect(rate).to_have_value('')
-    expect(page.get_by_role('region', name='사업지 금융 근거')).to_contain_text('616,808,000,000')
-    screenshot('finance-sindang')
-    stage('판단 보고서')
-    expect(context).to_contain_text('신당10')
-    page.get_by_text('항목별 제약·근거 열람', exact=True).click()
-    expect(page.get_by_role('link', name='공식 사업 번호 140900000749O48')).to_be_visible()
-    page.get_by_role('radio', name='보류', exact=False).check()
-    page.get_by_role('textbox', name='판단 메모', exact=True).fill('기록 자료 검토 후 실사')
-    page.get_by_role('button', name='판단 저장').click()
-    screenshot('decision')
-    page.reload()
-    page.get_by_role('button', name='이어서 검토하기').click()
-    expect(page.locator('#message')).to_contain_text('복원 완료')
-    expect(context).to_contain_text('신당10')
-    expect(page.get_by_role('textbox', name='판단 메모', exact=True)).to_have_value('기록 자료 검토 후 실사')
-    expect(ledger).to_be_hidden()
+    # 시장 분석 패널: 합성 시장 자료 파일이 있어도 자동 채택 없이 열람만 되고, 닫으면 상세로 돌아온다.
+    detail.get_by_role('button', name='시장 분석', exact=True).click()
+    expect(market).to_be_visible()
+    expect(market).to_contain_text('고척4')
+    expect(market.get_by_test_id('market-adoption')).to_have_count(0)
+    page.screenshot(path=directory / 'after-market.png')
+    market.get_by_role('button', name='검토 화면으로 돌아가기').click()
+    expect(market).to_have_count(0)
+    expect(detail.get_by_role('heading', name='고척4')).to_be_visible()
 
-    stage('후보 목록·지도')
-    expect(registered).to_contain_text('부분 자료로 검토 가능')
-    registered.get_by_role('checkbox').check()
-    with page.expect_response('**/api/review/sessions') as registered_reply:
-        registered.get_by_role('button', name='이 사업지로 검토 변경').click()
-    assert registered_reply.value.status == 201, registered_reply.value.text()
-    registered_review = registered_reply.value.json()
-    assert registered_review['source_selection']['catalog_id'] == first['source_selection']['catalog_id']
-    assert registered_review['view']['request'] == first['view']['request']
-    assert registered_review['view']['snapshot_id'] == first['view']['snapshot_id']
-    expect(context).to_contain_text('고척4')
+    detail.get_by_role('button', name='상세 닫기').click()
+    expect(detail).to_have_count(0)
+    expect(compare).to_be_checked()
+    expect(page.get_by_role('button', name='사업지 비교 (1)')).to_be_visible()
     assert not errors, errors
 
 
@@ -236,11 +98,12 @@ def legacy_restore(page, origin):
     })
     page.reload()
     with page.expect_response(lambda response: response.url.endswith('/commands') and
-                              'edit' in (response.request.post_data or '')) as restored:
+                              '"operation":"restore"' in (response.request.post_data or '')) as restored:
         page.get_by_role('button', name='이어서 검토하기').click()
     assert restored.value.status == 200, restored.value.text()
     view = restored.value.json()['view']
-    assert view['request']['plan']['evidence_status'] == 'assumed'
+    # 복원은 저장된 입력의 근거 상태를 그대로 보존하고 관측값으로 승격하지 않는다.
+    assert view['request']['plan']['evidence_status'] == legacy_input['plan']['evidence_status'] != 'observed'
     assert view['request']['scenario']['price_rows'] == legacy_input['scenario']['price_rows']
     assert view['mapping']['site_id'] == site_id and view['snapshot_id'] == source['snapshot_id']
     assert 'project_review' not in view['source']
@@ -276,15 +139,13 @@ def main():
     parser.add_argument('--market-file', type=Path)
     args = parser.parse_args()
     args.directory.mkdir(parents=True, exist_ok=True)
-    if not args.market_file and os.environ.get('URF_SOURCE_GEO_MODE') != 'postgres':
+    if not args.market_file:
         args.market_file = args.directory / 'synthetic-market.json'
         market_fixture(args.market_file)
-    if args.market_file:
-        os.environ['URF_SOURCE_GEO_MODE'] = 'file'
-        os.environ['P32_MARKET_SNAPSHOT'] = str(args.market_file.resolve(strict=True))
-    use_postgres = os.environ.get('URF_SOURCE_GEO_MODE') == 'postgres'
-    if use_postgres:
-        expect.set_options(timeout=30_000)
+    # 합성 자료 시험이므로 file 모드를 명시한다(#247). 제품 서버의 기본은 postgres다.
+    os.environ['URF_SOURCE_GEO_MODE'] = 'file'
+    os.environ['URF_ENABLE_SOURCE_FIXTURES'] = '1'
+    os.environ['P32_MARKET_SNAPSHOT'] = str(args.market_file.resolve(strict=True))
     server = create_server('127.0.0.1', 0)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -293,15 +154,10 @@ def main():
             chrome = playwright.chromium.launch(channel='chrome')
             page = chrome.new_page(viewport={'width': 1440, 'height': 1100})
             origin = f'http://127.0.0.1:{server.server_port}'
-            page.route('**/api/review/project-source?site_id=*',
-                       lambda route: route.fulfill(status=503, json={'error': 'project_evidence_unavailable'}), times=1)
             page.goto(origin + '/#/atlas')
-            retry = page.get_by_role('complementary', name='열람 중인 사업지 상세')
-            expect(retry.get_by_role('button', name='이 사업지 검토 시작')).to_have_count(0)
-            retry.get_by_role('button', name='검토 자료 다시 조회').click()
-            run(page, args.directory, use_postgres)
+            run(page, args.directory)
             legacy_restore(chrome.new_page(viewport={'width': 1440, 'height': 1100}), origin)
-            print(f'Chrome {chrome.version} · 1440×1100 · {"postgres" if use_postgres else "file"} · PASS')
+            print(f'Chrome {chrome.version} · 1440×1100 · file · PASS')
             chrome.close()
     finally:
         server.shutdown()

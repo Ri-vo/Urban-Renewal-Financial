@@ -1,17 +1,11 @@
 import { useState } from 'react';
 import { CvModal } from '../../shared/ui/CvModal';
 import { buildDevelopmentEvidenceModel, formatCountDisplay } from '../spatial-studio/plan-provenance';
-import { z } from 'zod';
+import { FinanceEvidenceSurface } from '../finance/FinanceEvidenceSurface';
 import type { ProjectReview, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
 import { reasonLabel } from '../screening/evidence-copy';
-
-const status = { observed: '기록', derived: '산출', estimate: '계획 추계' };
-const saleRows = z.array(z.object({ row_id: z.string(), type_id: z.string(),
-  floor: z.string(), units: z.number(), price_krw: z.number() }));
-const display = (value: number | string) => /^\d+(?:\.\d+)?$/.test(String(value))
-  ? Number(value).toLocaleString('ko-KR', { maximumFractionDigits: 4 }) : value;
 
 const assessmentLabels: Record<string, string> = {
   catalog: '카탈로그', identity: '사업지 연결', spatial: '공간', planning: '개발 계획',
@@ -138,6 +132,14 @@ export function isFinanceEvidenceApplied(
   const resolvedProject = project ?? session.view.source.project_review;
   if (isExcludedEvidenceRow(row, resolvedProject)) return false;
 
+  // Older production finance rows omit field. Resolve it only from an unambiguous
+  // observation with the same source, reference date, unit and value; provenance
+  // and document checks below still decide whether the input is actually applied.
+  const matchingFields = new Set((resolvedProject?.observations ?? []).filter(obs =>
+    obs.source_url === row.url && obs.reference_date === row.date &&
+    obs.unit === row.unit && String(obs.value).trim() === String(row.value).trim(),
+  ).map(obs => obs.field).filter(Boolean));
+  const field = row.field ?? (matchingFields.size === 1 ? [...matchingFields][0] : undefined);
   const req = session.view.request as Record<string, any>;
   const p33 = req.p33_construction_total as {
     value?: string | number; source_ref?: string; as_of?: string; status?: string; note?: string;
@@ -150,14 +152,14 @@ export function isFinanceEvidenceApplied(
     duration?: { classification?: string; source_ref?: string; as_of?: string; adopted_months?: number; document_id?: string };
   } | undefined;
 
-  if (CONSTRUCTION_COST_FIELDS.has(row.field ?? '')) {
+  if (CONSTRUCTION_COST_FIELDS.has(field ?? '')) {
     if (row.unit === '원') {
       if (!p33 || req.scenario?.construction_rate_krw_m2 != null) return false;
       if (!p33.source_ref || USER_INPUT_CONSTRUCTION_REFS.has(p33.source_ref) || p33.status === 'unknown') {
         return false;
       }
       const noteObj = parseJsonNote(p33.note ?? baseConstruction?.note);
-      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      if (noteObj?.field && field && String(noteObj.field) !== field) return false;
       return (
         Number(row.value) === Number(p33.value) &&
         row.url === p33.source_ref &&
@@ -172,7 +174,7 @@ export function isFinanceEvidenceApplied(
         return false;
       }
       const noteObj = parseJsonNote(baseConstruction?.note);
-      if (noteObj?.field && row.field && String(noteObj.field) !== row.field) return false;
+      if (noteObj?.field && field && String(noteObj.field) !== field) return false;
       const num = Number(row.value);
       const converted = row.unit === '원/평' && Number.isFinite(num) ? num * 0.3025 : num;
       const rate = Number(req.scenario.construction_rate_krw_m2);
@@ -189,7 +191,7 @@ export function isFinanceEvidenceApplied(
     return false;
   }
 
-  if (row.field === 'construction_period_months') {
+  if (field === 'construction_period_months') {
     const dur = benchMeta?.duration;
     if (!dur || dur.classification !== 'direct_contract_evidence') return false;
     return (
@@ -260,25 +262,11 @@ export function ProjectReviewEvidence({ project, page, session }: {
     <RegionalEvidence project={project} session={session} />
     <ProjectEvidenceStatus project={project} />
   </section>;
-  const rows = project.finance;
-  const prices = saleRows.safeParse(session?.view.request.scenario.price_rows).data;
-  return <section className="cv-surface cv-atlas-detail peak-stack" aria-label="사업지 금융 근거">
-    <h3 className="cv-h2">사업지 금융 근거</h3>
-    <p>공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.</p>
-    <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
-    <RegionalEvidence project={project} session={session} />
-    {rows.length === 0 && <p>연결된 상세 문서 수치가 없습니다.</p>}
-    <dl className="cv-project-facts">{rows.map(row => <div key={row.label}>
-      <dt>{row.label}</dt><dd><strong>{display(row.value)}{row.unit && ' ' + row.unit}</strong>
-        <span>{status[row.status]} · {isFinanceEvidenceApplied(row, session, project) ? (session ? '현재 적용' : '초기 입력') : '참고'} · {evidenceUrl(row.url) ? <a href={evidenceUrl(row.url)!} target="_blank" rel="noopener noreferrer">{row.version}</a> : row.version} · {row.date}</span></dd>
-    </div>)}</dl>
-    {!!prices?.length && <details><summary>최초 분양공고 · 주택형 및 층별 가격</summary>
-      <table className="cv-table"><thead><tr><th>주택형</th><th>층</th><th>세대수</th><th>공고 가격 (원)</th></tr></thead>
-        <tbody>{prices.map(row => <tr key={row.row_id}><th scope="row">{row.type_id}</th>
-          <td>{row.floor}</td><td>{row.units}</td><td>{display(row.price_krw)}</td></tr>)}</tbody>
-      </table>
-    </details>}
-  </section>;
+  return <FinanceEvidenceSurface project={project} session={session}
+    isApplied={row => isFinanceEvidenceApplied(row, session, project)} sources={<>
+      <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
+      <RegionalEvidence project={project} session={session} />
+    </>} />;
 }
 
 export function DevelopmentPlanEvidence({

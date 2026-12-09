@@ -1,0 +1,71 @@
+{
+  "role": "peak_source_geo_reader",
+  "read_only": "on",
+  "projects": {
+    "gocheok4": {
+      "snapshot": "b3bb86470c60bb1db3710ff63041c176854d8f13b6f648c3c3a4d64af8bdce18",
+      "same_production_snapshot": true,
+      "same_finance": true,
+      "same_assessment": true,
+      "assessment": {
+        "construction": {
+          "status": "observed",
+          "count": 2,
+          "sources": 10
+        },
+        "finance": {
+          "status": "observed",
+          "count": 8,
+          "sources": 16
+        },
+        "pf": {
+          "status": "missing",
+          "count": null,
+          "sources": 0
+        }
+      },
+      "price_rows": 33
+    },
+    "sindang10": {
+      "snapshot": "3245f50daf60a80b2c3e9ee9fc3351a917484cc6e8c635c6b3a079dc3c187eef",
+      "same_production_snapshot": true,
+      "same_finance": true,
+      "same_assessment": true,
+      "assessment": {
+        "construction": {
+          "status": "observed",
+          "count": 3,
+          "sources": 7
+        },
+        "finance": {
+          "status": "observed",
+          "count": 2,
+          "sources": 10
+        },
+        "pf": {
+          "status": "reference",
+          "count": 1,
+          "sources": 1
+        }
+      },
+      "price_rows": 0
+    }
+  },
+  "database_transactions": {
+    "source_geo": {
+      "role": "peak_source_geo_reader",
+      "read_only": "on"
+    },
+    "business": {
+      "role": "peak_management_backend",
+      "read_only": "on"
+    }
+  },
+  "validation_boundary": "Production SourceGeo read-only; branch frontend/backend localhost; management in-memory. No production writes/deployment.",
+  "followup_fix": {
+    "missing_finance_field": "resolve only unique same-source/date/unit/value observation; retain existing provenance checks",
+    "sindang10_contract": "current applied verified in rebuilt browser",
+    "sindang10_duration": "reference",
+    "sindang10_pf": "reference"
+  }
+}

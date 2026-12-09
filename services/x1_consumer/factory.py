@@ -1,6 +1,7 @@
 """Construct offline X1 pipelines independently of HTTP transport."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 
 from services.data_adapter.service import DataService
@@ -11,6 +12,22 @@ from .sessions import SessionError
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).resolve().parent
 CASES = ('manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo', 'r5_gocheok_hybrid')
+
+# 합성 사업지(`mock:demo-1`)와 합성 스크리닝 규칙으로 만든 오프라인 사례. 제품 서버(HTTP)는 시험·데모가
+# `URF_ENABLE_SOURCE_FIXTURES=1`을 명시했을 때만 내놓는다(#247). 직접 호출하는 도구·시험은 영향이 없다.
+MOCK_SITE_CASES = ('synthetic', 'missing_area', 'gocheok_hold', 'edited', 'undo')
+FIXTURES_ENV = 'URF_ENABLE_SOURCE_FIXTURES'
+
+
+def fixtures_enabled():
+    return os.environ.get(FIXTURES_ENV) == '1'
+
+
+def guarded_pipeline(case, **options):
+    """HTTP 계층이 쓰는 build_pipeline: 합성 사업지 사례는 기본으로 닫는다."""
+    if case in MOCK_SITE_CASES and not fixtures_enabled():
+        raise SessionError('source_fixture_disabled', 404)
+    return build_pipeline(case, **options)
 
 
 def build_pipeline(case='synthetic', *, calculate=True):

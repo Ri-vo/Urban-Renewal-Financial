@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import csv
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -10,8 +11,10 @@ from playwright.sync_api import expect, sync_playwright
 
 @contextmanager
 def review_server():
+    # mock·stale 원천 사례와 합성 x1 사례는 시험용 잠금을 명시해야 열린다(#247).
+    env = dict(os.environ, URF_ENABLE_SOURCE_FIXTURES='1')
     with subprocess.Popen([sys.executable, '-m', 'services.review_ui.server'],
-                          stdout=subprocess.PIPE, text=True, encoding='utf-8') as server:
+                          stdout=subprocess.PIPE, text=True, encoding='utf-8', env=env) as server:
         try:
             assert server.stdout.readline().startswith('Review UI: ')
             yield

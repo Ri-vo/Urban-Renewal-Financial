@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from services.screening_adapter import ScreeningService
-from .factory import CASES, build_pipeline
+from .factory import CASES, build_pipeline, guarded_pipeline
 from .sessions import SessionError, SessionStore
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +48,7 @@ class Handler(BaseHTTPRequestHandler):
                 query=parse_qs(parsed.query)
                 if set(query)-{'case'} or len(query.get('case',['manual'])) != 1:
                     raise ValueError('invalid_query')
-                data=example(query.get('case',['manual'])[0])
+                data=guarded_pipeline(query.get('case',['manual'])[0]).view()
             else:
                 self.respond(404,{'error':'not_found'}); return
             self.respond(200,data)
@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def store(self):
         if not hasattr(self.server,'sessions'):
-            self.server.sessions=SessionStore(lambda case:build_pipeline(case,calculate=False))
+            self.server.sessions=SessionStore(lambda case:guarded_pipeline(case,calculate=False))
         return self.server.sessions
 
     def read_body(self):

@@ -284,9 +284,9 @@ class Handler(ApiHandler):
             if owner not in stores:
                 if len(stores) >= MAX_RESIDENT_STORES:
                     raise SessionError('session_capacity', 503)
-                from services.x1_consumer.factory import build_pipeline
+                from services.x1_consumer.factory import guarded_pipeline
                 from services.x1_consumer.sessions import SessionStore
-                stores[owner] = (SessionStore(lambda case: build_pipeline(case, calculate=False),
+                stores[owner] = (SessionStore(lambda case: guarded_pipeline(case, calculate=False),
                                               max_sessions=MAX_SESSIONS_PER_WORKSPACE), monotonic())
             store, _ = stores[owner]
             stores[owner] = (store, monotonic())

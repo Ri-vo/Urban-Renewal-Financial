@@ -129,7 +129,10 @@ bound Wondae evidence packet exists. Callers must preserve source-specific right
 `URF_ENABLE_SOURCE_FIXTURES=1` (tests and offline demos). The simulated cases (`mock`, `empty`, `auth_error`,
 `timeout`, `source_failure`, `stale`, `version_changed`) answer `404 {"error":"source_fixture_disabled"}` otherwise;
 an unknown case stays `400 invalid_source_case`. A saved selection that names a closed case fails to rebind with
-that error instead of being answered by synthetic data.
+that error (`404 source_fixture_disabled`, kept apart from `400 invalid_source_case`) instead of being answered by
+synthetic data. The same switch gates the x1 examples that are built on the synthetic site `mock:demo-1`
+(`synthetic`, `missing_area`, `gocheok_hold`, `edited`, `undo`) on `GET /api/x1/examples` and
+`POST /api/x1/sessions`; `manual` and `illustrative` carry no synthetic site and stay open.
 
 `GET /api/review/source?case=recorded` may supply `response.legal_notice_evidence`.
 An explicitly chosen Recorded fallback can carry the same field under `response.fallback`.

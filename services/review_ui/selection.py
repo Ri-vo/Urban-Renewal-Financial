@@ -12,7 +12,9 @@ def select_source(body):
             or not isinstance(body['site_id'],str) or not isinstance(body['source_snapshot'],str)):
         raise SessionError('explicit_assumed_mapping_required')
     try:inspection=inspect(body['source_case'])
-    except ValueError:raise SessionError('invalid_source_case') from None
+    except ValueError as error:
+        if str(error)=='source_fixture_disabled':raise SessionError('source_fixture_disabled',404) from None
+        raise SessionError('invalid_source_case') from None
     original=inspection['response']
     source=original.get('fallback') if body['use_fallback'] else original
     if not source or source['state'] not in ('ready','partial','missing_fields'):

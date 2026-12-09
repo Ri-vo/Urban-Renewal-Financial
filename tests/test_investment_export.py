@@ -156,6 +156,16 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
     summary = list(book['심사 요약'].values)
     assert next(r for r in summary if r[0] == '금융비용(F)')[1] is None
     assert next(r for r in summary if r[0] == '모형상 월말 자금 부족 여부')[1] == '미확인'
+    # P8(#371): 부분 산정임을 명시하고, 미산정 지표마다 서버가 기록한 사유와 필요 입력을 함께 보인다(0 대체 없음).
+    assert next(r for r in summary if r[0] == '산정 상태')[1].startswith('부분 산정 결과')
+    unavailable = partial['view']['result']['unavailable_metrics']
+    assert unavailable
+    start = next(i for i, r in enumerate(summary) if r[0] == '미산정 지표와 필요 입력')
+    listed = {r[0]: r for r in summary[start + 2:start + 2 + len(unavailable)]}
+    assert len(listed) == len(unavailable) and all(r[1] == '산정 불가' and r[2] for r in listed.values())
+    finance = next(r for r in summary if r[0] == '금융비용(F)')
+    assert finance[3] == '산정 불가' and '월별 명시 이자·수수료 일정' in finance[4]
+    assert all(r[1] is not None for r in summary if r[0] == '일반분양 수입(R)')
 
 
 def test_sindang_p33_total_and_comparison_oracle():

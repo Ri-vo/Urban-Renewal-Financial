@@ -85,7 +85,7 @@ def _buildinghub(notice, reader=read_json, *, captures=None):
     try:
         if captures is not None:
             baseline_packet, current_packet = captures
-        elif os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+        elif os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') != 'file':
             from .source_geo_postgres import database_mode
             from .evidence_packets import buildinghub_captures
             from .atlas_parcels import InventoryUnavailable

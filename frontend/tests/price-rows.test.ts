@@ -4,7 +4,7 @@ import React from 'react';
 import { act, create } from 'react-test-renderer';
 import type { ReviewRequest } from '../src/contracts';
 import { HousingPrices } from '../src/features/finance/HousingPrices';
-import { priceAdoptionFor } from '../src/features/finance/price-adoption';
+import { priceAdoptionFor, priceAdoptionNote } from '../src/features/finance/price-adoption';
 import { initialPriceRows, priceRowsState } from '../src/features/finance/price-rows';
 import { developmentDraft, developmentRequest } from '../src/features/spatial-studio/development-draft';
 
@@ -318,4 +318,26 @@ test('HousingPrices: 세대수만 입력해도 미적용 입력으로 알려 전
   assert.equal(dirty.at(-1), true);
   await setUnits(r, ['']);
   assert.equal(dirty.at(-1), false);
+});
+
+// ---- #299: 행별 채택 출처 표시 ----------------------------------------------------------
+test('HousingPrices: 채택 출처는 채택한 그 행에만 붙고 단가를 바꾸면 사라진다', async () => {
+  const base = multifloor();
+  const request = { ...base, p32_price_adoptions: {
+    'S60-2F': { row_id: 'S60-2F', price_krw: 1100, approval_ref: 'AP-2' },
+    'S70-1': { row_id: 'S70-1', price_krw: 900, method: 'user_assumption_with_market_observation',
+      observation: { id: 'obs-9', date: '2026-10-01' } },
+    'S85-1': { row_id: 'S85-1', price_krw: 1, approval_ref: 'AP-STALE' },   // 단가가 달라진 행
+  } } as unknown as ReviewRequest;
+  assert.equal(priceAdoptionNote(request, 'S60-2F', 1100), '채택한 시장 근거 AP-2');
+  assert.equal(priceAdoptionNote(request, 'S60-1F', 1000), null);          // 같은 주택형의 다른 층 행
+  assert.equal(priceAdoptionNote(request, 'S85-1', 1200), null);           // 채택 후 단가가 바뀐 행
+  assert.equal(priceAdoptionNote(request, 'S70-1', 900), '사용자 가정 · 참고 거래 2026-10-01 (obs-9)');
+  const r = await render(housing(request));
+  const labels = r.root.findAllByType('label').map((node: any) => texts(node.children));
+  const of = (id: string) => labels.find((text: string) => text.includes(id === 'S60-1F' ? '1층' : id === 'S60-2F' ? '2층' : id === 'S70-1' ? 'S70' : 'S85')) ?? '';
+  assert.match(of('S60-2F'), /단가 출처 · 채택한 시장 근거 AP-2/);
+  assert.match(of('S70-1'), /단가 출처 · 사용자 가정 · 참고 거래 2026-10-01 \(obs-9\)/);
+  assert.doesNotMatch(of('S60-1F'), /단가 출처/);
+  assert.doesNotMatch(of('S85-1'), /단가 출처/);
 });

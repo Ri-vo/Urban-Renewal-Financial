@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
+import { priceAdoptionNote } from './price-adoption';
 
 export function HousingPrices({ request, locked, onDirty, onApply }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
@@ -51,7 +52,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
         <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 공간 스튜디오에서 주택형을 확인하세요.</p></div>
     </details>;
   }
-  return <details className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
+  return <details id="housing-prices" className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
     <form onSubmit={async event => {
       event.preventDefault();
       if (!dirty || locked) return;
@@ -116,6 +117,8 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
                 return entries;
               });
             }} />}
+          {priceAdoptionNote(request, row.row_id, row.price_krw) &&
+            <small className="cv-input-provenance"> 단가 출처 · {priceAdoptionNote(request, row.row_id, row.price_krw)}</small>}
         </label>)}
         <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
           <option value="not_applicable">해당 없음</option>

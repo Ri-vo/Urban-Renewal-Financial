@@ -30,14 +30,24 @@ class CatalogTest(unittest.TestCase):
 
     def test_http_unavailable_is_explicit(self):
         from services.review_ui.server import Handler
+        from types import SimpleNamespace
         handler = Handler.__new__(Handler)
+        handler.server = SimpleNamespace()  # do_GET이 server의 인증 진입 설정을 읽는다
         handler.path = '/api/atlas/catalog'
         handler.check_origin = lambda: None
         handler.respond = lambda status, body: (status, body)
-        with patch.object(catalog, 'search', side_effect=FileNotFoundError()):
+        # 파일 모드(DB 미설정)에서는 CSV로 대신 답하지 않고 명시적으로 자료 불가를 돌려준다(#247).
+        with patch.dict('os.environ', {'URF_SOURCE_GEO_MODE': 'file'}):
             self.assertEqual(handler.do_GET(), (503, {'error': 'catalog_unavailable'}))
-        handler.path = '/api/atlas/catalog?bad'
-        self.assertEqual(handler.do_GET(), (400, {'error': 'invalid_catalog_query'}))
+            handler.path = '/api/atlas/catalog?bad'
+            self.assertEqual(handler.do_GET(), (503, {'error': 'catalog_unavailable'}))
+        # PostgreSQL 모드의 DB 오류·잘못된 질의는 기존 계약대로 구분한다.
+        with patch.dict('os.environ', {'URF_SOURCE_GEO_MODE': 'postgres'}):
+            with patch('services.review_ui.source_geo_postgres.catalog', side_effect=ValueError('invalid_catalog_query')):
+                self.assertEqual(handler.do_GET(), (400, {'error': 'invalid_catalog_query'}))
+            handler.path = '/api/atlas/catalog'
+            with patch('services.review_ui.source_geo_postgres.catalog', side_effect=OSError('db down')):
+                self.assertEqual(handler.do_GET(), (503, {'error': 'catalog_unavailable'}))
 
     def test_stale_invalid_and_integrity(self):
         self.assertEqual(catalog.search('', today=date(2028, 1, 1))['state'], 'stale')

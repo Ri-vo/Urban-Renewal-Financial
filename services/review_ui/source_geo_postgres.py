@@ -38,7 +38,7 @@ READ_OPTIONS = ('-c default_transaction_read_only=on -c statement_timeout=15000 
 
 
 def database_mode():
-    mode = os.environ.get('URF_SOURCE_GEO_MODE', 'file')
+    mode = os.environ.get('URF_SOURCE_GEO_MODE', 'postgres')
     if mode not in ('file', 'postgres'):
         raise InventoryUnavailable('source_geo_invalid_mode')
     return mode == 'postgres'

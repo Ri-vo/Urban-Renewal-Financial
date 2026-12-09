@@ -4,6 +4,8 @@ Linux amd64 단일 서비스다. Python 진입점 `python -m services.review_ui.
 
 ## 파일 모드
 
+파일 모드는 DB 없이 보존 자료로 화면·API 흐름을 점검하는 로컬 데모·시험 전용이다. 서버의 `URF_SOURCE_GEO_MODE` 기본값은 `postgres`이며 운영 조회(Atlas 카탈로그 등)는 PostgreSQL만 쓴다(#247). 파일 모드에서 카탈로그는 CSV로 대신 답하지 않고 `503 catalog_unavailable`을 반환한다. 아래 Compose 절차는 로컬 데모를 위해 `file`을 명시한다.
+
 Git이 해시 고정 파일의 개행을 변환하지 않은 체크아웃에서 빌드한다. Windows에서는 새 체크아웃 전에 `git -c core.autocrlf=false clone <repo>`를 사용한다.
 
 ```sh
@@ -17,7 +19,8 @@ docker compose down
 | 설정 | 동작 |
 | --- | --- |
 | `URF_ALLOWED_ORIGINS` | 쉼표로 구분한 전체 HTTP(S) Origin. Compose 기본은 노출 포트의 localhost와 127.0.0.1이다. HTTPS 프록시를 사용하면 브라우저가 보는 URL을 지정한다. Origin이 없는 기존 HTTP 클라이언트도 그대로 동작한다. |
-| `URF_SOURCE_GEO_MODE` | `file` 또는 `postgres`. PostgreSQL 경로에서 실패한 기록은 기존 계약대로 처리한다. |
+| `URF_SOURCE_GEO_MODE` | `postgres`(서버 기본값) 또는 `file`(로컬 데모·시험 전용, 명시해야 함). DB 미설정·장애는 파일이나 합성 자료로 대체하지 않고 각 API의 자료 불가 응답으로 처리한다. PostgreSQL 경로에서 실패한 기록은 기존 계약대로 처리한다. |
+| `URF_ENABLE_SOURCE_FIXTURES` | 시험 전용. `1`일 때만 `/api/review/source?case=`의 합성(`mock`)·장애 시뮬레이션 사례(`empty`·`auth_error`·`timeout`·`source_failure`·`stale`·`version_changed`)가 열린다. 같은 스위치가 합성 사업지(`mock:demo-1`)를 쓰는 x1 예시 사례(`synthetic`·`missing_area`·`gocheok_hold`·`edited`·`undo`)의 `GET /api/x1/examples`·`POST /api/x1/sessions`도 연다. 설정하지 않은 제품 서버는 `recorded`만 공급하고 나머지는 404 `source_fixture_disabled`를 돌려준다(#247). 합성 사업지를 쓰지 않는 `manual`·`illustrative` 예시는 이 스위치와 무관하게 열려 있다. 운영·배포에는 설정하지 않는다. |
 | `URF_SOURCE_GEO_POSTGRES_DSN[_FILE]` | Source & Geo 읽기 계정 연결. |
 | `URF_MANAGEMENT_POSTGRES_DSN[_FILE]` | Business 앱 계정 연결. 미설정 시 사업관리 저장소는 기본적으로 503을 반환한다. |
 | `URF_MANAGEMENT_MEMORY=1` | 개발용 사업관리 메모리 저장소. Business DSN과 동시에 사용할 수 없다. 컨테이너 재시작 시 X1 세션 및 메모리 사업관리 데이터가 소멸한다. PostgreSQL 사업관리 레코드는 DB에 남는다. |

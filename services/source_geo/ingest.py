@@ -258,6 +258,8 @@ def main():
     pa=sub.add_parser('parcels');pa.add_argument('--index',required=True);pa.add_argument('--archive',required=True);pa.add_argument('--limit',type=int,required=True);pa.add_argument('--after-id',type=int,default=0)
     bu=sub.add_parser('buildings');bu.add_argument('--index',required=True);bu.add_argument('--archive',action='append',required=True);bu.add_argument('--limit-per-region',type=int,required=True);bu.add_argument('--after-seoul-id',type=int,default=0);bu.add_argument('--after-gyeonggi-id',type=int,default=0);bu.add_argument('--end-id',type=int)
     args=p.parse_args();import os
+    # 이 CLI는 보존된 검토 자료(파일)를 읽어 DB를 채우는 적재 도구이지 운영 조회가 아니므로 파일 읽기를 명시한다(#247: 서버 기본 모드는 postgres).
+    os.environ.setdefault('URF_SOURCE_GEO_MODE','file')
     dsn=os.environ.get(args.dsn_env)
     if not dsn: p.error('DSN environment variable is not set')
     with psycopg.connect(dsn) as conn:

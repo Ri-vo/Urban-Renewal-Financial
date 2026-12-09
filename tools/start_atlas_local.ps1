@@ -19,8 +19,11 @@ if ($BuildingIndex) {
 $previousIndex = $env:ATLAS_PARCEL_INDEX
 $previousExtract = $env:ATLAS_PARCEL_EXTRACT
 $previousBuilding = $env:ATLAS_BUILDING_INDEX
+$previousMode = $env:URF_SOURCE_GEO_MODE
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+    # 서버 기본 모드는 postgres(#247)이므로, 준비된 필지 색인을 쓰는 로컬 실행은 file을 명시한다.
+    $env:URF_SOURCE_GEO_MODE = 'file'
     $env:ATLAS_PARCEL_INDEX = $IndexDirectory
     $env:ATLAS_PARCEL_EXTRACT = $null
     if ($BuildingIndex) {
@@ -32,5 +35,6 @@ try {
     $env:ATLAS_PARCEL_INDEX = $previousIndex
     $env:ATLAS_PARCEL_EXTRACT = $previousExtract
     $env:ATLAS_BUILDING_INDEX = $previousBuilding
+    $env:URF_SOURCE_GEO_MODE = $previousMode
     Pop-Location
 }

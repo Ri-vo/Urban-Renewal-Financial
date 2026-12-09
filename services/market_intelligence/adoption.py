@@ -8,6 +8,7 @@ from services.x1_consumer.sessions import SessionError
 from .analysis import FILTER_KEYS, evidence_version, market_analysis, parse_filters
 from .housing_price import MIN_COMPLEXES
 from .http import resolve_product_site
+from .price_target import price_row_target
 from .repository import database_selection, get_snapshot
 
 SELECTION_FIELDS = {'site', 'scenario_id', 'revision', 'event_version', 'evidence_version',
@@ -50,17 +51,19 @@ def blocked(*reasons):
 
 
 def target_row(view, approval, area):
-    request = view['request']
-    target = approval.get('finance_type_id')
-    products = [p for p in request['plan']['products'] or [] if p['type_id'] == target]
-    rows = [r for r in request['scenario']['price_rows'] or [] if r['type_id'] == target]
-    if (len(products) != 1 or len(rows) != 1 or products[0].get('allocation') != 'general_sale'
-            or products[0].get('private_m2') is None or Decimal(products[0]['private_m2']) != area
-            or not isinstance(rows[0]['row_id'], str) or type(rows[0].get('units')) is not int
-            or rows[0]['units'] <= 0 or rows[0]['units'] != products[0].get('units')
-            or rows[0]['row_id'] != approval.get('finance_row_id')):
+    """승인 기록이 명시한 `finance_row_id` 한 행만 대상으로 한다(복수 층 행이 있어도 차단하지 않는다).
+
+    행 식별·상품·세대수 정합성은 지도 경로와 같은 `price_row_target`을 쓴다. 승인 경로 고유 검증은
+    승인 기록의 유형(`finance_type_id`)이 그 행의 유형과 같고 상품 전용면적이 승인 면적과 같은 것이다.
+    """
+    target = price_row_target(view['request'], approval.get('finance_row_id'))
+    if target is None:
         return None
-    return rows[0]
+    row, product = target
+    if (row['type_id'] != approval.get('finance_type_id')
+            or product.get('private_m2') is None or Decimal(product['private_m2']) != area):
+        return None
+    return row
 
 
 def evaluate(envelope, values, *, snapshot=None):

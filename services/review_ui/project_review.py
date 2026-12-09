@@ -16,7 +16,7 @@ from services.x1_consumer.finance_input import convert_legacy_request
 from services.x1_consumer.pipeline import Pipeline
 from services.x1_consumer.session import source_view
 from services.x1_consumer.sessions import SessionError
-from .source_geo_postgres import connection, database_mode, project_evidence
+from .source_geo_postgres import catalog_snapshot, connection, database_mode, project_evidence
 from .atlas_parcels import InventoryUnavailable
 from .project_assessment import assess_project
 
@@ -38,6 +38,14 @@ def project_catalog_id(site_id):
         raise SessionError('project_review_unavailable', 404)
     with connection() as db:
         rows = reviewed_site_backlinks(db, site_id)
+        if len(rows) > 1:
+            # 같은 사업이 여러 카탈로그 판본에 검증돼 있으면(#238) 현재 활성 판본의 연결이 하나일 때만 그것을 쓴다.
+            # 활성 판본에 하나가 아니면 임의로 고르지 않고 기존처럼 거절한다. 과거 판본은 catalog_id로 직접 조회한다.
+            try:
+                active = catalog_snapshot(db)[2]
+            except InventoryUnavailable:
+                active = None
+            rows = [row for row in rows if active and row[0].startswith(active + ':')] or rows
     if not rows:
         raise SessionError('project_review_unavailable', 404)
     if len(rows) != 1:

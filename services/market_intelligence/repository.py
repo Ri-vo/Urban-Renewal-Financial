@@ -73,7 +73,7 @@ def get_sites():
 
 def database_selection():
     """Return the configured DB selection without connecting or exposing it."""
-    if os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'postgres':
+    if os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') != 'postgres':
         return None
     return (os.environ.get('URF_SOURCE_GEO_POSTGRES_DSN'),
             os.environ.get('URF_P32_SNAPSHOT_SHA256'))

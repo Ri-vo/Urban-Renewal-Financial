@@ -94,11 +94,9 @@ def test_no_config_keeps_recorded_evidence_but_parcel_inventory_unavailable(monk
     status, data = get('parcels', handler=NoInventory, bbox=','.join(map(str, FIXED_VIEWPORT)), zoom=17)
     assert status == 503 and data['error'] == 'inventory_unconfigured'
     assert get('address-search', handler=NoInventory, pnu=CANDIDATE)[0] == 503
+    # 카탈로그는 PostgreSQL 전용이다(#247): DB가 없으면 CSV로 대신 답하지 않고 자료 불가를 알린다.
     status, catalog = get('catalog', handler=NoInventory)
-    assert status == 200 and catalog['state'] == 'ready'
-    assert catalog['mode'] == 'catalog_only' and catalog['total_snapshot_records'] == catalog['total'] == 1566
-    assert len(catalog['records']) == 20
-    assert all(row['pnu'] is None and row['geometry'] is None for row in catalog['records'])
+    assert status == 503 and catalog == {'error': 'catalog_unavailable'}
     assert get('membership', handler=NoInventory, source_version='incheon:2025-309')[0] == 200
 
 

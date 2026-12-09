@@ -284,9 +284,9 @@ class Handler(ApiHandler):
             if owner not in stores:
                 if len(stores) >= MAX_RESIDENT_STORES:
                     raise SessionError('session_capacity', 503)
-                from services.x1_consumer.factory import build_pipeline
+                from services.x1_consumer.factory import guarded_pipeline
                 from services.x1_consumer.sessions import SessionStore
-                stores[owner] = (SessionStore(lambda case: build_pipeline(case, calculate=False),
+                stores[owner] = (SessionStore(lambda case: guarded_pipeline(case, calculate=False),
                                               max_sessions=MAX_SESSIONS_PER_WORKSPACE), monotonic())
             store, _ = stores[owner]
             stores[owner] = (store, monotonic())
@@ -776,11 +776,13 @@ class Handler(ApiHandler):
             except Exception:
                 return self.respond(503, {'error': 'atlas_projects_unavailable'})
         if parsed.path == '/api/atlas/catalog':
-            from .atlas_catalog import search
             from .source_geo_postgres import catalog, database_mode
             try:
                 self.check_origin()
-                return self.respond(200, (catalog if database_mode() else search)(parsed.query))
+                # 운영 조회는 PostgreSQL 단일 원천이다(#247). 파일 모드에서 CSV로 대신 답하지 않고 자료 불가를 알린다.
+                if not database_mode():
+                    return self.respond(503, {'error': 'catalog_unavailable'})
+                return self.respond(200, catalog(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -982,7 +984,9 @@ class Handler(ApiHandler):
             if set(query)-{'case'} or len(query.get('case',['recorded']))!=1:
                 return self.respond(400,{'error':'invalid_source_query'})
             try:return self.respond(200,inspect(query.get('case',['recorded'])[0]))
-            except ValueError:return self.respond(400,{'error':'invalid_source_case'})
+            except ValueError as error:
+                if str(error)=='source_fixture_disabled':return self.respond(404,{'error':'source_fixture_disabled'})
+                return self.respond(400,{'error':'invalid_source_case'})
         if parsed.path == '/':
             return self.send_ui_file(REACT_BUILD / 'index.html', 'text/html', entrypoint=True)
         if match := DESIGN_ASSET.fullmatch(parsed.path):

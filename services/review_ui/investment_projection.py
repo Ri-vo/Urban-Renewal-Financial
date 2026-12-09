@@ -72,6 +72,34 @@ MONEY = {
     'closing_cash': '분석 종료 시 현금잔액',
     'interest_paid': '누적 지급 이자',
 }
+UNAVAILABLE_METRICS = {
+    'revenue': '일반분양 수입(R)', 'cost_before_finance': '직접공사비(C)', 'finance_cost': '금융비용(F)',
+    'scoped_margin_before_finance': '금융비용 전 부분 수지(R−C)',
+    'scoped_margin_after_finance': '금융비용 후 부분 수지(R−C−F)',
+    'construction_cost_coverage_ratio': '공사비 대비 수입 비율', 'project_cash_flow': '금융 전 월별 현금흐름',
+    'periods': '금융 후 월별 원장', 'additional_funding_required': '범위 내 추가 조달 필요액',
+    'remaining_funds': '범위 내 잔여 자금', 'maximum_cash_deficit': '최대 월말 자금 부족액',
+    'pre_financing_max_cash_shortfall': '금융 전 최대 누적 부족액', 'closing_cash': '분석 종료 시 현금잔액',
+}
+UNAVAILABLE_REASONS = {
+    'missing_required_inputs': '필수 입력이 확인되지 않아 산정하지 않았습니다.',
+    'financing_cost_requires_debt_schedule': '월별 명시 이자·수수료 일정이 없어 금융비용을 산정하지 않았습니다.',
+    'general_sale_payment_schedule_incomplete': '분양 수납 일정이 완성되지 않아 월별 현금흐름을 산정하지 않았습니다.',
+    'nonpositive_construction_cost': '직접공사비가 0 이하이거나 확인되지 않아 비율을 산정하지 않았습니다.',
+    'finance_cost_scope_unresolved': '직접공사비의 VAT 기준 또는 금융비 포함 여부가 확인되지 않아 산정하지 않았습니다.',
+    'semantic_classification_required': '직접공사비의 VAT·금융비 포함 여부 선언이 없어 산정하지 않았습니다.',
+}
+MISSING_INPUTS = {
+    'general_sale': '일반분양 단가·세대수 및 VAT 기준', 'general_sale.vat_basis': '일반분양 단가·세대수 및 VAT 기준',
+    'construction': '직접공사비 단가·기준면적 또는 총액과 VAT 기준',
+    'construction.vat_basis': '직접공사비 단가·기준면적 또는 총액과 VAT 기준',
+    'construction_basis_area_m2': '직접공사비 단가·기준면적 또는 총액과 VAT 기준',
+    'semantic_scope': '직접공사비 VAT 기준·금융비 포함 여부 선언',
+    'scenario.periods': '사업 시뮬레이션 시작·종료 월', 'general_sale.weights': '분양 수납 시작월·분양대금 납부 비율',
+    'construction.weights': '공사비 월별 지급 비율', 'opening_cash': '기초 현금 잔액',
+    'scenario.opening_cash_krw': '기초 현금 잔액', 'finance.schedule': '월별 명시 이자·수수료 일정',
+    'financing_cost_requires_debt_schedule': '월별 명시 이자·수수료 일정',
+}
 CASHFLOW = {
     'month': '기준 월', 'opening_cash': '월초 현금잔액', 'receipts': '수납액', 'payments': '지급액',
     'project_cf': '순사업 현금흐름', 'interest_paid': '지급 이자', 'fees_paid': '지급 금융수수료',
@@ -127,6 +155,22 @@ def label(value):
 
 def explanation(reason):
     return REASONS.get(reason, '해당 판본에서 확인할 수 없습니다.')
+
+
+def unavailable_inputs(item):
+    """Plain input names for a server-recorded unavailable metric; unknown keys are never echoed."""
+    keys = item.get('missing_inputs') or []
+    names = list(dict.fromkeys(
+        MISSING_INPUTS.get(key) or ('월별 명시 이자·수수료 일정' if str(key).endswith(('.interest_paid', '.fees_paid'))
+                                    else '확인되지 않은 입력')
+        for key in keys))
+    return ' / '.join(names)
+
+
+def unavailable_note(item):
+    reason = UNAVAILABLE_REASONS.get(item.get('reason'), '필수 입력이 확인되지 않아 산정하지 않았습니다.')
+    inputs = unavailable_inputs(item)
+    return f'{reason} 필요 입력: {inputs}' if inputs else reason
 
 
 def safe_text(value):
@@ -608,10 +652,12 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     summary = summary_values(view)
     financial = {**(result['economics'] if calculated else scoped_metrics), **summary}
     financial['interest_paid'] = sum(row['interest_paid'] for row in rows) if rows else None
+    unavailable = result.get('unavailable_metrics') or {}
     metrics = [
         (caption, financial.get(key), '원',
          '산정 완료' if financial.get(key) is not None else '산정 불가',
-         (explanation('partial_coverage') if calculated else '금융 입력 또는 이자 일정 미확보')
+         (explanation('partial_coverage') if calculated else
+          unavailable_note(unavailable[key]) if key in unavailable else '금융 입력 또는 이자 일정 미확보')
          if financial.get(key) is None else scope)
         for key, caption in MONEY.items()
     ]
@@ -646,9 +692,13 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
                 ('자료 판본', safe_text(source['source_version'])),
                 ('사업비 분석 범위', scope),
                 ('금융 분석 범위', '가정 범위 내 분석' if calculated else '금융비용 제외 부분 산정'),
+                *([] if calculated else [('산정 상태', '부분 산정 결과 · 산정된 지표만 표시하고 미산정 지표는 공란(0으로 대체하지 않음)')]),
             ], formats={'month_rows': ['분석 기간 시작', '분석 기간 종료']}),
             table('핵심 검토 지표', ['검토 항목', '결과', '단위', '상태', '산정 범위·비고'], summary_rows,
                   formats={'unit': 2, 'month': [4]}),
+            *([table('미산정 지표와 필요 입력', ['지표', '상태', '사유 및 필요 입력'],
+                     [(UNAVAILABLE_METRICS.get(key, '기타 지표'), '산정 불가', unavailable_note(item))
+                      for key, item in unavailable.items()])] if unavailable else []),
             table('수동 검토 의견', ['검토 판단', '메모'], [
                 ((label(decision['value']) if decision['value'] else '미선택') if i == 0 else '메모 계속', part)
                 for i, part in enumerate(note_parts(decision['note'], 20))

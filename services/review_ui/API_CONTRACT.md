@@ -125,6 +125,15 @@ bound Wondae evidence packet exists. Callers must preserve source-specific right
 
 ## DEV10 historical notice evidence
 
+`GET /api/review/source?case=` serves only `recorded` unless the server runs with
+`URF_ENABLE_SOURCE_FIXTURES=1` (tests and offline demos). The simulated cases (`mock`, `empty`, `auth_error`,
+`timeout`, `source_failure`, `stale`, `version_changed`) answer `404 {"error":"source_fixture_disabled"}` otherwise;
+an unknown case stays `400 invalid_source_case`. A saved selection that names a closed case fails to rebind with
+that error (`404 source_fixture_disabled`, kept apart from `400 invalid_source_case`) instead of being answered by
+synthetic data. The same switch gates the x1 examples that are built on the synthetic site `mock:demo-1`
+(`synthetic`, `missing_area`, `gocheok_hold`, `edited`, `undo`) on `GET /api/x1/examples` and
+`POST /api/x1/sessions`; `manual` and `illustrative` carry no synthetic site and stay open.
+
 `GET /api/review/source?case=recorded` may supply `response.legal_notice_evidence`.
 An explicitly chosen Recorded fallback can carry the same field under `response.fallback`.
 The existing selected-session response retains it in `view.source` for the matching Site.
@@ -237,7 +246,7 @@ The client validates the reference against the active Site, Plan, Scenario, Run,
 기존 필드의 이름과 의미는 그대로다. 아래 필드만 추가된다.
 
 - X1 비교(`POST /api/x1/compare`)의 comparable 응답에 `independent_values.{baseline,alternative}`가 있다. 각 Run 자신의 요약 값(정수 또는 null)이다. 한쪽만 산출된 지표도 산출된 쪽 값을 유지한다. 부분 범위(`coverage=partial`)면 `project_profit`은 양쪽 모두 null이다. `metrics.*`는 지금처럼 reason이 있으면 baseline·alternative·delta가 모두 null이다. 스키마는 `GET /api/x1/comparison-schema`를 따른다.
-- X1 결과의 의미 오류는 `semantic_reason`으로 표시한다. 누락 입력(`missing_inputs`), 금융 제약 위반(`financing_constraints.state='violated'`)과 구분된다. `status`는 계속 `blocked_missing_inputs`다. 부분 산출에서는 실패한 쪽 합계만 제외한다. 수입 쪽 선언 오류는 `revenue`와 마진을, 비용 쪽 선언 오류는 `cost_before_finance`와 마진을 뺀다. 선언 자체가 없거나 검증되지 않으면 셋 다 뺀다. 차입한도·인출기간 위반은 수입·금융 전 비용을 지우지 않는다. 완전 입력의 의미 오류는 기존처럼 결정용 수치 없이 차단한다. 따라서 비교·Risk 기준·등록 관문도 열리지 않는다. 다만 그 의미 오류에 의존하지 않는 합계는 `display_only_metrics`로 표시만 한다(#296, 정책 (가)). 수입 쪽 선언 오류면 `cost_before_finance`와 `duration`, 비용 쪽 오류면 `revenue`와 `duration`, 선언 누락·미검증이면 `duration`만 남는다. `scoped_margin_before_finance`는 두 선언에 모두 의존하므로 의미 오류가 있으면 늘 빠진다. DEV1은 `semantic_scope`를 읽지 않으므로 남는 값은 선언을 고친 요청의 값과 같다. 이 키는 `scoped_metrics`·`lines`·`priced_sale_rows`가 아니어서 비교·Risk·P33·P35·Management 등록 참조·claims 안전 라벨 어느 관문도 열지 않는다. 화면은 Finance에서만 사유와 '표시 전용' 안내와 함께 보이고 Decision Brief·계산 이력에는 쓰지 않는다(`reviewState.semanticDisplayResult`). 기준안 자격(Risk·P33·P35·Fixed Stress)은 변경 전과 같다. 부분 산출 의미 오류 Run에서도 오류 쪽 합계와 마진·이익은 null이다. 오류가 없는 쪽 독립 값(예: 비용 쪽 오류일 때 `revenue`)과 금융비용·차입 경로 값만 나온다. 잔여: 이런 Run을 네 기능에서 일괄 차단할지는 열린 질문이다.
+- X1 결과의 의미 오류는 `semantic_reason`으로 표시한다. 누락 입력(`missing_inputs`), 금융 제약 위반(`financing_constraints.state='violated'`)과 구분된다. `status`는 계속 `blocked_missing_inputs`다. 부분 산출에서는 실패한 쪽 합계만 제외한다. 수입 쪽 선언 오류는 `revenue`와 마진을, 비용 쪽 선언 오류는 `cost_before_finance`와 마진을 뺀다. 선언 자체가 없거나 검증되지 않으면 비용 쪽 합계(`cost_before_finance`와 마진 계열)를 뺀다. 일반분양 수입 `revenue`는 공사비 의미와 독립이라 남는다(`finance_input.unsupported_totals`). 차입한도·인출기간 위반은 수입·금융 전 비용을 지우지 않는다. 완전 입력의 의미 오류는 기존처럼 결정용 수치 없이 차단한다. 따라서 비교·Risk 기준·등록 관문도 열리지 않는다. 다만 그 의미 오류에 의존하지 않는 합계는 `display_only_metrics`로 표시만 한다(#296, 정책 (가)). 수입 쪽 선언 오류면 `cost_before_finance`와 `duration`, 비용 쪽 오류면 `revenue`와 `duration`, 선언 누락·미검증이면 `duration`만 남는다. `scoped_margin_before_finance`는 두 선언에 모두 의존하므로 의미 오류가 있으면 늘 빠진다. DEV1은 `semantic_scope`를 읽지 않으므로 남는 값은 선언을 고친 요청의 값과 같다. 이 키는 `scoped_metrics`·`lines`·`priced_sale_rows`가 아니어서 비교·Risk·P33·P35·Management 등록 참조·claims 안전 라벨 어느 관문도 열지 않는다. 화면은 Finance에서만 사유와 '표시 전용' 안내와 함께 보이고 Decision Brief·계산 이력에는 쓰지 않는다(`reviewState.semanticDisplayResult`). 기준안 자격(Risk·P33·P35·Fixed Stress)은 변경 전과 같다. 부분 산출 의미 오류 Run에서도 오류 쪽 합계와 마진·이익은 null이다. 오류가 없는 쪽 독립 값(예: 비용 쪽 오류일 때 `revenue`)과 금융비용·차입 경로 값만 나온다. 잔여: 이런 Run을 네 기능에서 일괄 차단할지는 열린 질문이다.
 - 대출 조건 자체를 쓸 수 없는 Run(`invalid_loan_window_or_revolving`: 인출 가능 시작 월이 만기보다 늦거나 `revolving`이 bool이 아님, `unsupported_interest_mode`)도 `status`는 `blocked_missing_inputs`, `reason`은 그 코드 그대로다. `financing_constraints`는 `{state:'violated', violations:[그 코드]}`다. `scoped_metrics`에는 대출·상환 일정 없이 정해지는 `revenue`·`cost_before_finance`·`scoped_margin_before_finance`·`duration`만 남고 `priced_sale_rows`도 함께 나온다. 정의는 한도 위반 Run과 같다. 금융비용·차입 경로·현금·이익 값과 `lines`는 나오지 않는다. 의미 오류가 함께 있으면 이전처럼 `scoped_metrics`·`priced_sale_rows`를 내지 않는다(대출 조건 오류만 있던 이전 동작과 같이 어떤 관문도 새로 열리지 않게 한다). 이 Run은 한도 위반 Run과 같은 관문(비교, Risk·P33 기준, Management 등록 참조)을 지나고, Risk·P33·P35에서는 금융 제약 위반으로 처리된다. Management 계산 기록도 같은 결과를 저장한다(의미 오류 422 사전 거부는 그대로). DEV1을 직접 부르는 호출자는 전과 같은 예외를 받는다.
 - Management 금융 투영에 `peak_debt_before_repayment`(각 월 `opening_debt + debt_draw`의 최댓값)가 추가된다. 기존 `peak_borrowing_balance`는 월말 `closing_debt`의 최댓값 그대로다. 두 값은 정의가 달라 같은 이름으로 표시하거나 비교하지 않는다. 부분 산출(`not_calculated`)이라도 `scoped_metrics.peak_debt_before_repayment`가 정수면 이 셀은 `confirmed`로 같은 값을 갖는다. 세부는 [MB1 계약](../management/MB1_CONTRACT.md)을 따른다.
 - 화면 소비(#295): 비교 응답이 comparable이면 계산 완료 Run뿐 아니라 현재 부분 산출 Run(`scoped_metrics`)도 비교 요약 표를 보인다. `metrics.*`에 reason이 있으면 각 Run 값은 `independent_values`에서 읽고 차이는 미산정으로 둔다. `independent_values`가 없으면 지금처럼 미산정이다. 월별 차이와 자금수지 그림은 두 Run이 모두 계산 완료일 때만 나온다. stale·오류 Run은 지금처럼 비교 표를 열지 않는다. 계산 이력 레코드는 `semantic_reason`이 있으면 `semanticReason`으로 함께 저장한다(선택 필드).
@@ -254,7 +263,7 @@ Review의 기존 X1 `edit` 요청은 선택적으로 최상위 `project_schedule
 
 `payments: null`은 기존 일반분양·상가 공통 월별 배분을 사용합니다. 분리 방식은 `payments`에 `{kind, month, bps}`를 입력합니다. `kind`는 `deposit`, `installment`, `balance`입니다. 월과 항목을 시간순으로 입력하고, 같은 월·같은 항목은 한 줄로 합칩니다. 양의 정수 bps가 10,000을 넘거나, 월이 시작 월 또는 계산기간과 충돌하면 저장이 거부됩니다. 시작 월, 납부 월, 비율 또는 비율 합계가 미완성이면 초안 저장은 가능하며, 수지 계산은 `general_sale_payment_schedule_incomplete`를 반환합니다. 주택 물량·가격에서 산출한 매출과 나머지 입력은 유지됩니다.
 
-DEV1의 누적 반올림으로 월별 일반분양 원금을 배분합니다. 상가, 조합원, 임대, 기타 수입은 각 기존 계약을 따릅니다. 이 일정은 전체 일반분양 매출에 적용하는 월 단위 사용자 가정입니다. 개별 계약 코호트, 취소, 영업일 이동, 환불부 부채는 일반 일정으로 계산하지 않습니다. 차입·상환은 기존 단일 시설의 명시적 스케줄을 사용합니다.
+DEV1의 누적 반올림으로 월별 일반분양 원금을 배분합니다. DEV1 2.0(`dev1-financial-2.0`)에서 수입은 일반분양뿐이고 `REVENUES`·`COSTS`는 비어 있어 상가·조합원·임대·기타 수입과 토지권리·이주·간접·세금·예비비 계정은 계약에서 제거됐다(#373, #371). 부분 범위 수지는 전체 사업손익이 아니다. 이 일정은 전체 일반분양 매출에 적용하는 월 단위 사용자 가정입니다. 개별 계약 코호트, 취소, 영업일 이동, 환불부 부채는 일반 일정으로 계산하지 않습니다. 차입·상환은 기존 단일 시설의 명시적 스케줄을 사용합니다.
 
 X1은 입력 전체를 계산에 결속합니다. 기간·납부조건 변경과 Undo는 이전 결과를 무효화합니다. 기존 A/B 수치 비교는 같은 계산기간 및 회계 기준을 요구합니다. 고정 스트레스는 합의한 분양 수납을 기존 3개월 규칙으로 이동합니다.
 
@@ -338,6 +347,8 @@ The source PRJ WKT is used directly with `always_xy` to transform to WGS84; auto
 Atlas building and planning layer clients may request `view=map` to receive display attributes only. Building identity and planning provider identity, label, code, edition and geometry quality are included where present. Layer-level source metadata and response states remain available. Requests without `view` retain the full properties; other values return 400.
 
 ### GET /api/atlas/catalog
+
+조회는 PostgreSQL 전용이다. `URF_SOURCE_GEO_MODE`가 `postgres`가 아니거나 DB에 접근할 수 없으면 CSV 등 파일로 대신 답하지 않고 `503 catalog_unavailable`을 반환한다(#247). 아래의 R6 원본 설명은 DB에 적재된 판본의 의미를 말한다.
 
 PostgreSQL에서 `edition`을 생략하면 활성 전국 판본과 활성 지역 판본을 하나의 논리적 질의 범위로 통합 조회하며, 확인된 동일 사업(`confirmed_identity_only`이면서 현재 활성 전국 판본에 대상 행이 존재하는 별칭)만 중복 제거하고 전국 정규 ID를 유지한 채 `regional_catalog_id`(및 다대일 별칭이 있을 때 전체 목록 `regional_catalog_ids`)를 연결한다. 통합 질의에서 `q` 검색은 연결된 모든 지역 별칭의 시도·시군구·사업명도 함께 검색한다. 반면 기존 명시적 단일 지역 판본 질의(`edition=regional` 또는 단일 `urf:regional-catalog:<sha>`)는 하위 호환성을 위해 전국 판본을 함께 조회하지 않고 해당 판본 메타데이터의 모든 `aliases`를 지역 목록에서 제외한다(확인된 별칭은 `/api/review/project-source?catalog_id=...`로 직접 열람 가능). 쉼표로 구분된 `<national>,<regional>`은 통합 페이지네이션·지도 연동을 위한 고정 판본 조합을 조회하며, 통합 응답은 `sources`와 `editions`로 허용 판본 집합을 선언한다.
 같은 `edition`(또는 통합 `editions` 조합)을 `GET /api/atlas/projects`에 전달하면 동일한 판본 조합의 지도 위치(전국 위치 우선, 전국 위치 부재 시 확인된 지역 대표점 보완)를 반환한다.
@@ -666,6 +677,8 @@ PF 조회는 관측 원문과 함께 필드별 판정, 중복 위치 및 D의 �
 `project_review.basic_information`은 선택한 카탈로그의 원문 필드, 기준일과 판본을 반환한다. 누락 원문은 `null`이다. 보존된 초기 계획이 없는 경우 공급 예정 세대수는 카탈로그 행을 출처로 개발안 총량에 반영된다. 주택형별 배분, 일반분양 세대수, 분양가와 법정 면적은 이 총량으로 추정하지 않는다.
 
 `project_review.assessment`는 카탈로그, 사업 연결, 공간, 계획, 인가, 건설, 금융, PF, 시장별 상태와 사유, 이용 범위, 수록 범위, 출처와 관측 건수를 반환한다. 상태는 `observed`, `reference`, `queryable`, `missing`, `unavailable`이다. 시장의 `queryable`은 지역 조건을 제공하며 실제 원천별 거래 수집 범위는 시장 조회 응답에서 확인한다. `identification`은 판본이 맞는 관계, 원래 검증 상태, 출처와 관측을 유지한다. 각 출처의 `relationship`은 verified, supported, candidate, ambiguous, conflicting을 유지한다. 조회에 실패한 자료와 확보된 자료가 함께 있으면 `coverage=partial`이다. `data_availability`는 기존 클라이언트용 요약이다. 검토 사업 연결은 현재 인가 효력과 전체 필지 소속을 확정하지 않는다.
+
+`identification.historical_references`(#238/#307, 선택 키)는 현재 카탈로그 판본이 이전(legacy) 판본과 **검증된 동일 사업지**일 때에 한해 이전 판본의 R6/R8 관측을 과거 참고자료로 제공한다. 조건: 같은 `site_id`에 두 판본이 각각 정확히 한 행씩 `reviewed_project_identity`로 연결되고, 같은 기관의 같은 공식 사업 식별자를 가지며, 저장된 원본 행 해시가 현재 행과 일치할 것. 이름·주소 유사성, 복수 행 연결, 해시 불일치, 이전 판본 적재 불가는 모두 제공하지 않는다(부분 제공 없음). 각 행의 `status`는 항상 `historical_reference`(원래 상태는 `retained_status`)이고 `succession`에 원래 행(`from_catalog_id`·`from_edition`)·근거(`basis`)·`scope_revalidated=false`·`current_use=reference_only`를 담는다. 현재 판본의 `relationships`에는 들어가지 않으므로 verified/supported R8 소속 행을 읽는 규제·필지 소비 경로는 이를 현재 근거로 쓰지 않는다. 구역·필지 구성과 근거 유효성의 재검증은 수행하지 않으며(미구현, 법적 규칙 승인 필요), 화면 표시는 아직 없다.
 
 PostgreSQL 모드에서는 Package E를 해당 카탈로그 판본에 대해 읽기 전용으로 생성해 프로세스당 최대 15분 재사용한다. 최초 조회 또는 만료 후 한 번만 배치 매칭하며 개별 프로젝트 요청마다 재실행하지 않는다. `URF_IDENTIFICATION_SNAPSHOT_FILE`을 지정하면 해당 Package E 스냅샷의 해시와 판본을 확인해 같은 주기로 읽는다. `snapshot_sha256`, `loaded_at`, `refresh_seconds`, 관측별 `edition`은 스냅샷과 원천을 구분한다. 오류 또는 파일/판본 불일치는 식별 자료 `unavailable`로 표시하며 카탈로그 등록은 계속 가능하다. 자료가 새로고침되어도 참고 관계는 기존 재무 입력과 기존 `source.snapshot_id`를 변경하지 않는다. 검증·참고 관계는 법적 판정, 공식 필지 소속, 금융시설 채택이나 Finance 입력으로 자동 승격하지 않는다.
 

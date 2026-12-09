@@ -34,7 +34,7 @@ DB 패킷은 Finance Apply의 세션 락 밖에서 미리 읽는다. 락 안에�
 2. 전용 로그인에 Source & Geo DB의 CONNECT, `geo`, `catalog`, `evidence`, `market` 스키마의 USAGE 및 필요한 테이블 SELECT만 부여한다. 기존 DB의 `peak_source_geo_reader`는 기본 read-only 트랜잭션이며 슈퍼유저와 쓰기 권한이 없다. 비밀번호는 DB VM의 root 전용 `/etc/peak-source-geo-reader-password`에 있다. 배포 환경에서는 승인된 비밀 경로로 주입한다. 비밀번호를 명령 인자, 로그, Git에 기록하지 않는다.
 3. `URF_SOURCE_GEO_MODE=postgres`와 환경변수 `URF_SOURCE_GEO_POSTGRES_DSN`을 설정한다. 이 DSN은 전용 읽기 계정, Source & Geo DB와 해당 서버에서 실제로 도달할 수 있는 호스트를 가리켜야 한다. 원격 백엔드 VM의 네트워크 경로는 아직 검증되지 않았다. IAP 터널의 `127.0.0.1`은 터널이 실행 중인 컴퓨터에서만 유효하다. 값을 생략하거나 연결이 실패하면 DB 적용 경로는 503을 반환하며 파일로 대체하지 않는다.
 4. DB-L5-A 증거를 별도 쓰기 권한 계정으로 `SOURCE_GEO_POSTGRES_DSN` 환경변수에 주입한 다음 `python -m services.source_geo.ingest_l5a`로 적재한다. 기존 R6 카탈로그 전체가 원본과 다르거나 기존 건축물대장 행이 캡처와 다르면 트랜잭션이 실패한다. 원본 해시와 기존 행을 확인하며 반복 실행 가능하다. 앱 계정에는 쓰기 권한을 주지 않는다. 기존 `evidence.source_snapshots`, `evidence.source_records`, `evidence.building_registry`를 사용하며 새 스키마는 없다.
-5. 명시적으로 파일 경로를 사용하려면 `URF_SOURCE_GEO_MODE=file` 또는 해당 변수 미설정 상태에서 기존 `ATLAS_PARCEL_EXTRACT`, `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`와 선택적 `ATLAS_POSTGIS_DSN` 설정을 사용한다. 잘못된 모드 값은 오류다.
+5. 명시적으로 파일 경로를 사용하려면 `URF_SOURCE_GEO_MODE=file`을 명시하고(변수 미설정의 서버 기본값은 `postgres`다, #247) 기존 `ATLAS_PARCEL_EXTRACT`, `ATLAS_PARCEL_INDEX`, `ATLAS_BUILDING_INDEX`와 선택적 `ATLAS_POSTGIS_DSN` 설정을 사용한다. 잘못된 모드 값은 오류다.
 
 ## 연결 범위와 보류된 범위
 

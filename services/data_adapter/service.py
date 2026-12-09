@@ -238,7 +238,7 @@ class DataService:
         return self._result('sites', mode, state, [site], freshness=freshness)
 
     def _recorded(self, source):
-        if source == 'sites' and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+        if source == 'sites' and os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') != 'file':
             from services.review_ui.source_geo_postgres import database_mode
             from services.review_ui.atlas_parcels import InventoryUnavailable
             try:
@@ -248,7 +248,7 @@ class DataService:
                     return self._sites('recorded', database_documents([name])[name])
             except InventoryUnavailable:
                 return self._result(source, 'recorded', 'source_failure', issues=['database_evidence_unavailable'])
-        if source in ('zones', 'land_use') and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+        if source in ('zones', 'land_use') and os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') != 'file':
             from services.review_ui.source_geo_postgres import database_mode
             from services.review_ui.atlas_parcels import InventoryUnavailable
             try:
@@ -260,7 +260,7 @@ class DataService:
                     return self._observations(source, body, classified, 'recorded')
             except InventoryUnavailable:
                 return self._result(source, 'recorded', 'source_failure', issues=['database_evidence_unavailable'])
-        if source == 'buildings' and os.environ.get('URF_SOURCE_GEO_MODE', 'file') != 'file':
+        if source == 'buildings' and os.environ.get('URF_SOURCE_GEO_MODE', 'postgres') != 'file':
             from services.review_ui.source_geo_postgres import database_mode
             from services.review_ui.atlas_parcels import InventoryUnavailable
             try:

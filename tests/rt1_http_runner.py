@@ -1,6 +1,7 @@
 """Run RT1 fixture parity and HTTP checks with the existing offline provider."""
 from http.server import ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 import subprocess
 from threading import Thread
@@ -10,6 +11,10 @@ from .site_identity_fixture import use_synthetic_catalog
 from services.review_ui.server import Handler
 from services.x1_consumer.api import decimal_json
 
+
+# pytest 밖에서 도는 러너라 루트 conftest.py가 적용되지 않는다. 합성 자료 시험이므로 file 모드를 명시한다(#247).
+os.environ.setdefault('URF_SOURCE_GEO_MODE', 'file')
+os.environ.setdefault('URF_ENABLE_SOURCE_FIXTURES', '1')
 
 FRONTEND = Path(__file__).resolve().parents[1] / 'frontend'
 

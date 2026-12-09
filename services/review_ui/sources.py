@@ -1,15 +1,20 @@
 """Offline B1 source inspection. Failure cases are explicit UI fixtures, never live claims."""
 from copy import deepcopy
 from services.data_adapter.service import DataService, digest
+from services.x1_consumer.factory import FIXTURES_ENV, fixtures_enabled
 from services.x1_consumer.session import source_view
 from .legal_notices import attach_legal_notices
 
 CASES=('mock','recorded','empty','auth_error','timeout','source_failure','stale','version_changed')
+# 제품 서버는 보존 기록(recorded)만 공급한다(#247). 합성(mock)·장애 시뮬레이션 사례는 시험·로컬 데모가
+# `URF_ENABLE_SOURCE_FIXTURES=1`을 명시했을 때만 열린다(판정은 x1_consumer.factory와 공유).
 
 
 def inspect(case):
     if case not in CASES:
         raise ValueError('invalid_source_case')
+    if case!='recorded' and not fixtures_enabled():
+        raise ValueError('source_fixture_disabled')
     service=DataService(now='2026-11-06T00:00:00+00:00')
     response=service.query('sites',mode='recorded' if case=='recorded' else 'mock')
     if case == 'recorded':

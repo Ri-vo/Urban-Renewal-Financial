@@ -1,0 +1,63 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "environment": "retained-record replay and local API; no live DB or deployment",
+  "filters": [
+    {
+      "type": "59A",
+      "groups": 1,
+      "rows": 6
+    },
+    {
+      "type": "59B",
+      "groups": 1,
+      "rows": 9
+    },
+    {
+      "type": "59C",
+      "groups": 1,
+      "rows": 7
+    },
+    {
+      "type": "59D",
+      "groups": 1,
+      "rows": 5
+    },
+    {
+      "type": "84A",
+      "groups": 1,
+      "rows": 5
+    },
+    {
+      "type": "84B",
+      "groups": 1,
+      "rows": 6
+    },
+    {
+      "type": "84C",
+      "groups": 1,
+      "rows": 2
+    }
+  ],
+  "priceRows": 33,
+  "units": 576,
+  "noticeTotalWon": 584993500000,
+  "modal": {
+    "width": 1010,
+    "height": 615
+  },
+  "checked": [
+    "internal scroll",
+    "individual supply conditions",
+    "footer close",
+    "focus return",
+    "source expand and metadata",
+    "reload and restore saved inputs",
+    "real API partial recalculation",
+    "price edit invalidates original adoption",
+    "notice original remains 957700000 after editable price changes to 958000000",
+    "Undo restores current adoption"
+  ]
+}

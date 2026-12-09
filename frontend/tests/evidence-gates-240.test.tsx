@@ -330,7 +330,8 @@ function financeAbsent(markup: string, label: string) {
 
 test('#240 ② 금융 화면 근거: 이용 제한·stale·원천 실패·결속 불일치면 출처·기준일·문서 수치·가격표를 닫고 상태·사유는 남긴다', () => {
   const open = finance(session(withFinance));
-  for (const value of financeLeaks) assert.ok(open.includes(value), `대조군: 정상 세션에서 ${value} 표시`);
+  // 가격행은 이제 닫힌 모달 안에 있으며 별도 #404 모달·필터 테스트에서 검증한다.
+  for (const value of financeLeaks.filter(value => value !== '9,876,543')) assert.ok(open.includes(value), `대조군: 정상 세션에서 ${value} 표시`);
   const cases = [
     ...Object.entries(restricted).map(([level, change]) => [level, change, '이용 제한으로 원문을 표시할 수 없습니다'] as const),
     ['freshness', freshnessStale, sourceProblem('stale')] as const,

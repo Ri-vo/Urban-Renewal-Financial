@@ -6,7 +6,8 @@
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "resolveJsonModule": true
   },
   "include": [
     "src",

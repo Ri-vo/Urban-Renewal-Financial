@@ -55,6 +55,7 @@ import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
+import './features/finance/finance-evidence.css';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };

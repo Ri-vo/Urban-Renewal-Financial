@@ -108,6 +108,9 @@ def report(snapshot):
         dict(id='market_supply', title='검토된 최초 공급 사례', rows=[
             dict(source=item.get('source'), public_sale_units=item.get('public_sale_units'),
                  **model) for item in supply for model in item.get('models', [])]),
+        dict(id='contract_disclosures', title='미확인 도급공시 참고 후보',
+             rows=(sections['evidence'].get('disclosures') or {}).get('items', []),
+             state=sections['evidence'].get('status'), scope='unverified_reference_only'),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
              rows=[dict(purpose=key, **comparison[key]) for key in
                    ('construction_cost', 'construction_duration') if key in comparison]),
@@ -139,6 +142,13 @@ def report(snapshot):
                            points=points, scope='returned_page_only',
                            sample_version=analysis.get('sample_version'),
                            sources=observed.get('sources'), period=analysis.get('period')))
+    periods = sections['economics'].get('periods') or []
+    cash_points = [dict(x=row['month'], y=row['cash_deficit']) for row in periods
+                   if row.get('month') is not None and row.get('cash_deficit') is not None]
+    if cash_points:
+        charts.append(dict(id='current_cash_deficit', kind='line', x_unit='month', y_unit='KRW',
+                           points=cash_points, scope='current_session_only',
+                           binding=sections['economics'].get('binding')))
     return dict(title='통합 수주 사전검토서 (Minimal)', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
@@ -200,14 +210,25 @@ def review(reverse, context, envelope, operation_id, intent):
     economics = attempt(lambda: current_finance(view))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}
-    candidate = unavailable('current_core_totals_available')
+    candidate = dict(status='not_requested', reason='current_core_totals_available')
     if not identity_conflict and not {'revenue', 'cost_before_finance'} <= present:
         candidate = attempt(lambda: preliminary_workflow(
             reverse, None, envelope, operation_id,
             dict(path='preliminary', purposes=['construction_cost', 'construction_duration',
                                                'development_scale', 'market', 'public_sale_revenue']),
             shared_comparisons=comparisons))
-    candidate_finance = attempt(lambda: finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate'))
+    candidate_finance = (dict(status='not_requested', reason=candidate['reason'])
+                         if candidate['status'] == 'not_requested' else
+                         attempt(lambda: finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate')))
+    # Notice maxima are a distinct hypothetical valuation, never a supported
+    # report revenue basis. Keep only independent cost rows in that case.
+    if (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price':
+        for row in candidate_finance.get('rows', []):
+            if row['metric'] not in ('cost_before_finance', 'finance_cost'):
+                row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
+        candidate_finance.update(periods=None, pre_financing_summary=None,
+                                 status='partial' if any(row['value'] is not None for row in
+                                                         candidate_finance.get('rows', [])) else 'unavailable')
     if candidate.get('notice_price_ceiling_revenue_krw') is not None:
         candidate_finance['notice_price_reference'] = dict(
             value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
@@ -251,7 +272,17 @@ def review(reverse, context, envelope, operation_id, intent):
     snapshot = json.loads(json.dumps(snapshot, ensure_ascii=False, allow_nan=False,
                                      default=decimal_json))
     snapshot['snapshot_hash'] = digest(snapshot)
-    has_values = bool(project or plan.get('total_units') is not None or comparisons or
+    # A nonempty producer envelope or a reference date alone is not usable data.
+    comparable_values = any((item.get('evidence') or item).get('classification') in
+                            ('direct_contract_evidence', 'supported_benchmark', 'reference_only')
+                            for item in comparisons.values())
+    market = comparisons.get('market') or {}
+    market_analysis = (market.get('observations') or {}).get('analysis') or {}
+    market_values = bool(market_analysis.get('observations') or
+                         (market.get('reviewed_supply') or {}).get('prototypes'))
+    profile_values = any(row['value'] not in (None, '', [], {}) for row in profile['rows']
+                         if row['field'] not in ('reference_date', 'allocations', 'areas'))
+    has_values = bool(profile_values or comparable_values or market_values or
                       any(row['value'] is not None for item in (economics, candidate_finance)
                           for row in item.get('rows', [])) or pf.get('observations'))
     return dict(path='review', status='partial' if has_values else 'blocked', status_scope='minimal_report',

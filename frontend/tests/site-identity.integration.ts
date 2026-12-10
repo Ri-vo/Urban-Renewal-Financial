@@ -39,17 +39,22 @@ for (const row of response.records!) {
 const [first, second, different, amendment, missing, stale, otherSelection] = pipeline.cases;
 const references = siteReferences({ ...pipeline,
   cases: pipeline.cases.map(deal => withBoundDraft(deal, drafts.get(draftKey(deal.local_deal_id))!)) });
-assert.equal(references.size, 3);
-const shared = [...references.values()].find(group => group.caseIds.length === 2)!;
-assert.deepEqual(shared.caseIds, [first.local_deal_id, second.local_deal_id]);
+// aa2821f(12-03) 뒤로 공유 Site 참조 키는 공식 ID·관할·사업범위만 쓰고 인가판본은 제안별 근거로 남긴다.
+// 그래서 판본만 다른 amendment는 first·second와 같은 참조로 묶여 참조는 2개(A: 3건, B: 1건)다
+// (frontend/src/features/deal-pipeline/pipeline.ts의 siteReference,
+//  frontend/tests/pipeline.test.ts 'separate proposal editions share a verified project ...').
+assert.equal(references.size, 2);
+const shared = [...references.values()].find(group => group.caseIds.length === 3)!;
+assert.deepEqual(shared.caseIds, [first.local_deal_id, second.local_deal_id, amendment.local_deal_id]);
 assert.equal(withBoundDraft(first, drafts.get(draftKey(second.local_deal_id))!).identity, null);
-assert.equal(shared.evidenceRefs.length, 2);
+assert.equal(shared.evidenceRefs.length, 3);
 assert.equal(pipeline.cases.length, 7);
 assert.equal(new Set(pipeline.cases.map(deal => deal.display_name)).size, 1);
 assert.equal(different.identity?.officialId, 'synthetic-official-B');
 assert.match(identityStatus(different, pipeline.cases, references), /공식 Site ID가 다름/);
 assert.equal(amendment.identity?.edition, 'synthetic-edition-2');
-assert.match(identityStatus(amendment, pipeline.cases, references), /인가판본의 근거 불일치/);
+// 판본 값은 제안에 그대로 남고(위 줄), 상태는 '근거 불일치'가 아니라 같은 Site 참조 통합으로 표시된다.
+assert.match(identityStatus(amendment, pipeline.cases, references), /동일 Site 참조 통합/);
 assert.equal(missing.identity, null);
 assert.match(missing.identityReason, /검증 근거 부족/);
 for (const deal of [stale, otherSelection]) {
@@ -68,7 +73,9 @@ for (const [index, deal] of [first, second].entries()) {
   assert.equal(deal.provenance, 'synthetic-identity:' + name);
   assert.equal(stored?.restoreB.plan.site_id, deal.provenance);
   assert.equal(stored?.restoreB.scenario.site_id, deal.provenance);
-  assert.equal(refreshed[index].view.result?.status, 'calculated');
+  // 분석 초기화 B-1(a145f6c, #285) 뒤로 기록 사업지 선택은 미확인 값으로 시작하므로 계산은 blocked_missing_inputs다
+  // (services/review_ui/API_CONTRACT.md '분석 초기화 (B-1)', tests/test_review_ui.py:366). 재조회해도 결과는 그대로다.
+  assert.equal(refreshed[index].view.result?.status, 'blocked_missing_inputs');
   assert.deepEqual(refreshed[index].view.result, originals[index].view.result);
 }
 const conflicting = structuredClone(refreshed[0]);
@@ -78,4 +85,4 @@ conflicting.view.claim_boundary.verified_site_identity = {
 };
 assert.equal(identityFromSession(conflicting).identity, null);
 
-console.log('PASS B1 synthetic selection -> Review HTTP -> React identity, 3 references and 7 independent deals');
+console.log('PASS B1 synthetic selection -> Review HTTP -> React identity, 2 references and 7 independent deals');

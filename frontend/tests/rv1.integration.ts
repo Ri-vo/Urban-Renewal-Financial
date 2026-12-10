@@ -62,9 +62,11 @@ test('React data preserves empty, failed, stale, mock and recorded evidence', as
     assert.doesNotMatch(brief, /공식 사업 식별 미확인/);
     assert.deepEqual(selected.view.source.records![0].fields.geometry,
       (recorded.response.records![0].fields.geometry));
-    assert.equal(selected.view.request.plan.evidence_status, 'assumed');
-    const products = selected.view.request.plan.products as { units: number }[];
-    assert.equal(products[0].units, 100);
+    // 분석 초기화 B-1(a145f6c, #285) 뒤로 기록 사업지 선택은 합성 가정(100세대 등)을 채우지 않고 미확인 값으로 시작한다
+    // (services/review_ui/API_CONTRACT.md '분석 초기화 (B-1)', tests/test_dev2_selection.py:21-23).
+    assert.equal(selected.view.request.plan.evidence_status, 'unknown');
+    assert.equal(selected.view.request.plan.products, null);
+    assert.equal(selected.view.request.scenario.price_rows, null);
     assert.equal(state.claim(selected)?.legal_rule_active, false);
     assert.equal(state.claim(selected)?.legal_threshold, null);
     assert.equal(selected.view.legal_status, 'needs_expert');
@@ -90,10 +92,15 @@ test('Brief uses the selected B Run and keeps A when B is stale or different', (
     storageUnavailable: true, onRetrySave() {},
   }));
   const valid = render(alternative);
-  assert.match(valid, /<th scope="row">최종 현금<\/th><td>[\d,]+<\/td><td>[\d,]+<\/td><td>0<\/td>/);
+  // 비교 표의 행 이름은 0a7d00a(12-05, 사업수지 UX 개선)에서 '최종 현금'이 '기말 현금잔액'으로 바뀌었다
+  // (frontend/src/features/scenario-comparison/ScenarioComparison.tsx:14, frontend/tests/partial-comparison-295.test.ts:130).
+  assert.match(valid, /<th scope="row">기말 현금잔액<\/th><td>[\d,]+<\/td><td>[\d,]+<\/td><td>0<\/td>/);
   for (const session of [hideResult(alternative), current]) {
     const brief = render(session);
-    assert.match(brief, /<th scope="row">최종 현금<\/th><td>[\d,]+<\/td><td>미산정<\/td><td>미산정<\/td>/);
+    // 2cf4a7d(12-08, 판단 보고서 UX 개선) 뒤로 Brief는 현재 비교 쌍이 있을 때만 비교 표를 그린다. B가 낡았거나 다른 Run이면
+    // 기준안 열과 '미산정'을 채운 표 대신 표 자체를 열지 않는다(services/review_ui/API_CONTRACT.md:252
+    // "stale·오류 Run은 지금처럼 비교 표를 열지 않는다"). 낡은 B의 수치·차이가 나오지 않는지를 본다.
+    assert.doesNotMatch(brief, /<th scope="row">기말 현금잔액<\/th>/);
     assert.match(brief, /보존할 메모/);
     assert.match(brief, /판단·메모 다시 저장/);
   }
@@ -102,14 +109,20 @@ test('Brief uses the selected B Run and keeps A when B is stale or different', (
 test('finance display and adapters suppress guarded runs and preserve zero on a current run', async () => {
   assert.equal(comparisonAmount(null), '미산정');
   assert.equal(comparisonAmount(0), '0');
-  assert.equal(state.currentResult(current)?.periods[0].cash_deficit, 0);
+  // 월별 자금수지 단순화(#378, ebf13fa) 뒤 synthetic 첫 달 부족액은 183, 마지막 달은 계산된 0이다
+  // (tests/test_b3_contract.py:110-111). 유효한 0 보존은 마지막 달로 본다.
+  assert.equal(state.currentResult(current)?.periods[0].cash_deficit, 183);
+  assert.equal(state.currentResult(current)?.periods[2].cash_deficit, 0);
   assert.match(renderToStaticMarkup(createElement(Finance, { session: current })), /월말 현금/);
 
   const initial = await api.create('synthetic');
   let latest = initial;
   try {
     for (const [section, key, value, reason, label] of [
-      ['revenue_kinds', 'rental', 'refundable', 'refundable_amount_unsupported', /환급성 금액 미지원/],
+      // 계약 2.0(#373) 뒤 synthetic의 budget.revenues는 비어 있어 rental 선언은 예산 계정과 맞지 않는다. 이 경우 사유는
+      // refundability_unresolved다(services/x1_consumer/finance_input.py의 _revenue_reason,
+      // tests/test_b3_contract.py:121-123이 2fbd426에서 같은 값으로 바뀜).
+      ['revenue_kinds', 'rental', 'refundable', 'refundability_unresolved', /환급 여부 미확인/],
       ['cost_finance', 'construction', true, 'finance_inclusive_cost_unsupported', /금융비 포함 비용 구조 미지원/],
     ] as const) {
       const request = structuredClone(initial.view.request);
@@ -156,7 +169,9 @@ test('dependency invalidation drops late data and stale-version storage restores
   await pending;
   assert.deepEqual(published, []);
   assert.equal(state.currentResult(hidden), null);
-  assert.equal(state.currentResult(current)?.closing_cash, 192);
+  // synthetic 기말 현금: 계약 2.0(#373)에서 192→522, 월별 자금수지 단순화(#378, ebf13fa)에서 422
+  // (services/x1_consumer/test_pipeline.py:45).
+  assert.equal(state.currentResult(current)?.closing_cash, 422);
 
   const storage = JSON.parse(state.saveInputs({ case: 'synthetic', restoreA: current.view.request, restoreB: alternative.view.request, decision: 'hold', note: 'review' }));
   const raw = JSON.stringify({ ...storage, version: 'old-ui', a: current, comparison: fixtures.comparisons[0] });
@@ -164,7 +179,8 @@ test('dependency invalidation drops late data and stale-version storage restores
   assert.equal(restored?.note, 'review');
   assert.deepEqual(restored?.restoreA, current.view.request);
   assert.deepEqual(Object.keys(restored!).sort(),
-    ['case', 'decision', 'note', 'restoreA', 'restoreB', 'sourceSelection']);
+    // quantityBaseline은 #391(c1c08c2)에서 저장본에 추가된 입력 전용 필드다(결과·비교는 여전히 복원하지 않는다).
+    ['case', 'decision', 'note', 'quantityBaseline', 'restoreA', 'restoreB', 'sourceSelection']);
 });
 
 test('RV1-01 nonselectable sources cannot advertise selection', async () => {

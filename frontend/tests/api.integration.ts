@@ -40,13 +40,15 @@ const current = await api.command(original, { operation: 'calculate' }, undefine
 assert.deepEqual(await api.command(original, { operation: 'calculate' }, undefined, key), current);
 assert.equal((await api.compare(current, other)).comparison.state, 'not_comparable');
 
-assert.equal(state.currentResult(current)?.closing_cash, 192);
+// synthetic 기말 현금: 계약 2.0(#373, 4b1b6cc)에서 192→522, 월별 자금수지 단순화(#378, ebf13fa)에서 522→422.
+// 10 + 수입 1000 - 지급 580 - 금융비용 8 = 422 (services/x1_consumer/test_pipeline.py:45, tests/test_review_ui.py:290).
+assert.equal(state.currentResult(current)?.closing_cash, 422);
 assert.equal(state.currentResult(hideResult(current)), null);
 const pending = await api.command(other, { operation: 'begin' });
 assert.equal(pending.view.calculation_state, 'calculating');
 assert.equal(state.currentResult(pending), null);
 const complete = await api.command(pending, { operation: 'complete', job_id: pending.job_id! });
-assert.equal(state.currentResult(complete)?.closing_cash, 192);
+assert.equal(state.currentResult(complete)?.closing_cash, 422);
 assert.equal(state.currentComparison(await api.compare(current, complete), current, complete)?.metrics?.closing_cash.delta, 0);
 
 const baseline = await api.riskBaseline(current);
@@ -55,7 +57,9 @@ const riskInput: RiskRequest = {
 };
 const group = await api.runRisk(current, baseline, riskInput);
 assert.equal(group.state, 'finished');
-assert.deepEqual(group.points?.map(point => point.metrics?.maximum_cash_deficit.delta), [118, 0]);
+// 공사비 0.030의 최대 현금 부족액 차이: 계약 2.0(#373)에서 118→0, 월별 자금수지 단순화(#378, ebf13fa) 뒤 145.
+// 대안 328 - 기준 183 = 145 (tests/test_fs2_risk_http.py:11이 328을, tests/test_b3_contract.py:110이 183을 단언).
+assert.deepEqual(group.points?.map(point => point.metrics?.maximum_cash_deficit.delta), [145, 0]);
 assert.deepEqual(await api.runRisk(current, baseline, riskInput), group);
 await assert.rejects(api.riskResult(complete, baseline, riskInput), { kind: 'binding_mismatch' });
 const wrongAccounting = structuredClone(baseline);

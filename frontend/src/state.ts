@@ -190,7 +190,11 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
       reply.alternative.session_id !== alternative.session_id || reply.alternative.event_version !== alternative.event_version) return null;
   if (reply.comparison.state === 'not_comparable') return reply.comparison;
 
-  return matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
+  // 비교 표는 계산 완료 Run과 현재 부분 산출 Run에만 연다(API_CONTRACT '화면 소비(#295)').
+  // 지원 범위가 limited가 아닌 계산 결과처럼 둘 다 아닌 Run은 응답이 맞아도 열지 않는다.
+  const usable = (session: Session) => currentResult(session) || currentScopedResult(session);
+  return usable(baseline) && usable(alternative) &&
+    matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
 function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {

@@ -515,6 +515,9 @@ class Handler(ApiHandler):
             return self.respond(500, {'error': 'redevelopment_simulation_failed'})
 
     def do_POST(self):
+        from services.ax.http import EXECUTE_ROUTE, dispatch as dispatch_ax
+        if match := EXECUTE_ROUTE.fullmatch(urlsplit(self.path).path):
+            return dispatch_ax(self, match[1])
         if urlsplit(self.path).path == '/api/atlas/spatial-summary':
             from .spatial_summary import summary_body
             from .source_geo_postgres import database_mode

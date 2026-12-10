@@ -184,6 +184,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
   const [managementOwner, setManagementOwner] = useState('');
   const inFlight = useRef(false);
   const decisionRun = result ?? reviewState.currentScopedResult(session);
+  const hasScopedRegistrationMetrics = !result && Object.keys(decisionRun?.scoped_metrics ?? {}).length > 0;
   const partialRegistration = !!session && !result && !!currentEvidence;
   const readyToRegister = !!session && (!!result || partialRegistration) && !!review.decision && !!review.note.trim() &&
     !busy && editable && !needsRecheck && !evidencePending && !storageUnavailable;
@@ -211,7 +212,7 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
           provenance: { source: 'manual_registration', decision: review.decision, judgment_evidence: review.judgmentEvidence ?? currentEvidence,
             ...(result ? {} : { calculation_status: 'not_calculated' }) },
           management_start_date: managementStart, owner: managementOwner.trim() || null,
-          ...(decisionRun && (result || Object.keys(decisionRun.scoped_metrics ?? {}).length) ? { decision_reference: {
+          ...(decisionRun && (result || hasScopedRegistrationMetrics) ? { decision_reference: {
             decision: review.decision, note: review.note, session_id: session.session_id,
             event_version: session.event_version, input_hash: decisionRun.binding.input_hash,
           } } : {}),
@@ -303,7 +304,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       <div className="cv-register-head"><div><h3 id="dc-register" className="cv-decision-title">관리 사업 등록</h3><p className="cv-muted">직접 등록하면 현재 개발안이 기준계획 v1로 저장됩니다.</p></div>
         {register === 'idle' && <span className="cv-register-cta">{readyToRegister && !proposalId && onCaptureProposal && <Button onClick={onCaptureProposal}>제안으로 보관하고 등록 준비</Button>}{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
       {(register === 'form' || register === 'saving') && <>
-        {!result && <p role="status">사업수지 미산정 상태로 등록합니다. 금액과 금융 조건은 미확인으로 유지됩니다.</p>}
+        {!result && <p role="status">{hasScopedRegistrationMetrics
+          ? '현재 Run의 부분 산정 지표를 기준계획에 보존합니다. 미산정 항목과 금융 조건은 미확인으로 유지됩니다.'
+          : '사업수지 미산정 상태로 등록합니다. 금액과 금융 조건은 미확인으로 유지됩니다.'}</p>}
         <div className="cv-panel" style={{ padding: 8 }}>{[
           ['사업지', siteLabel, '확인'], ['개발안', request ? `개발안 ${request.plan.version}판` : '미확인', '선택한 안'], ['계산에 사용한 가정', request ? '현재 분양가·공사비·금융비용 일정' : '미확인', '등록 시 함께 저장'],
           ['판단', decisions[review.decision], review.decision ? '선택됨' : '미선택'], ['메모', review.note || '없음', review.note ? '입력됨' : '선택'],

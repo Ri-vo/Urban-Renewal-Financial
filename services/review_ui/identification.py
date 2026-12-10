@@ -60,7 +60,7 @@ def _dependency(path):
 def _succession_pairs(db, edition, legacy):
     """Return {new catalog id: (legacy catalog id, basis)} for reviewed same-project links across two editions.
 
-    Both rows must hold exactly one reviewed link to one site, the same official project id under the same authority,
+    Both rows must hold exactly one reviewed link to one site, the same verified official authority (an unknown authority never matches, even when both are unknown) and official project id,
     and a stored raw-row digest that still matches the catalog row. A row linked to several sites, or a site linked to
     several rows of one edition, is ambiguous. Anything else (names, addresses) is not a succession.
     """
@@ -81,7 +81,9 @@ def _succession_pairs(db, edition, legacy):
         official = new_attrs.get('official_project_id')
         if not official or official != old_attrs.get('official_project_id'):
             continue
-        if project_authority(new_attrs) != project_authority(old_attrs):
+        authority = project_authority(new_attrs)
+        # 기관이 확인되지 않은 쪽(None·빈 값)은 같은 기관으로 보지 않는다: 양쪽이 모두 None이어도 승계하지 않는다.
+        if not authority or authority != project_authority(old_attrs):
             continue
         if any(not attrs.get('catalog_raw_digest') or digest(raw) != attrs['catalog_raw_digest']
                for attrs, raw in ((new_attrs, new_raw), (old_attrs, old_raw))):
@@ -89,7 +91,7 @@ def _succession_pairs(db, edition, legacy):
         if per_source[(edition, new_id)] != 1 or per_source[(legacy, old_id)] != 1:
             continue
         pairs[new_id] = (old_id, {'site_id': site, 'official_project_id': official,
-                                  'authority': project_authority(new_attrs),
+                                  'authority': authority,
                                   'catalog_raw_digest': new_attrs['catalog_raw_digest'],
                                   'legacy_catalog_raw_digest': old_attrs['catalog_raw_digest']})
     return pairs

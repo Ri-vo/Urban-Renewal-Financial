@@ -11,6 +11,8 @@ DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
 Choose review for an integrated bid preliminary review report (통합 수주 사전검토서)
 for the current selected project, without extra conditions. Return only path=review.
+For an integrated report with extra unsupported conditions return unsupported;
+never silently discard a stated condition.
 Choose preliminary for explicit development changes, diagnose for standalone risk
 analysis, and comparables for evidence searches. Choose preliminary for a development
 candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
@@ -23,8 +25,8 @@ housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
 only when supplied. Do not promise rate or schedule analysis in diagnose.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
-public_sale_revenue. For an integrated preliminary review select cost, duration,
-development_scale and public_sale_revenue. For an explicit development change
+public_sale_revenue. For a preliminary development candidate without specific purposes select cost, duration,
+development_scale and public_sale_revenue; an integrated report uses review instead. For an explicit development change
 include only stated conditions in conditions: total_units and general_sale as
 integers; housing_units as a mapping of existing type IDs to integer quantities;
 assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and

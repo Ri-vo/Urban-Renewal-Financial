@@ -1,5 +1,8 @@
 """Minimal integrated review: compose existing producer results, never adopt a candidate."""
+import json
+
 from services.data_adapter.service import digest
+from services.x1_consumer.api import decimal_json
 from services.review_ui.pf_evidence import query as pf_query
 from services.x1_consumer.fixed_stress import metrics
 from services.x1_consumer.sessions import SessionError
@@ -113,11 +116,17 @@ def report(snapshot):
              binding=sections['economics'].get('binding')),
         dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
              rows=sections['candidate_economics'].get('rows', []),
+             notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
              binding=sections['candidate_economics'].get('binding')),
+        dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
+             rows=sections['risk'].get('sensitivity_results', [])),
+        dict(id='risk_reverse', title='현재 조건 역산 검토',
+             rows=sections['risk'].get('reverse_results', [])),
         dict(id='pf_rates', title='PF 참고 금리 관측',
              rows=sections['pf'].get('observations', [])),
         dict(id='next_checks', title='추가 확인 및 재검토',
              rows=sections['risk'].get('research_priorities', [])),
+        dict(id='review_limitations', title='자료 및 기능의 한계', rows=sections['limitations']),
     ]
     charts = []
     # Page-level points are not a full transaction distribution.
@@ -158,10 +167,15 @@ def review(reverse, context, envelope, operation_id, intent):
                    input_hash=digest(request))
     identity_conflict = bool(project.get('identity_conflict'))
     profile = dict(status='partial' if project else 'unavailable', project=project,
+                   identity_status='conflicting' if identity_conflict else 'review_required',
                    rows=[dict(field=field, value=plan.get(field), scope='current_session_plan',
                               evidence_status=plan.get('evidence_status'),
                               status='available' if plan.get(field) is not None else 'unavailable')
                          for field in ('total_units', 'allocations', 'areas', 'reference_date')])
+    for field, value in ((project.get('basic_information') or {}).get('fields') or {}).items():
+        profile['rows'].append(dict(field=field, value=value, scope='project_review_basic_information',
+                                    status='reference_only' if identity_conflict else
+                                           'available' if value is not None else 'unavailable'))
     comparisons, failures = {}, []
     if not identity_conflict:
         for purposes in ({'construction_cost', 'construction_duration', 'development_scale'}, {'market'}):
@@ -178,11 +192,12 @@ def review(reverse, context, envelope, operation_id, intent):
                             dict(path='evidence', catalog_id=catalog_id, required_fields=[
                                 'development_plan', 'construction_contract', 'supply_announcements', 'housing_models'])))
         if (discovery.get('binding') or {}).get('retrieved_snapshot') not in (None, binding['source_snapshot']):
+            discovery.pop('operation_id', None)
             discovery = dict(status='unavailable', reason='session_source_snapshot_changed',
                              reference_only=discovery)
     if identity_conflict:
         discovery = unavailable('project_identity_conflict')
-    economics = current_finance(view)
+    economics = attempt(lambda: current_finance(view))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}
     candidate = unavailable('current_core_totals_available')
@@ -192,9 +207,17 @@ def review(reverse, context, envelope, operation_id, intent):
             dict(path='preliminary', purposes=['construction_cost', 'construction_duration',
                                                'development_scale', 'market', 'public_sale_revenue']),
             shared_comparisons=comparisons))
-    candidate_finance = finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate')
+    candidate_finance = attempt(lambda: finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate'))
+    if candidate.get('notice_price_ceiling_revenue_krw') is not None:
+        candidate_finance['notice_price_reference'] = dict(
+            value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
+            status='reference_only', basis='comparable_notice_maximum_price_hypothesis',
+            limitation='Not approved or verified general sale revenue.')
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
                                    shared_comparisons=(comparisons, failures)))
+    # Producer operation IDs are transport metadata, not part of the review content.
+    for item in (discovery, candidate, risk):
+        item.pop('operation_id', None)
     # The default report never promotes a diagnosis preview into an approval action.
     for item in risk.get('reverse_results', []):
         item.pop('approval', None)
@@ -211,6 +234,10 @@ def review(reverse, context, envelope, operation_id, intent):
         dict(section='risk', reason='ax411_rate_and_schedule_not_connected'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
     ] + failures
+    for name, item in (('evidence', discovery), ('economics', economics),
+                       ('development_candidate', candidate), ('risk', risk), ('pf', pf)):
+        if item.get('status') in ('unavailable', 'blocked'):
+            limits.append(dict(section=name, reason=item.get('reason') or item['status']))
     sections = dict(profile=profile, evidence=discovery, comparisons=comparisons,
                     development=dict(current_plan=plan, current_quantity=view.get('quantity_result'),
                                      candidate=candidate),
@@ -220,6 +247,12 @@ def review(reverse, context, envelope, operation_id, intent):
     snapshot = dict(schema_version='ax-review-minimal-1', binding=binding, sections=sections,
                     scope='live_read_only_review', archived=False)
     # Use a content hash, not a new persistence service or a claimed historical record.
+    # Existing producer output may contain Decimal. Hash the exact API wire form.
+    snapshot = json.loads(json.dumps(snapshot, ensure_ascii=False, allow_nan=False,
+                                     default=decimal_json))
     snapshot['snapshot_hash'] = digest(snapshot)
-    return dict(path='review', status='partial', status_scope='minimal_report',
+    has_values = bool(project or plan.get('total_units') is not None or comparisons or
+                      any(row['value'] is not None for item in (economics, candidate_finance)
+                          for row in item.get('rows', [])) or pf.get('observations'))
+    return dict(path='review', status='partial' if has_values else 'blocked', status_scope='minimal_report',
                 operation_id=operation_id, snapshot=snapshot, report=report(snapshot))

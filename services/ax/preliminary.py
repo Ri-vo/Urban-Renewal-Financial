@@ -1,7 +1,9 @@
 """Construct an unadopted preliminary review using existing calculation boundaries."""
 from copy import deepcopy
+from fractions import Fraction
 
 from domain.quantity import c1_engine
+from domain.finance.c1_finance_bridge import quantity_valuation
 from services.review_ui.project_review import initialize_development_plan, initialize_project_finance
 from services.x1_consumer import session
 from services.x1_consumer.sessions import SessionError
@@ -10,7 +12,7 @@ from .comparables import PURPOSES, collect
 
 
 def _purposes(intent):
-    if set(intent) != {'path', 'purposes'}:
+    if set(intent) - {'path', 'purposes', 'conditions', 'fixed'} or 'purposes' not in intent:
         raise SessionError('ax_invalid_purposes')
     purposes = intent['purposes']
     if (not isinstance(purposes, list) or not purposes or
@@ -22,11 +24,113 @@ def _purposes(intent):
 
 def comparable_workflow(reverse, context, envelope, operation_id, intent):
     purposes = _purposes(intent)
-    if 'public_sale_revenue' in purposes:
+    if 'public_sale_revenue' in purposes or set(intent) != {'path', 'purposes'}:
         raise SessionError('ax_invalid_purposes')
-    return dict(path='comparables', status='partial', operation_id=operation_id,
+    results = collect(envelope['view'], purposes)
+    outcomes = {}
+    for purpose, item in results.items():
+        if purpose.startswith('construction_'):
+            state = item['evidence']['classification']
+        elif purpose == 'development_scale':
+            state = item['classification']
+        else:
+            state = item['state']
+        outcomes[purpose] = state
+    ready = {'direct_contract_evidence', 'supported_benchmark', 'reference_only'}
+    status = ('supported' if all(state in ready for state in outcomes.values()) else
+              'partial' if any(state in ready | {'partial'} for state in outcomes.values()) else
+              'insufficient_evidence')
+    return dict(path='comparables', status=status, operation_id=operation_id, outcomes=outcomes,
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version']),
-                purposes=collect(envelope['view'], purposes))
+                purposes=results)
+
+
+AREA = {'assumed_total_gfa_m2', 'assumed_far_gfa_m2', 'assumed_far_percent',
+        'assumed_bcr_percent'}
+CONDITIONS = AREA | {'total_units', 'general_sale', 'housing_units'}
+
+
+def apply_conditions(request, intent):
+    changes, fixed = intent.get('conditions', {}), intent.get('fixed', [])
+    if (not isinstance(changes, dict) or set(changes) - CONDITIONS or not isinstance(fixed, list)
+            or any(not isinstance(k, str) or k not in CONDITIONS for k in fixed)
+            or set(changes) & set(fixed)):
+        raise SessionError('ax_unsupported_or_fixed_condition', 422)
+    plan = request['plan']
+    for key, value in changes.items():
+        if key in AREA:
+            if not isinstance(value, str) or c1_engine.number(value, key, positive=True) is None:
+                raise ValueError('invalid area')
+            plan['areas'][key] = value
+        elif key == 'housing_units':
+            products = plan.get('products') or []
+            if not isinstance(value, dict) or set(value) - {r['type_id'] for r in products}:
+                raise ValueError('unknown housing type')
+            for product in products:
+                if product['type_id'] not in value:
+                    continue
+                units = value[product['type_id']]
+                if type(units) is not int or units < 0:
+                    raise ValueError('invalid housing units')
+                product['units'] = units
+                prices = [r for r in request['scenario'].get('price_rows') or []
+                          if r['type_id'] == product['type_id']]
+                if len(prices) > 1:
+                    raise ValueError('floor quantities require explicit allocation')
+                if prices:
+                    prices[0]['units'] = units
+        else:
+            if type(value) is not int or value < (1 if key == 'total_units' else 0):
+                raise ValueError('invalid units')
+            if key == 'total_units':
+                plan[key] = value
+            else:
+                if plan.get('allocations') is None:
+                    plan['allocations'] = dict(general_sale=None, rental=None, member_including_reserved=None)
+                plan['allocations'][key] = value
+    if changes:
+        plan['evidence_status'] = 'assumed'
+    return changes, fixed
+
+
+def fill_supply(request, market, fixed):
+    plan, scenario = request['plan'], request['scenario']
+    if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
+        return None
+    total = (plan.get('allocations') or {}).get('general_sale')
+    if type(total) is not int or total <= 0:
+        return None
+    for prototype in (market.get('reviewed_supply') or {}).get('prototypes', []):
+        models = sorted(prototype['models'], key=lambda row: tuple(row['key']))
+        if any(not m.get('exclusive_m2') or not m.get('supply_m2') for m in models):
+            continue
+        ids = [m['key'][-1] for m in models]
+        if len(set(ids)) != len(ids):
+            continue
+        shares = [Fraction(total * (m['general_units'] + m['special_units']),
+                           prototype['public_sale_units']) for m in models]
+        counts = [int(x) for x in shares]
+        order = sorted(range(len(models)), key=lambda i: (counts[i] - shares[i], ids[i]))
+        for i in order[:total - sum(counts)]:
+            counts[i] += 1
+        trial = deepcopy(plan)
+        trial['evidence_status'] = 'assumed'
+        trial['products'] = [dict(type_id=k, permit_type_id=k, units=n, allocation='general_sale',
+                                  private_m2=str(m['exclusive_m2']), supply_m2=str(m['supply_m2']))
+                             for k, n, m in zip(ids, counts, models) if n]
+        try:
+            c1_engine.calculate(trial)
+        except c1_engine.ContractError:
+            continue
+        request['plan'] = trial
+        prices = {k: m.get('max_advertised_price_krw') for k, m in zip(ids, models)}
+        scenario['price_rows'] = [
+            dict(row_id='ax-notice-' + row['type_id'], type_id=row['type_id'], floor=None,
+                 units=row['units'], price_krw=prices[row['type_id']] if
+                 type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
+            for row in trial['products']]
+        return prototype['source']
+    return None
 
 
 def preliminary_workflow(reverse, context, envelope, operation_id, intent):
@@ -37,27 +141,65 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
     original_total = view['request']['plan'].get('total_units')
     if original_total is not None:
         request['plan']['total_units'] = original_total
+    try:
+        changes, fixed = apply_conditions(request, intent)
+        c1_engine.calculate(request['plan'])
+    except (ValueError, TypeError):
+        raise SessionError('ax_conflicting_development_conditions', 422) from None
     plan = request['plan']
     rows = request['scenario'].get('price_rows')
     needs_market = ('public_sale_revenue' in purposes and
                     (not plan.get('products') or not rows or
                      any(row.get('price_krw') is None or row.get('units') is None for row in rows)))
-    evidence_purposes = (purposes - {'public_sale_revenue'}) | ({'market'} if needs_market else set())
-    evidence = collect(dict(view, request=request), evidence_purposes)
+    wanted = purposes - {'public_sale_revenue'}
+    if needs_market:
+        wanted.add('market')
     if 'construction_cost' in purposes:
-        cost_evidence = ((request.get('budget') or {}).get('base_evidence') or {}).get('construction') or {}
-        if cost_evidence.get('status') not in ('observed', 'derived', 'assumed'):
-            request = initialize_project_finance(source, request)
+        wanted.add('development_scale')
+    evidence = collect(dict(view, request=request), wanted)
+    assumptions = {}
+    q = c1_engine.calculate(plan)
+    scale = evidence.get('development_scale', {})
+    ratio = scale.get('gfa_per_household_m2')
+    if ('construction_cost' in purposes and ratio and q['values']['total_gfa_m2'] is None
+            and plan.get('total_units') and 'assumed_total_gfa_m2' not in fixed
+            and not request.get('p33_construction_total')
+            and evidence['construction_cost']['evidence'].get('total_construction_cost_krw') is None
+            and not (plan.get('construction_basis') == 'explicit' and
+                     plan.get('construction_basis_area_m2') is not None)
+            and not (source.get('project_review') or {}).get('identity_conflict')):
+        trial = deepcopy(plan)
+        trial['areas']['assumed_total_gfa_m2'] = format(plan['total_units'] * ratio, '.4f')
+        trial['evidence_status'] = 'assumed'
+        trial['evidence_ids'].extend(r['project_id'] for r in scale['observations'])
+        try:
+            c1_engine.calculate(trial)
+        except c1_engine.ContractError:
+            pass
+        else:
+            request['plan'] = trial
+            assumptions['total_gfa'] = dict(value=trial['areas']['assumed_total_gfa_m2'],
+                                            evidence='development_scale', status='assumed')
+    if needs_market:
+        if supply := fill_supply(request, evidence.get('market', {}), fixed):
+            assumptions['housing_units'] = dict(source=supply, status='assumed')
+            assumptions['sale_prices'] = dict(source=supply, status='assumed',
+                basis='comparable_notice_max_advertised_price', vat_basis='unknown')
+            request['budget']['base_evidence']['general_sale'] = dict(
+                status='assumed', source_ref=supply['edition'], as_of=supply['reference_date'],
+                vat_basis='unknown', note='Comparable maximum advertised prices, preview only.')
+    request = initialize_project_finance(source, request, cost='construction_cost' in purposes,
+                                         duration='construction_duration' in purposes)
 
     missing, limitations = [], [
         'Candidate is a preview; no candidate apply operation is provided by this path.',
         'Legal applicability remains unconfirmed and requires expert review.',
     ]
-    if 'development_scale' in purposes:
+    if 'development_scale' in purposes and not scale.get('observations'):
         missing.append('eligible_scope_and_edition_matched_development_scale')
-    if needs_market:
+    if needs_market and 'sale_prices' not in assumptions:
         missing.append('reviewed_initial_supply_prototype_and_price_binding')
-        limitations.append('Regional supply observations are not automatically converted into a housing allocation.')
+        limitations.append('Revenue requires compatible price rows with an eligible price basis.')
     try:
         quantity = c1_engine.calculate(request['plan'])
     except (c1_engine.ContractError, TypeError):
@@ -73,7 +215,42 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
             limitations.append('Finance calculation is unavailable for the supplied inputs.')
         if finance:
             missing.extend(item for item in finance.get('missing_inputs', []) if item not in missing)
-    return dict(path='preliminary', status='partial', operation_id=operation_id,
-                binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version']),
-                candidate_request=request, evidence=evidence, quantity=quantity, finance=finance,
+    line_values = {line['id']: line.get('economic_total') for line in (finance or {}).get('lines', [])}
+    metrics = (finance or {}).get('scoped_metrics') or {}
+    independent = 'semantic_reason' not in (finance or {})
+    cost_value = line_values.get('construction', metrics.get('cost_before_finance')) if independent else None
+    revenue_value = line_values.get('general_sale', metrics.get('revenue')) if independent else None
+    notice_ceiling = None
+    if 'sale_prices' in assumptions:
+        try:
+            _, valuation = quantity_valuation(request['plan'], request['scenario'])
+            notice_ceiling = valuation['general_sale_revenue_krw']
+        except c1_engine.ContractError:
+            pass
+        if notice_ceiling is None:
+            missing.append('complete_notice_price_rows')
+    if 'construction_cost' in purposes and cost_value is None:
+        missing.append('eligible_direct_cost_or_rate_and_construction_area')
+    duration = (request.get('construction_benchmark') or {}).get('duration')
+    schedule = request.get('project_schedule') or {}
+    has_duration = bool(duration or (schedule.get('construction_start') and schedule.get('construction_end')))
+    supported = {
+        'construction_cost': cost_value is not None,
+        'public_sale_revenue': revenue_value is not None,
+        'construction_duration': has_duration,
+        'development_scale': bool(scale.get('observations')),
+        'market': 'observations' in evidence.get('market', {}),
+    }
+    outcomes = {p: 'supported' if supported[p] else 'insufficient_evidence' for p in sorted(purposes)}
+    status = ('supported' if all(supported[p] for p in purposes) else
+              'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
+    return dict(path='preliminary', status=status, operation_id=operation_id,
+                outcomes=outcomes, assumptions=assumptions, requested_conditions=changes, fixed=fixed,
+                legal=dict(state='unavailable', dependency='#426', applicability='needs_expert'),
+                binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
+                             revision=view['revision']),
+                construction_cost_krw=cost_value if 'construction_cost' in purposes else None,
+                public_sale_revenue_krw=revenue_value if 'public_sale_revenue' in purposes else None,
+                construction_duration=duration if 'construction_duration' in purposes else None,
+                notice_price_ceiling_revenue_krw=notice_ceiling, candidate_request=request, evidence=evidence, quantity=quantity, finance=finance,
                 missing_inputs=missing, limitations=limitations)

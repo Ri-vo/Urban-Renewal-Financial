@@ -9,7 +9,19 @@ from services.x1_consumer.sessions import SessionError
 
 DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
-The only supported path is adjust: find the minimum unit sale price for one housing
+Choose comparables for evidence searches, preliminary for an assessment or development
+candidate, and adjust for the existing price reverse calculation.
+For comparables and preliminary return purposes from construction_cost,
+construction_duration, development_scale, market, and (preliminary only)
+public_sale_revenue. For an integrated preliminary review select cost, duration,
+development_scale and public_sale_revenue. For an explicit development change
+include only stated conditions in conditions: total_units and general_sale as
+integers; housing_units as a mapping of existing type IDs to integer quantities;
+assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and
+assumed_bcr_percent as decimal strings. Use fixed for named supported fields to
+preserve. Never infer a value, area definition, housing type ID or fixed condition.
+Use unsupported for other condition types and ambiguity for uncertain field meanings.
+For adjust: find the minimum unit sale price for one housing
 type/price row so that modeled revenue covers direct construction cost
 (coverage ratio >= 1 or 100%). All other session inputs stay at their current values.
 Return path=unsupported for different targets, other projects, additional changes,
@@ -25,7 +37,17 @@ Do not invent missing information."""
 SCHEMA = {
     'type': 'object',
     'properties': {
-        'path': {'type': 'string', 'enum': ['adjust', 'unsupported', 'ambiguous']},
+        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'unsupported', 'ambiguous']},
+        'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
+            'construction_cost', 'construction_duration', 'development_scale',
+            'market', 'public_sale_revenue']}},
+        'conditions': {'type': 'object', 'additionalProperties': False, 'properties': {
+            **{key: {'type': 'integer'} for key in ('total_units', 'general_sale')},
+            **{key: {'type': 'string'} for key in ('assumed_total_gfa_m2', 'assumed_far_gfa_m2',
+                                                 'assumed_far_percent', 'assumed_bcr_percent')},
+            'housing_units': {'type': 'object', 'additionalProperties': {'type': 'integer'}},
+        }},
+        'fixed': {'type': 'array', 'items': {'type': 'string'}},
         **{key: {'type': 'string'} for key in ('housing_type', 'floor', 'lower', 'upper', 'step')},
     },
     'required': ['path'],

@@ -102,6 +102,7 @@ def test_registration_captures_scope_metrics_without_project_profit(registration
     body['baseline']['finance_input'] = view['request']
     project, _ = service.register(body, resolve_session=store.get)
     source = service.financial_comparison(project['id'])['finance']['baseline']
+    assert source['binding']['x1_binding'] == view['result']['binding']
     assert source['scoped_metrics']['revenue'] == view['result']['scoped_metrics']['revenue']
     assert source['scoped_margin_after_finance']['value'] is None
     assert source['periods']['value'] is None

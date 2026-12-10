@@ -49,7 +49,8 @@ function updateConstructionCost(
   // For older requests the original is the currently active evidence; for
   // subsequent edits it is the retained, unmodified original.
   const originalEvidence = next.construction_observed_evidence ??
-    (prevEv.status === 'observed' || prevEv.status === 'derived' ? structuredClone(prevEv) : undefined);
+    ((prevEv.status === 'observed' || prevEv.status === 'derived')
+      ? structuredClone(prevEv) : undefined);
   if (originalEvidence !== undefined) next.construction_observed_evidence = originalEvidence;
 
   const prevRate = request.scenario?.construction_rate_krw_m2 ?? null;

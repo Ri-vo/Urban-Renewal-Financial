@@ -20,6 +20,45 @@ function fixture(): ReviewRequest {
     cost_finance:{construction:{periods:r.scenario.periods,includes_finance:false,evidence_ref:'test',vat_basis:'included'}}};
   return r;
 }
+test('whole-period assumptions preserve stored monthly evidence across mode changes', () => {
+  const request = fixture();
+  const original = scheduleContext(request)!.finance.schedule;
+  const draft = scheduleDraft(scheduleContext(request)!);
+  draft.costMode = 'total';
+  draft.values.cost_total = '0';
+  draft.values.cost_total_source = '초기 수주 가정';
+  assert.throws(() => applySchedule(request, draft, false), /확인/);
+  const total = scheduleContext(applySchedule(request, draft, true))!;
+  assert.deepEqual(total.finance.schedule, original);
+  assert.equal(total.finance.cost_assumption?.mode, 'total');
+  assert.equal(total.finance.cost_assumption?.mode === 'total' && total.finance.cost_assumption.total?.value, 0);
+  const restored = scheduleDraft(total);
+  assert.equal(restored.values.cost_total, '0');
+  assert.equal(restored.values.cost_total_source, '초기 수주 가정');
+  restored.costMode = 'range';
+  Object.assign(restored.values, { cost_lower: '10', cost_upper: '9', cost_lower_source: '하한 근거', cost_upper_source: '상한 근거' });
+  assert.throws(() => applySchedule(request, restored, true), /상한은 하한 이상/);
+  restored.costMode = 'monthly';
+  const activeEntries = original.map(({ month, fees_paid, interest_paid }) => ({ month, fees_paid, interest_paid }));
+  assert.deepEqual(scheduleContext(applySchedule(request, restored, true))!.finance.schedule, activeEntries);
+});
+
+test('a total assumption preserves the API null horizon and allocation weights', () => {
+  const request = fixture();
+  request.scenario.periods = null;
+  request.scenario.receipt_weights = null;
+  request.scenario.payment_weights = null;
+  request.finance.schedule = null;
+  const draft = scheduleDraft(scheduleContext(request)!);
+  draft.costMode = 'total';
+  draft.values.cost_total = '100';
+  draft.values.cost_total_source = '운영 재현용 가정';
+  const edited = applySchedule(request, draft, true);
+  assert.equal(edited.scenario.periods, null);
+  assert.equal(edited.scenario.receipt_weights, null);
+  assert.equal(edited.scenario.payment_weights, null);
+});
+
 test('month expansion preserves existing amounts and independent allocations; new months stay missing',()=>{
   const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
   assert.equal(d.values['2026-11.fees_paid'],'3');

@@ -134,6 +134,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
   const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
+  const observedConstruction = (request as unknown as { construction_observed_evidence?: Record<string, unknown> }).construction_observed_evidence;
   const inlineBusy = busy || blocked;
   function read(form: HTMLFormElement) {
     const cost = form.elements.namedItem('cost') as HTMLInputElement;
@@ -176,6 +177,10 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
           {(appliedCost !== null || explicitCost) && <> · VAT {baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비 {existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</>}
         </p>
       </div>
+      {observedConstruction && <div className="pf-construction-provenance" aria-label="보존된 원천 공사비 관측 근거">
+        <p className="muted"><strong>원천 관측 근거(계산 가정과 별도 보존)</strong> · 상태 {String(observedConstruction.status ?? '미확인')} · 출처 {String(observedConstruction.source_ref ?? '미확인')} · 기준일 {String(observedConstruction.as_of ?? '미확인')} · VAT {String(observedConstruction.vat_basis ?? 'unknown')}</p>
+        <p className="muted">위 관측값의 확인 상태는 사용자 VAT·면적·금융비 가정 채택으로 확정되지 않습니다. 적용 가정과 원천은 서로 다른 정보입니다.</p>
+      </div>}
       {!explicitCost && appliedCost === null && <div className="pf-inline-confirm">
         <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상세 조건에서 근거를 선택하세요.</p>
         {onApplyBenchmark && benchmark?.cost.classification === 'supported_benchmark' && benchmark.cost.unit_rate_p50_krw_m2 != null && (

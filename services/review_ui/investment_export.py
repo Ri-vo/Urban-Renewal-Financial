@@ -130,9 +130,15 @@ def _current(store, ref):
             (result['status'] == 'calculated' and bool(result.get('periods')))
             or (
                 result['status'] == 'blocked_missing_inputs'
-                and not result.get('semantic_reason')
                 and (result.get('financing_constraints') or {}).get('state') != 'violated'
-                and bool(result.get('scoped_metrics') or result.get('project_cash_flow'))
+                and (
+                    (not result.get('semantic_reason') and bool(result.get('scoped_metrics') or result.get('project_cash_flow')))
+                    or (
+                        result.get('semantic_reason') == 'finance_cost_scope_unresolved'
+                        and bool(result.get('scoped_metrics'))
+                        and not result.get('project_cash_flow')
+                    )
+                )
             )
         )
         if (view['calculation_state'] != 'current' or not valid_view(view)

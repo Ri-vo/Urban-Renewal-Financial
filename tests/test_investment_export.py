@@ -136,7 +136,8 @@ def test_gocheok_r5_blocked_dependency_and_explicit_workbook():
     assert all(manifest_ex['sha256'] not in row for ws in book_ex for row in ws.values)
 
 
-def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
+@pytest.mark.parametrize('unresolved_construction_scope', [False, True])
+def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path, unresolved_construction_scope):
     from services.x1_consumer.pipeline import Pipeline
 
     def partial_pipeline():
@@ -145,11 +146,18 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
         p.request['finance']['opening_cash'] = None
         p.request['scenario']['receipt_weights'] = None
         p.request['scenario']['payment_weights'] = None
+        if unresolved_construction_scope:
+            p.request['semantic_scope']['cost_finance'].pop('construction')
         p.accept(Pipeline.execute(p.begin(), p.screening_service))
         return p
 
     store = SessionStore(build_pipeline)
     partial = store.create(build=partial_pipeline)
+    if unresolved_construction_scope:
+        result = partial['view']['result']
+        assert result['semantic_reason'] == 'finance_cost_scope_unresolved'
+        assert not result.get('project_cash_flow')
+        assert result['scoped_metrics']['revenue'] > 0
     manifest, data, book = workbook(InvestmentExports(store), make_request(partial))
     assert manifest['target']['binding']['input_hash'] == partial['view']['result']['binding']['input_hash']
     assert_no_active_content(book, data)
@@ -165,7 +173,29 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
     assert len(listed) == len(unavailable) and all(r[1] == '산정 불가' and r[2] for r in listed.values())
     finance = next(r for r in summary if r[0] == '금융비용(F)')
     assert finance[3] == '산정 불가' and '월별 명시 이자·수수료 일정' in finance[4]
-    assert all(r[1] is not None for r in summary if r[0] == '일반분양 수입(R)')
+    revenue = next(r for r in summary if r[0] == '일반분양 수입(R)')
+    assert revenue[1] == pytest.approx(partial['view']['result']['scoped_metrics']['revenue'] / 100_000_000)
+
+
+def test_finance_cost_range_export_has_endpoints_without_monthly_financed_ledger():
+    def build_range():
+        pipeline = build_pipeline(calculate=False)
+        low = dict(value=0, status='assumed', unit='KRW', as_of='2026-12-10', note='Illustrative financing range')
+        pipeline.request['finance']['cost_assumption'] = dict(mode='range', lower=low, upper=dict(low, value=120))
+        assert pipeline.accept(pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build_range)
+    result = session['view']['result']
+    before = result['scoped_metrics']['scoped_margin_before_finance']
+    _, data, book = workbook(InvestmentExports(store), make_request(session))
+    summary = list(book['심사 요약'].values)
+    assert next(row for row in summary if row[0] == '금융비용(F)')[1] is None
+    assert next(row for row in summary if row[0] == '비용 하한')[1:3] == (0, before)
+    assert next(row for row in summary if row[0] == '비용 상한')[1:3] == (120, before - 120)
+    assert any('Illustrative financing range' in row for sheet in book for row in sheet.values)
+    assert 'xl/charts/chart1.xml' not in ZipFile(BytesIO(data)).namelist()
 
 
 def test_sindang_p33_total_and_comparison_oracle():

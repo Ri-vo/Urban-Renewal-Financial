@@ -75,6 +75,7 @@ def model_request(request):
     value.pop('pf_maturity_adoption', None)
     value.pop('project_schedule', None)
     value.pop('construction_benchmark', None)
+    value.pop('construction_observed_evidence', None)
     return value
 
 

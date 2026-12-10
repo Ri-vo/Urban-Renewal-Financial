@@ -21,6 +21,52 @@ class X1Tests(unittest.TestCase):
             basis='Explicit synthetic integration mapping; not observed legal membership')
         self.session = Session(self.response,self.request,self.mapping)
 
+    def test_finance_cost_input_modes_keep_monthly_and_economic_dependencies_separate(self):
+        from .session import binding, calculate
+
+        request = deepcopy(self.request)
+        monthly = calculate(request, binding(request))
+        schedule = deepcopy(request['finance']['schedule'])
+        revenue = monthly['economics']['revenue']
+        cost = monthly['economics']['cost_before_finance']
+
+        def assumed(value):
+            return dict(value=value, unit='KRW', status='assumed', note='가상 검증 금액', as_of='2026-12-10')
+
+        old_binding = binding(request)
+        for assumption in (
+            dict(mode='unknown'), dict(mode='excluded'), dict(mode='total', total=assumed(0)),
+            dict(mode='total', total=assumed(11)), dict(mode='range', lower=assumed(5), upper=assumed(17)),
+        ):
+            with self.subTest(mode=assumption['mode']):
+                request['finance']['cost_assumption'] = assumption
+                self.assertNotEqual(binding(request), old_binding)
+                stale = calculate(request, old_binding)
+                self.assertNotIn('finance_cost_scenarios', stale)
+                out = calculate(request, binding(request))
+                self.assertIsNone(out['periods'])
+                self.assertNotIn('maximum_cash_deficit', out)
+                self.assertEqual(out['input_snapshot']['finance']['schedule'], schedule)
+                metrics = out['scoped_metrics']
+                self.assertEqual(metrics['scoped_margin_before_finance'], revenue - cost)
+                if assumption['mode'] == 'total':
+                    amount = assumption['total']['value']
+                    self.assertEqual(metrics['finance_cost'], amount)
+                    self.assertEqual(metrics['scoped_margin_after_finance'], revenue - cost - amount)
+                else:
+                    self.assertNotIn('finance_cost', metrics)
+                    self.assertNotIn('scoped_margin_after_finance', metrics)
+                if assumption['mode'] == 'range':
+                    lower, upper = out['finance_cost_scenarios'].values()
+                    self.assertEqual(lower['scoped_margin_after_finance'], revenue - cost - 5)
+                    self.assertEqual(upper['scoped_margin_after_finance'], revenue - cost - 17)
+        request['finance']['cost_assumption'] = dict(mode='monthly')
+        restored = calculate(request, binding(request))
+        self.assertEqual(restored['economics'], monthly['economics'])
+        for current, original in zip(restored['periods'], monthly['periods'], strict=True):
+            self.assertEqual({k: v for k, v in current.items() if k != 'interest_provenance'},
+                             {k: v for k, v in original.items() if k != 'interest_provenance'})
+
     def test_actual_B1_to_DEV1_consumer(self):
         ticket = self.session.begin()
         self.assertTrue(self.session.accept(Session.execute(ticket)))
@@ -625,6 +671,9 @@ class X1Tests(unittest.TestCase):
 
         # Declare VAT excluded & finance excluded while preserving source provenance
         req3 = deepcopy(calc2['view']['request'])
+        observation = deepcopy(req3['budget']['base_evidence']['construction'])
+        observation['status'] = 'observed'
+        req3['construction_observed_evidence'] = observation
         req3['budget']['base_evidence']['construction']['vat_basis'] = 'excluded'
         req3['semantic_scope'] = {
             'version': 'x1-finance-input-1', 'source_ref': 'https://example.com/g4-rate.pdf',
@@ -637,6 +686,8 @@ class X1Tests(unittest.TestCase):
         e3 = store.command(sid, {'operation': 'edit', 'operation_id': 'e3', 'revision': calc2['view']['revision'], 'request': req3})
         self.assertEqual(e3['view']['request']['budget']['base_evidence']['construction']['source_ref'], 'https://example.com/g4-rate.pdf')
         calc3 = run_calc(e3['view'], 3)
+        self.assertEqual(calc3['view']['request']['construction_observed_evidence'], observation)
+        self.assertEqual(calc3['view']['result']['input_snapshot']['construction_observed_evidence'], observation)
         self.assertEqual(calc3['view']['calculation_status'], 'partially_calculated')
         self.assertIsNone(calc3['view']['result'].get('semantic_reason'))
         self.assertEqual(calc3['view']['result']['scoped_metrics']['cost_before_finance'], 25_000_000_000)
@@ -737,6 +788,34 @@ class X1Tests(unittest.TestCase):
         undone = store.command(sid, {'operation': 'undo', 'operation_id': 'u1', 'revision': calc7['view']['revision']})
         self.assertEqual(undone['view']['calculation_status'], 'recalculation_required')
         self.assertEqual(undone['view']['request']['plan']['construction_basis_area_m2'], '10000')
+
+        # Site-bound edit → calculate → Risk/Reverse consumers with illustrative financing amounts.
+        lower = dict(value=1_000_000_000, unit='KRW', status='assumed',
+                     note='고척4 오프라인 재현용 가상 범위', as_of='2026-12-10')
+        upper = dict(lower, value=3_000_000_000)
+        for idx, assumption in (
+            (8, dict(mode='total', total=lower)),
+            (9, dict(mode='range', lower=lower, upper=upper)),
+        ):
+            edited_request = deepcopy(undone['view']['request'])
+            edited_request['finance']['cost_assumption'] = assumption
+            edited = store.command(sid, {'operation': 'edit', 'operation_id': f'e{idx}',
+                                        'revision': undone['view']['revision'], 'request': edited_request})
+            self.assertEqual(edited['view']['calculation_status'], 'recalculation_required')
+            undone = run_calc(edited['view'], idx)
+            result = undone['view']['result']
+            self.assertIsNone(result['periods'])
+            self.assertEqual(result['input_snapshot']['finance']['schedule'], req6['finance']['schedule'])
+            reverse = p33.baseline(sid)['current']['metrics']
+            self.assertIsNone(reverse['closing_cash'])
+            if assumption['mode'] == 'total':
+                self.assertEqual(result['scoped_metrics']['scoped_margin_after_finance'], 61_000_000_000)
+                self.assertEqual(reverse['scoped_margin_after_finance'], '61000000000')
+            else:
+                self.assertNotIn('scoped_margin_after_finance', result['scoped_metrics'])
+                self.assertIsNone(reverse['scoped_margin_after_finance'])
+                self.assertEqual(result['finance_cost_scenarios']['lower']['scoped_margin_after_finance'], 61_000_000_000)
+                self.assertEqual(result['finance_cost_scenarios']['upper']['scoped_margin_after_finance'], 59_000_000_000)
 
 
 if __name__ == '__main__': unittest.main()

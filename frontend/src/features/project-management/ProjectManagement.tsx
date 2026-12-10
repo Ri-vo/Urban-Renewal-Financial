@@ -1,4 +1,4 @@
-import { scopedMetricLabels } from '../finance/FinanceResults';
+import { FinanceCostDisclosure, scopedMetricLabels } from '../finance/FinanceResults';
 import { createApiClient } from '../../api';
 import { PfEvidenceSearch, PfAssumptionSummary } from '../finance/PfEvidenceSearch';
 import { requestSchema } from '../../contracts';
@@ -628,6 +628,7 @@ export function ProjectManagement() {
           {!recalculated && (currentPending ? <p className="pm-stale" role="status">사업관리 자료 조회 중</p>
             : <p className="pm-stale" role="status"><strong>재계산 필요</strong> {detail.status || "현재 판본에 결속된 계산 결과가 없습니다"}</p>)}
           {mb1?.comparison && !saving && !calculating && <div className="pm-costs">{([['기준계획', mb1.comparison.finance.baseline], ['최신 전망', mb1.comparison.finance.current]] as const).map(([label, value]) => <div className="pm-panel" key={label}><small>{label} · 최초 부족월</small><strong>{value.first_shortfall_month.value ?? (value.first_shortfall_month.status === 'not_applicable' ? '해당 없음' : '미산정')}</strong>
+              <FinanceCostDisclosure assumption={value.finance_cost_assumption} scenarios={value.finance_cost_scenarios} />
               {value.scoped_metrics && <dl>{Object.entries(value.scoped_metrics).filter(([key, amount]) =>
                 scopedMetricLabels[key] && typeof amount === 'number').map(([key, amount]) =>
                 <div key={key}><dt>{scopedMetricLabels[key]}</dt><dd>{amount.toLocaleString('ko-KR')}{key === 'duration' ? '개월' : '원'}</dd></div>)}</dl>}</div>)}</div>}

@@ -49,6 +49,22 @@ def test_ordinary_edit_cannot_carry_saved_pf_evidence_into_a_new_session():
         fresh.edit(fresh.revision, saved)
 
 
+def test_restore_keeps_construction_observation_separate_from_active_assumption():
+    saved = deepcopy(build_pipeline().request)
+    active = saved['budget']['base_evidence']['construction']
+    saved['construction_observed_evidence'] = dict(active, status='observed', vat_basis='unknown')
+    active.update(status='assumed', vat_basis='excluded')
+    store = SessionStore(build_pipeline)
+    created = store.create(build=build_pipeline)
+    reply = store.command(created['session_id'], {
+        'operation': 'restore', 'operation_id': 'restore-construction-observation',
+        'revision': created['view']['revision'], 'request': saved,
+    })
+    request = reply['view']['request']
+    assert request['construction_observed_evidence'] == saved['construction_observed_evidence']
+    assert request['budget']['base_evidence']['construction'] == active
+
+
 def test_restore_keeps_reverified_pf_evidence_and_passes_calculation_check():
     saved, _, loader = adopted()
     session = restore(saved, loader)

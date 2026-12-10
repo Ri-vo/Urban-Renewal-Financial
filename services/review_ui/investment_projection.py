@@ -82,6 +82,10 @@ UNAVAILABLE_METRICS = {
     'pre_financing_max_cash_shortfall': '금융 전 최대 누적 부족액', 'closing_cash': '분석 종료 시 현금잔액',
 }
 UNAVAILABLE_REASONS = {
+    'finance_cost_excluded': '금융비용을 검토 범위에서 제외했습니다.',
+    'finance_cost_unknown': '금융비용이 아직 확인되지 않았습니다.',
+    'finance_cost_range_only': '하한·상한의 조건부 결과를 각각 표시합니다.',
+    'finance_monthly_cost_allocation_required': '월별 이자·수수료 일정이 필요합니다.',
     'missing_required_inputs': '필수 입력이 확인되지 않아 산정하지 않았습니다.',
     'financing_cost_requires_debt_schedule': '월별 명시 이자·수수료 일정이 없어 금융비용을 산정하지 않았습니다.',
     'general_sale_payment_schedule_incomplete': '분양 수납 일정이 완성되지 않아 월별 현금흐름을 산정하지 않았습니다.',
@@ -90,6 +94,13 @@ UNAVAILABLE_REASONS = {
     'semantic_classification_required': '직접공사비의 VAT·금융비 포함 여부 선언이 없어 산정하지 않았습니다.',
 }
 MISSING_INPUTS = {
+    'finance.cost_unknown': '금융비용 미확인',
+    'finance.cost_excluded': '금융비용 범위 제외',
+    'finance.cost_range': '하한·상한 가정',
+    'finance.monthly_cost_allocation_required': '월별 명시 이자·수수료 일정',
+    'finance.cost_assumption.total': '금융비용 총액 가정',
+    'finance.cost_assumption.lower': '금융비용 하한 가정',
+    'finance.cost_assumption.upper': '금융비용 상한 가정',
     'general_sale': '일반분양 단가·세대수 및 VAT 기준', 'general_sale.vat_basis': '일반분양 단가·세대수 및 VAT 기준',
     'construction': '직접공사비 단가·기준면적 또는 총액과 VAT 기준',
     'construction.vat_basis': '직접공사비 단가·기준면적 또는 총액과 VAT 기준',
@@ -290,7 +301,23 @@ def _check_output_values(view, source, record):
             raise SessionError('export_output_restricted', 403)
 
 
+FINANCE_COST_MODES = {
+    'unknown': '금융비용 미확인',
+    'excluded': '금융비용 범위 제외',
+    'total': '금융비용 기간 총액 가정',
+    'range': '금융비용 하한·상한 가정',
+}
+
+
 def _loan_rows(finance):
+    assumption = finance.get('cost_assumption') or {'mode': 'monthly'}
+    if assumption['mode'] != 'monthly':
+        yield ('계산 반영 입력', '금융비용 입력 방식', FINANCE_COST_MODES[assumption['mode']], '', '가정', None,
+               '검토 기간 전체 지급 이자·금융 수수료 범위')
+        for key, caption in (('total', '금융비용 총액'), ('lower', '금융비용 하한'), ('upper', '금융비용 상한')):
+            if item := assumption.get(key):
+                yield ('계산 반영 입력', caption, item['value'], '원', '가정', day(item['as_of']), safe_text(item['note']))
+        return
     loan = finance['loan']
     mode = loan['interest_mode']
     if mode == 'explicit_schedule':
@@ -392,7 +419,8 @@ def _assumptions(request, result, loan_rows):
             budget_weights.extend((month(period), name, amount(value))
                                   for period, value in zip(scenario['periods'], item['weights']))
     schedule_keys = ('interest_paid', 'fees_paid')
-    schedule = finance.get('schedule') or []
+    monthly_cost_active = (finance.get('cost_assumption') or {}).get('mode', 'monthly') == 'monthly'
+    schedule = (finance.get('schedule') or []) if monthly_cost_active else []
     schedule_by_month = {row['month']: row for row in schedule if isinstance(row, dict) and 'month' in row}
     periods = scenario.get('periods') or [row['month'] for row in schedule]
     receipt_weights = scenario.get('receipt_weights') or []
@@ -406,9 +434,9 @@ def _assumptions(request, result, loan_rows):
         for key in schedule_keys:
             item = row.get(key)
             monthly_provenance.append((month(period_month), CASHFLOW[key],
-                                      label(item['status']) if item else '미확인',
+                                      label(item['status']) if item else '미확인' if monthly_cost_active else '미적용',
                                       day(item['as_of']) if item else None,
-                                      '월별 입력 가정' if item else '월별 입력 필요'))
+                                      '월별 입력 가정' if item else '월별 입력 필요' if monthly_cost_active else '선택한 입력 방식에서 월별 금융비용 미반영'))
     return [
         table('주요 입력', ['구분', '항목', '값', '단위', '상태', '기준일', '근거'], general, formats={'unit': 3}),
         table('주택형별 일반분양 단가', ['주택형', '공급 구분', '세대수', '전용면적(㎡)', '공용면적(㎡)', '공급면적(㎡)',
@@ -632,7 +660,7 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     if scope == '부분 비용 범위':
         limitations = [*limitations, '부분 비용 범위이므로 범위 내 손익만 비교할 수 있으며 사업이익은 산정하지 않았습니다.']
     if not calculated:
-        limitations = [*limitations, '금융비용 또는 기초 현금이 미확보되어 금융 반영 후 지표는 산정 불가(공란)로 표시하며 0으로 대체하지 않습니다.']
+        limitations = [*limitations, '현재 입력으로 산정한 지표를 표시합니다. 금융비용 반영 월별 원장과 월말 부족액은 미산정이며, 미산정 금액은 공란으로 표시합니다.']
     benchmark = request.get('construction_benchmark') or {}
     for section in ('cost', 'duration'):
         for note in (benchmark.get(section) or {}).get('limitations') or []:
@@ -681,6 +709,10 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     coverage = [(SECTIONS[key], '포함' if item['included'] else '제외',
                  explanation(item['reason']) if item['reason'] else None) for key, item in choices.items()]
     loan_rows = list(_loan_rows(finance))
+    finance_cost_mode = (result.get('finance_cost_assumption') or {}).get('mode')
+    finance_scope = FINANCE_COST_MODES.get(finance_cost_mode,
+        '월별 명시 일정 가정' if calculated else '금융비용 미확인 또는 월별 일정 미완료')
+    scenarios = result.get('finance_cost_scenarios')
     sheets = {
         'summary': [
             table('검토 대상', ['항목', '내용'], [
@@ -691,11 +723,14 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
                 ('자료 상태', f'{label(source["mode"])} · {label(source["state"])}'),
                 ('자료 판본', safe_text(source['source_version'])),
                 ('사업비 분석 범위', scope),
-                ('금융 분석 범위', '가정 범위 내 분석' if calculated else '금융비용 제외 부분 산정'),
+                ('금융 분석 범위', finance_scope),
                 *([] if calculated else [('산정 상태', '부분 산정 결과 · 산정된 지표만 표시하고 미산정 지표는 공란(0으로 대체하지 않음)')]),
             ], formats={'month_rows': ['분석 기간 시작', '분석 기간 종료']}),
             table('핵심 검토 지표', ['검토 항목', '결과', '단위', '상태', '산정 범위·비고'], summary_rows,
                   formats={'unit': 2, 'month': [4]}),
+            *([table('금융비용 범위 가정의 조건부 결과', ['가정', '금융비용 (원)', '금융비용 후 부분 수지 (원)'],
+                     [(title, scenarios[key]['finance_cost'], scenarios[key].get('scoped_margin_after_finance'))
+                      for key, title in (('lower', '비용 하한'), ('upper', '비용 상한'))])] if scenarios else []),
             *([table('미산정 지표와 필요 입력', ['지표', '상태', '사유 및 필요 입력'],
                      [(UNAVAILABLE_METRICS.get(key, '기타 지표'), '산정 불가', unavailable_note(item))
                       for key, item in unavailable.items()])] if unavailable else []),

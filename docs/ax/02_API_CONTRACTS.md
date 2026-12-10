@@ -18,7 +18,7 @@
 
 | Method/path | 요청 핵심 | 응답/검증 | 구현 |
 | --- | --- | --- | --- |
-| GET /api/atlas/catalog | catalog query (q, edition 등은 기존 parser 참조) | DB mode의 활성 전국/지역 카탈로그 또는 기존 fallback search. 오류 400/503 | [server.py:778](../../services/review_ui/server.py#L778), [API 계약의 Atlas catalog 절](../../services/review_ui/API_CONTRACT.md#-get-apiatlascatalog) |
+| GET /api/atlas/catalog | catalog query (q, edition 등은 기존 parser 참조) | PostgreSQL의 활성 전국/지역 카탈로그 또는 명시 판본. 전국 활성 미설정 시 고정 R6 DB 경로. 파일 검색 fallback 없음. 오류 400/503 | [server.py:778](../../services/review_ui/server.py#L778), [API 계약의 Atlas catalog 절](../../services/review_ui/API_CONTRACT.md#-get-apiatlascatalog) |
 | GET /api/review/project-source | catalog_id 또는 site_id 중 정확히 하나 | inspection, 내부 inspect_project는 (inspection, request)를 반환. 자료 실패 503 | [server.py:960](../../services/review_ui/server.py#L960), [project_review.py](../../services/review_ui/project_review.py) |
 | GET /api/review/source | case (기본 recorded) | 기존 source inspection, 잘못된 case 400 | [server.py:979](../../services/review_ui/server.py#L979) |
 | POST /api/review/sessions | source_case, source_snapshot, site_id, use_fallback, confirm_assumptions; catalog_id 선택 | 201 session envelope + source_selection. catalog_id 경로는 recorded, use_fallback=false, confirm_assumptions=true 필요. 현재 source/site 불일치 409 | [server.py:517](../../services/review_ui/server.py#L517), [selection.py](../../services/review_ui/selection.py) |
@@ -75,12 +75,12 @@ POST /api/x1/quantity는 {plan}을 받는 물량 계산 경로다. 제품 전체
 | S/market-price/preview | site, scenario_id, revision, event_version, evidence_version, house_type, exclusive_m2, sample_version, filters | 검증된 후보/차단 이유, 해당 시 confirmation_token. preview 자체는 저장하지 않음 |
 | S/market-price/apply | preview fields + confirmed=true, confirmation_token, operation_id | 최신 근거/행/세션 재검증 후 명령 적용 |
 | S/pf-evidence/preview | {selection: {...}} | 서버 관측 조회 및 적격성 평가, 후보/차단 상태 |
-| S/pf-evidence/apply | {selection, confirmed, confirmation_token, operation_id} | 서버가 동일 관측/판본/세션 재검증 후 adopt_pf |
+| S/pf-evidence/apply | {selection, confirmed, confirmation_token, operation_id} | 동일 관측/판본/세션 재평가. 현행 신규 적용은 409 차단 |
 
 - 공사비/기간에는 market/PF와 같은 confirmation_token이 현재 dispatch에 없다. confirmed/revision 및 resolver 기반 재계산으로 동작한다. AX 전체 preview를 설계할 때 이 차이를 보존한다. [construction_benchmarks.py:462](../../services/review_ui/construction_benchmarks.py#L462).
 - market 일반 선택은 위 9개 필드의 정확한 집합; geographic 채택은 market_query가 있는 별도 경로. [adoption.py:13-47](../../services/market_intelligence/adoption.py#L13), [dispatch](../../services/market_intelligence/adoption.py#L230).
 - PF selection 필수: observation_id(64 hex), target(현재 interest_rate만), revision, event_version, carry_forward_confirmed; 선택 mode(project_specific 또는 user_confirmed_reference), information_cutoff. mode에 따라 동일 사업 연결과 참고 가정이 다르다. [pf_adoption.py:59](../../services/review_ui/pf_adoption.py#L59), [dispatch](../../services/review_ui/pf_adoption.py#L255).
-- PF 금리 채택 자체와 실제 월별 이자 변경은 별개다. #411 금리 효과 계산을 기존 금리 필드 수정만으로 완료했다고 판단하지 않는다.
+- 공개 PF preview/apply는 현행 신규 금리 채택을 차단한다. opening_balance_rate는 financing_cost_requires_debt_schedule, 그 외는 interest_rate_not_used_by_current_mode를 반환 사유에 추가한다. 기존 저장 근거 검증만 별도 경로에서 허용한다. DEV1은 명시 월별 이자·수수료 비용을 사용한다. [계보 §6](04_DATA_LINEAGE.md#6-pf-공시--관측시설후보--금리-근거).
 
 ## 6. 분석 작업
 

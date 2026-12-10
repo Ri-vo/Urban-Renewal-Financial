@@ -44,6 +44,14 @@ function updateConstructionCost(
   const next = structuredClone(request) as any;
   const today = todayIso();
   const prevEv = next.budget.base_evidence.construction ?? {};
+  // The active calculation assumption is not proof of the underlying contract.
+  // Preserve any original observation verbatim for audit and export consumers.
+  // For older requests the original is the currently active evidence; for
+  // subsequent edits it is the retained, unmodified original.
+  const originalEvidence = next.construction_observed_evidence ??
+    ((prevEv.status === 'observed' || prevEv.status === 'derived')
+      ? structuredClone(prevEv) : undefined);
+  if (originalEvidence !== undefined) next.construction_observed_evidence = originalEvidence;
 
   const prevRate = request.scenario?.construction_rate_krw_m2 ?? null;
   const prevTotal = (request.p33_construction_total as { value?: string | number } | undefined)?.value;

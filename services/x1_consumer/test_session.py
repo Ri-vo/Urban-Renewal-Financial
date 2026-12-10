@@ -671,6 +671,9 @@ class X1Tests(unittest.TestCase):
 
         # Declare VAT excluded & finance excluded while preserving source provenance
         req3 = deepcopy(calc2['view']['request'])
+        observation = deepcopy(req3['budget']['base_evidence']['construction'])
+        observation['status'] = 'observed'
+        req3['construction_observed_evidence'] = observation
         req3['budget']['base_evidence']['construction']['vat_basis'] = 'excluded'
         req3['semantic_scope'] = {
             'version': 'x1-finance-input-1', 'source_ref': 'https://example.com/g4-rate.pdf',
@@ -683,6 +686,8 @@ class X1Tests(unittest.TestCase):
         e3 = store.command(sid, {'operation': 'edit', 'operation_id': 'e3', 'revision': calc2['view']['revision'], 'request': req3})
         self.assertEqual(e3['view']['request']['budget']['base_evidence']['construction']['source_ref'], 'https://example.com/g4-rate.pdf')
         calc3 = run_calc(e3['view'], 3)
+        self.assertEqual(calc3['view']['request']['construction_observed_evidence'], observation)
+        self.assertEqual(calc3['view']['result']['input_snapshot']['construction_observed_evidence'], observation)
         self.assertEqual(calc3['view']['calculation_status'], 'partially_calculated')
         self.assertIsNone(calc3['view']['result'].get('semantic_reason'))
         self.assertEqual(calc3['view']['result']['scoped_metrics']['cost_before_finance'], 25_000_000_000)

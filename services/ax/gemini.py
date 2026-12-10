@@ -9,7 +9,10 @@ from services.x1_consumer.sessions import SessionError
 
 DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
-Choose comparables for evidence searches, preliminary for an assessment or development
+Choose review for an integrated bid preliminary review report (통합 수주 사전검토서)
+for the current selected project, without extra conditions. Return only path=review.
+Choose preliminary for explicit development changes, diagnose for standalone risk
+analysis, and comparables for evidence searches. Choose preliminary for a development
 candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
 missing evidence or reconsideration conditions, and adjust for the existing price
 reverse calculation. Diagnose is read-only. For a general diagnosis return only
@@ -44,7 +47,7 @@ Do not invent missing information."""
 SCHEMA = {
     'type': 'object',
     'properties': {
-        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'diagnose', 'unsupported', 'ambiguous']},
+        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'diagnose', 'review', 'unsupported', 'ambiguous']},
         'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
             'construction_cost', 'construction_duration', 'development_scale',
             'market', 'public_sale_revenue']}},

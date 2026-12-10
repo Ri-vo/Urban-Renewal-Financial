@@ -142,7 +142,7 @@ def fill_supply(request, market, fixed):
     return None
 
 
-def preliminary_workflow(reverse, context, envelope, operation_id, intent):
+def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None):
     purposes = _purposes(intent)
     view = envelope['view']
     source = view.get('source') or {}
@@ -171,7 +171,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
         wanted.add('market')
     if 'construction_cost' in purposes:
         wanted.add('development_scale')
-    evidence = collect(dict(view, request=request), wanted)
+    # Reuse observations only for an identical request and complete purpose set.
+    if (shared_comparisons is not None and request == view['request']
+            and wanted <= shared_comparisons.keys()):
+        evidence = deepcopy({key: shared_comparisons[key] for key in wanted})
+    else:
+        evidence = collect(dict(view, request=request), wanted)
     if physical_change and 'construction_cost' in evidence:
         evidence['construction_cost']['candidate_applicability'] = (
             'Original project contract evidence requires reassessment for the modified plan.')

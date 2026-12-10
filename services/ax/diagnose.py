@@ -287,7 +287,7 @@ def reverse_search(reverse, baseline, context, variable, row_index, current, rul
                 approval=dict(op, candidate_hash=reply['candidate_hash']) if reply.get('candidate_hash') else None)
 
 
-def diagnose(reverse, context, envelope, request_id, intent):
+def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None):
     if set(intent) - {'path', 'goal', 'price_row_id', 'sale_price_krw'}:
         raise SessionError('ax_invalid_diagnose_input')
     row_id, scenario_price = intent.get('price_row_id'), intent.get('sale_price_krw')
@@ -314,7 +314,10 @@ def diagnose(reverse, context, envelope, request_id, intent):
         if link.get('status') in ('conflicting', 'ambiguous'):
             conflicts.append(dict(status=link['status'], reason='identity_relationship', source=link))
     comparisons, limitations = {}, []
-    if not project.get('identity_conflict'):
+    if shared_comparisons is not None:
+        comparisons, limitations = shared_comparisons
+        limitations = list(limitations)
+    elif not project.get('identity_conflict'):
         for purposes in ({'construction_cost', 'construction_duration', 'development_scale'}, {'market'}):
             try:
                 comparisons.update(collect(view, purposes))

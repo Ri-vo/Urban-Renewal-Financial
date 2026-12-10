@@ -82,3 +82,24 @@ Structured assumption findings, sensitivity/reverse results, priorities and
 review conditions are intended for #427/#429/#430 consumption.
 Implementation only; runtime, regression, actual data and Gemini checks are
 deferred to Minimal AX integration. No automatic approval or session mutation.
+
+## Integrated preliminary bid review (#427, Minimal)
+
+`{"operation_id":"review-1","intent":{"path":"review"}}` generates the fixed
+report for the current selected session; natural language can select the same
+path. No additional conditions are accepted in this Minimal path. The response
+contains `snapshot` (ax-review-minimal-1) and `report` (fixed section order,
+tables and page-scoped chart data). The snapshot is a live, content-hashed,
+read-only result, not an archived record. Session, source and input binding are
+retained; fresh discovery from a different source snapshot is reference-only.
+Current eligible Finance results and unadopted preliminary candidates remain
+separate, with explicit unavailable metrics; candidate notice maxima are not
+approved revenue. Existing comparisons are shared with diagnosis and reused by
+preliminary only for an identical request and complete purpose set. Existing
+risk analysis uses the current session, not the candidate. PF candidates are
+bounded reference observations, not applied rates. No LLM explanation call,
+new persistence, UI, export engine or new calculation model is introduced.
+Standard old/new prices, contract history, bilateral deltas, Macro, AX-411 and
+AX-426 connections remain explicitly pending; this does not close #427.
+Integration/runtime/actual-data validation is deferred to the Minimal AX
+combined verification.

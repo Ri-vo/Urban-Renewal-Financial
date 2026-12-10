@@ -89,8 +89,10 @@ def adjust(reverse, context, envelope, operation_id, intent):
 
 
 from .evidence import evidence
+from .preliminary import comparable_workflow, preliminary_workflow
 
-WORKFLOWS = {'adjust': adjust, 'evidence': evidence}
+WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
+             'comparables': comparable_workflow, 'preliminary': preliminary_workflow}
 
 
 def execute(store, session_id, body):
@@ -115,8 +117,8 @@ def execute(store, session_id, body):
         raise SessionError('ax_ambiguous_request', 422)
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
-    if path == 'evidence':
-        result = evidence(store.reverse, None, envelope, operation_id, intent)
+    if path in ('evidence', 'comparables', 'preliminary'):
+        result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
         if store.get(session_id)['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)
         return result

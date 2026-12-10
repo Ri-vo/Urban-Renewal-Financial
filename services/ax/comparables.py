@@ -40,6 +40,9 @@ def scale_evidence(inputs, as_of):
     province = inputs['province'] or ''
     rows = [r for r in data['scale'] if r['use_approval_date'] <= as_of and
             r['households'] > 0 and r['gross_floor_area_m2'] > 0]
+    eligible = [r for r in rows if households and province.startswith(r['province'])
+                and households / 2 <= r['households'] <= households * 2]
+    rows = eligible
     rows.sort(key=lambda r: (
         not province.startswith(r['province']),
         abs(r['gross_floor_area_m2'] - gfa) if gfa else 0,
@@ -49,9 +52,7 @@ def scale_evidence(inputs, as_of):
         r['project_id']))
     selected = [dict(r, gfa_per_household_m2=Decimal(r['gross_floor_area_m2']) / r['households'])
                 for r in rows[:5]]
-    usable = (len(selected) >= 3 and households and all(
-        province.startswith(r['province']) and households / 2 <= r['households'] <= households * 2
-        for r in selected))
+    usable = len(selected) >= 3
     return dict(classification='reference_only' if selected else 'insufficient_data',
                 observations=selected, sample_count=len(selected), edition=data['edition'],
                 gfa_per_household_m2=median([r['gfa_per_household_m2'] for r in selected]) if usable else None,

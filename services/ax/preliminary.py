@@ -6,6 +6,7 @@ from domain.quantity import c1_engine
 from domain.finance.c1_finance_bridge import quantity_valuation
 from services.review_ui.project_review import initialize_development_plan, initialize_project_finance
 from services.x1_consumer import session
+from services.x1_consumer.finance_input import unsupported_totals
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import PURPOSES, collect
@@ -57,10 +58,18 @@ def apply_conditions(request, intent):
             or set(changes) & set(fixed)):
         raise SessionError('ax_unsupported_or_fixed_condition', 422)
     plan = request['plan']
+    original = deepcopy(plan)
     for key, value in changes.items():
         if key in AREA:
             if not isinstance(value, str) or c1_engine.number(value, key, positive=True) is None:
                 raise ValueError('invalid area')
+            if key == 'assumed_total_gfa_m2' and plan['areas'].get(key) != value:
+                plan['areas']['observed_total_gfa_m2'] = None
+            if key in ('assumed_far_percent', 'assumed_far_gfa_m2'):
+                plan['areas']['observed_far_gfa_m2'] = None
+                plan['areas']['assumed_far_gfa_m2' if key == 'assumed_far_percent' else 'assumed_far_percent'] = None
+            if key == 'assumed_bcr_percent':
+                plan['areas']['building_footprint_m2'] = None
             plan['areas'][key] = value
         elif key == 'housing_units':
             products = plan.get('products') or []
@@ -88,7 +97,7 @@ def apply_conditions(request, intent):
                 if plan.get('allocations') is None:
                     plan['allocations'] = dict(general_sale=None, rental=None, member_including_reserved=None)
                 plan['allocations'][key] = value
-    if changes:
+    if plan != original:
         plan['evidence_status'] = 'assumed'
     return changes, fixed
 
@@ -147,6 +156,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
     except (ValueError, TypeError):
         raise SessionError('ax_conflicting_development_conditions', 422) from None
     plan = request['plan']
+    physical_change = (plan.get('total_units') != view['request']['plan'].get('total_units') or
+                       any(plan['areas'].get(k) != view['request']['plan']['areas'].get(k) for k in AREA))
+    if physical_change and request.get('p33_construction_total') is not None:
+        request.pop('p33_construction_total')
+        request['budget']['base_evidence']['construction'] = dict(status='unknown', source_ref=None,
+            as_of=None, vat_basis='unknown', note=None)
     rows = request['scenario'].get('price_rows')
     needs_market = ('public_sale_revenue' in purposes and
                     (not plan.get('products') or not rows or
@@ -157,6 +172,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
     if 'construction_cost' in purposes:
         wanted.add('development_scale')
     evidence = collect(dict(view, request=request), wanted)
+    if physical_change and 'construction_cost' in evidence:
+        evidence['construction_cost']['candidate_applicability'] = (
+            'Original project contract evidence requires reassessment for the modified plan.')
     assumptions = {}
     q = c1_engine.calculate(plan)
     scale = evidence.get('development_scale', {})
@@ -164,7 +182,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
     if ('construction_cost' in purposes and ratio and q['values']['total_gfa_m2'] is None
             and plan.get('total_units') and 'assumed_total_gfa_m2' not in fixed
             and not request.get('p33_construction_total')
-            and evidence['construction_cost']['evidence'].get('total_construction_cost_krw') is None
+            and (physical_change or evidence['construction_cost']['evidence'].get('total_construction_cost_krw') is None)
             and not (plan.get('construction_basis') == 'explicit' and
                      plan.get('construction_basis_area_m2') is not None)
             and not (source.get('project_review') or {}).get('identity_conflict')):
@@ -188,12 +206,13 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
             request['budget']['base_evidence']['general_sale'] = dict(
                 status='assumed', source_ref=supply['edition'], as_of=supply['reference_date'],
                 vat_basis='unknown', note='Comparable maximum advertised prices, preview only.')
-    request = initialize_project_finance(source, request, cost='construction_cost' in purposes,
+    request = initialize_project_finance(source, request, cost='construction_cost' in purposes and not physical_change,
                                          duration='construction_duration' in purposes)
 
     missing, limitations = [], [
         'Candidate is a preview; no candidate apply operation is provided by this path.',
         'Legal applicability remains unconfirmed and requires expert review.',
+        'Comparable notice maximum prices yield a hypothetical revenue scenario, not a verified target price, legal ceiling, revenue forecast or approved Finance input.',
     ]
     if 'development_scale' in purposes and not scale.get('observations'):
         missing.append('eligible_scope_and_edition_matched_development_scale')
@@ -217,9 +236,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent):
             missing.extend(item for item in finance.get('missing_inputs', []) if item not in missing)
     line_values = {line['id']: line.get('economic_total') for line in (finance or {}).get('lines', [])}
     metrics = (finance or {}).get('scoped_metrics') or {}
-    independent = 'semantic_reason' not in (finance or {})
-    cost_value = line_values.get('construction', metrics.get('cost_before_finance')) if independent else None
-    revenue_value = line_values.get('general_sale', metrics.get('revenue')) if independent else None
+    unavailable = (finance or {}).get('unavailable_metrics') or {}
+    invalid = unsupported_totals(request) if (finance or {}).get('semantic_reason') else set()
+    cost_value = (line_values.get('construction', metrics.get('cost_before_finance'))
+                  if 'cost_before_finance' not in invalid and 'cost_before_finance' not in unavailable else None)
+    revenue_value = (line_values.get('general_sale', metrics.get('revenue'))
+                     if 'revenue' not in invalid and 'revenue' not in unavailable else None)
     notice_ceiling = None
     if 'sale_prices' in assumptions:
         try:

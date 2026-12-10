@@ -88,7 +88,9 @@ def adjust(reverse, context, envelope, operation_id, intent):
     )
 
 
-WORKFLOWS = {'adjust': adjust}
+from .evidence import evidence
+
+WORKFLOWS = {'adjust': adjust, 'evidence': evidence}
 
 
 def execute(store, session_id, body):
@@ -97,10 +99,7 @@ def execute(store, session_id, body):
     operation_id = body['operation_id']
     if not isinstance(operation_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', operation_id):
         raise SessionError('p33_invalid_request')
-    context = store.reverse.baseline(session_id)
     envelope = store.get(session_id)
-    if envelope['event_version'] != context['baseline']['event_version']:
-        raise SessionError('risk_baseline_changed', 409)
 
     intent = body.get('intent')
     if 'message' in body:
@@ -116,4 +115,12 @@ def execute(store, session_id, body):
         raise SessionError('ax_ambiguous_request', 422)
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
+    if path == 'evidence':
+        result = evidence(store.reverse, None, envelope, operation_id, intent)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
+    context = store.reverse.baseline(session_id)
+    if envelope['event_version'] != context['baseline']['event_version']:
+        raise SessionError('risk_baseline_changed', 409)
     return WORKFLOWS[path](store.reverse, context, envelope, operation_id, intent)

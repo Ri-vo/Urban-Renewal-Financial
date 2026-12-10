@@ -18,3 +18,15 @@ Gemini를 거치지 않고 같은 경로를 실행하려면 `message` 대신 `in
 - `operation`을 기존 `POST /api/x1/sessions/{session_id}/reverse/result`에 보내면 P33 원본 결과를 조회할 수 있다. 사용자가 적용을 승인한 경우에만 `approval`에 `confirmed: true`를 더해 기존 `reverse/apply`에 보낸다. P33이 검증 후 새 대안 세션을 생성한다.
 - 서버의 `GEMINI_API_KEY`와 선택적 `AX_GEMINI_MODEL`을 사용한다. 기본 모델은 `gemini-3.5-flash-lite`다. Gemini에는 해석 지시와 사용자 요청문만 전달한다. 요청문에는 자격증명이나 비공개 사업 정보를 넣지 않는다.
 - 후속 업무는 `workflow.py`의 `WORKFLOWS`에 실제 구현 함수를 등록하고 해당 입력 검증과 Gemini 허용 경로를 함께 갱신한다.
+
+## 증거 조회 (#408)
+
+구조화 입력으로 현재 세션의 정확한 `catalog_id`와 필요한 필드를 전달한다. 자연어 해석은 기존 `adjust`에만 지원된다.
+
+```json
+{"operation_id":"evidence-1","intent":{"path":"evidence","catalog_id":"<현재 세션의 catalog_id>","required_fields":["development_plan","construction_contract","supply_announcements","housing_models"]}}
+```
+
+ProjectReview의 `EVIDENCE_FIELDS`와 `supply_announcements`, `housing_models`를 지원한다. 응답은 세션·원천 snapshot 결속, ProjectReview와 지역 근거, 공시 검색 결과, 공고 및 주택형 후보, 상충·비교 불가, 미충족 및 미지원 필드를 포함한다. 기존 공시 검색은 사업명으로 조회하며 결과는 모두 미확인 후보이다. 시장 검색은 현재 활성 또는 기존 고정 Market 판본에서 해당 지역의 최대 5페이지를 읽는다. `count`, `searched_rows`, `truncated` 및 판본을 확인해야 하며 자료 범위 자체도 부분적이다. 공급 후보는 이름과 주소의 기존 매칭 결과이며 주택형 조인은 공고 식별자 기준이다. 후보는 사업지 관계를 확정하거나 누락 필드를 충족시키지 않는다.
+
+세션의 사업지와 요청 사업지가 다르거나 조회 중 세션이 바뀌면 요청을 거절한다. 원천 snapshot이 바뀐 경우 상충 목록에 표시한다. 조회는 세션을 변경하지 않으며 기존 채택 및 승인 계약을 대체하지 않는다. 외부 원천 검색과 신규 수집은 지원하지 않는다.

@@ -90,6 +90,99 @@ def pf_reference(catalog_id):
                              'Reference candidates do not establish the project rate or balance.'])
 
 
+def development_rows(plan, quantity, scope):
+    """Flatten existing C1 values without recomputing or inferring unknowns."""
+    q = quantity or {}
+    values = q.get('values') or {}
+    specs = (
+        ('total_units', '총세대수', 'units'),
+        ('general_sale_units', '일반분양 세대수', 'units'),
+        ('member_units', '조합원·보류지 세대수', 'units'),
+        ('rental_units', '임대 세대수', 'units'),
+        ('legal_site_area_m2', '법정 대지면적', 'm2'),
+        ('total_gfa_m2', '총연면적', 'm2'),
+        ('far_counted_gfa_m2', '용적률 산입 연면적', 'm2'),
+        ('mathematical_far_percent', '산술 용적률', 'percent'),
+        ('bcr_percent', '건폐율', 'percent'),
+        ('construction_basis_area_m2', '공사비 산정 면적', 'm2'),
+    )
+    return [dict(field=key, label=label, value=values.get(key), unit=unit, scope=scope,
+                 status='available' if values.get(key) is not None else 'unavailable',
+                 reason=(q.get('issues') or {}).get(key) if values.get(key) is not None else
+                        (q.get('issues') or {}).get(key, 'quantity_unavailable'),
+                 evidence_status=q.get('evidence_status', plan.get('evidence_status')),
+                 evidence_ids=q.get('evidence_ids', plan.get('evidence_ids')),
+                 source_version=q.get('source_version', plan.get('source_version')),
+                 reference_date=q.get('reference_date', plan.get('reference_date')),
+                 plan_id=q.get('plan_id', plan.get('plan_id')),
+                 input_snapshot_hash=q.get('input_snapshot_hash'))
+            for key, label, unit in specs]
+
+
+def contract_rows(comparisons):
+    rows = []
+    for purpose, fields in (
+        ('construction_cost', (('total_construction_cost_krw', '공사비 총액', 'KRW'),
+                               ('unit_rate_p50_krw_m2', '대표 공사비 단가', 'KRW/m2'))),
+        ('construction_duration', (('base_months_p50', '대표 공사기간', 'month'),)),
+    ):
+        item = (comparisons.get(purpose) or {}).get('evidence') or {}
+        classification = item.get('classification', 'unavailable')
+        eligible = classification in ('direct_contract_evidence', 'supported_benchmark', 'reference_only')
+        for key, label, unit in fields:
+            value = item.get(key) if eligible else None
+            rows.append(dict(purpose=purpose, field=key, label=label, value=value, unit=unit,
+                             status=classification if value is not None else 'unavailable',
+                             scope='reference_not_adopted', source_ref=item.get('source_ref'),
+                             edition=item.get('edition') or item.get('benchmark_version'),
+                             reference_date=item.get('as_of'), sample_n=item.get('sample_n'),
+                             area_basis=item.get('area_basis'), vat_basis=item.get('vat_basis'),
+                             duration_semantics=item.get('duration_semantics'),
+                             requires_user_confirmation=item.get('requires_user_confirmation'),
+                             limitations=item.get('limitations', [])))
+    return rows
+
+
+def candidate_development(candidate):
+    # Only candidate development inputs and provenance cross this boundary.
+    # Economic metrics (including outcomes) are exclusively candidate_economics.
+    request = candidate.get('candidate_request') or {}
+    if not request:
+        return dict(status=candidate.get('status', 'unavailable'), reason=candidate.get('reason'),
+                    missing_inputs=candidate.get('missing_inputs', []))
+    quantity = candidate.get('quantity')
+    return dict(status='available' if quantity else 'partial', scope='unadopted_preliminary_candidate',
+                binding=candidate.get('binding'), plan=request.get('plan'), quantity=quantity,
+                schedule=request.get('project_schedule'), construction_duration=candidate.get('construction_duration'),
+                assumptions=candidate.get('assumptions', {}), evidence=candidate.get('evidence'),
+                legal=candidate.get('legal'), missing_inputs=candidate.get('missing_inputs', []),
+                limitations=candidate.get('limitations', []),
+                economics_section='candidate_economics')
+
+
+def next_checks(discovery, candidate, risk):
+    rows = [dict(item, producer='#412', scope='current_session')
+            for item in risk.get('research_priorities', [])]
+    # A fresh different edition is retained only as a reference, never merged.
+    found = discovery.get('reference_only') or discovery
+    scope = 'different_snapshot_reference' if 'reference_only' in discovery else 'current_session'
+    for field in found.get('missing_fields', []):
+        rows.append(dict(producer='#408', scope=scope, field=field, state='unconfirmed',
+                         reason='evidence_missing', binding=found.get('binding')))
+    for field in found.get('unsupported_fields', []):
+        rows.append(dict(producer='#408', scope=scope, field=field, state='unsupported',
+                         reason='evidence_field_unsupported', binding=found.get('binding')))
+    for conflict in found.get('conflicts', []):
+        rows.append(dict(producer='#408', scope=scope, field=conflict.get('field'),
+                         state=conflict.get('status'), reason=conflict.get('reason'),
+                         evidence=conflict, binding=found.get('binding')))
+    for field in candidate.get('missing_inputs', []):
+        rows.append(dict(producer='#410', scope='unadopted_preliminary_candidate', field=field,
+                         state='unconfirmed', reason='candidate_input_missing',
+                         binding=candidate.get('binding')))
+    return rows
+
+
 def report(snapshot):
     """Fixed section order and explicit chart/table datasets, no model-generated facts."""
     sections = snapshot['sections']
@@ -99,6 +192,13 @@ def report(snapshot):
     observed = market.get('observations') or {}
     analysis = observed.get('analysis') or {}
     supply = (market.get('reviewed_supply') or {}).get('prototypes') or []
+    development = sections['development']
+    candidate = development['candidate']
+    quantities = development_rows(development['current_plan'], development.get('current_quantity'),
+                                  'current_session')
+    if candidate.get('plan'):
+        quantities.extend(development_rows(candidate['plan'], candidate.get('quantity'),
+                                           'unadopted_preliminary_candidate'))
     tables = [
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
         dict(id='market_transactions', title='지역 실거래 표본 (조회 페이지)',
@@ -112,8 +212,10 @@ def report(snapshot):
              rows=(sections['evidence'].get('disclosures') or {}).get('items', []),
              state=sections['evidence'].get('status'), scope='unverified_reference_only'),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
-             rows=[dict(purpose=key, **comparison[key]) for key in
-                   ('construction_cost', 'construction_duration') if key in comparison]),
+             rows=contract_rows(comparison)),
+        dict(id='development_conditions', title='현재·미채택 후보 개발조건', rows=quantities,
+             candidate_status=candidate['status'], candidate_reason=candidate.get('reason'),
+             candidate_binding=candidate.get('binding')),
         dict(id='current_economics', title='현재 검토조건의 지원 경제지표',
              rows=sections['economics'].get('rows', []),
              binding=sections['economics'].get('binding')),
@@ -128,7 +230,7 @@ def report(snapshot):
         dict(id='pf_rates', title='PF 참고 금리 관측',
              rows=sections['pf'].get('observations', [])),
         dict(id='next_checks', title='추가 확인 및 재검토',
-             rows=sections['risk'].get('research_priorities', [])),
+             rows=sections['next_checks']),
         dict(id='review_limitations', title='자료 및 기능의 한계', rows=sections['limitations']),
     ]
     charts = []
@@ -151,14 +253,14 @@ def report(snapshot):
                            binding=sections['economics'].get('binding')))
     return dict(title='통합 수주 사전검토서 (Minimal)', tables=tables, charts=charts,
                 sections=[
-                    dict(id='profile', title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
-                    dict(id='market', title='분양시장', source_sections=['comparisons']),
-                    dict(id='contracts', title='유사사업 및 도급조건', source_sections=['comparisons']),
-                    dict(id='development', title='개발계획 및 Legal', source_sections=['development', 'legal']),
-                    dict(id='financing', title='Macro 및 PF', source_sections=['macro', 'pf']),
-                    dict(id='economics', title='지원 경제조건', source_sections=['economics', 'candidate_economics']),
-                    dict(id='risk', title='자금부담 및 Risk', source_sections=['risk']),
-                    dict(id='summary', title='종합 및 후속 확인', source_sections=['limitations'])])
+                    dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
+                    dict(id='market', table_ids=['market_transactions','market_supply'], title='분양시장', source_sections=['comparisons']),
+                    dict(id='contracts', table_ids=['contract_disclosures','contract_benchmark'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
+                    dict(id='development', table_ids=['development_conditions'], title='개발계획 및 Legal', source_sections=['development', 'legal']),
+                    dict(id='financing', table_ids=['pf_rates'], title='Macro 및 PF', source_sections=['macro', 'pf']),
+                    dict(id='economics', table_ids=['current_economics','candidate_economics'], title='지원 경제조건', source_sections=['economics', 'candidate_economics']),
+                    dict(id='risk', table_ids=['risk_sensitivity','risk_reverse'], title='자금부담 및 Risk', source_sections=['risk']),
+                    dict(id='summary', table_ids=['next_checks','review_limitations'], title='종합 및 후속 확인', source_sections=['next_checks', 'limitations'])])
 
 
 def review(reverse, context, envelope, operation_id, intent):
@@ -210,7 +312,8 @@ def review(reverse, context, envelope, operation_id, intent):
     economics = attempt(lambda: current_finance(view))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}
-    candidate = dict(status='not_requested', reason='current_core_totals_available')
+    candidate = (unavailable('project_identity_conflict') if identity_conflict else
+                 dict(status='not_requested', reason='current_core_totals_available'))
     if not identity_conflict and not {'revenue', 'cost_before_finance'} <= present:
         candidate = attempt(lambda: preliminary_workflow(
             reverse, None, envelope, operation_id,
@@ -224,11 +327,17 @@ def review(reverse, context, envelope, operation_id, intent):
     # report revenue basis. Keep only independent cost rows in that case.
     if (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price':
         for row in candidate_finance.get('rows', []):
-            if row['metric'] not in ('cost_before_finance', 'finance_cost'):
+            if row['metric'] != 'cost_before_finance':
                 row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
         candidate_finance.update(periods=None, pre_financing_summary=None,
                                  status='partial' if any(row['value'] is not None for row in
                                                          candidate_finance.get('rows', [])) else 'unavailable')
+        # Mirror the row-level exclusions in the canonical gap contract.
+        gaps = dict(candidate_finance.get('unavailable_metrics') or {})
+        for row in candidate_finance.get('rows', []):
+            if row['reason'] == 'notice_maximum_price_reference_only':
+                gaps[row['metric']] = dict(reason=row['reason'], missing_inputs=row['missing_inputs'])
+        candidate_finance['unavailable_metrics'] = gaps
     if candidate.get('notice_price_ceiling_revenue_krw') is not None:
         candidate_finance['notice_price_reference'] = dict(
             value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
@@ -261,10 +370,10 @@ def review(reverse, context, envelope, operation_id, intent):
             limits.append(dict(section=name, reason=item.get('reason') or item['status']))
     sections = dict(profile=profile, evidence=discovery, comparisons=comparisons,
                     development=dict(current_plan=plan, current_quantity=view.get('quantity_result'),
-                                     candidate=candidate),
+                                     candidate=candidate_development(candidate)),
                     legal=legal, macro=unavailable('macro_producer_not_connected'), pf=pf,
                     economics=economics, candidate_economics=candidate_finance,
-                    risk=risk, limitations=limits)
+                    risk=risk, next_checks=next_checks(discovery, candidate, risk), limitations=limits)
     snapshot = dict(schema_version='ax-review-minimal-1', binding=binding, sections=sections,
                     scope='live_read_only_review', archived=False)
     # Use a content hash, not a new persistence service or a claimed historical record.

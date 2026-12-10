@@ -103,3 +103,12 @@ Standard old/new prices, contract history, bilateral deltas, Macro, AX-411 and
 AX-426 connections remain explicitly pending; this does not close #427.
 Integration/runtime/actual-data validation is deferred to the Minimal AX
 combined verification.
+
+The report contract exposes candidate development inputs, C1 quantities and
+provenance separately from the canonical `sections.candidate_economics`.
+Raw candidate Finance, top-level revenue and economic outcomes are not exposed
+through `development.candidate`. Notice maximum-price hypotheses remain
+reference-only; dependent finance cost, margins, coverage and cash results
+are not supported in that case. The report includes flat C1 development and
+construction reference rows, section-to-table IDs, and source-scoped follow-up
+items from AX-408/410/412. No new producer calculation is introduced.

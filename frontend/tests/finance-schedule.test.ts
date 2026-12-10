@@ -43,6 +43,22 @@ test('whole-period assumptions preserve stored monthly evidence across mode chan
   assert.deepEqual(scheduleContext(applySchedule(request, restored, true))!.finance.schedule, activeEntries);
 });
 
+test('a total assumption preserves the API null horizon and allocation weights', () => {
+  const request = fixture();
+  request.scenario.periods = null;
+  request.scenario.receipt_weights = null;
+  request.scenario.payment_weights = null;
+  request.finance.schedule = null;
+  const draft = scheduleDraft(scheduleContext(request)!);
+  draft.costMode = 'total';
+  draft.values.cost_total = '100';
+  draft.values.cost_total_source = '운영 재현용 가정';
+  const edited = applySchedule(request, draft, true);
+  assert.equal(edited.scenario.periods, null);
+  assert.equal(edited.scenario.receipt_weights, null);
+  assert.equal(edited.scenario.payment_weights, null);
+});
+
 test('month expansion preserves existing amounts and independent allocations; new months stay missing',()=>{
   const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
   assert.equal(d.values['2026-11.fees_paid'],'3');

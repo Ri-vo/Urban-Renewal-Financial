@@ -294,7 +294,13 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
         },
       }
     : (Object.keys(keptBenchFields).length > 0 ? keptBenchFields : undefined);
-  return { ...rest, scenario: { ...request.scenario, ...result.scenario }, finance: result.finance,
+  const scenario = { ...request.scenario, ...result.scenario };
+  // Empty arrays are the editor's representation of an unset horizon. The
+  // C1 contract represents an unset horizon and its weights with null.
+  const scenarioWithHorizon = draft.months.length ? scenario : {
+    ...scenario, periods: null, receipt_weights: null, payment_weights: null,
+  };
+  return { ...rest, scenario: scenarioWithHorizon, finance: result.finance,
     ...(request.semantic_scope ? { semantic_scope: result.semantic_scope } : {}),
     ...(nextBenchmark ? { construction_benchmark: nextBenchmark as ReviewRequest['construction_benchmark'] } : {}),
     ...(terms ? { project_schedule: terms } : {}) };

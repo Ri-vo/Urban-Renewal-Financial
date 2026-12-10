@@ -55,7 +55,9 @@ is a modeled cost-coverage condition, not a bidding acceptance criterion.
 Optional `price_row_id` and `sale_price_krw` (exact KRW string per dwelling) specify
 one hypothetical price change; other price rows are fixed. Multiple eligible rows
 are not implicitly selected for reverse search. Existing Fixed Stress cost-only
-+10% is used with financing held fixed as an analysis assumption. P33 searches
++10% is used with financing held fixed as an automatic AX analysis assumption,
+not user confirmation. The stored stress result carries `ax_default_scenario`
+provenance; the direct Fixed Stress API retains its existing contract. P33 searches
 a bounded baseline-centered 16-point integer grid; the best grid point is not
 a global optimum. Stable child operation IDs reuse identical existing engine
 results on the same binding. Existing apply contract is required for any adoption.
@@ -63,7 +65,19 @@ Reference notice maxima remain reference-only; no inferred contract rate or VAT.
 Priorities use X1's available per-metric missing_inputs and preserve global missing
 inputs separately; AX-403's additional dependency and AX-411's rate/schedule
 producers are not duplicated. Current session observations are used without a
-new disclosure search. Missing or unsupported calculations retain partial results.
+new disclosure search. Related missing inputs on evidence findings are aliases
+to the existing engine's recorded gaps, not a second dependency graph or assurance
+that a single evidence check resolves a metric. Equal eligible comparison values
+are `reference_match`, not differences.
+The diagnosis `status` is scoped to implemented, selected analyses: `supported`
+means the selected calculations and core metrics are available, `partial` means
+some usable evidence or metrics exist but selected work is incomplete, and
+`blocked` means neither usable comparison/conflict evidence nor financial metrics
+is available. Each analysis also reports `analysis_status`; a completed P33
+infeasible grid is a supported analysis, not a satisfied target. Price scenarios
+not requested and pending #411 producers remain explicitly unavailable but do not
+by themselves make the implemented selected scope incomplete. No new analyses
+or automatic price scenarios are added.
 Structured assumption findings, sensitivity/reverse results, priorities and
 review conditions are intended for #427/#429/#430 consumption.
 Implementation only; runtime, regression, actual data and Gemini checks are

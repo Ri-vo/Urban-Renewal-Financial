@@ -69,11 +69,12 @@ def assumptions(view, comparisons, project):
                   and cost_evidence.get('vat_basis') in ('included', 'excluded')
                   and cost.get('vat_basis') == cost_evidence.get('vat_basis')
                   and construction_scope.get('includes_finance') is False)
+    difference = numeric_difference(applied, ref) if comparable else None
+    comparison_status = ('comparison_basis_unconfirmed' if difference is None else
+                         'reference_match' if Decimal(difference) == 0 else 'reference_difference')
     result.append(dict(field='construction_cost', applied=applied, unit=cost_unit,
                        applied_evidence=cost_evidence, reference=ref, reference_evidence=cost,
-                       status='reference_difference' if comparable and numeric_difference(applied, ref) is not None
-                       else 'comparison_basis_unconfirmed',
-                       difference=numeric_difference(applied, ref) if comparable else None,
+                       status=comparison_status, difference=difference,
                        reason='Comparable benchmark reference; confirm contract scope and date.'))
     schedule = request.get('project_schedule') or {}
     duration = (comparisons.get('construction_duration') or {}).get('evidence') or {}
@@ -166,12 +167,24 @@ def research_items(view, conflicts, findings, metrics, target_metric):
         priorities.append(dict(field=conflict.get('field') or 'project_identity',
                                affected_metrics=[], priority='P1', state='unconfirmed',
                                reasons=[conflict.get('reason')], evidence=conflict))
+    # Alias existing findings to the engine's recorded input names only.
+    # This is not a separate metric dependency table or a promise of resolution.
+    input_aliases = {
+        'construction_cost': ('construction', 'construction.vat_basis'),
+        'construction_semantics': ('construction', 'construction.vat_basis', 'semantic_scope'),
+        'sale_price': ('general_sale', 'general_sale.vat_basis'),
+    }
     for finding in findings:
         if finding['status'] in ('insufficient_evidence', 'comparison_basis_unconfirmed', 'review_required',
                                  'reference_difference'):
-            priorities.append(dict(field=finding['field'], row_id=finding.get('row_id'), affected_metrics=[],
+            aliases = input_aliases.get(finding['field'], ())
+            related = sorted(field for field in aliases if field in by_input)
+            affected = sorted({metric for field in related for metric in by_input[field]})
+            priorities.append(dict(field=finding['field'], row_id=finding.get('row_id'),
+                                   affected_metrics=affected, related_missing_inputs=related,
                                    priority='P3', state='unconfirmed', reasons=[finding['reason']],
-                                   evidence=finding))
+                                   evidence=finding,
+                                   limitation='Related existing engine gaps; this evidence check alone does not resolve them.'))
     if not metrics:
         priorities.append(dict(field='current_calculation', affected_metrics=[], priority='P1',
                                state='unconfirmed', reasons=['eligible_current_run_required']))
@@ -202,6 +215,53 @@ def attempt(fn):
         if error.code == 'risk_baseline_changed':
             raise
         return dict(status='blocked', reason=error.code)
+
+
+def analysis_state(item):
+    """Normalize existing engine outcomes without treating infeasibility as failure."""
+    if 'result' not in item:
+        status = item.get('status')
+        if status in ('solved', 'all_feasible', 'infeasible'):
+            return 'supported'
+        if status in ('running', 'incomplete', 'calculating'):
+            return 'partial'
+        return 'blocked'
+    reply = item['result']
+    if item.get('kind') == 'construction_cost':
+        result = reply.get('result') or {}
+        if result.get('state') == 'calculated':
+            return ('partial' if set(result.get('metric_reasons') or {}) & (CORE | GOALS)
+                    else 'supported')
+        return 'partial' if result.get('state') == 'calculating' else 'blocked'
+    points = reply.get('points') or []
+    if any(point.get('state') == 'calculated' for point in points):
+        return ('supported' if all(point.get('state') == 'calculated' and
+                    not any(isinstance(metric, dict) and metric.get('reason')
+                            for metric in (point.get('metrics') or {}).values())
+                    for point in points) else 'partial')
+    return 'partial' if reply.get('state') == 'calculating' else 'blocked'
+
+
+def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, rule):
+    """Assess the implemented, selected scope; pending producers remain explicit."""
+    selected = [item for item in sensitivity if item.get('kind') not in ('interest_rate', 'schedule')
+                and (item.get('kind') != 'sale_price' or intent.get('sale_price_krw') is not None)]
+    selected += [item for item in reversals if not (
+        item.get('variable') == 'sale_price_krw' and item.get('reason') == 'price_row_not_unique'
+        and intent.get('price_row_id') is None)]
+    usable_metrics = any(value is not None for value in metrics.values())
+    usable_evidence = bool(conflicts) or any(
+        (item.get('evidence') or item).get('classification') in
+        ('direct_contract_evidence', 'supported_benchmark', 'reference_only')
+        or item.get('state') in ('available', 'partial')
+        for item in comparisons.values())
+    if not usable_metrics:
+        return 'partial' if usable_evidence else 'blocked'
+    if (limitations or not usable_evidence
+            or any(metrics.get(name) is None for name in CORE | {rule['metric']})
+            or not selected or any(analysis_state(item) != 'supported' for item in selected)):
+        return 'partial'
+    return 'supported'
 
 
 def reverse_search(reverse, baseline, context, variable, row_index, current, rule):
@@ -281,7 +341,9 @@ def diagnose(reverse, context, envelope, request_id, intent):
                          receipt_delay_months=0, sales_start={}, streams=[], financing_fixed=True)
             sensitivity.append(dict(kind='construction_cost', terms=terms,
                                     result=attempt(lambda: store.run_fixed_stress(
-                                        baseline, operation_id(baseline, 'stress', terms), terms)),
+                                        baseline, operation_id(baseline, 'auto-stress', terms), terms,
+                                        automatic=True)),
+                                    assumption_origin='ax_default_scenario', user_confirmed=False,
                                     scope='hypothetical_cost_shock_financing_held_fixed'))
         else:
             sensitivity.append(dict(kind='construction_cost', status='blocked', reason='construction_cost_unavailable'))
@@ -325,8 +387,13 @@ def diagnose(reverse, context, envelope, request_id, intent):
                                    'user_goal' if 'goal' in intent else 'direct_cost_coverage_not_bid_approval')]
     conditions.extend(dict(field=item['field'], row_id=item.get('row_id'), status='unconfirmed',
                            reason=item['reasons'], affected_metrics=item['affected_metrics'],
-                           evidence=item.get('evidence'), binding=binding) for item in priorities)
-    return dict(path='diagnose', status='partial', operation_id=request_id, binding=binding,
+                           evidence=item.get('evidence'), related_missing_inputs=item.get('related_missing_inputs', []),
+                           binding=binding) for item in priorities)
+    status = diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, rule)
+    for item in sensitivity + reversals:
+        item['analysis_status'] = ('unsupported' if item.get('status') == 'unsupported' else analysis_state(item))
+    return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
+                operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,
                 sensitivity_results=sensitivity, reverse_results=reversals,
                 research_priorities=priorities, review_conditions=conditions,

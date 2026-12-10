@@ -22,6 +22,7 @@ LEGACY_FINANCE_FIELDS = frozenset({'opening_debt'})
 LEGACY_LOAN_FIELDS = frozenset({'limit', 'available_from', 'maturity', 'revolving'})
 LEGACY_SCHEDULE_FIELDS = frozenset({'equity_injection', 'debt_draw', 'principal_repayment', 'equity_distribution'})
 OPTIONAL_LOAN_METADATA = frozenset({'facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps'})
+FINANCE_COST_BASIS = 'interest_and_fees'
 LEGACY_RESULT_FIELDS = frozenset({'closing_debt', 'financing_sufficient', 'terminal_debt_unpaid',
                                   'maturity_unpaid', 'peak_debt_before_repayment'})
 
@@ -62,6 +63,41 @@ def _ratio(numerator, denominator):
         return None
     f = Fraction(numerator, denominator)
     return dict(numerator=f.numerator, denominator=f.denominator)
+
+
+def _after_finance(revenue, cost, finance_cost):
+    metrics = dict(finance_cost=finance_cost)
+    if revenue is not None and cost is not None:
+        balance = revenue - cost - finance_cost
+        metrics.update(
+            scoped_margin_after_finance=balance,
+            construction_and_financing_cost_coverage_ratio=_ratio(revenue, cost + finance_cost),
+            additional_funding_required=max(0, -balance),
+            remaining_funds=max(0, balance),
+        )
+    return metrics
+
+
+def _finance_cost_assumption(assumption, missing):
+    mode = assumption.get('mode') if isinstance(assumption, dict) else None
+    if mode in ('unknown', 'excluded', 'monthly'):
+        shape(assumption, ('mode',), 'finance.cost_assumption')
+        return
+    if mode not in ('total', 'range'):
+        raise ContractError('invalid_finance_cost_mode')
+    keys = ('total',) if mode == 'total' else ('lower', 'upper')
+    shape(assumption, ('mode', *keys), 'finance.cost_assumption')
+    for key in keys:
+        path = 'finance.cost_assumption.' + key
+        item = assumption[key]
+        if item is not None:
+            shape(item, ('value', 'status', 'unit', 'note', 'as_of'), path)
+            if item['status'] != 'assumed' or item['value'] is None:
+                raise ContractError('assumed_finance_cost_required:' + path)
+        evidence(item, 'KRW', path, missing)
+    if mode == 'range' and all(assumption[key] and assumption[key].get('value') is not None for key in keys):
+        if assumption['lower']['value'] > assumption['upper']['value']:
+            raise ContractError('finance_cost_range_order')
 
 
 def _independent(scenario, lines, periods):
@@ -118,7 +154,9 @@ def _unavailable_metrics(scoped, missing, project_cash_flow):
     cost = [m for m in missing if m in ('construction', 'construction.vat_basis')]
     fin = [
         m for m in missing
-        if m in ('scenario.periods', 'finance.schedule', 'financing_cost_requires_debt_schedule')
+        if m in ('scenario.periods', 'finance.schedule', 'financing_cost_requires_debt_schedule',
+                 'finance.cost_unknown', 'finance.cost_excluded', 'finance.cost_range')
+        or m.startswith('finance.cost_assumption.')
         or m.endswith(('.interest_paid', '.fees_paid'))
     ]
     sched = [m for m in missing if m in ('scenario.periods', 'general_sale.weights', 'construction.weights')]
@@ -144,6 +182,14 @@ def _unavailable_metrics(scoped, missing, project_cash_flow):
         elif items:
             if items == ['financing_cost_requires_debt_schedule']:
                 reason = 'financing_cost_requires_debt_schedule'
+            elif 'finance.cost_excluded' in items:
+                reason = 'finance_cost_excluded'
+            elif 'finance.cost_range' in items:
+                reason = 'finance_cost_range_only'
+            elif 'finance.cost_unknown' in items:
+                reason = 'finance_cost_unknown'
+            elif 'finance.monthly_cost_allocation_required' in items:
+                reason = 'finance_monthly_cost_allocation_required'
             elif metric == 'project_cash_flow' and 'general_sale.weights' in items and not rev and not cost:
                 reason = 'general_sale_payment_schedule_incomplete'
             else:
@@ -361,7 +407,18 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
             line(key, side, val, val, weights, provenance)
 
     shape(finance, ('opening_cash', 'opening_balance_date', 'loan', 'schedule'), 'finance',
-          optional=LEGACY_FINANCE_FIELDS)
+          optional=LEGACY_FINANCE_FIELDS | {'cost_assumption'})
+    assumption = finance.get('cost_assumption', {'mode': 'monthly'})
+    _finance_cost_assumption(assumption, missing)
+    mode = assumption['mode']
+    if 'cost_assumption' in finance:
+        common['finance_cost_assumption'] = dict(
+            **deepcopy(assumption), unit='KRW', basis=FINANCE_COST_BASIS,
+        )
+    if mode in ('unknown', 'excluded', 'range'):
+        missing.append('finance.cost_' + mode)
+    if mode != 'monthly':
+        missing.append('finance.monthly_cost_allocation_required')
     if finance['opening_balance_date'] is None:
         missing.append('finance.opening_balance_date')
     elif periods and finance['opening_balance_date'] != periods[0] + '-01':
@@ -377,22 +434,22 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note'):
         if loan.get(k) is not None and not isinstance(loan[k], str):
             raise ContractError('nonempty_text_required:loan.' + k)
-    if loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
+    if mode == 'monthly' and loan['interest_mode'] not in ('opening_balance_rate', 'explicit_schedule'):
         raise _loan_terms_error('unsupported_interest_mode', s, lines, periods)
     # annual_rate_bps does not drive any simplified cash flow or interest calculation.
-    if loan.get('annual_rate_bps') is not None:
+    if mode == 'monthly' and loan.get('annual_rate_bps') is not None:
         evidence(loan['annual_rate_bps'], 'bps_per_year', 'loan.annual_rate_bps', [])
-    if loan['interest_mode'] == 'opening_balance_rate':
+    if mode == 'monthly' and loan['interest_mode'] == 'opening_balance_rate':
         # opening_balance_rate accrued interest from the removed debt roll-forward schedule.
         missing.append('financing_cost_requires_debt_schedule')
-    schedule = finance['schedule']
+    schedule = finance['schedule'] if mode == 'monthly' else []
     if schedule is None:
         missing.append('finance.schedule')
         schedule = []
     if (not isinstance(schedule, list) or any(not isinstance(r, dict) for r in schedule)
             or (schedule and [r.get('month') for r in schedule] != periods)):
         raise ContractError('finance_schedule_must_match_periods')
-    if not schedule:
+    if mode == 'monthly' and not schedule:
         missing.append('finance.schedule')
     parsed = []
     for row in schedule:
@@ -409,19 +466,22 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
 
     if missing:
         scoped, priced_sale_rows, project_cash_flow, pre_financing_summary = _independent(s, lines, periods)
-        if loan['interest_mode'] == 'explicit_schedule' and parsed and all(
+        revenue, cost = scoped.get('revenue'), scoped.get('cost_before_finance')
+        if mode == 'total' and assumption['total'] is not None:
+            total = assumption['total']['value']
+            if total is not None:
+                scoped.update(_after_finance(revenue, cost, total))
+        if mode == 'range' and all(assumption[k] and assumption[k]['value'] is not None for k in ('lower', 'upper')):
+            common['finance_cost_scenarios'] = {
+                key: {metric: value for metric, value in _after_finance(revenue, cost, assumption[key]['value']).items()
+                      if value is not None}
+                for key in ('lower', 'upper')
+            }
+        if mode == 'monthly' and loan['interest_mode'] == 'explicit_schedule' and parsed and all(
                 row.get(field) is not None for row in parsed for field in ('interest_paid', 'fees_paid')):
             finance_cost = sum(row['interest_paid'] + row['fees_paid'] for row in parsed)
-            scoped['finance_cost'] = finance_cost
-            if scoped.get('revenue') is not None and scoped.get('cost_before_finance') is not None:
-                r, c, f = scoped['revenue'], scoped['cost_before_finance'], finance_cost
-                scoped.update(
-                    scoped_margin_after_finance=r - c - f,
-                    construction_and_financing_cost_coverage_ratio=_ratio(r, c + f),
-                    additional_funding_required=max(0, c + f - r),
-                    remaining_funds=max(0, r - c - f),
-                )
-        rate_dependency = loan['interest_mode'] == 'opening_balance_rate'
+            scoped.update(_after_finance(revenue, cost, finance_cost))
+        rate_dependency = mode == 'monthly' and loan['interest_mode'] == 'opening_balance_rate'
         unavailable = _unavailable_metrics(scoped, missing, project_cash_flow)
         return dict(**common, status='blocked_missing_inputs', missing_inputs=sorted(set(missing)),
                     scoped_metrics={key: value for key, value in scoped.items() if value is not None},
@@ -455,12 +515,9 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
     cost = sum(x['economic_total'] for x in lines if x['side'] == 'cost')
     finance_cost = sum(r['interest_paid'] + r['fees_paid'] for r in rows)
     economics = dict(scope=budget['coverage'], revenue=revenue, cost_before_finance=cost,
-                     finance_cost=finance_cost, scoped_margin_before_finance=revenue-cost,
-                     scoped_margin_after_finance=revenue-cost-finance_cost,
+                     scoped_margin_before_finance=revenue-cost,
                      construction_cost_coverage_ratio=_ratio(revenue, cost),
-                     construction_and_financing_cost_coverage_ratio=_ratio(revenue, cost + finance_cost),
-                     additional_funding_required=max(0, cost + finance_cost - revenue),
-                     remaining_funds=max(0, revenue - cost - finance_cost),
+                     **_after_finance(revenue, cost, finance_cost),
                      profit_basis='General-sale residential revenue, direct construction cost, and modeled financing cost only; not total project profit, accounting profit, or overall redevelopment feasibility.')
     return dict(**common, status='calculated', missing_inputs=[], economics=economics, periods=rows,
                 pre_financing_summary=pre_financing_summary,

@@ -5094,7 +5094,28 @@
           "scoped_metrics": {
             "type": "object",
             "description": "Independently available scenario measurements.",
-            "additionalProperties": {"type": ["integer", "boolean"]}
+              "additionalProperties": {
+                "oneOf": [
+                  {"type": "integer"},
+                  {"type": "boolean"},
+                  {"type": "object", "required": ["numerator", "denominator"], "properties": {
+                    "numerator": {"type": "integer"},
+                    "denominator": {"type": "integer", "minimum": 1}
+                  }}
+                ]
+              }
+            },
+            "finance_cost_assumption": {
+              "type": "object",
+              "description": "Current DEV1 finance-cost input with source and amount evidence.",
+              "required": ["mode"],
+              "properties": {"mode": {"enum": ["unknown", "excluded", "total", "range", "monthly"]}}
+            },
+            "finance_cost_scenarios": {
+              "type": "object",
+              "description": "Independent conditional lower and upper cost result. No scalar estimate is inferred.",
+              "required": ["lower", "upper"],
+              "properties": {"lower": {"type": "object"}, "upper": {"type": "object"}}
           },
           "status": {
             "enum": [

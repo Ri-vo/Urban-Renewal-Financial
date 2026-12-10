@@ -125,6 +125,8 @@ def calculate(request,expected):
         result.update(status='stale',economics=None,periods=None,reason='binding_mismatch')
         for k in ('scoped_metrics','priced_sale_rows','project_cash_flow','pre_financing_summary','financing_cost_dependency','lines','quantity','closing_cash','maximum_cash_deficit','no_modeled_cash_shortfall'):
             result.pop(k,None)
+        result.pop('finance_cost_scenarios', None)
+        result.pop('finance_cost_assumption', None)
         return result
     code=semantic_reason(request)
     if not code:
@@ -148,9 +150,11 @@ def calculate(request,expected):
         result.pop('project_cash_flow', None)
         result.pop('pre_financing_summary', None)
         return result
-    if unsupported := (unsupported_totals(request) if result.get('scoped_metrics') else set()):
+    if unsupported := (unsupported_totals(request) if result.get('scoped_metrics') or result.get('finance_cost_scenarios') else set()):
         for key in unsupported:
-            result['scoped_metrics'].pop(key, None)
+            (result.get('scoped_metrics') or {}).pop(key, None)
+            for scenario in (result.get('finance_cost_scenarios') or {}).values():
+                scenario.pop(key, None)
         result.pop('project_cash_flow', None)
         result.pop('pre_financing_summary', None)
         unavailable = result.setdefault('unavailable_metrics', {})

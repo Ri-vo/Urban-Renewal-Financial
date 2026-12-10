@@ -40,9 +40,16 @@ def projection(calculation, status, reason):
         state = 'stale' if status == 'stale' else 'not_calculated'
         output.update({name: metric(name, state, reason=reason) for name in METRICS})
         if calculation is not None and status == 'not_calculated':
-            output['missing_inputs'] = calculation['result'].get('missing_inputs', [])
-            if metrics := calculation['result'].get('scoped_metrics'):
+            result = calculation['result']
+            output['missing_inputs'] = result.get('missing_inputs', [])
+            if metrics := result.get('scoped_metrics'):
                 output['scoped_metrics'] = metrics
+            for key in ('finance_cost_assumption', 'finance_cost_scenarios'):
+                if key in result:
+                    output[key] = result[key]
+            margin = (result.get('scoped_metrics') or {}).get('scoped_margin_after_finance')
+            if margin is not None and (result.get('finance_cost_assumption') or {}).get('mode') == 'total':
+                output['scoped_margin_after_finance'] = metric('scoped_margin_after_finance', 'confirmed', margin)
         return output
 
     result = calculation['result']

@@ -9,6 +9,34 @@
 
 ## Invariants
 
+### DEV1 finance-cost inputs (#398)
+
+The X1 request carries optional `finance.cost_assumption`. Older requests retain the
+existing monthly schedule behavior when this field is absent. Its selected mode
+is part of the input binding, including the amounts and sources.
+
+| Mode | Calculation |
+| --- | --- |
+| `unknown` | Finance cost is unconfirmed. Independent metrics remain available. |
+| `excluded` | Finance cost is outside this review scope. Independent metrics remain available. |
+| `total` | `total` supplies an assumed whole-period KRW amount for interest paid and financing fees. Zero is an explicit amount. |
+| `range` | `lower` and `upper` supply whole-period assumptions. Each endpoint carries its own source and produces a conditional result. |
+| `monthly` | The existing explicit interest and fees schedule supplies both the total and monthly financing cash outflow. |
+
+Each assumption amount uses the DEV1 evidence shape with `status: assumed`,
+`unit: KRW`, integer `value`, source in `note`, and `as_of`. A null amount is
+missing. Range results use `finance_cost_scenarios.lower` and `.upper` on the
+current result. A complete total uses existing `scoped_metrics` keys and adds
+the partial after-finance balance when revenue and construction inputs qualify.
+The range has no scalar midpoint. The X1 semantic checks also apply to each endpoint.
+
+Whole-period assumptions leave the financed monthly ledger unavailable. The UI
+retains the existing monthly records while another mode is active. Construction
+payment patterns cover direct construction cash outflows only. Reuse for financing
+would require a separately defined and expressly approved allocation assumption.
+Risk/Reverse targets that require the monthly ledger remain gated. All values are
+limited to scenario economics and establish neither PF approval nor overall profit.
+
 P34의 공통 요청·Manifest·다운로드와 워크북 열 매핑은 [투자 검토 Excel 계약](INVESTMENT_EXPORT.md)에 기록한다.
 
 P33의 세션 역산 경로와 전송 예시는 [투자조건 역산 제품 인계](../../experiments/p33-integrated/PRODUCT_HANDOFF.md)에 있다. Risk의 기존 단변량 API와 별도로 현재 X1 Run을 바인딩한 선택 기능이다.

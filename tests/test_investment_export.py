@@ -168,6 +168,27 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
     assert all(r[1] is not None for r in summary if r[0] == '일반분양 수입(R)')
 
 
+def test_finance_cost_range_export_has_endpoints_without_monthly_financed_ledger():
+    def build_range():
+        pipeline = build_pipeline(calculate=False)
+        low = dict(value=0, status='assumed', unit='KRW', as_of='2026-12-10', note='Illustrative financing range')
+        pipeline.request['finance']['cost_assumption'] = dict(mode='range', lower=low, upper=dict(low, value=120))
+        assert pipeline.accept(pipeline.execute(pipeline.begin(), pipeline.screening_service))
+        return pipeline
+
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build_range)
+    result = session['view']['result']
+    before = result['scoped_metrics']['scoped_margin_before_finance']
+    _, data, book = workbook(InvestmentExports(store), make_request(session))
+    summary = list(book['심사 요약'].values)
+    assert next(row for row in summary if row[0] == '금융비용(F)')[1] is None
+    assert next(row for row in summary if row[0] == '비용 하한')[1:3] == (0, before)
+    assert next(row for row in summary if row[0] == '비용 상한')[1:3] == (120, before - 120)
+    assert any('Illustrative financing range' in row for sheet in book for row in sheet.values)
+    assert 'xl/charts/chart1.xml' not in ZipFile(BytesIO(data)).namelist()
+
+
 def test_sindang_p33_total_and_comparison_oracle():
     oracle = runpy.run_path(str(P33 / 'reference.py'))['reference']
     store = SessionStore(build_pipeline)

@@ -4,7 +4,7 @@ import type { StressState } from '../fixed-stress/useFixedStress';
 import type { CalculatedStress, StressTerms } from '../fixed-stress/contract';
 import { z } from 'zod';
 import { reviewState } from '../../state';
-import type { Session } from '../../contracts';
+import type { FinanceCostAssumption, FinanceCostScenarios, Session } from '../../contracts';
 import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
 import { useEffect, useRef, useState } from 'react';
 import { compactWon, displayWon, displayEok, exactWon, groupedDecimal } from './money-format';
@@ -23,6 +23,10 @@ const reasons: Record<string, string> = {
   recalculation_required: '입력이 변경되어 상단의 재산정 버튼 실행 필요',
   nonpositive_construction_cost: '직접공사비 단가·기준면적 또는 공사 총액 입력 필요 (상세 조건 → 공사비 산정 기준)',
   missing_required_inputs: '필수 입력 누락으로 일부 지표 미산정 (상세 조건에서 누락 항목 확인)',
+  finance_cost_excluded: '금융비용을 검토 범위에서 제외했습니다.',
+  finance_cost_unknown: '금융비용이 아직 확인되지 않았습니다.',
+  finance_cost_range_only: '하한·상한의 조건부 결과를 각각 표시합니다.',
+  finance_monthly_cost_allocation_required: '월별 이자·수수료 일정이 필요합니다.',
   financing_cost_requires_debt_schedule: '월별 명시 이자·수수료 일정(explicit_schedule) 입력 필요 (상세 조건 → 기간·수납·지급·금융비용 가정 수정)',
   general_sale_payment_schedule_incomplete: '분양 수납 시작월과 월별 납부 비율(합계 10,000 bps) 입력 필요 (상세 조건 → 기간·수납·지급·금융비용 가정 수정)',
 };
@@ -33,6 +37,11 @@ const lineLabels: Record<string, string> = {
 };
 
 function missingInputLabel(key: string): string {
+  if (key.startsWith('finance.cost_assumption.')) return '금융비용 가정 금액과 출처';
+  if (key === 'finance.cost_unknown') return '금융비용 미확인';
+  if (key === 'finance.cost_excluded') return '검토 범위에서 제외한 금융비용';
+  if (key === 'finance.cost_range') return '하한·상한 가정';
+  if (key === 'finance.monthly_cost_allocation_required') return '월별 명시 이자·수수료 일정';
   if (key === 'general_sale' || key === 'general_sale.vat_basis') {
     return '일반분양 단가·세대수 및 VAT 기준 (상세 조건 → 일반분양 주택형별 가격)';
   }
@@ -248,18 +257,39 @@ function briefManwon(value: number): string {
   return (integer < 0n ? '−' : '') + groupedDecimal(String(magnitude / 10000n)) + (fraction ? '.' + fraction : '');
 }
 
+export function FinanceCostDisclosure({ assumption, scenarios }: {
+  assumption?: FinanceCostAssumption; scenarios?: FinanceCostScenarios;
+}) {
+  if (!assumption || assumption.mode === 'monthly') return null;
+  if (assumption.mode === 'unknown') return <p>{reasons.finance_cost_unknown}</p>;
+  if (assumption.mode === 'excluded') return <p>{reasons.finance_cost_excluded}</p>;
+  if (assumption.mode === 'total') return assumption.total && <p>기간 전체 금융비용 가정 · 지급 이자와 금융 수수료 · 출처 {assumption.total.note}</p>;
+  return assumption.mode === 'range' && scenarios && <table>
+    <caption>금융비용 범위 가정의 조건부 결과 · 지급 이자와 금융 수수료</caption>
+    <thead><tr><th scope="col">적용 가정</th><th scope="col">금융비용</th><th scope="col">금융비용 후 부분 수지</th><th scope="col">가정 출처</th></tr></thead>
+    <tbody>{(['lower', 'upper'] as const).map(key => <tr key={key}>
+      <th scope="row">{key === 'lower' ? '비용 하한' : '비용 상한'}</th>
+      <td>{exactWon(scenarios[key].finance_cost)}</td><td>{exactWon(scenarios[key].scoped_margin_after_finance)}</td>
+      <td>{assumption[key]?.note}</td>
+    </tr>)}</tbody>
+  </table>;
+}
+
 export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [] }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[] }) {
   const result = reviewState.currentScopedResult(session);
   if (!result) return null;
   const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key] && (!brief || !summaryMetricKeys.includes(key)));
   const lines = (result.lines ?? []).filter(line => line.economic_total !== null || line.cash_total !== null);
   const unavailableMetrics = Object.entries(result.unavailable_metrics ?? {});
+  const assumption = result.finance_cost_assumption;
+  const scenarios = result.finance_cost_scenarios;
   if (!metrics.length && !lines.length && !result.priced_sale_rows?.length && !unavailableMetrics.length) return null;
   const chartMetrics = metrics.flatMap(([key,value]) => typeof value === 'number' && key !== 'duration' ? [{key,label:scopedMetricLabels[key],value}] : []);
   const chartRows = chartMetrics.length ? chartMetrics : lines.flatMap(line=>line.economic_total===null?[]:[{key:line.id,label:({general_sale:'일반분양',construction:'직접공사비'} as Record<string,string>)[line.id]??line.id,value:line.economic_total}]);
   const chartMax = Math.max(1,...chartRows.map(row=>Math.abs(row.value)));
   return <section aria-label="산출 가능한 범위" className={brief ? 'cv-brief-scoped' : undefined}>
     {!brief && <h3>산출 가능한 범위</h3>}
+    <FinanceCostDisclosure assumption={assumption} scenarios={scenarios} />
     {visual && chartRows.length>0 && <figure className="cv-surface pf-scoped-chart"><figcaption>현재 산출 가능 금액 · 부분 범위</figcaption><p>월별 자금수지가 아닌 현재 확인된 항목별 금액입니다.</p><dl>{chartRows.map(row=><div key={row.key}><dt>{row.label}</dt><dd><span className="pf-scoped-track"><i style={{width:`${Math.abs(row.value)/chartMax*100}%`,background:row.value<0?"#bd6c40":"#543e35"}}/></span><strong title={exactWon(row.value)}>{displayWon(row.value)}</strong></dd></div>)}</dl></figure>}
     {result.semantic_reason && <p className="bad">{semanticReasonText(result.semantic_reason)} · 이 확인에 의존하는 합계는 표시하지 않습니다.</p>}
     {(!brief || metrics.length > 0) && <dl className={brief ? 'cv-brief-scoped-metrics' : undefined}>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>

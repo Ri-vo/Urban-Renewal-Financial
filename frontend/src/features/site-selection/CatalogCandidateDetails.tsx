@@ -9,6 +9,7 @@ import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { atlasDocuments, atlasNumber, atlasQuantities, atlasSourceUrl, isCatalogSupplySource, readableAtlasSource, relationshipLabel } from './atlas-detail-evidence';
 import { displayLabel } from '../../shared/display-label';
+import { CvModal } from '../../shared/ui/CvModal';
 import type { PfEvidenceApi } from '../finance/PfEvidenceSearch';
 
 type Membership = Awaited<ReturnType<typeof loadCatalogMembership>>;
@@ -177,7 +178,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     loading: boolean;
   }>({ items: [], failedCount: 0, loading: false });
   const [adoptSupply, setAdoptSupply] = useState(false);
-  const [confirmed, setConfirmed] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [retry, setRetry] = useState(0);
   const evidenceCatalogIds = record?.regional_catalog_ids?.length
     ? record.regional_catalog_ids
@@ -271,7 +272,8 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   function connect() {
     const selected = lookup.source;
     const site = selected?.records?.[0];
-    if (!selected || !site || !project || !confirmed) return;
+    if (!selected || !site || !project) return;
+    setConfirmOpen(false);
     onSource({ source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: selected.snapshot_id,
       site_id: site.site_id, use_fallback: false, confirm_assumptions: true,
       ...(adoptSupply ? { regional_assumptions: ['total_units'] as ['total_units'] } : {}) }, selected, selected);
@@ -280,7 +282,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
     : connectLock ? null
     : onOpenCandidate ? <button type="button" className="primary" disabled={busy || switchBlocked} onClick={onOpenCandidate}>사업지 검토</button>
-    : <button type="button" className="primary" disabled={busy || !confirmed} onClick={connect}>
+    : <button type="button" className="primary" disabled={busy} onClick={() => setConfirmOpen(true)}>
         {currentReview ? '이 사업지로 검토 변경' : '이 사업지 검토 시작'}
       </button>);
   return <section className="cv-surface cv-atlas-detail atlas-project-detail" aria-label="사업지 상세">
@@ -308,14 +310,19 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         {project.status === 'catalog_only' && <p>미확인 자료는 검토 단계에서 별도 입력</p>}
         {!isActive && connectLock && <p>{connectLock}</p>}
         {!isActive && !connectLock && onOpenCandidate && switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}
-        {!isActive && !connectLock && !onOpenCandidate && <>
-          <label className="cv-atlas-confirm"><input type="checkbox" checked={confirmed} disabled={busy}
-            onChange={event => setConfirmed(event.target.checked)} /> 기록된 사업지와 검토 자료의 범위를 확인했습니다.</label>
+        {!isActive && !connectLock && !onOpenCandidate && <CvModal open={confirmOpen} onClose={() => setConfirmOpen(false)}
+          title={currentReview ? '이 사업지로 검토를 바꿀까요?' : '이 사업지로 검토를 시작할까요?'} className="atlas-start-confirm">
+          <p>검토는 기록된 사업지 자료와 카탈로그에 있는 범위 안에서 진행합니다. 자료에 없는 값은 자료 확인·물량 편집 단계에서 직접 입력하며, 입력한 값은 가정으로 표시됩니다.</p>
+          {currentReview && <p className="cv-tech">현재 검토({currentReview})는 이 사업지 검토로 바뀝니다. 보관하지 않은 검토는 이 탭에만 남습니다.</p>}
           {project.regional_evidence?.assumptions.total_units && <label className="cv-atlas-confirm">
             <input type="checkbox" checked={adoptSupply} disabled={busy}
               onChange={event => setAdoptSupply(event.target.checked)} /> 공급 {project.regional_evidence.assumptions.total_units.value.toLocaleString('ko-KR')}세대를 분석 가정으로 사용
           </label>}
-        </>}
+          <div className="cv-review-actions">
+            <button type="button" className="secondary" onClick={() => setConfirmOpen(false)}>취소</button>
+            <button type="button" className="primary" disabled={busy} onClick={connect}>확인하고 검토 시작</button>
+          </div>
+        </CvModal>}
       </> : connectLock && !catalogId ? <p>{connectLock}</p> : <p role="status">{lookup.error === 'unavailable' ? '검토 입력 미연결 · 카탈로그 기록과 필지 근거를 열람할 수 있습니다.'
         : lookup.error === 'failed' ? '사업지 검토 자료를 불러오지 못했습니다.' : '검토에 연결할 수 있는 자료를 확인하는 중입니다.'}</p>}
       {lookup.error === 'failed' && <button type="button" onClick={() => { setLookup({}); setRetry(count => count + 1); }}>검토 자료 다시 조회</button>}

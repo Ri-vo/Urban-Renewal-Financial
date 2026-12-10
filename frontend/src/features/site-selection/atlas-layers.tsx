@@ -478,11 +478,11 @@ export function useAtlasLayers(
   return {
     frame,
     primaryControls: <div className="atlas-primary-layers" role="group" aria-label="주요 지도 레이어">
-      <button type="button" className={zoningActive ? 'peak-button primary' : 'peak-button'} aria-pressed={zoningActive}
+      <button type="button" className="atlas-layer-chip" aria-pressed={zoningActive}
         onClick={toggleZoning}>용도지역</button>
-      <button type="button" className={showParcels ? 'peak-button primary' : 'peak-button'} aria-pressed={showParcels}
+      <button type="button" className="atlas-layer-chip" aria-pressed={showParcels}
         onClick={() => setShowParcels(value => !value)}>필지{showParcels && viewport && viewport.zoom < 14 ? ' (확대 시)' : ''}</button>
-      <button type="button" className={showBuildings ? 'peak-button primary' : 'peak-button'} aria-pressed={showBuildings}
+      <button type="button" className="atlas-layer-chip" aria-pressed={showBuildings}
         onClick={() => setShowBuildings(value => !value)}>건물{showBuildings && !eligible('buildings') ? ' (확대 시)' : ''}</button>
     </div>,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">

@@ -132,6 +132,7 @@ export function SpatialStudio({
   const [basisOpen, setBasisOpen] = useState(false);
   const [conditionsOpen, setConditionsOpen] = useState(false);
   const [showCompareDetails, setShowCompareDetails] = useState(false);
+  const [showEmptyRows, setShowEmptyRows] = useState(false);
 
   const dirty = useMemo(() => JSON.stringify(base) !== JSON.stringify(draft), [base, draft]);
   useEffect(() => {
@@ -298,7 +299,10 @@ export function SpatialStudio({
         primaryQuantityKeys.indexOf(a.key as typeof primaryQuantityKeys[number]) -
         primaryQuantityKeys.indexOf(b.key as typeof primaryQuantityKeys[number]),
     );
-  const detailRows = quantities.filter(row => !(primaryQuantityKeys as readonly string[]).includes(row.key));
+  // 12/10 · 기준안·수정안 모두 값이 없는 행은 '아직 값이 없는 항목'으로 접는다.
+  const isEmptyRow = (row: (typeof quantities)[number]) => row.a === null && row.b === null && !row.aNotApplicable && !row.bNotApplicable;
+  const emptyRows = quantities.filter(isEmptyRow);
+  const detailRows = quantities.filter(row => !(primaryQuantityKeys as readonly string[]).includes(row.key) && !isEmptyRow(row));
   const hasIncompatibleBasis = quantities.some(row => row.incompatibleBasis);
 
   const formatCell = (key: string, value: string | null, notApplicable = false) => {
@@ -377,77 +381,45 @@ export function SpatialStudio({
   }
 
   const primaryInputsDisabled = locked || applying;
+  function jumpTo(focusId: string | null, sectionId: string) {
+    requestAnimationFrame(() => {
+      const section = document.getElementById(sectionId);
+      section?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      const target = focusId ? document.getElementById(focusId) : section?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled])');
+      target?.focus({ preventScroll: true });
+    });
+  }
 
   return (
     <div className="cv-spatial-redesign">
-      {/* 2. Compact horizontal quantity summary */}
-      <section className="cv-spatial-kpi-grid" aria-label="핵심 개발 물량 요약">
-        <div className="cv-surface cv-spatial-kpi">
-          <span className="cv-spatial-kpi-label">전체 세대수</span>
-          <strong className="cv-spatial-kpi-value cv-num">
-            {summaryTotalUnits != null ? (
-              <>
-                {formatCountDisplay(summaryTotalUnits as number)} <small>세대</small>
-              </>
-            ) : (
-              '미확인'
-            )}
-          </strong>
-          {(summaryTotalUnits != null) && provenance.totalUnits.kind !== 'unknown' && (
-            <span className="cv-spatial-kpi-prov">{provenance.totalUnits.label}</span>
-          )}
-        </div>
-
-        <div className="cv-surface cv-spatial-kpi">
-          <span className="cv-spatial-kpi-label">일반분양</span>
-          <strong className="cv-spatial-kpi-value cv-num">
-            {summaryGeneralSale != null ? (
-              <>
-                {formatCountDisplay(summaryGeneralSale as number)} <small>세대</small>
-              </>
-            ) : (
-              '미확인'
-            )}
-          </strong>
-          {(summaryGeneralSale != null) && provenance.generalSale.kind !== 'unknown' && (
-            <span className="cv-spatial-kpi-prov">{provenance.generalSale.label}</span>
-          )}
-        </div>
-
-        <div className="cv-surface cv-spatial-kpi">
-          <span className="cv-spatial-kpi-label">총연면적</span>
-          <strong className="cv-spatial-kpi-value cv-num">
-            {summaryTotalGfa != null ? (
-              <>
-                {formatAreaDisplay(String(summaryTotalGfa), 2)} <small>㎡</small>
-              </>
-            ) : (
-              '미확인'
-            )}
-          </strong>
-          {(summaryTotalGfa != null) && provenance.totalGfa.kind !== 'unknown' && (
-            <span className="cv-spatial-kpi-prov">{provenance.totalGfa.label}</span>
-          )}
-        </div>
-
-        <div className="cv-surface cv-spatial-kpi">
-          <span className="cv-spatial-kpi-label">공사비 적용 면적</span>
-          <strong className="cv-spatial-kpi-value cv-num">
-            {hasContractTotal ? (
-              '해당 없음'
-            ) : summaryBasisArea != null ? (
-              <>
-                {formatAreaDisplay(String(summaryBasisArea), 2)} <small>㎡</small>
-              </>
-            ) : (
-              '미지정'
-            )}
-          </strong>
-          {(hasContractTotal || summaryBasisArea != null) && provenance.constructionBasis.kind !== 'unknown' && (
-            <span className="cv-spatial-kpi-prov">{provenance.constructionBasis.label}</span>
-          )}
-        </div>
-      </section>
+      {/* 2. 12/10 · 계산에 필요한 값: 채움 상태를 먼저 보이고, 누르면 그 입력칸으로 간다 */}
+      {(() => {
+        const items: { key: string; label: string; filled: boolean; value: ReactNode; action?: ReactNode }[] = [
+          { key: 'gfa', label: '총연면적', filled: summaryTotalGfa != null,
+            value: summaryTotalGfa != null ? <>{formatAreaDisplay(String(summaryTotalGfa), 2)}㎡{provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : '비어 있음',
+            action: <button type="button" className="secondary" onClick={() => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)}>입력</button> },
+          { key: 'sale', label: '일반분양 세대수', filled: summaryGeneralSale != null,
+            value: summaryGeneralSale != null ? <>{formatCountDisplay(summaryGeneralSale as number)}세대{provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
+            action: <button type="button" className="secondary" onClick={() => jumpTo(null, housingId)}>입력</button> },
+          { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || summaryBasisArea != null,
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : summaryBasisArea != null ? <>{formatAreaDisplay(String(summaryBasisArea), 2)}㎡{provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : '총연면적 입력 후 자동',
+            action: hasContractTotal || summaryBasisArea != null
+              ? <button type="button" className="secondary" onClick={() => { setBasisOpen(true); jumpTo(null, `${titleId}-basis`); }}>조정</button>
+              : <span className="cv-spatial-needs-auto">자동</span> },
+          { key: 'units', label: '전체 세대수', filled: summaryTotalUnits != null,
+            value: summaryTotalUnits != null ? <>{formatCountDisplay(summaryTotalUnits as number)}세대{provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
+            action: <button type="button" className="secondary" onClick={() => jumpTo(null, housingId)}>입력</button> },
+        ];
+        const filled = items.filter(item => item.filled).length;
+        return <section className="cv-surface cv-spatial-needs" aria-labelledby={`${titleId}-needs`}>
+          <div className="cv-spatial-needs-head"><h2 id={`${titleId}-needs`} className="cv-h2">계산에 필요한 값</h2><span>{items.length}개 중 {filled}개 입력</span></div>
+          <ul>{items.map(item => <li key={item.key} className={item.filled ? 'is-filled' : undefined}>
+            <span className="cv-spatial-needs-mark" aria-hidden="true">{item.filled ? '✓' : ''}</span>
+            <span className="cv-spatial-needs-text"><strong>{item.label}</strong><span>{item.filled ? '' : <span className="peak-sr-only">입력 필요 · </span>}{item.value}</span></span>
+            {item.action}
+          </li>)}</ul>
+        </section>;
+      })()}
 
       {/* 3. Main two-column workspace (45% / 55%) */}
       <div className="cv-spatial-grid">
@@ -705,8 +677,8 @@ export function SpatialStudio({
               aria-expanded={areaDetailOpen}
               onClick={() => setAreaDetailOpen(v => !v)}
             >
+              <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '▾' : '▸'}</span>
               <span>개발 면적 상세</span>
-              <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '⌄' : '›'}</span>
             </button>
 
             {areaDetailOpen && (
@@ -828,8 +800,8 @@ export function SpatialStudio({
                       aria-expanded={farInfoOpen}
                       onClick={() => setFarInfoOpen(v => !v)}
                     >
+                      <span className="cv-spatial-chevron" aria-hidden="true">{farInfoOpen ? '▾' : '▸'}</span>
                       <span>용적률 및 구성 면적 정보</span>
-                      <span className="cv-spatial-chevron" aria-hidden="true">{farInfoOpen ? '⌄' : '›'}</span>
                     </button>
                     {farInfoOpen && (
                       <div className="cv-spatial-info-grid">
@@ -930,15 +902,15 @@ export function SpatialStudio({
           </div>
 
           {/* Collapsible Section: Construction Basis */}
-          <div className="cv-spatial-collapsible">
+          <div className="cv-spatial-collapsible" id={`${titleId}-basis`}>
             <button
               type="button"
               className="cv-spatial-collapse-btn"
               aria-expanded={basisOpen}
               onClick={() => setBasisOpen(v => !v)}
             >
+              <span className="cv-spatial-chevron" aria-hidden="true">{basisOpen ? '▾' : '▸'}</span>
               <span>공사비 기준면적</span>
-              <span className="cv-spatial-chevron" aria-hidden="true">{basisOpen ? '⌄' : '›'}</span>
             </button>
 
             {basisOpen && (
@@ -1009,9 +981,12 @@ export function SpatialStudio({
                   <th scope="col">증감</th>
                 </tr>
               </thead>
-              <tbody>{mainRows.map(renderCompareRow)}</tbody>
+              <tbody>{mainRows.filter(row => !isEmptyRow(row)).map(renderCompareRow)}</tbody>
               <tbody id={`${titleId}-details`} hidden={!showCompareDetails}>
                 {detailRows.map(renderCompareRow)}
+              </tbody>
+              <tbody id={`${titleId}-empty`} hidden={!showEmptyRows} className="cv-spatial-empty-rows">
+                {emptyRows.map(renderCompareRow)}
               </tbody>
             </table>
           </div>
@@ -1022,16 +997,26 @@ export function SpatialStudio({
             </p>
           )}
 
-          <button
+          {detailRows.length > 0 && <button
             type="button"
             className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
             aria-expanded={showCompareDetails}
             aria-controls={`${titleId}-details`}
             onClick={() => setShowCompareDetails(v => !v)}
           >
-            <span>{showCompareDetails ? '세부 물량 접기' : '세부 물량 보기'}</span>
-            <span className="cv-spatial-chevron" aria-hidden="true">{showCompareDetails ? '⌄' : '›'}</span>
-          </button>
+            <span className="cv-spatial-chevron" aria-hidden="true">{showCompareDetails ? '▾' : '▸'}</span>
+            <span>{showCompareDetails ? '세부 물량 접기' : `세부 물량 ${detailRows.length}개 보기`}</span>
+          </button>}
+          {emptyRows.length > 0 && <button
+            type="button"
+            className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
+            aria-expanded={showEmptyRows}
+            aria-controls={`${titleId}-empty`}
+            onClick={() => setShowEmptyRows(v => !v)}
+          >
+            <span className="cv-spatial-chevron" aria-hidden="true">{showEmptyRows ? '▾' : '▸'}</span>
+            <span>아직 값이 없는 항목 {emptyRows.length}개</span>
+          </button>}
 
           {dirty && (
             <p className="cv-spatial-compare-status" role="status">
@@ -1109,8 +1094,8 @@ export function SpatialStudio({
           aria-controls={`${conditionsId}-body`}
           onClick={() => setConditionsOpen(v => !v)}
         >
+          <span className="cv-spatial-chevron" aria-hidden="true">{conditionsOpen ? '▾' : '▸'}</span>
           <h2 id={`${conditionsId}-heading`} className="cv-h2">사업 조건 상세</h2>
-          <span className="cv-spatial-chevron" aria-hidden="true">{conditionsOpen ? '⌄' : '›'}</span>
         </button>
 
         <div id={`${conditionsId}-body`} hidden={!conditionsOpen} className="cv-spatial-conditions-grid">

@@ -1,0 +1,146 @@
+/* 12/10 화면 정리 3단계 · 흐름 연결, 주 행동, 입력 순서, 숨은 기능 */
+
+/* 단계 표시 (진행 중인 검토 카드, 등록 순서) */
+.peak-app .peak-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.peak-app .peak-steps li { display:flex; align-items:center; gap:10px; font-size:14px; line-height:20px; color:var(--ink); }
+.peak-app .peak-steps li > span[aria-hidden] { flex:none; width:22px; height:22px; border-radius:11px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; background:var(--track); color:#8F8C82; }
+.peak-app .peak-steps li.is-done > span[aria-hidden] { background:var(--accent); color:#FFFFFF; }
+.peak-app .peak-steps li.is-now { font-weight:700; }
+.peak-app .peak-steps li.is-now > span[aria-hidden] { background:var(--selection); color:var(--accent); font-weight:700; }
+.peak-app .peak-steps li.is-todo { color:var(--muted); }
+
+/* 1-1 업무 홈 · 진행 중인 검토 */
+.peak-app .peak-continue { padding:20px 24px; display:flex; flex-direction:column; gap:12px; margin-bottom:16px; }
+.peak-app .peak-continue-meta { display:flex; flex-wrap:wrap; align-items:center; gap:10px; font-size:13px; line-height:20px; color:var(--muted); }
+.peak-app .peak-continue h2 { margin:0; font-size:22px; line-height:30px; }
+.peak-app .peak-continue h2 small { font-size:15px; font-weight:400; color:var(--muted); }
+.peak-app .peak-continue-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:24px; align-items:start; }
+.peak-app .peak-continue-next { display:flex; flex-direction:column; gap:6px; }
+.peak-app .peak-continue-next p { margin:0; font-size:15px; line-height:22px; }
+.peak-app .peak-continue-next .peak-continue-label { font-size:13px; line-height:20px; color:var(--muted); }
+.peak-app .peak-continue-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+@media (max-width: 760px) { .peak-app .peak-continue-body { grid-template-columns:1fr; } }
+
+/* 1-2 판단 보고서 · 등록 순서 */
+.peak-app .peak-register-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; border:1px solid var(--line); border-radius:12px; }
+.peak-app .peak-register-steps li { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:14px; padding:14px 16px; }
+.peak-app .peak-register-steps li + li { border-top:1px solid var(--line); }
+.peak-app .peak-register-steps li > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.peak-app .peak-register-steps li > div strong { font-size:15px; line-height:22px; }
+.peak-app .peak-register-steps li > div span { font-size:13px; line-height:20px; color:var(--muted); }
+.peak-app .peak-register-num { width:26px; height:26px; border-radius:13px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; background:var(--track); color:#8F8C82; }
+.peak-app .peak-register-steps li.is-done .peak-register-num { background:var(--accent); color:#FFFFFF; }
+.peak-app .peak-register-steps li.is-now .peak-register-num { background:var(--selection); color:var(--accent); font-weight:700; }
+.peak-app .peak-register-steps li.is-todo strong { color:var(--muted); }
+
+/* 지도 레이어 켜고 끄기: 밝은 칩, 켜지면 ✓ */
+.peak-app .atlas-map-toolbar .atlas-layer-chip { display:inline-flex; align-items:center; gap:4px; min-height:32px; padding:4px 12px; border:1px solid var(--control-line); border-radius:9999px; background:var(--surface); color:var(--strong-muted); font-size:13px; font-weight:500; box-shadow:none; cursor:pointer; }
+.peak-app .atlas-map-toolbar .atlas-layer-chip:hover { background:var(--surface-alt); }
+.peak-app .atlas-map-toolbar .atlas-layer-chip[aria-pressed="true"] { border-color:#E9C4AE; background:var(--selection); color:var(--accent); font-weight:700; }
+.peak-app .atlas-map-toolbar .atlas-layer-chip[aria-pressed="true"]::before { content:"✓"; font-size:12px; }
+.peak-app .atlas-map-toolbar .atlas-layer-chip:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+
+/* 2-2 자료 확인 · 시장 근거 */
+.peak-app .cv-screen-tabs-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
+.peak-app .cv-screen-tabs-row .peak-button { text-decoration:none; }
+.peak-app .p32-text-tabs { display:flex; flex-wrap:wrap; gap:4px 24px; margin:8px 0 0; border-bottom:1px solid var(--line); }
+.peak-app .p32-text-tabs [role=tab] { display:inline-flex; align-items:center; gap:6px; height:auto; min-height:40px; margin:0 0 -1px; padding:8px 2px; border:0; border-bottom:2px solid transparent; border-radius:0; background:transparent; box-shadow:none; color:var(--muted); font-size:15px; font-weight:500; cursor:pointer; }
+.peak-app .p32-text-tabs [role=tab]:hover { color:var(--ink); }
+.peak-app .p32-text-tabs [role=tab][aria-selected=true] { color:var(--ink); font-weight:700; border-bottom-color:var(--accent); }
+.peak-app .p32-text-tabs [role=tab]:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.peak-app .p32-tab-count { font-size:13px; font-weight:500; color:var(--muted); }
+.peak-app .p32-tab-panel { display:flex; flex-direction:column; gap:20px; padding-top:4px; }
+.peak-app .p32-check-cell { text-align:center; }
+.peak-app .p32-check-cell input { width:18px; height:18px; accent-color:var(--accent); cursor:pointer; }
+.peak-app .p32-table tr.is-selected > * { background:#FBF3EE; }
+.peak-app .p32-more-row { display:flex; justify-content:center; margin-top:8px; }
+
+/* 2-3 사업수지 산정 상태 띠 (사업수지·자금에서만) */
+.peak-app .pf-status-band { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; padding:10px 16px; border-radius:12px; background:#F7F2EA; }
+.peak-app .pf-status-band .peak-status { margin:0; padding:0; background:none; border:0; }
+.peak-app .pf-status-band button { min-height:32px; height:32px; padding:0 14px; font-size:14px; }
+.peak-app .p32-text-tabs [role=tab]:hover, .peak-app .p32-text-tabs [role=tab]:active, .peak-app .p32-text-tabs [role=tab]:focus { background:transparent; }
+.peak-app .p32-table:has(.p32-check-cell) thead th:last-child { text-align:center; }
+.peak-app .atlas-start-confirm p { font-size:15px; line-height:24px; }
+
+/* 3-1 물량 편집 · 계산에 필요한 값 */
+.peak-app .cv-spatial-needs { padding:20px 22px; display:flex; flex-direction:column; gap:12px; }
+.peak-app .cv-spatial-needs-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.peak-app .cv-spatial-needs-head h2 { margin:0; }
+.peak-app .cv-spatial-needs-head > span { font-size:14px; color:var(--muted); }
+.peak-app .cv-spatial-needs ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.peak-app .cv-spatial-needs li { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); }
+.peak-app .cv-spatial-needs li.is-filled { background:#FAF9F6; }
+.peak-app .cv-spatial-needs-mark { width:20px; height:20px; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; font-size:12px; border:1.5px solid var(--control-line); color:#FFFFFF; }
+.peak-app .cv-spatial-needs li.is-filled .cv-spatial-needs-mark { border-color:var(--accent); background:var(--accent); }
+.peak-app .cv-spatial-needs-text { display:flex; flex-direction:column; min-width:0; }
+.peak-app .cv-spatial-needs-text strong { font-size:15px; line-height:22px; }
+.peak-app .cv-spatial-needs-text > span { font-size:13px; line-height:20px; color:var(--muted); overflow-wrap:anywhere; }
+.peak-app .cv-spatial-needs li:not(.is-filled) .cv-spatial-needs-text > span { color:#8B441D; }
+.peak-app .cv-spatial-needs li button.secondary { min-height:32px; height:32px; padding:0 14px; font-size:14px; }
+.peak-app .cv-spatial-needs li .cv-link-button { font-size:14px; }
+@media (max-width: 900px) { .peak-app .cv-spatial-needs ul { grid-template-columns:1fr; } }
+.peak-app .cv-spatial-redesign .cv-spatial-card button[type=button]:is(.cv-spatial-collapse-btn,.cv-spatial-collapse-trigger) { justify-content:flex-start; }
+.peak-app .cv-spatial-needs-auto { font-size:13px; color:var(--muted); padding:0 6px; }
+.peak-app .cv-spatial-redesign .cv-spatial-card button.cv-spatial-compare-toggle { margin-top:4px; }
+
+/* 3-2 사업수지 · 조작 한 줄, 탭 줄 오른쪽 보조 링크 */
+.peak-app .pf-tabs-row { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 16px; border-bottom:1px solid var(--line); }
+.peak-app .pf-tabs-row .pf-tabs { border:0; }
+.peak-app .pf-tab-links { display:flex; flex-wrap:wrap; align-items:center; gap:4px 16px; padding-bottom:8px; }
+.peak-app .pf-tab-links .cv-link-button { min-height:28px; height:auto; padding:2px 0; border:0; background:transparent; box-shadow:none; color:var(--accent); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+.peak-app .pf-tab-links .cv-link-button:disabled { color:#8F8C82; text-decoration:none; cursor:default; }
+.peak-app .cv-finance-toolbar:empty { display:none; }
+
+/* 3-2 미산정 지표 표 */
+.peak-app .pf-missing { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.peak-app .pf-missing h4 { margin:0; font-size:16px; line-height:24px; }
+.peak-app .pf-missing-wrap { overflow-x:auto; border:1px solid var(--line); border-radius:12px; }
+.peak-app .pf-missing-table { width:100%; border-collapse:collapse; font-size:14px; line-height:20px; }
+.peak-app .pf-missing-table :is(th,td) { padding:10px 12px; text-align:left; vertical-align:middle; }
+.peak-app .pf-missing-table thead th { background:var(--surface-alt); font-size:13px; font-weight:600; color:var(--muted); }
+.peak-app .pf-missing-table tbody tr + tr { border-top:1px solid var(--line); }
+.peak-app .pf-missing-table tbody th { font-weight:700; white-space:nowrap; }
+.peak-app .pf-missing-table td small { display:block; font-size:12px; color:var(--muted); }
+.peak-app .pf-missing-actions { display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+.peak-app .pf-missing-actions button { min-height:30px; height:30px; padding:0 10px; font-size:13px; white-space:nowrap; }
+.peak-app .pf-missing > .cv-link-button { align-self:flex-start; }
+
+/* 금융 근거가 비었을 때 한 줄 */
+.peak-app .pf-evidence.pf-evidence-empty { padding:12px 18px; }
+.peak-app .pf-evidence-empty .pf-evidence-head p { margin:0; font-size:14px; line-height:22px; color:var(--muted); }
+.peak-app .pf-evidence-empty .pf-evidence-head p strong { color:var(--ink); }
+.peak-app .pf-evidence-empty .pf-evidence-sources { margin-top:12px; }
+.peak-app .pf-analysis-grid > * { min-width:0; }
+.peak-app .pf-missing-table { table-layout:fixed; }
+.peak-app .pf-missing-table col.pf-missing-metric { width:30%; }
+.peak-app .pf-missing-table col.pf-missing-state { width:76px; }
+.peak-app .pf-missing-table col.pf-missing-go { width:116px; }
+.peak-app .pf-missing-table tbody th { white-space:normal; }
+.peak-app .peak-app .pf-missing-table td, .peak-app .pf-missing-table td { white-space:normal; overflow-wrap:anywhere; word-break:keep-all; }
+.peak-app .pf-missing-actions { flex-direction:column; align-items:flex-end; }
+.peak-app .pf-missing > button.cv-link-button { min-height:28px; height:auto; padding:2px 0; border:0; background:transparent; box-shadow:none; color:var(--accent); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+
+/* 4-1 시나리오 분석 종류 카드 */
+.peak-app .pf-workspace.pf-workspace .pf-scenario-select { display:flex; flex-direction:column; align-items:stretch; gap:12px; padding:0; background:transparent; }
+.peak-app .pf-scenario-cards { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:10px; }
+.peak-app .pf-scenario-cards > button { display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-start; gap:4px; height:auto; min-height:0; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); box-shadow:none; color:var(--ink); text-align:left; font-weight:400; cursor:pointer; }
+.peak-app .pf-scenario-cards > button:hover { border-color:var(--control-line); background:var(--surface); }
+.peak-app .pf-scenario-cards > button[aria-pressed="true"] { border:2px solid var(--accent); padding:11px 13px; background:var(--surface); }
+.peak-app .pf-scenario-cards > button strong { font-size:15px; line-height:22px; }
+.peak-app .pf-scenario-cards > button > span:not(.cv-badge) { font-size:13px; line-height:19px; color:var(--muted); }
+.peak-app .pf-scenario-cards > button .cv-badge { margin-top:4px; font-size:12px; line-height:18px; padding:1px 8px; }
+.peak-app .pf-scenario-cards > button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+@media (max-width: 1100px) { .peak-app .pf-scenario-cards { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .peak-app .pf-scenario-cards { grid-template-columns:1fr 1fr; } }
+.peak-app .pf-workspace.pf-comparison-layout .pf-scenario-select .pf-comparison-scope { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin:0; padding:10px 16px; border:0; border-radius:12px; background:var(--surface); font-size:13px; }
+.peak-app .pf-workspace.pf-comparison-layout .pf-tabs-row { grid-column:1/-1; }
+.peak-app .pf-workspace.pf-comparison-layout .pf-evidence-slot { grid-column:1/-1; order:10; }
+
+/* 4-2 상세 조건 서랍 · 채움 상태와 참고 자료 */
+.peak-app .pf-drawer-progress { margin:0; padding:10px 14px; border-radius:10px; background:#F7F2EA; font-size:14px; line-height:22px; color:var(--warning); }
+.peak-app .pf-drawer-section { position:relative; }
+.peak-app .pf-drawer-status { position:absolute; top:14px; right:16px; z-index:1; font-size:13px; line-height:20px; color:#8B441D; pointer-events:none; }
+.peak-app .pf-drawer-status.is-filled { color:var(--accent); font-weight:600; }
+.peak-app .pf-drawer-reference { display:flex; flex-direction:column; gap:8px; margin-top:8px; padding-top:14px; border-top:1px dashed #D9D6CE; }
+.peak-app .pf-drawer-reference-title { margin:0; font-size:13px; line-height:20px; color:var(--muted); }

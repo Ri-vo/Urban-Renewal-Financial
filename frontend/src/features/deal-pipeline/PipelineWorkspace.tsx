@@ -45,6 +45,48 @@ export interface ReviewWorkspaceProps {
   /** Reports edits held only in the Review's editors; a Review remount would drop them. */
   onUnappliedChange?: (unapplied: boolean) => void;
   onDraftSaved?: () => void;
+  /** Summary of the review in progress, for Home's continue card. Null when no review is open. */
+  onReviewStatus?: (status: ReviewStatus | null) => void;
+}
+export type ReviewStage = 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision';
+export interface ReviewStatus {
+  label: string;
+  stage: ReviewStage;
+  planVersion: number | null;
+  calculation: '산정 완료' | '부분 산정' | '재산정 필요' | '미산정';
+  decided: boolean;
+  saved: boolean;
+  updatedAt: string;
+  capture?: () => void;
+}
+const reviewStages: [ReviewStage[], string][] = [[['screening'], '자료 확인'], [['spatial'], '물량 편집'], [['finance', 'reverse'], '사업수지·자금'], [['decision'], '판단 보고서']];
+function nextStep(status: ReviewStatus) {
+  if (status.calculation === '재산정 필요') return '조건이 바뀌었습니다. 사업수지·자금에서 다시 산정하세요.';
+  if (status.calculation === '미산정' || status.calculation === '부분 산정') return '사업수지·자금에서 빠진 값을 채우고 산정하세요.';
+  if (!status.decided) return '판단 보고서에서 판단과 메모를 기록하세요.';
+  return status.saved ? '판단 보고서에서 관리 사업 등록을 진행할 수 있습니다.' : '검토를 받은 제안에 보관하면 관리 사업으로 등록할 수 있습니다.';
+}
+function ContinueReviewCard({ status, busy, onContinue, onOpenProposal }: { status: ReviewStatus; busy: boolean; onContinue: () => void; onOpenProposal?: () => void }) {
+  const current = reviewStages.findIndex(([pages]) => pages.includes(status.stage));
+  return <section className="card peak-continue" aria-labelledby="continue-heading">
+    <div className="peak-continue-meta"><span className="cv-badge cv-b-brown">진행 중인 검토</span><span>마지막 작업 · {status.updatedAt}</span></div>
+    <h2 id="continue-heading">{status.label}{status.planVersion !== null && <small> · 개발안 v{status.planVersion}</small>}</h2>
+    <div className="peak-continue-body">
+      <ol className="peak-steps" aria-label="검토 단계">{reviewStages.map(([, label], index) => {
+        const state = index < current ? 'done' : index === current ? 'now' : 'todo';
+        return <li key={label} className={`is-${state}`} aria-current={state === 'now' ? 'step' : undefined}><span aria-hidden="true">{state === 'done' ? '✓' : index + 1}</span>{label}{state === 'now' && <span className="peak-sr-only"> · 현재 단계</span>}</li>;
+      })}</ol>
+      <div className="peak-continue-next">
+        <p className="peak-continue-label">다음 할 일</p>
+        <p>{nextStep(status)}</p>
+        <div className="peak-continue-actions">
+          <Button kind="primary" disabled={busy} onClick={onContinue}>이어서 검토하기</Button>
+          {status.saved ? onOpenProposal && <Button disabled={busy} onClick={onOpenProposal}>받은 제안에서 보기</Button>
+            : status.capture && <Button disabled={busy} onClick={status.capture}>받은 제안에 보관</Button>}
+        </div>
+      </div>
+    </div>
+  </section>;
 }
 const independentDraftKey = 'peak:independent-review:inputs';
 const proposalFilters = [['active', '검토 중'], ['held', '보류'], ['archived', '보관']] as const;
@@ -56,7 +98,8 @@ type ReviewSwitch = { deal: DealCase } | { mode: 'candidate' | 'assumed' } | { a
 const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-brown', '검토 계속': 'cv-b-brown', '조건 수정': 'cv-b-sand', '보류': 'cv-b-sand', '미선택': 'cv-b-muted', '보관됨': 'cv-b-muted', '확인 불가': 'cv-b-error' };
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, management, originProposalId } = useWorkspace();
-  const [homeTab, setHomeTab] = useState<'start' | 'existing'>('start');
+  const homeTab: 'start' | 'existing' = page === 'proposals' ? 'existing' : 'start';
+  const [reviewStatus, setReviewStatus] = useState<ReviewStatus | null>(null);
   const [proposalFilter, setProposalFilter] = useState<ProposalFilter>('active');
   const [addOpen, setAddOpen] = useState(false);
   const homeHeading = useRef<HTMLHeadingElement>(null);
@@ -211,7 +254,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         setSearch('');
       }
       openDeal(target.deal);
-      setHomeTab('existing');
+      if (page !== 'proposals') navigate('proposals');
     }
     else if ('add' in target) {
       if (register(target.add)) {
@@ -233,7 +276,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const references = siteReferences({ ...pipeline, cases: referenceCases });
   useEffect(() => {
     if (!originProposalId) return;
-    setHomeTab('existing');
     const origin = cases.find(deal => deal.local_deal_id === originProposalId);
     if (origin) {
       setProposalFilter(filterFor(origin));
@@ -250,8 +292,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     return overviews.get(deal.local_deal_id)?.decisionCode === 'hold' ? 'held' : 'active';
   }
   function showHomeTab(next: 'start' | 'existing') {
-    setHomeTab(next);
-    requestAnimationFrame(() => (next === 'start' ? homeHeading : reviewHeading).current?.focus());
+    navigate(next === 'start' ? 'home' : 'proposals');
   }
   function analysisStatus(id: string) {
     const live = liveReviews.current.get(id);
@@ -267,20 +308,21 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       .some(value => value?.normalize('NFKC').toLocaleLowerCase().includes(needle)));
   const recentCases = [...referenceCases].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   return <>
-    <div data-workspace-page="home" className="peak-workspace-home" hidden={page !== 'home'}>
+    <div data-workspace-page={page === 'proposals' ? 'proposals' : 'home'} className="peak-workspace-home" hidden={page !== 'home' && page !== 'proposals'}>
       {homeTab === 'start' ? <div className="peak-home-heading">
         <h1 ref={homeHeading} tabIndex={-1}>업무 홈</h1>
         <p>어떤 사업을 검토하시겠어요?</p>
       </div> : <div className="peak-home-heading peak-proposal-heading">
-        <button type="button" className="peak-home-link" disabled={busy} onClick={() => showHomeTab('start')}>‹ 업무 홈으로</button>
         <div>
-          <h1 ref={reviewHeading} tabIndex={-1}>제안 검토</h1>
+          <h1 ref={reviewHeading} tabIndex={-1}>받은 제안</h1>
           <Button disabled={busy || !!loaded.warning} kind="primary" aria-label="제안 추가" onClick={() => setAddOpen(true)}>＋ 제안 추가</Button>
         </div>
-        <p>받은 사업 제안을 등록하고 검토를 이어가세요.</p>
+        <p>받은 사업 제안과 보관한 검토를 모아 보고, 골라서 검토를 이어가세요.</p>
       </div>}
       <p className="peak-status" role="status">{message}</p>
-      {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className="peak-three">
+      {homeTab === 'start' && reviewStatus && <ContinueReviewCard status={reviewStatus} busy={busy} onContinue={() => navigate(reviewStatus.stage)}
+        onOpenProposal={activeId ? () => navigate('proposals') : undefined} />}
+      {homeTab === 'start' && <section aria-label="세 가지 업무 진입" className={`peak-three${reviewStatus ? ' is-secondary' : ''}`}>
         {[
           { image: 'entry-atlas', title: '새 사업지 찾기', description: '전국 정비사업 중 검토할 사업지를 찾아보세요.', label: '사업지 찾기', action: () => {
             requestSwitch({ mode: 'candidate' });
@@ -289,7 +331,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           { image: 'entry-assumed', title: '가정 기반 사업성 분석', description: '사업 조건을 직접 설정하고 예상 수익과 비용을 비교하세요.', label: '분석 시작하기', action: () => {
             requestSwitch({ mode: 'assumed' });
           } },
-        ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><h2>{item.title}</h2><p>{item.description}</p><Button kind="primary" disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
+        ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><h2>{item.title}</h2><p>{item.description}</p><Button kind={reviewStatus ? 'secondary' : 'primary'} disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
       </section>}
       {homeTab === 'start' && <section className="peak-recent" aria-labelledby="recent-heading">
         <h2 id="recent-heading">최근 등록한 제안</h2>
@@ -319,7 +361,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
           <span className="peak-managed-badges"><span>{`기준계획 v${project.baselineVersion}`}</span>{project.pendingChanges !== null && project.pendingChanges > 0 && <span>{`영향 검토 ${project.pendingChanges}건`}</span>}</span>
           <a className="peak-button" href={`#/manage/${project.id}`}>관리 페이지</a></div>)}
       </section>}
-      <CvModal open={addOpen && homeTab === 'existing' && page === 'home'} onClose={() => setAddOpen(false)} title="제안 추가">
+      <CvModal open={addOpen && page === 'proposals'} onClose={() => setAddOpen(false)} title="제안 추가">
         <div className="cv-review-bar">
         <form className="cv-review-add" onSubmit={event => {
           event.preventDefault(); const fields = new FormData(event.currentTarget); const name = String(fields.get('name') ?? '').trim(); if (!name) return;
@@ -446,6 +488,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
       proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'}
       // A saved proposal already owns its review; capturing it again would register a duplicate and move the live session.
-      onCapture={active ? undefined : capture} onBusyChange={setBusy} onUnappliedChange={setUnapplied} />
+      onCapture={active ? undefined : capture} onBusyChange={setBusy} onUnappliedChange={setUnapplied} onReviewStatus={setReviewStatus} />
   </>;
 }

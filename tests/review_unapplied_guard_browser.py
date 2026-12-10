@@ -24,8 +24,8 @@ def run():
                 results.get_by_role('button', name='검색', exact=True).click()
                 results.get_by_role('button', name=name, exact=True).click()
                 detail = page.get_by_role('region', name='사업지 상세')
-                detail.get_by_role('checkbox', name='기록된 사업지와 검토 자료의 범위를 확인했습니다.').check()
                 detail.get_by_role('button', name=action, exact=True).click()
+                page.get_by_role('dialog').get_by_role('button', name='확인하고 검토 시작', exact=True).click()
 
             start_review()
             expect(page).to_have_url(f'{origin}/#/screening')

@@ -244,7 +244,7 @@ test('HousingPrices: 가격 행이 없으면 안내와 행 만들기 버튼, 형
   assert.equal(locked.root.findAllByType('button').find((b: any) => texts(b.children) === '주택형으로 가격 행 만들기').props.disabled, true);
 
   const none = await render(housing(make([], [])));
-  assert.match(texts(none.toJSON()), /일반분양 주택형이 아직 없습니다\. 공간 스튜디오에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다/);
+  assert.match(texts(none.toJSON()), /일반분양 주택형이 아직 없습니다\. 물량 편집에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다/);
   assert.equal(none.root.findAllByType('button').length, 0);
 
   const bad = await render(housing(make([product('A', 100)], [{ row_id: 'r', type_id: 'A', units: 100, price_krw: -5 }])));

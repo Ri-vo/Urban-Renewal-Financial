@@ -131,6 +131,8 @@ test('#293 proposal history shows access failure and damaged records apart from 
   const { PipelineWorkspace } = await import('../src/features/deal-pipeline/PipelineWorkspace');
   const { PIPELINE_KEY, draftKey } = await import('../src/features/deal-pipeline/pipeline');
   const render = async () => {
+    // '받은 제안' is its own route now; each render starts from Home again.
+    location.hash = '#/home';
     let r!: ReactTestRenderer;
     await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
     await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('제안 확인하기'))!.props.onClick(); });
@@ -147,6 +149,7 @@ test('#293 proposal history shows access failure and damaged records apart from 
   assert.equal(data.get(draftKey(A) + ':runs'), '{bad');
   // Recovery: the damaged record moves to a separate key (kept, not deleted) and the history starts empty again.
   {
+    location.hash = '#/home';
     let r!: ReactTestRenderer;
     await act(async () => { r = create(<WorkspaceShell><PipelineWorkspace Review={Review} /></WorkspaceShell>); });
     await act(async () => { r.root.findAll(node => node.type === 'button').find(node => text(node).includes('제안 확인하기'))!.props.onClick(); });

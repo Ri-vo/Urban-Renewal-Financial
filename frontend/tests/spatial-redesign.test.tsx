@@ -352,7 +352,8 @@ test('SpatialStudio는 4개 KPI 요약, 기본 접힘 상세, 통합 주택형 �
   assert.match(html, /전체 세대수/);
   assert.match(html, /일반분양/);
   assert.match(html, /총연면적/);
-  assert.match(html, /공사비 적용 면적/);
+  assert.match(html, /계산에 필요한 값/);
+  assert.match(html, /공사비 기준면적/);
   assert.match(html, /983/);
   assert.match(html, /135/);
   assert.match(html, /147,240\.4/);

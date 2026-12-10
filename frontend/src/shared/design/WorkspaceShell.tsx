@@ -65,6 +65,7 @@ export function WorkspaceShell({
     document.title = `peak · ${{
       landing: '정비사업 개발 검토',
       home: '업무 홈',
+      proposals: '받은 제안',
       atlas: '후보 목록·지도',
       screening: '자료 확인',
       spatial: '물량 편집',
@@ -81,8 +82,8 @@ export function WorkspaceShell({
       window.scrollTo(0, 0);
     }
   }, [page, managementProjectId, managementAtlasProjectId]);
-  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
-    {home && <StageIcon icon="home" active={page === 'home'} />}{label}
+  const navLink = (target: WorkspacePage, label: string, icon?: 'home' | 'inbox') => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={icon ? 'peak-nav-home' : 'peak-nav-link'}>
+    {icon && <StageIcon icon={icon} active={page === target} />}{label}
   </a>;
   return <WorkspaceContext value={{
     page,
@@ -117,7 +118,8 @@ export function WorkspaceShell({
         <aside className="peak-sidebar">
           <a className="peak-logo" href="#/" aria-label="peak 소개로 이동"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a>
           <nav aria-label="peak 작업 흐름">
-            {navLink('home', '업무 홈', true)}
+            {navLink('home', '업무 홈', 'home')}
+            {navLink('proposals', '받은 제안', 'inbox')}
             <p className="peak-nav-caption">작업 단계</p>
             <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
             <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
@@ -151,11 +153,12 @@ function StageIcon({
   icon,
   active
 }: {
-  icon: 'home' | 'pin' | 'cube' | 'flag' | 'clipboard';
+  icon: 'home' | 'inbox' | 'pin' | 'cube' | 'flag' | 'clipboard';
   active: boolean;
 }) {
   const path = {
     home: <><path d="M4 11l8-6 8 6v8H4z" /><path d="M10 19v-5h4v5" /></>,
+    inbox: <><path d="M4 13l2.5-7h11L20 13v6H4z" /><path d="M4 13h4.5l1 2h5l1-2H20" /></>,
     pin: <><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="10" r="2.2" /></>,
     cube: <><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>,
     flag: <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />,

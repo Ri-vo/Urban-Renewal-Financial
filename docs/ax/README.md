@@ -21,16 +21,20 @@
 | D3 | [05_CALCULATION_ENGINES.md](05_CALCULATION_ENGINES.md) | 주요 계산 엔진 및 지표 의존성 작성 완료 (정적 검토) | Chat |
 | D4 | [07_RESEARCH_INVENTORY.md](07_RESEARCH_INVENTORY.md), [08_CAPABILITY_LIMITS.md](08_CAPABILITY_LIMITS.md) | 주요 연구 자산 및 지원 한계 작성 완료 (정적 검토) | Chat |
 | D5-A | [03_DB_SCHEMA.md](03_DB_SCHEMA.md) | 주요 DDL 및 기존 PR 운영/격리 검증 근거 보강 완료 | Chat |
-| D5-B | 03_DB_SCHEMA.md 보완 | G01~G10 잔여 검증 미착수 | Codex (D6-B와 동일 Queue) |
+| D5-B | [03_DB_SCHEMA.md §10](03_DB_SCHEMA.md#10-d5-b-검증-결과) | G01~G10 검증 결과 및 미검증 경계 기록 완료 | Codex |
 | D6-A | [04_DATA_LINEAGE.md](04_DATA_LINEAGE.md) | 기존 생산·결합·소비 경로 및 추가 소스 검토 완료 | Chat |
-| D6-B | 04_DATA_LINEAGE.md 보완 | L01~L07을 D5-B G01~G10과 통합 검증, 미착수 | Codex (D5-B와 동일 Queue) |
+| D6-B | [04_DATA_LINEAGE.md §10](04_DATA_LINEAGE.md#10-d5-bd6-b-통합-검증-결과) | L01~L07 통합 검증 및 소비 경로 기록 완료 | Codex |
 | D7 | 09_AX_IMPLEMENTATION_MAP.md | 미착수 | Chat |
 
 미착수 문서명은 제안 경로이며 존재를 가정하지 않는다. 범위가 커지면 단계 내 독립 커밋으로 분리한다. D5/D6은 기존 문서 및 확인 가능한 실제 코드로 Chat에서 A단계 초안을 먼저 작성하고, Codex는 B단계에서 누락·상충·미검증 및 관련 변경분을 표적 검증한다. SOURCE_VERIFIED는 DDL/소스 확인이며 운영 실측이 아니다. HISTORICAL/UNVERIFIED/CONFLICT/MISSING을 구분하고, 기존 PR의 운영 확인(REPORTED_OPERATIONAL)과 격리/로컬 시험(REPORTED_TEST)은 당시 보고 범위에서만 재사용한다. 전수 재조사 및 실측 추정은 하지 않는다.
 
 ### 재개 지점
 
-다음은 **D5-B/D6-B 통합 잔여 검증 (Codex 1개 Queue)**이다. [D5 §10](03_DB_SCHEMA.md#10-d5-b-보완-목록-codex의-좁은-작업-범위)의 G01~G10과 [D6 §10](04_DATA_LINEAGE.md#10-d5-bd6-b-통합-검증-인계)의 L01~L07은 동일 backlog의 스키마/소비 관점이다. 두 문서의 기존 확인·PR 보고와 최신 관련 변경분을 먼저 읽고 미검증·누락·상충만 보완한다. 각 항목의 근거/확인 상태를 양쪽에 연결하고 전수 재검증·새 수집·DB 쓰기·제품 코드 변경은 제외한다. 필요한 실제 운영 메타데이터/대표 표본만 승인된 read-only 경로에서 확인한다. 이후 D7 AX 이슈별 통합 지도를 Chat에서 작성한다.
+다음은 **D7 AX 구현 지도 (후속 Chat)**다. D5의 G01~G10과 D6의 L01~L07은 같은 검증 결과이며 두 문서의 §10을 함께 참조한다. D7은 공통 실행·권한·승인 계약에서 각 이슈의 기존 경로와 남은 구현을 연결한다. 아래 D7 인계의 검증 범위를 유지한다.
+
+D5-B/D6-B 검증 범위: main `207ad9ccf70a5b13681f79123785eeb4c3078219`의 DDL 및 사업지·시장·PF·공시·공간 생산/소비 코드, 선행 커밋 이후 #247·#238/#307/#328·#299·#404 관련 변경을 대조했다. 조회용 Source & Geo DB에서 0001~0008, scoped registry의 active/previous 및 market 6개 member, View 메타데이터만 확인했다. 배포 환경설정, 전국 커버리지·실제 공급 결합률, 공식 법적 적용, Business/Vector 운영 세부는 미검증이다.
+
+D7에서 우선 사용할 경계는 고척4의 검증된 공고 가격행과 범용 사업 ID→시장 공고 결합 공백, 역사 자료의 현재 판본 비승계, PF 신규 금리 채택 차단과 명시 월별 금융비용이다. 운영·격리 표본은 [스키마 §8](03_DB_SCHEMA.md#8-기존-검증-결과-및-pr-근거-historical)의 판본과 한계를 보존한다.
 
 D6-A 검증 범위: main `ede86669482df465635547242f914d2cee3561ae` 기준 대표 수집/적재 함수, market bundle manifest 및 6개 member, 거래-PNU-REB, 공고-주택형/경쟁률, PF 관측 키, 도급공시 조회 게이트, 사업지 검토와 세션 결속, 계획 조회 코드 및 기존 PR 보고. 운영 DB/API/테스트 재실행 및 전체 JSON·join 대조는 미수행. 정비사업 ID→공급 공고 직접 결합은 미검증. D5의 G 항목에 D6의 추가 확인 범위를 연결했다.
 
@@ -48,7 +52,7 @@ D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 �
 
 ### D7 인계 — 공통 Review Snapshot 및 변경 영향 분석 (2026-12-10, LIMITED)
 
-연구 기준 main `8f4c45fc66803e93c662c855476575e1f0da454b`. 방법론 연구는 사용자 승인으로 종료하고 실제 제품 검증을 해당 이슈에 이관한다. D7 작성 및 D5-B/D6-B 잔여 검증은 완료로 처리하지 않는다.
+연구 기준 main `8f4c45fc66803e93c662c855476575e1f0da454b`. 방법론 연구는 사용자 승인으로 종료하고 실제 제품 검증을 해당 이슈에 이관한다. 이 연구의 완료 범위에는 D7 작성이 포함되지 않는다. D5-B/D6-B 검증 결과는 위 진행표와 두 문서의 §10에 기록했다.
 
 | 책임 | 소유/참조 |
 | --- | --- |

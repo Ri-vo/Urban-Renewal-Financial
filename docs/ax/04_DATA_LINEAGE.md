@@ -1,9 +1,9 @@
 # AX 기술 지식 기반 — 04 데이터 생산·결합·소비 지도
 
-- D6-A 초안. 기준 main `ede86669482df465635547242f914d2cee3561ae` (2026-12-09 KST).
+- D6-B 통합 검증 완료(검토 SHA 및 범위는 §10). D6-A 초안 기준 main `ede86669482df465635547242f914d2cee3561ae` (2026-12-09 KST).
 - 목적: 기존 데이터와 실행 경로로 AX 업무를 구성할 수 있도록 생산자→저장→판본→결합→조회→채택→계산을 연결한다. 신규 수집기/조인/제품 기능의 구현이 아니다.
 - 근거 수준은 [D5 스키마 §1](03_DB_SCHEMA.md)과 동일. D6에서 직접 본 함수 본문/SQL은 SOURCE_VERIFIED, 기존 코드 조사 및 D1~D5의 원본 검토는 해당 문서 참조, 과거 PR의 실제 운영 및 격리 검증은 REPORTED_OPERATIONAL/REPORTED_TEST로 구분한다. PR별 수치·한계·병합 SHA는 [D5 §8](03_DB_SCHEMA.md#8-기존-검증-결과-및-pr-근거-historical)에 모아 두었다.
-- 실제 운영 DB/API 호출, 기존 연구/시험 재실행, 전체 함수/JSON schema/DDL의 완전한 대조는 하지 않았다. G01~G10 잔여 항목은 D5-B와 D6-B의 공통 확인 대상으로 삼는다.
+- D6-B 운영 확인은 마이그레이션 및 판본 메타데이터에 한정했다. 기존 연구·시험·전수 대사 및 실제 운영 API 조회는 재실행하지 않았다.
 
 ## 1. 공통 흐름
 
@@ -41,13 +41,17 @@ flowchart TD
 | 검증·선택 | [edition_validation._catalog/validate_dataset](../../services/source_geo/edition_validation.py), 지역 validate_regional_catalog; catalog와 catalog:regional 독립 판본; [source_geo_postgres.catalog_snapshot/catalog](../../services/review_ui/source_geo_postgres.py#L339) |
 | 사업지 관계 | [site_identity.resolve_sites](../../services/source_geo/site_identity.py#L102), catalog.site_identity_links 및 검토 aliases; [batch_identification.load_and_identify](../../services/source_geo/batch_identification.py#L127), for_catalog/for_official |
 | 조회 | GET /api/atlas/catalog, /api/atlas/projects, /api/review/project-source; [server._do_GET](../../services/review_ui/server.py#L701) |
-| 검토 | [project_review.inspect_project](../../services/review_ui/project_review.py#L130), [build_project](../../services/review_ui/project_review.py#L980); POST /api/review/sessions |
+| 검토 | [project_review.inspect_project](../../services/review_ui/project_review.py#L138), [build_project](../../services/review_ui/project_review.py#L988); POST /api/review/sessions |
 
 SOURCE_VERIFIED(대표 함수 본문): inspect_project는 지역 ID의 exact edition을 읽고 검토된 canonical alias가 있으면 canonical 사업을 inspect한 후 지역 근거를 부가한다. canonical site/saved snapshot을 지역 행으로 바꾸지 않는다. 일반 DB 모드는 project_evidence를, 명시 파일 모드는 atlas_catalog.lookup을 사용한다. 상세 결속이 없으면 catalog_only request, site version digest 및 원천 출처를 유지한다. identity_conflict면 고시/관측/계약/공식 상세를 제거하고 catalog_only로 낮춘다. basic_information, assessment_binding, regulatory_evidence.binding은 서로 다른 계약이다.
 
 전국 공급 예정 세대수가 양의 정수이고 기존 상세 request가 없는 경우 등 코드 조건에 따라 total_units를 초기화한다. 이는 사업 전체 계획 물량 관측이며 일반분양 세대수나 주택형 구성/매출/법적 허용량이 아니다. 지역 입력은 별도 regional_assumptions/채택 계약을 사용한다. 검토 세션 생성은 실제 source_snapshot/site_id를 재검사하며 불일치 409; 자료 조회 실패 503. build_project는 site/version/snapshot과 plan을 mapping하고 project_screening으로 기존 Pipeline을 만들며 법적 rule OFF를 유지한다.
 
-기존 검증: #288 D/E, #338~340, #363. 전국 1,566개 초기화(운영 행 기반 루프, 전수 HTTP 아님), 격리 지역 1,689 및 대표점 1,269, 운영 검토 별칭 제외 3,250. D5 §8 참조. G02/G03: 현재 상세 관계별 JSON·key 및 대표점 경로 보완. #408/#409는 신규 사업지 식별 엔진 대신 이 경로를 재사용한다.
+기존 검증: #288 D/E, #338~340, #363. 전국 1,566개 초기화(운영 행 기반 루프, 전수 HTTP 아님), 격리 지역 1,689 및 대표점 1,269, 운영 검토 별칭 제외 3,250. D5 §8 참조.
+
+전국 `project_catalog_id(site_id)`는 저장된 site 역참조가 여러 판본에 있으면 현재 전국 판본에 정확히 하나인 경우만 고른다. 없으면 404, 복수 판본에서 하나로 좁혀지지 않으면 409. 과거 판본을 조회하려면 exact catalog_id를 사용한다. 지역 `catalog_record`의 `representative_location=payload.address.location`은 대표 위치이고, 통합 목록 `_active_aliases`의 중복 억제는 선택한 전국 판본에 검토 대상 행이 실제 있을 때만 작동한다. 전국 대표점은 [atlas_projects.project_locations](../../services/review_ui/atlas_projects.py)가 선택된 parcel edition의 주소/PNU 근거로 만들며 `load_and_identify`는 `coordinates,parcel_edition,parcel_source_snapshot,parcel_sha256`를 보존한다. 결속 불가 시 위치만 누락될 수 있다.
+
+기준 커밋 후 #238/#328/#307. [identification.project_relationships/_succession_pairs](../../services/review_ui/identification.py)는 판본별로 단일 검토 관계·동일 site key·동일 official ID·authority 비교·양쪽 raw digest 일치를 요구한다. 이전 R6/R8은 조건이 충족된 경우 `historical_references`에 `status=historical_reference,scope_revalidated=false,current_use=reference_only`로 반환한다. 현재 공식 범위·규제·금융 초기화에 승계하지 않는다. #247 이후 Atlas 카탈로그는 PostgreSQL 전용이며 DB 실패 시 파일 검색으로 넘어가지 않는다. 프로젝트 상세의 명시 오프라인 파일 경로는 [project_review.inspect_project](../../services/review_ui/project_review.py)에 남아 있다.
 
 ## 3. 필지·건물·행정경계
 
@@ -62,7 +66,9 @@ SOURCE_VERIFIED(대표 함수 본문): inspect_project는 지역 ID의 exact edi
 
 건물 PNU는 지적 참조이며 PK가 아니고 공식 건물/사업 동일성도 아니다. parcel edition과 source record가 일치해야 공간을 해석할 수 있다. reference intersection/대표점과 공식 site_parcel_memberships는 분리. 사용자 선택 필지 면적/형상은 전체 사업지 경계·법적 대지면적으로 승격하지 않는다. 지도 표시용 간소화/잘림과 정밀 계산용 원본 도형을 구분한다.
 
-검증: #216 원본/DB 대사, 서울·경기 공간 9,104,418행, 실제 대표 GiST; #345 전국 SGIS 및 세종 건물 판본 적용 보고. 현재 전국 지역별 활성 범위는 G07, 세부 선택/거리/좌표 경로는 G03/G08. 지역 원천 ZIP 부족/DB 용량 제한은 기존 보고를 보존하고 재수집하지 않는다.
+검증: #216 원본/DB 대사, 서울·경기 공간 9,104,418행, 실제 대표 GiST; #345 전국 SGIS 및 세종 건물 판본 적용 보고. 등록된 지역별 활성 범위는 [스키마 §7.2](03_DB_SCHEMA.md#72-운영-메타데이터-확인-2026-12-10-kst)를 참조한다. 기존 원천 ZIP 부족과 DB 용량 제약은 당시 보고 범위에서 유지한다.
+
+[source_geo_postgres.PostgresParcelInventory.viewport/display_viewport/find_parcels 및 buildings](../../services/review_ui/source_geo_postgres.py)는 4326 viewport를 5186으로 변환해 선택 지역 edition을 제한하고, 필지는 (edition,pnu), 건물은 edition 및 공간 조건을 적용한다. 지도용 출력은 4326으로 변환하며 표시 경로에서 단순화·클리핑할 수 있다. [geographic.spatial_scope](../../services/market_intelligence/geographic.py)는 (경도,위도) 4326 좌표 또는 선택 필지들의 5186 `ST_Collect`를 기준으로 `ST_DWithin` 후보 시군구를 구한다. 개별 관측 거리(m)는 연결 필지 `ST_PointOnSurface`부터 기준 도형까지의 `ST_Distance`다. 법정 사업 경계 또는 원천 거래 단지 전체 면적은 이 계산에 포함되지 않는다.
 
 ## 4. 계획 도형·인가·법적 근거 → Screening
 
@@ -73,16 +79,22 @@ VWorld 4개 layer: LT_C_UQ111 용도지역, LT_C_UQ121 경관지구, LT_C_UQ123 
 - 생산: [DB-L6](../../services/source_geo/DB_L6_PLANNING.md)의 run_vworld_iap, acquire_vworld_planning 및 recover_vworld_planning.sql. SGIS 기준 격자·파티션·체크포인트를 보존. 과거 KLIP/UPIS attribute-only는 별도이며 geom 없음.
 - 저장: geo.planning_zones(snapshot_id,source_key); attributes.layer/properties, geometry/status. evidence.source_records의 planning_partition 및 planning_partition_resolution; resolution record_key='resolution:' + partition record_key.
 - 검증/활성: [planning_editions.validate/activate/rollback](../../services/source_geo/planning_editions.py), scope=planning. 미검증·범위 위반·충돌 판본은 전환하지 않으며 이전 활성 유지. 기준 행정경계 판본도 근거에 포함.
-- 소비(SOURCE_VERIFIED): [planning_postgres.query](../../services/review_ui/planning_postgres.py#L65)는 repeatable read read-only로 활성 계획 판본과 같은 transaction의 자료를 읽고 명시 (parcel_edition,pnu) 또는 입력 4326 geometry를 5186으로 변환. 기준 행정경계의 ST_Covers 및 파티션 미해결을 확인. 원본/기술 복구 status는 vworld_spatial_unverified / vworld_spatial_repaired_reference. 지도 표시용 map_geometry_rows는 zoom별 simplify/clip, 4326 반환, 용도지역 grouping. 일반 LIMIT 500, map LIMIT 2000 및 지도 geometry bytes 제한. 지도 timeout 5초. 법률 판정에 간소화된 geometry를 쓰지 않는다.
+- 소비(SOURCE_VERIFIED): [planning_postgres.query](../../services/review_ui/planning_postgres.py#L57)는 repeatable read read-only로 활성 계획 판본과 같은 transaction의 자료를 읽고 명시 (parcel_edition,pnu) 또는 입력 4326 geometry를 5186으로 변환. 기준 행정경계의 ST_Covers 및 파티션 미해결을 확인. 원본/기술 복구 status는 vworld_spatial_unverified / vworld_spatial_repaired_reference. 지도 표시용 map_geometry_rows는 zoom별 simplify/clip, 4326 반환, 용도지역 grouping. 일반 LIMIT 500, map LIMIT 2000 및 지도 geometry bytes 제한. 지도 timeout 5초. 법률 판정에 간소화된 geometry를 쓰지 않는다.
 - API: /api/atlas/planning 및 필지별 계획 교차. partial/feature_limit/미확인/정상 빈 결과를 구분하고 지도에서 서로 다른 판본을 혼합하지 않는다. 4개 레이어가 NED의 전체 지정·저촉 범위를 대체하지 못한다.
 
-#267 운영 0006/활성 판본 및 대표 조회, #363 운영 사업지별 교차, #345 전국 수집 후보 미완 보고. 전국 활성화 여부는 G07. 정확한 partition payload 및 최신 상세 status/제한은 G08.
+#267 운영 0006/활성 판본 및 대표 조회, #363 운영 사업지별 교차, #345 전국 수집 후보 미완 보고. 운영 active 계획 판본은 D5 §7.2에 기록했다. 전국 공간 커버리지의 확정은 UNVERIFIED다.
+
+`planning_partition.payload`의 `layer,state,bounds`와 결속된 resolution의 `resolution`을 사용한다. bounds는 4326의 [서, 남, 동, 북]. [planning_editions.validate](../../services/source_geo/planning_editions.py)는 split의 leaf를 점검하고 success→`complete_original`, empty→`complete_original_empty`, partial→`complete_with_derived_geometry` 또는 `partial_unresolved_geometry`를 허용한다. 읽기에서 footprint 미포함, 미해결 bounds 교차, 응답 한도 초과는 각각 `outside_dataset_footprint`, `unresolved_geometry`, `feature_limit`으로 partial 처리된다. 세 조건이 없고 교차 기록이 0건일 때만 `no_result`다. 일반 조회는 원본 기준 covers/touches/overlap을 보존하고 map+zoom은 `visualization_only`다.
 
 ### 4.2 고시/BuildingHUB/규제 근거
 
 R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.source_snapshots/source_records/legal_articles/official_notices/building_registry 및 geo.spatial_references/site_parcel_memberships → 검토된 catalog identity 및 날짜/문서/판본/면적 의미 결속 → [project_review.inspect_project](../../services/review_ui/project_review.py) → [project_regulatory.spatial_regulatory_evidence](../../services/review_ui/project_regulatory.py), [project_screening.notice_observations/project_screening](../../services/review_ui/project_screening.py), [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py) → B1/B2/Screening evidence.
 
 원천 적재 진입점: ingest.insert_small, [redevelopment_ingest.store_project](../../services/source_geo/redevelopment_ingest.py#L173), DB-L5-B 및 [DB-L5](../../services/source_geo/DB_L5.md)의 해시 고정 패킷. 실제 공식 site ID/판본 결속이 있는 경우만 해당 근거를 쓰며 대표 필지·부분 조서·동일 위치 HUB를 전체 사업으로 바꾸지 않는다. inspect_project에서 regulatory_binding(source) 및 evidence_digest를 보존. 고시의 면적/비율은 동일 판본·정의일 때만 수치 비교; R2/R8의 법적 경계는 [07](07_RESEARCH_INVENTORY.md) 및 [08](08_CAPABILITY_LIMITS.md). #363에서 3,250 운영 사업 결속 및 규제 근거별 수치가 이미 보고됐다. Rule OFF, needs_expert, 법적 상한 null, 전체 사업 필지/사업 전역 용도지역 확인 0이라는 당시 범위를 유지. #410 Legal RAG는 출처 검색/추천까지이고 현재 법령 적용 판정이나 승인 자동화를 뜻하지 않는다.
+
+BuildingHUB 재사용은 [buildinghub_acquisition.recorded/recorded_observation](../../services/review_ui/buildinghub_acquisition.py)의 관측 PNU·operation 조회다. 대표 필지와 공식 부분 조서의 PNU를 전달하며 결과를 해당 필지의 retained 기록으로 반환한다. 조서 필지 도형이 빠지면 해당 교차는 missing 또는 unavailable을 유지한다.
+
+[project_regulatory.regulatory_binding/checked_regulatory_evidence](../../services/review_ui/project_regulatory.py)는 catalog ID/edition, site ID/version, source version/snapshot, 공식 ID 및 evidence_digest를 다시 대조한다. 공식 ID만 null이 가능하며 identity conflict에서 공식 ID는 null이다. 불일치/누락은 빈 근거와 진단을 반환한다. [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py)는 각각의 규제·인가 근거의 범위, 출처와 판본을 유지한다.
 
 ## 5. 시장 거래·단지·공급·주택형
 
@@ -99,7 +111,17 @@ R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.sour
 | competition | applyhome:15098905:competition-capture | subscription_competition; label:requested_page:ordinal, raw/normalized/capture/response_sha256/retrieved_at. 일반·특별 및 재조회 분리 |
 | occupancy | reb:15111714:occupancy | occupancy_records; source_row 및 raw, 예정월 첫날 또는 NULL |
 
-regional_unsold는 별도 market 테이블/보존 관측이며 현재 위 6개 member의 필수 구성원이 아님. 원천 거래의 dealAmount 만원과 price_krw 원, exclusive_m2와 공급면적의 구분은 D5/DB-L4 계약. JSON normalized의 정확한 가격·면적/물량 단위는 G04의 추가 확인 대상.
+regional_unsold는 별도 market 테이블/보존 관측이며 현재 위 6개 member의 필수 구성원이 아님. 원천 거래의 dealAmount 만원과 price_krw 원, exclusive_m2와 공급면적의 구분은 D5/DB-L4 계약.
+
+[market_ingest.notice_values/model_values](../../services/source_geo/market_ingest.py), [supply.normalize_notice/normalize_model](../../services/market_intelligence/supply.py), [competition.normalize_general/normalize_special](../../services/market_intelligence/competition.py)의 소비 필드다.
+
+| 데이터 | 값·단위·결측 |
+| --- | --- |
+| 거래 | `dealYear/dealMonth/dealDay` 계약일, `dealAmount×10,000` 원, `excluUseAr` 전용㎡, `aptSeq` 문자열, `dealingGbn` 중개/직거래. 파싱 불가 시 observed_unusable과 NULL 날짜·면적·가격. 취소 필드 쌍이 빠지면 cancelled=NULL이며 분석의 `IS FALSE`를 통과하지 못한다. |
+| 공고 | CSV `attributes`는 원천 키(공급위치/주택명/공급규모/주택구분명/입주예정월 등)를 보존한다. CSV 정규화는 공급세대수, 모집공고일 및 청약 접수일 일부를 매핑한다. API normalizer는 계약 시작·종료일, 입주 예정월(YYYY-MM), 원천 event label도 읽는다. 빈 날짜·월 또는 잘못된 물량은 null. 청약·계약 기간과 계약금/중도금/잔금 일정은 별개다. 회차·정정·취소를 병합한 사업별 최신 공급은 이 조회에서 산출하지 않는다. |
+| 주택형 | `normalized.key`는 (house_manage_no,pblanc_no,model_no) 숫자 문자열. `general_units,special_units`는 세대수, `exclusive_m2`는 `HOUSE_TY` 소수 면적, `supply_m2`는 `SUPLY_AR`, `max_advertised_price_krw=LTTOT_TOP_AMOUNT×10,000` 원. 미상은 null. 최고가를 실수납액 또는 타입별 전체 매출로 쓰지 않는다. |
+| 경쟁률 | 일반은 모델키+순위+거주지, `competition_supply_units,applications,rate`를 보존. `rate`는 ratio/shortfall/not_published/unavailable, △는 부족 세대수다. 특별은 공고키+HOUSE_TY, 유형별 배정·지역별 신청 및 기관추천/이전기관을 분리한다. 특별 MODEL_NO가 null일 수 있고, 재조회 행은 독립 공급량으로 더하지 않는다. |
+| 입주 | `attributes.아파트명/주소/세대수/사업유형`, `planned_month`는 예정월 첫날 또는 NULL. 별도 스냅샷의 공급/거리 후보로만 사용한다. |
 
 거래 capture의 page_evidence는 source_records.record_key='page:'+district:month:page, payload={district,contract_month,page,row_count,total_count,response_sha256,retrieved_at,endpoint,outcome}. 신규 원천 manifest와 범위 preflight, 해시 대사 및 배치 체크포인트는 DB-L4 참조. 적재는 공개 필드가 같은 행도 삭제하지 않는다.
 
@@ -109,7 +131,9 @@ regional_unsold는 별도 market 테이블/보존 관측이며 현재 위 6개 m
 
 _market은 artifact에 정확히 members, counts, districts, district_months를 요구. 6개 member key 및 observed source_id:sha256, 각 테이블 행 수, 성공/empty 거래 페이지의 구·월, 공고와 주택형/경쟁률 키 관계를 검증한다. reviewed_transactions capture의 metadata.pages/rows/district_months도 확인. 미검증 member/누락/공고 불일치 시 bundle validation 거절. market scope의 activation은 별도다.
 
-[geographic.query](../../services/market_intelligence/geographic.py#L442)는 PostgreSQL mode의 repeatable read read-only, 활성 market의 validation.members를 읽어 각 raw 판본을 선택. 활성 미설정이면 기존 고정 SOURCES, 설정됐는데 member가 누락되면 market_edition_incomplete. 선택 필지의 실제 edition/hash 및 source member/기간/필터/지역/context는 sample_version digest에 사용된다. P32 reviewed snapshot 별도 선택 및 최신 활성 여부는 G07.
+[geographic.query](../../services/market_intelligence/geographic.py#L442)는 PostgreSQL mode의 repeatable read read-only, 활성 market의 validation.members를 읽어 각 raw 판본을 선택. 활성 미설정이면 기존 고정 SOURCES, 설정됐는데 member가 누락되면 market_edition_incomplete. 선택 필지의 실제 edition/hash 및 source member/기간/필터/지역/context는 sample_version digest에 사용된다.
+
+[repository.get_snapshot/_database_snapshot](../../services/market_intelligence/repository.py)의 별도 P32 경로는 `URF_P32_SNAPSHOT_SHA256`로 `p32:reviewed-snapshot:<sha>`의 observed `document`를 고정한다. source_id/record identifier/SHA, 원문 바이트, schema_version, 개별 `_evidence_version`을 대조한다. `http` 및 `adoption`의 후보/채택이 이 경로를 소비하고 geographic은 별도 시장 bundle을 소비한다. PostgreSQL 모드에서 DB 오류 시 새 파일 fallback은 없고, 동일 (DSN,digest)의 이미 검증된 메모리 캐시만 재사용될 수 있다. `P32_MARKET_SNAPSHOT`은 명시 오프라인 파일 모드다. 운영 등록 판본은 [스키마 §7.2](03_DB_SCHEMA.md#72-운영-메타데이터-확인-2026-12-10-kst)에 기록한다.
 
 ### 5.3 거래→지적→단지→가격 통계 (SOURCE_VERIFIED)
 
@@ -118,7 +142,7 @@ _market은 artifact에 정확히 members, counts, districts, district_months를 
 2. 선택 transaction edition, 지역/기간/면적/거래유형 필터로 SQL 조회.
 3. 공개행 식별 불가능 그룹은 통계에서 그룹 전체 제외하고 indistinguishable_rows를 기록. DB 원천 행 보존과 분석 표본 제외는 별개.
 4. lot_pnu(raw)→선택 parcel edition의 PNU/대체 PNU 검증 경로→거리 계산. 반경 조회에서 미연결/반경 밖 행 제외. 행의 원천 PNU와 location_pnu가 다르면 구분해 기록.
-5. [complex_metadata](../../services/market_intelligence/geographic.py#L210)는 선택 REB 판본의 observed 아파트(원천 단지종류='1') PNU/alias/부번 후보를 조회한다. 정규화 단지명·도로명·사용승인연도 및 match_complex로 후보 대조. REB ID↔MOLIT apt_seq가 관측 집합에서 일대일이 아니면 REB 결속 해제. 거래 apt_seq 그룹은 그대로 사용.
+5. [complex_metadata](../../services/market_intelligence/geographic.py#L210)는 선택 REB 판본의 observed 아파트(원천 단지종류='1') PNU/alias/부번 후보를 조회한다. [market.match_complex](../../services/market_intelligence/market.py)는 apt_seq, 유효 PNU, 단지명을 요구한다. 같은 필지의 후보에서 현재 또는 거래연도에 적용 가능한 옛 단지명, 도로명+번지, 사용승인연도와 거래 buildYear까지 맞는 유일 REB ID만 사용한다. 누락/불일치는 REB 결속 없음이다. REB ID↔MOLIT apt_seq가 관측 집합에서 일대일이 아니면 REB 결속 해제. 거래 apt_seq 그룹은 그대로 사용.
 6. 단지 포함/제외 필터와 가격/전용㎡ 통계. 구·월 불완전/미연결/중복 제외→partial, 단지 소표본→sparse, 정상 빈 결과와 unsupported/unavailable 구분. 거래 기반 가격은 신축 분양 공식가 아님.
 
 #288 G 및 P32의 보존 표본, #345 거래 확장 적용은 D5 §8/07 참고. #409 유사사례는 이 표본과 근거/한계를 소비. 별도 시장 조회나 예측 모델을 재구축하지 않는다.
@@ -127,11 +151,15 @@ _market은 artifact에 정확히 members, counts, districts, district_months를 
 
 [geographic.regional_observations](../../services/market_intelligence/geographic.py#L348)는 선택 supply/occupancy edition의 주소(공급위치/주소)와 지역 패턴, 날짜 조건으로 조회한다. 불완전한 지역 capture는 partial 또는 no_matching_observations. 공급 공고의 (house_manage_no,pblanc_no) 키로 선택 member snapshot의 주택형 및 경쟁률 attributes.normalized를 연결하여 models/competition을 반환. 입주 예정은 별도 행·예정월·주소·세대수. 공간 context가 있으면 resolve_regional_addresses/annotate_regional을 통해 거리 등 참조를 붙인다.
 
-**공고→주택형의 관계는 실제 구현되어 있지만, 위 지역/공간 공고 검색은 특정 정비사업 ID와의 공식 결합이 아니다.** #410에서 신축 타입 구성·세대배분을 추천할 때 실제 정비사업의 적격 비교 사례를 확보할 수 있는지 G05로 남긴다. 공급/잔여/재공급 구분, 공고 총 공급과 사업 전체 물량, 전용/공급 면적·가격 기준은 G04의 정규화 계약 대조 필요.
+**일반 경로.** 사업 ID→market 공고의 공식 crosswalk는 이 구현에서 확보되지 않았다. [supply.candidate_rows/occupancy_match](../../services/market_intelligence/supply.py)의 이름과 지번 비교는 strong/partial 후보 신호이며, 지역/공간 조회도 같은 사업을 확정하지 않는다. 공고를 확인한 뒤에는 기존 공고 키로 모델을 읽을 수 있다. #409/#410에서 다른 사업의 타입 구성을 제시하려면 별도 검토된 사업–공고 결속과 회차/일반·특별·재공급 범위를 확보한다. 전국 실제 연결률은 UNVERIFIED.
+
+**검토된 고척4 경로.** 사업지 → §2의 검토 패킷 → `project_review.finance`의 `general_sale_nominal_total` 관측 → [finance-evidence-model.initialSaleEvidence/saleGroups](../../frontend/src/features/finance/finance-evidence-model.ts) → 고정 [공고 가격행](../../services/review_ui/data/gocheok4_initial_sale_dataset.json). 공고의 SHA-256·URL·기준일·합계가 [검증 메타데이터](../../services/review_ui/data/r5/official_pdf_check.json)와 모두 일치해야 원본을 출력한다. 출력 단위는 `row_id,type_id,floor,units,price_krw`; 같은 층 그룹이라도 서로 다른 원천 행은 보존한다. [gocheok_notice.notice](../../services/source_geo/gocheok_notice.py)는 고정 공고의 세대수·명목 총액·6개 중도금 조건을 별도로 대조한다. 원본 미일치 시 세션 `scenario.price_rows`는 별도 후보로 읽고, observed/derived base evidence의 URL·기준일과 완전한 행의 명목 합계가 일치할 때만 해당 UI의 `original` 플래그가 참이다. 이 분기는 범용 market 공고 조인이 아니다.
+
+REPORTED_OPERATIONAL · #404의 2026-12-09 보고는 운영 DB를 읽는 로컬 실제 API/브라우저에서 고척4 33행·7개 타입·576세대·명목 584,993,500,000원을 확인했다. 신당10 가격행은 미제공이었다. 이 표본은 일반분양 공고의 층별 명목 금액과 물량이다. 운영 배포 화면 및 실제 수납은 확인 범위 밖이었다. [운영 자료 대조](../evidence/finance-404/live-validation-20261209.md).
 
 ### 5.5 제품 소비 및 채택
 
-GET /api/p32/geographic-market 및 /api/p32/market-evidence는 별개 근거 계약. [market_intelligence/http.py](../../services/market_intelligence/http.py), [adoption.py](../../services/market_intelligence/adoption.py), [geographic_adoption.py](../../services/market_intelligence/geographic_adoption.py) 및 D2 참조. 선택된 주택형/시나리오 행, 근거·표본 판본·현재 revision/event에 맞춘 preview/apply만 사용. 과거 P32 파일/해시 승인과 현재 geographic 후보의 승인 계약을 섞지 않는다. 사용자에게 비교 데이터/가정으로 제시하고 모델이 실제 분양가를 단정하거나 입력을 직접 변경하지 않는다.
+GET /api/p32/geographic-market 및 /api/p32/market-evidence는 별개 근거 계약. [market_intelligence/http.py](../../services/market_intelligence/http.py), [adoption.py](../../services/market_intelligence/adoption.py), [geographic_adoption.py](../../services/market_intelligence/geographic_adoption.py) 및 D2 참조. 선택된 주택형/시나리오 행, 근거·표본 판본·현재 revision/event를 대조한다. 기준 커밋 이후 #299는 [price_target.price_row_target](../../services/market_intelligence/price_target.py)을 공유한다. P32 승인 증거는 finance_row_id, geographic은 명시 row_id로 목표 가격행을 결속한다. 복수 가격행의 첫 행을 임의로 선택할 근거가 없다. 과거 P32 파일/해시 승인과 현재 geographic 후보의 승인 계약을 섞지 않는다. 사용자에게 비교 데이터/가정으로 제시하고 모델이 실제 분양가를 단정하거나 입력을 직접 변경하지 않는다.
 
 ## 6. PF 공시 → 관측·시설·후보 → 금리 근거
 
@@ -142,9 +170,13 @@ GET /api/p32/geographic-market 및 /api/p32/market-evidence는 별개 근거 계
 | 관측 키 | observation_id=key(snapshot_id,field,parser_version,source_row_id,source_location,record_line,column,table,as_of_date,event_date,period,parse_issue의 reasons); site link ID도 관측·site·status·evidence 결속. 시설 없는 관측도 가능 |
 | 결합 | bind_site, site_identity.pf_official_links, batch_identification 후보. 후보/지원/공식 확인 분리; 원문 위치·차주·관할/공식 사업지 관계 검증 |
 | 읽기 | /api/pf/search, /api/pf/sites/{id}/candidates 및 시설/공시 상세; [pf_evidence.py](../../services/review_ui/pf_evidence.py) |
-| 채택(SOURCE_VERIFIED) | [pf_adoption.lookup/TARGETS](../../services/review_ui/pf_adoption.py): observation_id 및 verified site link의 official/catalog link 검증, identity 충돌 보호; 현재 TARGETS={'interest_rate'}. pf_validation.assess 및 D2 preview/apply 사용 |
+| 채택(SOURCE_VERIFIED) | [pf_adoption.lookup/TARGETS](../../services/review_ui/pf_adoption.py): observation_id 및 verified site link의 official/catalog link 검증, identity 충돌 보호; TARGETS={'interest_rate'}는 선택 스키마. 현행 신규 채택은 아래 차단 계약을 따른다 |
 
-#288 I 운영 PF 3,420 관측/99 시설/70 공시와 누락/상충, 공식 사업별 채택 가능 0 보고. 과거 격리 reference 적격률과 현재 금리만 지원하는 계약은 다르다. 명목 차주/시설명·관측 소멸을 사업별 실제 잔액/차환/상환의 증명으로 사용하지 않는다. #408은 기존 검색 우선. #411에서 금리 가정을 채택해도 명시 이자 비용이 자동 변하는 것은 아니다. 검증된 잔액·기간에 대한 신규 이자 계산 연결이 필요하며 전체 PF 모델 복원은 범위 밖. G06/G09의 필드·정보 기준일 및 최신 채택 적격성 검토에 집중한다.
+#288 I의 운영 3,420 관측·99 시설·70 공시와 공식 사업별 채택 가능 0 보고는 당시 판본의 기록이다.
+
+**현행 읽기와 채택.** [pf_validation.assess](../../services/review_ui/pf_validation.py)는 원천 위치, 공시일·관측일·정보 cutoff, 정정/상충, 원단위 및 검증 상태를 검사한다. `pf_adoption._evaluate`는 동일 세션 revision/event, 프로젝트·공식 site·시설·차주 및 관측 당시 관계를 검사한다. 사용자 확인 참고 모드는 공식 결속 요건이 다르며 성공하는 과거 결속에서도 assumed 근거다. 스키마의 금리 단위 percent는 100을 곱해 정수 `bps_per_year`로 변환한다.
+
+**CONFLICT → 현재 코드로 정정.** 공개 `evaluate`는 project_specific·user_confirmed_reference 모두 신규 금리 채택을 차단한다. `opening_balance_rate`에서는 `financing_cost_requires_debt_schedule`, 그 외에서는 `interest_rate_not_used_by_current_mode`가 추가된다. `allow_disabled_adoption=True`는 [validate_bound_target](../../services/review_ui/pf_adoption.py)의 기존 저장 근거 확인에만 쓰며 `ACTIVE_CALCULATION_TARGETS`는 빈 집합이다. 즉 `interest_rate`는 남아 있는 선택 스키마이며, 현재 제품에서 지원되는 신규 적용이 아니다. 과거 #288 H/I와 PF/P33의 개시부채·약정한도·만기·금리/상환 채택은 HISTORICAL이다. DEV1은 검증된 월별 이자·수수료 비용 및 explicit schedule을 소비하며 금리 표시나 조달액만으로 비용을 생성하지 않는다. #408은 기존 PF 검색, #411은 명시 비용·일정 및 현재 지원 지표를 사용한다.
 
 ## 7. 도급공시 및 공사비·기간 → Finance
 
@@ -154,13 +186,19 @@ DART/KIND 단일판매·공급계약 등 → [opendart.py](../../services/review
 
 [disclosure_comparison.RETAINED_CONTRACTS](../../services/review_ui/disclosure_comparison.py#L24) 직접 확인: snapshot status observed, classification termination 제외, COALESCE(is_latest_valid,true)로 누락 메타데이터를 조회상 허용. **조회 적격성은 자동 채택 적격성과 다르다.** #355의 최신 유효 설명을 그대로 strict true SQL로 오해하지 않는다. retained_project_contracts는 관계의 (edition,record_id)로 가져오고 relationship 상태를 반환. retained_reference_search는 project/party/receipt/source 문자열 필터, 최대 100행+truncated, reference-only 응답. /api/review/contract-disclosures?mode=retained의 기존 경로 활용. identity conflict/날짜/판본/범위/VAT/JV/금융 포함 여부를 검증한다.
 
+[opendart.parse_disclosure](../../services/review_ui/opendart.py)의 보존 attributes에는 `disclosed_amount_krw,total_amount_krw,attributable_amount_krw,derived_total_amount_krw`(원 문자열), `participation_ratio`(0~1 비율), `contractor_share_evidence,vat_basis,contract_scope`가 있다. 검증된 전체액과 지분 금액을 구분한다. 지분 역산 총액은 derived이며 명시 전체액보다 근거 우선도가 낮다. `contract_start_date,contract_end_date,construction_duration_months,duration_basis`는 날짜·개월 및 원천 의미를 유지한다. `disclosure_date,contract_date,amendment_original_date,amendment_receipt_no`와 `public_disclosure_url,source_sha256,parser_version`을 보존한다. 서명 계약서 미확보, VAT/범위/지분 불명, 정정 선행 건 미확인은 별도 제약이다. 적재된 artifact의 `is_latest_valid`와 이전 snapshot superseded는 다른 수준의 이력이다.
+
 #353→#355→#356의 파싱·매칭·최신 유효 및 운영 API 보고를 재사용. 405행 중 321 최신 유효라는 당시 결과를 최신 데이터 수로 확정하지 않는다. #356의 candidate 사용자 확인 가정과 #366/385의 검증된 직접 자동 초기화는 구별한다.
 
 ### 7.2 결정론 benchmark 및 초기 입력
 
 [domain/finance/construction_benchmarks.py](../../domain/finance/construction_benchmarks.py), [consolidated_lookup_rules_v1.json](../../domain/finance/data/consolidated_lookup_rules_v1.json), [review_ui/construction_benchmarks.py](../../services/review_ui/construction_benchmarks.py) → recommend_for_session 및 기존 cost/duration 채택 경로. 직접 비용 근거, supported_benchmark, reference_only, insufficient_data 분류와 지역/세대수/총연면적/층수·계약 regime을 보존. KICT 2026-10 기준, VAT 별도, 지하 포함 총연면적 기준, 착공~사용승인 물리 기간을 유지. #365 연구는 미병합, #366/#385 실제 구현 병합. 별도 ML 학습 불필요.
 
-[project_review.initialize_project_finance](../../services/review_ui/project_review.py#L694) 직접 확인: identity_conflict는 변경하지 않고 복사 request 사용. 기존 총액/단가가 있으면 비용 초기화 보존; 적격 직접 총액이면 p33_construction_total 및 budget.base_evidence.construction에 KRW/근거/VAT/판본/문서/기준일 기록, 기존 단가는 null, 의미 범위의 금융비 포함 여부를 임의 확정하지 않는다. 적격 단가 및 supported P50 fallback은 D1/D3와 #385의 후속 보고 참조. 자동 초기화는 기존 제품 경로이며 AX의 사용자 승인 이후 적용과 구분. 기간 추천은 비용과 독립. #408 #409 #410이 동일 근거 선별/초기화 경로를 새로 구현하지 않는다. G06/G09에서 최신 직접 관측 eligibility, 단가 환산, 선택자 및 기간/스케줄의 구체적 필드만 대조.
+[project_review.initialize_project_finance](../../services/review_ui/project_review.py#L702) 직접 확인: identity_conflict는 변경하지 않고 복사 request 사용. 기존 총액/단가가 있으면 비용 초기화 보존; 적격 직접 총액이면 p33_construction_total 및 budget.base_evidence.construction에 KRW/근거/VAT/판본/문서/기준일 기록, 기존 단가는 null, 의미 범위의 금융비 포함 여부를 임의 확정하지 않는다. 적격 단가 및 supported P50 fallback은 D1/D3와 #385의 후속 보고 참조. 자동 초기화는 기존 제품 경로이며 AX의 사용자 승인 이후 적용과 구분. 기간 추천은 비용과 독립. #408 #409 #410이 동일 근거 선별/초기화 경로를 새로 구현하지 않는다.
+
+[select_best_construction_cost_evidence](../../domain/finance/construction_benchmarks.py)는 먼저 `select_direct_contracts_from_project`와 `select_direct_unit_rate_from_project`로 적격 후보를 정리한다. 외부 공시 자동 후보는 observed/disclosure_available, 명시 `is_latest_valid=true`, initial/corrected/amendment, 검증 관계와 출처를 요구한다. 총액은 양의 정수 원과 VAT included/excluded 및 전체 계약 또는 지분 역산 근거가 필요하다. 관계 후보는 unconfirmed로 반환된다. 검토 패킷의 reviewed/derived 총액은 별도 경로이며 최신 플래그 누락을 허용하되 명시 무효/종료/이전 판본을 제외한다. 단가는 검토된 원/평 또는 원/㎡ 관측과 기준일·URL을 요구하고 원/평에 0.3025를 곱해 원/㎡로 환산한다. 연면적 기준이 미상인 예비 단가와 명시 비호환 기준을 구분한다.
+
+기존 입력을 우선 보존한다. 직접 총액과 단가가 함께 있으면 동일 URL·기준일의 총액을 우선하고, 한 쪽만 명시 정정이며 더 최신이면 그 근거를 선택한다. 그 외 해소되지 않은 충돌은 `unresolved_total_unit_rate_conflict`로 남기고 supported P50을 시도한다. 적격값이 없으면 unknown을 유지한다. 기간은 별도 직접 근거→supported P50을 적용하며 시작/종료월을 채우지 않는다. 수동 채택은 [construction_benchmarks.dispatch/build_cost_adoption_request/build_duration_adoption_request](../../services/review_ui/construction_benchmarks.py)의 명시 확인·revision·operation ID 및 재추천을 사용한다. `reference_only` benchmark는 사용자 확인으로 채택 가능한 경우가 있으나 자동 초기화 대상에서 제외된다.
 
 ## 8. 근거에서 계산 결과까지
 
@@ -171,7 +209,7 @@ DART/KIND 단일판매·공급계약 등 → [opendart.py](../../services/review
 | 일반분양·타입 배분 | 직접 공고/검토된 물량 및 #409 적격 비교 | products/allocations. 전체 세대수를 일반분양으로 사용 금지 |
 | 분양가 | P32/geographic 시장 후보 및 공고 관측 | 개별 가격 행/원 단위와 사용자 가정 승인 |
 | 공사비·기간 | 직접 관측, benchmark | 총액/단가 상호배타 및 기간 의미 보존 |
-| 수납·지급 일정 | validated published_sale_schedule 및 기존 project_schedule, 승인된 지급 패턴 | 완전한 기간/합계 검증, 누락을 0으로 치환 금지 |
+| 수납·지급 일정 | validated published_sale_schedule 및 기존 project_schedule, 승인된 지급 패턴 | 기존 수납 입력이 비어 있고 sale_start·모든 월이 시나리오 기간 안에 있으며 합계 10,000bps 및 general_sale_weights 검증을 통과할 때 연결. 누락은 unknown |
 | 금융비용 | 실제 검증된 비용/명시 월별 이자·수수료, PF 금리 참고 | explicit_schedule, 금리만 바꿔 재무 결과를 생성하지 않음 |
 
 inspect_project는 적격 관측을 initialize_development_plan 및 initialize_project_finance에 연결하고 source view/request를 반환. 사용자가 선택을 확인한 뒤 POST /api/review/sessions에서 source_snapshot과 site_id 재검사 후 workspace SessionStore에 등록. build_project → Pipeline → X1 session.calculate 및 C1/DEV1. 실제 계산/의미 안전성과 상태는 [D3](05_CALCULATION_ENGINES.md), 승인/command 및 stale/Undo는 [D2](02_API_CONTRACTS.md), [세션](06_SESSION_LIFECYCLE.md). 현재 Run의 지원 지표만 Risk/Fixed Stress/P33에 전달한다. 데이터 변경·활성화와 이미 계산된 기존 세션의 재결속은 별개이며 새 관측을 기준안에 조용히 덮어쓰지 않는다.
@@ -190,20 +228,18 @@ inspect_project는 적격 관측을 initialize_development_plan 및 initialize_p
 
 이는 D7 전의 탐색 표이며 이슈의 DoD나 확정 구현 범위를 바꾸지 않는다.
 
-## 10. D5-B/D6-B 통합 검증 인계
+## 10. D5-B/D6-B 통합 검증 결과
 
-D5 §10 G01~G10를 공통 backlog로 사용한다. 아래 L 번호는 별도 중복 과업이 아니라 동일 G 항목의 D6 소비 경로를 가리킨다. Codex는 먼저 현재 main의 관련 변경분과 아래 직접 확인한 source를 읽고 **이미 확보한 물리 스키마·원천 적재·전수 대사/PR 검증은 반복하지 않는다.**
+검토 기준 main `207ad9ccf70a5b13681f79123785eeb4c3078219` (2026-12-10 KST). [스키마 §10](03_DB_SCHEMA.md#10-d5-b-검증-결과)과 같은 작업 결과다. §9는 D7의 이슈별 구현 지도를 작성할 때의 출발점이다.
 
-| D6 공백 | 공통 G | 이번에 추가 확인 / 잔여 |
+| D6 | 공통 G | 확인·정정 및 남은 경계 |
 | --- | --- | --- |
-| L01 저장·판본 | G01/G07 | market 6 member와 manifest key, geographic의 Active/legacy 선택 확인; 운영 적용/행정경계 및 P32 별도 선택은 미검증 |
-| L02 사업지/공식 근거 | G02/G03 | inspect_project canonical/identity-conflict/assessment 및 세션 결속 확인; 관계별 source_key/JSON/대표점 전체 경로 미검증 |
-| L03 시장 원천·단위 | G04 | generated의 JSON 구조와 raw→normalizer 진입점 확인; normalized 세부 단위/필수값·회차/납부 일정 추가 확인 |
-| L04 비교 결합 | G05 | 거래→PNU→REB 일대일 검사 및 공고→주택형/경쟁률 SQL 확인; match_complex 세부 조건 및 실제 정비사업↔공고 공식 결합/표본 미검증 |
-| L05 PF·도급 | G06/G09 | pf_ingest 관측 키, retained SQL의 null 최신 유효 허용, PF 금리-only 확인; 최신 자동/수동 eligibility 및 JSON 값·단위·시점·관계 검증 |
-| L06 공간·규제 | G08 | planning query의 5186/4326, status/partial 경계·한도 일부 확인; 실제 partition/공간 쿼리·규제 binding의 세부 검증 |
-| L07 권한·기타 | G10 | Management/Vector는 AX 범위에서 실제 필요한 연결만 검증. 불필요하면 제외 기록 |
+| L01 저장·판본 | G01/G07 | SOURCE_VERIFIED · §3~5 및 스키마 §7. 읽기 전용 확인으로 0008 및 active/previous·market manifest 기록 확보. 배포 프로세스 설정, 미활성 판본 전수는 UNVERIFIED. |
+| L02 사업지/공식 근거 | G02/G03 | SOURCE_VERIFIED · §2. #247 DB 전용, #238/#307/#328 exact 역참조 및 과거 참고 경계 갱신. 이름·위치 후보는 검토 관계를 대체할 수 없다. |
+| L03 시장 원천·단위 | G04 | SOURCE_VERIFIED · §5.1. 표준 공고→범용 납부 일정과 완전한 공급 이력은 MISSING. 고척4의 고정 사례는 §5.4. |
+| L04 비교 결합 | G05 | SOURCE_VERIFIED · §5.3~5.5. 정비사업 ID→공고 일반 결속 MISSING, 전국 가용성 UNVERIFIED. #404 고척4 단일 사업과 신당10 미제공 사례 REPORTED_OPERATIONAL. |
+| L05 PF·도급 | G06/G09 | SOURCE_VERIFIED · §6~8. 현행 PF 신규 채택 불가 및 PF/P33 역사 차이 CONFLICT/HISTORICAL. 도급 조회·수동·자동과 개별 eligibility 구분. |
+| L06 공간·규제 | G08 | SOURCE_VERIFIED · §3~4. 쿼리·미해결 파티션·정상 빈 결과, 사업지/판본/해시 결속. 현재 전국 및 법적 포괄성은 UNVERIFIED. |
+| L07 권한·기타 | G10 | 범위 제외 · 기존 X1 workspace와 Source & Geo reader 경계 사용. Business 상세·Vector DB의 운영 설정은 UNVERIFIED. |
 
-통합 완료 조건: 03/04 문서에서 동일 G/L 항목을 근거 경로 및 최신 commit으로 연결하여 확인/정정/미확인(이유)/범위 제외를 구분. D7에서 바로 재사용 가능한 정확한 함수/키/필드·단위·예외를 남긴다. 운영 DB 조회는 기존 자료/코드로 해결되지 않는 실제 활성/메타데이터 또는 대표 표본 확인에만 승인된 read-only로 제한한다. 제품 코드, migration, 수집/적재, 활성화, 전수 검증 및 불필요한 원문 복사는 제외. 미확인인 실제 정비사업-공급 연결을 새 기능으로 구현하거나 없는 데이터를 채우지 않는다.
-
-D6-A 직접 확인 주요 코드: ingest, market_ingest, market_supply, edition_validation, geographic, batch_identification, pf_ingest, pf_adoption, redevelopment_ingest, disclosure_comparison, project_review, planning_postgres, server. 일부는 함수 위치/SQL 목록만 확인했고 위에 직접 검토 범위를 표시했다. 나머지는 D1~D5의 검증 범위 및 PR 보고에 기반한 탐색 경로다. 실제 운영 DB 및 테스트 재실행은 미수행. 다음은 통합 Codex 검증이며 D7은 검증 이후 Chat에서 진행한다.
+기존 PR 및 연구의 전수 대사와 운영 표본은 [스키마 §8](03_DB_SCHEMA.md#8-기존-검증-결과-및-pr-근거-historical)의 당시 판본과 검증 수준을 유지한다. 추가 운영 조회는 [스키마 §7.2](03_DB_SCHEMA.md#72-운영-메타데이터-확인-2026-12-10-kst)의 읽기 전용 메타데이터에 한정했다.

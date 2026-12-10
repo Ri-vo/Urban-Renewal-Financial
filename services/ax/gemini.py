@@ -10,7 +10,14 @@ from services.x1_consumer.sessions import SessionError
 DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
 Choose comparables for evidence searches, preliminary for an assessment or development
-candidate, and adjust for the existing price reverse calculation.
+candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
+missing evidence or reconsideration conditions, and adjust for the existing price
+reverse calculation. Diagnose is read-only. For a general diagnosis return only
+path=diagnose. Include goal only for an explicitly stated supported metric and
+threshold: metric, op (>= or <=), value as exact KRW string or ratio object
+(numerator and denominator integer strings). Do not infer a price_row_id from a
+housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
+only when supplied. Do not promise rate or schedule analysis in diagnose.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
 public_sale_revenue. For an integrated preliminary review select cost, duration,
@@ -37,7 +44,7 @@ Do not invent missing information."""
 SCHEMA = {
     'type': 'object',
     'properties': {
-        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'unsupported', 'ambiguous']},
+        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'diagnose', 'unsupported', 'ambiguous']},
         'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
             'construction_cost', 'construction_duration', 'development_scale',
             'market', 'public_sale_revenue']}},
@@ -47,6 +54,20 @@ SCHEMA = {
                                                  'assumed_far_percent', 'assumed_bcr_percent')},
             'housing_units': {'type': 'object', 'additionalProperties': {'type': 'integer'}},
         }},
+        'goal': {'type': 'object', 'additionalProperties': False,
+                 'required': ['metric', 'op', 'value'], 'properties': {
+                     'metric': {'type': 'string', 'enum': [
+                         'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio',
+                         'scoped_margin_before_finance', 'scoped_margin_after_finance',
+                         'additional_funding_required', 'pre_financing_max_cash_shortfall',
+                         'maximum_cash_deficit']},
+                     'op': {'type': 'string', 'enum': ['>=', '<=']},
+                     'value': {'anyOf': [{'type': 'string'}, {'type': 'object',
+                         'additionalProperties': False, 'required': ['numerator', 'denominator'],
+                         'properties': {'numerator': {'type': 'string'}, 'denominator': {'type': 'string'}}}]},
+                 }},
+        'price_row_id': {'type': 'string'},
+        'sale_price_krw': {'type': 'string'},
         'fixed': {'type': 'array', 'items': {'type': 'string'}},
         **{key: {'type': 'string'} for key in ('housing_type', 'floor', 'lower', 'upper', 'step')},
     },

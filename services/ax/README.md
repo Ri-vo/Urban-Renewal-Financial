@@ -42,3 +42,29 @@ ProjectReview의 `EVIDENCE_FIELDS`와 `supply_announcements`, `housing_models`�
 후보는 복사본에서 검산하며 세션 이벤트와 revision을 반환한다. 후보를 적용하는 일반 개발안 승인 경로와 #426 검색은 연결되어 있지 않다. 실제 자료를 이용한 통합 검증은 별도 수행한다.
 
 `notice_price_ceiling_revenue_krw`는 비교 공급 공고의 최고 공시가격을 적용한 가상 수입 시나리오다. 대상 사업지의 검증된 분양가, 법적 가격 상한, 실제 분양수입 예측 또는 승인된 Finance 수입 입력이 아니다. VAT 기준도 미확정이다.
+
+
+## AX-06 diagnosis (#412)
+
+`{"operation_id":"diagnose-1","intent":{"path":"diagnose"}}` uses the current review.
+No current eligible Run is required for assumption/evidence diagnosis; current financial
+metrics, sensitivity and reverse search require the existing validated Run.
+Optional `goal` uses the P33 target format for supported coverage, scoped margins,
+funding and cash-deficit metrics. Without a user goal, direct-cost coverage >= 1
+is a modeled cost-coverage condition, not a bidding acceptance criterion.
+Optional `price_row_id` and `sale_price_krw` (exact KRW string per dwelling) specify
+one hypothetical price change; other price rows are fixed. Multiple eligible rows
+are not implicitly selected for reverse search. Existing Fixed Stress cost-only
++10% is used with financing held fixed as an analysis assumption. P33 searches
+a bounded baseline-centered 16-point integer grid; the best grid point is not
+a global optimum. Stable child operation IDs reuse identical existing engine
+results on the same binding. Existing apply contract is required for any adoption.
+Reference notice maxima remain reference-only; no inferred contract rate or VAT.
+Priorities use X1's available per-metric missing_inputs and preserve global missing
+inputs separately; AX-403's additional dependency and AX-411's rate/schedule
+producers are not duplicated. Current session observations are used without a
+new disclosure search. Missing or unsupported calculations retain partial results.
+Structured assumption findings, sensitivity/reverse results, priorities and
+review conditions are intended for #427/#429/#430 consumption.
+Implementation only; runtime, regression, actual data and Gemini checks are
+deferred to Minimal AX integration. No automatic approval or session mutation.

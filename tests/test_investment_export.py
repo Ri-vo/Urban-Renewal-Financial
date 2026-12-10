@@ -136,7 +136,8 @@ def test_gocheok_r5_blocked_dependency_and_explicit_workbook():
     assert all(manifest_ex['sha256'] not in row for ws in book_ex for row in ws.values)
 
 
-def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
+@pytest.mark.parametrize('unresolved_construction_scope', [False, True])
+def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path, unresolved_construction_scope):
     from services.x1_consumer.pipeline import Pipeline
 
     def partial_pipeline():
@@ -145,11 +146,18 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path):
         p.request['finance']['opening_cash'] = None
         p.request['scenario']['receipt_weights'] = None
         p.request['scenario']['payment_weights'] = None
+        if unresolved_construction_scope:
+            p.request['semantic_scope']['cost_finance'].pop('construction')
         p.accept(Pipeline.execute(p.begin(), p.screening_service))
         return p
 
     store = SessionStore(build_pipeline)
     partial = store.create(build=partial_pipeline)
+    if unresolved_construction_scope:
+        result = partial['view']['result']
+        assert result['semantic_reason'] == 'finance_cost_scope_unresolved'
+        assert not result.get('project_cash_flow')
+        assert result['scoped_metrics']['revenue'] > 0
     manifest, data, book = workbook(InvestmentExports(store), make_request(partial))
     assert manifest['target']['binding']['input_hash'] == partial['view']['result']['binding']['input_hash']
     assert_no_active_content(book, data)

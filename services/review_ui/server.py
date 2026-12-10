@@ -2,6 +2,7 @@
 import argparse
 import gzip
 import json
+import logging
 import os
 import re
 import signal
@@ -10,6 +11,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 from time import monotonic
+from traceback import extract_tb
 from urllib.parse import urlsplit, parse_qs, urlencode
 from services.x1_consumer.api import Handler as ApiHandler, decimal_json
 from services.x1_consumer.sessions import SessionError
@@ -482,7 +484,14 @@ class Handler(ApiHandler):
             self.respond(error.status, {'error': error.code})
         except (BrokenPipeError, ConnectionResetError):
             pass
-        except Exception:
+        except Exception as error:
+            frames = ' -> '.join(
+                f'{Path(frame.filename).name}:{frame.lineno}:{frame.name}'
+                for frame in extract_tb(error.__traceback__)
+            )
+            logging.getLogger(__name__).error(
+                'Investment export %s failed (%s): %s', action, type(error).__name__, frames,
+            )
             self.respond(500, {'error': 'export_generation_failed'})
 
     def redevelopment_simulation_request(self, session_id, *, read=False):

@@ -5,7 +5,7 @@ import type { createApiClient } from '../../api';
 import { comparisonAmount } from '../scenario-comparison/ScenarioComparison';
 import type { Session } from '../../contracts';
 import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
-import { FinanceSafetyDisclosure } from '../finance/FinanceResults';
+import { FinanceCostDisclosure, FinanceSafetyDisclosure } from '../finance/FinanceResults';
 import { baselineRiskValue, priceRowOptions, riskRunRequest, riskTargetScope, riskUnit, salePriceScope } from './risk-contract';
 import type { RiskBaseline, RiskGroup, RiskRequest, RiskVariable, ShortfallStatus } from './risk-contract';
 import { riskChange, riskValues } from './risk-input';
@@ -302,6 +302,8 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
       <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>
+    <FinanceCostDisclosure assumption={result.finance_cost_assumption}
+      scenarios={result.status === 'calculated' ? undefined : result.finance_cost_scenarios} />
     <form onSubmit={event => {
       event.preventDefault();
       if (form?.success) execute({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel });

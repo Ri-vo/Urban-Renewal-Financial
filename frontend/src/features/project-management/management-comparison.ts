@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { read, type Project } from './live';
+import { financeCostAssumptionSchema, financeCostScenariosSchema } from '../../contracts';
 
 const basis = z.object({
   scope_id: z.string(), unit: z.literal('KRW'), source_version: z.string(), snapshot_id: z.string(),
@@ -10,7 +11,11 @@ const amount = z.discriminatedUnion('status', [
   z.object({ status: z.enum(['missing', 'not_calculated', 'unsupported', 'stale', 'not_applicable']), value: z.null(), reason: z.string(), comparison_basis: basis.optional() }),
 ]);
 const projection = z.object({
-  scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean()])).optional(),
+  scoped_metrics: z.record(z.string(), z.union([z.int(), z.boolean(), z.object({
+    numerator: z.int(), denominator: z.int(),
+  })])).optional(),
+  finance_cost_assumption: financeCostAssumptionSchema.optional(),
+  finance_cost_scenarios: financeCostScenariosSchema.optional(),
   scoped_margin_after_finance: amount,
   first_shortfall_month: z.object({ status: z.string(), value: z.string().nullable(), reason: z.string().nullable() }),
   first_shortfall_amount: amount,

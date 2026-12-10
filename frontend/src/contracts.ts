@@ -605,12 +605,30 @@ const resultLine = z.object({
   economic_total: z.int().nullable(), cash_total: z.int().nullable().optional(),
   allocations: z.array(z.int()).nullable().optional(),
 });
+const financeCostEvidence = z.object({
+  value: z.int().nonnegative(), unit: z.literal('KRW'), status: z.literal('assumed'),
+  note: z.string().trim().min(1), as_of: z.string(),
+});
+export const financeCostAssumptionSchema = z.discriminatedUnion('mode', [
+  z.object({ mode: z.enum(['unknown', 'excluded', 'monthly']) }),
+  z.object({ mode: z.literal('total'), total: financeCostEvidence.nullable() }),
+  z.object({ mode: z.literal('range'), lower: financeCostEvidence.nullable(), upper: financeCostEvidence.nullable() }),
+]);
+export type FinanceCostAssumption = z.infer<typeof financeCostAssumptionSchema>;
+const financeCostScenario = z.object({
+  finance_cost: z.int(), scoped_margin_after_finance: z.int().optional(),
+  construction_and_financing_cost_coverage_ratio: ratioSchema.optional(),
+  additional_funding_required: z.int().optional(), remaining_funds: z.int().optional(),
+});
+export const financeCostScenariosSchema = z.object({ lower: financeCostScenario, upper: financeCostScenario });
+export type FinanceCostScenarios = z.infer<typeof financeCostScenariosSchema>;
 const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.literal('calculated'), binding: bindingSchema,
     unavailable_metrics: z.record(z.string(), unavailableMetricSchema).optional(),
     actual_project_verified: z.literal(false), product_contract_approved: z.literal(false),
     currency: z.literal('KRW'), period_unit: z.literal('month'),
+    finance_cost_assumption: financeCostAssumptionSchema.optional(),
     economics: z.looseObject({
       revenue: z.int(), cost_before_finance: z.int(), finance_cost: z.int(),
       scoped_margin_before_finance: z.int(), scoped_margin_after_finance: z.int(),
@@ -626,6 +644,8 @@ const result = z.discriminatedUnion('status', [
   z.looseObject({
     status: z.enum(['stale', 'blocked_missing_inputs']),
     binding: bindingSchema, economics: z.null(), periods: z.null(),
+    finance_cost_assumption: financeCostAssumptionSchema.optional(),
+    finance_cost_scenarios: financeCostScenariosSchema.optional(),
     priced_sale_rows: z.array(z.object({ row_id: z.string(), type_id: z.string(), units: z.int(),
       price_krw: z.int(), amount_krw: z.int() })).optional(),
     project_cash_flow: z.array(z.object({ month: z.string(), receipts: z.int(), payments: z.int(),

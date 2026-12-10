@@ -173,7 +173,8 @@ def test_partial_export_handles_missing_finance_schedule_and_weights(tmp_path, u
     assert len(listed) == len(unavailable) and all(r[1] == '산정 불가' and r[2] for r in listed.values())
     finance = next(r for r in summary if r[0] == '금융비용(F)')
     assert finance[3] == '산정 불가' and '월별 명시 이자·수수료 일정' in finance[4]
-    assert all(r[1] is not None for r in summary if r[0] == '일반분양 수입(R)')
+    revenue = next(r for r in summary if r[0] == '일반분양 수입(R)')
+    assert revenue[1] == pytest.approx(partial['view']['result']['scoped_metrics']['revenue'] / 100_000_000)
 
 
 def test_finance_cost_range_export_has_endpoints_without_monthly_financed_ledger():

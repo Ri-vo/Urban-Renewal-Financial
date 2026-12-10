@@ -24,14 +24,14 @@ test('observed source remains untouched after separate user VAT/finance/area dec
   }) as ReviewRequest & { construction_observed_evidence?: typeof source };
   assert.deepEqual(before.budget.base_evidence.construction, source);
   assert.deepEqual(after.construction_observed_evidence, source);
-  assert.equal(after.budget.base_evidence.construction?.status, 'assumed');
-  assert.equal(after.budget.base_evidence.construction?.vat_basis, 'excluded');
-  assert.equal(after.semantic_scope?.cost_finance.construction.includes_finance, false);
+  assert.equal((after.budget.base_evidence.construction as {status:string}).status, 'assumed');
+  assert.equal((after.budget.base_evidence.construction as {vat_basis:string}).vat_basis, 'excluded');
+  assert.equal((after.semantic_scope as any)?.cost_finance?.construction?.includes_finance, false);
   assert.equal(after.plan.construction_basis_area_m2, '3500');
   const edited = applyConstructionRateInput(after, { vatBasis: 'included', preserveIncludesFinance: true })
     as ReviewRequest & { construction_observed_evidence?: typeof source };
   assert.deepEqual(edited.construction_observed_evidence, source);
-  assert.equal(edited.semantic_scope?.cost_finance.construction.includes_finance, false);
+  assert.equal((edited.semantic_scope as any)?.cost_finance?.construction?.includes_finance, false);
 });
 
 test('unknown evidence is not promoted to observed and financial inclusion is not assumed false', () => {
@@ -40,7 +40,7 @@ test('unknown evidence is not promoted to observed and financial inclusion is no
   const after = applyConstructionRateInput(before, { basis: 'explicit', basisAreaM2: '3500' })
     as ReviewRequest & { construction_observed_evidence?: typeof source };
   assert.equal(after.construction_observed_evidence, undefined);
-  assert.equal(after.semantic_scope?.cost_finance.construction.includes_finance, null);
+  assert.equal((after.semantic_scope as any)?.cost_finance?.construction?.includes_finance, null);
 });
 
 test('the original observed evidence survives a change of adopted unit rate', () => {

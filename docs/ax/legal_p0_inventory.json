@@ -1,0 +1,827 @@
+{
+  "contract_version": "ax-legal-p0-inventory-1",
+  "as_of": "2026-12-11",
+  "source": "R8 source_ledger.json and real_site_legal_sources.json, official source hints; no new acquisition or operational verification",
+  "documents": [
+    {
+      "law_id": "L01",
+      "title": "국토의 계획 및 이용에 관한 법률",
+      "document_id": "009294",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009294",
+          "version": {
+            "MST": "284013",
+            "efYd": "20260701"
+          },
+          "promulgation_date": "2026-03-05",
+          "effective_date": "2026-07-01",
+          "amendment_id": "21447",
+          "retrieved_at": "2026-11-06T15:43:39.227614+00:00",
+          "raw_response_sha256": "fb9e57997b417bf3a829eae6ff06ab213b8737943c18c3b7f9c1d2c273ab71cd",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "284013",
+            "efYd": "20260701"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_act_a_body",
+          "prior_provisions_count": 202,
+          "prior_supplement_nodes": 114,
+          "prior_table_nodes": 0,
+          "retained_excerpt_articles": [
+            {
+              "reference": "77",
+              "branch": null
+            },
+            {
+              "reference": "78",
+              "branch": null
+            }
+          ],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009294",
+          "version": {
+            "MST": "280113",
+            "efYd": "20260603"
+          },
+          "promulgation_date": "2025-12-02",
+          "effective_date": "2026-06-03",
+          "amendment_id": "21169",
+          "retrieved_at": "2026-11-06T15:43:40.362786+00:00",
+          "raw_response_sha256": "94bf27b564aa461d2fb3581d12290af9f2880bed33afd0eb118c618219e4b1b9",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "280113",
+            "efYd": "20260603"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_act_a_historical_body",
+          "prior_provisions_count": 202,
+          "prior_supplement_nodes": 113,
+          "prior_table_nodes": 0,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L02",
+      "title": "국토의 계획 및 이용에 관한 법률 시행령",
+      "document_id": "009419",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009419",
+          "version": {
+            "MST": "288857",
+            "efYd": "20260918"
+          },
+          "promulgation_date": "2026-08-18",
+          "effective_date": "2026-09-18",
+          "amendment_id": "36587",
+          "retrieved_at": "2026-11-06T15:43:41.614332+00:00",
+          "raw_response_sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "288857",
+            "efYd": "20260918"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_decree_a_body",
+          "prior_provisions_count": 209,
+          "prior_supplement_nodes": 167,
+          "prior_table_nodes": 33,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009419",
+          "version": {
+            "MST": "289497",
+            "efYd": "20260908"
+          },
+          "promulgation_date": "2026-09-08",
+          "effective_date": "2026-09-08",
+          "amendment_id": "36656",
+          "retrieved_at": "2026-11-06T15:43:42.670094+00:00",
+          "raw_response_sha256": "51de1b042c21cf8b45f339284db51382b3fb350fd41984a5e548358d97482cbf",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "289497",
+            "efYd": "20260908"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_decree_a_historical_body",
+          "prior_provisions_count": 209,
+          "prior_supplement_nodes": 166,
+          "prior_table_nodes": 33,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009419",
+          "version": {
+            "MST": "287269",
+            "efYd": "20260701"
+          },
+          "promulgation_date": "2026-06-23",
+          "effective_date": "2026-07-01",
+          "amendment_id": "36424",
+          "retrieved_at": "2026-11-07T02:40:23.458160+00:00",
+          "raw_response_sha256": "dbcc5cb996206751003cbd890db1bbdadd7968e202bdfdebe10ab8774afddac4",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "287269",
+            "efYd": "20260701"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_decree_at_notice_body",
+          "prior_provisions_count": null,
+          "prior_supplement_nodes": 165,
+          "prior_table_nodes": null,
+          "retained_excerpt_articles": [
+            {
+              "reference": "84",
+              "branch": null
+            },
+            {
+              "reference": "84",
+              "branch": "2"
+            },
+            {
+              "reference": "84",
+              "branch": "3"
+            },
+            {
+              "reference": "85",
+              "branch": null
+            }
+          ],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L03",
+      "title": "국토의 계획 및 이용에 관한 법률 시행규칙",
+      "document_id": "009469",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "prior_capture_metadata_only",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009469",
+          "version": {
+            "MST": "289249",
+            "efYd": "20260918"
+          },
+          "promulgation_date": "2026-08-31",
+          "effective_date": "2026-09-18",
+          "amendment_id": "00056",
+          "retrieved_at": "2026-11-06T15:43:43.467168+00:00",
+          "raw_response_sha256": "0a95c8a85461d1ca53cee5964019a2062c6e4fe6acf1afffb8de4a46439a49c9",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "289249",
+            "efYd": "20260918"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_rule_a_body",
+          "prior_provisions_count": 56,
+          "prior_supplement_nodes": 52,
+          "prior_table_nodes": 47,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009469",
+          "version": {
+            "MST": "289849",
+            "efYd": "20260915"
+          },
+          "promulgation_date": "2026-09-15",
+          "effective_date": "2026-09-15",
+          "amendment_id": "01621",
+          "retrieved_at": "2026-11-06T15:43:44.171551+00:00",
+          "raw_response_sha256": "d28648bf15d3f4ee082769eb86f702dedb10c766e593abcc1f7484c42b10b94d",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "289849",
+            "efYd": "20260915"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "planning_rule_a_historical_body",
+          "prior_provisions_count": 56,
+          "prior_supplement_nodes": 51,
+          "prior_table_nodes": 47,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L04",
+      "title": "도시 및 주거환경정비법",
+      "document_id": "009410",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009410",
+          "version": {
+            "MST": "284065",
+            "efYd": "20260701"
+          },
+          "promulgation_date": "2026-03-05",
+          "effective_date": "2026-07-01",
+          "amendment_id": "21447",
+          "retrieved_at": "2026-11-06T15:43:33.884405+00:00",
+          "raw_response_sha256": "be41a65dc2491598601e8dca64583e5a1a08e57cb7f6f1aba3663109114af2ed",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "284065",
+            "efYd": "20260701"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_act_a_body",
+          "prior_provisions_count": 183,
+          "prior_supplement_nodes": 43,
+          "prior_table_nodes": 0,
+          "retained_excerpt_articles": [
+            {
+              "reference": "16",
+              "branch": null
+            },
+            {
+              "reference": "17",
+              "branch": null
+            },
+            {
+              "reference": "54",
+              "branch": null
+            }
+          ],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009410",
+          "version": {
+            "MST": "286549",
+            "efYd": "20260602"
+          },
+          "promulgation_date": "2026-06-02",
+          "effective_date": "2026-06-02",
+          "amendment_id": "21738",
+          "retrieved_at": "2026-11-06T15:43:34.823970+00:00",
+          "raw_response_sha256": "f477e4d2d3c709f702a99549862d6bdb52d6bca73e93be675ca720844b97fd11",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "286549",
+            "efYd": "20260602"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_act_a_historical_body",
+          "prior_provisions_count": 183,
+          "prior_supplement_nodes": 42,
+          "prior_table_nodes": 0,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L05",
+      "title": "도시 및 주거환경정비법 시행령",
+      "document_id": "009521",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "prior_capture_metadata_only",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009521",
+          "version": {
+            "MST": "287285",
+            "efYd": "20260701"
+          },
+          "promulgation_date": "2026-06-23",
+          "effective_date": "2026-07-01",
+          "amendment_id": "36424",
+          "retrieved_at": "2026-11-06T15:43:35.686272+00:00",
+          "raw_response_sha256": "e9446fa942a8184e5d851a346f964558051d5354bc58999a9262614386040709",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "287285",
+            "efYd": "20260701"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_decree_a_body",
+          "prior_provisions_count": 138,
+          "prior_supplement_nodes": 33,
+          "prior_table_nodes": 9,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009521",
+          "version": {
+            "MST": "287407",
+            "efYd": "20260630"
+          },
+          "promulgation_date": "2026-06-30",
+          "effective_date": "2026-06-30",
+          "amendment_id": "36475",
+          "retrieved_at": "2026-11-06T15:43:36.597149+00:00",
+          "raw_response_sha256": "efb5deed7fb68d0f5183943715628934985b56ba9749fcfca388fcb45f3c5235",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "287407",
+            "efYd": "20260630"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_decree_a_historical_body",
+          "prior_provisions_count": 138,
+          "prior_supplement_nodes": 32,
+          "prior_table_nodes": 9,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L06",
+      "title": "도시 및 주거환경정비법 시행규칙",
+      "document_id": "009524",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "prior_capture_metadata_only",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "009524",
+          "version": {
+            "MST": "283327",
+            "efYd": "20260211"
+          },
+          "promulgation_date": "2026-02-11",
+          "effective_date": "2026-02-11",
+          "amendment_id": "01561",
+          "retrieved_at": "2026-11-06T15:43:37.515754+00:00",
+          "raw_response_sha256": "5c31664796a6bdfe4ccdbcba549c4d67d182e53c7ef0e4d42c2edc8bc4f5b493",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "283327",
+            "efYd": "20260211"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_rule_a_body",
+          "prior_provisions_count": 30,
+          "prior_supplement_nodes": 14,
+          "prior_table_nodes": 21,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "009524",
+          "version": {
+            "MST": "272965",
+            "efYd": "20250729"
+          },
+          "promulgation_date": "2025-07-29",
+          "effective_date": "2025-07-29",
+          "amendment_id": "01513",
+          "retrieved_at": "2026-11-06T15:43:38.234935+00:00",
+          "raw_response_sha256": "dc831a99e98ec03d1bb9cf9da4c2250bff9f0bd5e1033b737b28953ce1865c6a",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "272965",
+            "efYd": "20250729"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "urban_rule_a_historical_body",
+          "prior_provisions_count": 30,
+          "prior_supplement_nodes": 13,
+          "prior_table_nodes": 21,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L07",
+      "title": "건축법",
+      "document_id": "001823",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "001823",
+          "version": {
+            "MST": "273437",
+            "efYd": "20260227"
+          },
+          "promulgation_date": "2025-08-26",
+          "effective_date": "2026-02-27",
+          "amendment_id": "21035",
+          "retrieved_at": "2026-11-07T02:40:24.871455+00:00",
+          "raw_response_sha256": "77a5dc0a3ee055a64d6bc64bfd409b3f993bc13d5a332c0a039f1bda4507893d",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "273437",
+            "efYd": "20260227"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "building_act_at_notice_body",
+          "prior_provisions_count": null,
+          "prior_supplement_nodes": 87,
+          "prior_table_nodes": null,
+          "retained_excerpt_articles": [
+            {
+              "reference": "55",
+              "branch": null
+            }
+          ],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L08",
+      "title": "건축법 시행령",
+      "document_id": "002118",
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "002118",
+          "version": {
+            "MST": "288339",
+            "efYd": "20260728"
+          },
+          "promulgation_date": "2026-07-28",
+          "effective_date": "2026-07-28",
+          "amendment_id": "36541",
+          "retrieved_at": "2026-11-07T02:40:24.220831+00:00",
+          "raw_response_sha256": "aeb4d397e48a85d7cfd187dea9da4f5cb6680600533583a139ad4a31e2fac742",
+          "source_reference": {
+            "target": "eflaw",
+            "type": "XML",
+            "MST": "288339",
+            "efYd": "20260728"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "building_decree_at_notice_body",
+          "prior_provisions_count": null,
+          "prior_supplement_nodes": 194,
+          "prior_table_nodes": null,
+          "retained_excerpt_articles": [
+            {
+              "reference": "119",
+              "branch": null
+            },
+            {
+              "reference": "119",
+              "branch": "2"
+            },
+            {
+              "reference": "119",
+              "branch": "3"
+            },
+            {
+              "reference": "119",
+              "branch": "4"
+            },
+            {
+              "reference": "119",
+              "branch": "5"
+            },
+            {
+              "reference": "119",
+              "branch": "6"
+            },
+            {
+              "reference": "119",
+              "branch": "7"
+            },
+            {
+              "reference": "119",
+              "branch": "8"
+            },
+            {
+              "reference": "119",
+              "branch": "9"
+            },
+            {
+              "reference": "119",
+              "branch": "10"
+            },
+            {
+              "reference": "119",
+              "branch": "11"
+            }
+          ],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L09",
+      "title": "건축법 시행규칙",
+      "document_id": null,
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": null,
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L10",
+      "title": "주택법",
+      "document_id": null,
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": null,
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L11",
+      "title": "주택법 시행령",
+      "document_id": null,
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": null,
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L12",
+      "title": "주택법 시행규칙",
+      "document_id": null,
+      "document_type": "eflaw",
+      "jurisdiction": "대한민국",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": null,
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L13",
+      "title": "정비사업의 임대주택 및 주택규모별 건설비율",
+      "document_id": null,
+      "document_type": "admrul",
+      "jurisdiction": "대한민국",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": {
+        "url": "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000235448",
+        "note": "공식 행정규칙 페이지 후보. 2024-26 판본, 현행 여부 및 전체 바이트 미확보"
+      },
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L14",
+      "title": "서울특별시 도시계획 조례",
+      "document_id": "2000719",
+      "document_type": "ordin",
+      "jurisdiction": "서울특별시",
+      "status": "retained_partial",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [
+        {
+          "document_id": "2000719",
+          "version": {
+            "MST": "2149501"
+          },
+          "promulgation_date": "2026-07-13",
+          "effective_date": "2026-07-13",
+          "amendment_id": "10139",
+          "retrieved_at": "2026-11-06T15:43:45.006560+00:00",
+          "raw_response_sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+          "source_reference": {
+            "target": "ordin",
+            "type": "XML",
+            "MST": "2149501"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "seoul_a_body",
+          "prior_provisions_count": 87,
+          "prior_supplement_nodes": 1,
+          "prior_table_nodes": 18,
+          "retained_excerpt_articles": [
+            {
+              "reference": "004400",
+              "branch": null
+            },
+            {
+              "reference": "004500",
+              "branch": null
+            },
+            {
+              "reference": "004600",
+              "branch": null
+            },
+            {
+              "reference": "004700",
+              "branch": null
+            },
+            {
+              "reference": "004800",
+              "branch": null
+            }
+          ],
+          "currentness": "unverified"
+        },
+        {
+          "document_id": "2000719",
+          "version": {
+            "MST": "2116657"
+          },
+          "promulgation_date": "2026-03-30",
+          "effective_date": "2026-03-30",
+          "amendment_id": "10067",
+          "retrieved_at": "2026-11-06T15:48:15.876380+00:00",
+          "raw_response_sha256": "060f27e5cd2221f73a5b5c2c0070045dbc0b4aaf8f8453a37bb6ac4c8d1a7aa8",
+          "source_reference": {
+            "target": "ordin",
+            "type": "XML",
+            "MST": "2116657"
+          },
+          "source_uri": "https://www.law.go.kr/DRF/lawService.do",
+          "capture_id": "seoul_a_older_body",
+          "prior_provisions_count": 87,
+          "prior_supplement_nodes": 1,
+          "prior_table_nodes": 18,
+          "retained_excerpt_articles": [],
+          "currentness": "unverified"
+        }
+      ],
+      "official_source_hint": null,
+      "reason": "R8 full captures in ignored private directory; not accessible here"
+    },
+    {
+      "law_id": "L15",
+      "title": "서울특별시 도시 및 주거환경정비 조례",
+      "document_id": null,
+      "document_type": "ordin",
+      "jurisdiction": "서울특별시",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": null,
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L16",
+      "title": "서울특별시 도시·주거환경정비기본계획",
+      "document_id": null,
+      "document_type": "plan",
+      "jurisdiction": "서울특별시",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": {
+        "url": "https://news.seoul.go.kr/citybuild/archives/525547",
+        "note": "2030 주거환경정비사업 부문 공식 게시물. 첨부·변경 판본 미확보"
+      },
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    },
+    {
+      "law_id": "L17",
+      "title": "재개발사업의 임대주택 및 주택규모별 건설비율",
+      "document_id": null,
+      "document_type": "seoul_notice",
+      "jurisdiction": "서울특별시",
+      "status": "not_acquired",
+      "full_body_status": "not_available_in_current_environment",
+      "supplements_status": "not_available",
+      "tables_status": "not_available",
+      "attachments_status": "not_verified",
+      "current_version_status": "unverified",
+      "historical_observations": [],
+      "official_source_hint": {
+        "note": "서울시 고시 제2022-493호(2022.12.12.)는 서울 도시계획 공식 문서에서 인용된 판본 후보. 직접 원문 및 현행 여부 미확보"
+      },
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+    }
+  ]
+}

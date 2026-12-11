@@ -1,0 +1,131 @@
+"""Translate supported AX paths to existing review operations."""
+from fractions import Fraction
+import json
+import re
+
+from services.x1_consumer.p33 import integer
+from services.x1_consumer.sessions import SessionError
+
+from .gemini import interpret
+
+METRIC = 'construction_cost_coverage_ratio'
+GRID = ('lower', 'upper', 'step')
+
+
+def adjust(reverse, context, envelope, operation_id, intent):
+    allowed = {'path', 'housing_type', 'floor', *GRID}
+    if set(intent) - allowed or not all(
+        isinstance(value, str) and value.strip() for value in intent.values()
+    ):
+        raise SessionError('ax_invalid_adjust_input')
+    housing_type = intent.get('housing_type', '').strip().casefold()
+    if not housing_type:
+        raise SessionError('ax_housing_type_required')
+
+    request = envelope['view']['request']
+    rows = request['scenario']['price_rows'] or []
+    types = {row['type_id'] for row in rows if row['type_id'].casefold() == housing_type}
+    if not types and (area := re.fullmatch(r'([0-9]+(?:[.][0-9]+)?)\s*(?:㎡|m²|m2)', housing_type)):
+        types = {
+            product['type_id'] for product in request['plan']['products']
+            if product['allocation'] == 'general_sale' and product['private_m2'] is not None
+            and Fraction(product['private_m2']) == Fraction(area[1])
+        }
+    floor = intent.get('floor')
+    matches = [
+        index for index, row in enumerate(rows)
+        if row['type_id'] in types and (
+            floor is None or (row.get('floor') is not None and str(row['floor']) == floor.strip())
+        )
+    ]
+    if len(matches) != 1:
+        raise SessionError('ax_price_row_ambiguous' if matches else 'ax_price_row_not_found')
+    index = matches[0]
+    row = context['rows'][index]
+    baseline_price = row['value']
+    if baseline_price is None or baseline_price == '0':
+        raise SessionError('ax_baseline_price_missing', 422)
+    if type(row['units']) is not int or row['units'] <= 0:
+        raise SessionError('ax_price_row_units_missing', 422)
+
+    provided = set(GRID) & intent.keys()
+    if provided == set(GRID):
+        bounds = {field: intent[field] for field in GRID}
+    elif provided:
+        raise SessionError('ax_incomplete_search_grid')
+    else:
+        price = integer(baseline_price)
+        step = max(1, price // 10)
+        bounds = dict(lower=str(max(0, price - 5 * step)),
+                      upper=str(price + 10 * step), step=str(step))
+
+    # P33 retains the request reference and compares it to subsequent JSON
+    # result/apply requests. Normalize internal tuples to wire-format arrays.
+    baseline = json.loads(json.dumps(context['baseline']))
+    sid = baseline['session_id']
+    operation = dict(baseline=baseline, operation_id=operation_id)
+    search = dict(variable='sale_price_krw', price_row=index, **bounds,
+                  targets=[dict(metric=METRIC, op='>=', value=dict(numerator='1', denominator='1'))])
+    result = reverse.dispatch(sid, 'run', dict(operation, **search))
+    best = result.get('best')
+    status = result['status']
+    detail = envelope['view']['result'].get('unavailable_metrics', {}).get(METRIC, {})
+    candidate_hash = result.get('candidate_hash')
+    return dict(
+        path='adjust', status=status, reason=result.get('reason') or detail.get('reason') or {
+            'unsupported_metric': 'construction_cost_coverage_unavailable',
+            'incomplete': 'search_incomplete',
+        }.get(status),
+        missing_inputs=detail.get('missing_inputs', []),
+        price_row_id=row['id'], price_unit='KRW_per_dwelling',
+        baseline_price=baseline_price, minimum_grid_price=best,
+        baseline_coverage=context['current']['metrics'][METRIC],
+        candidate_coverage=result.get('candidate', {}).get('metrics', {}).get(METRIC),
+        target_met=True if best is not None else False if status == 'infeasible' else None,
+        search=search, coverage=context['coverage'], assumptions=context['assumptions'],
+        operation=operation,
+        approval=dict(operation, candidate_hash=candidate_hash) if candidate_hash else None,
+    )
+
+
+from .evidence import evidence
+from .preliminary import comparable_workflow, preliminary_workflow
+from .diagnose import diagnose
+from .review import review
+
+WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
+             'comparables': comparable_workflow, 'preliminary': preliminary_workflow,
+             'diagnose': diagnose, 'review': review}
+
+
+def execute(store, session_id, body):
+    if set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
+        raise SessionError('ax_invalid_request')
+    operation_id = body['operation_id']
+    if not isinstance(operation_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', operation_id):
+        raise SessionError('p33_invalid_request')
+    envelope = store.get(session_id)
+
+    intent = body.get('intent')
+    if 'message' in body:
+        message = body['message']
+        if (not isinstance(message, str) or not 0 < len(message.strip()) <= 1000
+                or re.search(r'(?i)\b(?:[a-f0-9]{32}|[a-f0-9]{64})\b', message)):
+            raise SessionError('ax_invalid_message')
+        intent = interpret(message.strip())
+    if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
+        raise SessionError('ax_invalid_intent')
+    path = intent['path']
+    if path == 'ambiguous':
+        raise SessionError('ax_ambiguous_request', 422)
+    if path not in WORKFLOWS:
+        raise SessionError('ax_unsupported_path', 422)
+    if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review'):
+        result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
+    context = store.reverse.baseline(session_id)
+    if envelope['event_version'] != context['baseline']['event_version']:
+        raise SessionError('risk_baseline_changed', 409)
+    return WORKFLOWS[path](store.reverse, context, envelope, operation_id, intent)

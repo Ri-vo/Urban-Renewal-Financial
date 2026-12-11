@@ -1,7 +1,7 @@
 """Korean presentation of allowlisted fields from a frozen X1 review."""
 from collections import Counter
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import re
 from urllib.parse import urlsplit
 
@@ -276,6 +276,50 @@ def _evidence(source, record):
     return rows
 
 
+def _construction_observation(request, source, record):
+    """Project retained originals separately; never infer missing legacy values.
+
+    The existing evidence rights policy applies to the whole retained snapshot.
+    Unknown rights and restricted observations never expose their values/notes.
+    """
+    observed = request.get('construction_observed_evidence')
+    if not isinstance(observed, dict):
+        return []
+    rights = _rights(source, record, observed)
+    headers = ['항목', '원천 보존값', '단위', '상태', '기준일', '출처', '비고']
+    if rights not in ALLOWED_RIGHTS:
+        rows = [('원천 공사비 관측 근거', None, None, '출력 제한', None, None, label(rights))]
+    else:
+        status, as_of, ref = label(observed.get('status')), day(observed.get('as_of')), safe_text(observed.get('source_ref'))
+        snapshot = observed.get('input_snapshot')
+        snapshot = snapshot if isinstance(snapshot, dict) else {}
+        def numeric(value):
+            if isinstance(value, bool) or not isinstance(value, (str, int, Decimal)):
+                return None
+            try:
+                number = Decimal(value)
+                return number if number.is_finite() and number >= 0 else None
+            except (InvalidOperation, ValueError):
+                return None
+        total = snapshot.get('construction_total')
+        total = total if isinstance(total, dict) else {}
+        scope = snapshot.get('finance_scope')
+        scope = scope if isinstance(scope, dict) else {}
+        finance = scope.get('includes_finance')
+        rows = [
+            ('원천 공사비 단가', numeric(snapshot.get('construction_rate_krw_m2')), '원/㎡', status, as_of, ref, '최초 보존 입력 · 현재 계산 가정과 별도'),
+            ('원천 공사비 총액', numeric(total.get('value')), '원', label(total.get('status')), day(total.get('as_of')), safe_text(total.get('source_ref')), None),
+            ('원천 공사비 면적 기준', label(snapshot.get('construction_basis')), '', label(snapshot.get('plan_evidence_status')), as_of, ref, '보존 당시 개발안 입력 · 실제 계약 면적 확인을 의미하지 않음'),
+            ('원천 지정 기준면적', numeric(snapshot.get('construction_basis_area_m2')), '㎡', label(snapshot.get('plan_evidence_status')), as_of, ref, None),
+            ('원천 관측 총연면적', numeric(snapshot.get('observed_total_gfa_m2')), '㎡', '관측 자료' if snapshot.get('observed_total_gfa_m2') is not None else '미확인', as_of, ref, None),
+            ('원천 가정 총연면적', numeric(snapshot.get('assumed_total_gfa_m2')), '㎡', '가정' if snapshot.get('assumed_total_gfa_m2') is not None else '미확인', as_of, ref, None),
+            ('원천 VAT 기준', label(observed.get('vat_basis')), '', status, as_of, ref, None),
+            ('원천 금융비 포함 여부', '포함' if finance is True else '별도' if finance is False else '미확인', '', '보존 당시 의미 선언', as_of, safe_text(scope.get('evidence_ref')), None),
+            ('원천 근거 설명', safe_text(observed.get('note')), '', status, as_of, ref, '기존 저장본에 없는 금액·면적은 현재 가정으로 소급 보충하지 않음'),
+        ]
+    return [table('원천 공사비 관측 근거 (계산 가정과 별도)', headers, rows)]
+
+
 def _check_output_values(view, source, record):
     """Separate Run output rights from external evidence metadata projection."""
     if any(obj.get('output_rights') in DENIED_RIGHTS for obj in (view['result'], source, record)):
@@ -340,7 +384,10 @@ def _loan_rows(finance):
 
 
 def _housing(plan, scenario):
-    products = {row['type_id']: row for row in plan['products']}
+    # Missing housing is not a zero-sale assumption; independent costs still export.
+    products = {row['type_id']: row for row in plan['products'] or []}
+    if scenario['price_rows'] is None:
+        return []
     totals = Counter()
     ids = set()
     rows = []
@@ -405,13 +452,15 @@ def _assumptions(request, result, loan_rows):
     monthly = []
     monthly_provenance = []
     budget_totals, budget_weights = [], []
-    semantics = request['semantic_scope']
+    semantics = request.get('semantic_scope')
+    kinds = semantics.get('revenue_kinds') if isinstance(semantics, dict) else None
+    revenue_kinds = kinds if isinstance(kinds, dict) else {}
     for collection, side in (('revenues', 'revenue'), ('costs', 'cost')):
         for key, item in budget[collection].items():
             name = LINES[f'{side}.{key}']
             economic, cash = item['economic_total'], item['cash_total']
             definition = ('금융비용 별도' if side == 'cost' else
-                          '반환 의무 없음으로 입력됨' if semantics['revenue_kinds'][key] == 'nonrefundable' else
+                          '반환 의무 없음으로 입력됨' if revenue_kinds.get(key) == 'nonrefundable' else
                           '반환 의무 미확인 · 해당 수입을 0원으로 가정')
             budget_totals.append((name, economic['value'], cash['value'], label(item['vat_basis']),
                                   label(economic['status']), day(economic['as_of']), label(cash['status']),
@@ -540,11 +589,11 @@ def _comparison_inputs(request):
     for _, name, value, unit, _, _, _ in _loan_rows(finance):
         tag = name if name.startswith('참고') else f'참고(계산 미반영) · {name}' if name == INPUTS['annual_rate_bps'] or (name == INPUTS['interest_mode'] and finance['loan']['interest_mode'] == 'opening_balance_rate') else name
         fields[tag, unit] = value
-    for i, row in enumerate(scenario['price_rows'], 1):
+    for i, row in enumerate(scenario['price_rows'] or [], 1):
         key = safe_text(row['type_id'])
         fields[f'주택형별 일반분양 단가 · {key} · {i}', '원/세대'] = row['price_krw']
         fields[f'일반분양 세대수 · {key} · {i}', '세대'] = row['units']
-    for product in plan['products']:
+    for product in plan['products'] or []:
         name = safe_text(product['type_id'])
         for key, area in (('private_m2', '전용면적'), ('common_m2', '공용면적'), ('supply_m2', '공급면적'),
                           ('other_common_m2', '기타 공용면적'), ('contract_m2', '계약면적')):
@@ -637,7 +686,7 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     plan, finance = request['plan'], request['finance']
     rows = result.get('periods') or []
     pre_rows = result.get('project_cash_flow') or []
-    horizon = [r['month'] for r in rows] or [r['month'] for r in pre_rows] or request['scenario']['periods']
+    horizon = [r['month'] for r in rows] or [r['month'] for r in pre_rows] or request['scenario']['periods'] or []
     record = next(row for row in source['records'] if row['site_id'] == view['mapping']['site_id'])
     _check_output_values(view, source, record)
     if comparison:
@@ -719,7 +768,8 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
                 ('사업지', site), ('개발안', f'선택 개발안 · 판본 {plan["version"]}'),
                 ('금융 시나리오', f'{scenario_name} · 판본 {request["scenario"]["version"]}'),
                 ('분석 기준일', date_ref), ('분석 기간 시작', month(horizon[0]) if horizon else None),
-                ('분석 기간 종료', month(horizon[-1]) if horizon else None), ('분석 개월 수', len(horizon)),
+                ('분석 기간 종료', month(horizon[-1]) if horizon else None), ('분석 개월 수', len(horizon) if horizon else None),
+                *([] if horizon else [('분석 기간 상태', '미산정 · 시작·종료 월 입력 필요')]),
                 ('자료 상태', f'{label(source["mode"])} · {label(source["state"])}'),
                 ('자료 판본', safe_text(source['source_version'])),
                 ('사업비 분석 범위', scope),
@@ -758,6 +808,7 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     sheets['sources'] = [
         table('근거 색인', ['근거 ID', '대상 시트', '항목', '출처', '자료 상태', '기준일', '조회일', '판본',
                          '원문 위치', '링크', '권리'], evidence),
+        *_construction_observation(request, source, record),
         table('핵심 금액의 원 단위 값', ['검토 항목', '금액(원)', '상태'], [(name, value, status)
               for name, value, _, status, _ in metrics]),
         table('출력 범위', ['섹션', '포함 여부', '제외 또는 제한 사유'], coverage),

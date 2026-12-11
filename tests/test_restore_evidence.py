@@ -52,7 +52,10 @@ def test_ordinary_edit_cannot_carry_saved_pf_evidence_into_a_new_session():
 def test_restore_keeps_construction_observation_separate_from_active_assumption():
     saved = deepcopy(build_pipeline().request)
     active = saved['budget']['base_evidence']['construction']
-    saved['construction_observed_evidence'] = dict(active, status='observed', vat_basis='unknown')
+    saved['construction_observed_evidence'] = dict(active, status='observed', vat_basis='unknown',
+        input_snapshot=dict(version='construction-observation-1', construction_rate_krw_m2='2450000',
+                            construction_basis_area_m2='3000', construction_total=None,
+                            finance_scope=dict(includes_finance=None)))
     active.update(status='assumed', vat_basis='excluded')
     store = SessionStore(build_pipeline)
     created = store.create(build=build_pipeline)

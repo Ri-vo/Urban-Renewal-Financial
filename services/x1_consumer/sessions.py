@@ -215,12 +215,16 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 
-    def run_fixed_stress(self, baseline, operation_id, terms):
+    def run_fixed_stress(self, baseline, operation_id, terms, *, automatic=False):
         from .fixed_stress import run
+        # Server-only provenance flag; the existing direct API retains its contract.
+        if type(automatic) is not bool:
+            raise SessionError('invalid_stress_request')
         if not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128:
             raise SessionError('invalid_stress_request')
         try:
-            fingerprint = digest(dict(baseline=baseline, terms=terms))
+            fingerprint = digest(dict(baseline=baseline, terms=terms,
+                                      **({'automatic': True} if automatic else {})))
         except (TypeError, ValueError):
             raise SessionError('invalid_stress_request') from None
         with self._lock:
@@ -270,6 +274,10 @@ class SessionStore:
             if result['state'] != 'calculated':
                 result['recovery'] = guidance.get(result.get('reason'), 'Review the current assumptions and inputs.')
             if result['state'] == 'calculated':
+                if automatic:
+                    # Record the actual origin before returning or caching the result.
+                    result['assumption_provenance'].update(
+                        source='ax_default_scenario', actor='ax_server', user_confirmed=False)
                 result['run_id'] = digest(dict(baseline=baseline, operation_id=operation_id,
                                                calculation=result['run_id']))
             reply = dict(pending, result=result)

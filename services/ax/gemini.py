@@ -1,0 +1,180 @@
+"""Single-call structured interpretation via Gemini REST."""
+import json
+import os
+import re
+
+import requests
+
+from services.x1_consumer.sessions import SessionError
+
+DEFAULT_MODEL = 'gemini-3.5-flash-lite'
+PROMPT = """Interpret the request for the current session only.
+Choose review for an integrated bid preliminary review report (통합 수주 사전검토서)
+for the current selected project, without extra conditions. Return path=review and null for floor and step.
+For an integrated report with extra unsupported conditions return unsupported;
+never silently discard a stated condition.
+Choose preliminary for explicit development changes, diagnose for standalone risk
+analysis, and comparables for evidence searches. Choose preliminary for a development
+candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
+missing evidence or reconsideration conditions, and adjust for the existing price
+reverse calculation. Diagnose is read-only. For a general diagnosis return only
+path=diagnose and null for floor and step. Include goal only for an explicitly stated supported metric and
+threshold: metric, op (>= or <=), value as exact KRW string or ratio object
+(numerator and denominator integer strings). Do not infer a price_row_id from a
+housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
+only when supplied. Do not promise rate or schedule analysis in diagnose.
+For comparables and preliminary return purposes from construction_cost,
+construction_duration, development_scale, market, and (preliminary only)
+public_sale_revenue. When the user limits the scope (e.g. "개발 규모 후보만"),
+return only the named purposes. For a preliminary development candidate without specific purposes select cost, duration,
+development_scale and public_sale_revenue; an integrated report uses review instead. For an explicit development change
+put each explicitly stated development input in conditions. When both quantities and area are stated, retain both.
+For example, "전체 1,000세대, 총연면적 17만㎡" gives total_units=1000 and
+assumed_total_gfa_m2="170000". Use null for unspecified required fields.
+Never return lower, upper, or step for development area or quantities.
+Use these condition field formats: total_units and general_sale as
+integers; housing_units as a mapping of existing type IDs to integer quantities;
+assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and
+assumed_bcr_percent as decimal strings. Use fixed for named supported fields to
+preserve. Never infer a value, area definition, housing type ID or fixed condition.
+Use unsupported for other condition types and ambiguity for uncertain field meanings.
+For adjust: find the minimum unit sale price for one housing
+type/price row so that modeled revenue covers direct construction cost
+(coverage ratio >= 1 or 100%). All other session inputs stay at their current values.
+Return path=unsupported for different targets, other projects, additional changes,
+requested fixed values that need checking, or automatic application. Return
+path=ambiguous for unclear targets, conflicting inputs, or missing housing type.
+For adjust, extract housing_type as the literal type label, or a private area
+such as 84㎡ if only area was requested. Copy an explicitly quoted floor label exactly; otherwise express a plain numbered
+floor such as 2층 as "2". Return null when no floor is specified.
+If a grid was specified, extract all three keys lower, upper and step as exact
+integer KRW strings per dwelling. Multiply 만원 by 10000 and 억원 by 100000000.
+For example, 50000만원 is 500000000 KRW. A phrase such as "1억원 간격" specifies step.
+For example, "5억원부터 15억원까지 1억원 간격" gives lower="500000000",
+upper="1500000000", step="100000000". If no grid was requested, omit lower and upper and return null for step.
+Return ambiguous for partial grids or unclear pricing units.
+Do not invent missing information."""
+
+SCHEMA = {
+    'type': 'object',
+    'properties': {
+        'path': {'type': 'string', 'enum': ['adjust', 'comparables', 'preliminary', 'diagnose', 'review', 'unsupported', 'ambiguous']},
+        'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
+            'construction_cost', 'construction_duration', 'development_scale',
+            'market', 'public_sale_revenue']}},
+        'conditions': {'type': ['object', 'null'], 'additionalProperties': False,
+                       'required': ['total_units', 'assumed_total_gfa_m2'], 'properties': {
+            'total_units': {'type': ['integer', 'null']},
+            'general_sale': {'type': 'integer'},
+            'assumed_total_gfa_m2': {'type': ['string', 'null']},
+            **{key: {'type': 'string'} for key in ('assumed_far_gfa_m2',
+                                                 'assumed_far_percent', 'assumed_bcr_percent')},
+            'housing_units': {'type': 'object', 'additionalProperties': {'type': 'integer'}},
+        }},
+        'goal': {'type': 'object', 'additionalProperties': False,
+                 'required': ['metric', 'op', 'value'], 'properties': {
+                     'metric': {'type': 'string', 'enum': [
+                         'construction_cost_coverage_ratio', 'construction_and_financing_cost_coverage_ratio',
+                         'scoped_margin_before_finance', 'scoped_margin_after_finance',
+                         'additional_funding_required', 'pre_financing_max_cash_shortfall',
+                         'maximum_cash_deficit']},
+                     'op': {'type': 'string', 'enum': ['>=', '<=']},
+                     'value': {'anyOf': [{'type': 'string'}, {'type': 'object',
+                         'additionalProperties': False, 'required': ['numerator', 'denominator'],
+                         'properties': {'numerator': {'type': 'string'}, 'denominator': {'type': 'string'}}}]},
+                 }},
+        'price_row_id': {'type': 'string'},
+        'sale_price_krw': {'type': 'string'},
+        'fixed': {'type': 'array', 'items': {'type': 'string'}},
+        **{key: {'type': 'string'} for key in ('housing_type', 'lower', 'upper')},
+        'floor': {'type': ['string', 'null']},
+        'step': {'type': ['string', 'null']},
+    },
+    'required': ['path', 'floor', 'step', 'conditions'],
+    'additionalProperties': False,
+}
+
+
+def _platform_request(model):
+    project = os.environ.get('GOOGLE_CLOUD_PROJECT', '')
+    location = os.environ.get('GOOGLE_CLOUD_LOCATION', 'global')
+    if not re.fullmatch(r'[a-z0-9-]+', project) or not re.fullmatch(r'[a-z0-9-]+', location):
+        raise SessionError('ax_gemini_unavailable', 503)
+    try:
+        import google.auth
+        from google.auth.exceptions import GoogleAuthError
+        from google.auth.transport.requests import Request
+    except ImportError:
+        raise SessionError('ax_gemini_unavailable', 503) from None
+    host = 'aiplatform.googleapis.com' if location == 'global' else f'{location}-aiplatform.googleapis.com'
+    endpoint = f'https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}'
+    headers = {}
+    try:
+        credentials, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/cloud-platform'])
+        with requests.Session() as session:
+            transport = Request(session)
+            credentials.before_request(
+                lambda **kwargs: transport(timeout=10, **kwargs), 'POST', endpoint, headers,
+            )
+    except (GoogleAuthError, requests.RequestException):
+        raise SessionError('ax_gemini_failed', 502) from None
+    return endpoint, headers
+
+
+def interpret(message):
+    auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
+    key = os.environ.get('GEMINI_API_KEY')
+    model = os.environ.get('AX_GEMINI_MODEL', DEFAULT_MODEL)
+    if not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
+        raise SessionError('ax_gemini_unavailable', 503)
+    if key and key in message:
+        raise SessionError('ax_invalid_message')
+    if auth_mode == 'adc':
+        endpoint, headers = _platform_request(model)
+    elif auth_mode == 'api_key' and key:
+        endpoint = f'https://generativelanguage.googleapis.com/v1beta/models/{model}'
+        headers = {'x-goog-api-key': key}
+    else:
+        raise SessionError('ax_gemini_unavailable', 503)
+    config = {
+        'responseMimeType': 'application/json',
+        'responseJsonSchema': SCHEMA,
+        'maxOutputTokens': 512,
+    }
+    if re.fullmatch(r'gemini-3[.][0-9]+-flash-lite(?:-preview(?:-[a-z0-9-]+)?)?', model):
+        config['thinkingConfig'] = {'thinkingLevel': 'MINIMAL'}
+    try:
+        response = requests.post(
+            f'{endpoint}:generateContent',
+            headers=headers,
+            json={
+                'systemInstruction': {'parts': [{'text': PROMPT}]},
+                'contents': [{'role': 'user', 'parts': [{'text': message}]}],
+                'generationConfig': config,
+            },
+            timeout=(3, 15),
+            allow_redirects=False,
+        )
+        if response.status_code != 200:
+            raise requests.HTTPError()
+    except requests.RequestException:
+        raise SessionError('ax_gemini_failed', 502) from None
+    try:
+        candidate, = response.json()['candidates']
+        if candidate['finishReason'] != 'STOP':
+            raise ValueError()
+        parts = candidate['content']['parts']
+        intent = json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
+        if isinstance(intent, dict):
+            for field in ('floor', 'step', 'conditions'):
+                if intent.get(field) is None:
+                    intent.pop(field, None)
+            if isinstance(intent.get('conditions'), dict):
+                for field in ('total_units', 'assumed_total_gfa_m2'):
+                    if intent['conditions'].get(field) is None:
+                        intent['conditions'].pop(field, None)
+                if not intent['conditions']:
+                    intent.pop('conditions')
+        return intent
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        raise SessionError('ax_invalid_model_response', 502) from None

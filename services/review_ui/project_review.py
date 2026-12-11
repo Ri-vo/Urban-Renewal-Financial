@@ -699,7 +699,7 @@ def initialize_development_plan(source, request):
     return next_req
 
 
-def initialize_project_finance(source, request):
+def initialize_project_finance(source, request, *, cost=True, duration=True):
     """Auto-connect eligible direct observations and supported benchmarks into the initial ReviewRequest."""
     project = source.get('project_review') or {}
     if project.get('identity_conflict'):
@@ -720,7 +720,7 @@ def initialize_project_finance(source, request):
     cost_kind, best_cost, direct_duration, _ = select_best_construction_cost_evidence(project)
     recommendation = None
 
-    if not has_existing_cost:
+    if cost and not has_existing_cost:
         if cost_kind == 'total' and best_cost is not None and best_cost.get('total_construction_cost_krw'):
             total_krw = int(best_cost['total_construction_cost_krw'])
             ev_status = best_cost.get('evidence_status') or 'observed'
@@ -846,7 +846,7 @@ def initialize_project_finance(source, request):
         or existing_sched.get('construction_end') is not None
         or isinstance(existing_bench.get('duration'), dict)
     )
-    if not has_existing_duration:
+    if duration and not has_existing_duration:
         dur_source = direct_duration
         if dur_source is not None and dur_source.get('base_months_rounded'):
             dur_meta = {

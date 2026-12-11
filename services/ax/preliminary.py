@@ -55,7 +55,8 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
 
 AREA = {'assumed_total_gfa_m2', 'assumed_far_gfa_m2', 'assumed_far_percent',
         'assumed_bcr_percent'}
-CONDITIONS = AREA | {'total_units', 'general_sale', 'housing_units'}
+ALLOCATION = {'general_sale', 'member_including_reserved', 'rental'}
+CONDITIONS = AREA | ALLOCATION | {'total_units', 'housing_units'}
 
 
 def apply_conditions(request, intent):
@@ -115,9 +116,35 @@ def apply_conditions(request, intent):
                 if plan.get('allocations') is None:
                     plan['allocations'] = dict(general_sale=None, rental=None, member_including_reserved=None)
                 plan['allocations'][key] = value
+    derived = {}
+    if 'housing_units' in changes and 'general_sale' not in changes and 'general_sale' not in fixed:
+        products = plan.get('products') or []
+        if products and all(type(row.get('units')) is int for row in products):
+            if plan.get('allocations') is None:
+                plan['allocations'] = dict(general_sale=None, rental=None, member_including_reserved=None)
+            value = sum(row['units'] for row in products)
+            if value != plan['allocations']['general_sale']:
+                plan['allocations']['general_sale'] = value
+                derived['general_sale'] = dict(value=value, basis='sum_of_explicit_candidate_housing_units')
+    allocations = plan.get('allocations') or {}
+    # Preserve explicit/fixed member quantities. Where remaining inputs are known,
+    # only the candidate residual member/reserved count changes; never infer
+    # general-sale demand from a total count alone.
+    if (({'total_units', 'general_sale', 'rental'} & changes.keys() or 'general_sale' in derived)
+            and 'member_including_reserved' not in changes and 'member_including_reserved' not in fixed
+            and all(type(v) is int for v in (plan.get('total_units'), allocations.get('general_sale'),
+                                            allocations.get('rental')))):
+        value = plan['total_units'] - allocations['general_sale'] - allocations['rental']
+        if value < 0:
+            raise ValueError('allocation conservation')
+        if value != allocations.get('member_including_reserved'):
+            allocations['member_including_reserved'] = value
+            derived['member_including_reserved'] = dict(value=value,
+                basis='candidate_total_minus_general_sale_and_rental', status='assumed',
+                limitation='Not an observed member count or entitlement.')
     if plan != original:
         plan['evidence_status'] = 'assumed'
-    return changes, fixed
+    return changes, fixed, derived
 
 
 def fill_supply(request, market, fixed):
@@ -165,7 +192,7 @@ def condition_values(plan, keys):
     for key in keys:
         if key in AREA:
             values[key] = plan['areas'].get(key)
-        elif key == 'general_sale':
+        elif key in ALLOCATION:
             values[key] = (plan.get('allocations') or {}).get(key)
         elif key == 'housing_units':
             products = plan.get('products')
@@ -177,7 +204,7 @@ def condition_values(plan, keys):
 
 def legal_evidence(source, plan, purposes, changes):
     topics = {'development_scale', 'area_definition'}
-    if 'public_sale_revenue' in purposes or {'total_units', 'general_sale', 'housing_units'} & changes.keys():
+    if 'public_sale_revenue' in purposes or ({'total_units', 'housing_units'} | ALLOCATION) & changes.keys():
         topics.add('housing_mix')
     if {'assumed_far_percent', 'assumed_far_gfa_m2'} & changes.keys():
         topics.add('far_relaxation')
@@ -201,7 +228,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         request['plan']['total_units'] = original_total
     initialized_plan = deepcopy(request['plan'])
     try:
-        changes, fixed = apply_conditions(request, intent)
+        changes, fixed, derived = apply_conditions(request, intent)
         fixed_values = condition_values(view['request']['plan'], fixed)
         if condition_values(request['plan'], fixed) != fixed_values:
             raise ValueError('fixed condition changed during initialization')
@@ -252,6 +279,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         evidence['construction_cost']['candidate_applicability'] = (
             'Original project contract evidence requires reassessment for the modified plan.')
     assumptions = {}
+    if derived:
+        assumptions['derived_allocations'] = derived
     q = c1_engine.calculate(plan)
     scale = evidence.get('development_scale', {})
     ratio = scale.get('gfa_per_household_m2')
@@ -357,22 +386,32 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
               'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
     approval = None
     approval_reason = None
+    approval_request = request
+    approval_scope = 'candidate_request'
+    if 'sale_prices' in assumptions:
+        # Explicitly expose a quantity-only alternative; the reference valuation
+        # remains in the preview, never in the adopted request.
+        approval_request = deepcopy(request)
+        for row in approval_request['scenario'].get('price_rows') or []:
+            row['price_krw'] = None
+        approval_request['budget']['base_evidence']['general_sale'] = dict(
+            status='unknown', source_ref=None, as_of=None, vat_basis='unknown', note=None)
+        approval_scope = 'development_conditions_excluding_notice_reference_prices'
     if quantity is None or finance is None and {'construction_cost', 'public_sale_revenue'} & purposes:
         approval_reason = 'candidate_validation_unavailable'
     elif not source.get('project_review') or source['project_review'].get('identity_conflict'):
         approval_reason = 'project_identity_unconfirmed'
-    elif 'sale_prices' in assumptions:
-        approval_reason = 'notice_maximum_price_reference_only'
-    elif request == view['request']:
+    elif approval_request == view['request']:
         approval_reason = 'candidate_unchanged'
     else:
         approval = dict(path='preliminary_apply', preview_intent=deepcopy(intent),
-                        event_version=envelope['event_version'],
+                        event_version=envelope['event_version'], scope=approval_scope,
                         candidate_hash=digest(dict(session_id=envelope['session_id'],
                             event_version=envelope['event_version'], source_snapshot=view['snapshot_id'],
-                            request=request, intent=intent)))
+                            request=approval_request, intent=intent, scope=approval_scope)))
     return dict(path='preliminary', status=status, operation_id=operation_id,
                 approval=approval, approval_reason=approval_reason,
+                approval_candidate_request=approval_request if approval and approval_scope != 'candidate_request' else None,
                 outcomes=outcomes, assumptions=assumptions, requested_conditions=changes, fixed=fixed,
                 legal=legal, fixed_values=fixed_values,
                 baseline_plan=deepcopy(baseline_plan),

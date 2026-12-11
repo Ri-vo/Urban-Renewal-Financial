@@ -32,8 +32,8 @@ put each explicitly stated development input in conditions. When both quantities
 For example, "전체 1,000세대, 총연면적 17만㎡" gives total_units=1000 and
 assumed_total_gfa_m2="170000". Use null for unspecified required fields.
 Never return lower, upper, or step for development area or quantities.
-Use these condition field formats: total_units and general_sale as
-integers; housing_units as a mapping of existing type IDs to integer quantities;
+Use these condition field formats: total_units, general_sale, member_including_reserved
+and rental as integers; housing_units as a mapping of existing type IDs to integer quantities;
 assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and
 assumed_bcr_percent as decimal strings. Use fixed for named supported fields to
 preserve. Never infer a value, area definition, housing type ID or fixed condition.
@@ -66,6 +66,8 @@ SCHEMA = {
                        'required': ['total_units', 'assumed_total_gfa_m2'], 'properties': {
             'total_units': {'type': ['integer', 'null']},
             'general_sale': {'type': 'integer'},
+            'member_including_reserved': {'type': 'integer'},
+            'rental': {'type': 'integer'},
             'assumed_total_gfa_m2': {'type': ['string', 'null']},
             **{key: {'type': 'string'} for key in ('assumed_far_gfa_m2',
                                                  'assumed_far_percent', 'assumed_bcr_percent')},

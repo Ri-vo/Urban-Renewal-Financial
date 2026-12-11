@@ -99,7 +99,7 @@ WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
 
 
 def apply_preliminary(store, envelope, operation_id, intent):
-    required = {'path', 'preview_intent', 'event_version', 'candidate_hash', 'confirmed'}
+    required = {'path', 'preview_intent', 'event_version', 'candidate_hash', 'scope', 'confirmed'}
     preview_intent = intent.get('preview_intent')
     if (set(intent) != required or intent.get('confirmed') is not True
             or type(intent.get('event_version')) is not int
@@ -111,19 +111,23 @@ def apply_preliminary(store, envelope, operation_id, intent):
         raise SessionError('ax_development_baseline_changed', 409)
     preview = preliminary_workflow(store.reverse, None, envelope, operation_id, preview_intent)
     approval = preview.get('approval') or {}
-    if approval.get('candidate_hash') != intent['candidate_hash']:
+    if (approval.get('candidate_hash') != intent['candidate_hash']
+            or approval.get('scope') != intent['scope']):
         raise SessionError('ax_development_candidate_changed_or_unavailable', 409)
     from services.review_ui.project_review import build_project
     from services.x1_consumer.pipeline import Pipeline
-    request = preview['candidate_request']
+    request = preview.get('approval_candidate_request') or preview['candidate_request']
     try:
         fork = build_project(envelope['view']['source'], request)
         if fork.request != request:
             raise SessionError('ax_development_candidate_binding_changed', 409)
         if not fork.accept(Pipeline.execute(fork.begin(), fork.screening_service)):
             raise SessionError('ax_development_candidate_replay_failed', 409)
-        actual = fork.view().get('result')
-        if actual is None or (preview['finance'] is not None and actual != preview['finance']):
+        applied_view = fork.view()
+        actual = applied_view.get('result')
+        if (actual is None or applied_view.get('quantity_result') != preview['quantity']
+                or (intent['scope'] == 'candidate_request' and preview['finance'] is not None
+                    and actual != preview['finance'])):
             raise SessionError('ax_development_candidate_replay_failed', 409)
     except SessionError:
         raise

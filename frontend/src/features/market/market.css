@@ -179,11 +179,6 @@
 .p32-reading-section .p32-table table { font-size: 14px; }
 .p32-reading-section .p32-table thead { background: #f6f4ef; }
 .p32-reading-section .p32-list-controls { align-items: end; }
-.p32-evidence-detail { padding: 9px 12px; border-block-start: 1px solid #e8e5dc; }
-.p32-evidence-detail > summary { cursor: pointer; font-weight: 600; }
-.p32-evidence-detail > :not(summary) { margin-block-start: 8px; }
-.p32-offering { display: grid; gap: 8px; min-width: 0; padding-block: 8px; }
-.p32-offering + .p32-offering { border-block-start: 1px solid #e8e5dc; }
 .p32-table-note { display: block; color: #5f5e56; }
 .p32-source-links { display: flex; flex-wrap: wrap; gap: 8px 16px; list-style: none; margin: 0; padding: 0; }
 @media (max-width: 850px) {

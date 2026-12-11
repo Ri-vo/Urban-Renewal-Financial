@@ -611,7 +611,10 @@ def catalog(query, *, today=None):
                     }
                     usable_loc = True
                 else:
-                    loc_ids, usable_loc = located_catalog_ids(db, snapshot, source, manifest)
+                    candidate_filter = (' AND '.join(conditions), tuple(args)) if location_priority and len(conditions) > 1 else None
+                    loc_ids, usable_loc = located_catalog_ids(
+                        db, snapshot, source, manifest, candidate_filter=candidate_filter,
+                    )
             if location_filter:
                 loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
                 conditions.append(loc_cond)
@@ -623,7 +626,8 @@ def catalog(query, *, today=None):
             where = ' AND '.join(conditions)
             total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}', args).fetchone()
             offset = (page-1)*size
-            order, order_args = _catalog_location_order(loc_ids) if location_priority else ('p.source_row', [])
+            order, order_args = (_catalog_location_order(loc_ids) if location_priority and not location_filter
+                                 else ('p.source_row', []))
             rows = [] if offset >= total else db.execute(
                 f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s',
                 [*args, *order_args, size, offset]).fetchall()
@@ -732,9 +736,11 @@ def catalog(query, *, today=None):
             args.extend(sg_params)
         loc_ids, usable_loc = set(), False
         if location_filter or location_priority:
+            candidate_filter = (' AND '.join(conditions), tuple(args)) if location_priority and len(conditions) > 1 else None
             loc_ids, usable_loc = located_catalog_ids(
                 db, nat_snapshot, nat_source, manifest,
                 reg_snapshot=reg_snapshot, nat_to_regs=nat_to_regs, reg_to_nat=reg_to_nat,
+                candidate_filter=candidate_filter,
             )
         if location_filter:
             loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
@@ -750,8 +756,11 @@ def catalog(query, *, today=None):
             f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}',
             args).fetchone()
         offset = (page - 1) * size
-        order, order_args = (_catalog_location_order(loc_ids) if location_priority else
-                             ('(p.snapshot_id != %s), p.source_row, p.snapshot_id', [nat_snapshot]))
+        if location_priority:
+            order, order_args = (('p.source_row, p.snapshot_id', []) if location_filter
+                                 else _catalog_location_order(loc_ids))
+        else:
+            order, order_args = '(p.snapshot_id != %s), p.source_row, p.snapshot_id', [nat_snapshot]
         rows = [] if offset >= total else db.execute(
             f'''SELECT p.snapshot_id, p.source_row, p.attributes
                 FROM catalog.redevelopment_projects p

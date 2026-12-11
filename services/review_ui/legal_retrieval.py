@@ -4,6 +4,7 @@ from datetime import date
 from hashlib import sha256
 from math import log
 from pathlib import Path
+from urllib.parse import urlsplit
 import json
 import importlib
 import re
@@ -22,6 +23,7 @@ FIXTURE = ROOT / 'experiments/r8-legal-api/fixtures/real_site_legal_sources.json
 FIXTURE_SHA = 'c962409675e43997204fe8cdec9c709b486cfb123c7595a695466beae18a17fd'
 # Only separately reviewed and redistribution-authorized packets belong here.
 # (law_id, version_id, effective_date) -> (relative_path, approved SHA256)
+# Includes reviewed municipal text packets; raw originals stay separately retained.
 APPROVED_FULL_PACKETS = {}
 # P0 scope is an allowlist, not an assertion that a source is current or acquired.
 # Prior full capture = R8 source_ledger.json, not accessible full text.
@@ -213,6 +215,53 @@ def _db_rows(laws, reference_date):
     return rows
 
 
+def _municipal_rows(law, version, effective, source, digest):
+    """Consume reviewed PDF/HWP text with native page/paragraph locators, not fake XML."""
+    target = P0[law][2]
+    url = urlsplit(source['source_url'])
+    host = url.hostname or ''
+    fmt = source['format']
+    if (source.get('contract_version') != 'ax-legal-municipal-text-1'
+            or source.get('law_id') != law or source.get('document_type') != target
+            or source.get('jurisdiction') != '서울특별시'
+            or source.get('version_id') != version or source.get('effective_date') != effective
+            or not source.get('document_id') or not source.get('title') or not source.get('retrieved_at')
+            or url.scheme != 'https' or not (host == 'seoul.go.kr' or host.endswith('.seoul.go.kr'))
+            or fmt not in ('pdf', 'hwp')
+            or not re.fullmatch(r'[0-9a-f]{64}', source.get('raw_sha256', ''))):
+        raise ValueError('municipal_packet_identity_mismatch')
+    unit = 'page' if fmt == 'pdf' else 'paragraph'
+    rows = []
+    seen = set()
+    for segment in source['segments']:
+        index, text = segment['index'], segment['text']
+        if type(index) is not int or index < 1 or index in seen or not isinstance(text, str):
+            raise ValueError('municipal_segment_invalid')
+        seen.add(index)
+        if not text.strip():
+            continue
+        rows.append(dict(law_id=law, document_id=source['document_id'], title=source['title'],
+            version_id=version, jurisdiction='서울특별시', source_kind='municipal_'+target+'_reference',
+            effective_date=effective, article_effective_date=effective,
+            promulgation_date=source.get('promulgation_date'), amendment_id=source.get('amendment_id'),
+            article_id=f'{unit}:{index}', locator=f'{fmt.upper()} {unit} {index}',
+            text=text, text_xml=None, source_url=source['source_url'],
+            raw_response_sha256=source['raw_sha256'], retained_sha256=digest,
+            article_xml_sha256=None, text_sha256=sha256(text.encode('utf8')).hexdigest(),
+            retrieved_at=source['retrieved_at'], origin='approved_municipal_text_packet',
+            coverage='document_text_extract', status='reference_only',
+            current_legal_threshold=None, activation_enabled=False))
+    if not rows:
+        raise ValueError('empty_municipal_text_packet')
+    metadata = dict(law_id=law, version_id=version, effective_date=effective,
+        promulgation_date=source.get('promulgation_date'), document_id=source['document_id'],
+        retrieved_at=source['retrieved_at'], source_url=source['source_url'],
+        raw_response_sha256=source['raw_sha256'], retained_sha256=digest,
+        coverage='document_text_extract', segments_total=len(seen), segments_with_text=len(rows),
+        supplements_status='not_verified', tables_status='not_verified', attachments_status='not_verified')
+    return rows, metadata
+
+
 def _full_rows(laws, reference_date):
     """Read only approved immutable R8 packets via the existing L5 evidence contract."""
     rows, metadata, failures = [], [], []
@@ -223,6 +272,11 @@ def _full_rows(laws, reference_date):
             with connection() as db:
                 source = packet(db, ('law:p0:'+law+':'+version,digest))
             title, identifier, target, _ = P0[law]
+            if target in ('plan', 'seoul_notice'):
+                captured, info = _municipal_rows(law, version, effective, source, digest)
+                rows.extend(captured)
+                metadata.append(info)
+                continue
             if (source.get('contract_version')!='r8-b-source-v1'
                     or source.get('title')!=title or (identifier and source.get('document_id')!=identifier)
                     or not source.get('document_id')
@@ -287,7 +341,9 @@ def _manifest(rows, full_metadata=()):
         full = [item for item in full_metadata if item['law_id']==law]
         result.append(dict(law_id=law,title=title,document_id=doc,document_type=target,
                            jurisdiction='서울특별시' if target in ('ordin','plan','seoul_notice') else '대한민국',
-                           prior_full_capture_reported=prior,full_text_status='retained_body' if full else 'not_available',
+                           prior_full_capture_reported=prior,full_text_status=(
+                               'retained_text_extract' if any(m.get('coverage')=='document_text_extract' for m in full)
+                               else 'retained_body' if full else 'not_available'),
                            full_versions=full,
                            excerpt_status='retained_partial' if any(row['coverage']=='selected_provisions_only' for row in found) else 'not_available',
                            versions=sorted({(row['version_id'],row['effective_date']) for row in found}),
@@ -388,7 +444,9 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             continue
         latest = max(row['effective_date'] for row in choices)
         version_rows = [row for row in choices if row['effective_date']==latest]
-        if len({row['version_id'] for row in version_rows})!=1 or len({row['raw_response_sha256'] for row in version_rows})!=1:
+        # Capture hashes prove individual source integrity, not edition identity.
+        # Re-acquiring the same edition must not invalidate identical provisions.
+        if len({row['version_id'] for row in version_rows})!=1:
             result['missing'].append(dict(law_id=law,reason='conflicting_retained_versions'))
             continue
         articles = defaultdict(list)

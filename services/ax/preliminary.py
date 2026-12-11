@@ -7,7 +7,9 @@ from domain.finance.c1_finance_bridge import quantity_valuation
 from services.review_ui.project_review import initialize_development_plan, initialize_project_finance
 from services.review_ui.legal_retrieval import retrieve as retrieve_legal
 from services.x1_consumer import session
-from services.x1_consumer.finance_input import unsupported_totals
+from services.x1_consumer.finance_input import unsupported_totals, sync_construction_semantic_scope
+from services.data_adapter.service import digest
+from services.review_ui.construction_benchmarks import build_cost_adoption_request
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import PURPOSES, collect
@@ -197,6 +199,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     original_total = view['request']['plan'].get('total_units')
     if original_total is not None:
         request['plan']['total_units'] = original_total
+    initialized_plan = deepcopy(request['plan'])
     try:
         changes, fixed = apply_conditions(request, intent)
         fixed_values = condition_values(view['request']['plan'], fixed)
@@ -207,9 +210,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         raise SessionError('ax_conflicting_development_conditions', 422) from None
     plan = request['plan']
     baseline_plan = view['request']['plan']
-    physical_change = (plan.get('total_units') != baseline_plan.get('total_units') or
-                       any(plan['areas'].get(k) != baseline_plan['areas'].get(k) for k in AREA) or
-                       any(plan.get(k) != baseline_plan.get(k) for k in ('allocations', 'products')))
+    physical_change = (plan.get('total_units') != initialized_plan.get('total_units') or
+                       any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
+                       any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
     if changes and physical_change:
         # A modified plan does not inherit an observed notice's pricing applicability.
         # Keep quantities and type IDs, but require a new eligible price basis.
@@ -217,10 +220,19 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             row['price_krw'] = None
         request['budget']['base_evidence']['general_sale'] = dict(status='unknown', source_ref=None,
             as_of=None, vat_basis='unknown', note=None)
-    if physical_change and request.get('p33_construction_total') is not None:
-        request.pop('p33_construction_total')
+        for key in ('p32_price_adoption', 'p32_price_adoptions'):
+            request.pop(key, None)
+        request.pop('p33_construction_total', None)
+        request.pop('construction_observed_evidence', None)
+        request['scenario']['construction_rate_krw_m2'] = None
+        plan['construction_basis_area_m2'] = None
         request['budget']['base_evidence']['construction'] = dict(status='unknown', source_ref=None,
             as_of=None, vat_basis='unknown', note=None)
+        benchmark = request.get('construction_benchmark')
+        if benchmark is not None:
+            benchmark.pop('cost', None)
+            benchmark.pop('duration', None)
+        sync_construction_semantic_scope(request, preserve_includes_finance=False)
     rows = request['scenario'].get('price_rows')
     needs_market = ('public_sale_revenue' in purposes and
                     (not plan.get('products') or not rows or
@@ -270,17 +282,27 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             request['budget']['base_evidence']['general_sale'] = dict(
                 status='assumed', source_ref=supply['edition'], as_of=supply['reference_date'],
                 vat_basis='unknown', note='Comparable maximum advertised prices, preview only.')
+    if physical_change and 'construction_cost' in purposes:
+        cost = evidence['construction_cost']['evidence']
+        if cost.get('classification') == 'supported_benchmark' and cost.get('unit_rate_p50_krw_m2') is not None:
+            request = build_cost_adoption_request(request, {'cost': cost}, confirmation='auto_initial')
+            assumptions['construction_rate'] = dict(status='assumed', source=cost.get('source_ref'),
+                                                   basis='eligible_candidate_benchmark')
     request = initialize_project_finance(source, request, cost='construction_cost' in purposes and not physical_change,
-                                         duration='construction_duration' in purposes)
+                                         duration='construction_duration' in purposes and not physical_change)
 
     if condition_values(request['plan'], fixed) != fixed_values:
         raise SessionError('ax_conflicting_development_conditions', 422)
     legal = legal_evidence(source, request['plan'], purposes, changes)
     missing, limitations = [], [
-        'Candidate is a preview; no candidate apply operation is provided by this path.',
+        'Candidate is a preview until explicit approval creates a separate session.',
         'Legal applicability remains unconfirmed and requires expert review.',
         'Comparable notice maximum prices yield a hypothetical revenue scenario, not a verified target price, legal ceiling, revenue forecast or approved Finance input.',
     ]
+    if physical_change:
+        limitations.append('Previous project price, direct construction and duration evidence requires reassessment; retained schedule is a scenario assumption.')
+        if 'construction_duration' in purposes:
+            missing.append('candidate_construction_duration_evidence')
     if 'development_scale' in purposes and not scale.get('observations'):
         missing.append('eligible_scope_and_edition_matched_development_scale')
     if needs_market and 'sale_prices' not in assumptions:
@@ -322,7 +344,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         missing.append('eligible_direct_cost_or_rate_and_construction_area')
     duration = (request.get('construction_benchmark') or {}).get('duration')
     schedule = request.get('project_schedule') or {}
-    has_duration = bool(duration or (schedule.get('construction_start') and schedule.get('construction_end')))
+    has_duration = not physical_change and bool(duration or (schedule.get('construction_start') and schedule.get('construction_end')))
     supported = {
         'construction_cost': cost_value is not None,
         'public_sale_revenue': revenue_value is not None,
@@ -333,10 +355,28 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     outcomes = {p: 'supported' if supported[p] else 'insufficient_evidence' for p in sorted(purposes)}
     status = ('supported' if all(supported[p] for p in purposes) else
               'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
+    approval = None
+    approval_reason = None
+    if quantity is None or finance is None and {'construction_cost', 'public_sale_revenue'} & purposes:
+        approval_reason = 'candidate_validation_unavailable'
+    elif not source.get('project_review') or source['project_review'].get('identity_conflict'):
+        approval_reason = 'project_identity_unconfirmed'
+    elif 'sale_prices' in assumptions:
+        approval_reason = 'notice_maximum_price_reference_only'
+    elif request == view['request']:
+        approval_reason = 'candidate_unchanged'
+    else:
+        approval = dict(path='preliminary_apply', preview_intent=deepcopy(intent),
+                        event_version=envelope['event_version'],
+                        candidate_hash=digest(dict(session_id=envelope['session_id'],
+                            event_version=envelope['event_version'], source_snapshot=view['snapshot_id'],
+                            request=request, intent=intent)))
     return dict(path='preliminary', status=status, operation_id=operation_id,
+                approval=approval, approval_reason=approval_reason,
                 outcomes=outcomes, assumptions=assumptions, requested_conditions=changes, fixed=fixed,
                 legal=legal, fixed_values=fixed_values,
                 baseline_plan=deepcopy(baseline_plan),
+                baseline_quantity=view.get('quantity_result'), baseline_finance=view.get('result'),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                              revision=view['revision']),
                 construction_cost_krw=cost_value if 'construction_cost' in purposes else None,

@@ -46,14 +46,18 @@ class SessionStore:
             self._rebinds[session_id] = {}
         return dict(session_id=session_id, event_version=0, view=view)
 
-    def rebind(self, origin_id, origin_event, operation_id, selection, build):
+    def rebind(self, origin_id, origin_event, operation_id, selection, build, *, development=False):
         """Create once from the confirmed input event, with no mutation of the origin."""
         if (not isinstance(origin_id, str) or type(origin_event) is not int or origin_event < 0
                 or not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128):
             raise SessionError('invalid_rebind_request')
         with self._lock:
             origin = self._get(origin_id)
-            operations = self._rebinds.get(origin_id)
+            if development:
+                # Separate server-only approval receipts from synthetic-source rebinding.
+                operations = self._rebinds.setdefault(('development', origin_id), {})
+            else:
+                operations = self._rebinds.get(origin_id)
             if operations is None:
                 raise SessionError('rebind_origin_not_synthetic', 409)
             if self._events[origin_id] != origin_event:
@@ -89,6 +93,7 @@ class SessionStore:
             for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._stress):
                 del storage[session_id]
             self._rebinds.pop(session_id, None)
+            self._rebinds.pop(('development', session_id), None)
             self.reverse.remove(session_id)
             if hasattr(self, 'investment_exports'):
                 self.investment_exports.remove(session_id)

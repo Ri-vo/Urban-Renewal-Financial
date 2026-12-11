@@ -98,6 +98,44 @@ WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
              'diagnose': diagnose, 'review': review}
 
 
+def apply_preliminary(store, envelope, operation_id, intent):
+    required = {'path', 'preview_intent', 'event_version', 'candidate_hash', 'confirmed'}
+    preview_intent = intent.get('preview_intent')
+    if (set(intent) != required or intent.get('confirmed') is not True
+            or type(intent.get('event_version')) is not int
+            or not isinstance(intent.get('candidate_hash'), str)
+            or not re.fullmatch(r'[a-f0-9]{64}', intent['candidate_hash'])
+            or not isinstance(preview_intent, dict) or preview_intent.get('path') != 'preliminary'):
+        raise SessionError('ax_development_approval_required', 422)
+    if intent['event_version'] != envelope['event_version']:
+        raise SessionError('ax_development_baseline_changed', 409)
+    preview = preliminary_workflow(store.reverse, None, envelope, operation_id, preview_intent)
+    approval = preview.get('approval') or {}
+    if approval.get('candidate_hash') != intent['candidate_hash']:
+        raise SessionError('ax_development_candidate_changed_or_unavailable', 409)
+    from services.review_ui.project_review import build_project
+    from services.x1_consumer.pipeline import Pipeline
+    request = preview['candidate_request']
+    try:
+        fork = build_project(envelope['view']['source'], request)
+        if fork.request != request:
+            raise SessionError('ax_development_candidate_binding_changed', 409)
+        if not fork.accept(Pipeline.execute(fork.begin(), fork.screening_service)):
+            raise SessionError('ax_development_candidate_replay_failed', 409)
+        actual = fork.view().get('result')
+        if actual is None or (preview['finance'] is not None and actual != preview['finance']):
+            raise SessionError('ax_development_candidate_replay_failed', 409)
+    except SessionError:
+        raise
+    except (ValueError, TypeError, KeyError):
+        raise SessionError('ax_development_application_unavailable', 422) from None
+    target = store.rebind(envelope['session_id'], envelope['event_version'], operation_id,
+                          {'candidate_hash': intent['candidate_hash']}, lambda origin: fork,
+                          development=True)
+    return dict(path='preliminary_apply', status='applied', alternative=target,
+                baseline=dict(session_id=envelope['session_id'], event_version=envelope['event_version']))
+
+
 def execute(store, session_id, body):
     if set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
         raise SessionError('ax_invalid_request')
@@ -116,6 +154,10 @@ def execute(store, session_id, body):
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
     path = intent['path']
+    if path == 'preliminary_apply':
+        if 'intent' not in body:
+            raise SessionError('ax_development_approval_required', 422)
+        return apply_preliminary(store, envelope, operation_id, intent)
     if path == 'ambiguous':
         raise SessionError('ax_ambiguous_request', 422)
     if path not in WORKFLOWS:

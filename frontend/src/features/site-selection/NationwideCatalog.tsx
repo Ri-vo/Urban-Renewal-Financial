@@ -310,6 +310,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     ...(effectiveReview ? { review: effectiveReview } : {}),
     ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
   } : {
+    location_priority: 1,
     q: query.q?.trim() || undefined,
     province: query.province || undefined,
     city: query.city || undefined,
@@ -383,7 +384,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     const all = projects.projects
       .filter(marker => matchesDiscoveryFilter(catalogFacts(marker.record), query) && inViewportBounds(marker.position, mapViewport))
       .map(marker => catalogRow(marker.record));
-    return all;
+    return all.sort((a, b) => a.record!.source_row - b.record!.source_row || a.id.localeCompare(b.id));
   }, [viewportMode, projects, query, mapViewport, byId, byCatalogSite, usableLocation, registeredById]);
 
   const count = viewportFiltered ? viewportFiltered.length : (reply?.total ?? 0);
@@ -668,7 +669,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
           ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
           ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
           ['세대수', (row: DiscoveryRow) => row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
-          ['위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : (row.location === 'located' ? '지도 위치 있음' : '위치 미제공')],
+          ['위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
           ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
         ] as const)).map(([label, value]) => <tr key={label}><th scope="row">{label}</th>
           {comparedRows.map(row => <td key={row.id}>{value(row) || '미확인'}</td>)}</tr>)}</tbody>
@@ -695,7 +696,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
           <strong>{row.name}</strong>
           <span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
-          {row.location !== 'located' && <span className="atlas-result-warn">위치 정보 미제공</span>}
+          {row.location === 'unlocated' && <span className="atlas-result-warn">위치 정보 미제공</span>}
+          {row.location === 'unknown' && <span className="atlas-result-warn">지도 위치 미확인</span>}
         </button>
         <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
       </li>;

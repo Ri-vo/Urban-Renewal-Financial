@@ -399,6 +399,8 @@ export type LegendContext = {
 const redevelopmentReply = collection.extend({
   state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
   candidate: z.object({ boundary_id: z.string(), source_version: z.string() }).nullish(),
+  dataset_edition: z.string().optional(),
+  window_exhaustive: z.boolean().optional(),
 });
 
 function redevelopmentPolicy(selectedPoint?: Position): SpatialPolicy<SpatialReply> {
@@ -430,7 +432,9 @@ function redevelopmentPolicy(selectedPoint?: Position): SpatialPolicy<SpatialRep
       const geometry: AtlasPolygons = { ...shapes.geometry, features: shapes.geometry.features.map(feature => ({
         ...feature, properties: { ...feature.properties, candidate: feature.id === selected },
       })) };
-      return { geometry, state: reply.state, exhaustive: false, clipped: reply.state === 'partial' || reply.state === 'zoom_in_required' };
+      return { geometry, state: reply.state, edition: reply.dataset_edition,
+        exhaustive: reply.state === 'ok' && reply.window_exhaustive === true && !shapes.omitted && !shapes.partial && features.length === reply.features.length,
+        clipped: reply.state === 'partial' || reply.state === 'zoom_in_required' };
     },
   };
 }

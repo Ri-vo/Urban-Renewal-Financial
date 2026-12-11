@@ -351,11 +351,6 @@ def _manifest(rows, full_metadata=()):
                            tables_status='see_full_versions' if full else 'not_available',
                            attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
                            reason=None if full else ('full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified')))
-    try:
-        result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
-    except (ValueError, KeyError, TypeError, AttributeError):
-        # Constraint-specific input problems cannot suppress existing advisory evidence.
-        result['legal_constraints']['missing'] = [dict(reason='constraint_evidence_invalid')]
     return result
 
 
@@ -566,4 +561,9 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             and source_state['retained_xml']!='available' and source_state['database']!='queried'
             and source_state['approved_full_packets']!='available'):
         result['status']='source_unavailable'
+    try:
+        result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # Constraint-specific input problems cannot suppress existing advisory evidence.
+        result['legal_constraints']['missing'] = [dict(reason='constraint_evidence_invalid')]
     return result

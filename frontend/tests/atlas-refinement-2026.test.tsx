@@ -185,6 +185,27 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
     assert.equal(text.includes('고척 제4구역'), true);
     assert.equal(text.includes('잠실 제5단지'), true);
     assert.equal(text.includes('위치 정보 미제공'), true);
+    await act(async () => {
+      renderer.update(
+        <NationwideCatalog
+          api={api}
+          active
+          full={false}
+          projectFailed
+          registered={[]}
+          bindings={{}}
+          selected={recA.catalog_id}
+          mapViewport={viewport}
+          filter={{}}
+          onFilterChange={() => {}}
+          onSelect={() => {}}
+          onCatalogEdition={() => {}}
+        />,
+      );
+    });
+    const failedText = JSON.stringify(renderer.toJSON());
+    assert.equal(failedText.includes('지도 위치 미확인'), true);
+    assert.equal(failedText.includes('위치 정보 미제공'), false);
     await act(async () => { renderer.unmount(); });
   } finally {
     Object.assign(globalThis, { window: oldWindow, document: oldDocument, IS_REACT_ACT_ENVIRONMENT: false });

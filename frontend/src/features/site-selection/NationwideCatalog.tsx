@@ -304,21 +304,22 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const eligibleIdsKey = eligibleIds.value;
   const effectiveReview = needsEligibleIds && eligibleIds.overflow ? '' : review;
 
+  const viewportMode = !full && !!query.viewportOnly && !!projects && projects.state !== 'unavailable';
+
   const catalogQuery: CatalogQuery = useMemo(() => full ? {
     ...fullQuery,
     ...(location ? { location } : {}),
     ...(effectiveReview ? { review: effectiveReview } : {}),
     ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
   } : {
+    location_priority: viewportMode ? undefined : 1,
     q: query.q?.trim() || undefined,
     province: query.province || undefined,
     city: query.city || undefined,
     type: query.type || undefined,
     stage_groups: query.stageGroups?.length ? query.stageGroups.join(',') : undefined,
     location: query.locatedOnly && !query.viewportOnly ? 'located' : undefined,
-  }, [effectiveReview, eligibleIdsKey, full, fullQuery, location, query.q, query.province, query.city, query.type, query.stageGroups, query.locatedOnly, query.viewportOnly]);
-
-  const viewportMode = !full && !!query.viewportOnly && !!projects && projects.state !== 'unavailable';
+  }, [effectiveReview, eligibleIdsKey, full, fullQuery, location, query.q, query.province, query.city, query.type, query.stageGroups, query.locatedOnly, query.viewportOnly, viewportMode]);
 
   useEffect(() => {
     if (!active) return;
@@ -668,7 +669,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
           ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
           ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
           ['세대수', (row: DiscoveryRow) => row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
-          ['위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : (row.location === 'located' ? '지도 위치 있음' : '위치 미제공')],
+          ['위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
           ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
         ] as const)).map(([label, value]) => <tr key={label}><th scope="row">{label}</th>
           {comparedRows.map(row => <td key={row.id}>{value(row) || '미확인'}</td>)}</tr>)}</tbody>
@@ -695,7 +696,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
           <strong>{row.name}</strong>
           <span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
-          {row.location !== 'located' && <span className="atlas-result-warn">위치 정보 미제공</span>}
+          {row.location === 'unlocated' && <span className="atlas-result-warn">위치 정보 미제공</span>}
+          {row.location === 'unknown' && <span className="atlas-result-warn">지도 위치 미확인</span>}
         </button>
         <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
       </li>;

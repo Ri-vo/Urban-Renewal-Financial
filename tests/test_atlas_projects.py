@@ -191,6 +191,9 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
                 for r, raw in sorted(reg_rows.items()):
                     if r not in excluded and (not q_str or q_str in raw['구역명칭'].lower()):
                         out.append((reg_edition, r, raw))
+                if 'ORDER BY CASE WHEN' in sql:
+                    located = set(zip(args[-4], args[-3]))
+                    out.sort(key=lambda item: ((item[0], item[1]) not in located, item[1], item[0]))
                 return SimpleNamespace(fetchall=lambda: out[offset:offset + limit])
             if 'evidence.source_records' in sql:
                 return SimpleNamespace(fetchall=lambda: [(k, reg_payloads[k]) for k in args[1]])
@@ -217,6 +220,24 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
         # Page 2 with pinned edition combination returns the remaining 2 regional records.
         res_p2 = catalog(f'page=2&page_size=2&edition={nat_edition},{reg_edition}')
         assert [r['catalog_id'] for r in res_p2['records']] == [f'{reg_edition}:3', f'{reg_edition}:4']
+
+        # Location priority must be applied across both editions before LIMIT/OFFSET.
+        located = {f'{nat_edition}:2', f'{reg_edition}:4'}
+        with patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located, True)) as locations:
+            first = catalog('location_priority=1&page_size=2')
+            assert locations.call_count == 1
+            second = catalog(f'location_priority=1&page=2&page_size=2&edition={nat_edition},{reg_edition}')
+            assert [r['catalog_id'] for r in first['records']] == [f'{nat_edition}:2', f'{reg_edition}:4']
+            assert [r['location_state'] for r in first['records']] == ['located', 'located']
+            assert [r['catalog_id'] for r in second['records']] == [f'{nat_edition}:3', f'{reg_edition}:3']
+            assert [r['location_state'] for r in second['records']] == ['unlocated', 'unlocated']
+            filtered = catalog('location_priority=1&q=지역고척별칭')
+            assert [r['catalog_id'] for r in filtered['records']] == [f'{nat_edition}:2']
+            where, args = locations.call_args.kwargs['candidate_filter']
+            assert 'EXISTS' in where and '지역고척별칭' in args
+        with patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located, False)):
+            partial = catalog('location_priority=1&page=2&page_size=2')
+            assert [r['location_state'] for r in partial['records']] == ['unknown', 'unknown']
 
         # Search by regional alias name returns canonical national record once.
         res_reg_name = catalog('q=지역고척별칭')
@@ -471,6 +492,8 @@ def test_catalog_location_review_filters_and_check_ids_membership():
             if 'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects' in sql:
                 return SimpleNamespace(fetchall=lambda: [(nat_edition, r) for r in matched])
             if 'SELECT p.snapshot_id, p.source_row, p.attributes' in sql:
+                if 'p.snapshot_id,p.source_row) IN' in sql:
+                    assert 'ORDER BY CASE WHEN' not in sql
                 return SimpleNamespace(fetchall=lambda: [(nat_edition, r, nat_rows[r]) for r in matched])
             raise AssertionError(f'Unexpected SQL: {sql}')
 
@@ -486,7 +509,7 @@ def test_catalog_location_review_filters_and_check_ids_membership():
     with patch('services.review_ui.source_geo_postgres.connection', fake_conn), \
             patch('services.review_ui.source_geo_postgres.catalog_snapshot', fake_snapshot), \
             patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located_set, True)):
-        r_loc = catalog(f'location=located&check_ids={nat_edition}:2,{nat_edition}:3')
+        r_loc = catalog(f'location_priority=1&location=located&check_ids={nat_edition}:2,{nat_edition}:3')
         assert r_loc['total'] == 1
         assert [r['catalog_id'] for r in r_loc['records']] == [f'{nat_edition}:2']
         assert r_loc['records'][0]['location_state'] == 'located'
@@ -521,3 +544,47 @@ def test_catalog_location_review_filters_and_check_ids_membership():
         r_unk_incomplete = catalog('location=unknown')
         assert r_unk_incomplete['total'] == 1
         assert r_unk_incomplete['records'][0]['location_state'] == 'unknown'
+
+
+def test_location_priority_preserves_regional_alias_locations_when_national_evidence_fails():
+    from services.review_ui.atlas_projects import located_catalog_ids
+
+    nat = 'molit:15160169:' + '1' * 64
+    reg = 'urf:regional-catalog:' + '2' * 64
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            if 'SELECT source_row,attributes' in sql:
+                return SimpleNamespace(fetchall=lambda: [(2, {}), (3, {})])
+            if 'JOIN evidence.source_records' in sql:
+                return SimpleNamespace(fetchall=lambda: [(4,), (5,)])
+            raise AssertionError(f'Unexpected SQL: {sql}')
+
+    with patch('services.review_ui.atlas_projects.recorded_membership', side_effect=InventoryUnavailable('membership')), \
+            patch('services.review_ui.atlas_projects.project_locations', side_effect=InventoryUnavailable('location')):
+        ids, usable = located_catalog_ids(
+            FakeDb(), nat, {}, [], reg_snapshot=reg, nat_to_regs={2: [3, 4]}, reg_to_nat={3: 2, 4: 2},
+        )
+    assert ids == {f'{nat}:2', f'{reg}:5'}
+    assert not usable
+
+
+def test_location_priority_scopes_national_location_work_to_matching_candidates():
+    from services.review_ui.atlas_projects import located_catalog_ids
+
+    nat = 'molit:15160169:' + '1' * 64
+    candidate = ('p.snapshot_id=%s AND btrim(p.district)=%s', (nat, '구로구'))
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            assert 'btrim(p.district)=%s' in sql
+            assert args == (nat, nat, '구로구')
+            return SimpleNamespace(fetchall=lambda: [(2, {})])
+
+    with patch('services.review_ui.atlas_projects.recorded_membership') as membership, \
+            patch('services.review_ui.atlas_projects.project_locations', return_value=({2: None}, {}, [])) as locations:
+        ids, usable = located_catalog_ids(FakeDb(), nat, {}, [{'file': 'seoul.xlsx'}], candidate_filter=candidate)
+        assert locations.call_args.args[1] == [(2, {})]
+        assert locations.call_args.kwargs['restrict_rows'] is True
+    assert ids == {f'{nat}:2'}
+    assert usable

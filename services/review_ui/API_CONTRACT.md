@@ -376,6 +376,8 @@ Atlas building and planning layer clients may request `view=map` to receive disp
 
 ### GET /api/atlas/catalog
 
+PostgreSQL discovery clients may pass `location_priority=1` to rank located records before all other records across the selected editions, before pagination. Ties use source row and edition ID, not national-source priority. The existing location evidence set (including confirmed regional aliases) is calculated once per request and shared by filtering, ranking and the returned `location_state`. Incomplete evidence leaves nonlocated records `unknown`, not `unlocated`. Coordinates and map navigation remain in the separate projects contract. Other callers retain their existing order. Discovery searches narrow national location work using the existing catalog search predicates; a location-filtered result needs only the stable tie-break order. Viewport-only lists reuse the existing projects result.
+
 조회는 PostgreSQL 전용이다. `URF_SOURCE_GEO_MODE`가 `postgres`가 아니거나 DB에 접근할 수 없으면 CSV 등 파일로 대신 답하지 않고 `503 catalog_unavailable`을 반환한다(#247). 아래의 R6 원본 설명은 DB에 적재된 판본의 의미를 말한다.
 
 PostgreSQL에서 `edition`을 생략하면 활성 전국 판본과 활성 지역 판본을 하나의 논리적 질의 범위로 통합 조회하며, 확인된 동일 사업(`confirmed_identity_only`이면서 현재 활성 전국 판본에 대상 행이 존재하는 별칭)만 중복 제거하고 전국 정규 ID를 유지한 채 `regional_catalog_id`(및 다대일 별칭이 있을 때 전체 목록 `regional_catalog_ids`)를 연결한다. 통합 질의에서 `q` 검색은 연결된 모든 지역 별칭의 시도·시군구·사업명도 함께 검색한다. 반면 기존 명시적 단일 지역 판본 질의(`edition=regional` 또는 단일 `urf:regional-catalog:<sha>`)는 하위 호환성을 위해 전국 판본을 함께 조회하지 않고 해당 판본 메타데이터의 모든 `aliases`를 지역 목록에서 제외한다(확인된 별칭은 `/api/review/project-source?catalog_id=...`로 직접 열람 가능). 쉼표로 구분된 `<national>,<regional>`은 통합 페이지네이션·지도 연동을 위한 고정 판본 조합을 조회하며, 통합 응답은 `sources`와 `editions`로 허용 판본 집합을 선언한다.

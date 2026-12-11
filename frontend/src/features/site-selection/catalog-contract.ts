@@ -106,6 +106,7 @@ export type CatalogQuery = {
   q?: string; province?: string; city?: string; type?: string; stage?: string; stage_groups?: string;
   page?: number; page_size?: number; include_filters?: 1; edition?: string;
   location?: 'located' | 'unlocated' | 'unknown';
+  location_priority?: 1;
   review?: 'eligible' | 'catalog' | 'unavailable' | 'unknown';
   /** Client-supplied workspace UI filtering hint only; never an authoritative authorization decision. */
   eligible_ids?: string;

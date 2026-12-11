@@ -974,6 +974,67 @@ def regional_assumptions(record):
     return result
 
 
+def regional_planned_allocations(source):
+    """Read only documented, same-row plan-stage counts from the pinned regional edition.
+
+    Do not change the source snapshot or infer unverified existing-household columns.
+    See docs/ax/03_DB_SCHEMA.md section 12.2 and regional/sources.json.
+    """
+    project = source.get('project_review') or {}
+    regional = project.get('regional_evidence') or {}
+    catalog_id = regional.get('catalog_id')
+    if (project.get('identity_conflict') or catalog_id != project.get('catalog_id')
+            or not isinstance(catalog_id, str) or not catalog_id.startswith(SOURCE_ID + ':')):
+        return None
+    # Same worksheet and stage only: planned supply (Seoul), project
+    # implementation (Gyeonggi). No mixing with new-build columns.
+    columns = {
+        'seoul-20260630.xlsx': ('planned_supply_total', 26, None),
+        'gg-main.xlsx': ('project_implementation_households', 19, 17),
+        'gg-special.xlsx': ('project_implementation_households', 20, 18),
+    }
+    name = (regional.get('source') or {}).get('source_name')
+    if name not in columns:
+        return None
+    try:
+        if not database_mode():
+            return None
+        with connection() as db:
+            selected = read_regional_evidence(db, catalog_id)
+    except (InventoryUnavailable, ValueError, KeyError):
+        return None
+    if not selected or selected['canonical_catalog_id'] != catalog_id:
+        return None
+    record = selected['record']
+    if (record['record_id'] != regional.get('record_id') or record['source'] != regional.get('source')
+            or record['fields'] != regional.get('fields')):
+        return None
+    semantic, rental_col, member_col = columns[name]
+    household = record['fields']['households']
+    total = regional_assumptions(record).get('total_units')
+    if total is None or household.get('semantic') != semantic:
+        return None
+
+    def count_at(column):
+        if column is None:
+            return None
+        raw = (record.get('raw_source') or {}).get(str(column), {}).get('value')
+        if isinstance(raw, bool) or raw is None:
+            return None
+        value = str(raw).strip().replace(',', '')
+        if not re.fullmatch(r'[0-9]{1,9}(?:\.0+)?', value):
+            return None
+        return int(Decimal(value))
+
+    return dict(total_units=total['value'], rental=count_at(rental_col),
+                planned_member_units=count_at(member_col),
+                source=dict(catalog_id=catalog_id, record_id=record['record_id'],
+                    edition=record['source']['edition'], reference_date=record['source']['reference_date'],
+                    source_url=record['source']['source_url'], semantic=semantic,
+                    columns=dict(total=household['source_column'], rental=rental_col, member=member_col)),
+                evidence_id=total['evidence_id'])
+
+
 def adopt_regional_assumptions(source, request, selection):
     """Apply explicit scenario choices from the inspected snapshot, without trusting client values."""
     options = source['project_review'].get('regional_evidence', {}).get('assumptions', {})

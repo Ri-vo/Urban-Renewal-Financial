@@ -4,7 +4,9 @@ from fractions import Fraction
 
 from domain.quantity import c1_engine
 from domain.finance.c1_finance_bridge import quantity_valuation
-from services.review_ui.project_review import initialize_development_plan, initialize_project_finance
+from services.review_ui.project_review import (
+    initialize_development_plan, initialize_project_finance, regional_planned_allocations,
+)
 from services.review_ui.legal_retrieval import retrieve as retrieve_legal
 from services.x1_consumer import session
 from services.x1_consumer.finance_input import unsupported_totals, sync_construction_semantic_scope
@@ -168,6 +170,57 @@ def apply_conditions(request, intent):
     return changes, fixed, derived
 
 
+def fill_regional_allocations(source, request, intent):
+    """Use same-row regional plan quantities only where official/user inputs are absent."""
+    changes = set(intent.get('conditions') or {})
+    fixed = set(intent.get('fixed') or [])
+    if (changes | fixed) & (ALLOCATION | {'total_units', 'housing_units'}):
+        return None
+    plan = request['plan']
+    allocations = plan.get('allocations') or {}
+    if (plan.get('products') is not None or allocations.get('general_sale') is not None
+            or plan.get('evidence_status') == 'assumed'):
+        return None
+    data = regional_planned_allocations(source)
+    if not data or data['source']['reference_date'] != plan['reference_date']:
+        return None
+    total, rental, member = data['total_units'], data['rental'], data['planned_member_units']
+    if plan.get('total_units') not in (None, total):
+        return None
+    if any(allocations.get(key) is not None and value is not None and allocations[key] != value
+           for key, value in (('rental', rental), ('member_including_reserved', member))):
+        return None
+    trial = deepcopy(plan)
+    trial['total_units'] = total
+    if trial.get('allocations') is None:
+        trial['allocations'] = dict.fromkeys(ALLOCATION)
+    values = trial['allocations']
+    if values['rental'] is None:
+        values['rental'] = rental
+    # Known official member/reserved count takes precedence. The regional
+    # planned member count is not a confirmed entitlement or reserved count.
+    if values['member_including_reserved'] is None and member is not None:
+        values['member_including_reserved'] = member
+    if all(type(values[key]) is int for key in ('member_including_reserved', 'rental')):
+        residual = total - values['member_including_reserved'] - values['rental']
+        if residual < 0:
+            return None
+        values['general_sale'] = residual
+    if trial == plan:
+        return None
+    trial['evidence_status'] = 'assumed'
+    trial['evidence_ids'].append(data['evidence_id'])
+    try:
+        validate_partial_allocations(trial)
+        c1_engine.calculate(trial)
+    except (ValueError, TypeError):
+        return None
+    request['plan'] = trial
+    return dict(status='assumed', basis='same_row_plan_allocation_residual',
+                source=data['source'], values=deepcopy(values), total_units=total,
+                limitation='Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate. Existing-household proxy is unavailable without its verified field.')
+
+
 def fill_supply(request, market, fixed):
     plan, scenario = request['plan'], request['scenario']
     if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
@@ -256,12 +309,16 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         c1_engine.calculate(request['plan'])
     except (ValueError, TypeError):
         raise SessionError('ax_conflicting_development_conditions', 422) from None
+    assumptions = {}
+    if 'public_sale_revenue' in purposes:
+        regional = fill_regional_allocations(source, request, intent)
+        if regional:
+            assumptions['regional_planned_allocations'] = regional
     plan = request['plan']
     baseline_plan = view['request']['plan']
-    physical_change = (plan.get('total_units') != initialized_plan.get('total_units') or
+    physical_change = bool(changes) and (plan.get('total_units') != initialized_plan.get('total_units') or
                        any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
                        any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
-    assumptions = {}
     if changes and physical_change:
         # Use only already bound price rows for unchanged housing types. This
         # is a fixed-price comparison, not a new observed notice.

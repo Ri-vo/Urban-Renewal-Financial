@@ -75,7 +75,7 @@ some usable evidence or metrics exist but selected work is incomplete, and
 `blocked` means neither usable comparison/conflict evidence nor financial metrics
 is available. Each analysis also reports `analysis_status`; a completed P33
 infeasible grid is a supported analysis, not a satisfied target. Price scenarios
-not available remain explicit. Default price sensitivity applies only to a unique eligible row.
+not available remain explicit. Default price sensitivity uses one eligible row (largest quantity, stable row ID tie break; duplicate row IDs block selection). It is not an all-price shock.
 No PF balance or contractual feasibility is inferred.
 Structured assumption findings, sensitivity/reverse results, priorities and
 review conditions are intended for #427/#429/#430 consumption.
@@ -161,3 +161,9 @@ units or general-sale units against the user-stated integer. Unknown or mismatch
 values block economic adjustment instead of silently changing them. Natural-language
 schema can express explicit alternatives and multiple goals; the structured server
 contract remains authoritative. Actual Gemini interpretation is unverified.
+
+Default reports do not rerun #410 candidate Finance. Compatible candidate and
+current results are compared using the existing comparison-basis definition;
+notice-maxima dependent metrics stay suppressed. AX diagnosis exposes current
+engine metric gaps with scope/range/missing-input distinctions; any additional
+#403 production path is not duplicated. No Macro source is invented.

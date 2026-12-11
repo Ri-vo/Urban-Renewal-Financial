@@ -9,7 +9,7 @@ from services.x1_consumer.sessions import SessionError
 
 from .comparables import collect
 from .evidence import observation_conflicts
-from .economics import decimal, produce, validate_intent, pf_reference, attempt
+from .economics import decimal, produce, validate_intent, pf_reference, attempt, fixed_value_checks
 
 COVERAGE = 'construction_cost_coverage_ratio'
 GOALS = {COVERAGE, 'construction_and_financing_cost_coverage_ratio',
@@ -274,7 +274,8 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             raise
         context = None
         limitations.append(dict(reason=error.code))
-    metrics, sensitivity, reversals, fixed_checks = {}, [], [], []
+    metrics, sensitivity, reversals = {}, [], []
+    fixed_checks = fixed_value_checks(view, intent.get('fixed_values', {}))
     if context:
         baseline = json.loads(json.dumps(context['baseline']))
         if baseline['event_version'] != envelope['event_version']:
@@ -289,6 +290,25 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         if rules:
             reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
     priorities = research_items(view, conflicts, findings, metrics, target_metrics)
+    gaps = ((view.get('result') or {}).get('unavailable_metrics') or {}
+            if view.get('calculation_state') == 'current' else {})
+    metric_gaps = []
+    for name, detail in sorted(gaps.items()):
+        if not isinstance(detail, dict):
+            continue
+        reason = detail.get('reason')
+        category = ('scope_excluded' if reason == 'finance_cost_excluded' else
+                    'range_only' if reason == 'finance_cost_range_only' else
+                    'scope_or_meaning_unresolved' if reason in ('finance_cost_scope_unresolved',
+                        'semantic_classification_required', 'semantic_scope_unverified', 'refundability_unresolved',
+                        'finance_inclusive_cost_unsupported', 'refundable_amount_unsupported') else
+                    'unsupported_calculation' if reason == 'financing_cost_requires_debt_schedule' else
+                    'invalid_denominator' if reason == 'nonpositive_construction_cost' else
+                    'missing_input' if detail.get('missing_inputs') else 'unclassified_engine_reason')
+        metric_gaps.append(dict(metric=name, reason=reason, category=category,
+                                missing_inputs=detail.get('missing_inputs', [])))
+    # These are the current engine's recorded reasons, not a new dependency graph.
+    # #403 may later supply more granular input recovery evidence.
     for item in sensitivity:
         if item.get('kind') in ('interest_rate', 'schedule') and item.get('status') == 'blocked':
             priorities.append(dict(field=item['kind'], affected_metrics=[], priority='P2', state='unconfirmed',
@@ -316,7 +336,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
                 operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,
                 sensitivity_results=sensitivity, reverse_results=reversals,
-                research_priorities=priorities, review_conditions=conditions,
+                research_priorities=priorities, metric_gaps=metric_gaps, review_conditions=conditions,
                 limitations=limitations + [
                     'Current session observations only; no fresh disclosure search or automatic adoption.',
                     'Default price shock is single-row and hypothetical; notice maxima are reference only.',

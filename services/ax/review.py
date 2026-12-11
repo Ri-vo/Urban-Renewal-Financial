@@ -4,11 +4,12 @@ import json
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
 from services.x1_consumer.fixed_stress import metrics
+from services.x1_consumer.comparison import _basis, _comparable_basis
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import collect
 from .diagnose import diagnose
-from .economics import pf_reference
+from .economics import pf_reference, delta_rows
 from .evidence import evidence
 from .preliminary import preliminary_workflow
 
@@ -335,24 +336,23 @@ def review(reverse, context, envelope, operation_id, intent):
     # result; do not rerun its unadopted candidate or conflate it with the current run.
     candidate_finance['comparison_to_current'] = []
     candidate_request = candidate.get('candidate_request') or {}
+    compatible = False
     if (candidate_request and candidate_finance.get('binding') and economics.get('binding')
-            and candidate_request.get('scenario', {}).get('periods') == request['scenario']['periods']
             and candidate_request.get('plan', {}).get('site_id') == plan['site_id']
-            and candidate_request.get('semantic_scope') == request.get('semantic_scope')
-            and candidate_request.get('budget', {}).get('coverage') == request['budget']['coverage']
-            and candidate_request.get('budget', {}).get('scope_note') == request['budget']['scope_note']
+            and (candidate_request.get('p33_construction_total') is None) ==
+                (request.get('p33_construction_total') is None)
             and candidate_request.get('finance', {}).get('cost_assumption', {'mode':'monthly'}).get('mode') ==
                 request['finance'].get('cost_assumption', {'mode':'monthly'}).get('mode')
-            and candidate_request.get('plan', {}).get('reference_date') == plan.get('reference_date')):
-        current_rows = {row['metric']: row for row in economics.get('rows', [])}
-        for row in candidate_finance.get('rows', []):
-            before = current_rows.get(row['metric']) or {}
-            a, b = before.get('value'), row.get('value')
-            candidate_finance['comparison_to_current'].append(dict(
-                metric=row['metric'], unit=row['unit'], baseline=a, alternative=b,
-                delta=b-a if type(a) is int and type(b) is int and before.get('unit') == row['unit'] else None,
-                reason=before.get('reason') or row.get('reason') or
-                    ('comparison_value_unavailable' if a is None or b is None else None)))
+            and candidate_finance['binding'].get('input_hash') == digest(candidate_request)):
+        try:
+            compatible = _comparable_basis(_basis(dict(request=candidate_request))) == _comparable_basis(_basis(view))
+        except (ValueError, TypeError, KeyError):
+            compatible = False
+    if compatible:
+        before = {row['metric']: row['value'] for row in economics.get('rows', [])}
+        after = {row['metric']: row['value'] for row in candidate_finance.get('rows', [])}
+        candidate_finance['comparison_to_current'] = delta_rows(
+            before, after, economics.get('unavailable_metrics'), candidate_finance.get('unavailable_metrics'))
     elif candidate_request:
         candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),

@@ -86,3 +86,25 @@ def test_fixed_values_match_current_or_block():
     assert {row['field']:row['status'] for row in checks} == {
         'construction_duration':'met','general_sale_units':'met','total_units':'unmet'}
     assert fixed_value_checks(dict(request=request()),dict(total_units=120))[0]['status']=='unconfirmed'
+
+def test_confirmed_rate_preview_uses_existing_apply_and_preserves_baseline():
+    from services.x1_consumer.sessions import SessionStore, SessionError
+    from services.x1_consumer.session import calculate, binding
+    from tests.test_p33_product import fixture
+    store = SessionStore(fixture)
+    original = store.create('gocheok')
+    sid = original['session_id']
+    base = original['view']['request']
+    # Exercise the existing preview lifecycle with a changed explicit monthly cost.
+    candidate = deepcopy(base)
+    candidate['finance']['schedule'][0]['interest_paid']['value'] += 1
+    result = calculate(candidate, binding(candidate))
+    ref = store.reverse.baseline(sid)['baseline']
+    approval = store.reverse.register_ax_preview(ref, 'ax-preview-test', candidate, result)
+    with pytest.raises(SessionError, match='application_not_available'):
+        store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=False))
+    applied = store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=True))
+    assert applied['session_id'] != sid
+    assert applied['view']['request'] == candidate
+    assert store.get(sid) == original
+    assert store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=True)) == applied

@@ -3,6 +3,7 @@ from copy import deepcopy
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from fractions import Fraction
 import json
+import re
 
 from domain.finance.dev1_model import ContractError
 from services.data_adapter.service import digest
@@ -195,6 +196,8 @@ def with_timing(result):
     positive = [row for row in rows if row.get('cash_deficit', 0) > 0]
     out['metrics']['maximum_cash_deficit_month'] = max(
         positive, key=lambda row: row['cash_deficit'])['month'] if positive else None
+    out['project_cash_flow'] = result.get('project_cash_flow')
+    out['pre_financing_summary'] = result.get('pre_financing_summary')
     out['shortfall_timing_status'] = ('available' if positive else 'no_shortfall'
                                      if result.get('periods') is not None else 'unavailable')
     return out
@@ -464,8 +467,13 @@ def scenario_result(view, terms, fixed, rules, cache, *, reverse=None, baseline=
         # Range endpoints stay separate; never manufacture a midpoint or monthly ledger.
         range_rows = {name: delta_rows(values, (alt.get('finance_cost_scenarios') or {}).get(name, {}))
                       for name, values in (view['result'].get('finance_cost_scenarios') or {}).items()}
-        supported = any(row['baseline'] is not None and row['alternative'] is not None and row['reason'] is None
-                        for row in rows + [row for group in range_rows.values() for row in group])
+        comparable = {row['metric'] for row in rows
+                      if row['baseline'] is not None and row['alternative'] is not None and row['reason'] is None}
+        range_supported = any(row['metric'] == 'finance_cost' and row['reason'] is None
+                              for group in range_rows.values() for row in group)
+        supported = (bool(comparable & {'maximum_cash_deficit', 'pre_financing_max_cash_shortfall'})
+                     if kind != 'interest_rate' else 'finance_cost' in comparable or range_supported)
+        independent = bool(comparable)
         full = supported and alt['status'] == 'calculated' and view['result']['status'] == 'calculated'
         approval = None
         approval_reason = 'read_only_report' if reverse is None else 'no_changed_supported_candidate'
@@ -478,9 +486,12 @@ def scenario_result(view, terms, fixed, rules, cache, *, reverse=None, baseline=
                 if error.code == 'risk_baseline_changed':
                     raise
                 approval_reason = error.code
-        return dict(result, status='supported' if full else 'partial' if supported else 'blocked',
-                    analysis_status='supported' if full else 'partial' if supported else 'blocked',
-                    reason=alt.get('reason'), baseline=before, alternative=after, comparison=rows,
+        state = 'supported' if full else 'partial' if supported or independent else 'blocked'
+        return dict(result, status=state, analysis_status=state,
+                    reason=(alt.get('reason') if supported else
+                            'schedule_cash_flow_unavailable' if kind != 'interest_rate' else
+                            'rate_finance_cost_comparison_unavailable'),
+                    baseline=before, alternative=after, comparison=rows,
                     finance_cost_range_comparison=range_rows, goal_checks=goal_checks(rules, after['metrics']),
                     range_goal_checks={name: goal_checks(rules, values)
                                        for name, values in (alt.get('finance_cost_scenarios') or {}).items()},
@@ -524,6 +535,19 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
     fixed_values = intent.get('fixed_values', {})
     fixed = set(intent.get('fixed', [])) | set(fixed_values)
     allowed = set(intent.get('allowed_variables', VARIABLES)) - fixed
+    if 'allowed_variables' not in intent and (intent.get('alternatives') or intent.get('sale_price_krw') is not None
+            or set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}):
+        # Explicit scenario requests should not silently start unrelated searches.
+        named = {'interest_rate' if item['kind'] == 'interest_rate' else 'schedule'
+                 for item in intent.get('alternatives', [])}
+        if intent.get('sale_price_krw') is not None:
+            named.add('sale_price')
+        if set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}:
+            named.add('construction_cost')
+        if intent.get('search_bounds'):
+            named.update('sale_price' if key == 'sale_price_krw' else 'construction_cost'
+                         for key in intent['search_bounds'])
+        allowed &= named
     sensitivity, reversals = [], []
     baseline = json.loads(json.dumps(context['baseline']))
     if baseline['event_version'] != envelope['event_version']:
@@ -536,6 +560,8 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
                     fixed_value_checks=mismatch)
     store = reverse.store
     grids = intent.get('search_bounds', {})
+    if set(grids) - {'sale_price_krw', *context['variables']}:
+        raise SessionError('ax_search_construction_basis_mismatch', 422)
     rows = [(i, row) for i, row in enumerate(context['rows']) if row.get('id')
             and type(row.get('units')) is int and row['units'] > 0
             and decimal(row.get('value')) is not None and decimal(row['value']) > 0]
@@ -544,7 +570,6 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
     if 'housing_type' in intent:
         request = view['request']
         label = intent['housing_type'].strip().casefold()
-        import re
         types = {row['type_id'] for row in request['scenario']['price_rows'] or []
                  if row['type_id'].casefold() == label}
         if not types and (area := re.fullmatch(r'([0-9]+(?:[.][0-9]+)?)\s*(?:㎡|m²|m2)', label)):
@@ -555,6 +580,14 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
         raw = request['scenario']['price_rows'] or []
         chosen = [(i, row) for i, row in rows if raw[i]['type_id'] in types
                   and (floor is None or str(raw[i].get('floor')) == floor.strip())]
+    representative = False
+    if (not rules and scenario_price is None and row_id is None and 'housing_type' not in intent
+            and not intent.get('alternatives') and not set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}
+            and len(chosen) > 1):
+        unique_ids = [row['id'] for _, row in chosen]
+        if len(set(unique_ids)) == len(unique_ids):
+            chosen = [min(chosen, key=lambda item: (-item[1]['units'], item[1]['id']))]
+            representative = True
     if rules:
         if any(metrics.get(rule['metric']) is None for rule in rules):
             reversals.append(dict(status='blocked', reason='goal_metric_unavailable',
@@ -626,7 +659,8 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
     if 'sale_price' in allowed:
         if scenario_price is None and not rules and len(chosen) == 1 and explicit_cost is None and not intent.get('alternatives'):
             scenario_price = str(int(Decimal(chosen[0][1]['value']) * Decimal('0.90')))
-            price_origin = 'ax_default_single_row_10_percent_decrease'
+            price_origin = ('ax_default_largest_volume_row_10_percent_decrease' if representative
+                            else 'ax_default_single_row_10_percent_decrease')
         else:
             price_origin = 'explicit_user_scenario'
         if scenario_price is not None and len(chosen) == 1:

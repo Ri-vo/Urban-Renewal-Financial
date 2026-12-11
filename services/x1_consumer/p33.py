@@ -140,7 +140,8 @@ class ReverseOperations:
         """Internal only: retain a server-built AX candidate in the existing apply lifecycle."""
         session_id = baseline['session_id']
         self.identity(session_id, dict(baseline=baseline, operation_id=key))
-        if (result.get('binding') or {}).get('input_hash') != digest(request):
+        if (result.get('status') not in ('calculated', 'blocked_missing_inputs')
+                or not (result.get('binding') or {}).get('input_hash') == digest(request)):
             raise SessionError('p33_candidate_replay_failed', 409)
         wrapped = dict(ax_request=deepcopy(request))
         candidate_hash = digest(wrapped)
@@ -161,7 +162,7 @@ class ReverseOperations:
             else:
                 if len(entries) >= self.store.max_commands:
                     raise SessionError('p33_session_capacity', 503)
-                reply = dict(status='solved', scope='ax_conditional_preview', baseline=baseline,
+                reply = dict(status='preview_ready', scope='ax_conditional_preview', baseline=baseline,
                              operation_id=key, candidate_hash=candidate_hash,
                              baseline_impact=preview_impact(view['result']), candidate=preview_impact(result))
                 entries[key] = dict(ref=deepcopy(baseline), fingerprint=fingerprint, cancel=Event(),

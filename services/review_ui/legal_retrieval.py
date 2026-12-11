@@ -1,0 +1,303 @@
+"""Bounded #426 legal references for #410; not a legal applicability engine."""
+from collections import Counter, defaultdict
+from datetime import date
+from hashlib import sha256
+from math import log
+from pathlib import Path
+import json
+import re
+import unicodedata
+import xml.etree.ElementTree as ET
+
+from domain.finance.construction_benchmarks import normalize_project_scope
+from services.review_ui.project_regulatory import regulatory_binding
+from services.review_ui.source_geo_postgres import connection, database_mode
+from services.review_ui.atlas_parcels import InventoryUnavailable
+
+ROOT = Path(__file__).resolve().parents[2]
+FIXTURE = ROOT / 'experiments/r8-legal-api/fixtures/real_site_legal_sources.json'
+FIXTURE_SHA = 'c962409675e43997204fe8cdec9c709b486cfb123c7595a695466beae18a17fd'
+# P0 scope is an allowlist, not an assertion that a source is current or acquired.
+# Prior full capture = R8 source_ledger.json, not accessible full text.
+P0 = {
+    'L01': ('국토의 계획 및 이용에 관한 법률', '009294', 'eflaw', True),
+    'L02': ('국토의 계획 및 이용에 관한 법률 시행령', '009419', 'eflaw', True),
+    'L03': ('국토의 계획 및 이용에 관한 법률 시행규칙', '009469', 'eflaw', True),
+    'L04': ('도시 및 주거환경정비법', '009410', 'eflaw', True),
+    'L05': ('도시 및 주거환경정비법 시행령', '009521', 'eflaw', True),
+    'L06': ('도시 및 주거환경정비법 시행규칙', '009524', 'eflaw', True),
+    'L07': ('건축법', '001823', 'eflaw', True),
+    'L08': ('건축법 시행령', '002118', 'eflaw', True),
+    'L09': ('건축법 시행규칙', None, 'eflaw', False),
+    'L10': ('주택법', None, 'eflaw', False),
+    'L11': ('주택법 시행령', None, 'eflaw', False),
+    'L12': ('주택법 시행규칙', None, 'eflaw', False),
+    'L13': ('정비사업의 임대주택 및 주택규모별 건설비율', None, 'admrul', False),
+    'L14': ('서울특별시 도시계획 조례', '2000719', 'ordin', True),
+    'L15': ('서울특별시 도시 및 주거환경정비 조례', None, 'ordin', False),
+    'L16': ('서울특별시 도시·주거환경정비기본계획', None, 'plan', False),
+    'L17': ('재개발사업의 임대주택 및 주택규모별 건설비율', None, 'seoul_notice', False),
+}
+IDS = {v[1]: k for k, v in P0.items() if v[1]}
+# Direct locators only for reviewed known references; otherwise bounded lexical lookup.
+TOPICS = {
+    'development_scale': ({'L01': ('77','78'), 'L02': ('84','85'), 'L03': (),
+                           'L04': ('16','17'), 'L05': (), 'L06': (), 'L07': ('55','56'),
+                           'L08': ('119',), 'L09': (), 'L14': ('44','48'), 'L15': (), 'L16': ()},
+                          '건폐율 용적률 정비계획 대지면적'),
+    'housing_mix': ({'L04': ('10',), 'L05': (), 'L06': (), 'L10': (), 'L11': (),
+                     'L12': (), 'L13': (), 'L15': (), 'L16': (), 'L17': ()},
+                    '임대주택 주택규모별 건설비율 공급계획'),
+    'far_relaxation': ({'L01': ('78',), 'L02': ('85',), 'L04': ('54',), 'L05': (),
+                        'L14': ('47','48'), 'L15': (), 'L16': ()},
+                       '용적률 완화 특례 국민주택규모'),
+    'area_definition': ({'L04': ('16',), 'L06': (), 'L07': (), 'L08': ('119',), 'L09': (),
+                         'L15': (), 'L16': ()}, '면적 산정 대지면적 연면적 용적률 산입'),
+}
+OFFICIAL = {
+    'L13': 'https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000235448',
+    'L16': 'https://news.seoul.go.kr/citybuild/archives/525547',
+}
+# R8 ledger / real-site captures: known version intervals remain unverified.
+# Legacy SQL ingestion stores only planning decree and municipal excerpt articles.
+DB_VERSIONS = {
+    ('L02','288857'): ('planning_decree_a_body','2026-09-18'),
+    ('L14','2149501'): ('seoul_a_body','2026-07-13'),
+}
+REASONS = ['version_interval_unverified', 'project_scope_exceptions_transitions_unreviewed',
+           'supplements_tables_attachments_not_verified', 'reference_only_not_legal_threshold']
+
+
+def _source_url(target, version):
+    if target == 'ordin':
+        return 'https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=' + version
+    return 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=' + version
+
+
+def _text(node):
+    # Keep the original subtree separately; repeated paragraphs are never flattened into a dict.
+    return '\n'.join(e.text.strip() for e in node.iter()
+                     if e.tag in ('조문내용','항내용','호내용','목내용','조내용','조문제목','조제목')
+                     and e.text and e.text.strip())
+
+
+def _article(xml):
+    node = ET.fromstring(xml)
+    if node.tag not in ('조문단위', '조') or node.findtext('조문여부') not in ('Y','조문'):
+        raise ValueError('not_article')
+    # Ordinance XML uses a six-digit key; the displayed header preserves branch number.
+    body = node.findtext('조문내용') or node.findtext('조내용') or ''
+    match = re.match(r'\s*제\s*(\d+)\s*조(?:의\s*(\d+))?', body)
+    if not match:
+        raise ValueError('article_locator_unresolved')
+    number, branch = match.groups()
+    if node.tag == '조문단위':
+        if str(int(node.findtext('조문번호'))) != str(int(number)):
+            raise ValueError('article_locator_mismatch')
+        declared = node.findtext('조문가지번호')
+        if (str(int(declared)) if declared and int(declared) else None) != branch:
+            raise ValueError('article_branch_mismatch')
+    return number + ('의' + branch if branch else ''), _text(node), node.findtext('조문시행일자')
+
+
+def _row(law, version, effective, xml, raw_hash, retrieved, storage_hash, origin,
+         promulgation=None, amendment=None):
+    article, text, article_date = _article(xml)
+    day = date.fromisoformat(effective)
+    provision_day = date.fromisoformat(article_date[:4]+'-'+article_date[4:6]+'-'+article_date[6:]) if article_date else day
+    if not re.fullmatch(r'[0-9a-f]{64}', raw_hash or '') or not re.fullmatch(r'[0-9a-f]{64}', storage_hash or ''):
+        raise ValueError('source_digest_missing')
+    if not re.fullmatch(r'\d+', version):
+        raise ValueError('source_version_invalid')
+    title, identifier, target, _ = P0[law]
+    return dict(law_id=law, document_id=identifier, title=title, version_id=version,
+                jurisdiction='서울특별시' if target=='ordin' else '대한민국',
+                source_kind='municipal_ordinance_reference' if target=='ordin' else 'general_statutory_reference',
+                effective_date=day.isoformat(), article_effective_date=provision_day.isoformat(),
+                promulgation_date=promulgation, amendment_id=amendment,
+                article_id=article, locator='제'+article.replace('의','조의')+('조' if '의' not in article else ''),
+                text=text, text_xml=xml, source_url=_source_url(target, version),
+                raw_response_sha256=raw_hash, retained_sha256=storage_hash,
+                article_xml_sha256=sha256(xml.encode('utf8')).hexdigest(), retrieved_at=retrieved,
+                origin=origin, coverage='selected_provisions_only', status='reference_only',
+                current_legal_threshold=None, activation_enabled=False)
+
+
+def _fixture_rows():
+    raw = FIXTURE.read_bytes()
+    if sha256(raw).hexdigest() != FIXTURE_SHA:
+        raise ValueError('r8_fixture_digest_mismatch')
+    rows = []
+    for source in json.loads(raw):
+        law = IDS.get(source['document_id'])
+        if not law or source['title'] != P0[law][0] or source['verification_status'] != 'source_normalized':
+            raise ValueError('r8_fixture_identity_mismatch')
+        if source['jurisdiction'] != ('서울특별시' if P0[law][2]=='ordin' else '대한민국'):
+            raise ValueError('r8_fixture_jurisdiction_mismatch')
+        for p in source['provisions']:
+            try:
+                rows.append(_row(law, source['version_request']['MST'], source['effective_date'],
+                                 p['text_xml'], source['raw_sha256'], source['retrieved_at'], FIXTURE_SHA,
+                                 'r8_retained_fixture', source['promulgation_date'], source['amendment_id']))
+            except ValueError:
+                # A title-only or malformed locator cannot be returned as a cited provision.
+                continue
+    return rows
+
+
+def _db_rows(laws, reference_date):
+    ids = [P0[k][1] for k in laws if P0[k][1]]
+    if not ids:
+        return []
+    with connection() as db:
+        records = db.execute("""SELECT a.document_id,a.version_id,a.effective_date,a.body_xml,
+                     a.attributes,s.source_id,s.sha256,s.metadata,s.acquired_at
+                 FROM evidence.legal_articles a JOIN evidence.source_snapshots s USING(snapshot_id)
+                 WHERE a.document_id=ANY(%s) AND a.effective_date<=%s AND s.status='observed'
+                 AND s.source_id LIKE 'law:%%'
+                 ORDER BY a.document_id,a.version_id,a.article_id""", (ids,reference_date)).fetchall()
+    rows = []
+    for doc, version, effective, xml, attrs, source_id, digest, meta, acquired in records:
+        law = IDS[doc]
+        pinned = DB_VERSIONS.get((law,version))
+        spec = meta.get('source_reference') or {}
+        if (not pinned or source_id != 'law:'+pinned[0] or effective.isoformat()!=pinned[1]
+                or meta.get('capture_id')!=pinned[0] or spec.get('MST')!=version
+                or spec.get('target')!=P0[law][2] or meta.get('excerpt_sha256')!=digest
+                or attrs.get('raw_response_sha256')!=meta.get('raw_response_sha256')
+                or not str(meta.get('coverage','')).startswith('selected provisions only')):
+            continue
+        try:
+            rows.append(_row(law,version,effective.isoformat(),xml,meta['raw_response_sha256'],
+                             meta.get('retrieved_at'),digest,'r8_source_geo_excerpt'))
+        except (ValueError, ET.ParseError, TypeError):
+            continue
+    return rows
+
+
+def _bigrams(text):
+    normalized = ''.join(c for c in unicodedata.normalize('NFKC',text).casefold() if c.isalnum())
+    return Counter(normalized[i:i+2] for i in range(len(normalized)-1))
+
+
+def _fallback(rows, query, limit=3):
+    if not rows:
+        return []
+    vectors = [_bigrams(row['text']) for row in rows]
+    avg = sum(map(lambda v: sum(v.values()), vectors))/len(vectors) or 1
+    terms = _bigrams(query)
+    df = Counter(term for vector in vectors for term in vector)
+    scores = []
+    for row, vector in zip(rows,vectors):
+        size = sum(vector.values())
+        score = sum(log(1+(len(rows)-df[t]+.5)/(df[t]+.5)) * vector[t]*2.2 /
+                    (vector[t]+1.2*(.25+.75*size/avg)) for t in terms if vector[t])
+        if score > 0:
+            scores.append((score,row))
+    return [row for _,row in sorted(scores,key=lambda pair:(-pair[0],pair[1]['article_id']))[:limit]]
+
+
+def _manifest(rows):
+    result = []
+    for law,(title,doc,target,prior) in P0.items():
+        found = [row for row in rows if row['law_id']==law]
+        result.append(dict(law_id=law,title=title,document_id=doc,document_type=target,
+                           jurisdiction='서울특별시' if target in ('ordin','plan','seoul_notice') else '대한민국',
+                           prior_full_capture_reported=prior,full_text_status='not_available',
+                           excerpt_status='retained_partial' if found else 'not_available',
+                           versions=sorted({(row['version_id'],row['effective_date']) for row in found}),
+                           supplements_status='not_available',tables_status='not_available',
+                           attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
+                           reason='full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified'))
+    return result
+
+
+def retrieve(source, *, site_id, reference_date, review_topics):
+    """Consume a trusted server-selected ProjectReview source; never fetch URLs from an LLM."""
+    if not isinstance(review_topics,(list,tuple)) or not review_topics or any(
+            not isinstance(t,str) or t not in TOPICS for t in review_topics):
+        raise ValueError('unsupported_legal_review_topic')
+    topics = sorted(set(review_topics))
+    ref = date.fromisoformat(reference_date).isoformat()
+    binding = regulatory_binding(source)
+    project = source['project_review']
+    fields = project.get('basic_information',{}).get('fields',{})
+    province = fields.get('시도')
+    project_type = normalize_project_scope(project.get('catalog_context',{}).get('project_type'))
+    result = dict(contract_version='ax-legal-retrieval-1',site_id=site_id,reference_date=ref,
+                  review_topics=topics,binding=binding,project_type=project_type,jurisdiction=province,
+                  legal_outcome='needs_expert',current_legal_threshold=None,activation_enabled=False,
+                  applicability='unresolved',zone_scope='project_wide_zoning_unverified',
+                  evidence=[],missing=[],limitations=list(REASONS))
+    if (not site_id or binding['site_id']!=site_id or project.get('identity_conflict')
+            or not binding['site_version'] or not binding['source_snapshot']
+            or province not in ('서울','서울시','서울특별시')
+            or project_type not in ('redevelopment','reconstruction')):
+        return result | dict(status='unsupported_scope',source_state='not_queried',
+                             manifest=_manifest([]))
+    laws = {law for topic in topics for law in TOPICS[topic][0]}
+    rows = []
+    source_state = {}
+    try:
+        rows.extend(_fixture_rows())
+        source_state['retained_fixture']='available'
+    except (OSError,ValueError,ET.ParseError,TypeError,KeyError):
+        source_state['retained_fixture']='unavailable_or_integrity_failure'
+    if database_mode():
+        try:
+            rows.extend(_db_rows(laws,ref))
+            source_state['database']='queried'
+        except InventoryUnavailable:
+            source_state['database']='unavailable'
+    else:
+        source_state['database']='unconfigured'
+    result['manifest']=_manifest(rows)
+    result['source_state']=source_state
+    # Do not use a future edition or provision at an earlier review date.
+    candidates = defaultdict(list)
+    for row in rows:
+        if row['law_id'] in laws and row['effective_date']<=ref and row['article_effective_date']<=ref:
+            candidates[row['law_id']].append(row)
+    selected = {}
+    for law in sorted(laws):
+        choices = candidates[law]
+        if not choices:
+            result['missing'].append(dict(law_id=law,reason='no_retained_provision_at_reference_date'))
+            continue
+        latest = max(row['effective_date'] for row in choices)
+        version_rows = [row for row in choices if row['effective_date']==latest]
+        if len({row['version_id'] for row in version_rows})!=1 or len({row['raw_response_sha256'] for row in version_rows})!=1:
+            result['missing'].append(dict(law_id=law,reason='conflicting_retained_versions'))
+            continue
+        articles = defaultdict(list)
+        for row in version_rows:
+            articles[row['article_id']].append(row)
+        selected[law] = []
+        for article, duplicates in sorted(articles.items()):
+            if len({row['text'] for row in duplicates})!=1:
+                result['missing'].append(dict(law_id=law,article_id=article,reason='conflicting_retained_article'))
+            else:
+                selected[law].append(duplicates[0])
+    for topic in topics:
+        locators, query = TOPICS[topic]
+        for law, wanted in sorted(locators.items()):
+            available = selected.get(law,[])
+            exact = [row for row in available if row['article_id'] in wanted]
+            missing = sorted(set(wanted)-{row['article_id'] for row in exact})
+            if missing:
+                result['missing'].append(dict(topic=topic,law_id=law,article_ids=missing,reason='direct_locator_missing'))
+            # Fallback is only a reference candidate; never silently satisfies an exact locator.
+            hits = [(row,'direct') for row in exact]
+            if not exact:
+                hits.extend((row,'bm25_reference_candidate') for row in _fallback(available,query))
+            if not hits:
+                result['missing'].append(dict(topic=topic,law_id=law,reason='no_topic_match_in_retained_excerpt'))
+            for row,method in hits:
+                result['evidence'].append(row | dict(topic=topic,method=method,reference_date=ref,
+                    applicability_conditions={'site_id':site_id,'project_type':project_type,
+                    'jurisdiction':province,'zone_scope':'unverified','legal_area_definition':'unverified',
+                    'project_specific_plan_and_exceptions':'unreviewed'},limitations=list(REASONS)))
+    result['status']='partial' if result['evidence'] else 'no_retained_match'
+    if not result['evidence'] and source_state['retained_fixture']!='available' and source_state['database']!='queried':
+        result['status']='source_unavailable'
+    return result

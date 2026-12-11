@@ -202,6 +202,14 @@ def fill_regional_allocations(source, request, intent):
     # planned member count is not a confirmed entitlement or reserved count.
     if values['member_including_reserved'] is None and member is not None:
         values['member_including_reserved'] = member
+    # Only an eligible same-row existing-household count may substitute for
+    # missing planned/official allocation; explicit source rental zero is valid.
+    proxy = data.get('existing_households')
+    proxy_id = data.get('existing_households_evidence_id')
+    use_proxy = (values['member_including_reserved'] is None and type(rental) is int
+                 and type(proxy) is int and proxy > 0 and bool(proxy_id))
+    if use_proxy:
+        values['member_including_reserved'] = proxy
     if all(type(values[key]) is int for key in ('member_including_reserved', 'rental')):
         residual = total - values['member_including_reserved'] - values['rental']
         if residual < 0:
@@ -211,15 +219,22 @@ def fill_regional_allocations(source, request, intent):
         return None
     trial['evidence_status'] = 'assumed'
     trial['evidence_ids'].append(data['evidence_id'])
+    if use_proxy:
+        trial['evidence_ids'].append(proxy_id)
     try:
         validate_partial_allocations(trial)
         c1_engine.calculate(trial)
     except (ValueError, TypeError):
         return None
     request['plan'] = trial
-    return dict(status='assumed', basis='same_row_plan_allocation_residual',
+    return dict(status='assumed',
+                basis=('same_row_existing_household_proxy_residual' if use_proxy
+                       else 'same_row_plan_allocation_residual'),
                 source=data['source'], values=deepcopy(values), total_units=total,
-                limitation='Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate. Existing-household proxy is unavailable without its verified field.')
+                **(dict(existing_households=proxy, existing_households_evidence_id=proxy_id)
+                   if use_proxy else {}),
+                limitation=('Existing households are a proxy for member/reserved allocation, not an actual member count, entitlement or contribution denominator. Other/reserved allocations are unverified; residual is approximate.'
+                            if use_proxy else 'Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate.'))
 
 
 def fill_supply(request, market, fixed):

@@ -609,4 +609,4 @@ V1/V2와 NEW 01 완료 범위는 재검증하지 않는다. 신규 원천 호출
 
 이번 확장은 신규 DDL/테이블 없이 기존 Source & Geo, Market, regional evidence, legal_articles 및 R8 보존 자료를 소비한다. #426은 기존 L5B opt-in과 승인 해시 고정 packet 사용; 신규 원문 적재 및 운영 DB 확인 미완료. [법률 계약](LEGAL_RETRIEVAL_STANDARD.md).
 
-project_review.regional_planned_allocations는 동일 record/source/fields 및 canonical ID를 확인하고 §12.2의 raw_source를 읽는다. 서울 계획 임대(26), 경기 일반 사업시행 임대(19)/계획 배정(17), 경기 촉진 임대(20)/배정(18); 코드상의 열 번호 기준. 서울 종전 가구수 대리 필드 미확인/미연결. 신규 물리 열/데이터 적재 완료 아님. #413은 기존 적격 비교 결과와 명시 사용자 확인 인원을 소비하며 새 인원 DB 없음. Snapshot은 live 결과이며 전체 archive 검증 아님. 기존 운영 수치는 재측정하지 않았다.
+project_review.regional_planned_allocations는 동일 record/source/fields 및 canonical ID를 확인하고 §12.2의 raw_source를 읽는다. 서울 계획 임대(26), 경기 일반 사업시행 임대(19)/계획 배정(17), 경기 촉진 임대(20)/배정(18); 코드상의 열 번호 기준. 서울 공동주택재건축(원천 9열) 한정 종전 가구수(11열) 대리 경로 추가(R2 보존 연구의 열 정의); 경기 유형 미분리로 기존 배정 경로 유지. 실제 운영 원행 재조회 및 회귀 실행 미검증. 신규 물리 열/데이터 적재 완료 아님. #413은 기존 적격 비교 결과와 명시 사용자 확인 인원을 소비하며 새 인원 DB 없음. Snapshot은 live 결과이며 전체 archive 검증 아님. 기존 운영 수치는 재측정하지 않았다.

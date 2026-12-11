@@ -286,10 +286,10 @@ NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 �
 | --- | --- | --- |
 | P32 district 거래 및 reviewed initial supply | market.area_comparison (ax409-market-1) | #409/#427; 5㎡ 구간, 21년 이상/0~5년, 분포 최소 3건, 실제 종전 평가 아님 |
 | 도급공시 및 retained supersession | construction_cost.contract_history (ax409-contract-history-1) | #427; 관계·VAT·금액기준 적격, 명목 증감과 범위 보정 분리 |
-| 지역 동일 단계 raw_source | regional_planned_allocations → fill_regional_allocations | #410 C1/Finance; 전체−임대−계획 배정 조건부 잔여 |
+| 지역 동일 단계 raw_source | regional_planned_allocations → fill_regional_allocations | #410 C1/Finance; 전체−임대−계획 배정 또는 서울 공동주택 재건축 종전 가구수 조건부 잔여 |
 | R8/DB legal_articles + 공간 관측 | retrieve → legal_constraints | #410 apply_legal_constraints → C1/Finance; #427 근거와 반영 결과 |
 | 기존 Run/P33/Risk/X1, PF 참고 | economics.produce → diagnose | #411/412/#427; 금리/일정 적격 명시 입력, Macro 미연결 |
 | 적격 기준/대안 경제 비교행 | association.association_burden | #413 → preliminary/adjust/diagnose/review; 금융비 제외 범위와 실제 분담금 구분 |
 | 위 typed 결과 | review → Live Snapshot/report | #414/#428~430 후속 소비; 영속 보존 미검증 |
 
-§12는 과거 연구. 지역 계획 배정 잔여 경로는 구현되었으나 #410 승인 정책의 공동주택 재건축 종전 가구수 대리 경로는 미연결. 서울은 별도 적격 배정 없으면 전체·임대만으로 일반분양 산정 불가. 임대 관측 0/결측 구분, 행/단계/판본 혼합 금지. 사업지→공고 귀속 공백 유지. 대리 세대수를 실제 조합원 수로 사용하지 않는다.
+§12는 과거 연구. 지역 계획 배정 잔여와 서울 공동주택재건축의 종전 가구수(11열) 대리 잔여를 구현했다. 별도 적격 배정이 우선하며 동일 행 계획 전체와 명시 임대가 필요하다. 경기 유형 미분리 및 공간 대체 경로는 미지원. 실제 실행 미검증. 임대 관측 0/결측 구분, 행/단계/판본 혼합 금지. 사업지→공고 귀속 공백 유지. 대리 세대수를 실제 조합원 수로 사용하지 않는다.

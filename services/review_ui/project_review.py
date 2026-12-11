@@ -977,8 +977,9 @@ def regional_assumptions(record):
 def regional_planned_allocations(source):
     """Read only documented, same-row plan-stage counts from the pinned regional edition.
 
-    Do not change the source snapshot or infer unverified existing-household columns.
-    See docs/ax/03_DB_SCHEMA.md section 12.2 and regional/sources.json.
+    Do not change the source snapshot. R2 verified Seoul column 11 as existing
+    households; its use is limited to explicitly classified apartment reconstruction.
+    See docs/ax/03_DB_SCHEMA.md and regional/sources.json.
     """
     project = source.get('project_review') or {}
     regional = project.get('regional_evidence') or {}
@@ -1026,12 +1027,27 @@ def regional_planned_allocations(source):
             return None
         return int(Decimal(value))
 
+    # The Gyeonggi reconstruction category does not distinguish apartment
+    # reconstruction. Keep its existing planned-allocation path unchanged.
+    raw_type = (record.get('raw_source') or {}).get('9', {}).get('value')
+    apartment_reconstruction = (name == 'seoul-20260630.xlsx'
+                                and isinstance(raw_type, str)
+                                and re.sub(r'\s+', '', raw_type) == '공동주택재건축')
+    existing_col = 11 if apartment_reconstruction else None
+    existing = count_at(existing_col)
+    existing = existing if existing is not None and existing > 0 else None
+    existing_evidence_id = ('regional-existing-households:' + digest(dict(
+        record=record['record_id'], source=record['source'], column=existing_col, value=existing))
+        if existing is not None else None)
     return dict(total_units=total['value'], rental=count_at(rental_col),
-                planned_member_units=count_at(member_col),
+                planned_member_units=count_at(member_col), existing_households=existing,
+                existing_households_evidence_id=existing_evidence_id,
                 source=dict(catalog_id=catalog_id, record_id=record['record_id'],
                     edition=record['source']['edition'], reference_date=record['source']['reference_date'],
                     source_url=record['source']['source_url'], semantic=semantic,
-                    columns=dict(total=household['source_column'], rental=rental_col, member=member_col)),
+                    project_type=raw_type if name == 'seoul-20260630.xlsx' else None,
+                    columns=dict(total=household['source_column'], rental=rental_col, member=member_col,
+                                 existing_households=existing_col)),
                 evidence_id=total['evidence_id'])
 
 

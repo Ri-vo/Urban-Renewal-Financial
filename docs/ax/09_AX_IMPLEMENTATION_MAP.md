@@ -9,7 +9,7 @@ PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST
 | #407 | workflow.execute, gemini.interpret, 기존 Review 권한 | ADC 기본; 구조화 fallback. Standard 해석 미검증 |
 | #408 | evidence.evidence | 기존 DB 우선, 외부 탐색 미지원; Minimal 검증 기록 있음 |
 | #409 | comparables.collect, standard_comparisons | 시장/도급 비교 생산 및 보고서 전달 구현, 실제 데이터 미검증 |
-| #410 | preliminary_workflow, apply_conditions, fill_regional_allocations, apply_legal_constraints, apply_preliminary | 가정/검산/승인 fork 구현; 종전 가구수 대리 미연결 |
+| #410 | preliminary_workflow, apply_conditions, fill_regional_allocations, apply_legal_constraints, apply_preliminary | 가정/검산/승인 fork 및 서울 공동주택 재건축 종전 가구수 대리 구현; 실 실행 미검증 |
 | #411 | economics.produce, P33/X1 | 목표/고정, 가격/공사비/조건부 일정·금리 구현; Macro 미연결 |
 | #412 | diagnose.diagnose, economics.produce | 위험/민감도/역산/조사 우선순위 및 보고서 소비 구현 |
 | #413 | association.association_burden | 기존 적격 비교행의 순부담 증감 및 명시 인원 환산 구현; F10 별도, 실제 검증 미수행 |
@@ -47,7 +47,7 @@ flowchart TD
 
 ## 3. 실질적 잔여 / 정책 차이
 
-- #410: [승인 정책](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410)에서 공동주택 재건축에 한해 일반분양 근사량=계획 전체−임대−종전 가구수를 허용. 현재 project_review.regional_planned_allocations 및 fill_regional_allocations는 동일 행 계획 전체·임대·계획 조합원 배정만 읽는다. 서울 배정 열 미연결, 종전 가구수 필드 추론 금지. 기존 적격 배정이 없으면 일반분양 잔여 미산정. 로컬 R2 연구 문서 11_R2_VWORLD_SPATIAL_COVERAGE.md는 이 HEAD에 없음; 원문/집계 미확인.
+- #410: [승인 정책](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/410)에서 공동주택 재건축에 한해 일반분양 근사량=계획 전체−임대−종전 가구수를 허용. regional_planned_allocations 및 fill_regional_allocations에서 서울 공동주택재건축(원천 9열)·종전 가구수(11열)·계획 전체(24열)·임대(26열)의 동일 행 근사 경로를 추가했다. 기존 배정 우선, 임대 결측 차단, 명시 0 허용, 가정 상태·대리 근거 유지. R2 보존 연구 문서 11_R2_VWORLD_SPATIAL_COVERAGE.md의 열 정의와 기존 R6 유형 기록을 재사용했다. 경기 공동주택 여부 미분리로 대리 경로 미지원; 공간 대체 경로 및 실제 DB/HTTP 검증 미완료.
 - #411: Macro 관측(기준/시장금리, 출처·기준일) 실제 생산자 연결; 약정금리 자동 대입 금지.
 - #413: ΔB=ΔC+ΔF−ΔR 및 금융비 제외 부분 변화 구현. 사용자 확인 인원/출처 메모와 기타 조건 고정·균등 배분 명시 시만 ΔB/N. 시스템이 인원을 검증한 것이 아니며 실제 F10 분담금 아님. 기본 보고서에는 별도 인원 입력 없음. 적격 비교가 없으면 unavailable. 최신 서비스 README의 이전 #413 미연결 표현보다 association.py와 review.py 최신 코드가 우선.
 - #426: P0 전체 원문 0/17(발췌 6, 메타데이터만 3, 미확보 8), 권한 있는 기존 적재 및 실제 공간/조례 조회. Rule OFF/HOLD, needs_expert, current_legal_threshold null 유지. 임대/규모 비율은 근거/분모 확보 후, 특례/공공기여는 Extension.

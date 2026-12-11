@@ -78,3 +78,11 @@ def test_metric_gap_suppresses_unsupported_values():
     assert row['baseline']=='100'
     assert row['alternative'] is None
     assert row['delta'] is None
+
+def test_fixed_values_match_current_or_block():
+    from services.ax.economics import fixed_value_checks
+    view=dict(request=request(), quantity_result=dict(values=dict(total_units=120, general_sale_units=80)))
+    checks=fixed_value_checks(view,dict(construction_duration=2,total_units=121,general_sale_units=80))
+    assert {row['field']:row['status'] for row in checks} == {
+        'construction_duration':'met','general_sale_units':'met','total_units':'unmet'}
+    assert fixed_value_checks(dict(request=request()),dict(total_units=120))[0]['status']=='unconfirmed'

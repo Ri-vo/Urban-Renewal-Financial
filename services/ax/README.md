@@ -148,7 +148,16 @@ hashes share the same calculation within one request. P33 and existing Risk
 retain their own stable operation identities. A P33 grid point is not rerun by
 Risk just to repeat target metrics. The report receives the diagnosis result
 and the same PF reference lookup (no second query). Macro reference remains
-unconnected. New schedule/rate previews have no automatic approval token:
-explicit application via the existing revision-bound review edit/recalculation
-flow still needs integration verification. No runtime/production validation
+unconnected: the current repository tree and search did not identify a verified
+Macro rate producer. Standalone schedule/rate previews with changed supported
+results retain a server-owned candidate in the existing P33 result/apply
+lifecycle; the existing confirmed apply route forks and recalculates, verifies
+full supported impact, and never changes the original. Default reports do not
+register or expose these approval references. Runtime approval verification remains pending. No runtime/production validation
 has been performed in this draft.
+
+Optional fixed_values checks current construction duration (months), total
+units or general-sale units against the user-stated integer. Unknown or mismatched
+values block economic adjustment instead of silently changing them. Natural-language
+schema can express explicit alternatives and multiple goals; the structured server
+contract remains authoritative. Actual Gemini interpretation is unverified.

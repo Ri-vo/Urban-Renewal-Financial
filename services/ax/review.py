@@ -69,7 +69,8 @@ def finance_section(run, scope):
                 missing_inputs=run.get('missing_inputs', []),
                 unavailable_metrics=gaps, semantic_reason=run.get('semantic_reason'),
                 limitations=run.get('limitations', []),
-                periods=run.get('periods'), pre_financing_summary=run.get('pre_financing_summary'))
+                periods=run.get('periods'), pre_financing_summary=run.get('pre_financing_summary'),
+                finance_cost_scenarios=run.get('finance_cost_scenarios'))
 
 
 def development_rows(plan, quantity, scope):
@@ -206,7 +207,9 @@ def report(snapshot):
         dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
              rows=sections['candidate_economics'].get('rows', []),
              notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
-             binding=sections['candidate_economics'].get('binding')),
+             binding=sections['candidate_economics'].get('binding'),
+             comparison=sections['candidate_economics'].get('comparison_to_current', []),
+             comparison_reason=sections['candidate_economics'].get('comparison_reason')),
         dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
              rows=sections['risk'].get('sensitivity_results', [])),
         dict(id='risk_reverse', title='현재 조건 역산 검토',
@@ -313,7 +316,7 @@ def review(reverse, context, envelope, operation_id, intent):
         for row in candidate_finance.get('rows', []):
             if row['metric'] != 'cost_before_finance':
                 row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
-        candidate_finance.update(periods=None, pre_financing_summary=None,
+        candidate_finance.update(periods=None, pre_financing_summary=None, finance_cost_scenarios=None,
                                  status='partial' if any(row['value'] is not None for row in
                                                          candidate_finance.get('rows', [])) else 'unavailable')
         # Mirror the row-level exclusions in the canonical gap contract.
@@ -328,13 +331,37 @@ def review(reverse, context, envelope, operation_id, intent):
             status='reference_only', basis='comparable_notice_maximum_price_hypothesis',
             limitation='Not approved or verified general sale revenue.')
     pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
+    # The preliminary producer already ran Finance. Consume only its existing eligible
+    # result; do not rerun its unadopted candidate or conflate it with the current run.
+    candidate_finance['comparison_to_current'] = []
+    candidate_request = candidate.get('candidate_request') or {}
+    if (candidate_request and candidate_finance.get('binding') and economics.get('binding')
+            and candidate_request.get('scenario', {}).get('periods') == request['scenario']['periods']
+            and candidate_request.get('plan', {}).get('site_id') == plan['site_id']
+            and candidate_request.get('semantic_scope') == request.get('semantic_scope')
+            and candidate_request.get('budget', {}).get('coverage') == request['budget']['coverage']
+            and candidate_request.get('budget', {}).get('scope_note') == request['budget']['scope_note']
+            and candidate_request.get('finance', {}).get('cost_assumption', {'mode':'monthly'}).get('mode') ==
+                request['finance'].get('cost_assumption', {'mode':'monthly'}).get('mode')
+            and candidate_request.get('plan', {}).get('reference_date') == plan.get('reference_date')):
+        current_rows = {row['metric']: row for row in economics.get('rows', [])}
+        for row in candidate_finance.get('rows', []):
+            before = current_rows.get(row['metric']) or {}
+            a, b = before.get('value'), row.get('value')
+            candidate_finance['comparison_to_current'].append(dict(
+                metric=row['metric'], unit=row['unit'], baseline=a, alternative=b,
+                delta=b-a if type(a) is int and type(b) is int and before.get('unit') == row['unit'] else None,
+                reason=before.get('reason') or row.get('reason') or
+                    ('comparison_value_unavailable' if a is None or b is None else None)))
+    elif candidate_request:
+        candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
-                                   shared_comparisons=(comparisons, failures), shared_pf=pf))
+                                   shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False))
     # Producer operation IDs are transport metadata, not part of the review content.
     for item in (discovery, candidate, risk):
         item.pop('operation_id', None)
     # The default report never promotes a diagnosis preview into an approval action.
-    for item in risk.get('reverse_results', []):
+    for item in risk.get('reverse_results', []) + risk.get('sensitivity_results', []):
         item.pop('approval', None)
     legal = dict(status='partial' if project.get('regulatory_evaluations') else 'unavailable',
                  observations=project.get('regulatory_evaluations'), applicability='needs_expert',

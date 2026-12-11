@@ -81,7 +81,7 @@ def attempt(fn):
 def validate_intent(intent):
     if set(intent) - {'path', 'goal', 'goals', 'price_row_id', 'sale_price_krw',
                       'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
-                      'construction_total_krw', 'construction_rate_krw_m2'}:
+                      'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'housing_type', 'floor'}:
         raise SessionError('ax_invalid_diagnose_input')
     if 'goal' in intent and 'goals' in intent:
         raise SessionError('ax_conflicting_goals')
@@ -96,10 +96,21 @@ def validate_intent(intent):
         value = intent.get(key, [])
         if not isinstance(value, list) or any(not isinstance(v, str) or v not in permitted for v in value):
             raise SessionError('ax_unsupported_' + key, 422)
+    values = intent.get('fixed_values', {})
+    if not isinstance(values, dict) or set(values) - {'construction_duration', 'general_sale_units', 'total_units'} or any(
+            type(v) is not int or v <= 0 for v in values.values()):
+        raise SessionError('ax_invalid_fixed_values')
+    if 'floor' in intent and 'housing_type' not in intent:
+        raise SessionError('ax_housing_type_required')
+    if any(not isinstance(intent[k], str) or not intent[k].strip() or len(intent[k]) > 128
+           for k in ('housing_type', 'floor') if k in intent):
+        raise SessionError('ax_invalid_diagnose_input')
+    if 'housing_type' in intent and 'price_row_id' in intent:
+        raise SessionError('ax_conflicting_price_row')
     row_id, price = intent.get('price_row_id'), intent.get('sale_price_krw')
     if row_id is not None and (not isinstance(row_id, str) or not row_id or len(row_id) > 128):
         raise SessionError('ax_invalid_diagnose_input')
-    if price is not None and (row_id is None or integer(price) < 0):
+    if price is not None and ((row_id is None and 'housing_type' not in intent) or integer(price) < 0):
         raise SessionError('ax_invalid_diagnose_input')
     costs = set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}
     if len(costs) > 1 or any(integer(intent[key]) < 0 for key in costs):
@@ -109,7 +120,7 @@ def validate_intent(intent):
         raise SessionError('ax_invalid_search_bounds')
     if bounds and not rules:
         raise SessionError('ax_search_bounds_require_goal')
-    permitted_variables = set(intent.get('allowed_variables', VARIABLES)) - set(intent.get('fixed', []))
+    permitted_variables = set(intent.get('allowed_variables', VARIABLES)) - set(intent.get('fixed', [])) - set(values)
     if any(('sale_price' if key == 'sale_price_krw' else 'construction_cost') not in permitted_variables
            for key in bounds):
         raise SessionError('ax_search_variable_fixed_or_not_allowed')
@@ -428,7 +439,7 @@ def rate_request(original, terms, fixed):
                          allocation='monthly' if mode == 'monthly' else 'total_only')
 
 
-def scenario_result(view, terms, fixed, rules, cache):
+def scenario_result(view, terms, fixed, rules, cache, *, reverse=None, baseline=None):
     kind = terms['kind']
     base = view['request']
     result = dict(kind='interest_rate' if kind == 'interest_rate' else 'schedule',
@@ -456,6 +467,17 @@ def scenario_result(view, terms, fixed, rules, cache):
         supported = any(row['baseline'] is not None and row['alternative'] is not None and row['reason'] is None
                         for row in rows + [row for group in range_rows.values() for row in group])
         full = supported and alt['status'] == 'calculated' and view['result']['status'] == 'calculated'
+        approval = None
+        approval_reason = 'read_only_report' if reverse is None else 'no_changed_supported_candidate'
+        if reverse is not None and supported and changes:
+            op = operation_id(baseline, 'ax-preview', dict(candidate_input_hash=key))
+            try:
+                approval = reverse.register_ax_preview(baseline, op, candidate, alt)
+                approval_reason = None
+            except SessionError as error:
+                if error.code == 'risk_baseline_changed':
+                    raise
+                approval_reason = error.code
         return dict(result, status='supported' if full else 'partial' if supported else 'blocked',
                     analysis_status='supported' if full else 'partial' if supported else 'blocked',
                     reason=alt.get('reason'), baseline=before, alternative=after, comparison=rows,
@@ -465,16 +487,42 @@ def scenario_result(view, terms, fixed, rules, cache):
                     changed_inputs=changes, candidate_input_hash=key,
                     unavailable_metrics=ag, missing_inputs=alt.get('missing_inputs', []),
                     scope='same_horizon_read_only_conditional_scenario',
-                    approval_reason='schedule_rate_adoption_requires_existing_review_edit_and_recalculation',
+                    approval=approval, approval_reason=approval_reason,
                     limitation='No automatic approval; actual contract and financing feasibility not established.')
+    except SessionError:
+        raise
     except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
         reason = str(error) if isinstance(error, (ValueError, ContractError)) else 'alternative_input_unavailable'
         return dict(result, reason=reason[:160] or 'alternative_input_unavailable')
 
 
-def produce(reverse, envelope, context, intent, rules):
+def fixed_value_checks(view, values):
+    q = (view.get('quantity_result') or {}).get('values') or {}
+    sched = view['request'].get('project_schedule') or {}
+    start, end = sched.get('construction_start'), sched.get('construction_end')
+    duration = None
+    if start and end:
+        try:
+            sy, sm = map(int, start.split('-'))
+            ey, em = map(int, end.split('-'))
+            if 1 <= sm <= 12 and 1 <= em <= 12:
+                duration = (ey-sy)*12 + em-sm+1
+                if duration <= 0:
+                    duration = None
+        except (ValueError, TypeError):
+            pass
+    actual = dict(construction_duration=duration, total_units=q.get('total_units'),
+                  general_sale_units=q.get('general_sale_units'))
+    return [dict(field=key, expected=value, current=actual[key],
+                 status='unconfirmed' if actual[key] is None else
+                 'met' if decimal(actual[key]) == Decimal(value) else 'unmet')
+            for key, value in sorted(values.items())]
+
+
+def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
     """One producer; diagnosis and report reuse the returned typed results."""
-    fixed = set(intent.get('fixed', []))
+    fixed_values = intent.get('fixed_values', {})
+    fixed = set(intent.get('fixed', [])) | set(fixed_values)
     allowed = set(intent.get('allowed_variables', VARIABLES)) - fixed
     sensitivity, reversals = [], []
     baseline = json.loads(json.dumps(context['baseline']))
@@ -482,6 +530,10 @@ def produce(reverse, envelope, context, intent, rules):
         raise SessionError('risk_baseline_changed', 409)
     view = envelope['view']
     metrics = context['current']['metrics']
+    mismatch = fixed_value_checks(view, fixed_values)
+    if any(item['status'] != 'met' for item in mismatch):
+        return dict(sensitivity=[], reversals=[dict(status='blocked', reason='fixed_value_not_confirmed')],
+                    fixed_value_checks=mismatch)
     store = reverse.store
     grids = intent.get('search_bounds', {})
     rows = [(i, row) for i, row in enumerate(context['rows']) if row.get('id')
@@ -489,6 +541,20 @@ def produce(reverse, envelope, context, intent, rules):
             and decimal(row.get('value')) is not None and decimal(row['value']) > 0]
     row_id, scenario_price = intent.get('price_row_id'), intent.get('sale_price_krw')
     chosen = [(i, row) for i, row in rows if row['id'] == row_id] if row_id else rows
+    if 'housing_type' in intent:
+        request = view['request']
+        label = intent['housing_type'].strip().casefold()
+        import re
+        types = {row['type_id'] for row in request['scenario']['price_rows'] or []
+                 if row['type_id'].casefold() == label}
+        if not types and (area := re.fullmatch(r'([0-9]+(?:[.][0-9]+)?)\s*(?:㎡|m²|m2)', label)):
+            types = {product['type_id'] for product in request['plan']['products']
+                     if product['allocation'] == 'general_sale' and product['private_m2'] is not None
+                     and Fraction(product['private_m2']) == Fraction(area[1])}
+        floor = intent.get('floor')
+        raw = request['scenario']['price_rows'] or []
+        chosen = [(i, row) for i, row in rows if raw[i]['type_id'] in types
+                  and (floor is None or str(raw[i].get('floor')) == floor.strip())]
     if rules:
         if any(metrics.get(rule['metric']) is None for rule in rules):
             reversals.append(dict(status='blocked', reason='goal_metric_unavailable',
@@ -509,7 +575,7 @@ def produce(reverse, envelope, context, intent, rules):
                                                     rules, grids.get(variable)))
     # No implicit acceptance threshold. The existing default stress is a hypothetical comparison only.
     explicit_cost = next(iter(set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}), None)
-    if not rules and 'construction_cost' in allowed and explicit_cost is None:
+    if not rules and 'construction_cost' in allowed and explicit_cost is None and not intent.get('alternatives') and scenario_price is None:
         if metrics.get('cost_before_finance') is not None:
             terms = dict(version='fixed-stress-1', mode='cost_only', construction_increase_percent=10,
                          receipt_delay_months=0, sales_start={}, streams=[], financing_fixed=True)
@@ -558,7 +624,7 @@ def produce(reverse, envelope, context, intent, rules):
                                         assumption_origin='explicit_user_scenario',
                                         scope='single_cost_scenario_other_inputs_fixed'))
     if 'sale_price' in allowed:
-        if scenario_price is None and not rules and len(chosen) == 1:
+        if scenario_price is None and not rules and len(chosen) == 1 and explicit_cost is None and not intent.get('alternatives'):
             scenario_price = str(int(Decimal(chosen[0][1]['value']) * Decimal('0.90')))
             price_origin = 'ax_default_single_row_10_percent_decrease'
         else:
@@ -600,7 +666,7 @@ def produce(reverse, envelope, context, intent, rules):
         sensitivity.append(dict(kind='sale_price', status='blocked', reason='sale_price_fixed_or_not_allowed'))
     alternatives = list(intent.get('alternatives', []))
     if not alternatives and 'schedule' in allowed:
-        if not rules and 'sale_start' not in fixed:
+        if not rules and 'sale_start' not in fixed and scenario_price is None and explicit_cost is None:
             alternatives.append(dict(kind='sale_shift', months=1))
         elif any(rule['metric'] in ('maximum_cash_deficit', 'pre_financing_max_cash_shortfall') for rule in rules):
             if 'sale_start' not in fixed:
@@ -626,7 +692,8 @@ def produce(reverse, envelope, context, intent, rules):
         if family not in allowed:
             sensitivity.append(dict(kind=family, terms=terms, status='blocked', reason='fixed_or_not_allowed'))
             continue
-        item = scenario_result(view, terms, fixed, rules, cache)
+        item = scenario_result(view, terms, fixed, rules, cache,
+                               reverse=reverse if allow_approval else None, baseline=baseline)
         item['assumption_origin'] = 'explicit_user_scenario' if 'alternatives' in intent and intent['alternatives'] else 'ax_default_scenario'
         sensitivity.append(item)
     if not any(item.get('kind') == 'interest_rate' for item in sensitivity):
@@ -637,4 +704,4 @@ def produce(reverse, envelope, context, intent, rules):
     for item in sensitivity + reversals:
         item.setdefault('fixed_conditions', sorted(fixed))
         item.setdefault('baseline_provenance', context.get('provenance'))
-    return dict(sensitivity=sensitivity, reversals=reversals)
+    return dict(sensitivity=sensitivity, reversals=reversals, fixed_value_checks=mismatch)

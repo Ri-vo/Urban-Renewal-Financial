@@ -242,7 +242,7 @@ def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, 
     return 'supported'
 
 
-def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None):
+def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True):
     rules = validate_intent(intent)
     target_metrics = {rule['metric'] for rule in rules}
     view = envelope['view']
@@ -274,14 +274,15 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             raise
         context = None
         limitations.append(dict(reason=error.code))
-    metrics, sensitivity, reversals = {}, [], []
+    metrics, sensitivity, reversals, fixed_checks = {}, [], [], []
     if context:
         baseline = json.loads(json.dumps(context['baseline']))
         if baseline['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)
         binding['run'] = baseline
         metrics = context['current']['metrics']
-        produced = produce(reverse, envelope, context, intent, rules)
+        produced = produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval)
+        fixed_checks = produced.get('fixed_value_checks', [])
         sensitivity, reversals = produced['sensitivity'], produced['reversals']
     else:
         sensitivity.append(dict(status='blocked', reason='eligible_current_run_required'))
@@ -293,6 +294,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             priorities.append(dict(field=item['kind'], affected_metrics=[], priority='P2', state='unconfirmed',
                                    reasons=[item.get('reason')], limitation='Conditional analysis requires eligible inputs.'))
     conditions = [target_condition(rule, metrics, binding, 'user_goal') for rule in rules]
+    conditions.extend(dict(item, binding=binding, origin='user_fixed_value') for item in fixed_checks)
     conditions.extend(dict(field=item['field'], row_id=item.get('row_id'), status='unconfirmed',
                            reason=item['reasons'], affected_metrics=item['affected_metrics'],
                            evidence=item.get('evidence'), related_missing_inputs=item.get('related_missing_inputs', []),
@@ -308,7 +310,8 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         except Exception:
             pf = dict(status='unavailable', reason='pf_retrieval_failed')
     return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
-                fixed_conditions=intent.get('fixed', []), user_goals=rules,
+                fixed_conditions=sorted(set(intent.get('fixed', [])) | set(intent.get('fixed_values', {}))),
+                fixed_value_checks=fixed_checks, user_goals=rules,
                 rate_references=dict(pf=pf, macro=dict(status='unavailable', reason='macro_producer_not_connected')),
                 operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,

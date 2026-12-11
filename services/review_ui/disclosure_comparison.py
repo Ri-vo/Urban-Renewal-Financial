@@ -72,7 +72,11 @@ def retained_contract_history(anchors, region=None, *, connect=connection):
                     RETAINED_CONTRACTS + """ AND d.attributes->>'province'=%s
                     AND d.attributes->>'district'=%s
                     AND COALESCE(d.attributes->>'classification','') IN ('corrected','amendment')
-                    ORDER BY d.publication_date DESC NULLS LAST,d.snapshot_id,d.record_key LIMIT 6""",
+                    ORDER BY (NULLIF(d.attributes->>'amendment_receipt_no','') IS NOT NULL OR EXISTS (
+                        SELECT 1 FROM evidence.contract_disclosures p
+                        WHERE p.snapshot_id=d.snapshot_id
+                          AND p.attributes->>'superseded_by'=d.receipt_no
+                    )) DESC, d.publication_date DESC NULLS LAST,d.snapshot_id,d.record_key LIMIT 6""",
                     (province, district)).fetchall()]
         starts = [dict(row, relationship='regional_reference') for row in regional[:5]]
         starts = list(anchors) + starts
@@ -88,16 +92,31 @@ def retained_contract_history(anchors, region=None, *, connect=connection):
                 obs = chain[-1].get('observation') or {}
                 if obs.get('classification') == 'initial':
                     break
+                current = chain[-1]
                 previous = obs.get('amendment_receipt_no')
-                if not previous or previous in {item.get('receipt_no') for item in chain}:
-                    reason = 'explicit_predecessor_missing_or_cycle'
-                    break
-                matches = db.execute(CONTRACT_ROWS + """ AND d.snapshot_id=%s AND d.receipt_no=%s
-                    ORDER BY d.record_key LIMIT 2""", (row.get('edition'), previous)).fetchall()
+                if previous:
+                    matches = db.execute(CONTRACT_ROWS + """ AND d.snapshot_id=%s AND d.receipt_no=%s
+                        ORDER BY d.record_key LIMIT 2""", (row.get('edition'), previous)).fetchall()
+                else:
+                    # Historical artifacts point earlier receipts at the latest valid one.
+                    # The original filing date distinguishes siblings in that family.
+                    original_date = obs.get('amendment_original_date')
+                    if not original_date:
+                        reason = 'correction_original_date_missing'
+                        break
+                    matches = db.execute(CONTRACT_ROWS + """ AND d.snapshot_id=%s
+                        AND d.attributes->>'superseded_by'=%s
+                        AND d.publication_date::text=%s
+                        ORDER BY d.record_key LIMIT 2""",
+                        (row.get('edition'), current.get('receipt_no'), original_date)).fetchall()
                 if len(matches) != 1:
                     reason = 'predecessor_missing_or_ambiguous_in_edition'
                     break
-                chain.append(matches[0][0])
+                predecessor = matches[0][0]
+                if predecessor.get('receipt_no') in {item.get('receipt_no') for item in chain}:
+                    reason = 'predecessor_cycle'
+                    break
+                chain.append(predecessor)
             else:
                 reason = 'history_depth_limit'
             result.append(dict(relationship=row.get('relationship'), chain=list(reversed(chain)),

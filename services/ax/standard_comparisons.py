@@ -97,11 +97,15 @@ def contract_history(project, region, research):
         return dict(source=source, classification=obs.get('classification'),
                     publication_date=row.get('publication_date'), contract_date=obs.get('contract_date'),
                     amendment_receipt_no=obs.get('amendment_receipt_no'),
+                    amendment_original_date=obs.get('amendment_original_date'),
+                    superseded_by=obs.get('superseded_by'),
                     project_name=row.get('project_name'), issuer=row.get('issuer'),
                     corp_code=obs.get('corp_code'), contracting_party=obs.get('contracting_party'),
                     disclosed_amount_krw=positive(obs.get('disclosed_amount_krw')),
                     whole_contract_krw=positive(obs.get('total_amount_krw')),
                     attributable_amount_krw=positive(obs.get('attributable_amount_krw')),
+                    derived_total_amount_krw=positive(obs.get('derived_total_amount_krw')),
+                    contractor_share_evidence=obs.get('contractor_share_evidence'),
                     participation_ratio=obs.get('participation_ratio'), vat_basis=obs.get('vat_basis'),
                     contract_scope=obs.get('contract_scope'), is_latest_valid=obs.get('is_latest_valid'),
                     rate_reference=dict(nominal_krw_m2=sample.get('nominal_krw_m2'),
@@ -119,8 +123,17 @@ def contract_history(project, region, research):
         reasons = [entry['reason']] if entry['reason'] else []
         if first['classification'] != 'initial' or len(chain) < 2:
             reasons.append('initial_and_linked_change_required')
+        links = []
         for before, after in zip(chain, chain[1:]):
-            if (after['amendment_receipt_no'] != before['source']['receipt_no']
+            explicit = after['amendment_receipt_no'] == before['source']['receipt_no']
+            reverse = (not after['amendment_receipt_no']
+                       and before['superseded_by'] == after['source']['receipt_no']
+                       and after['amendment_original_date']
+                       and str(before['publication_date']) == after['amendment_original_date'])
+            links.append(dict(from_receipt=before['source']['receipt_no'], to_receipt=after['source']['receipt_no'],
+                              basis='explicit_predecessor' if explicit else
+                              'retained_supersession_and_original_filing_date' if reverse else 'unconfirmed'))
+            if (not (explicit or reverse)
                     or after['classification'] not in ('corrected', 'amendment')
                     or not all(before[k] and before[k] == after[k]
                                for k in ('corp_code', 'project_name', 'contracting_party'))):
@@ -128,17 +141,43 @@ def contract_history(project, region, research):
             if (not before['publication_date'] or not after['publication_date']
                     or before['publication_date'] >= after['publication_date']):
                 reasons.append('publication_order_unconfirmed')
-        if not all(item['whole_contract_krw'] and str(item['participation_ratio']) == '1'
-                   and item['vat_basis'] in ('included', 'excluded')
-                   and item['contract_scope'] == 'disclosed_whole_contract' for item in chain):
-            reasons.append('whole_contract_vat_or_participation_unconfirmed')
+        if not all(item['vat_basis'] in ('included', 'excluded') for item in chain):
+            reasons.append('vat_basis_unconfirmed')
         if len({item['vat_basis'] for item in chain}) != 1:
             reasons.append('vat_basis_changed')
-        delta = None
+
+        def whole_amount(item):
+            if (item['whole_contract_krw'] and positive(item['participation_ratio']) == 1
+                    and item['contract_scope'] == 'disclosed_whole_contract'):
+                return item['whole_contract_krw'], 'observed'
+            ratio = positive(item['participation_ratio'])
+            if (ratio and ratio < 1 and item['derived_total_amount_krw']
+                    and item['attributable_amount_krw'] and item['contractor_share_evidence']):
+                return item['derived_total_amount_krw'], 'derived'
+            return None, None
+
+        def difference(a, b, basis, **extra):
+            change = b - a
+            return dict(amount_krw=change, percent=round(100 * change / a, 2),
+                        initial_amount_krw=a, changed_amount_krw=b, basis=basis, **extra)
+
+        delta, issuer_delta = None, None
         if not reasons:
-            change = last['whole_contract_krw'] - first['whole_contract_krw']
-            delta = dict(amount_krw=change, percent=round(100 * change / first['whole_contract_krw'], 2),
-                         basis='nominal_disclosed_whole_contract_amount_not_scope_adjusted')
+            a, a_status = whole_amount(first)
+            b, b_status = whole_amount(last)
+            if a is not None and b is not None:
+                delta = difference(a, b, 'nominal_whole_contract_amount_not_scope_adjusted',
+                                   initial_evidence_status=a_status, changed_evidence_status=b_status,
+                                   evidence_status='derived' if 'derived' in (a_status, b_status) else 'observed')
+            ratio = positive(first['participation_ratio'])
+            if (ratio and ratio < 1 and ratio == positive(last['participation_ratio'])
+                    and first['contractor_share_evidence'] and last['contractor_share_evidence']
+                    and first['attributable_amount_krw'] and last['attributable_amount_krw']):
+                issuer_delta = difference(first['attributable_amount_krw'], last['attributable_amount_krw'],
+                                          'nominal_same_share_issuer_amount_not_whole_contract',
+                                          evidence_status='observed', participation_ratio=ratio)
+            if delta is None and issuer_delta is None:
+                reasons.append('comparable_whole_or_same_share_amount_unconfirmed')
         rate_delta = None
         a, b = first['rate_reference'], last['rate_reference']
         if delta is not None and a and b and positive(a['nominal_krw_m2']) and positive(b['nominal_krw_m2']):
@@ -151,15 +190,19 @@ def contract_history(project, region, research):
                                   percent=round(100 * rate_change / Decimal(str(a['nominal_krw_m2'])), 2),
                                   basis='same_retained_total_gfa_reference_not_scope_adjusted')
         histories.append(dict(relationship=entry['relationship'], observations=chain,
-                              state='reference_only' if delta is not None else 'insufficient_data',
-                              amount_change=delta, unit_rate_change=rate_delta,
+                              state='reference_only' if delta is not None or issuer_delta is not None else 'insufficient_data',
+                              links=links, amount_change=delta, issuer_amount_change=issuer_delta,
+                              unit_rate_change=rate_delta,
                               unit_rate_reason=None if rate_delta else 'comparable_receipt_bound_rate_or_area_missing',
                               reasons=sorted(set(reasons))))
     return dict(schema_version='ax409-contract-history-1',
                 state='partial' if histories else 'insufficient_data', histories=histories,
-                sample_count=len(histories), comparable_count=sum(h['amount_change'] is not None for h in histories),
+                sample_count=len(histories),
+                comparable_count=sum(h['amount_change'] is not None or h['issuer_amount_change'] is not None for h in histories),
                 regional_truncated=retained['regional_truncated'],
-                limitations=['Only explicit predecessor receipt links within one retained edition.',
+                limitations=['Explicit predecessor links or retained supersession corroborated by original filing date, within one edition.',
+                             'Retained supersession is a historical reference, not a newly verified official predecessor.',
+                             'Whole contract and same-share issuer changes are separate; derived totals are labeled.',
                              'Candidate/region references are not verified target-project contracts.',
                              'Corrections may not represent a contractual price amendment; publication and contract dates are separate.',
                              'Nominal differences do not isolate inflation or changes in work scope. No new CCI adjustment.',

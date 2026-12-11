@@ -58,6 +58,37 @@ class LegalRetrievalTests(unittest.TestCase):
         self.assertTrue(all(r['method']=='bm25_reference_candidate' for r in result['evidence']))
         self.assertIsNone(result['current_legal_threshold'])
 
+    def test_same_edition_different_capture_hash(self):
+        row = next(r for r in legal._fixture_rows() if r['law_id']=='L08' and r['article_id']=='119')
+        recaptured = row | {'raw_response_sha256':'a'*64, 'coverage':'full_body_capture'}
+        with patch.object(legal,'_fixture_rows',return_value=[row,recaptured]), \
+             patch.object(legal,'_xml_rows',return_value=[]):
+            result = self.query(['area_definition'])
+            hits = [r for r in result['evidence'] if r['law_id']=='L08']
+            self.assertEqual(len(hits),1)
+            self.assertEqual(hits[0]['coverage'],'full_body_capture')
+        with patch.object(legal,'_fixture_rows',return_value=[row,recaptured | {'text':'different'}]), \
+             patch.object(legal,'_xml_rows',return_value=[]):
+            result = self.query(['area_definition'])
+            self.assertTrue(any(m.get('reason')=='conflicting_retained_article' for m in result['missing']))
+            self.assertFalse(any(r['law_id']=='L08' for r in result['evidence']))
+
+    def test_municipal_text_is_reference_only(self):
+        source = dict(contract_version='ax-legal-municipal-text-1', law_id='L16',
+            document_type='plan', jurisdiction='서울특별시', version_id='test-version',
+            effective_date='2026-01-01', document_id='test-document', title='test plan',
+            retrieved_at='2026-01-02', source_url='https://news.seoul.go.kr/example',
+            format='pdf', raw_sha256='a'*64,
+            segments=[dict(index=1,text=''),dict(index=2,text='용적률 완화')])
+        rows, info = legal._municipal_rows('L16','test-version','2026-01-01',source,'b'*64)
+        self.assertEqual(rows[0]['locator'],'PDF page 2')
+        self.assertIsNone(rows[0]['text_xml'])
+        self.assertEqual(rows[0]['status'],'reference_only')
+        self.assertFalse(rows[0]['activation_enabled'])
+        self.assertEqual(info['segments_with_text'],1)
+        self.assertEqual(info['segments_total'],2)
+        self.assertEqual(legal._manifest(rows,[info])[15]['full_text_status'],'retained_text_extract')
+
     def test_source_failure_distinct_from_empty(self):
         with patch.object(legal,'_fixture_rows',side_effect=ValueError('digest mismatch')), \
              patch.object(legal,'_xml_rows',side_effect=ValueError('digest mismatch')):

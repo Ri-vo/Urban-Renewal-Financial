@@ -311,7 +311,38 @@ def legal_evidence(source, plan, purposes, changes):
 
 
 
-def apply_legal_constraints(request, legal, purposes, changes, fixed):
+def _published_scale_references(source, plan):
+    """Reuse bound regulatory ratios, not parcel registry or a legal maximum."""
+    if not source or not source.get('project_review'):
+        return {}
+    from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
+    try:
+        evaluated = evaluate_project_regulations(source)
+        if evaluated['binding']['status'] != 'verified':
+            return {}
+        result = {}
+        for metric, key in (('FAR', 'far_percent'), ('BCR', 'bcr_percent')):
+            ratio = evaluated['ratios'][metric]
+            if ratio['status'] != 'observed':
+                continue
+            rows = [row for row in ratio['observations']
+                    if row.get('published_percent') and row['arithmetic'].get('source_verified')
+                    and row['evidence'].get('reference_date')
+                    and row['evidence']['reference_date'] <= plan['reference_date']]
+            if not rows:
+                continue
+            latest = max(row['evidence']['reference_date'] for row in rows)
+            rows = [row for row in rows if row['evidence']['reference_date'] == latest]
+            values = {(Decimal(row['published_percent']), row['arithmetic'].get('legal_site_area'),
+                       row['arithmetic'].get('scope'), row.get('definition')) for row in rows}
+            if len(values) == 1:
+                result[key] = rows[0]
+        return result
+    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError):
+        return {}
+
+
+def apply_legal_constraints(request, legal, purposes, changes, fixed, *, source=None):
     """Use conditional ordinary limits only for a missing scale candidate.
 
     Existing observed/user values remain intact; a reference limit is not
@@ -319,6 +350,7 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
     """
     applied = []
     locked = set(changes) | set(fixed)
+    published = _published_scale_references(source, request['plan'])
     for constraint in (legal.get('legal_constraints') or {}).get('constraints', []):
         metric = constraint['metric']
         if metric not in ('far_percent', 'bcr_percent') or constraint['operator'] != '<=':
@@ -349,6 +381,20 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
                    before_area_m2=None if before_area is None else str(before_area),
                    before_source_kind=prior_kind)
         applied.append(row)
+        official = published.get(metric)
+        official_value = None
+        if official:
+            row['published_plan_reference'] = official
+            observed = official['arithmetic']
+            reference_area = c1_engine.number(observed.get('legal_site_area'), 'legal_site_area_m2', positive=True)
+            expected_definition = ('far_counted_floor_area_over_site_area' if is_far
+                                   else 'footprint_over_site_area')
+            if (reference_area is not None and reference_area == q['legal_site_area_m2']
+                    and official.get('definition') == expected_definition
+                    and observed.get('scope') and 'legal_site_area_m2' not in changes
+                    and observed.get('arithmetic_status') != 'differs_from_published'):
+                official_value = c1_engine.number(official['published_percent'], field, positive=True)
+                row['comparable_published_percent'] = str(official_value)
         if before is not None:
             row['status'] = ('conditional_limit_conflict' if before > cap else 'within_conditional_limit')
             row['fixed_or_requested'] = bool(coupled & locked)
@@ -371,11 +417,19 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
             row['status'] = 'existing_area_preserved'
             continue
         trial = deepcopy(plan)
-        trial['areas'][field] = constraint['value']
+        if official and official_value is None:
+            row['status'] = 'published_plan_reference_not_comparable'
+            continue
+        trial['areas'][field] = str(official_value) if official_value is not None else constraint['value']
         trial['evidence_status'] = 'assumed'
-        evidence = constraint['evidence']
-        ref = 'legal:' + ':'.join(str(evidence[k]) for k in
-                                 ('law_id', 'version_id', 'article_id', 'retained_sha256'))
+        if official_value is not None:
+            evidence = official['evidence']
+            ref = 'published-plan:' + ':'.join(str(evidence.get(k)) for k in
+                                               ('document_id', 'edition', 'source_sha256'))
+        else:
+            evidence = constraint['evidence']
+            ref = 'legal:' + ':'.join(str(evidence[k]) for k in
+                                     ('law_id', 'version_id', 'article_id', 'retained_sha256'))
         if ref not in trial['evidence_ids']:
             trial['evidence_ids'].append(ref)
         try:
@@ -383,14 +437,15 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
         except c1_engine.ContractError as exc:
             row['reason'] = str(exc)
             row['status'] = 'not_applied_c1_conflict'
-            if is_far and str(exc) == 'known FAR components exceed assumed counted GFA':
+            if official_value is None and is_far and str(exc) == 'known FAR components exceed assumed counted GFA':
                 row['status'] = 'conditional_limit_conflict'
                 row['known_components_exceed_limit'] = True
                 row['fixed_or_requested'] = bool(locked & ({'housing_units', 'total_units'} | ALLOCATION))
             continue
         request['plan'] = trial
-        row['status'] = 'applied_conditional'
-        row['basis'] = 'conditional_upper_bound_scenario_not_expected_design'
+        row['status'] = 'applied_published_reference' if official_value is not None else 'applied_conditional'
+        row['basis'] = ('published_plan_ratio_assumption_not_current_legal_limit' if official_value is not None
+                        else 'conditional_upper_bound_scenario_not_expected_design')
     return applied
 
 
@@ -412,7 +467,11 @@ def finalize_legal_constraints(application, quantity):
             row['final_check'] = 'unconfirmed'
         else:
             cap = c1_engine.number(row['constraint']['value'], metric, positive=True)
-            row['final_check'] = 'above_conditional_limit' if value > cap else 'within_conditional_limit'
+            if value > cap and row.get('comparable_published_percent') is not None and (
+                    value == Decimal(row['comparable_published_percent'])):
+                row['final_check'] = 'matches_published_plan_above_general_reference'
+            else:
+                row['final_check'] = 'above_conditional_limit' if value > cap else 'within_conditional_limit'
     return application
 
 
@@ -439,10 +498,14 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         if regional:
             assumptions['regional_planned_allocations'] = regional
     legal = legal_evidence(source, request['plan'], purposes, changes)
-    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed)
-    legal_changed = any(row['status'] == 'applied_conditional' for row in legal_application)
+    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source)
+    legal_changed = any(row['status'] in ('applied_conditional', 'applied_published_reference')
+                        for row in legal_application)
     if legal_changed:
-        assumptions['legal_scale'] = dict(status='assumed', basis='conditional_ordinary_ordinance_upper_bound_scenario')
+        assumptions['legal_scale'] = dict(status='assumed', basis=(
+            'published_plan_ratio_reference' if any(row['status'] == 'applied_published_reference'
+                                                   for row in legal_application)
+            else 'conditional_ordinary_ordinance_upper_bound_scenario'))
     plan = request['plan']
     baseline_plan = view['request']['plan']
     physical_change = (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or

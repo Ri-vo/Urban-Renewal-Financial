@@ -125,3 +125,34 @@ def test_fill_supply_reuses_c1_bound_and_keeps_partial_result():
     assert fill_supply(req, market, []) is None
     assert req['plan']['products'] is None
     assert c1_engine.calculate(req['plan'])['values']['far_counted_gfa_m2'] == 2000
+
+
+def test_published_plan_ratio_precedes_ordinary_reference():
+    p = plan()
+    req = dict(plan=p)
+    official = dict(published_percent='270', definition='far_counted_floor_area_over_site_area',
+                    evidence=dict(document_id='notice', edition='2025', source_sha256='a' * 64),
+                    arithmetic=dict(legal_site_area='1000', scope='documented-site-scope',
+                                    arithmetic_status='unresolved'))
+    with patch('services.ax.preliminary._published_scale_references',
+               return_value={'far_percent': official}):
+        rows = apply_legal_constraints(req, retrieve(source()), {'development_scale'}, {}, [])
+    q = c1_engine.calculate(req['plan'])
+    finalize_legal_constraints(rows, q)
+    far = next(row for row in rows if row['constraint']['metric'] == 'far_percent')
+    assert q['values']['mathematical_far_percent'] == 270
+    assert far['status'] == 'applied_published_reference'
+    assert far['final_check'] == 'matches_published_plan_above_general_reference'
+
+
+def test_newer_known_ordinance_blocks_old_numeric_reference():
+    # Existing retained source is the 2026-07-13 edition. A newer eligible
+    # registered edition unavailable to the retrieval path must not be ignored.
+    pins = dict(legal.APPROVED_FULL_PACKETS)
+    pins[('L14', '9999999', '2026-12-01')] = ('unavailable.json', 'a' * 64)
+    with patch.object(legal, 'APPROVED_FULL_PACKETS', pins):
+        result = retrieve(source())
+    assert result['evidence']
+    assert not result['legal_constraints']['constraints']
+    assert any(row['reason'] == 'latest_registered_ordinance_edition_unavailable'
+               for row in result['legal_constraints']['missing'])

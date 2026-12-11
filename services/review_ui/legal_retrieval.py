@@ -80,10 +80,10 @@ IDS = {v[1]: k for k, v in P0.items() if v[1]}
 # Direct locators only for reviewed known references; otherwise bounded lexical lookup.
 TOPICS = {
     'development_scale': ({'L01': ('77','78'), 'L02': ('84','85'), 'L03': (),
-                           'L04': ('16','17'), 'L05': (), 'L06': (), 'L07': ('55','56'),
+                           'L04': ('11','16','17','54'), 'L05': (), 'L06': (), 'L07': ('55','56'),
                            'L08': ('119',), 'L09': (), 'L14': ('44','48'), 'L15': (), 'L16': ()},
                           '건폐율 용적률 정비계획 대지면적'),
-    'housing_mix': ({'L04': ('10',), 'L05': (), 'L06': (), 'L10': (), 'L11': (),
+    'housing_mix': ({'L04': ('10',), 'L05': ('9',), 'L06': (), 'L10': (), 'L11': (),
                      'L12': (), 'L13': (), 'L15': (), 'L16': (), 'L17': ()},
                     '임대주택 주택규모별 건설비율 공급계획'),
     'far_relaxation': ({'L01': ('78',), 'L02': ('85',), 'L04': ('54',), 'L05': (),
@@ -453,6 +453,19 @@ def _development_constraints(result, regulatory, regulatory_status):
             missing.append(dict(metric=metric, reason='ordinance_direct_provision_unavailable'))
             continue
         row, = rows
+        # A known newer eligible edition must not be replaced by an older
+        # retrieved edition for numerical constraints. Same-edition pinned
+        # excerpts remain eligible; the advisory path is unchanged.
+        eligible = [(effective, version) for law, version, effective in APPROVED_FULL_PACKETS
+                    if law == 'L14' and effective <= result['reference_date']]
+        if eligible:
+            latest = max(effective for effective, _ in eligible)
+            versions = {version for effective, version in eligible if effective == latest}
+            if row['effective_date'] < latest or (row['effective_date'] == latest
+                    and (len(versions) != 1 or row['version_id'] not in versions)):
+                missing.append(dict(metric=metric, reason='latest_registered_ordinance_edition_unavailable',
+                                    expected_effective_date=latest, expected_versions=sorted(versions)))
+                continue
         # Exact whole line from the reviewed ordinary residential-zone table.
         # No fallback extraction, exceptions, ranges or special commercial subcases.
         matches = re.findall(r'^\s*\d+\.\s*' + re.escape(name)

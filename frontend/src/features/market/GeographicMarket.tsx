@@ -304,10 +304,6 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
       </section>}
       {(tab === 'notices' || tab === 'occupancy') && <Regional data={data} paginate={paginate} page={page} part={tab} />}
       </div>
-      {tab !== 'complexes' && <details><summary>조회 판본과 기간</summary><ul>
-        {Object.entries(data.sources).map(([name, source]) => <li key={name}>{source.edition_id} · 기준 {value(source.reference_date)} · 수집 {value(source.acquired_at)}</li>)}
-        {Object.entries(market.district_months).map(([code, months]) => <li key={code}>법정 시군구 {code} · 거래 수집 {months}개월</li>)}
-      </ul></details>}
     </>}
   </>;
 }

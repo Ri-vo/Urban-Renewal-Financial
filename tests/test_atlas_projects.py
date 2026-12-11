@@ -191,6 +191,9 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
                 for r, raw in sorted(reg_rows.items()):
                     if r not in excluded and (not q_str or q_str in raw['구역명칭'].lower()):
                         out.append((reg_edition, r, raw))
+                if 'ORDER BY CASE WHEN' in sql:
+                    located = set(zip(args[-4], args[-3]))
+                    out.sort(key=lambda item: ((item[0], item[1]) not in located, item[1], item[0]))
                 return SimpleNamespace(fetchall=lambda: out[offset:offset + limit])
             if 'evidence.source_records' in sql:
                 return SimpleNamespace(fetchall=lambda: [(k, reg_payloads[k]) for k in args[1]])
@@ -217,6 +220,20 @@ def test_unified_catalog_merges_sources_deduplicates_active_aliases_and_searches
         # Page 2 with pinned edition combination returns the remaining 2 regional records.
         res_p2 = catalog(f'page=2&page_size=2&edition={nat_edition},{reg_edition}')
         assert [r['catalog_id'] for r in res_p2['records']] == [f'{reg_edition}:3', f'{reg_edition}:4']
+
+        # Location priority must be applied across both editions before LIMIT/OFFSET.
+        located = {f'{nat_edition}:2', f'{reg_edition}:4'}
+        with patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located, True)) as locations:
+            first = catalog('location_priority=1&page_size=2')
+            assert locations.call_count == 1
+            second = catalog(f'location_priority=1&page=2&page_size=2&edition={nat_edition},{reg_edition}')
+            assert [r['catalog_id'] for r in first['records']] == [f'{nat_edition}:2', f'{reg_edition}:4']
+            assert [r['location_state'] for r in first['records']] == ['located', 'located']
+            assert [r['catalog_id'] for r in second['records']] == [f'{nat_edition}:3', f'{reg_edition}:3']
+            assert [r['location_state'] for r in second['records']] == ['unlocated', 'unlocated']
+        with patch('services.review_ui.atlas_projects.located_catalog_ids', return_value=(located, False)):
+            partial = catalog('location_priority=1&page=2&page_size=2')
+            assert [r['location_state'] for r in partial['records']] == ['unknown', 'unknown']
 
         # Search by regional alias name returns canonical national record once.
         res_reg_name = catalog('q=지역고척별칭')

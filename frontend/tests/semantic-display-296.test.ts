@@ -97,3 +97,34 @@ test('PR A partial support, calculation_status, unavailable_metrics, and hideRes
   assert.equal(invalidated.view.calculation_status, 'recalculation_required');
   assert.equal(invalidated.view.finance_safety.calculation_status, 'recalculation_required');
 });
+
+// #399 P8: export button and server accept the same independent scoped Run.
+import { exportTarget } from '../src/features/investment-export/export-contract';
+for (const reason of ['semantic_classification_required', 'semantic_scope_unverified',
+  'finance_cost_scope_unresolved', 'finance_inclusive_cost_unsupported']) {
+  for (const revenue of [0, 1000]) {
+    test(`#399 export permits independent revenue ${revenue} under ${reason}`, () => {
+      const current = session('a'.repeat(32), { ...semantic, reason, semantic_reason: reason,
+        display_only_metrics: undefined, scoped_metrics: { revenue },
+        unavailable_metrics: { cost_before_finance: { reason, missing_inputs: ['semantic_scope'] } } });
+      assert.deepEqual(exportTarget(current)?.binding, binding);
+      assert.equal(exportTarget(hideResult(current)), null);
+      const mismatched = structuredClone(current);
+      mismatched.view.result!.binding.scenario_version = 2;
+      assert.equal(exportTarget(mismatched), null);
+    });
+  }
+}
+
+test('#399 export keeps display-only, unsupported semantic, cashflow and finance violations blocked', () => {
+  for (const result of [semantic,
+    { ...semantic, semantic_reason: 'unknown_semantic_reason', scoped_metrics: { revenue: 1000 } },
+    { ...semantic, semantic_reason: 'semantic_classification_required', scoped_metrics: {} },
+    { ...semantic, semantic_reason: 'semantic_classification_required', scoped_metrics: { revenue: 1000 },
+      financing_constraints: { state: 'violated', reason: 'unsupported_interest_mode' } },
+    { ...semantic, semantic_reason: 'semantic_classification_required', scoped_metrics: { revenue: 1000 },
+      project_cash_flow: [{ month: '2026-01', receipts: 1000, payments: 0, project_cf: 1000, cumulative_project_cf: 1000 }] },
+  ]) {
+    assert.equal(exportTarget(session('a'.repeat(32), result)), null);
+  }
+});

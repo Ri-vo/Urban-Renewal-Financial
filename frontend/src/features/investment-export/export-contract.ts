@@ -52,6 +52,11 @@ export const exportManifestSchema = z.strictObject({
 }).refine(value => value.filename === 'investment-review-' + value.export_id.slice(0, 12) + '.xlsx');
 export type ExportManifest = z.infer<typeof exportManifestSchema>;
 
+const partialCostSemanticReasons = new Set([
+  'semantic_classification_required', 'semantic_scope_unverified',
+  'finance_cost_scope_unresolved', 'finance_inclusive_cost_unsupported',
+]);
+
 export function exportTarget(session: Session) {
   const full = reviewState.currentResult(session);
   const fullEligible = !!full && full.periods.length > 0;
@@ -61,7 +66,7 @@ export function exportTarget(session: Session) {
     && (scoped as { financing_constraints?: { state?: string } }).financing_constraints?.state !== 'violated'
     && (!scoped.semantic_reason
       ? hasScopedMetrics || Boolean(scoped.project_cash_flow?.length)
-      : scoped.semantic_reason === 'finance_cost_scope_unresolved'
+      : partialCostSemanticReasons.has(scoped.semantic_reason)
         && hasScopedMetrics && !scoped.project_cash_flow?.length);
   const binding = fullEligible ? full.binding : (scopedEligible ? scoped.binding : undefined);
   if (!binding) return null;

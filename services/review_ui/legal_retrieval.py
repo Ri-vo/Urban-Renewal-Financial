@@ -151,7 +151,12 @@ def _fixture_rows():
             except ValueError:
                 # A title-only or malformed locator cannot be returned as a cited provision.
                 continue
+    return rows
+
+
+def _xml_rows():
     # Reuse the same R8 normalizer as the existing SQL ingestion for retained XML.
+    rows = []
     for (law,version),(capture,effective,digest,raw_hash) in DB_VERSIONS.items():
         path = FIXTURE.parent / (capture+'.xml')
         blob = path.read_bytes()
@@ -337,6 +342,11 @@ def retrieve(source, *, site_id, reference_date, review_topics):
         source_state['retained_fixture']='available'
     except (OSError,ValueError,ET.ParseError,TypeError,KeyError,ImportError):
         source_state['retained_fixture']='unavailable_or_integrity_failure'
+    try:
+        rows.extend(_xml_rows())
+        source_state['retained_xml']='available'
+    except (OSError,ValueError,ET.ParseError,TypeError,KeyError,ImportError):
+        source_state['retained_xml']='unavailable_or_integrity_failure'
     if database_mode():
         try:
             db_rows = _db_rows(laws,ref)
@@ -404,13 +414,15 @@ def retrieve(source, *, site_id, reference_date, review_topics):
                 hits.extend((row,'bm25_reference_candidate') for row in _fallback(
                     [row for row in available if row['article_id'] not in wanted],query))
             if not hits:
-                result['missing'].append(dict(topic=topic,law_id=law,reason='no_topic_match_in_retained_excerpt'))
+                result['missing'].append(dict(topic=topic,law_id=law,reason='no_topic_match_in_retained_sources'))
             for row,method in hits:
                 result['evidence'].append(row | dict(topic=topic,method=method,reference_date=ref,
                     applicability_conditions={'site_id':site_id,'project_type':project_type,
                     'jurisdiction':province,'zone_scope':'unverified','legal_area_definition':'unverified',
                     'project_specific_plan_and_exceptions':'unreviewed'},limitations=list(REASONS)))
     result['status']='partial' if result['evidence'] else 'no_retained_match'
-    if not result['evidence'] and source_state['retained_fixture']!='available' and source_state['database']!='queried':
+    if (not result['evidence'] and source_state['retained_fixture']!='available'
+            and source_state['retained_xml']!='available' and source_state['database']!='queried'
+            and source_state['approved_full_packets']!='available'):
         result['status']='source_unavailable'
     return result

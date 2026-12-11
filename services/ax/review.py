@@ -139,7 +139,8 @@ def candidate_development(candidate):
                 binding=candidate.get('binding'), plan=request.get('plan'), quantity=quantity,
                 schedule=request.get('project_schedule'), construction_duration=candidate.get('construction_duration'),
                 assumptions=candidate.get('assumptions', {}), evidence=candidate.get('evidence'),
-                legal=candidate.get('legal'), missing_inputs=candidate.get('missing_inputs', []),
+                legal=candidate.get('legal'), legal_constraint_application=candidate.get('legal_constraint_application', []),
+                missing_inputs=candidate.get('missing_inputs', []),
                 limitations=candidate.get('limitations', []),
                 economics_section='candidate_economics')
 
@@ -363,15 +364,17 @@ def review(reverse, context, envelope, operation_id, intent):
     # The default report never promotes a diagnosis preview into an approval action.
     for item in risk.get('reverse_results', []) + risk.get('sensitivity_results', []):
         item.pop('approval', None)
-    legal = dict(status='partial' if project.get('regulatory_evaluations') else 'unavailable',
+    legal = dict(status='partial' if project.get('regulatory_evaluations') or candidate.get('legal') else 'unavailable',
                  observations=project.get('regulatory_evaluations'), applicability='needs_expert',
-                 reason='ax426_retrieval_not_connected')
+                 advisory=candidate.get('legal'),
+                 constraint_application=candidate.get('legal_constraint_application', []),
+                 reason=None if candidate.get('legal') else 'preliminary_candidate_not_requested_or_unavailable')
     limits = [
         dict(section='macro', reason='macro_producer_not_connected'),
         dict(section='economics', reason='standard_bilateral_comparison_not_implemented'),
         dict(section='market', reason='standard_area_comparison_presentation_pending'),
         dict(section='contracts', reason='standard_contract_history_presentation_pending'),
-        dict(section='legal', reason='ax426_retrieval_not_connected'),
+        *([dict(section='legal', reason=legal['reason'])] if legal['reason'] else []),
         dict(section='risk', reason='conditional_schedule_rate_previews_require_eligible_inputs'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
     ] + failures

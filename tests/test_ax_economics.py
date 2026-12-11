@@ -108,3 +108,49 @@ def test_confirmed_rate_preview_uses_existing_apply_and_preserves_baseline():
     assert applied['view']['request'] == candidate
     assert store.get(sid) == original
     assert store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=True)) == applied
+
+    
+def test_association_burden_scopes_and_exact_equal_allocation():
+    from services.ax.association import association_burden
+    before = dict(revenue=5400, cost_before_finance=4480, finance_cost=100)
+    after = dict(revenue=5500, cost_before_finance=4680, finance_cost=130)
+    binding = dict(session_id='s', event_version=1)
+    kwargs = dict(baseline_binding=binding, alternative_ref=dict(operation_id='a'))
+    assumptions = dict(member_count=7, source_note='user-confirmed roster',
+                       other_conditions_fixed=True, equal_allocation=True)
+    result = association_burden(delta_rows(before, after), assumptions=assumptions, **kwargs)
+    assert result['delta'] == '130'
+    assert result['per_member']['value'] == dict(numerator='130', denominator='7')
+    partial = association_burden(delta_rows(before, after, after_gaps={
+        'finance_cost': dict(reason='finance_cost_range_only')}), **kwargs)
+    assert partial['delta'] == '100' and partial['finance_scope'] == 'excluded_not_zero'
+    assert partial['per_member']['value'] is None
+    assert association_burden(delta_rows(after, before), **kwargs)['delta'] == '-130'
+    assert association_burden(delta_rows(before, before), **kwargs)['delta'] == '0'
+    assert association_burden(delta_rows(before, {}), **kwargs)['status'] == 'unavailable'
+    assert association_burden(delta_rows(before, after), baseline_binding=None,
+                              alternative_ref=kwargs['alternative_ref'])['status'] == 'unavailable'
+
+
+def test_association_rejects_inconsistent_rows_and_unconfirmed_count():
+    from services.ax.association import association_burden, valid_assumptions
+    rows = delta_rows(dict(revenue=100, cost_before_finance=80, finance_cost=5),
+                      dict(revenue=110, cost_before_finance=90, finance_cost=5))
+    kwargs = dict(baseline_binding={'run': 'base'}, alternative_ref={'run': 'alt'})
+    assert not valid_assumptions(dict(member_count=10, source_note='housing units',
+                                     other_conditions_fixed=True, equal_allocation=False))
+    revenue_row = next(row for row in rows if row['metric'] == 'revenue')
+    assert association_burden(rows + [revenue_row], **kwargs)['status'] == 'unavailable'
+    next(row for row in rows if row['metric'] == 'revenue')['delta'] = '999'
+    assert association_burden(rows, **kwargs)['status'] == 'unavailable'
+
+
+def test_association_user_confirmation_requires_positive_count_and_both_assumptions():
+    from services.ax.association import valid_assumptions
+    confirmed = dict(member_count=700, source_note='confirmed association roster',
+                     other_conditions_fixed=True, equal_allocation=True)
+    assert valid_assumptions(confirmed)
+    for invalid in (dict(confirmed, member_count=0), dict(confirmed, member_count=True),
+                    dict(confirmed, source_note=''), dict(confirmed, other_conditions_fixed=False),
+                    dict(confirmed, equal_allocation=False)):
+        assert not valid_assumptions(invalid)

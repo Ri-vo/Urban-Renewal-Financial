@@ -7,6 +7,7 @@ import json
 from services.x1_consumer.p33 import exact, integer, target
 from services.x1_consumer.sessions import SessionError
 
+from .association import association_burden, scenario_rows
 from .comparables import collect
 from .evidence import observation_conflicts
 from .economics import decimal, produce, validate_intent, pf_reference, attempt, fixed_value_checks
@@ -322,6 +323,21 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
     status = diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, target_metrics)
     for item in sensitivity + reversals:
         item['analysis_status'] = ('unsupported' if item.get('status') == 'unsupported' else analysis_state(item))
+    # Reuse completed scenario comparisons and preserve their exact producer reference.
+    for index, item in enumerate(sensitivity):
+        item['association_burden'] = association_burden(
+            scenario_rows(item) if not project.get('identity_conflict') else [],
+            baseline_binding=binding, alternative_ref=dict(section='sensitivity_results', index=index,
+                candidate_input_hash=item.get('candidate_input_hash')),
+            scope=item.get('scope'), terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
+            assumptions=intent.get('association_assumptions'))
+    for index, item in enumerate(reversals):
+        item['association_burden'] = association_burden(
+            scenario_rows(item) if not project.get('identity_conflict') else [],
+            baseline_binding=binding, alternative_ref=dict(section='reverse_results', index=index,
+                candidate_input_hash=(item.get('candidate') or {}).get('input_hash')),
+            scope='existing_p33_candidate_comparison', terms=item.get('search'),
+            fixed_conditions=item.get('fixed_conditions'), assumptions=intent.get('association_assumptions'))
     pf = shared_pf
     if pf is None:
         try:

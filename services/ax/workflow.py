@@ -14,7 +14,7 @@ GRID = ('lower', 'upper', 'step')
 
 def adjust(reverse, context, envelope, operation_id, intent):
     if set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}:
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'association_assumptions'}:
         result = diagnose(reverse, context, envelope, operation_id, dict(intent, path='diagnose'))
         return dict(result, path='adjust')
     allowed = {'path', 'housing_type', 'floor', *GRID}
@@ -88,6 +88,12 @@ def adjust(reverse, context, envelope, operation_id, intent):
         target_met=True if best is not None else False if status == 'infeasible' else None,
         search=search, coverage=context['coverage'], assumptions=context['assumptions'],
         operation=operation,
+        association_burden=association_burden(
+            delta_rows(p33_timing(result.get('baseline_impact'))['metrics'],
+                       p33_timing(result.get('candidate'))['metrics'])
+            if result.get('candidate') and not (((envelope['view'].get('source') or {}).get('project_review') or {}).get('identity_conflict')) else [],
+            baseline_binding=baseline, alternative_ref=dict(candidate_hash=candidate_hash, search=search)
+            if candidate_hash else None, scope='existing_p33_candidate_comparison', terms=search),
         approval=dict(operation, candidate_hash=candidate_hash) if candidate_hash else None,
     )
 
@@ -95,7 +101,9 @@ def adjust(reverse, context, envelope, operation_id, intent):
 from .evidence import evidence
 from .preliminary import comparable_workflow, preliminary_workflow
 from .diagnose import diagnose
-from .review import review
+from .review import review, preliminary_association
+from .association import association_burden
+from .economics import delta_rows, p33_timing
 
 WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
              'comparables': comparable_workflow, 'preliminary': preliminary_workflow,
@@ -162,6 +170,9 @@ def execute(store, session_id, body):
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
     path = intent['path']
+    if 'message' in body and 'association_assumptions' in intent:
+        # A model interpretation is not confirmation of member count or allocation.
+        raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
     if path == 'preliminary_apply':
         if 'intent' not in body:
             raise SessionError('ax_development_approval_required', 422)
@@ -172,8 +183,10 @@ def execute(store, session_id, body):
         raise SessionError('ax_unsupported_path', 422)
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review') or (
             path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'association_assumptions'}):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
+        if path == 'preliminary':
+            result['association_burden'] = preliminary_association(envelope['view'], result)
         if store.get(session_id)['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)
         return result

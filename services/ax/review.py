@@ -7,6 +7,7 @@ from services.x1_consumer.fixed_stress import metrics
 from services.x1_consumer.comparison import _basis, _comparable_basis
 from services.x1_consumer.sessions import SessionError
 
+from .association import association_burden, LIMITATION
 from .comparables import collect
 from .diagnose import diagnose
 from .economics import pf_reference, delta_rows
@@ -185,7 +186,10 @@ STATUS_LABELS = {
 }
 REASON_LABELS = {
     'macro_producer_not_connected': '기준·시장금리 자료 연결 미완료',
-    'member_burden_producer_not_connected': '조합 부담 증감 산출 결과 미연결',
+    'association_comparison_binding_required': '비교 기준 및 대안 확인 필요',
+    'association_revenue_or_cost_unavailable': '비교 가능한 일반분양 수입 또는 공사비 확인 필요',
+    'association_finance_cost_not_comparable': '금융비용 비교 불가: 금융비 제외 부분 변화',
+    'association_no_eligible_alternatives': '비교 가능한 대안 없음',
     'finance_cost_scope_unresolved': '금융비용의 포함 범위 확인 필요',
     'finance_cost_range_only': '금융비용은 범위만 확보됨',
     'finance_cost_excluded': '금융비용 제외 조건',
@@ -295,6 +299,69 @@ def scenario_rows(item):
     return []
 
 
+def compare_development_finance(view, candidate, economics):
+    """Share the same eligibility and notice-reference exclusions in direct and report paths."""
+    request = view['request']
+    plan = request['plan']
+    candidate_finance = (dict(status='not_requested', reason=candidate['reason'])
+                         if candidate['status'] == 'not_requested' else
+                         attempt(lambda: finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate')))
+    # Notice maxima are a distinct hypothetical valuation, never a supported
+    # report revenue basis. Keep only independent cost rows in that case.
+    if (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price':
+        for row in candidate_finance.get('rows', []):
+            if row['metric'] != 'cost_before_finance':
+                row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
+        candidate_finance.update(periods=None, pre_financing_summary=None, finance_cost_scenarios=None,
+                                 status='partial' if any(row['value'] is not None for row in
+                                                         candidate_finance.get('rows', [])) else 'unavailable')
+        # Mirror the row-level exclusions in the canonical gap contract.
+        gaps = dict(candidate_finance.get('unavailable_metrics') or {})
+        for row in candidate_finance.get('rows', []):
+            if row['reason'] == 'notice_maximum_price_reference_only':
+                gaps[row['metric']] = dict(reason=row['reason'], missing_inputs=row['missing_inputs'])
+        candidate_finance['unavailable_metrics'] = gaps
+    if candidate.get('notice_price_ceiling_revenue_krw') is not None:
+        candidate_finance['notice_price_reference'] = dict(
+            value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
+            status='reference_only', basis='comparable_notice_maximum_price_hypothesis',
+            limitation='Not approved or verified general sale revenue.')
+    # The preliminary producer already ran Finance. Consume only its existing eligible
+    # result; do not rerun its unadopted candidate or conflate it with the current run.
+    candidate_finance['comparison_to_current'] = []
+    candidate_request = candidate.get('candidate_request') or {}
+    compatible = False
+    if (candidate_request and candidate_finance.get('binding') and economics.get('binding')
+            and candidate_request.get('plan', {}).get('site_id') == plan['site_id']
+            and (candidate_request.get('p33_construction_total') is None) ==
+                (request.get('p33_construction_total') is None)
+            and candidate_request.get('finance', {}).get('cost_assumption', {'mode':'monthly'}).get('mode') ==
+                request['finance'].get('cost_assumption', {'mode':'monthly'}).get('mode')
+            and candidate_finance['binding'].get('input_hash') == digest(candidate_request)):
+        try:
+            compatible = _comparable_basis(_basis(dict(request=candidate_request))) == _comparable_basis(_basis(view))
+        except (ValueError, TypeError, KeyError):
+            compatible = False
+    if compatible:
+        before = {row['metric']: row['value'] for row in economics.get('rows', [])}
+        after = {row['metric']: row['value'] for row in candidate_finance.get('rows', [])}
+        candidate_finance['comparison_to_current'] = delta_rows(
+            before, after, economics.get('unavailable_metrics'), candidate_finance.get('unavailable_metrics'))
+    elif candidate_request:
+        candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
+    return candidate_finance
+
+
+def preliminary_association(view, candidate):
+    if ((view.get('source') or {}).get('project_review') or {}).get('identity_conflict'):
+        return association_burden([], baseline_binding=None, alternative_ref=None)
+    economics = attempt(lambda: current_finance(view))
+    compared = attempt(lambda: compare_development_finance(view, candidate, economics))
+    return association_burden(compared.get('comparison_to_current', []), baseline_binding=economics.get('binding'),
+        alternative_ref=compared.get('binding'), scope=compared.get('scope'),
+        terms=candidate.get('requested_conditions'), fixed_conditions=candidate.get('fixed'))
+
+
 def economic_alternatives(economics, candidate, risk, binding):
     """At most two report alternatives, sharing existing producer results and baselines."""
     alternatives = []
@@ -302,7 +369,10 @@ def economic_alternatives(economics, candidate, risk, binding):
         alternatives.append(dict(id='development', title='미채택 개발 대안',
             status=candidate.get('status'), baseline_binding=economics.get('binding'),
             alternative_binding=candidate.get('binding'), scope=candidate.get('scope'),
-            rows=candidate['comparison_to_current']))
+            rows=candidate['comparison_to_current'],
+            association_burden=association_burden(candidate['comparison_to_current'],
+                baseline_binding=economics.get('binding'), alternative_ref=candidate.get('binding'),
+                scope=candidate.get('scope'))))
     # A default one-variable scenario is not the development candidate.
     for index, item in enumerate(risk.get('sensitivity_results', [])):
         if len(alternatives) >= 2:
@@ -314,11 +384,17 @@ def economic_alternatives(economics, candidate, risk, binding):
             status=item.get('analysis_status'), baseline_binding=risk.get('binding'),
             review_binding=binding, terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
             scope=item.get('scope'), assumption_origin=item.get('assumption_origin'),
-            rows=rows, producer_ref=dict(section='risk', field='sensitivity_results', index=index)))
+            rows=rows, producer_ref=dict(section='risk', field='sensitivity_results', index=index),
+            association_burden=item.get('association_burden') or association_burden([], baseline_binding=None, alternative_ref=None)))
+    burdens = [dict(alt['association_burden'], alternative_id=alt['id'], alternative_title=alt['title'])
+               for alt in alternatives]
+    available = [row for row in burdens if row['status'] in ('supported', 'partial')]
     return dict(status='partial' if alternatives else 'unavailable', alternatives=alternatives,
                 contractor_scope='공사비·수입·금융비용 및 비용 충당 참고 (시공사 이익 아님)',
-                association=dict(status='unavailable', reason='member_burden_producer_not_connected',
-                    limitation='부분 차액은 조합의 전체 사업수지 또는 실제 분담금이 아님. 조합원 수는 세대수로 대체하지 않음.'))
+                association=dict(status='supported' if burdens and all(row['status'] == 'supported' for row in burdens)
+                                 else 'partial' if available else 'unavailable',
+                    reason=None if available else 'association_no_eligible_alternatives',
+                    rows=burdens, limitation=LIMITATION))
 
 
 def report(snapshot):
@@ -433,7 +509,9 @@ def report(snapshot):
                            for alt in bilateral['alternatives']],
              note=bilateral['contractor_scope']),
         dict(id='association_burden', title='조합 측 사업부담 변화',
-             rows=[bilateral['association']], note=bilateral['association']['limitation']),
+             rows=bilateral['association']['rows'] or [bilateral['association']],
+             status=bilateral['association']['status'], reason=bilateral['association']['reason'],
+             note=bilateral['association']['limitation']),
         dict(id='risk_assumptions', title='취약 가정과 확인할 조건',
              rows=sections['risk'].get('assumption_findings', [])),
         dict(id='risk_metric_gaps', title='미산정 지표 및 필요한 자료',
@@ -532,53 +610,8 @@ def review(reverse, context, envelope, operation_id, intent):
             dict(path='preliminary', purposes=['construction_cost', 'construction_duration',
                                                'development_scale', 'market', 'public_sale_revenue']),
             shared_comparisons=comparisons))
-    candidate_finance = (dict(status='not_requested', reason=candidate['reason'])
-                         if candidate['status'] == 'not_requested' else
-                         attempt(lambda: finance_section(candidate.get('finance'), 'unadopted_preliminary_candidate')))
-    # Notice maxima are a distinct hypothetical valuation, never a supported
-    # report revenue basis. Keep only independent cost rows in that case.
-    if (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price':
-        for row in candidate_finance.get('rows', []):
-            if row['metric'] != 'cost_before_finance':
-                row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
-        candidate_finance.update(periods=None, pre_financing_summary=None, finance_cost_scenarios=None,
-                                 status='partial' if any(row['value'] is not None for row in
-                                                         candidate_finance.get('rows', [])) else 'unavailable')
-        # Mirror the row-level exclusions in the canonical gap contract.
-        gaps = dict(candidate_finance.get('unavailable_metrics') or {})
-        for row in candidate_finance.get('rows', []):
-            if row['reason'] == 'notice_maximum_price_reference_only':
-                gaps[row['metric']] = dict(reason=row['reason'], missing_inputs=row['missing_inputs'])
-        candidate_finance['unavailable_metrics'] = gaps
-    if candidate.get('notice_price_ceiling_revenue_krw') is not None:
-        candidate_finance['notice_price_reference'] = dict(
-            value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
-            status='reference_only', basis='comparable_notice_maximum_price_hypothesis',
-            limitation='Not approved or verified general sale revenue.')
+    candidate_finance = compare_development_finance(view, candidate, economics)
     pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
-    # The preliminary producer already ran Finance. Consume only its existing eligible
-    # result; do not rerun its unadopted candidate or conflate it with the current run.
-    candidate_finance['comparison_to_current'] = []
-    candidate_request = candidate.get('candidate_request') or {}
-    compatible = False
-    if (candidate_request and candidate_finance.get('binding') and economics.get('binding')
-            and candidate_request.get('plan', {}).get('site_id') == plan['site_id']
-            and (candidate_request.get('p33_construction_total') is None) ==
-                (request.get('p33_construction_total') is None)
-            and candidate_request.get('finance', {}).get('cost_assumption', {'mode':'monthly'}).get('mode') ==
-                request['finance'].get('cost_assumption', {'mode':'monthly'}).get('mode')
-            and candidate_finance['binding'].get('input_hash') == digest(candidate_request)):
-        try:
-            compatible = _comparable_basis(_basis(dict(request=candidate_request))) == _comparable_basis(_basis(view))
-        except (ValueError, TypeError, KeyError):
-            compatible = False
-    if compatible:
-        before = {row['metric']: row['value'] for row in economics.get('rows', [])}
-        after = {row['metric']: row['value'] for row in candidate_finance.get('rows', [])}
-        candidate_finance['comparison_to_current'] = delta_rows(
-            before, after, economics.get('unavailable_metrics'), candidate_finance.get('unavailable_metrics'))
-    elif candidate_request:
-        candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
                                    shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False))
     # Producer operation IDs are transport metadata, not part of the review content.
@@ -608,7 +641,6 @@ def review(reverse, context, envelope, operation_id, intent):
                  reason=None if current_legal.get('evidence') else current_legal.get('reason') or 'legal_evidence_unavailable')
     limits = [
         dict(section='macro', reason='macro_producer_not_connected'),
-        dict(section='economics', reason='member_burden_producer_not_connected'),
         *([dict(section='legal', reason=legal['reason'])] if legal['reason'] else []),
         dict(section='risk', reason='conditional_schedule_rate_previews_require_eligible_inputs'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
@@ -619,6 +651,11 @@ def review(reverse, context, envelope, operation_id, intent):
             limits.append(dict(section=name, reason=item.get('reason') or item['status']))
     standard = standard_evidence(comparisons)
     bilateral = economic_alternatives(economics, candidate_finance, risk, binding)
+    if bilateral['association']['reason']:
+        limits.append(dict(section='economics', reason=bilateral['association']['reason']))
+    for row in bilateral['association']['rows']:
+        if row['reason'] and row['reason'] != bilateral['association']['reason']:
+            limits.append(dict(section='economics', reason=row['reason'], alternative_id=row['alternative_id']))
     for name, state in (('market', standard['market_state']), ('contracts', standard['contract_state'])):
         if state not in ('supported', 'partial', 'reference_only'):
             limits.append(dict(section=name, reason='comparison_evidence_unavailable'))

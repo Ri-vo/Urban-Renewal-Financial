@@ -16,6 +16,8 @@ from services.x1_consumer.project_schedule import general_sale_weights
 from services.x1_consumer.session import binding, calculate, _expected_payment_pattern_bps
 from services.x1_consumer.sessions import SessionError
 
+from .association import valid_assumptions
+
 COVERAGE = 'construction_cost_coverage_ratio'
 GOALS = {COVERAGE, 'construction_and_financing_cost_coverage_ratio',
          'scoped_margin_before_finance', 'scoped_margin_after_finance',
@@ -82,8 +84,10 @@ def attempt(fn):
 def validate_intent(intent):
     if set(intent) - {'path', 'goal', 'goals', 'price_row_id', 'sale_price_krw',
                       'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
-                      'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'housing_type', 'floor'}:
+                      'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'housing_type', 'floor', 'association_assumptions'}:
         raise SessionError('ax_invalid_diagnose_input')
+    if 'association_assumptions' in intent and not valid_assumptions(intent['association_assumptions']):
+        raise SessionError('ax_invalid_association_assumptions', 422)
     if 'goal' in intent and 'goals' in intent:
         raise SessionError('ax_conflicting_goals')
     rules = intent.get('goals', [intent['goal']] if 'goal' in intent else [])

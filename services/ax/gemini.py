@@ -17,7 +17,7 @@ Choose preliminary for explicit development changes, diagnose for standalone ris
 analysis, and comparables for evidence searches. Choose preliminary for a development
 candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
 missing evidence or reconsideration conditions, and adjust for the existing price
-reverse calculation. Diagnose is read-only. For a general diagnosis return only
+reverse calculation. For questions about association or member burden changes (조합 부담, 조합원 부담 변화), use diagnose for supported economic scenarios, preliminary for development changes, and never interpret a requested actual individual contribution as a modeled burden. Do not silently discard unsupported requested changes. Member-count confirmation and equal allocation require a separate structured input. Do not return an inferred count or consent; for per-member-only requests return unsupported. Diagnose is read-only. For a general diagnosis return only
 path=diagnose and null for floor and step. Include goal only for an explicitly stated supported metric and
 threshold: metric, op (>= or <=), value as exact KRW string or ratio object
 (numerator and denominator integer strings). Do not infer a price_row_id from a

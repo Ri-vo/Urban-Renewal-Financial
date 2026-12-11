@@ -171,8 +171,15 @@ class Handler(ApiHandler):
         return super().do_DELETE()
 
     def redevelopment_boundaries(self, query):
+        from .source_geo_postgres import database_mode
+        if database_mode():
+            from .atlas_redevelopment_postgres import query as stored_query
+            return stored_query(query)
         from .atlas_redevelopment import query as redevelopment_query
-        return redevelopment_query(query)
+        from urllib.parse import parse_qs, urlencode
+        params = parse_qs(query, keep_blank_values=True)
+        params.pop('point', None)  # File-mode reference display has no point association.
+        return redevelopment_query(urlencode(params, doseq=True))
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory

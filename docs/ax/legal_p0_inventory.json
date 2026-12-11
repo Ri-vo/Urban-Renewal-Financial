@@ -1,7 +1,7 @@
 {
   "contract_version": "ax-legal-p0-inventory-1",
-  "as_of": "2026-12-11",
-  "source": "R8 source_ledger.json and real_site_legal_sources.json, official source hints; no new acquisition or operational verification",
+  "as_of": "2026-12-12",
+  "source": "R8 원문 및 manifest, 2026-12-12 법제처 API 목록·본문, 서울시 공표자료",
   "documents": [
     {
       "law_id": "L01",
@@ -9,12 +9,12 @@
       "document_id": "009294",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "reused_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "none_observed",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009294",
@@ -77,7 +77,62 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L01",
+          "version_id": "280113",
+          "document_id": "009294",
+          "effective_date": "2026-06-03",
+          "promulgation_date": "2025-12-02",
+          "amendment_id": "21169",
+          "retrieved_at": "2026-11-06T15:43:40.362786+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=280113",
+          "raw_response_sha256": "94bf27b564aa461d2fb3581d12290af9f2880bed33afd0eb118c618219e4b1b9",
+          "saved_body_sha256": "aaf659e3d6fa0f83e3ff2048da80e9ed6461ac4f734da5832d1733788772f5be",
+          "normalized_sha256": "9ca6fe27f1186fae05db8124878db6a2d7f1ffcf7871f60882306e222a0a78bd",
+          "normalized_file": "L01_280113.json",
+          "status": "reused_full_body",
+          "article_count": 182,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_act_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L01",
+          "version_id": "284013",
+          "document_id": "009294",
+          "effective_date": "2026-07-01",
+          "promulgation_date": "2026-03-05",
+          "amendment_id": "21447",
+          "retrieved_at": "2026-11-06T15:43:39.227614+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284013",
+          "raw_response_sha256": "fb9e57997b417bf3a829eae6ff06ab213b8737943c18c3b7f9c1d2c273ab71cd",
+          "saved_body_sha256": "de6e726525334e7b5a777109292d4af569b9bea82f817ad3f5d09536f5952cfc",
+          "normalized_sha256": "4c3edd5c704305f04916a6e6f299d91214a11154ecec52f97169a5e151ad69f1",
+          "normalized_file": "L01_284013.json",
+          "status": "reused_full_body",
+          "article_count": 182,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_act_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "284013",
+        "effective_date": "2026-07-01",
+        "checked_at": "2026-12-11T16:01:33.389303+00:00"
+      }
     },
     {
       "law_id": "L02",
@@ -85,12 +140,12 @@
       "document_id": "009419",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009419",
@@ -186,7 +241,110 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L02",
+          "version_id": "287269",
+          "document_id": "009419",
+          "effective_date": "2026-07-01",
+          "promulgation_date": "2026-06-23",
+          "amendment_id": "36424",
+          "retrieved_at": "2026-11-07T02:40:23.458160+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=287269",
+          "raw_response_sha256": "dbcc5cb996206751003cbd890db1bbdadd7968e202bdfdebe10ab8774afddac4",
+          "saved_body_sha256": "5ac4cb7a2ed4df6d24eb5d5241da76f6501fcdffea5a2e761440472cc83b4d9c",
+          "normalized_sha256": "87b2d9b2c66160bb07da7ea02b2112a9080232db5021fb9dc4b5688a040105cb",
+          "normalized_file": "L02_287269.json",
+          "status": "reused_full_body",
+          "article_count": 189,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_decree_at_notice_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L02",
+          "version_id": "289497",
+          "document_id": "009419",
+          "effective_date": "2026-09-08",
+          "promulgation_date": "2026-09-08",
+          "amendment_id": "36656",
+          "retrieved_at": "2026-11-06T15:43:42.670094+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=289497",
+          "raw_response_sha256": "51de1b042c21cf8b45f339284db51382b3fb350fd41984a5e548358d97482cbf",
+          "saved_body_sha256": "f59dd3fce5909d50364aea20bab736138d0975cc78d90266cc6730d5a49358bc",
+          "normalized_sha256": "54c30281026628ce538df800867ce49fc80712a439b53caf32b51352487e1a93",
+          "normalized_file": "L02_289497.json",
+          "status": "reused_full_body",
+          "article_count": 189,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_decree_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L02",
+          "version_id": "288857",
+          "document_id": "009419",
+          "effective_date": "2026-09-18",
+          "promulgation_date": "2026-08-18",
+          "amendment_id": "36587",
+          "retrieved_at": "2026-11-06T15:43:41.614332+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=288857",
+          "raw_response_sha256": "e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c",
+          "saved_body_sha256": "59c358338b202da01ce92b114aee614690f53095ded552896340335d6f381d60",
+          "normalized_sha256": "adea7d22bf0e40486c7994f44b263f9faded0d9ac45154f84dd69557ce8ed205",
+          "normalized_file": "L02_288857.json",
+          "status": "reused_full_body",
+          "article_count": 189,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_decree_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L02",
+          "version_id": "292103",
+          "document_id": "009419",
+          "effective_date": "2026-12-03",
+          "promulgation_date": "2026-12-01",
+          "amendment_id": "36878",
+          "retrieved_at": "2026-12-11T16:01:55.806053+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=292103",
+          "raw_response_sha256": "b521896802380aaff8817ebda0e8adc21a8e4ffabed072689bc1df8fd8836f7c",
+          "saved_body_sha256": "0504417378f7057894be5bbae698bc758626f9c3ed496c80e1cb373c8192c993",
+          "normalized_sha256": "451c9a931d4e086fd3bdeeddf6979fc430d123d389e9d5b8bb0e21a6f3ee9a67",
+          "normalized_file": "L02_292103.json",
+          "status": "acquired_full_body",
+          "article_count": 189,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "292103",
+        "effective_date": "2026-12-03",
+        "checked_at": "2026-12-11T16:01:33.607662+00:00"
+      }
     },
     {
       "law_id": "L03",
@@ -194,12 +352,12 @@
       "document_id": "009469",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "prior_capture_metadata_only",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009469",
@@ -253,7 +411,86 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L03",
+          "version_id": "289849",
+          "document_id": "009469",
+          "effective_date": "2026-09-15",
+          "promulgation_date": "2026-09-15",
+          "amendment_id": "01621",
+          "retrieved_at": "2026-11-06T15:43:44.171551+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=289849",
+          "raw_response_sha256": "d28648bf15d3f4ee082769eb86f702dedb10c766e593abcc1f7484c42b10b94d",
+          "saved_body_sha256": "ce05e583c5e4925a50d6cad084a32834cfd6bb7de77f7381d7f1c3b3fe9a738a",
+          "normalized_sha256": "e716feed71073947dd02d5667d03fc9f867e35040959138369ebc30d49d1714f",
+          "normalized_file": "L03_289849.json",
+          "status": "reused_full_body",
+          "article_count": 56,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_rule_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L03",
+          "version_id": "289249",
+          "document_id": "009469",
+          "effective_date": "2026-09-18",
+          "promulgation_date": "2026-08-31",
+          "amendment_id": "00056",
+          "retrieved_at": "2026-11-06T15:43:43.467168+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=289249",
+          "raw_response_sha256": "0a95c8a85461d1ca53cee5964019a2062c6e4fe6acf1afffb8de4a46439a49c9",
+          "saved_body_sha256": "721750950d3c2a434c438a5668b55fdf68cc30339a457b975757df24558c22d7",
+          "normalized_sha256": "8fc67176a95761fe11d50624fcbbdbf6ab5fee8b550ba514c393934fa3e8e04d",
+          "normalized_file": "L03_289249.json",
+          "status": "reused_full_body",
+          "article_count": 56,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "planning_rule_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L03",
+          "version_id": "291965",
+          "document_id": "009469",
+          "effective_date": "2026-11-16",
+          "promulgation_date": "2026-11-16",
+          "amendment_id": "01638",
+          "retrieved_at": "2026-12-11T16:01:56.796999+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=291965",
+          "raw_response_sha256": "b8df8914bd9c2f68873491b1cecf917a34c186b01be7e9c78fda5b05634cb2b7",
+          "saved_body_sha256": "87145fa7d990c232b328c09f79a10e4760ddfbaa4ff9d19afb1e984c0ec4077f",
+          "normalized_sha256": "0f1a71ae2a6dcc2d0b18b3ba73fbf92855f6a33d74ca6e9024da49f657e6146b",
+          "normalized_file": "L03_291965.json",
+          "status": "acquired_full_body",
+          "article_count": 57,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "291965",
+        "effective_date": "2026-11-16",
+        "checked_at": "2026-12-11T16:01:33.814212+00:00"
+      }
     },
     {
       "law_id": "L04",
@@ -261,12 +498,12 @@
       "document_id": "009410",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "reused_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "none_observed",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009410",
@@ -333,7 +570,62 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L04",
+          "version_id": "286549",
+          "document_id": "009410",
+          "effective_date": "2026-06-02",
+          "promulgation_date": "2026-06-02",
+          "amendment_id": "21738",
+          "retrieved_at": "2026-11-06T15:43:34.823970+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=286549",
+          "raw_response_sha256": "f477e4d2d3c709f702a99549862d6bdb52d6bca73e93be675ca720844b97fd11",
+          "saved_body_sha256": "842b9813f2b4a1da811ffe0dfea5202f01575abaad5adaabba57a7eb728c6c6f",
+          "normalized_sha256": "61fd204ff91a0085b2fef3f5bc7807df9fa9ac68b94d78ce5a3d0c0605edfbd2",
+          "normalized_file": "L04_286549.json",
+          "status": "reused_full_body",
+          "article_count": 167,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_act_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L04",
+          "version_id": "284065",
+          "document_id": "009410",
+          "effective_date": "2026-07-01",
+          "promulgation_date": "2026-03-05",
+          "amendment_id": "21447",
+          "retrieved_at": "2026-11-06T15:43:33.884405+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284065",
+          "raw_response_sha256": "be41a65dc2491598601e8dca64583e5a1a08e57cb7f6f1aba3663109114af2ed",
+          "saved_body_sha256": "5c98a5f675a37a2d4b86a1b987834a3819361a11a4dc2d3a9889e645d4dc4266",
+          "normalized_sha256": "07609c6b114188d53a4fc2dcc681e12d293a0d914e2f2b81b69a30ac474916dc",
+          "normalized_file": "L04_284065.json",
+          "status": "reused_full_body",
+          "article_count": 167,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_act_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "284065",
+        "effective_date": "2026-07-01",
+        "checked_at": "2026-12-11T16:01:34.026335+00:00"
+      }
     },
     {
       "law_id": "L05",
@@ -341,12 +633,12 @@
       "document_id": "009521",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "prior_capture_metadata_only",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "reused_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009521",
@@ -400,7 +692,62 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L05",
+          "version_id": "287407",
+          "document_id": "009521",
+          "effective_date": "2026-06-30",
+          "promulgation_date": "2026-06-30",
+          "amendment_id": "36475",
+          "retrieved_at": "2026-11-06T15:43:36.597149+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=287407",
+          "raw_response_sha256": "efb5deed7fb68d0f5183943715628934985b56ba9749fcfca388fcb45f3c5235",
+          "saved_body_sha256": "eb8f2d36e46c54305652417a299cab68b04caa30bfa7bf28bc8833db471c79f5",
+          "normalized_sha256": "5e8708c12b872085ecbdc83b759ffc93478f61f9929381e3ab5021a9174597fd",
+          "normalized_file": "L05_287407.json",
+          "status": "reused_full_body",
+          "article_count": 122,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_decree_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L05",
+          "version_id": "287285",
+          "document_id": "009521",
+          "effective_date": "2026-07-01",
+          "promulgation_date": "2026-06-23",
+          "amendment_id": "36424",
+          "retrieved_at": "2026-11-06T15:43:35.686272+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=287285",
+          "raw_response_sha256": "e9446fa942a8184e5d851a346f964558051d5354bc58999a9262614386040709",
+          "saved_body_sha256": "43874c380d81c45ca77a4990f426ea02d0061462dca73811190c5536dc985202",
+          "normalized_sha256": "f460f1b7d86cfc3bc84e3faea66ea14ff27fb0eac890ca720f55ed37e7fc49ad",
+          "normalized_file": "L05_287285.json",
+          "status": "reused_full_body",
+          "article_count": 122,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_decree_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "287285",
+        "effective_date": "2026-07-01",
+        "checked_at": "2026-12-11T16:01:34.262461+00:00"
+      }
     },
     {
       "law_id": "L06",
@@ -408,12 +755,12 @@
       "document_id": "009524",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "prior_capture_metadata_only",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "reused_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "009524",
@@ -467,7 +814,62 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L06",
+          "version_id": "272965",
+          "document_id": "009524",
+          "effective_date": "2025-07-29",
+          "promulgation_date": "2025-07-29",
+          "amendment_id": "01513",
+          "retrieved_at": "2026-11-06T15:43:38.234935+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=272965",
+          "raw_response_sha256": "dc831a99e98ec03d1bb9cf9da4c2250bff9f0bd5e1033b737b28953ce1865c6a",
+          "saved_body_sha256": "86715c1946bc01ea45e3d7af42f11550dd693dd6a40e763a9ed0c9f4cf2869e5",
+          "normalized_sha256": "b7893086f4430f51fce03f8e9d74752cf5db98a4da80b997eb7392d4044accaa",
+          "normalized_file": "L06_272965.json",
+          "status": "reused_full_body",
+          "article_count": 30,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_rule_a_historical_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L06",
+          "version_id": "283327",
+          "document_id": "009524",
+          "effective_date": "2026-02-11",
+          "promulgation_date": "2026-02-11",
+          "amendment_id": "01561",
+          "retrieved_at": "2026-11-06T15:43:37.515754+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=283327",
+          "raw_response_sha256": "5c31664796a6bdfe4ccdbcba549c4d67d182e53c7ef0e4d42c2edc8bc4f5b493",
+          "saved_body_sha256": "12dee8d11b9e8ad5291c1831765c8276737a634e52b1933d7a656f4fd7a88f4a",
+          "normalized_sha256": "4c34883020ac0b535fdd177070253d470c51b9bf4d9d0c26f9d236a17eb06c8b",
+          "normalized_file": "L06_283327.json",
+          "status": "reused_full_body",
+          "article_count": 30,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "urban_rule_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "283327",
+        "effective_date": "2026-02-11",
+        "checked_at": "2026-12-11T16:01:34.452069+00:00"
+      }
     },
     {
       "law_id": "L07",
@@ -475,12 +877,12 @@
       "document_id": "001823",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "none_observed",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "001823",
@@ -514,7 +916,62 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L07",
+          "version_id": "273437",
+          "document_id": "001823",
+          "effective_date": "2026-02-27",
+          "promulgation_date": "2025-08-26",
+          "amendment_id": "21035",
+          "retrieved_at": "2026-11-07T02:40:24.871455+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=273437",
+          "raw_response_sha256": "77a5dc0a3ee055a64d6bc64bfd409b3f993bc13d5a332c0a039f1bda4507893d",
+          "saved_body_sha256": "613e7c222d8cab16e719204575a1e9ccb594ddfdadd6235826fdc9b376d8e104",
+          "normalized_sha256": "44c315b596e10031924469c2e66b7be0ec8e1367d739947cd4f9b87c64a4a399",
+          "normalized_file": "L07_273437.json",
+          "status": "reused_full_body",
+          "article_count": 166,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "building_act_at_notice_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L07",
+          "version_id": "288701",
+          "document_id": "001823",
+          "effective_date": "2026-11-12",
+          "promulgation_date": "2026-08-11",
+          "amendment_id": "21880",
+          "retrieved_at": "2026-12-11T16:01:57.679625+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=288701",
+          "raw_response_sha256": "24cecddb3d4562ef76063bfc16e8506e377871044919e3da1c8051780a51ed11",
+          "saved_body_sha256": "27430cc8d369475e118dcf6019821f4aa9ecf7c67b156f4352c10d4c4e2721a9",
+          "normalized_sha256": "78bef472d950887362c03d5fae1c60fdf06c777c76157faee7d9481c297ff91b",
+          "normalized_file": "L07_288701.json",
+          "status": "acquired_full_body",
+          "article_count": 166,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "288701",
+        "effective_date": "2026-11-12",
+        "checked_at": "2026-12-11T16:01:34.626314+00:00"
+      }
     },
     {
       "law_id": "L08",
@@ -522,12 +979,12 @@
       "document_id": "002118",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "002118",
@@ -601,90 +1058,282 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L08",
+          "version_id": "288339",
+          "document_id": "002118",
+          "effective_date": "2026-07-28",
+          "promulgation_date": "2026-07-28",
+          "amendment_id": "36541",
+          "retrieved_at": "2026-11-07T02:40:24.220831+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=288339",
+          "raw_response_sha256": "aeb4d397e48a85d7cfd187dea9da4f5cb6680600533583a139ad4a31e2fac742",
+          "saved_body_sha256": "972e475f1429266187d4d4438ee13250c66d7f7b4dba7cbf8625c1dc0a5a6454",
+          "normalized_sha256": "6079351f485c50bd09fc7db406d3129346fabecc06cd4c647af81301fbd1149a",
+          "normalized_file": "L08_288339.json",
+          "status": "reused_full_body",
+          "article_count": 198,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "building_decree_at_notice_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L08",
+          "version_id": "291715",
+          "document_id": "002118",
+          "effective_date": "2026-11-12",
+          "promulgation_date": "2026-11-10",
+          "amendment_id": "36817",
+          "retrieved_at": "2026-12-11T16:01:58.994427+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=291715",
+          "raw_response_sha256": "01146e85b7847f68c5f8653a116ada79b0cb25318db62fe7ed330bc645f6f628",
+          "saved_body_sha256": "218eab002cf2ecc25ddd181d4801b71ef49101f0c4020ffa86c57a75d337f4f7",
+          "normalized_sha256": "f66ce292479f353cee40cd109c348aeafb48d0fae52f22d442c8240695e106cc",
+          "normalized_file": "L08_291715.json",
+          "status": "acquired_full_body",
+          "article_count": 198,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "291715",
+        "effective_date": "2026-11-12",
+        "checked_at": "2026-12-11T16:01:34.845901+00:00"
+      }
     },
     {
       "law_id": "L09",
       "title": "건축법 시행규칙",
-      "document_id": null,
+      "document_id": "006191",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [],
       "official_source_hint": null,
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L09",
+          "version_id": "283727",
+          "document_id": "006191",
+          "effective_date": "2026-02-27",
+          "promulgation_date": "2026-02-27",
+          "amendment_id": "01567",
+          "retrieved_at": "2026-12-11T16:01:03.860896+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=283727",
+          "raw_response_sha256": "54cb82019ad636f2cc6303609607493ff2437e346b33045f2786c1a6ebcd82a5",
+          "saved_body_sha256": "cdc29ec230c01f6e22e48549d6732149dd49758b77a8cd6f47f034169f5d40d2",
+          "normalized_sha256": "76387c8f0ba4ea6583e1d15ca126d481566db1d56d6ee58f9c0a60e32b5e9f45",
+          "normalized_file": "L09_283727.json",
+          "status": "acquired_full_body",
+          "article_count": 89,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "283727",
+        "effective_date": "2026-02-27",
+        "checked_at": "2026-12-11T16:01:03.860896+00:00"
+      }
     },
     {
       "law_id": "L10",
       "title": "주택법",
-      "document_id": null,
+      "document_id": "001809",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "none_observed",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [],
       "official_source_hint": null,
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L10",
+          "version_id": "289171",
+          "document_id": "001809",
+          "effective_date": "2026-09-08",
+          "promulgation_date": "2026-09-08",
+          "amendment_id": "21902",
+          "retrieved_at": "2026-12-11T16:01:04.719542+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=289171",
+          "raw_response_sha256": "d6e999c1deb8cac57c90c6fc3d42f784266cade603f1997d8e5a0092ac3c7537",
+          "saved_body_sha256": "3f1dd51b95f67da0272f2e0ea153b383765c4d2c442731caa8c3f5716781900f",
+          "normalized_sha256": "3b67bb653eda44fc9421fca0d666fe83bc381b5567183163f4b8dcbeafa6d59f",
+          "normalized_file": "L10_289171.json",
+          "status": "acquired_full_body",
+          "article_count": 125,
+          "supplements_status": "nodes_retained",
+          "tables_status": "none_observed",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "289171",
+        "effective_date": "2026-09-08",
+        "checked_at": "2026-12-11T16:01:04.719542+00:00"
+      }
     },
     {
       "law_id": "L11",
       "title": "주택법 시행령",
-      "document_id": null,
+      "document_id": "004949",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [],
       "official_source_hint": null,
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L11",
+          "version_id": "291993",
+          "document_id": "004949",
+          "effective_date": "2026-11-24",
+          "promulgation_date": "2026-11-24",
+          "amendment_id": "36860",
+          "retrieved_at": "2026-12-11T16:01:05.756475+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=291993",
+          "raw_response_sha256": "8271b3da60395aa50bde6c2af621b5a76be40defc24a21b7e760ed3a25c693fb",
+          "saved_body_sha256": "e244185a793d1d3b70d91c7a012463488b59b277c774aa5212abf46aff6230fa",
+          "normalized_sha256": "5e1ba2e6d17fc4e2d9097820b274993cdbe5824934bf29988562223ff79a0384",
+          "normalized_file": "L11_291993.json",
+          "status": "acquired_full_body",
+          "article_count": 125,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "291993",
+        "effective_date": "2026-11-24",
+        "checked_at": "2026-12-11T16:01:05.756475+00:00"
+      }
     },
     {
       "law_id": "L12",
       "title": "주택법 시행규칙",
-      "document_id": null,
+      "document_id": "008242",
       "document_type": "eflaw",
       "jurisdiction": "대한민국",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [],
       "official_source_hint": null,
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L12",
+          "version_id": "288575",
+          "document_id": "008242",
+          "effective_date": "2026-08-04",
+          "promulgation_date": "2026-08-04",
+          "amendment_id": "01610",
+          "retrieved_at": "2026-12-11T16:01:06.636031+00:00",
+          "source_url": "https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=288575",
+          "raw_response_sha256": "e534b653e77505aadee438b100e83f582fc67833f5931a6d04dd111ee3627d1a",
+          "saved_body_sha256": "4ed759ed792e4707c7061feebcfe0d10b73368f8781678ed7a91de34000eeb92",
+          "normalized_sha256": "6132adf6ce1e590739a114fad66cd71c07cf9398e96a24288e1a1d72c0706aac",
+          "normalized_file": "L12_288575.json",
+          "status": "acquired_full_body",
+          "article_count": 63,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "not_echoed",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "288575",
+        "effective_date": "2026-08-04",
+        "checked_at": "2026-12-11T16:01:06.636031+00:00"
+      }
     },
     {
       "law_id": "L13",
       "title": "정비사업의 임대주택 및 주택규모별 건설비율",
-      "document_id": null,
+      "document_id": "32199",
       "document_type": "admrul",
       "jurisdiction": "대한민국",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "public_html_retained_api_permission_failure",
+      "full_body_status": "public_html_retained_unqualified_for_ingestion",
+      "supplements_status": "html_nodes_retained",
+      "tables_status": "not_verified",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "public_edition_observed",
       "historical_observations": [],
       "official_source_hint": {
         "url": "https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000235448",
         "note": "공식 행정규칙 페이지 후보. 2024-26 판본, 현행 여부 및 전체 바이트 미확보"
       },
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [],
+      "public_source": {
+        "status": "retained",
+        "source_url": "https://www.law.go.kr/LSW/admRulLsInfoR.do?admRulSeq=2100000235448&admRulId=32199&joTpYn=Y&languageType=KO&chrClsCd=010201",
+        "sha256": "51abc16d1a7c29c0ed5d5e72009bd8fc0166c67d4b379295b0d2290d59abeb76",
+        "bytes": 33088
+      },
+      "public_version": {
+        "version_id": "2100000235448",
+        "effective_date": "2024-01-19",
+        "amendment_id": "2024-26"
+      },
+      "api_outcome": "permission_failure"
     },
     {
       "law_id": "L14",
@@ -692,12 +1341,12 @@
       "document_id": "2000719",
       "document_type": "ordin",
       "jurisdiction": "서울특별시",
-      "status": "retained_partial",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "reused_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [
         {
           "document_id": "2000719",
@@ -768,60 +1417,282 @@
         }
       ],
       "official_source_hint": null,
-      "reason": "R8 full captures in ignored private directory; not accessible here"
+      "reason": "R8 full captures in ignored private directory; not accessible here",
+      "operational_editions": [
+        {
+          "law_id": "L14",
+          "version_id": "2116657",
+          "document_id": "2000719",
+          "effective_date": "2026-03-30",
+          "promulgation_date": "2026-03-30",
+          "amendment_id": "10067",
+          "retrieved_at": "2026-11-06T15:48:15.876380+00:00",
+          "source_url": "https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=2116657",
+          "raw_response_sha256": "060f27e5cd2221f73a5b5c2c0070045dbc0b4aaf8f8453a37bb6ac4c8d1a7aa8",
+          "saved_body_sha256": "3e86d483550ed49c33fbe67ba334aee02cc3fdcbc8850d7458e084487b94aab2",
+          "normalized_sha256": "249152bd82204d1f1a7a72b5280bc9ce7fec9c00fe26862c1cd4b08147c5c03f",
+          "normalized_file": "L14_2116657.json",
+          "status": "reused_full_body",
+          "article_count": 70,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "seoul_a_older_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L14",
+          "version_id": "2149501",
+          "document_id": "2000719",
+          "effective_date": "2026-07-13",
+          "promulgation_date": "2026-07-13",
+          "amendment_id": "10139",
+          "retrieved_at": "2026-11-06T15:43:45.006560+00:00",
+          "source_url": "https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=2149501",
+          "raw_response_sha256": "df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97",
+          "saved_body_sha256": "7b692b1d389c288bc07043b1d279d4878ead87f03b26a9b7dd866d9205ed726e",
+          "normalized_sha256": "e67178ddd9e23adb6b80fee8b3f89eda2e98faaeb5c661c7eceba37e3a96673c",
+          "normalized_file": "L14_2149501.json",
+          "status": "reused_full_body",
+          "article_count": 70,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "capture_id": "seoul_a_body",
+            "ledger_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "2149501",
+        "effective_date": "2026-07-13",
+        "checked_at": "2026-12-11T16:01:35.118554+00:00"
+      }
     },
     {
       "law_id": "L15",
       "title": "서울특별시 도시 및 주거환경정비 조례",
-      "document_id": null,
+      "document_id": "2001619",
       "document_type": "ordin",
       "jurisdiction": "서울특별시",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_full_body",
+      "full_body_status": "retained",
+      "supplements_status": "nodes_retained",
+      "tables_status": "nodes_retained",
+      "attachments_status": "linked_files_not_downloaded",
+      "current_version_status": "matched_official_listing_at_acquisition",
       "historical_observations": [],
       "official_source_hint": null,
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L15",
+          "version_id": "2130189",
+          "document_id": "2001619",
+          "effective_date": "2026-05-18",
+          "promulgation_date": "2026-05-18",
+          "amendment_id": "10117",
+          "retrieved_at": "2026-12-11T16:01:07.676539+00:00",
+          "source_url": "https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=2130189",
+          "raw_response_sha256": "ba893af22dd90b5107a5d0ac14693bd6fdd7c8b9ae3d6042d1b346f33fa192ae",
+          "saved_body_sha256": "293e80c7186f10e62417ae78de0d17ea632ea282346f8254edc994346a4e45cb",
+          "normalized_sha256": "55fd5cfc07ca3a1272527489974f334714ac2a6f13fe04a53d598642dcb9c7cb",
+          "normalized_file": "L15_2130189.json",
+          "status": "acquired_full_body",
+          "article_count": 95,
+          "supplements_status": "nodes_retained",
+          "tables_status": "nodes_retained",
+          "attachments_status": "linked_files_not_downloaded",
+          "version_evidence": {
+            "version_echo_status": "matched",
+            "listing_and_body_metadata_match": true
+          },
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "listed_edition": {
+        "version_id": "2130189",
+        "effective_date": "2026-05-18",
+        "checked_at": "2026-12-11T16:01:07.676539+00:00"
+      }
     },
     {
       "law_id": "L16",
       "title": "서울특별시 도시·주거환경정비기본계획",
-      "document_id": null,
+      "document_id": "seoul-2030-residential-renewal-plan",
       "document_type": "plan",
       "jurisdiction": "서울특별시",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_text_extract",
+      "full_body_status": "base_plan_and_amendment_notice_pdf_retained",
+      "supplements_status": "amendment_notice_retained",
+      "tables_status": "original_pdf_retained_text_only_extraction",
+      "attachments_status": "official_pdfs_retained_separately",
+      "current_version_status": "base_and_amendment_observed_unconsolidated",
       "historical_observations": [],
       "official_source_hint": {
         "url": "https://news.seoul.go.kr/citybuild/archives/525547",
         "note": "2030 주거환경정비사업 부문 공식 게시물. 첨부·변경 판본 미확보"
       },
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L16",
+          "version_id": "2024-465",
+          "effective_date": "2024-09-26",
+          "promulgation_date": "2024-09-26",
+          "document_id": "seoul-2030-residential-renewal-plan",
+          "retrieved_at": "2026-12-11T16:00:11.320886+00:00",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/670752cb7c98a6.05020313.pdf",
+          "raw_response_sha256": "f9b827b5d58e4ce246fd290fb9af263294d29a197d845cf6d8c514f7bde9d257",
+          "retained_sha256": "b67efbf9bb7778af54d5ce1b231dba464c0d2c37bc5328994f393b1bf1df4955",
+          "coverage": "document_text_extract",
+          "segments_total": 384,
+          "segments_with_text": 376,
+          "supplements_status": "not_verified",
+          "tables_status": "not_verified",
+          "attachments_status": "not_verified",
+          "title": "2030 서울특별시 도시·주거환경정비기본계획(주거환경정비사업 부문)",
+          "document_role": "base_plan",
+          "normalized_file": "L16_2024-465.json",
+          "normalized_sha256": "b67efbf9bb7778af54d5ce1b231dba464c0d2c37bc5328994f393b1bf1df4955",
+          "status": "acquired_text_extract",
+          "database_status": "ingested_and_verified"
+        },
+        {
+          "law_id": "L16",
+          "version_id": "2025-348",
+          "effective_date": "2025-06-26",
+          "promulgation_date": "2025-06-26",
+          "document_id": "seoul-2030-residential-renewal-plan",
+          "retrieved_at": "2026-12-11T16:00:11.539617+00:00",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2025/06/685c8f748924b3.43410900.pdf",
+          "raw_response_sha256": "60ebaa187f40eeb56a27da0df224b6558464dd2808cffe862656d2d6a609bc47",
+          "retained_sha256": "0ca910bbde2907b68d3b56b076896688e02d5c38ed591d1f2edb954e2ff5f3fd",
+          "coverage": "document_text_extract",
+          "segments_total": 10,
+          "segments_with_text": 10,
+          "supplements_status": "not_verified",
+          "tables_status": "not_verified",
+          "attachments_status": "not_verified",
+          "title": "2030 서울특별시 도시·주거환경정비기본계획(주거환경정비사업 부문) 변경 고시",
+          "document_role": "change_notice",
+          "normalized_file": "L16_2025-348.json",
+          "normalized_sha256": "0ca910bbde2907b68d3b56b076896688e02d5c38ed591d1f2edb954e2ff5f3fd",
+          "status": "acquired_text_extract",
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "official_files": [
+        {
+          "title": "도심권 주거생활권계획",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/66f4ba5c721e69.64443819.pdf",
+          "sha256": "d5a9042ccdb9db7b451155f0d9a1017d93ecef28fbed386d3fa19f6152279032",
+          "bytes": 76910416,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "동남권 주거생활권계획",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/66f4ba63b88b23.69281300.pdf",
+          "sha256": "d6ab1fd4ddce45b73778d0cce85b34967044bc69e1b809b3b7a5fd050be2d70a",
+          "bytes": 11839578,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "동북권 주거생활권계획",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/67035ecfbfe778.95114037.pdf",
+          "sha256": "fa53c0f119e1ea61081b1b3de94beeba4e0b2ffccef7f0df7f90cc090037a316",
+          "bytes": 25371586,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "서남권 주거생활권계획",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/66f4ba458921f2.48927857.pdf",
+          "sha256": "b606b358a4a943f903c8a73849aa8b25fe9a0cd15b72aedc8f46be53b95866c9",
+          "bytes": 188759673,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "서북권 주거생활권계획",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/66f4ba520145e0.77185810.pdf",
+          "sha256": "bfecec5e76c171d9a2a6a77f1755e3aabb9d4de10846082ffe3761266ecd4b09",
+          "bytes": 83951867,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "약식전략환경영향평가",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2024/09/66f5300c08ede7.45454137.pdf",
+          "sha256": "adf84a7dad94a00be482965822d54b00ca4e5e756bc003964a33626f2d30928e",
+          "bytes": 49688550,
+          "status": "original_pdf_retained"
+        },
+        {
+          "title": "2025-348 기본계획 변경 첨부",
+          "source_url": "https://news.seoul.go.kr/citybuild/files/2025/06/685c8f840baad2.66724171.pdf",
+          "sha256": "df5abee32713260d5952c8dcb0f3b0cdc9e94fdbe775a7dddc8e4695fb310681",
+          "bytes": 22687063,
+          "status": "original_pdf_retained"
+        }
+      ]
     },
     {
       "law_id": "L17",
       "title": "재개발사업의 임대주택 및 주택규모별 건설비율",
-      "document_id": null,
+      "document_id": "seoul-2022-493",
       "document_type": "seoul_notice",
       "jurisdiction": "서울특별시",
-      "status": "not_acquired",
-      "full_body_status": "not_available_in_current_environment",
-      "supplements_status": "not_available",
-      "tables_status": "not_available",
-      "attachments_status": "not_verified",
-      "current_version_status": "unverified",
+      "status": "acquired_text_extract",
+      "full_body_status": "official_gazette_and_reviewed_notice_text_retained",
+      "supplements_status": "addendum_retained_in_page_text",
+      "tables_status": "none_on_notice_page",
+      "attachments_status": "none_on_notice_page",
+      "current_version_status": "supersession_not_verified",
       "historical_observations": [],
       "official_source_hint": {
         "note": "서울시 고시 제2022-493호(2022.12.12.)는 서울 도시계획 공식 문서에서 인용된 판본 후보. 직접 원문 및 현행 여부 미확보"
       },
-      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed"
+      "reason": "No retained verified body found in inspected R8 assets; official acquisition not performed",
+      "operational_editions": [
+        {
+          "law_id": "L17",
+          "version_id": "2022-493",
+          "effective_date": "2022-12-12",
+          "promulgation_date": "2022-12-12",
+          "document_id": "seoul-2022-493",
+          "retrieved_at": "2026-12-11T16:01:52.356646+00:00",
+          "source_url": "https://event.seoul.go.kr/snews/data/CN_MST/seoulsibo_20221212130347_85285.pdf#page=3",
+          "raw_response_sha256": "506bd004aae1ee34575e836c204301d1aaa37d9cf359d585a5eddcabccf3d56c",
+          "retained_sha256": "9d848973aa9e70c92abb163ef8ca273b79f29df6b01c3757e2e629f76ce5a77f",
+          "coverage": "document_text_extract",
+          "segments_total": 1,
+          "segments_with_text": 1,
+          "supplements_status": "addendum_retained_in_page_text",
+          "tables_status": "none_on_notice_page",
+          "attachments_status": "none_on_notice_page",
+          "title": "재개발사업의 임대주택 및 주택규모별 건설비율",
+          "document_role": "published_notice",
+          "normalized_file": "L17_2022-493.json",
+          "normalized_sha256": "9d848973aa9e70c92abb163ef8ca273b79f29df6b01c3757e2e629f76ce5a77f",
+          "status": "acquired_text_extract",
+          "database_status": "ingested_and_verified"
+        }
+      ],
+      "public_version": {
+        "version_id": "2022-493",
+        "effective_date": "2022-12-12",
+        "gazette_issue": "3835",
+        "gazette_pdf_page": 3
+      },
+      "public_source": {
+        "status": "retained",
+        "source_url": "https://event.seoul.go.kr/snews/data/CN_MST/seoulsibo_20221212130347_85285.pdf#page=3",
+        "sha256": "506bd004aae1ee34575e836c204301d1aaa37d9cf359d585a5eddcabccf3d56c",
+        "bytes": 3736133
+      }
     }
   ]
 }

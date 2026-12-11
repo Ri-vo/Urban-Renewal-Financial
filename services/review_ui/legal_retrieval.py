@@ -15,7 +15,7 @@ from domain.finance.construction_benchmarks import normalize_project_scope
 from services.review_ui.project_regulatory import regulatory_binding
 from services.review_ui.source_geo_postgres import connection, database_mode
 from services.review_ui.atlas_parcels import InventoryUnavailable
-from services.review_ui.evidence_packets import packet
+from services.review_ui.evidence_packets import packet, packet_batch
 from services.review_ui.project_regulatory import checked_regulatory_evidence
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -24,7 +24,37 @@ FIXTURE_SHA = 'c962409675e43997204fe8cdec9c709b486cfb123c7595a695466beae18a17fd'
 # Only separately reviewed and redistribution-authorized packets belong here.
 # (law_id, version_id, effective_date) -> (relative_path, approved SHA256)
 # Includes reviewed municipal text packets; raw originals stay separately retained.
-APPROVED_FULL_PACKETS = {}
+APPROVED_FULL_PACKETS = {
+    ('L01', '280113', '2026-06-03'): ('L01_280113.json', '9ca6fe27f1186fae05db8124878db6a2d7f1ffcf7871f60882306e222a0a78bd'),
+    ('L01', '284013', '2026-07-01'): ('L01_284013.json', '4c3edd5c704305f04916a6e6f299d91214a11154ecec52f97169a5e151ad69f1'),
+    ('L02', '287269', '2026-07-01'): ('L02_287269.json', '87b2d9b2c66160bb07da7ea02b2112a9080232db5021fb9dc4b5688a040105cb'),
+    ('L02', '289497', '2026-09-08'): ('L02_289497.json', '54c30281026628ce538df800867ce49fc80712a439b53caf32b51352487e1a93'),
+    ('L02', '288857', '2026-09-18'): ('L02_288857.json', 'adea7d22bf0e40486c7994f44b263f9faded0d9ac45154f84dd69557ce8ed205'),
+    ('L02', '292103', '2026-12-03'): ('L02_292103.json', '451c9a931d4e086fd3bdeeddf6979fc430d123d389e9d5b8bb0e21a6f3ee9a67'),
+    ('L03', '289849', '2026-09-15'): ('L03_289849.json', 'e716feed71073947dd02d5667d03fc9f867e35040959138369ebc30d49d1714f'),
+    ('L03', '289249', '2026-09-18'): ('L03_289249.json', '8fc67176a95761fe11d50624fcbbdbf6ab5fee8b550ba514c393934fa3e8e04d'),
+    ('L03', '291965', '2026-11-16'): ('L03_291965.json', '0f1a71ae2a6dcc2d0b18b3ba73fbf92855f6a33d74ca6e9024da49f657e6146b'),
+    ('L04', '286549', '2026-06-02'): ('L04_286549.json', '61fd204ff91a0085b2fef3f5bc7807df9fa9ac68b94d78ce5a3d0c0605edfbd2'),
+    ('L04', '284065', '2026-07-01'): ('L04_284065.json', '07609c6b114188d53a4fc2dcc681e12d293a0d914e2f2b81b69a30ac474916dc'),
+    ('L05', '287407', '2026-06-30'): ('L05_287407.json', '5e8708c12b872085ecbdc83b759ffc93478f61f9929381e3ab5021a9174597fd'),
+    ('L05', '287285', '2026-07-01'): ('L05_287285.json', 'f460f1b7d86cfc3bc84e3faea66ea14ff27fb0eac890ca720f55ed37e7fc49ad'),
+    ('L06', '272965', '2025-07-29'): ('L06_272965.json', 'b7893086f4430f51fce03f8e9d74752cf5db98a4da80b997eb7392d4044accaa'),
+    ('L06', '283327', '2026-02-11'): ('L06_283327.json', '4c34883020ac0b535fdd177070253d470c51b9bf4d9d0c26f9d236a17eb06c8b'),
+    ('L07', '273437', '2026-02-27'): ('L07_273437.json', '44c315b596e10031924469c2e66b7be0ec8e1367d739947cd4f9b87c64a4a399'),
+    ('L07', '288701', '2026-11-12'): ('L07_288701.json', '78bef472d950887362c03d5fae1c60fdf06c777c76157faee7d9481c297ff91b'),
+    ('L08', '288339', '2026-07-28'): ('L08_288339.json', '6079351f485c50bd09fc7db406d3129346fabecc06cd4c647af81301fbd1149a'),
+    ('L08', '291715', '2026-11-12'): ('L08_291715.json', 'f66ce292479f353cee40cd109c348aeafb48d0fae52f22d442c8240695e106cc'),
+    ('L09', '283727', '2026-02-27'): ('L09_283727.json', '76387c8f0ba4ea6583e1d15ca126d481566db1d56d6ee58f9c0a60e32b5e9f45'),
+    ('L10', '289171', '2026-09-08'): ('L10_289171.json', '3b67bb653eda44fc9421fca0d666fe83bc381b5567183163f4b8dcbeafa6d59f'),
+    ('L11', '291993', '2026-11-24'): ('L11_291993.json', '5e1ba2e6d17fc4e2d9097820b274993cdbe5824934bf29988562223ff79a0384'),
+    ('L12', '288575', '2026-08-04'): ('L12_288575.json', '6132adf6ce1e590739a114fad66cd71c07cf9398e96a24288e1a1d72c0706aac'),
+    ('L14', '2116657', '2026-03-30'): ('L14_2116657.json', '249152bd82204d1f1a7a72b5280bc9ce7fec9c00fe26862c1cd4b08147c5c03f'),
+    ('L14', '2149501', '2026-07-13'): ('L14_2149501.json', 'e67178ddd9e23adb6b80fee8b3f89eda2e98faaeb5c661c7eceba37e3a96673c'),
+    ('L15', '2130189', '2026-05-18'): ('L15_2130189.json', '55fd5cfc07ca3a1272527489974f334714ac2a6f13fe04a53d598642dcb9c7cb'),
+    ('L16', '2024-465', '2024-09-26'): ('L16_2024-465.json', 'b67efbf9bb7778af54d5ce1b231dba464c0d2c37bc5328994f393b1bf1df4955'),
+    ('L16', '2025-348', '2025-06-26'): ('L16_2025-348.json', '0ca910bbde2907b68d3b56b076896688e02d5c38ed591d1f2edb954e2ff5f3fd'),
+    ('L17', '2022-493', '2022-12-12'): ('L17_2022-493.json', '9d848973aa9e70c92abb163ef8ca273b79f29df6b01c3757e2e629f76ce5a77f'),
+}
 # P0 scope is an allowlist, not an assertion that a source is current or acquired.
 # Prior full capture = R8 source_ledger.json, not accessible full text.
 P0 = {
@@ -65,6 +95,7 @@ TOPICS = {
 OFFICIAL = {
     'L13': 'https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=2100000235448',
     'L16': 'https://news.seoul.go.kr/citybuild/archives/525547',
+    'L17': 'https://event.seoul.go.kr/seoulsibo/detailview.do?cn_seq=MjE4Njc%3D',
 }
 # R8 ledger / real-site captures: known version intervals remain unverified.
 # Legacy SQL ingestion stores only planning decree and municipal excerpt articles.
@@ -249,7 +280,8 @@ def _municipal_rows(law, version, effective, source, digest):
             raw_response_sha256=source['raw_sha256'], retained_sha256=digest,
             article_xml_sha256=None, text_sha256=sha256(text.encode('utf8')).hexdigest(),
             retrieved_at=source['retrieved_at'], origin='approved_municipal_text_packet',
-            coverage='document_text_extract', status='reference_only',
+            coverage='document_text_extract', document_role=source.get('document_role'),
+            status='reference_only',
             current_legal_threshold=None, activation_enabled=False))
     if not rows:
         raise ValueError('empty_municipal_text_packet')
@@ -265,12 +297,27 @@ def _municipal_rows(law, version, effective, source, digest):
 def _full_rows(laws, reference_date):
     """Read only approved immutable R8 packets via the existing L5 evidence contract."""
     rows, metadata, failures = [], [], []
-    for (law,version,effective),(path,digest) in sorted(APPROVED_FULL_PACKETS.items()):
-        if law not in laws or effective > reference_date:
-            continue
+    approved = [
+        (law, version, effective, ('law:p0:' + law + ':' + version, digest))
+        for (law, version, effective), (_, digest) in sorted(APPROVED_FULL_PACKETS.items())
+        if law in laws and effective <= reference_date
+    ]
+    if not approved:
+        return rows, metadata, failures
+    try:
+        with connection() as db:
+            sources = packet_batch(db, [identity for _, _, _, identity in approved])
+    except InventoryUnavailable:
+        # A missing or invalid row in a batch must not suppress other editions.
+        sources = {}
+    for law, version, effective, identity in approved:
+        digest = identity[1]
         try:
-            with connection() as db:
-                source = packet(db, ('law:p0:'+law+':'+version,digest))
+            if identity in sources:
+                source = sources[identity]
+            else:
+                with connection() as db:
+                    source = packet(db, identity)
             title, identifier, target, _ = P0[law]
             if target in ('plan', 'seoul_notice'):
                 captured, info = _municipal_rows(law, version, effective, source, digest)
@@ -519,6 +566,11 @@ def retrieve(source, *, site_id, reference_date, review_topics):
         choices = candidates[law]
         if not choices:
             result['missing'].append(dict(law_id=law,reason='no_retained_provision_at_reference_date'))
+            continue
+        if law == 'L16':
+            # The change notice amends named sections of the base plan. Search both
+            # dated references without treating the notice as a consolidated edition.
+            selected[law] = choices
             continue
         latest = max(row['effective_date'] for row in choices)
         version_rows = [row for row in choices if row['effective_date']==latest]

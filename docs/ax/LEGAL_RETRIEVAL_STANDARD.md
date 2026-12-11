@@ -1,6 +1,6 @@
 # #426 Standard — deterministic legal reference producer
 
-> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+> [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md)는 PR #444의 정적 코드 구조를 정리한다. 운영 DB 적재와 실제 실행 결과는 [P0 실행 기록](LEGAL_P0_VALIDATION_20261212.md)에 기록했다.
 
 ## Consumer contract (#410)
 
@@ -21,23 +21,30 @@ Examples:
 - `housing_mix` -> explicit missing L13/L17 and missing Article 10 when only a historical excerpt is available, possibly ranked lexical reference candidates, not a verified housing ratio.
 - another province or public/small-scale type -> unsupported, no broad query.
 
-## P0 source inventory
+## P0 수집 및 운영 적재
 
-[legal_p0_inventory.json](legal_p0_inventory.json) records the 17 approved document families and available historical capture metadata. The inspected R8 assets have 6 families with selected retained provisions, 3 with historical capture metadata but no accessible body, and 8 not acquired. Full body availability: 0/17 in this environment. Historical full responses were kept in ignored private storage. The R8 excerpts do not establish currentness or completeness; supplementary provisions, tables and attachments are not counted as acquired. L13 official administrative-rule link, L16 Seoul official plan link, and L17 2022-493 notice reference are acquisition leads only. Confirm current and historical versions separately.
+[법률 코퍼스 인벤토리](legal_p0_inventory.json)에 17개 문서군의 수집 상태, 판본·시행일, 출처, 원문과 정규화본 SHA-256, 부칙·별표·첨부 상태를 기록했다.
 
-Runtime reads existing `evidence.legal_articles` with a bounded document/date SQL filter and checks the retained R8 identity/provenance; the known excerpt XML is normalized by the existing R8 code and SHA-verified. The separate real-site fixture is also SHA-pinned. Both are reference-only; do not substitute an older excerpt for a verified current edition. Direct article lookup is preferred; bounded character-bigram BM25 (up to 3 per missing document/topic) is supplementary. No new database, index, API server or ML dependencies.
+- 법제처 XML 본문 26개 판본을 검토했다. R8 보관본 17개와 신규·개정 취득 9개다. L01–L12, L14–L15의 목록상 현행 판본을 2026-12-12에 조회했다. 이전 판본은 별도 식별자로 보존했다. 부칙과 별표는 응답의 XML 노드 범위를 보존했고 별표 연결 파일은 별도 확보 대상이다.
+- L13 국토교통부고시 제2024-26호의 공식 웹 본문과 부칙은 보관했다. 법제처 행정규칙 API에서 권한 오류를 받았으므로 XML 패킷으로 승인·적재하지 않았다.
+- L16의 주거환경정비사업 부문 기본계획 본보고서(2024-465)와 일부 변경 고시(2025-348)를 각각 PDF 페이지 근거로 적재했다. 원본 계획 PDF 384쪽 중 376쪽, 변경 고시 PDF 10쪽 전부에서 텍스트를 추출했다. 별도 첨부 PDF 7종은 원본으로 보관했다. 두 판본은 해당 기준일에 존재하는 독립 참고자료로 검색하고 변경 조항을 자동 통합하지 않는다.
+- L17 서울특별시고시 제2022-493호 본문과 부칙을 서울시보 제3835호 PDF 3쪽(인쇄 쪽수 2)에서 검토하고 적재했다. 기존 R15 PDF 텍스트 추출을 이용했으며 글꼴 매핑이 깨진 표제는 페이지 렌더링 및 서울시보 목록에서 확인했다. 후속 고시의 대체 여부와 사업별 경과조치는 별도 확인 대상이다.
 
-## Acquiring / updating full bodies (not performed here)
+운영 Source & Geo에는 16개 문서군 29개 판본을 기존 source snapshot/document 계약으로 적재했다. 백엔드는 해시 고정된 증거 패킷을 기준일·문서군으로 제한하여 일괄 읽는다. 개별 판본이 누락되면 판본별 재조회로 나머지 증거를 보존한다. 기존 excerpt 조회도 유지한다. 법률 패킷은 읽기·검산용 참조이며 Rule OFF/HOLD 및 `needs_expert` 계약을 유지한다.
 
-First locate already-retained R8 private captures and check identity, edition, rights and byte hashes before duplicating requests. The opt-in R8 acquisition runner supports only P0 national laws, municipal ordinance and admin-rule API types. Example on an authorized machine, from repository root:
+## 법령 갱신 절차
+
+먼저 R8 보관본과 공식 목록의 문서 ID, 판본 ID, 시행일, 원문 해시를 대조한다. 변경되거나 누락된 범위만 승인된 법제처 경로에서 취득한다.
 
 ```sh
-python experiments/r8-legal-api/capture_p0.py --live --env-file <authorized-env-file> --output experiments/r8-legal-api/private/p0-new --law L09 --law L10
+PYTHONPATH=. python experiments/r8-legal-api/capture_p0.py --live --env-file <authorized-env-file> --output experiments/r8-legal-api/private/p0-update --law L09
 ```
 
-Run only the missing or changed documents. It uses existing R8 `capture/credentials/normalize`, requires exact title/authority, pins list ID/serial/effective date, compares body metadata, preserves sanitized XML and separate normalized packet and acquisition manifest. Explicit source/permission/schema failures are not success. No B-list substitute, credential exposure or DB access. When body metadata does not echo the serial, manifest marks it; review before approval. XML supplement/table nodes do not mean linked attachments were downloaded. L16/L17 need separate official municipal document acquisition and reviewed text extraction; no new parser, OCR or table reconstruction is added. Existing prior admin API permissions are not assumed resolved.
+새 판본은 정규화 결과의 조문 locator와 출처를 검토한 뒤 `APPROVED_FULL_PACKETS`에 추가한다. 이전 키와 해시는 유지한다. 원본과 정규화 패킷은 제한된 보관소에 둔다. 기존 L5B writer의 P0 전용 실행은 별도 레거시 패킷 경로 없이 같은 해시 검증·트랜잭션을 사용한다.
 
-For authorized retention only, record the reviewed normalized packet path and SHA256 in `APPROVED_FULL_PACKETS` keyed by (P0 ID, version serial, effective date). Keep original sanitized capture and acquisition record privately; do not commit private content or credentials. Existing `services.source_geo.ingest_l5b_legal` with explicit `--include-p0` uses the existing `insert_packet` hash/identity path and existing schema. Run only under the separately authorized writer after rights review; no write has been performed. The map is deliberately empty until actual approved full packets exist. Consumer verifies pinned packet hash through existing evidence reader. For a changed edition append a new approved pin, keep old versions, and do not infer valid-to dates. Capture status is not proof of legal currentness or applicability. Full XML body support covers reviewed R8 XML-compatible packets. Municipal text packets reuse the same pin/ingest/read path and remain `retained_text_extract`, not a verified full body. No municipal packet is approved yet.
+```sh
+python -m services.source_geo.ingest_l5b_legal --p0-only --source-root <approved-private-packet-directory>
+```
 
 ## Limited L16/L17 reuse
 
@@ -53,16 +60,13 @@ The offline preparation reuses P32's pypdf page extraction approach and `urban-r
 
 C1: Capture SHA-256 proves individual source integrity, not edition identity. Use the law ID, edition ID and effective date for edition selection; compare retained text by article/branch and report article-level conflicts without dropping the entire edition for differing capture hashes.
 
-C2: Reuse existing extractors with page/paragraph locators; no artificial legal XML for municipal documents. The actual L16/L17 files and extraction quality have not been verified.
+C2: L16/L17 keep PDF page locators. The original PDFs are retained separately, and the extracted packets carry reference-only scope.
 
 C3: Retain original supplement/table/attachment acquisition status and official source location. No automatic reference traversal, transition interpretation, table reconstruction/value extraction or legal applicability inference; refer to the original and keep `needs_expert`.
 
 ## Validation boundary
 
-Focused regression file: `experiments/r8-legal-api/tests/test_legal_retrieval_standard.py`. It checks retained articles/branch, future date, jurisdiction/site scope, missing direct locator, source failure, repeated capture of the same edition and municipal text reference contract. No comprehensive search benchmark, operational source DB query, actual acquisition, #410 consumer integration or rule activation has been performed. Existing R8 CI can execute the focused tests. Do not describe tests as passed until run results are available.
-
-Critic: separate source-level failures to preserve partial results, use exact article branch and dates, reject DB projections conflicting with retained source, keep source manifest separate from legal outcome, and keep full packets behind explicit approval. Re-review: no separate search infrastructure or broader AX execution changes justified. Remaining material blockers are authorized corpus acquisition, municipal document adaptation and service-level execution verification; keep #426 open.
-
+기존 회귀 테스트와 운영 DB 조회의 실행 범위 및 남은 항목은 [P0 실행 기록](LEGAL_P0_VALIDATION_20261212.md)에 기록했다.
 
 ## Standard development constraints (#426 -> #410)
 
@@ -89,13 +93,8 @@ and conflict. Explicit fixed/requested conflicts prevent approval of that
 candidate; the preview remains available for independent arithmetic. Existing
 session replay and approval mechanisms are unchanged.
 
-Rental/size ratios are not calculated without verified ordinary-rule sources
-and the correct whole-project population; C1 products only describe public
-sale. Project-specific plan limits are not confirmed by observed approval
-ratios. Exceptions, incentives and actual legal applicability remain outside
-Standard. Production DB, actual legal applicability and full-source acquisition
-remain integration-validation tasks.
+임대비율과 규모별 비율은 C1의 일반분양 주택형 및 전체 배정 집계만으로 산정할 수 없다. 고시의 세대수·연면적 선택 기준, 제외 임대 범주, 전용면적 기준별 전 사업지 세대 구성 및 경과조치 확인이 필요하다. 개별 사업지의 확정 법적 상한, 완화 및 인허가 판단은 전문가 검토 범위다.
 
-## 최신 연결 정정 (2026-12-12 KST)
+## 호출 연결 검증 (2026-12-12 KST)
 
-`10dcdda9`에서 _development_constraints 호출을 _manifest가 아닌 retrieve의 최종 결과 조립으로 이동한 수정 확인. 앞 validation 절의 “#410 consumer integration”은 당시 실행 검증 기록이다. 현재 #410 apply_legal_constraints와 #427 소비는 정적 소스에서 확인되며, 실제 실행/운영 검증 및 원문 확보/적재는 미완료. [09](09_AX_IMPLEMENTATION_MAP.md).
+`10dcdda9`가 `_development_constraints` 호출을 `retrieve`의 최종 결과 조립으로 옮긴 뒤, 운영 DB에 연결한 로컬 PR 백엔드에서 #410 후보까지 제약조건 전달을 확인했다. #427의 정적 연결은 [구현 지도](09_AX_IMPLEMENTATION_MAP.md)를 참조한다.

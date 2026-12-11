@@ -181,6 +181,25 @@ class Handler(ApiHandler):
         params.pop('point', None)  # File-mode reference display has no point association.
         return redevelopment_query(urlencode(params, doseq=True))
 
+    def exact_redevelopment_boundary(self, query, boundary_id, source_version):
+        from .source_geo_postgres import database_mode
+        from .atlas_redevelopment import query as live_query
+        if not database_mode():
+            return live_query(query)
+        from .atlas_redevelopment_postgres import query as stored_query
+        result = stored_query(query, boundary_id=boundary_id, source_version=source_version)
+        if result['state'] != 'ok' or result['features']:
+            return result
+        if source_version is not None:
+            other = stored_query(query, boundary_id=boundary_id)
+            if other['state'] != 'ok':
+                return other
+            if other['features']:
+                return {'state': 'version_conflict', 'features': []}
+        # Preserve the explicit legacy intersection lookup for objects outside targeted storage.
+        # The map endpoint never uses this fallback.
+        return live_query(query)
+
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
         from .source_geo_postgres import PostgresParcelInventory, database_mode
@@ -695,7 +714,7 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
-        spatial = parsed.path in ('/api/atlas/display-parcels', '/api/atlas/administrative-boundaries') or (
+        spatial = parsed.path in ('/api/atlas/display-parcels', '/api/atlas/administrative-boundaries', '/api/atlas/redevelopment-boundaries') or (
             parsed.path in ('/api/atlas/planning', '/api/atlas/buildings') and
             parse_qs(parsed.query).get('view') == ['map'])
         alpha = getattr(self.server, 'alpha_access', None)
@@ -754,6 +773,7 @@ class Handler(ApiHandler):
                 self.check_origin()
                 return self.respond(200, query_reference_parcels(
                     parsed.query, boundaries=self.redevelopment_boundaries,
+                    exact_boundaries=self.exact_redevelopment_boundary,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
             except InventoryUnavailable:

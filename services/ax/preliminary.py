@@ -289,7 +289,89 @@ def legal_evidence(source, plan, purposes, changes):
         return dict(status='unavailable', dependency='#426', applicability='needs_expert',
                     legal_outcome='needs_expert', current_legal_threshold=None,
                     activation_enabled=False, review_topics=sorted(topics),
-                    reason='legal_retrieval_unavailable')
+                    reason='legal_retrieval_unavailable',
+                    legal_constraints=dict(status='unavailable', constraints=[], missing=[
+                        dict(reason='legal_retrieval_unavailable')]))
+
+
+
+def apply_legal_constraints(request, legal, purposes, changes, fixed):
+    """Use conditional ordinary limits only for a missing scale candidate.
+
+    Existing observed/user values remain intact; a reference limit is not
+    permission, an expected design, or an actual approved building size.
+    """
+    applied = []
+    locked = set(changes) | set(fixed)
+    for constraint in (legal.get('legal_constraints') or {}).get('constraints', []):
+        metric = constraint['metric']
+        if metric not in ('far_percent', 'bcr_percent') or constraint['operator'] != '<=':
+            continue
+        plan = request['plan']
+        q = c1_engine.calculate(plan)['values']
+        is_far = metric == 'far_percent'
+        field = 'assumed_far_percent' if is_far else 'assumed_bcr_percent'
+        q_key = 'mathematical_far_percent' if is_far else 'bcr_percent'
+        coupled = {field, 'assumed_far_gfa_m2'} if is_far else {field}
+        before = q[q_key]
+        cap = c1_engine.number(constraint['value'], field, positive=True)
+        row = dict(constraint=constraint, candidate_field=field, quantity_field=q_key,
+                   before_value=None if before is None else str(before))
+        applied.append(row)
+        if before is not None:
+            row['status'] = ('conditional_limit_conflict' if before > cap else 'within_conditional_limit')
+            row['fixed_or_requested'] = bool(coupled & locked)
+            continue
+        if coupled & locked:
+            row['status'] = 'unconfirmed_fixed_or_requested'
+            continue
+        if 'development_scale' not in purposes:
+            row['status'] = 'not_requested_scale_scenario'
+            continue
+        areas = plan['areas']
+        if not q['legal_site_area_m2']:
+            row['status'] = 'missing_legal_site_area'
+            continue
+        # Never discard observed numerators or pre-existing assumptions, even
+        # when the ratio itself cannot be computed.
+        fields = ('observed_far_gfa_m2', 'assumed_far_gfa_m2', 'assumed_far_percent') if is_far else (
+            'building_footprint_m2', 'assumed_bcr_percent')
+        if any(areas.get(key) is not None for key in fields):
+            row['status'] = 'existing_area_preserved'
+            continue
+        trial = deepcopy(plan)
+        trial['areas'][field] = constraint['value']
+        trial['evidence_status'] = 'assumed'
+        evidence = constraint['evidence']
+        ref = 'legal:' + ':'.join(str(evidence[k]) for k in
+                                 ('law_id', 'version_id', 'article_id', 'retained_sha256'))
+        if ref not in trial['evidence_ids']:
+            trial['evidence_ids'].append(ref)
+        try:
+            c1_engine.calculate(trial)
+        except c1_engine.ContractError:
+            row['status'] = 'not_applied_c1_conflict'
+            continue
+        request['plan'] = trial
+        row['status'] = 'applied_conditional'
+        row['basis'] = 'conditional_upper_bound_scenario_not_expected_design'
+    return applied
+
+
+def finalize_legal_constraints(application, quantity):
+    values = (quantity or {}).get('values') or {}
+    for row in application:
+        metric = row['quantity_field']
+        value = values.get(metric)
+        row['after_value'] = None if value is None else str(value)
+        row['delta'] = (str(value - c1_engine.number(row['before_value'], metric))
+                        if value is not None and row['before_value'] is not None else None)
+        if value is None:
+            row['final_check'] = 'unconfirmed'
+        else:
+            cap = c1_engine.number(row['constraint']['value'], metric, positive=True)
+            row['final_check'] = 'above_conditional_limit' if value > cap else 'within_conditional_limit'
+    return application
 
 
 def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None):
@@ -314,12 +396,17 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         regional = fill_regional_allocations(source, request, intent)
         if regional:
             assumptions['regional_planned_allocations'] = regional
+    legal = legal_evidence(source, request['plan'], purposes, changes)
+    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed)
+    legal_changed = any(row['status'] == 'applied_conditional' for row in legal_application)
+    if legal_changed:
+        assumptions['legal_scale'] = dict(status='assumed', basis='conditional_ordinary_ordinance_upper_bound_scenario')
     plan = request['plan']
     baseline_plan = view['request']['plan']
-    physical_change = bool(changes) and (plan.get('total_units') != initialized_plan.get('total_units') or
+    physical_change = (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or
                        any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
                        any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
-    if changes and physical_change:
+    if physical_change:
         # Use only already bound price rows for unchanged housing types. This
         # is a fixed-price comparison, not a new observed notice.
         base_evidence = request['budget']['base_evidence']
@@ -433,7 +520,6 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
 
     if condition_values(request['plan'], fixed) != fixed_values:
         raise SessionError('ax_conflicting_development_conditions', 422)
-    legal = legal_evidence(source, request['plan'], purposes, changes)
     missing, limitations = [], [
         'Candidate is a preview until explicit approval creates a separate session.',
         'Legal applicability remains unconfirmed and requires expert review.',
@@ -455,6 +541,13 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         quantity = None
         missing.append('valid_development_plan')
         limitations.append('C1 quantity calculation is unavailable for the supplied inputs.')
+    finalize_legal_constraints(legal_application, quantity)
+    legal_conflict = any(row['final_check'] == 'above_conditional_limit'
+                         and row.get('fixed_or_requested') for row in legal_application)
+    if legal_conflict:
+        limitations.append('Requested or fixed condition exceeds an ordinary conditional reference limit; retained for independent comparison, not a constrained alternative.')
+    if any(row['final_check'] == 'above_conditional_limit' for row in legal_application):
+        missing.append('conditional_legal_limit_conflict_review')
     finance = None
     if {'construction_cost', 'public_sale_revenue'} & purposes:
         try:
@@ -490,12 +583,14 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         'construction_cost': cost_value is not None,
         'public_sale_revenue': revenue_value is not None,
         'construction_duration': has_duration,
-        'development_scale': bool(scale.get('observations')),
+        'development_scale': bool(scale.get('observations')) or legal_changed,
         'market': 'observations' in evidence.get('market', {}),
     }
     outcomes = {p: 'supported' if supported[p] else 'insufficient_evidence' for p in sorted(purposes)}
     status = ('supported' if all(supported[p] for p in purposes) else
               'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
+    if legal_conflict and status == 'supported':
+        status = 'partial'
     approval = None
     approval_reason = None
     approval_request = request
@@ -509,7 +604,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         approval_request['budget']['base_evidence']['general_sale'] = dict(
             status='unknown', source_ref=None, as_of=None, vat_basis='unknown', note=None)
         approval_scope = 'development_conditions_excluding_notice_reference_prices'
-    if quantity is None or finance is None and {'construction_cost', 'public_sale_revenue'} & purposes:
+    if legal_conflict:
+        approval_reason = 'conditional_legal_limit_conflicts_with_requested_or_fixed_condition'
+    elif quantity is None or finance is None and {'construction_cost', 'public_sale_revenue'} & purposes:
         approval_reason = 'candidate_validation_unavailable'
     elif not source.get('project_review') or source['project_review'].get('identity_conflict'):
         approval_reason = 'project_identity_unconfirmed'
@@ -525,7 +622,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 approval=approval, approval_reason=approval_reason,
                 approval_candidate_request=approval_request if approval and approval_scope != 'candidate_request' else None,
                 outcomes=outcomes, assumptions=assumptions, requested_conditions=changes, fixed=fixed,
-                legal=legal, fixed_values=fixed_values,
+                legal=legal, legal_constraint_application=legal_application, fixed_values=fixed_values,
                 baseline_plan=deepcopy(baseline_plan),
                 baseline_quantity=view.get('quantity_result'), baseline_finance=view.get('result'),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],

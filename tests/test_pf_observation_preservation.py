@@ -66,7 +66,7 @@ def test_field_columns_are_exact_and_legacy_row_alias_location_stays_unchanged()
         assert row['field_source']['source_location'].endswith(f':C{column}')
         assert row['source_location'].endswith(':C') and row['column'] is None
     assert fields['outstanding_amount']['value'] == 100000
-    assert fields['outstanding_amount']['parser_version'] == 'r10-a-parse-3+production.2'
+    assert fields['outstanding_amount']['parser_version'] == 'r10-a-parse-3+production.3'
 
 
 def test_rowspan_cites_original_cell_not_repeated_row():

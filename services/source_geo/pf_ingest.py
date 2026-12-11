@@ -11,6 +11,7 @@ import re
 import time
 import unicodedata
 import zipfile
+import zlib
 from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
@@ -19,7 +20,11 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from services.review_ui.opendart import DartError, MAX_BYTES, OpenDartDisclosureProvider
-from .pf_parser import ROOT, parse_member
+from .pf_parser import ROOT, parse_member, MAX_PF_DOCUMENT_BYTES
+
+MAX_PF_ARCHIVE_BYTES = 32_000_000
+MAX_PF_ARCHIVE_ENTRIES = 100
+MAX_PF_COMPRESSION_RATIO = 100
 
 TRACKS = ('r10-a', 'r10-b1', 'r10-b2', 'r10-c1', 'r10-c2', 'r10-c3', 'r10-c4')
 SCALES = {'원': 1, '천원': 1000, '백만원': 1000000,
@@ -277,6 +282,9 @@ def compact(value):
 
 
 def facility_identity(row):
+    if (row.get('facility_link_status') == 'unresolved'
+            or 'ambiguous_legacy_row_alias' in (row.get('facility_link_reasons') or [])):
+        return None, None
     reviewed = row.get('reviewed_facility')
     if reviewed:
         return 'reviewed:' + reviewed, {'reviewed_research_id': reviewed}
@@ -428,6 +436,72 @@ class PfDartProvider(OpenDartDisclosureProvider):
         return self._get('document.xml', {'rcept_no': receipt})
 
 
+def original_facilities(receipt, observations, aliases, source_verified):
+    """A legacy line alias cannot select one of several record/borrower cells.
+
+    Keep raw observations intact; do not invent a replacement reviewed facility.
+    Unlike retained, explicitly reviewed research IDs, originals only have row
+    aliases. A shared field line therefore requires independent cell review.
+    """
+    scopes = defaultdict(set)
+    for row in observations:
+        location = row.get('source_location') or ''
+        match = re.fullmatch(r'(.*)#L([0-9]+)(?::C[0-9]*)?', location)
+        if match and row['field'] != 'parse_issue':
+            scopes[match.group(1), int(match.group(2))].add((
+                row.get('table'), row.get('record_line'), row.get('column'),
+                row.get('borrower'), row.get('borrower_corp_code'), row.get('lender'),
+                row.get('tranche'), row.get('loan_type'), row.get('execution_date')))
+    for row in observations:
+        location = row.get('source_location') or ''
+        alias = curated_facility(None, receipt, location, aliases)
+        match = re.fullmatch(r'(.*)#L([0-9]+)(?::C[0-9]*)?', location)
+        if alias and match and len(scopes[match.group(1), int(match.group(2))]) > 1:
+            row['reviewed_facility'] = None
+            row['facility_link_status'] = 'unresolved'
+            row['facility_link_reasons'] = ['ambiguous_legacy_row_alias']
+        elif alias and not source_verified:
+            row['reviewed_facility'] = None
+            row['facility_link_status'] = 'unresolved'
+            row['facility_link_reasons'] = ['legacy_alias_source_version_unverified']
+        else:
+            row['reviewed_facility'] = alias
+
+
+def original_members(raw):
+    """Bound compressed input, entry count, expansion ratio and actual bytes.
+
+    Decompress one member at a time; no archive paths are extracted to disk.
+    All member metadata is checked before any parse result can be returned.
+    """
+    if len(raw) > MAX_BYTES:
+        raise DartError('response_too_large')
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            entries = archive.infolist()
+            members = [m for m in entries if m.filename.lower().endswith(('.xml', '.html', '.htm'))]
+            if (not members or len(entries) > MAX_PF_ARCHIVE_ENTRIES
+                    or sum(m.file_size for m in members) > MAX_PF_ARCHIVE_BYTES):
+                raise DartError('invalid_pf_archive')
+            if len({m.filename for m in members}) != len(members):
+                raise DartError('duplicate_pf_archive_member')
+            if any(m.flag_bits & 1 or m.file_size > MAX_PF_DOCUMENT_BYTES
+                   or m.file_size > max(1, m.compress_size) * MAX_PF_COMPRESSION_RATIO
+                   for m in members):
+                raise DartError('invalid_pf_archive')
+            total = 0
+            for member in members:
+                with archive.open(member) as source:
+                    content = source.read(MAX_PF_DOCUMENT_BYTES + 1)
+                total += len(content)
+                if (len(content) != member.file_size or len(content) > MAX_PF_DOCUMENT_BYTES
+                        or total > MAX_PF_ARCHIVE_BYTES):
+                    raise DartError('invalid_pf_archive')
+                yield member.filename, content
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, EOFError, zlib.error) as exc:
+        raise DartError('invalid_pf_archive') from exc
+
+
 def original_batch(receipt, raw, rows, aliases):
     sha = digest_bytes(raw)
     metadata = disclosure_meta(receipt, rows, sha)
@@ -435,20 +509,15 @@ def original_batch(receipt, raw, rows, aliases):
         raise DartError('response_too_large')
     observations = []
     if raw.startswith(b'PK'):
-        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-            members = [m for m in archive.infolist() if m.filename.lower().endswith(('.xml', '.html', '.htm'))]
-            if not members or len(members) > 100 or sum(m.file_size for m in members) > MAX_BYTES:
-                raise DartError('invalid_pf_archive')
-            if len({m.filename for m in members}) != len(members):
-                raise DartError('duplicate_pf_archive_member')
-            for member in members:
-                observations.extend(parse_member(archive.read(member), member.filename, metadata))
+        for member, content in original_members(raw):
+            observations.extend(parse_member(content, member, metadata))
     elif receipt.startswith('KIND:'):
         observations.extend(parse_member(raw, f'kind_{receipt.split(":")[1]}.htm', metadata))
     else:
         raise DartError('document_unavailable')
-    for row in observations:
-        row['reviewed_facility'] = curated_facility(None, receipt, row.get('source_location'), aliases)
+    candidates = metadata['document_hash_candidates']
+    original_facilities(receipt, observations, aliases,
+                        len(candidates) == 1 and candidates[0] == sha)
     return 'original-v3', receipt, sha, metadata, observations
 
 

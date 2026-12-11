@@ -6,8 +6,10 @@ from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-from services.review_ui.opendart import DartError, MAX_BYTES
+from services.review_ui.opendart import DartError
 
+# PF documents have a separate bounded budget from compressed HTTP responses.
+MAX_PF_DOCUMENT_BYTES = 16_000_000
 ROOT = Path(__file__).resolve().parents[2] / 'experiments'
 AMOUNTS = {
     'loan_balance_begin': 'outstanding_opening',
@@ -110,7 +112,7 @@ def field_sources(document, implementation, record, member, as_of):
 
 
 def parse_member(raw, member, meta):
-    if len(raw) > MAX_BYTES:
+    if len(raw) > MAX_PF_DOCUMENT_BYTES:
         raise DartError('response_too_large')
     for encoding in ('utf-8-sig', 'euc-kr', 'cp949'):
         try:
@@ -178,7 +180,7 @@ def parse_member(raw, member, meta):
                 'original_value': record.get('fields', {}).get(source_field, value), 'original_unit': unit if source_field in AMOUNTS else None,
                 'unit': output_unit, 'source_location': f"{member}#L{line}:C{record.get('column') or ''}",
                 'record_line': record.get('line'), 'table': record.get('table'),
-                'column': record.get('column'), 'parser_version': implementation.PARSER_VERSION + '+production.2',
+                'column': record.get('column'), 'parser_version': implementation.PARSER_VERSION + '+production.3',
                 'period': period,
                 'as_of_date': meta.get('as_of_date') if period == 'current' else None,
                 'verification_status': 'parser_auto_unverified' if accepted else 'blocked_fail_closed',
@@ -189,7 +191,7 @@ def parse_member(raw, member, meta):
     for issue in result['unparsed']:
         yield {
             'field': 'parse_issue', 'value': None, 'source_location': f"{member}#L{issue.get('line')}",
-            'table': issue.get('table'), 'parser_version': implementation.PARSER_VERSION + '+production.2',
+            'table': issue.get('table'), 'parser_version': implementation.PARSER_VERSION + '+production.3',
             'verification_status': 'blocked_fail_closed', 'evidence_status': 'unavailable',
             'reasons': [issue['reason']],
         }

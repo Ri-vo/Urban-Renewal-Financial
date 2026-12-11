@@ -59,7 +59,8 @@ export class ViewportRequests {
       publish(result, acquired);
     } catch {
       if (this.controller === controller && !controller.signal.aborted) {
-        this.key = '';
+        // Keep the failed viewport key: resize callbacks must not retry it implicitly.
+        // Explicit retry invalidates the key; a different viewport still loads normally.
         publish(null);
       }
     }

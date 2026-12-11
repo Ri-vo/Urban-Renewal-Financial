@@ -150,3 +150,29 @@ test('C1 parcelCacheScale isolates zoom 14 simplified, zoom 15-16 interactive, a
   await requests.request({ bounds: baseBounds, zoom: 17.1 }, () => {});
   assert.deepEqual(fetchedZooms, [14.5, 15.2, 17.1]);
 });
+
+
+test('failed viewport does not automatically retry identical resize reports; explicit retry and movement work', async () => {
+  let calls = 0;
+  const published: unknown[] = [];
+  const requests = new ViewportRequests(async () => {
+    calls++;
+    if (calls === 1 || calls === 3) throw new Error('HTTP 502');
+    return reply;
+  });
+  const receive = (value: typeof reply | null) => published.push(value);
+  await requests.request(view, receive);
+  await requests.request({ ...view, bounds: [...view.bounds] }, receive);
+  assert.equal(calls, 1);
+  assert.deepEqual(published, [null]);
+  requests.invalidate();
+  await requests.request(view, receive);
+  assert.equal(calls, 2);
+  assert.equal(published.at(-1), reply);
+  const moved = { ...view, zoom: 18 };
+  await requests.request(moved, receive);
+  await requests.request(moved, receive);
+  assert.equal(calls, 3);
+  await requests.request(view, receive);
+  assert.equal(calls, 4);
+});

@@ -290,7 +290,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           : null,
       );
       setViewportConfirmed(false);
-      setViewportMessage('');
+      // Keep a failure message mounted during retry so map resize cannot toggle it repeatedly.
+      setViewportMessage(previous => /실패|불러올 수 없습니다/.test(previous) ? previous : '');
     });
   }, [layers.showParcels, onViewportSettle]);
 

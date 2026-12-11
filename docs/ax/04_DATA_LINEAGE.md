@@ -158,7 +158,7 @@ _market은 artifact에 정확히 members, counts, districts, district_months를 
 
 [reference_cases.json](../../experiments/p32-v-b/reference_cases.json) 및 [prepare_backend.py](../../experiments/p32-v-b/prepare_backend.py)는 검토된 사업의 공고 복합키·별칭·주소·회차를 별도 결속한다. [official.official_evidence](../../services/market_intelligence/official.py)는 검토 키의 공고/모델을 조회하여 원천 endpoint와 명시된 event kind를 사용하며, [supply.active_supply_events/supply_balance](../../services/market_intelligence/supply.py#L121)는 이미 분류·검토된 회차를 입력받아 정정·취소 관계를 처리하고 최초 공급 합계를 보존한다. 고척4 최초 576과 잔여 39, 철산10·11 최초 393과 재공급 2, LH 대전대동2 잔여 705→687 정정이 기존 실물 사례다. 이 함수들은 미분류 공고의 최초 회차를 자동 판별하는 엔진이 아니다.
 
-**일반화의 남은 공백.** DB 적재의 [market_ingest.notice_values](../../services/source_geo/market_ingest.py#L72)는 CSV 정규화에 `follow_up=False`를 전달하지만 이를 독립적인 최초 공급 검증으로 취급하지 않는다. 일반 모집 endpoint 자체도 최초 회차의 충분조건으로 확인되지 않았다. 과거 API 749개 목록 관측과 현재 DB의 실제 교집합 및 회차 판별 성능은 UNVERIFIED이며, 기존 [운영 집계 §11](03_DB_SCHEMA.md#11-pr-434-market-공고주택형-운영-집계)의 최초 회차 확정 0건을 변경하지 않는다. 전국 공고 회차 식별은 별도 근거 확보 과제이며 검증된 복합키 JOIN과 기존 회차 처리 로직을 재연구할 필요는 없다.
+**일반화의 남은 공백.** DB 적재의 [market_ingest.notice_values](../../services/source_geo/market_ingest.py#L72)는 CSV 정규화에 `follow_up=False`를 전달하지만 이를 독립적인 최초 공급 검증으로 취급하지 않는다. 일반 모집 endpoint 자체도 최초 회차의 충분조건으로 확인되지 않았다. 과거 API 749개 목록과 활성 DB 교집합은 후속 V1에서 1개로 보고됐다([03 §12](03_DB_SCHEMA.md#12-일반분양-물량-생산-후속-가용성-확인-2026-12-11-kst)). 전국 회차 판별 성능은 UNVERIFIED이며, 기존 [운영 집계 §11](03_DB_SCHEMA.md#11-pr-434-market-공고주택형-운영-집계)의 최초 회차 확정 0건을 변경하지 않는다. 전국 공고 회차 식별은 별도 근거 확보 과제이며 검증된 복합키 JOIN과 기존 회차 처리 로직을 재연구할 필요는 없다.
 
 **검토된 고척4 경로.** 사업지 → §2의 검토 패킷 → `project_review.finance`의 `general_sale_nominal_total` 관측 → [finance-evidence-model.initialSaleEvidence/saleGroups](../../frontend/src/features/finance/finance-evidence-model.ts) → 고정 [공고 가격행](../../services/review_ui/data/gocheok4_initial_sale_dataset.json). 공고의 SHA-256·URL·기준일·합계가 [검증 메타데이터](../../services/review_ui/data/r5/official_pdf_check.json)와 모두 일치해야 원본을 출력한다. 출력 단위는 `row_id,type_id,floor,units,price_krw`; 같은 층 그룹이라도 서로 다른 원천 행은 보존한다. [gocheok_notice.notice](../../services/source_geo/gocheok_notice.py)는 고정 공고의 세대수·명목 총액·6개 중도금 조건을 별도로 대조한다. 원본 미일치 시 세션 `scenario.price_rows`는 별도 후보로 읽고, observed/derived base evidence의 URL·기준일과 완전한 행의 명목 합계가 일치할 때만 해당 UI의 `original` 플래그가 참이다. 이 분기는 범용 market 공고 조인이 아니다.
 
@@ -258,3 +258,22 @@ inspect_project는 적격 관측을 initialize_development_plan 및 initialize_p
 **비교자료 적격 조건.** 기존 출처·회차에서 최초 공급이 확인된 공고 중 관측 주택형이 하나 이상 있어야 한다. 모든 관측 주택형의 `general_units`, `special_units`가 0 이상의 정수이고 그 합계가 양수인 공고 `공급규모`와 같아야 한다. 주택형별 유효 조건은 양수 전용면적, 전용면적 이상인 공급면적, 양수 공급세대수, 양수 분양 최고가격(원)이다. 모든 관측 주택형이 유효할 때 공고를 완비로 집계하며, 일부 주택형만 유효한 물량 일치 공고에서는 개별 유효 주택형만 센다.
 
 **향후 구현 범위.** 최초 회차 증거가 확보되면 이 경로로 지역별 관측 공고의 주택형 구성과 공고상 최고가격 비교자료를 계산할 수 있다. 사용 단위는 공고와 주택형이다. 정비사업 카탈로그에서 동일 사업지를 식별하는 JOIN은 §5.4의 별도 계약이며, 비교자료 생성과 개별 사업 귀속은 별도의 판단이다.
+
+## 12. 일반분양 잔여 물량 추정 확장 연구
+
+2026-12-11 KST V1/V2 및 NEW 01의 사용자 제공 운영 보고는 [03 §12](03_DB_SCHEMA.md#12-일반분양-물량-생산-후속-가용성-확인-2026-12-11-kst)에 기록했다. 기존 최초 공고 직접 관측 경로(§5.4, §11)는 유지한다. 정비닥터의 공개 공급계획 [통계](https://www.jbdoctor.com/zone-stats/supply) 및 [고척4 사례](https://www.jbdoctor.com/r/373)를 참고하여 **분양 전 사업의 계획 잔여 물량 추정**을 별도 연구 후보로 둔다. 공개 수치에서 역추론한 방식이며 외부 서비스 내부 구현을 검증한 것이 아니다.
+
+- 직접 관측: 동일 사업 범위의 공식 일반분양 물량을 우선한다. 일반분양은 일반공급+특별공급이며 후속 잔여·재공급 물량을 더하지 않는다.
+- 계획 추정 A: 전체 − 조합원 계획 배정 − 임대 − 기타 배정(보류지 등, 중복 차감 금지). 실제 배정 확보 시 인원 대리변수보다 우선.
+- 대리 추정 B/C: 배정 세대수 부재 시 조합원 수 또는 토지등소유자 수를 명시적 가정으로 검토한다. 인원과 세대수는 서로 다른 지표다. 기타 배정 미확인 상태의 단순 잔여는 확정 일반분양으로 승격하지 않는다.
+- 기존 지역 `raw_source` → 원천 헤더/단위/판본 검증 → 추가 필드 정규화 후보 → 기존 regional evidence/assumptions 및 C1 allocations 검토 → 사용자 확인·기존 세션 채택 경계 → C1/DEV1. **제안 경로이며 미구현.** 새로운 계산 엔진을 전제하지 않는다. C1 집계 물량은 주택형별 가격·물량 또는 매출의 확보를 뜻하지 않는다. 기존 [C1 계약](05_CALCULATION_ENGINES.md#2-c1-개발-물량) 유지.
+
+| 상태 | 연구 | 범위 |
+| --- | --- | --- |
+| 완료 | V1/V2 | 보존 API/활성 Market 교집합 1/749, 일반분양 비율 적격 2개 사업; 기존 결합 반복 금지 |
+| 완료 | NEW 01 | 지역 1,689행 원천 필드 가용성; 경기 191행 추정 후보, 서울 415행 전체+임대 |
+| 미착수 | NEW 02 | 서울 정보몽땅의 조합원/배정 자료 우선, 경기 온누리 등은 기존 미관측 필드만; 보류지·기타 배정 및 면적별 부족분 필요에 따라 소규모 확보 |
+| 미착수 | NEW 03 | HUG 사업장별 분양이력의 동일 사업 전체/일반분양/조합원/임대 비교표본 및 범위 검증 |
+| 미착수 | NEW 04 | 계획 배정·조합원 인원·토지등소유자 대리 방식의 산정 가능률, MAE/상대오차/편향; 동일 사업·범위·기준시점의 독립 정답과 비교 |
+
+NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 아니다. 기존 191행의 유효 산정률 및 오차는 미검증. 보류지 등 기타 배정 미확인을 0으로 처리하지 않으며 관측 0과 결측을 분리한다. 기존 회차 조건을 완화하거나 전국 대표 비율을 채택하는 정책 변경은 없다.

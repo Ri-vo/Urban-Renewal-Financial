@@ -14,12 +14,16 @@ GRID = ('lower', 'upper', 'step')
 
 def adjust(reverse, context, envelope, operation_id, intent):
     if set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'association_assumptions'}:
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}:
         result = diagnose(reverse, context, envelope, operation_id, dict(intent, path='diagnose'))
         return dict(result, path='adjust')
-    allowed = {'path', 'housing_type', 'floor', *GRID}
+    assumptions = intent.get('association_assumptions')
+    if 'association_assumptions' in intent and not valid_assumptions(assumptions):
+        raise SessionError('ax_invalid_association_assumptions', 422)
+    allowed = {'path', 'housing_type', 'floor', *GRID, 'association_assumptions'}
     if set(intent) - allowed or not all(
-        isinstance(value, str) and value.strip() for value in intent.values()
+        isinstance(value, str) and value.strip() for key, value in intent.items()
+        if key != 'association_assumptions'
     ):
         raise SessionError('ax_invalid_adjust_input')
     housing_type = intent.get('housing_type', '').strip().casefold()
@@ -93,7 +97,8 @@ def adjust(reverse, context, envelope, operation_id, intent):
                        p33_timing(result.get('candidate'))['metrics'])
             if result.get('candidate') and not (((envelope['view'].get('source') or {}).get('project_review') or {}).get('identity_conflict')) else [],
             baseline_binding=baseline, alternative_ref=dict(candidate_hash=candidate_hash, search=search)
-            if candidate_hash else None, scope='existing_p33_candidate_comparison', terms=search),
+            if candidate_hash else None, scope='existing_p33_candidate_comparison', terms=search,
+            assumptions=assumptions),
         approval=dict(operation, candidate_hash=candidate_hash) if candidate_hash else None,
     )
 
@@ -102,7 +107,7 @@ from .evidence import evidence
 from .preliminary import comparable_workflow, preliminary_workflow
 from .diagnose import diagnose
 from .review import review, preliminary_association
-from .association import association_burden
+from .association import association_burden, valid_assumptions
 from .economics import delta_rows, p33_timing
 
 WORKFLOWS = {'adjust': adjust, 'evidence': evidence,
@@ -183,7 +188,7 @@ def execute(store, session_id, body):
         raise SessionError('ax_unsupported_path', 422)
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review') or (
             path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'association_assumptions'}):
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
         if path == 'preliminary':
             result['association_burden'] = preliminary_association(envelope['view'], result)

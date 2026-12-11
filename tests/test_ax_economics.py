@@ -154,3 +154,56 @@ def test_association_user_confirmation_requires_positive_count_and_both_assumpti
                     dict(confirmed, source_note=''), dict(confirmed, other_conditions_fixed=False),
                     dict(confirmed, equal_allocation=False)):
         assert not valid_assumptions(invalid)
+
+
+
+def test_legacy_adjust_association_assumptions_preserve_grid_and_operation(monkeypatch):
+    from services.ax import workflow
+    from services.x1_consumer.sessions import SessionError
+
+    metric = workflow.METRIC
+    context = dict(baseline=dict(session_id='s', event_version=1),
+                   rows=[dict(id='r', value='100', units=1)],
+                   current=dict(metrics={metric: None}), coverage={}, assumptions={})
+    envelope = dict(session_id='s', event_version=1, view=dict(
+        request=dict(scenario=dict(price_rows=[dict(type_id='84A', floor=2)])),
+        result={}))
+    calls = []
+
+    class Reverse:
+        def baseline(self, session_id):
+            return context
+
+        def dispatch(self, session_id, action, payload):
+            calls.append((session_id, action, payload))
+            return dict(status='solved', best='120', candidate_hash='candidate',
+                        baseline_impact=dict(metrics=dict(revenue='100', cost_before_finance='120', finance_cost='10')),
+                        candidate=dict(metrics=dict(revenue='120', cost_before_finance='120', finance_cost='10')))
+
+    class Store:
+        reverse = Reverse()
+
+        def get(self, session_id):
+            return envelope
+
+    def unexpected_diagnosis(*args, **kwargs):
+        pytest.fail('member assumptions must not change the legacy adjustment path')
+
+    monkeypatch.setattr(workflow, 'diagnose', unexpected_diagnosis)
+    intent = dict(path='adjust', housing_type='84A', floor='2', lower='100', upper='140', step='10')
+    assumptions = dict(member_count=5, source_note='confirmed roster',
+                       other_conditions_fixed=True, equal_allocation=True)
+    store = Store()
+    plain = workflow.execute(store, 's', dict(operation_id='same-op', intent=intent))
+    confirmed = workflow.execute(store, 's', dict(operation_id='same-op',
+                                 intent=dict(intent, association_assumptions=assumptions)))
+    assert len(calls) == 2 and calls[0] == calls[1]
+    assert plain['search'] == confirmed['search']
+    assert plain['approval'] == confirmed['approval']
+    assert plain['minimum_grid_price'] == confirmed['minimum_grid_price'] == '120'
+    assert plain['association_burden']['per_member']['value'] is None
+    assert confirmed['association_burden']['per_member']['value'] == '-4'
+    with pytest.raises(SessionError):
+        workflow.execute(store, 's', dict(operation_id='invalid-op',
+                         intent=dict(intent, association_assumptions=dict(assumptions, member_count=0))))
+    assert len(calls) == 2

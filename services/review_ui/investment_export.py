@@ -25,6 +25,12 @@ MANDATORY = {'summary', 'assumptions', 'sources'}
 BINDING = ('contract_version', 'model_version', 'quantity_model_version', 'site_id',
            'plan_id', 'plan_version', 'source_version', 'scenario_id', 'scenario_version',
            'input_hash', 'quantity_hash', 'scenario_hash')
+# X1 has already removed cost-dependent totals for these semantic failures.
+# Permit surviving scoped metrics only; never revive display-only/full ledgers.
+PARTIAL_COST_SEMANTIC_REASONS = frozenset({
+    'semantic_classification_required', 'semantic_scope_unverified',
+    'finance_cost_scope_unresolved', 'finance_inclusive_cost_unsupported',
+})
 REFERENCE = ('session_id', 'event_version', 'revision', 'request_sequence', 'site_id',
              'site_version', 'source_snapshot', 'catalog_version', 'binding')
 KEY = re.compile(r'[a-f0-9]{32}')
@@ -134,7 +140,7 @@ def _current(store, ref):
                 and (
                     (not result.get('semantic_reason') and bool(result.get('scoped_metrics') or result.get('project_cash_flow')))
                     or (
-                        result.get('semantic_reason') == 'finance_cost_scope_unresolved'
+                        result.get('semantic_reason') in PARTIAL_COST_SEMANTIC_REASONS
                         and bool(result.get('scoped_metrics'))
                         and not result.get('project_cash_flow')
                     )

@@ -384,7 +384,10 @@ def _loan_rows(finance):
 
 
 def _housing(plan, scenario):
-    products = {row['type_id']: row for row in plan['products']}
+    # Missing housing is not a zero-sale assumption; independent costs still export.
+    products = {row['type_id']: row for row in plan['products'] or []}
+    if scenario['price_rows'] is None:
+        return []
     totals = Counter()
     ids = set()
     rows = []
@@ -449,13 +452,15 @@ def _assumptions(request, result, loan_rows):
     monthly = []
     monthly_provenance = []
     budget_totals, budget_weights = [], []
-    semantics = request['semantic_scope']
+    semantics = request.get('semantic_scope')
+    kinds = semantics.get('revenue_kinds') if isinstance(semantics, dict) else None
+    revenue_kinds = kinds if isinstance(kinds, dict) else {}
     for collection, side in (('revenues', 'revenue'), ('costs', 'cost')):
         for key, item in budget[collection].items():
             name = LINES[f'{side}.{key}']
             economic, cash = item['economic_total'], item['cash_total']
             definition = ('금융비용 별도' if side == 'cost' else
-                          '반환 의무 없음으로 입력됨' if semantics['revenue_kinds'][key] == 'nonrefundable' else
+                          '반환 의무 없음으로 입력됨' if revenue_kinds.get(key) == 'nonrefundable' else
                           '반환 의무 미확인 · 해당 수입을 0원으로 가정')
             budget_totals.append((name, economic['value'], cash['value'], label(item['vat_basis']),
                                   label(economic['status']), day(economic['as_of']), label(cash['status']),
@@ -584,11 +589,11 @@ def _comparison_inputs(request):
     for _, name, value, unit, _, _, _ in _loan_rows(finance):
         tag = name if name.startswith('참고') else f'참고(계산 미반영) · {name}' if name == INPUTS['annual_rate_bps'] or (name == INPUTS['interest_mode'] and finance['loan']['interest_mode'] == 'opening_balance_rate') else name
         fields[tag, unit] = value
-    for i, row in enumerate(scenario['price_rows'], 1):
+    for i, row in enumerate(scenario['price_rows'] or [], 1):
         key = safe_text(row['type_id'])
         fields[f'주택형별 일반분양 단가 · {key} · {i}', '원/세대'] = row['price_krw']
         fields[f'일반분양 세대수 · {key} · {i}', '세대'] = row['units']
-    for product in plan['products']:
+    for product in plan['products'] or []:
         name = safe_text(product['type_id'])
         for key, area in (('private_m2', '전용면적'), ('common_m2', '공용면적'), ('supply_m2', '공급면적'),
                           ('other_common_m2', '기타 공용면적'), ('contract_m2', '계약면적')):

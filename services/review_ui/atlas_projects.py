@@ -156,7 +156,7 @@ def boundaries(db, snapshot, location_bindings):
             for source_id, edition, key in records if source_id.rsplit(':', 1)[1] in cases]
 
 
-def project_locations(db, rows, catalog_source, workbook, snapshot, membership, *, editions=None):
+def project_locations(db, rows, catalog_source, workbook, snapshot, membership, *, editions=None, restrict_rows=False):
     if membership is not None and membership.mode != 'recorded':
         membership = None
     editions = parcel_refs(db) if editions is None else editions
@@ -168,6 +168,9 @@ def project_locations(db, rows, catalog_source, workbook, snapshot, membership, 
     location_bindings = {f'seoul:OA-22856:{item[1]}': f'{snapshot}:{ordinal}' for ordinal, item in projection.items()}
     location_bindings.update(bindings)
     linked = anchors(membership, snapshot, location_bindings) if membership is not None else []
+    if restrict_rows:
+        ordinals = {ordinal for ordinal, _ in rows}
+        linked = [(ordinal, pnu) for ordinal, pnu in linked if ordinal in ordinals]
     points = {}
     if signals:
         params = list(map(list, zip(*[(ordinal, *signal[:3]) for ordinal, signal in signals.items()])))
@@ -353,7 +356,8 @@ def query(edition=None):
     return result
 
 
-def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=None, nat_to_regs=None, reg_to_nat=None):
+def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=None, nat_to_regs=None, reg_to_nat=None,
+                        candidate_filter=None):
     """Return (located_catalog_ids, usable_location) for backend location filtering."""
     usable = True
     try:
@@ -364,12 +368,27 @@ def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=
     workbook = next((item for item in manifest if item['file'] == ADDRESS_SOURCE), None)
     if workbook is None:
         usable = False
-    nat_rows = db.execute(
-        'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
-        (nat_snapshot,),
-    ).fetchall()
+    if candidate_filter is None:
+        nat_rows = db.execute(
+            'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
+            (nat_snapshot,),
+        ).fetchall()
+    else:
+        # The caller supplies only its parameterized, pre-location catalog predicates.
+        where, args = candidate_filter
+        nat_rows = db.execute(
+            f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p '
+            f'WHERE p.snapshot_id=%s AND ({where}) ORDER BY p.source_row',
+            (nat_snapshot, *args),
+        ).fetchall()
     try:
-        points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+        if not nat_rows:
+            points = {}
+        elif candidate_filter is None:
+            points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+        else:
+            points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository,
+                                             restrict_rows=True)
     except (InventoryUnavailable, OSError, ValueError):
         # Location evidence can be unavailable independently of the catalog.
         # Preserve confirmed regional locations and classify missing results conservatively.

@@ -123,3 +123,5 @@ D1 검증 범위: 고정 main의 주요 파일/함수 위치 확인 및 사전 �
 PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다.
 
 [09_AX_IMPLEMENTATION_MAP.md](09_AX_IMPLEMENTATION_MAP.md)를 현재 작업 진입점으로 사용한다. 01~08의 Standard 보충 절을 우선하며 [Minimal 실제 검증](10_MINIMAL_AX_INTEGRATION_VALIDATION.md)은 #434 당시 범위만 인정한다. #413 조합 측 부담 변화는 최신 코드에 연결되었다. 잔여 핵심: #410 종전 가구수 근사 정책과 구현 차이, #411 Macro 연결, #426 승인 원문 확보/적재, #427 실제 산출물/통합 검증, #414 UI 및 #428~430 후속 소비. 기존 연구 반복 금지.
+
+- [12 Standard AX 통합 검증](12_STANDARD_AX_INTEGRATION_VALIDATION.md) · 운영 Source & Geo와 Gemini ADC 검증 결과, 사업지별 Markdown 및 Standard 종료 판단.

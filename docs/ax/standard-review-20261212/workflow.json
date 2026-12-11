@@ -1,0 +1,144 @@
+{
+  "development": {
+    "seconds": 1.087,
+    "status": "partial",
+    "error": null,
+    "fixed_values": {
+      "total_units": 983
+    }
+  },
+  "no-confirm": {
+    "seconds": 0.021,
+    "status": null,
+    "error": "ax_development_approval_required"
+  },
+  "stale": {
+    "seconds": 0.02,
+    "status": null,
+    "error": "ax_development_baseline_changed"
+  },
+  "other-session": {
+    "seconds": 1.142,
+    "status": null,
+    "error": "ax_development_candidate_changed_or_unavailable"
+  },
+  "approved": {
+    "seconds": 1.199,
+    "status": "applied",
+    "error": null
+  },
+  "fork_equal": true,
+  "original_unchanged": true,
+  "price": {
+    "seconds": 0.163,
+    "status": "all_feasible",
+    "error": null,
+    "baseline_price": "957700000",
+    "minimum_grid_price": "478850000",
+    "baseline_coverage": {
+      "numerator": "584993500000",
+      "denominator": "392749198469"
+    },
+    "candidate_coverage": {
+      "numerator": "584514650000",
+      "denominator": "392749198469"
+    }
+  },
+  "economy-unconfirmed": {
+    "http": 409,
+    "error": "p33_application_not_available"
+  },
+  "economy-applied": {
+    "error": null,
+    "new_session": true,
+    "original_unchanged": true,
+    "candidate_price": 478850000
+  },
+  "cost": {
+    "seconds": 2.616,
+    "status": "partial",
+    "error": null,
+    "scenarios": [
+      {
+        "kind": "construction_cost",
+        "status": "partial",
+        "reason": null,
+        "burden": "-9924150409",
+        "per_member": null
+      },
+      {
+        "kind": "interest_rate",
+        "status": "blocked",
+        "reason": "explicit_balance_period_rate_and_linked_interest_required",
+        "burden": null,
+        "per_member": null
+      },
+      {
+        "kind": "schedule",
+        "status": "blocked",
+        "reason": "eligible_schedule_alternative_required",
+        "burden": null,
+        "per_member": null
+      }
+    ]
+  },
+  "price-candidate": {
+    "seconds": 2.49,
+    "status": "partial",
+    "error": null,
+    "scenarios": [
+      {
+        "kind": "sale_price",
+        "status": "partial",
+        "reason": null,
+        "burden": "7700000",
+        "per_member": {
+          "numerator": "1100000",
+          "denominator": "37"
+        }
+      },
+      {
+        "kind": "interest_rate",
+        "status": "blocked",
+        "reason": "explicit_balance_period_rate_and_linked_interest_required",
+        "burden": null,
+        "per_member": null
+      },
+      {
+        "kind": "schedule",
+        "status": "blocked",
+        "reason": "eligible_schedule_alternative_required",
+        "burden": null,
+        "per_member": null
+      }
+    ]
+  },
+  "schedule-rate": {
+    "seconds": 2.415,
+    "status": "partial",
+    "error": null,
+    "scenarios": [
+      {
+        "kind": "schedule",
+        "status": "blocked",
+        "reason": "schedule_fixed_or_unavailable",
+        "burden": null,
+        "per_member": null
+      },
+      {
+        "kind": "schedule",
+        "status": "blocked",
+        "reason": "schedule_fixed_or_unavailable",
+        "burden": null,
+        "per_member": null
+      },
+      {
+        "kind": "interest_rate",
+        "status": "blocked",
+        "reason": "total_or_range_finance_cost_required",
+        "burden": null,
+        "per_member": null
+      }
+    ]
+  }
+}

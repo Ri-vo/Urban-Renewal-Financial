@@ -60,3 +60,36 @@ C3: Retain original supplement/table/attachment acquisition status and official 
 Focused regression file: `experiments/r8-legal-api/tests/test_legal_retrieval_standard.py`. It checks retained articles/branch, future date, jurisdiction/site scope, missing direct locator, source failure, repeated capture of the same edition and municipal text reference contract. No comprehensive search benchmark, operational source DB query, actual acquisition, #410 consumer integration or rule activation has been performed. Existing R8 CI can execute the focused tests. Do not describe tests as passed until run results are available.
 
 Critic: separate source-level failures to preserve partial results, use exact article branch and dates, reject DB projections conflicting with retained source, keep source manifest separate from legal outcome, and keep full packets behind explicit approval. Re-review: no separate search infrastructure or broader AX execution changes justified. Remaining material blockers are authorized corpus acquisition, municipal document adaptation and service-level execution verification; keep #426 open.
+
+
+## Standard development constraints (#426 -> #410)
+
+Existing advisory evidence, missing references and manifest stay unchanged. The
+separate `legal_constraints` object returns conditional ordinary residential-zone
+BCR/FAR upper bounds from the exact retained Seoul ordinance Articles 44/48
+when a verified, fully queried reference geometry has one supported zone and a
+dated planning edition no later than the review date. Reference coverage is not
+project-wide coverage. Mixed zones, partial coverage, missing location, verified
+absence, invalid binding, unsupported scope and missing provisions do not
+produce numerical constraints. The source edition, locator, digests, numerator,
+denominator and conditions are retained. No Rule activation or current legal
+threshold is introduced.
+
+The preliminary workflow consumes these limits before comparable supply and
+Finance calculation. For a requested development-scale scenario it fills a
+missing BCR/FAR assumption only after C1 validates it, as a conditional upper
+bound scenario, not an expected building size. Existing observations, user
+conditions and fixed inputs are preserved. C1 rejects incompatible supply
+prototypes. Existing physical-change handling invalidates unsupported direct
+contract totals; Finance is still evaluated independently where possible.
+`legal_constraint_application` records before/after, constraint, applicability
+and conflict. Explicit fixed/requested conflicts prevent approval of that
+candidate; the preview remains available for independent arithmetic. Existing
+session replay and approval mechanisms are unchanged.
+
+Rental/size ratios are not calculated without verified ordinary-rule sources
+and the correct whole-project population; C1 products only describe public
+sale. Project-specific plan limits are not confirmed by observed approval
+ratios. Exceptions, incentives and actual legal applicability remain outside
+Standard. Production DB, actual legal applicability and full-source acquisition
+remain integration-validation tasks.

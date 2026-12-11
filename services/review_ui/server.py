@@ -794,6 +794,8 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': 'invalid_query'})
             except ConnectionError:
                 return
+            except ReadRequestCancelled:
+                raise
             except Exception:
                 return self.respond(503, {'error': 'reference_boundaries_unavailable'})
         if parsed.path == '/api/atlas/projects':

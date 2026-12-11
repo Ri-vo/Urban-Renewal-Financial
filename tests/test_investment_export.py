@@ -511,3 +511,139 @@ def test_empty_period_list_remains_invalid_instead_of_becoming_an_assumed_horizo
     p.request['scenario']['periods'] = []
     with pytest.raises(ContractError, match='periods must be unique chronological'):
         p.begin()
+
+
+@pytest.mark.parametrize('price_rows', [None, []])
+def test_cost_only_export_without_housing_preserves_unknowns_and_original(price_rows):
+    original = dict(status='derived', source_ref='synthetic-original-total', as_of='2026-12-01',
+                    vat_basis='excluded', usage_rights='export_allowed',
+                    input_snapshot=dict(version='construction-observation-1', construction_total=dict(
+                        value=6000, status='derived', source_ref='synthetic-original-total', as_of='2026-12-01'),
+                        finance_scope=dict(includes_finance=None)))
+
+    def build():
+        p = build_pipeline(calculate=False)
+        p.request['plan']['products'] = None
+        p.request['scenario'].update(price_rows=price_rows, periods=None, receipt_weights=None,
+                                     payment_weights=None, construction_rate_krw_m2=None)
+        p.request['finance'].update(schedule=None, opening_cash=None)
+        p.request['p33_construction_total'] = dict(value=6000, status='assumed', unit='KRW',
+            source_ref='explicit_user_entry', as_of='2026-12-01', note='Explicit synthetic total assumption')
+        p.request['construction_observed_evidence'] = deepcopy(original)
+        p.request['semantic_scope']['cost_finance']['construction']['periods'] = []
+        assert p.accept(p.execute(p.begin(), p.screening_service))
+        return p
+
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build)
+    before = deepcopy(session)
+    result = session['view']['result']
+    assert result['scoped_metrics']['cost_before_finance'] == 6000
+    assert result['scoped_metrics'].get('revenue') is None
+    manifest, data, book = workbook(InvestmentExports(store), make_request(session))
+    assert manifest['target']['binding'] == result['binding']
+    summary = {}
+    for row in book['심사 요약'].values:
+        summary.setdefault(row[0], row)
+    assert summary['직접공사비(C)'][1] == 6000 / 100_000_000
+    for caption in ('일반분양 수입(R)', '금융비용 전 부분 수지(R−C)', '금융비용(F)',
+                    '분석 기간 시작', '분석 기간 종료', '분석 개월 수'):
+        assert summary[caption][1] is None
+    source = {row[0]: row for row in book['출처 및 판본'].values}
+    assert source['원천 공사비 총액'][1] == 6000
+    assert source['원천 금융비 포함 여부'][1] == '미확인'
+    assert not book['심사 요약']._charts
+    assert_no_active_content(book, data)
+    assert store.get(session['session_id']) == before
+
+
+@pytest.mark.parametrize('declaration, expected_reason', [
+    ('missing', 'semantic_classification_required'),
+    ('unverified', 'semantic_scope_unverified'),
+    ('unknown_finance', 'finance_cost_scope_unresolved'),
+    ('inclusive_finance', 'finance_inclusive_cost_unsupported'),
+])
+@pytest.mark.parametrize('price', [0, 10])
+def test_semantic_partial_export_preserves_only_independent_revenue(declaration, expected_reason, price):
+    def build():
+        p = build_pipeline(calculate=False)
+        p.request['scenario'].update(periods=None, receipt_weights=None, payment_weights=None)
+        p.request['scenario']['price_rows'][0]['price_krw'] = price
+        p.request['finance'].update(schedule=None, opening_cash=None)
+        scope = p.request['semantic_scope']
+        scope['cost_finance']['construction']['periods'] = []
+        if declaration == 'missing':
+            p.request.pop('semantic_scope')
+        elif declaration == 'unverified':
+            scope['source_ref'] = ''
+        else:
+            scope['cost_finance']['construction']['includes_finance'] = (
+                True if declaration == 'inclusive_finance' else None)
+        assert p.accept(p.execute(p.begin(), p.screening_service))
+        return p
+
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build)
+    result = session['view']['result']
+    assert result['semantic_reason'] == expected_reason
+    assert result['scoped_metrics']['revenue'] == price * 100
+    assert result['scoped_metrics'].get('cost_before_finance') is None
+    assert not result.get('project_cash_flow')
+    manifest, data, book = workbook(InvestmentExports(store), make_request(session))
+    assert manifest['target']['binding'] == result['binding']
+    rows = {}
+    for row in book['심사 요약'].values:
+        rows.setdefault(row[0], row)
+    assert rows['일반분양 수입(R)'][1] == price * 100 / 100_000_000
+    for caption in ('직접공사비(C)', '금융비용 전 부분 수지(R−C)', '금융비용(F)', '분석 개월 수'):
+        assert rows[caption][1] is None
+    unavailable = rows_after(book['심사 요약'], '미산정 지표와 필요 입력', len(result['unavailable_metrics']))
+    assert any(row[0] == '직접공사비(C)' and row[1] == '산정 불가' and row[2] for row in unavailable)
+    assert_no_active_content(book, data)
+
+
+def test_missing_price_rows_with_known_products_exports_unknown_revenue():
+    def build():
+        p = build_pipeline(calculate=False)
+        p.request['scenario']['price_rows'] = None
+        assert p.accept(p.execute(p.begin(), p.screening_service))
+        return p
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build)
+    assert session['view']['result']['scoped_metrics'].get('revenue') is None
+    _, _, book = workbook(InvestmentExports(store), make_request(session))
+    assert next(row for row in book['심사 요약'].values if row[0] == '일반분양 수입(R)')[1] is None
+
+
+@pytest.mark.parametrize('partial', [False, True])
+def test_semantic_export_does_not_promote_display_only_or_unsupported_finance(partial):
+    def build():
+        p = build_pipeline(calculate=False)
+        p.request.pop('semantic_scope')
+        if partial:
+            p.request['finance']['loan']['interest_mode'] = 'unsupported-test-mode'
+        assert p.accept(p.execute(p.begin(), p.screening_service))
+        return p
+    store = SessionStore(build_pipeline)
+    session = store.create(build=build)
+    result = session['view']['result']
+    assert result['semantic_reason'] == 'semantic_classification_required'
+    assert not result.get('scoped_metrics')
+    assert not result.get('periods')
+    with pytest.raises(SessionError, match='export_run_unavailable'):
+        workbook(InvestmentExports(store), make_request(session))
+
+
+@pytest.mark.parametrize('kind', ['unknown_type', 'duplicate_row', 'units_mismatch'])
+def test_housing_mapping_errors_remain_blocked(kind):
+    from services.review_ui.investment_projection import _housing
+    request = build_pipeline(calculate=False).request
+    rows = request['scenario']['price_rows']
+    if kind == 'unknown_type':
+        rows[0]['type_id'] = 'not-a-known-type'
+    elif kind == 'duplicate_row':
+        rows.append(deepcopy(rows[0]))
+    else:
+        rows[0]['units'] += 1
+    with pytest.raises(SessionError, match='export_housing_mapping_invalid'):
+        _housing(request['plan'], request['scenario'])

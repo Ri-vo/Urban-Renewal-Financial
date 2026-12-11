@@ -814,4 +814,13 @@ X1 요청/입력 해시/계산 스냅샷/저장·복원에서 보존하고 DEV1 
 
 기간이 미입력(null)인 유효 부분 Run도 기존 P8 적격성 관문을 통과한 독립 지표는 출력한다.
 기간 시작/종료/개월 수는 공란·미산정으로 두며 임의 기간, 월별 금융비 또는 전체 원장을 생성하지 않는다.
-`semantic_reason` 허용 목록과 Risk/역산/Decision/Management 안전 관문은 변경하지 않는다.
+공사비 의미 오류 `semantic_classification_required`, `semantic_scope_unverified`,
+`finance_cost_scope_unresolved`, `finance_inclusive_cost_unsupported`가 있어도 X1 서버가
+의존 지표를 제거한 뒤 남긴 `scoped_metrics`는 현재 Run 결속·원천·권리 검증을 거쳐 출력한다.
+금융 제약 위반, 유효 scoped 지표가 없는 결과, display-only 지표, 의미 오류가 남은 월별 현금흐름은
+이 예외로 허용하지 않는다. Risk/역산/Decision/Management 안전 관문은 변경하지 않는다.
+
+주택형 물량(`plan.products`) 또는 가격 목록(`scenario.price_rows`)이 null인 부분 Run은
+주택형 표에 임의 세대·가격을 생성하지 않는다. 독립 C 등은 출력하며 미산정 R·기간·금융비는
+공란 및 기존 사유를 유지한다. 알려진 주택형의 세대수 불일치·중복 가격 행·미등록 주택형은
+기존 `export_housing_mapping_invalid` 차단을 유지한다. 대안 비교 입력 투영도 같은 null 계약을 따른다.

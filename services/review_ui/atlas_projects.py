@@ -368,7 +368,13 @@ def located_catalog_ids(db, nat_snapshot, nat_source, manifest, *, reg_snapshot=
         'SELECT source_row,attributes FROM catalog.redevelopment_projects WHERE snapshot_id=%s ORDER BY source_row',
         (nat_snapshot,),
     ).fetchall()
-    points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+    try:
+        points, _, _ = project_locations(db, nat_rows, nat_source, workbook, nat_snapshot, repository)
+    except (InventoryUnavailable, OSError, ValueError):
+        # Location evidence can be unavailable independently of the catalog.
+        # Preserve confirmed regional locations and classify missing results conservatively.
+        points = {}
+        usable = False
     located = {f'{nat_snapshot}:{ordinal}' for ordinal in points}
     if reg_snapshot:
         reg_located = {

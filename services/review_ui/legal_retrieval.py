@@ -351,7 +351,214 @@ def _manifest(rows, full_metadata=()):
                            tables_status='see_full_versions' if full else 'not_available',
                            attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
                            reason=None if full else ('full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified')))
+    result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
     return result
+
+
+
+def _development_constraints(result, regulatory, regulatory_status):
+    """Selected ordinance general limits, never a project-wide legal threshold."""
+    from .project_regulatory_evaluation import _spatial
+
+    out = dict(status='unavailable', constraints=[], missing=[],
+               legal_outcome='needs_expert', current_legal_threshold=None,
+               activation_enabled=False)
+    missing = out['missing']
+    missing.extend(dict(metric=metric, reason=reason) for metric, reason in (
+        ('rental_ratio', 'ordinary_rental_rule_and_denominator_not_verified'),
+        ('housing_size_ratio', 'whole_project_housing_mix_and_rule_not_verified'),
+        ('project_specific_plan_limit', 'applicable_plan_limit_not_verified'),
+    ))
+    if regulatory_status != 'verified':
+        out['zoning'] = dict(status='missing_evidence' if regulatory_status == 'missing' else 'binding_conflict',
+                             reason=regulatory_status)
+        missing.append(dict(metric='bcr_far', reason='regulatory_binding_unverified'))
+        return out
+    spatial = regulatory.get('spatial') or regulatory
+    zone = _spatial('LT_C_UQ111', spatial)
+    queries = zone['queries']
+    out['zoning'] = dict(status=zone['status'], reasons=zone['reasons'],
+                         project_coverage=zone['project_coverage'],
+                         queries=[{k: q.get(k) for k in ('scope', 'pnu', 'status', 'coverage',
+                             'dataset_edition', 'observed_at', 'reason', 'partial_reasons', 'matches')}
+                                  for q in queries])
+    # Do not extrapolate a partial, mixed, absent or stale lookup to a project.
+    if zone['status'] != 'confirmed_observation' or any(
+            q['status'] != 'confirmed_observation' for q in queries):
+        missing.append(dict(metric='bcr_far', reason='zoning_' + zone['status']))
+        return out
+    zones = {re.sub(r'\s+', '', m.get('label') or '') for q in queries for m in q['matches']}
+    allowed = {'제1종전용주거지역', '제2종전용주거지역', '제1종일반주거지역',
+               '제2종일반주거지역', '제3종일반주거지역', '준주거지역'}
+    if len(zones) != 1 or not zones <= allowed:
+        missing.append(dict(metric='bcr_far', reason='mixed_or_unsupported_reference_zoning'))
+        return out
+    if any(not q.get('observed_at') or q['observed_at'][:10] > result['reference_date'] for q in queries):
+        missing.append(dict(metric='bcr_far', reason='zoning_date_unverified_or_after_reference_date'))
+        return out
+    name, = zones
+    for metric, article in (('bcr_percent', '44'), ('far_percent', '48')):
+        rows = [r for r in result['evidence'] if r['law_id'] == 'L14'
+                and r['article_id'] == article and r['method'] == 'direct'
+                and r['topic'] == 'development_scale']
+        if len(rows) != 1:
+            missing.append(dict(metric=metric, reason='ordinance_direct_provision_unavailable'))
+            continue
+        row, = rows
+        # Exact whole line from the reviewed ordinary residential-zone table.
+        # No fallback extraction, exceptions, ranges or special commercial subcases.
+        matches = re.findall(r'^\s*\d+\.\s*' + re.escape(name)
+                             + r'\s*:\s*(\d+)퍼센트\s*
+    """Consume a trusted server-selected ProjectReview source; never fetch URLs from an LLM."""
+    if not isinstance(review_topics,(list,tuple)) or not review_topics or any(
+            not isinstance(t,str) or t not in TOPICS for t in review_topics):
+        raise ValueError('unsupported_legal_review_topic')
+    topics = sorted(set(review_topics))
+    ref = date.fromisoformat(reference_date).isoformat()
+    binding = regulatory_binding(source)
+    project = source['project_review']
+    fields = project.get('basic_information',{}).get('fields',{})
+    province = fields.get('시도')
+    raw_type = project.get('catalog_context',{}).get('project_type')
+    project_type = normalize_project_scope(raw_type)
+    result = dict(contract_version='ax-legal-retrieval-1',site_id=site_id,reference_date=ref,
+                  review_topics=topics,binding=binding,project_type=project_type,jurisdiction=province,
+                  legal_outcome='needs_expert',current_legal_threshold=None,activation_enabled=False,
+                  applicability='unresolved',zone_scope='project_wide_zoning_unverified',
+                  evidence=[],missing=[],limitations=list(REASONS),
+                  legal_constraints=dict(status='unavailable', constraints=[], missing=[
+                      dict(reason='legal_scope_or_evidence_unavailable')], legal_outcome='needs_expert',
+                      current_legal_threshold=None, activation_enabled=False))
+    if (not site_id or binding['site_id']!=site_id or project.get('identity_conflict')
+            or not binding['site_version'] or not binding['source_snapshot']
+            or province not in ('서울','서울시','서울특별시')
+            or project_type not in ('redevelopment','reconstruction')
+            or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))):
+        return result | dict(status='unsupported_scope',source_state='not_queried',
+                             manifest=_manifest([]))
+    regulatory, regulatory_status = checked_regulatory_evidence(source)
+    spatial = regulatory.get('spatial') or regulatory
+    # Preserve the existing spatial evidence state, never promote a representative parcel to the whole project.
+    jurisdiction = spatial.get('jurisdiction') or {}
+    result['site_regulatory_context'] = dict(status=regulatory_status,
+        jurisdiction={k:jurisdiction.get(k) for k in ('status','province','district','reason')},
+        planning=[{k:item.get(k) for k in ('layer','status','scope','project_coverage')} 
+                  for item in spatial.get('planning') or ()],
+        scope='project_wide_applicability_unverified')
+    if jurisdiction.get('status')=='conflicting' or jurisdiction.get('province') not in (None,'서울','서울시','서울특별시'):
+        return result | dict(status='unsupported_scope',source_state='not_queried',manifest=_manifest([]))
+    laws = {law for topic in topics for law in TOPICS[topic][0]}
+    rows = []
+    source_state = {}
+    try:
+        rows.extend(_fixture_rows())
+        source_state['retained_fixture']='available'
+    except (OSError,ValueError,ET.ParseError,TypeError,KeyError,ImportError):
+        source_state['retained_fixture']='unavailable_or_integrity_failure'
+    try:
+        rows.extend(_xml_rows())
+        source_state['retained_xml']='available'
+    except (OSError,ValueError,ET.ParseError,TypeError,KeyError,ImportError):
+        source_state['retained_xml']='unavailable_or_integrity_failure'
+    if database_mode():
+        try:
+            db_rows = _db_rows(laws,ref)
+            # SQL is the default metadata lookup; when retained source bytes are accessible,
+            # reject any disagreeing projection instead of promoting an unverified DB copy.
+            local = {(row['law_id'],row['version_id'],row['article_id']): row for row in rows
+                     if row['origin']=='r8_retained_xml'}
+            for row in db_rows:
+                prior = local.get((row['law_id'],row['version_id'],row['article_id']))
+                if prior and prior['article_xml_sha256']!=row['article_xml_sha256']:
+                    result['missing'].append(dict(law_id=row['law_id'],article_id=row['article_id'],reason='database_projection_conflict'))
+                else:
+                    rows.append(row)
+            source_state['database']='queried'
+        except InventoryUnavailable:
+            source_state['database']='unavailable'
+    else:
+        source_state['database']='unconfigured'
+    full_metadata = []
+    if database_mode():
+        full_rows,full_metadata,failures = _full_rows(laws,ref)
+        rows.extend(full_rows)
+        result['missing'].extend(failures)
+        source_state['approved_full_packets']='partial_or_unavailable' if failures else ('available' if full_metadata else 'not_configured')
+    else:
+        source_state['approved_full_packets']='database_unconfigured'
+    result['manifest']=_manifest(rows,full_metadata)
+    result['source_state']=source_state
+    # Do not use a future edition or provision at an earlier review date.
+    candidates = defaultdict(list)
+    for row in rows:
+        if row['law_id'] in laws and row['effective_date']<=ref and row['article_effective_date']<=ref:
+            candidates[row['law_id']].append(row)
+    selected = {}
+    for law in sorted(laws):
+        choices = candidates[law]
+        if not choices:
+            result['missing'].append(dict(law_id=law,reason='no_retained_provision_at_reference_date'))
+            continue
+        latest = max(row['effective_date'] for row in choices)
+        version_rows = [row for row in choices if row['effective_date']==latest]
+        # Capture hashes prove individual source integrity, not edition identity.
+        # Re-acquiring the same edition must not invalidate identical provisions.
+        if len({row['version_id'] for row in version_rows})!=1:
+            result['missing'].append(dict(law_id=law,reason='conflicting_retained_versions'))
+            continue
+        articles = defaultdict(list)
+        for row in version_rows:
+            articles[row['article_id']].append(row)
+        selected[law] = []
+        for article, duplicates in sorted(articles.items()):
+            if len({row['text'] for row in duplicates})!=1:
+                result['missing'].append(dict(law_id=law,article_id=article,reason='conflicting_retained_article'))
+            else:
+                selected[law].append(sorted(duplicates,key=lambda row: row['coverage']!='full_body_capture')[0])
+    for topic in topics:
+        locators, query = TOPICS[topic]
+        for law, wanted in sorted(locators.items()):
+            available = selected.get(law,[])
+            exact = [row for row in available if row['article_id'] in wanted]
+            missing = sorted(set(wanted)-{row['article_id'] for row in exact})
+            if missing:
+                result['missing'].append(dict(topic=topic,law_id=law,article_ids=missing,reason='direct_locator_missing'))
+            # Fallback is only a reference candidate; never silently satisfies an exact locator.
+            hits = [(row,'direct') for row in exact]
+            if not exact or missing:
+                hits.extend((row,'bm25_reference_candidate') for row in _fallback(
+                    [row for row in available if row['article_id'] not in wanted],query))
+            if not hits:
+                result['missing'].append(dict(topic=topic,law_id=law,reason='no_topic_match_in_retained_sources'))
+            for row,method in hits:
+                result['evidence'].append(row | dict(topic=topic,method=method,reference_date=ref,
+                    applicability_conditions={'site_id':site_id,'project_type':project_type,
+                    'jurisdiction':province,'zone_scope':'unverified','legal_area_definition':'unverified',
+                    'project_specific_plan_and_exceptions':'unreviewed'},limitations=list(REASONS)))
+    result['status']='partial' if result['evidence'] else 'no_retained_match'
+    if (not result['evidence'] and source_state['retained_fixture']!='available'
+            and source_state['retained_xml']!='available' and source_state['database']!='queried'
+            and source_state['approved_full_packets']!='available'):
+        result['status']='source_unavailable'
+    return result
+, row['text'], re.M)
+        if len(matches) != 1 or not 0 < int(matches[0]) <= (100 if article == '44' else 1000):
+            missing.append(dict(metric=metric, reason='ordinary_ordinance_value_unresolved'))
+            continue
+        evidence = {key: row.get(key) for key in ('law_id', 'document_id', 'version_id', 'effective_date',
+            'article_effective_date', 'article_id', 'locator', 'source_url', 'raw_response_sha256',
+            'retained_sha256', 'article_xml_sha256')}
+        out['constraints'].append(dict(
+            metric=metric, operator='<=', value=matches[0], unit='percent',
+            denominator='legal_site_area_m2',
+            numerator='building_footprint_m2' if article == '44' else 'far_counted_gfa_m2',
+            source_kind='municipal_ordinance_general', applicability='conditional',
+            assumptions=['reference_zoning_represents_candidate_site', 'retained_edition_applicable',
+                         'ordinary_rule_without_exceptions_or_individual_plan_override'],
+            zoning=name, evidence=evidence))
+    if out['constraints']:
+        out['status'] = 'conditional'
+    return out
 
 
 def retrieve(source, *, site_id, reference_date, review_topics):

@@ -351,7 +351,11 @@ def _manifest(rows, full_metadata=()):
                            tables_status='see_full_versions' if full else 'not_available',
                            attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
                            reason=None if full else ('full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified')))
-    result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
+    try:
+        result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        # Constraint-specific input problems cannot suppress existing advisory evidence.
+        result['legal_constraints']['missing'] = [dict(reason='constraint_evidence_invalid')]
     return result
 
 
@@ -379,8 +383,10 @@ def _development_constraints(result, regulatory, regulatory_status):
     out['zoning'] = dict(status=zone['status'], reasons=zone['reasons'],
                          project_coverage=zone['project_coverage'],
                          queries=[{k: q.get(k) for k in ('scope', 'pnu', 'status', 'coverage',
-                             'dataset_edition', 'observed_at', 'reason', 'partial_reasons', 'matches')}
-                                  for q in queries])
+                             'dataset_edition', 'observed_at', 'reference_date', 'source_url',
+                             'reason', 'partial_reasons')} | dict(matches=[
+                                 {k: m.get(k) for k in ('label', 'code', 'provider_id', 'dataset_edition')}
+                                 for m in q['matches']]) for q in queries])
     # Do not extrapolate a partial, mixed, absent or stale lookup to a project.
     if zone['status'] != 'confirmed_observation' or any(
             q['status'] != 'confirmed_observation' for q in queries):
@@ -392,7 +398,8 @@ def _development_constraints(result, regulatory, regulatory_status):
     if len(zones) != 1 or not zones <= allowed:
         missing.append(dict(metric='bcr_far', reason='mixed_or_unsupported_reference_zoning'))
         return out
-    if any(not q.get('observed_at') or q['observed_at'][:10] > result['reference_date'] for q in queries):
+    if any(not isinstance(q.get('observed_at'), str) or not q['observed_at']
+           or q['observed_at'][:10] > result['reference_date'] for q in queries):
         missing.append(dict(metric='bcr_far', reason='zoning_date_unverified_or_after_reference_date'))
         return out
     name, = zones

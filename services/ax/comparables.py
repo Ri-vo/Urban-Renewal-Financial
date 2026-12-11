@@ -13,6 +13,8 @@ from services.market_intelligence.repository import get_sites
 from services.market_intelligence.geographic import address_region, parse, query
 from services.review_ui.construction_benchmarks import recommend_for_session
 
+from .standard_comparisons import contract_history, market_comparison
+
 
 PURPOSES = frozenset({'construction_cost', 'construction_duration', 'development_scale', 'market'})
 
@@ -95,9 +97,17 @@ def supply_references(region, as_of, target_units):
                 selection_rationale='Reviewed initial notices in the same district with reconciled model totals.')
 
 
-def collect(view, purposes):
+def collect(view, purposes, *, standard=False):
     """Return independent evidence sections without changing the review session."""
     result = {}
+    project = (view.get('source') or {}).get('project_review') or {}
+    vicinity = project.get('vicinity') or ''
+    if isinstance(vicinity, dict):
+        vicinity = vicinity.get('address') or ''
+    region = address_region(vicinity)
+    if not region:
+        basic = (project.get('basic_information') or {}).get('fields') or {}
+        region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
     if {'construction_cost', 'construction_duration', 'development_scale'} & purposes:
         recommendation = recommend_for_session(view)
         for purpose, key in (('construction_cost', 'cost'), ('construction_duration', 'duration')):
@@ -120,15 +130,13 @@ def collect(view, purposes):
                 reference_month=data['reference_month'], reference_index_value=data['reference_index_value'],
                 unit='KRW/m2', area_basis='total_gfa_m2',
                 adjustment='Research-normalized KICT residential CCI values; reference only.')
+    if standard and 'construction_cost' in purposes:
+        try:
+            result['construction_cost']['contract_history'] = (dict(state='unavailable', reason='project_identity_conflict')
+                if project.get('identity_conflict') else _dates(contract_history(project, region, reference())))
+        except Exception:
+            result['construction_cost']['contract_history'] = dict(state='unavailable', reason='contract_history_retrieval_failed')
     if 'market' in purposes:
-        project = (view.get('source') or {}).get('project_review') or {}
-        vicinity = project.get('vicinity') or ''
-        if isinstance(vicinity, dict):
-            vicinity = vicinity.get('address') or ''
-        region = address_region(vicinity)
-        if not region:
-            basic = (project.get('basic_information') or {}).get('fields') or {}
-            region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
         if not region:
             result['market'] = dict(state='unsupported', reason='region_missing')
         else:
@@ -148,4 +156,12 @@ def collect(view, purposes):
                     region, plan['reference_date'], (plan.get('allocations') or {}).get('general_sale'))
             except (ValueError, OSError):
                 result['market']['reviewed_supply'] = {'state': 'unavailable'}
+    if standard and 'market' in purposes:
+        try:
+            result['market']['area_comparison'] = (_dates(market_comparison(region, result['market'].get('reviewed_supply') or {}))
+                if region and not project.get('identity_conflict') else dict(state='unavailable', reason='region_or_identity_unconfirmed'))
+        except Exception:
+            result['market']['area_comparison'] = dict(state='unavailable', reason='area_comparison_retrieval_failed')
+        if result['market']['area_comparison'].get('rows'):
+            result['market']['state'] = 'partial'
     return result

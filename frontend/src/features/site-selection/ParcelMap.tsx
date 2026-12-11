@@ -144,6 +144,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       hasSearch: searchIds.size > 0,
       hasSelected: selectedIds.size > 0,
     },
+    projectReply?.projects.find(project => project.record.catalog_id === selectedProjectId)?.position,
   );
   const selectionKey = [...selectedIds].sort().join(',');
   const omitted = merged.features.length - parcels.length;
@@ -542,7 +543,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
             <AtlasMapCanvas active={active} focus={focus} resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
-              buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative}
+              buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
               projects={projectsEnabled && layers.showProjects ? projectReply?.projects : undefined}
               selectedProjectId={selectedProjectId}

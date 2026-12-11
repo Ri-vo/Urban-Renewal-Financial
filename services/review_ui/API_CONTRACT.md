@@ -795,3 +795,23 @@ complete/cancel과 유효한 Undo를 허용한다. 이 복구 명령도 멱등 �
   - `view.calculation_status` 및 `finance_safety.calculation_status`: `'not_yet_calculated' | 'partially_calculated' | 'calculated' | 'recalculation_required' | 'missing_or_conflicting_inputs' | 'calculation_failed' | 'calculating'`.
   - `finance_safety.support`: 부분 지표가 산정된 경우 `'not_calculable'` 대신 `'partial'`을 반환하며, 기존 `'limited'` / `'not_calculable'`과 구분한다.
   - `result.unavailable_metrics`: `{ [metric]: { reason, missing_inputs[] } }` 형식으로 미산정 지표별 부족 입력·제한 사유를 명시한다.
+
+
+## #399 원천 공사비 보존 및 부분 Excel
+
+관측/파생 공사비를 최초 사용자 가정으로 편집할 때 기존
+`construction_observed_evidence`에 `input_snapshot.version=construction-observation-1`을
+추가한다. 최초 단가, 도급총액 근거 객체, 면적 기준/지정면적, 관측/가정 총연면적,
+개발안 근거 상태 및 금융비 의미 선언을 편집 전에 복사한다. 이들은 보존 당시의 입력이며
+개발안 가정 또는 의미 선언이 실제 계약의 관측값으로 격상되지 않는다. 후속 편집과 단가/총액
+전환에도 최초 객체를 유지한다. 기존 메타데이터 전용 저장본은 현재 가정값으로 소급 보충하지 않는다.
+X1 요청/입력 해시/계산 스냅샷/저장·복원에서 보존하고 DEV1 계산 입력에서는 기존처럼 제외한다.
+
+지원 Excel의 출처 및 판본 시트는 원천 관측과 적용 계산 가정을 별도로 표시한다.
+원천 객체의 `usage_rights`와 기존 source/record 권리 규칙이 출력을 허용할 때만
+보존값/출처/기준일/VAT·금융비 의미를 출력한다. 권리가 미확인 또는 제한이면 원천값을
+출력하지 않고 제한 상태를 남긴다. 비밀문자열·수식 안전 처리는 기존 경로를 사용한다.
+
+기간이 미입력(null)인 유효 부분 Run도 기존 P8 적격성 관문을 통과한 독립 지표는 출력한다.
+기간 시작/종료/개월 수는 공란·미산정으로 두며 임의 기간, 월별 금융비 또는 전체 원장을 생성하지 않는다.
+`semantic_reason` 허용 목록과 Risk/역산/Decision/Management 안전 관문은 변경하지 않는다.

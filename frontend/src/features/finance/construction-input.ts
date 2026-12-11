@@ -50,7 +50,22 @@ function updateConstructionCost(
   // subsequent edits it is the retained, unmodified original.
   const originalEvidence = next.construction_observed_evidence ??
     ((prevEv.status === 'observed' || prevEv.status === 'derived')
-      ? structuredClone(prevEv) : undefined);
+      ? {
+          ...structuredClone(prevEv),
+          // Snapshot the inputs before editing. Plan/semantic declarations may
+          // themselves be assumptions; this does not verify a contract's area.
+          input_snapshot: {
+            version: 'construction-observation-1',
+            construction_rate_krw_m2: next.scenario?.construction_rate_krw_m2 ?? null,
+            construction_total: structuredClone(next.p33_construction_total ?? null),
+            construction_basis: next.plan.construction_basis ?? null,
+            construction_basis_area_m2: next.plan.construction_basis_area_m2 ?? null,
+            plan_evidence_status: next.plan.evidence_status ?? 'unknown',
+            observed_total_gfa_m2: next.plan.areas?.observed_total_gfa_m2 ?? null,
+            assumed_total_gfa_m2: next.plan.areas?.assumed_total_gfa_m2 ?? null,
+            finance_scope: structuredClone(next.semantic_scope?.cost_finance?.construction ?? null),
+          },
+        } : undefined);
   if (originalEvidence !== undefined) next.construction_observed_evidence = originalEvidence;
 
   const prevRate = request.scenario?.construction_rate_krw_m2 ?? null;

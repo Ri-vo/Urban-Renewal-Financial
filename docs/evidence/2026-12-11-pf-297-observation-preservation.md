@@ -39,3 +39,19 @@ HL D&I의 전기 잔액 `690,000천원`은 `parsed_value=690000000`, `value=null
 ## 보존 범위
 
 #404 체크아웃과 기존 작업을 수정하지 않는다. 운영 DB 쓰기·마이그레이션·권한 변경·배포·병합은 수행하지 않는다.
+
+
+## 2026-12-12 격리 PostgreSQL 후속 검증 — 기존 skip 해소
+
+최신 main `1a033cf744f7ee334182de6a0175fed35246a916`에 수정 커밋을 반영한 `1122dacfc1161e28b574d58b5fea7c81e6a04c00`에서 확인했다.
+
+운영 연결을 사용하지 않고 로컬 `127.0.0.1:55497`에 별도 PostgreSQL 16.16 클러스터를 생성했다. [공식 EDB 바이너리](https://www.enterprisedb.com/download-postgresql-binaries)의 16.16-4 Windows x64 ZIP을 사용했으며 [공식 SHA256](https://get.enterprisedb.com/postgresql/postgresql-16.16-4-windows-x64-binaries.zip.sha256) `0e826c1a89861d42ebd2cbbb39a98a6ee500e5a4777851b28649351813a9dd96`과 일치했다. 서비스 설치·운영 DSN 사용 없이 임시 디렉터리에서 실행했고 검증 후 서버 종료·클러스터 제거를 확인했다.
+
+- `test_database_pipeline`: **1 passed (49.00s)**. 기존 보존 연구 데이터 적재, 재실행, 불변 충돌 거절, 시설·공시·사업지 조회, HTTP 조회, 읽기 역할의 SELECT 허용 및 INSERT/UPDATE/DELETE 불허를 확인했다.
+- `test_existing_database_search_and_candidate_queries`: **1 passed (5.34s)**. 앞 테스트가 만든 임시 DB와 명시적 미검증 후보 fixture를 읽기 역할로 조회하여 검색·페이지 이동·후보 유지 계약을 확인했다. 실제 운영 DB를 사용한 테스트가 아니다. 두 번째 테스트는 새 인터프리터에서 실행해 수집 시점의 skip 조건 캐시를 배제했고 실제 pass를 확인했다.
+- 추가 실제 DB 검증: production.2의 차단된 과거 금액 후보와 필드 열 좌표를 PostgreSQL JSONB에 적재한 뒤 새 읽기 연결의 PF 조회 API에서 그대로 확인했다. `parsed_value=690000`, `value=null`, `as_of_date=null`, `field_source.column=3` 및 `value_unavailable` 유지. 같은 입력 재실행 시 새 관측이 생기지 않았다.
+- 같은 head에서 일반 표적 회귀 **64 passed (7.97s)**. 위 별도 DB 2건을 합쳐 대상 **66건 통과**, 해당 대상 중 미실행 DB 테스트는 남지 않았다.
+
+DB 준비에는 0001의 실제 evidence/catalog 정의와 0007 PF 마이그레이션을 임시 DB에만 적용했다. PostGIS와 전국 공간 스키마·운영 데이터 재적재는 검증 범위가 아니다. 제품 코드·DB 테스트의 기대값은 이 검증을 위해 변경하지 않았다. 임시 환경용 보조 스크립트와 실행 로그는 로컬 감사 폴더에만 보관한다.
+
+검증 중 전체 Git 스냅샷의 VM 전송은 자동 승인 검토에서 차단되어 실행하지 않았다. 로컬 환경으로 대체하여 저장소 외부 전송 없이 검증을 완료했다. 이 기록은 앞 절의 PostgreSQL 미실행 제한만 해소한다. 실제 운영 원문 재적재·시설별 오연결 검토의 범위를 확대하여 완료로 주장하지 않는다.

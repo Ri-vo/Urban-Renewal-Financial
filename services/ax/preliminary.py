@@ -59,6 +59,23 @@ ALLOCATION = {'general_sale', 'member_including_reserved', 'rental'}
 CONDITIONS = AREA | ALLOCATION | {'total_units', 'housing_units'}
 
 
+def validate_partial_allocations(plan):
+    total = plan.get('total_units')
+    allocations = plan.get('allocations') or {}
+    known = [v for v in allocations.values() if type(v) is int]
+    if type(total) is int and sum(known) > total:
+        raise ValueError('known allocations exceed total units')
+    products = plan.get('products')
+    if type(total) is int and products is not None:
+        public = sum(row['units'] for row in products if type(row.get('units')) is int)
+        if public > total or (allocations.get('general_sale') is not None
+                              and public > allocations['general_sale']):
+            raise ValueError('known product units exceed available allocation')
+        if public + sum(v for k, v in allocations.items()
+                        if k != 'general_sale' and type(v) is int) > total:
+            raise ValueError('known products and other allocations exceed total units')
+
+
 def apply_conditions(request, intent):
     changes, fixed = intent.get('conditions', {}), intent.get('fixed', [])
     if (not isinstance(changes, dict) or set(changes) - CONDITIONS or not isinstance(fixed, list)
@@ -104,7 +121,9 @@ def apply_conditions(request, intent):
                 prices = [r for r in request['scenario'].get('price_rows') or []
                           if r['type_id'] == product['type_id']]
                 if len(prices) > 1:
-                    raise ValueError('floor quantities require explicit allocation')
+                    # Do not invent new floor-specific quantities; leave valuation unknown.
+                    request['scenario']['price_rows'] = None
+                    continue
                 if prices:
                     prices[0]['units'] = units
         else:
@@ -132,6 +151,7 @@ def apply_conditions(request, intent):
     # general-sale demand from a total count alone.
     if (({'total_units', 'general_sale', 'rental'} & changes.keys() or 'general_sale' in derived)
             and 'member_including_reserved' not in changes and 'member_including_reserved' not in fixed
+            and allocations.get('member_including_reserved') is None
             and all(type(v) is int for v in (plan.get('total_units'), allocations.get('general_sale'),
                                             allocations.get('rental')))):
         value = plan['total_units'] - allocations['general_sale'] - allocations['rental']
@@ -142,6 +162,7 @@ def apply_conditions(request, intent):
             derived['member_including_reserved'] = dict(value=value,
                 basis='candidate_total_minus_general_sale_and_rental', status='assumed',
                 limitation='Not an observed member count or entitlement.')
+    validate_partial_allocations(plan)
     if plan != original:
         plan['evidence_status'] = 'assumed'
     return changes, fixed, derived
@@ -240,26 +261,58 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     physical_change = (plan.get('total_units') != initialized_plan.get('total_units') or
                        any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
                        any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
+    assumptions = {}
     if changes and physical_change:
-        # A modified plan does not inherit an observed notice's pricing applicability.
-        # Keep quantities and type IDs, but require a new eligible price basis.
-        for row in request['scenario'].get('price_rows') or []:
-            row['price_krw'] = None
-        request['budget']['base_evidence']['general_sale'] = dict(status='unknown', source_ref=None,
-            as_of=None, vat_basis='unknown', note=None)
+        # Use only already bound price rows for unchanged housing types. This
+        # is a fixed-price comparison, not a new observed notice.
+        base_evidence = request['budget']['base_evidence']
+        old_sale = base_evidence['general_sale']
+        rows = request['scenario'].get('price_rows') or []
+        if rows and any(row.get('price_krw') is not None for row in rows):
+            base_evidence['general_sale'] = dict(old_sale, status='assumed',
+                note='Existing bound per-unit prices held constant for the candidate; not a new observed notice.')
+            assumptions['fixed_sale_prices'] = dict(status='assumed', basis='existing_bound_price_rows',
+                                                     source=old_sale.get('source_ref'))
+        else:
+            base_evidence['general_sale'] = dict(status='unknown', source_ref=None,
+                as_of=None, vat_basis='unknown', note=None)
         for key in ('p32_price_adoption', 'p32_price_adoptions'):
             request.pop(key, None)
         request.pop('p33_construction_total', None)
         request.pop('construction_observed_evidence', None)
-        request['scenario']['construction_rate_krw_m2'] = None
-        plan['construction_basis_area_m2'] = None
-        request['budget']['base_evidence']['construction'] = dict(status='unknown', source_ref=None,
-            as_of=None, vat_basis='unknown', note=None)
+        old_cost = base_evidence['construction']
+        scope = ((request.get('semantic_scope') or {}).get('cost_finance') or {}).get('construction') or {}
+        # Only reuse a total-GFA unit rate whose existing Finance scope is
+        # already explicit; other bases require the existing benchmark path.
+        keep_rate = (request['scenario'].get('construction_rate_krw_m2') is not None
+                     and plan.get('construction_basis') == 'total_gfa_m2'
+                     and old_cost.get('vat_basis') in ('included', 'excluded', 'not_applicable')
+                     and scope.get('includes_finance') is False
+                     and bool(old_cost.get('source_ref')))
         benchmark = request.get('construction_benchmark')
         if benchmark is not None:
-            benchmark.pop('cost', None)
             benchmark.pop('duration', None)
-        sync_construction_semantic_scope(request, preserve_includes_finance=False)
+        if keep_rate:
+            base_evidence['construction'] = dict(old_cost, status='assumed',
+                note='Existing total-GFA unit rate held constant for the candidate; not a revised contract.')
+            assumptions['fixed_construction_rate'] = dict(status='assumed', basis='existing_total_gfa_unit_rate',
+                source=old_cost['source_ref'], value=request['scenario']['construction_rate_krw_m2'])
+            sync_construction_semantic_scope(request)
+        else:
+            request['scenario']['construction_rate_krw_m2'] = None
+            plan['construction_basis_area_m2'] = None
+            base_evidence['construction'] = dict(status='unknown', source_ref=None,
+                as_of=None, vat_basis='unknown', note=None)
+            if benchmark is not None:
+                benchmark.pop('cost', None)
+            sync_construction_semantic_scope(request, preserve_includes_finance=False)
+        before = c1_engine.calculate(initialized_plan)['values']
+        after = c1_engine.calculate(plan)['values']
+        retained = {key: after[key] for key in ('total_gfa_m2', 'far_counted_gfa_m2')
+                    if before[key] is not None and before[key] == after[key]}
+        if initialized_plan.get('total_units') != plan.get('total_units') and retained:
+            assumptions['retained_development_areas'] = dict(status='assumed', values=retained,
+                basis='unchanged_baseline_area', limitation='Area per household changes; design feasibility is unverified.')
     rows = request['scenario'].get('price_rows')
     needs_market = ('public_sale_revenue' in purposes and
                     (not plan.get('products') or not rows or
@@ -274,11 +327,11 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             and wanted <= shared_comparisons.keys()):
         evidence = deepcopy({key: shared_comparisons[key] for key in wanted})
     else:
-        evidence = collect(dict(view, request=request), wanted, standard=True)
+        evidence = collect(dict(view, request=request), wanted, standard=True,
+                           use_direct_cost=not physical_change)
     if physical_change and 'construction_cost' in evidence:
         evidence['construction_cost']['candidate_applicability'] = (
             'Original project contract evidence requires reassessment for the modified plan.')
-    assumptions = {}
     if derived:
         assumptions['derived_allocations'] = derived
     q = c1_engine.calculate(plan)
@@ -311,7 +364,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             request['budget']['base_evidence']['general_sale'] = dict(
                 status='assumed', source_ref=supply['edition'], as_of=supply['reference_date'],
                 vat_basis='unknown', note='Comparable maximum advertised prices, preview only.')
-    if physical_change and 'construction_cost' in purposes:
+    if (physical_change and 'construction_cost' in purposes
+            and request['scenario'].get('construction_rate_krw_m2') is None):
         cost = evidence['construction_cost']['evidence']
         if cost.get('classification') == 'supported_benchmark' and cost.get('unit_rate_p50_krw_m2') is not None:
             request = build_cost_adoption_request(request, {'cost': cost}, confirmation='auto_initial')
@@ -329,7 +383,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         'Comparable notice maximum prices yield a hypothetical revenue scenario, not a verified target price, legal ceiling, revenue forecast or approved Finance input.',
     ]
     if physical_change:
-        limitations.append('Previous project price, direct construction and duration evidence requires reassessment; retained schedule is a scenario assumption.')
+        limitations.append('Retained prices, rates, areas and schedules are comparison assumptions, not revised observed terms. Previous direct contract totals and duration evidence require reassessment.')
         if 'construction_duration' in purposes:
             missing.append('candidate_construction_duration_evidence')
     if 'development_scale' in purposes and not scale.get('observations'):
@@ -338,6 +392,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         missing.append('reviewed_initial_supply_prototype_and_price_binding')
         limitations.append('Revenue requires compatible price rows with an eligible price basis.')
     try:
+        validate_partial_allocations(request['plan'])
         quantity = c1_engine.calculate(request['plan'])
     except (c1_engine.ContractError, TypeError):
         quantity = None

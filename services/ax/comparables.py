@@ -97,7 +97,7 @@ def supply_references(region, as_of, target_units):
                 selection_rationale='Reviewed initial notices in the same district with reconciled model totals.')
 
 
-def collect(view, purposes, *, standard=False):
+def collect(view, purposes, *, standard=False, use_direct_cost=True):
     """Return independent evidence sections without changing the review session."""
     result = {}
     project = (view.get('source') or {}).get('project_review') or {}
@@ -109,7 +109,8 @@ def collect(view, purposes, *, standard=False):
         basic = (project.get('basic_information') or {}).get('fields') or {}
         region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
     if {'construction_cost', 'construction_duration', 'development_scale'} & purposes:
-        recommendation = recommend_for_session(view)
+        recommendation = (recommend_for_session(view) if use_direct_cost else
+                          recommend_for_session(view, use_direct_cost=False))
         for purpose, key in (('construction_cost', 'cost'), ('construction_duration', 'duration')):
             if purpose in purposes:
                 item = recommendation[key]

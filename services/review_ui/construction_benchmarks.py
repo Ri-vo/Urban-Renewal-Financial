@@ -185,7 +185,8 @@ def _extract_floors(plan: dict, project_review: dict | None) -> tuple[int | None
     return above, below
 
 
-def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026') -> dict:
+def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026',
+                          use_direct_cost: bool = True) -> dict:
     """Compute R1-R3 cost and duration benchmark recommendations from latest committed session state."""
     source = view.get('source') or {}
     request = view.get('request') or {}
@@ -234,7 +235,7 @@ def recommend_for_session(view: dict, *, contract_regime: str = 'new_2024_2026')
         above_floors=above_floors,
         below_floors=below_floors,
         contract_regime=contract_regime,
-        direct_cost_contract=direct_cost_contract,
+        direct_cost_contract=direct_cost_contract if use_direct_cost else None,
         direct_duration_contract=direct_duration,
     )
     resolved['unconfirmed_contract_candidates'] = unconfirmed_candidates

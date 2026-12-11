@@ -41,7 +41,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
               setError(reason instanceof Error ? reason.message : '가격 행을 만들지 못했습니다.');
             }
           }}>주택형으로 가격 행 만들기</Button></div>
-        : <p role="status">일반분양 주택형이 아직 없습니다. 공간 스튜디오에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다.</p>}
+        : <p role="status">일반분양 주택형이 아직 없습니다. 물량 편집에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다.</p>}
       {error && <p role="alert">{error}</p>}
     </details>;
   }
@@ -49,7 +49,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
     return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
       <div role="alert"><p>가격 행의 형식이 올바르지 않습니다.</p>
         <ul>{state.problems.map(problem => <li key={problem}>{problem}</li>)}</ul>
-        <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 공간 스튜디오에서 주택형을 확인하세요.</p></div>
+        <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 물량 편집에서 주택형을 확인하세요.</p></div>
     </details>;
   }
   return <details id="housing-prices" className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>

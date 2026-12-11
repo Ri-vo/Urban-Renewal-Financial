@@ -91,7 +91,7 @@ test('PR A partial support, calculation_status, unavailable_metrics, and hideRes
   const html = renderToStaticMarkup(createElement(FinanceSafetyDisclosure, { session: partialSession, current: true }))
     + renderToStaticMarkup(createElement(ScopedFinanceResults, { session: partialSession }));
   assert.match(html, /확인된 항목만 부분 범위로 계산/);
-  assert.match(html, /미산정 지표 및 누락 입력/);
+  assert.match(html, /미산정 지표 1개/);
   assert.match(html, /직접공사비 단가·기준면적 또는 총액과 VAT 기준/);
   const invalidated = hideResult(partialSession);
   assert.equal(invalidated.view.calculation_status, 'recalculation_required');

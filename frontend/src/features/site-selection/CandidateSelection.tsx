@@ -1,5 +1,5 @@
 import { observationLabel, plainText } from '../screening/evidence-copy';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { LatestRequest } from '../../api';
 import { catalogFacts, matchesDiscoveryFilter, NationwideCatalog, projectIndex, type DiscoveryFilter, type DiscoveryRow, type ReviewEligibility } from './NationwideCatalog';
 import { classifyAtlasSearchQuery } from './parcel-data';
@@ -178,6 +178,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const detailOpener = useRef<HTMLElement | null>(null);
   const discoveryHeading = useRef<HTMLHeadingElement>(null);
   const inspector = useRef<HTMLElement>(null);
+  const sessionPopover = useRef<HTMLDetailsElement>(null);
   const [readerOpenerContainer, setReaderOpenerContainer] = useState<HTMLDivElement | null>(null);
   const [status, setStatus] = useState('등록 후보를 불러오는 중입니다.');
   const [retryInspection, setRetryInspection] = useState(false);
@@ -367,7 +368,12 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   }, [active]);
 
   const registeredEvidence = source && selectedSite ? registeredCandidateEvidence(source, selectedSite) : undefined;
-  return <section className="atlas-workspace" aria-label="Atlas">
+  // 검토 세션 메뉴는 바깥을 누르면 닫는다 (상세 버튼을 가리지 않도록)
+  function closeSessionOutside(event: ReactPointerEvent) {
+    const popover = sessionPopover.current;
+    if (popover?.open && !popover.contains(event.target as Node)) popover.open = false;
+  }
+  return <section className="atlas-workspace" aria-label="Atlas" onPointerDown={closeSessionOutside}>
     <div className="atlas-workspace-toolbar">
       {!managementProjectId && <div className="atlas-segment" role="group" aria-label="Atlas 화면">
         <button type="button" aria-pressed={view === 'map'} onClick={() => { setView('map'); setSection('discovery'); }}>지도</button>
@@ -377,7 +383,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         onClick={() => { setDetail(undefined); setSection(section === 'evidence' ? 'discovery' : 'evidence'); }}>공시 검색</button>}
       {choices.length > 0 && <button type="button" className="cv-link-button" aria-pressed={section === 'sources'}
         onClick={() => { setDetail(undefined); setSection(section === 'sources' ? 'discovery' : 'sources'); }}>출처 비교</button>}
-      {(!managementProjectId || sessionControls) && <details className="atlas-session">
+      {(!managementProjectId || sessionControls) && <details className="atlas-session" ref={sessionPopover}>
         <summary>검토 세션 <strong>{currentReview ?? (sessionControls ? '저장된 입력' : '연결된 사업지 없음')}</strong>{sessionAlert && <span className="cv-badge cv-b-sand">확인 필요</span>}</summary>
         <div>{currentReview && <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>}
           {sessionControls}

@@ -45,12 +45,26 @@ export function InitialSaleDetails({ project, session }: { project: ProjectRevie
   </>;
 }
 
+export function financeEvidenceEmpty(project: ProjectReview, session?: Session | null) {
+  const sale = initialSaleEvidence(project, session);
+  return !financeRows(project.finance).length && !sale.rows.length && !sale.notice;
+}
+
 export function FinanceEvidenceSurface({ project, session, isApplied, sources }: {
   project: ProjectReview; session?: Session | null; isApplied: (row: FinanceRow) => boolean; sources: ReactNode;
 }) {
   const [sourceOpen, setSourceOpen] = useState(false);
   const rows = financeRows(project.finance);
   const applied = (row: FinanceRow) => isApplied(row) ? (session ? '현재 적용' : '초기 입력') : '참고';
+  // 12/10 · 연결된 수치·공고 가격이 없으면 한 줄로 줄인다. 원천 조회 현황은 그대로 열 수 있다.
+  if (financeEvidenceEmpty(project, session)) return <section className="cv-surface pf-evidence pf-evidence-empty" aria-label="사업지 금융 근거">
+    <div className="pf-evidence-head"><p><strong>사업지 금융 근거</strong> · 연결된 상세 문서 수치가 없습니다.</p><button type="button" aria-expanded={sourceOpen}
+      onClick={() => setSourceOpen(value => !value)}>원천 자료 보기 <span aria-hidden="true">↗</span></button></div>
+    <div hidden={!sourceOpen} className="pf-evidence-sources"><h4>원천 자료 및 조회 현황</h4>
+      <p>아래 건수는 기존 조회의 기록 건수이며 고유 문서 수와 다를 수 있습니다.</p>{sources}
+      <button type="button" onClick={() => setSourceOpen(false)}>원천 자료 닫기</button>
+    </div>
+  </section>;
   return <section className="cv-surface pf-evidence" aria-label="사업지 금융 근거">
     <div className="pf-evidence-head"><h3 className="cv-h2">사업지 금융 근거</h3><button type="button" aria-expanded={sourceOpen}
       onClick={() => setSourceOpen(value => !value)}>원천 자료 보기 <span aria-hidden="true">↗</span></button></div>

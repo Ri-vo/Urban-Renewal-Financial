@@ -4,7 +4,8 @@ import { pageFromHash, pages } from '../src/shared/design/WorkspaceShell';
 import { proposalIdFromHash } from '../src/shared/design/management-model';
 
 test('a management origin route resolves exactly one proposal without accepting path fragments', () => {
-  assert.equal(pageFromHash('#/home/proposal/proposal-2'), 'home');
+  assert.equal(pageFromHash('#/home/proposal/proposal-2'), 'proposals');
+  assert.equal(pageFromHash('#/proposals'), 'proposals');
   assert.equal(proposalIdFromHash('#/home/proposal/proposal-2'), 'proposal-2');
   assert.equal(proposalIdFromHash('#/home/proposal/proposal-2/extra'), null);
   assert.equal(proposalIdFromHash('#/home/proposal/%2Fother'), null);

@@ -1,5 +1,7 @@
 # #426 Standard — deterministic legal reference producer
 
+> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+
 ## Consumer contract (#410)
 
 Call the read-only server function `services.review_ui.legal_retrieval.retrieve(source, site_id=..., reference_date=..., review_topics=[...])` with the existing selected ProjectReview **response** (not untrusted client-supplied source). Use `source["records"][0]["site_id"]` and the same scenario reference date. The caller is responsible for existing session authentication, authorization and revision binding. No new HTTP endpoint, AX workflow or state changes are introduced.
@@ -93,3 +95,7 @@ sale. Project-specific plan limits are not confirmed by observed approval
 ratios. Exceptions, incentives and actual legal applicability remain outside
 Standard. Production DB, actual legal applicability and full-source acquisition
 remain integration-validation tasks.
+
+## 최신 연결 정정 (2026-12-12 KST)
+
+`10dcdda9`에서 _development_constraints 호출을 _manifest가 아닌 retrieve의 최종 결과 조립으로 이동한 수정 확인. 앞 validation 절의 “#410 consumer integration”은 당시 실행 검증 기록이다. 현재 #410 apply_legal_constraints와 #427 소비는 정적 소스에서 확인되며, 실제 실행/운영 검증 및 원문 확보/적재는 미완료. [09](09_AX_IMPLEMENTATION_MAP.md).

@@ -1,5 +1,7 @@
 # AX 기술 지식 기반 — 01 기능 구현 지도
 
+> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+
 - 검토 기준 main: `284a784ca12fb09e25ca352b5c12312f7f46783c` (2026-12-08 KST).
 - 상태: 핵심 경로의 정적 소스 검토. 전체 저장소 인벤토리, 운영 DB 및 실제 API 실행 검증은 아님.
 - 목적: #407~#412 및 #414 착수 시 반복적인 코드 탐색과 중복 구현 방지. 이 문서는 탐색 인덱스이며 실제 코드와 [Review API 계약](../../services/review_ui/API_CONTRACT.md)이 우선한다.
@@ -63,7 +65,7 @@
 | 채택 및 Undo | 같은 파일 `adopt_pf` (563), `adopt_market_price` (581), `adopt_construction_benchmark` (599), `_record_edit` (619), `undo` (625) | 서버 검증 후보만 적용. revision 증가와 계산 무효화; 기존 Undo 이력 유지. 직접 속성/DB 수정 금지. |
 | 계산 스냅샷 | [pipeline.py](../../services/x1_consumer/pipeline.py) `_execution_snapshot` (114), `begin` (123), `execute` (139), `accept` (157) | 계산 입력 격리, Undo history 제외. 기존 명령은 lock 밖 계산 후 현재 ticket 재검증하여 결과만 반영. AX용 read-only 대안 실행에 재사용 가능한지 D2 검토. |
 
-## 6. #407에 새로 필요한 것과 기존 기능의 경계
+## 6. #407 착수 전 요구사항과 기존 기능의 경계 (역사 기록)
 
 기존 도구 호출·검증을 연결하는 좁은 AX 계층이 목표다. 도구 registry/typed I/O, 업무 단위 실행 예산·실패 처리, 외부 LLM 최소 전송, 복수 변경 후보 preview/승인 결속이 필요한 부분이다. AX 전용 구현과 LLM provider는 이전 탐색에서 발견되지 않았으나 저장소 전수 부재를 확인한 것은 아니다. 구현 전 최신 main/진행 중 PR과 대조한다.
 
@@ -72,7 +74,7 @@
 - 적용: 사람이 확인한 후보만 현재 session/revision/event/source에 재결속하여 기존 검증·채택·계산 경로로 반영.
 - 새 API·DB·세션·계산 엔진의 생성은 이 지도 자체에서 승인하지 않는다.
 
-## 7. 다음 조사 범위
+## 7. 착수 당시 다음 조사 범위 (역사 기록)
 
 D2: 실제 route payload, 반환 상태, operation lifecycle, preview/apply 및 workspace 권한 계약을 세부 확인한다.
 D3: C1/DEV1/Risk/P33 입력·출력·미산정 의존성을 확인한다.
@@ -80,3 +82,21 @@ D4: 연구 및 검증 자산과 실패/기각 접근을 인덱싱한다.
 D5/D6: DB 물리 스키마, 결합 키, 판본, 수집 및 소비 경로는 아직 검증하지 않았다. 추측으로 채우지 않는다.
 
 관련 선행 이슈: [#403](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/403), [#398](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/398), [#399](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/399), [#405](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/405). 별도 Phase 1 실행 대상이 아니며 AX에서 소비할 최신 계약만 확인한다.
+
+## 8. 실제 AX 기능 지도 (Standard)
+
+§6~7은 착수 전 기록. 현재 업무별 함수와 잔여는 [09](09_AX_IMPLEMENTATION_MAP.md) 참조.
+
+| 업무 | 진입점 |
+| --- | --- |
+| #407 | [workflow.execute / WORKFLOWS](../../services/ax/workflow.py), [gemini.interpret](../../services/ax/gemini.py) |
+| #408 | [evidence.evidence](../../services/ax/evidence.py) |
+| #409 | [comparables.collect](../../services/ax/comparables.py), [standard_comparisons.market_comparison / contract_history](../../services/ax/standard_comparisons.py) |
+| #410 | [preliminary.preliminary_workflow / fill_regional_allocations / apply_legal_constraints](../../services/ax/preliminary.py), workflow.apply_preliminary |
+| #426 | [legal_retrieval.retrieve / _development_constraints](../../services/review_ui/legal_retrieval.py) |
+| #411/412 | [economics.produce](../../services/ax/economics.py), [diagnose.diagnose](../../services/ax/diagnose.py), 기존 X1/P33 |
+| #413 | [association.association_burden](../../services/ax/association.py), 기존 적격 비교 결과 소비; F10 별도 |
+| #427 | [review.review / report / economic_alternatives](../../services/ax/review.py) |
+| Macro | 생산자 미연결; 보고서 unavailable |
+
+신규 범용 agent/DB/계산 엔진 없음. 실제 실행 별도 검증.

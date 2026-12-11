@@ -1,5 +1,7 @@
 # AX 기술 지식 기반 — 02 API 실행 계약 지도
 
+> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+
 - 검토 기준: main `76e706c9614c9d5b68228ed43f7fda69ba50ee48` (2026-12-08 KST).
 - 범위: #407~412에 필요한 현재 Review/X1 HTTP 계약, 호출 경계 및 재사용 위치의 정적 검토. 신규 AX API 사양 아님.
 - 권위: [Review API 계약](../../services/review_ui/API_CONTRACT.md), [server.py](../../services/review_ui/server.py), [X1 api.py](../../services/x1_consumer/api.py), 실제 handler/validator. [기능 지도](01_FUNCTION_MAP.md), [세션 생명주기](06_SESSION_LIFECYCLE.md)와 함께 읽는다.
@@ -114,3 +116,20 @@ POST /api/x1/quantity는 {plan}을 받는 물량 계산 경로다. 제품 전체
 read-only 조회, 기준안 비변경 후보 계산, 기존 승인된 mutation 세 종류를 구분한다. Risk/P33 분석은 기준안 입력 변경은 없지만 서버 작업 상태를 등록한다. `calculate` 명령은 입력을 바꾸지 않더라도 current Run/event를 변경하므로 순수 preview로 쓰지 않는다. 기존 적용 경로 중 같은 세션 변경과 새 대안 세션 생성을 명확히 분리한다.
 
 이 지도는 tool registry/LLM API를 구현하지 않는다. API 전수 인벤토리, PF 하위 query와 geographic schema 전체, DB 구조, 실제 운영 동작은 후속 문서 및 착수 시 필요한 범위에서 확인한다.
+
+## 9. 실제 AX HTTP 계약 (Standard)
+
+POST `/api/ax/sessions/{session_id}/execute`: 기존 Review 인증/workspace/Origin. `operation_id`(1~96자 영숫자/하이픈/밑줄)와 `message` 또는 `intent` 중 하나만 허용. 자연어 최대 1000자 및 내부 식별자 패턴 차단, Gemini 1회 해석; ADC 기본, 명시 테스트용 API Key 모드, 실패 시 자동 키 전환 없음. 구조화 intent는 LLM 없이 실행.
+
+| intent.path | 핵심 입력/출력 |
+| --- | --- |
+| evidence | 구조화 전용 catalog_id, required_fields |
+| comparables | 목적별 비교, Standard market.area_comparison / construction_cost.contract_history |
+| preliminary | purposes, conditions, fixed; 수량/법률/경제 후보 및 승인 참조 |
+| preliminary_apply | 구조화 preview_intent, event_version, candidate_hash, scope, confirmed=true; 재검산 후 fork |
+| adjust / diagnose | 기존 가격행 및 goal/goals, fixed, allowed_variables, search_bounds, alternatives 등 공통 계약. 구조화 association_assumptions 지원 |
+| review | path만 허용, snapshot + report, status_scope=standard_report |
+
+association_assumptions는 양의 정수 member_count(최대 10,000,000), source_note(1~300자), other_conditions_fixed=true, equal_allocation=true를 모두 요구. 자연어로 이 가정을 자동 확인하지 않는다. 사용자 확인 수치이며 시스템 검증 인원 아님. review 기본 호출은 이를 받지 않는다. association_burden의 finance_scope, components, per_member 및 비교 binding 유지. 금액은 정수 문자열 또는 정확한 분수 객체(numerator/denominator).
+
+Snapshot schema_version=ax-review-standard-1; binding, sections(standard_evidence, bilateral, legal, macro, pf, economics, candidate_economics, risk 등), input_basis, retention, snapshot_hash. report는 섹션/표/차트 구조이지 Markdown 재파싱 계약 아님. 기본 보고서 승인 참조 미노출. P33 기존 reverse/result 및 reverse/apply 유지. 상세 validator 및 [서비스 README](../../services/ax/README.md) 우선하되 최신 association 소스와 상충하는 이전 미연결 설명은 역사 기록으로 본다. 실행 중 event 변경은 409. Standard HTTP 미검증.

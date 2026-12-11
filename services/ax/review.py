@@ -188,6 +188,8 @@ def report(snapshot):
     sections = snapshot['sections']
     profile = sections['profile']
     comparison = sections['comparisons']
+    evidence_section = sections['evidence']
+    disclosures = evidence_section.get('disclosures') or {}
     market = comparison.get('market') or {}
     observed = market.get('observations') or {}
     analysis = observed.get('analysis') or {}
@@ -209,8 +211,8 @@ def report(snapshot):
             dict(source=item.get('source'), public_sale_units=item.get('public_sale_units'),
                  **model) for item in supply for model in item.get('models', [])]),
         dict(id='contract_disclosures', title='미확인 도급공시 참고 후보',
-             rows=(sections['evidence'].get('disclosures') or {}).get('items', []),
-             state=sections['evidence'].get('status'), scope='unverified_reference_only'),
+             rows=disclosures.get('items', []),
+             state=disclosures.get('state', evidence_section.get('status')), scope='unverified_reference_only'),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
              rows=contract_rows(comparison)),
         dict(id='development_conditions', title='현재·미채택 후보 개발조건', rows=quantities,

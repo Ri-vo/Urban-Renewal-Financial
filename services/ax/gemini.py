@@ -25,9 +25,14 @@ housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
 only when supplied. Do not promise rate or schedule analysis in diagnose.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
-public_sale_revenue. For a preliminary development candidate without specific purposes select cost, duration,
+public_sale_revenue. When the user limits the scope (e.g. "개발 규모 후보만"),
+return only the named purposes. For a preliminary development candidate without specific purposes select cost, duration,
 development_scale and public_sale_revenue; an integrated report uses review instead. For an explicit development change
-include only stated conditions in conditions: total_units and general_sale as
+put each explicitly stated development input in conditions. When both quantities and area are stated, retain both.
+For example, "전체 1,000세대, 총연면적 17만㎡" gives total_units=1000 and
+assumed_total_gfa_m2="170000". Use null for unspecified required fields.
+Never return lower, upper, or step for development area or quantities.
+Use these condition field formats: total_units and general_sale as
 integers; housing_units as a mapping of existing type IDs to integer quantities;
 assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and
 assumed_bcr_percent as decimal strings. Use fixed for named supported fields to
@@ -43,7 +48,8 @@ For adjust, extract housing_type as the literal type label, or a private area
 such as 84㎡ if only area was requested. Copy an explicitly quoted floor label exactly; otherwise express a plain numbered
 floor such as 2층 as "2". Return null when no floor is specified.
 If a grid was specified, extract all three keys lower, upper and step as exact
-integer KRW strings per dwelling. A phrase such as "1억원 간격" specifies step.
+integer KRW strings per dwelling. Multiply 만원 by 10000 and 억원 by 100000000.
+For example, 50000만원 is 500000000 KRW. A phrase such as "1억원 간격" specifies step.
 For example, "5억원부터 15억원까지 1억원 간격" gives lower="500000000",
 upper="1500000000", step="100000000". If no grid was requested, omit lower and upper and return null for step.
 Return ambiguous for partial grids or unclear pricing units.
@@ -56,9 +62,12 @@ SCHEMA = {
         'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
             'construction_cost', 'construction_duration', 'development_scale',
             'market', 'public_sale_revenue']}},
-        'conditions': {'type': 'object', 'additionalProperties': False, 'properties': {
-            **{key: {'type': 'integer'} for key in ('total_units', 'general_sale')},
-            **{key: {'type': 'string'} for key in ('assumed_total_gfa_m2', 'assumed_far_gfa_m2',
+        'conditions': {'type': ['object', 'null'], 'additionalProperties': False,
+                       'required': ['total_units', 'assumed_total_gfa_m2'], 'properties': {
+            'total_units': {'type': ['integer', 'null']},
+            'general_sale': {'type': 'integer'},
+            'assumed_total_gfa_m2': {'type': ['string', 'null']},
+            **{key: {'type': 'string'} for key in ('assumed_far_gfa_m2',
                                                  'assumed_far_percent', 'assumed_bcr_percent')},
             'housing_units': {'type': 'object', 'additionalProperties': {'type': 'integer'}},
         }},
@@ -81,7 +90,7 @@ SCHEMA = {
         'floor': {'type': ['string', 'null']},
         'step': {'type': ['string', 'null']},
     },
-    'required': ['path', 'floor', 'step'],
+    'required': ['path', 'floor', 'step', 'conditions'],
     'additionalProperties': False,
 }
 
@@ -154,9 +163,15 @@ def interpret(message):
         parts = candidate['content']['parts']
         intent = json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
         if isinstance(intent, dict):
-            for field in ('floor', 'step'):
+            for field in ('floor', 'step', 'conditions'):
                 if intent.get(field) is None:
                     intent.pop(field, None)
+            if isinstance(intent.get('conditions'), dict):
+                for field in ('total_units', 'assumed_total_gfa_m2'):
+                    if intent['conditions'].get(field) is None:
+                        intent['conditions'].pop(field, None)
+                if not intent['conditions']:
+                    intent.pop('conditions')
         return intent
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise SessionError('ax_invalid_model_response', 502) from None

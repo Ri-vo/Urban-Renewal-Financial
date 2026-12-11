@@ -150,6 +150,16 @@ VWorld 4개 layer: LT_C_UQ111 용도지역, LT_C_UQ121 경관지구, LT_C_UQ123 
 
 `planning_partition.payload`의 `layer,state,bounds`와 결속된 resolution의 `resolution`을 사용한다. bounds는 4326의 [서, 남, 동, 북]. [planning_editions.validate](../../services/source_geo/planning_editions.py)는 split의 leaf를 점검하고 success→`complete_original`, empty→`complete_original_empty`, partial→`complete_with_derived_geometry` 또는 `partial_unresolved_geometry`를 허용한다. 읽기에서 footprint 미포함, 미해결 bounds 교차, 응답 한도 초과는 각각 `outside_dataset_footprint`, `unresolved_geometry`, `feature_limit`으로 partial 처리된다. 세 조건이 없고 교차 기록이 0건일 때만 `no_result`다. 일반 조회는 원본 기준 covers/touches/overlap을 보존하고 map+zoom은 `visualization_only`다.
 
+### 대상 격자의 NED 참조 경계
+
+[적재 CLI](../../services/source_geo/ned_reference_ingest.py)는 통합 Atlas 카탈로그의 기존 대표점을 고정한 뒤, 대표점이 있는 0.04° 격자만 위치 수가 많은 순으로 조회한다. `dt_d027`, `dt_d028`, `dt_d029`는 기존 NED 어댑터를 사용한다. 성공 응답은 체크포인트에 보존하고 누락·실패 범위만 재시도한다. 응답 한도에 걸린 격자는 최대 세 단계까지 분할한다.
+
+`python -m services.source_geo.ned_reference_ingest <phase> <checkpoint-dir>`를 `plan → collect → preflight → ingest --writer-role <role>` 순으로 실행한다. `plan`은 기존 Atlas 읽기 DSN, `collect`는 기존 VWorld 설정, `preflight`와 `ingest`는 승인된 유지보수 `SOURCE_GEO_POSTGRES_DSN`을 사용한다. 체크포인트에는 원천 도형이 포함되므로 승인된 보관 경로에 둔다.
+
+2026-12-12 운영 `source_geo`에서 활성 전국·지역 통합 카탈로그 대표점 1,424개를 포함한 초기 격자 170개를 조회했다. 유효 도형 관측 2,338건 중 동일 원천 ID·버전 중복 392건을 제외해 1,946건을 적재했다. 무효 5건, 최종 실패·미수집·한도 미해결 요청은 각각 0건이다. 동일 체크포인트 재실행에서 신규 삽입은 0건이었으며 교차 집계가 일치했다. CRS 없이 전체·일치·반환 건수가 명시적으로 0인 응답 14건은 빈 결과로 확인했다. 형상이 있는 응답에는 EPSG:4326 검증을 적용했다.
+
+동일 체크포인트의 경계만 대상으로 `ST_Intersects`를 실행한 결과, 카탈로그 사업 3,250개 중 단일 교차 935개, 복수 교차 44개, 미교차 445개, 위치 없음 1,826개였다. 교차 수는 사업당 원천 경계 ID를 중복 제거한 결과다. 교차는 후보 근거로만 해석하며 미교차는 조사 범위의 관측 결과다. 원천 판본 기준일, 공식 사업 식별, 법적 경계 및 자료 재배포 조건은 별도 근거가 필요하다.
+
 ### 4.2 고시/BuildingHUB/규제 근거
 
 R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.source_snapshots/source_records/legal_articles/official_notices/building_registry 및 geo.spatial_references/site_parcel_memberships → 검토된 catalog identity 및 날짜/문서/판본/면적 의미 결속 → [project_review.inspect_project](../../services/review_ui/project_review.py) → [project_regulatory.spatial_regulatory_evidence](../../services/review_ui/project_regulatory.py), [project_screening.notice_observations/project_screening](../../services/review_ui/project_screening.py), [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py) → B1/B2/Screening evidence.

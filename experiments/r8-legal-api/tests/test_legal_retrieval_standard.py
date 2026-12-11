@@ -59,7 +59,8 @@ class LegalRetrievalTests(unittest.TestCase):
         self.assertIsNone(result['current_legal_threshold'])
 
     def test_source_failure_distinct_from_empty(self):
-        with patch.object(legal,'_fixture_rows',side_effect=ValueError('digest mismatch')):
+        with patch.object(legal,'_fixture_rows',side_effect=ValueError('digest mismatch')), \
+             patch.object(legal,'_xml_rows',side_effect=ValueError('digest mismatch')):
             result=self.query(['development_scale'])
         self.assertEqual(result['status'],'source_unavailable')
         self.assertEqual(result['source_state']['retained_fixture'],'unavailable_or_integrity_failure')

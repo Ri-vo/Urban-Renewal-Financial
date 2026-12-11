@@ -10,7 +10,7 @@ from .source_geo_postgres import connection
 SOURCE = 'vworld-ned:targeted'
 
 
-def query(query_string):
+def query(query_string, *, boundary_id=None, source_version=None):
     params = parse_qs(query_string, keep_blank_values=True)
     point_values = params.pop('point', None)
     bounds, zoom = parse_viewport(urlencode(params, doseq=True))
@@ -32,6 +32,12 @@ def query(query_string):
         with connection() as db:
             db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
             db.execute("SET LOCAL statement_timeout = '5s'")
+            # A digest of the observed stored snapshots changes on insertion or status changes.
+            # This describes the stored inventory, not nationwide source completeness.
+            edition = db.execute("""
+                SELECT md5(COALESCE(string_agg(snapshot_id, ',' ORDER BY snapshot_id), ''))
+                FROM evidence.source_snapshots WHERE source_id=%s AND status='observed'
+            """, (SOURCE,)).fetchone()[0]
             rows = db.execute("""
                 WITH q AS (
                     SELECT public.ST_Transform(public.ST_MakeEnvelope(%s,%s,%s,%s,4326),5186) AS geom,
@@ -47,8 +53,10 @@ def query(query_string):
                 WHERE s.source_id=%s AND s.status='observed'
                   AND r.status='reference_unverified' AND r.geom IS NOT NULL
                   AND r.geom && q.geom AND public.ST_Intersects(r.geom,q.geom)
+                  AND (%s::text IS NULL OR r.reference_key=%s)
+                  AND (%s::text IS NULL OR r.attributes->>'source_version'=%s)
                 ORDER BY r.reference_key,s.snapshot_id LIMIT %s
-            """, (*bounds, *(point or (None, None)), SOURCE, MAX_FEATURES + 1)).fetchall()
+            """, (*bounds, *(point or (None, None)), SOURCE, boundary_id, boundary_id, source_version, source_version, MAX_FEATURES + 1)).fetchall()
             if not rows and not db.execute("""
                 SELECT EXISTS(SELECT 1 FROM geo.spatial_references r
                 JOIN evidence.source_snapshots s USING(snapshot_id)
@@ -76,7 +84,8 @@ def query(query_string):
     response = _response('partial' if truncated else 'ok', features,
                          ['Stored targeted observations only; empty does not establish absence.']
                          + (['Result limit reached; zoom in.'] if truncated else []))
-    response.update(source='VWorld NED (stored)', extent=list(bounds),
+    response.update(source='VWorld NED (stored)', extent=list(bounds), dataset_edition=edition,
+                    window_exhaustive=not truncated,
                     provenance={'observation': 'recorded', 'source_id': SOURCE, 'returned_features': len(features)},
                     candidate=hits[0] if point is not None and not truncated and len(hits) == 1 else None)
     return response

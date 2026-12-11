@@ -538,3 +538,26 @@ def test_catalog_location_review_filters_and_check_ids_membership():
         r_unk_incomplete = catalog('location=unknown')
         assert r_unk_incomplete['total'] == 1
         assert r_unk_incomplete['records'][0]['location_state'] == 'unknown'
+
+
+def test_location_priority_preserves_regional_alias_locations_when_national_evidence_fails():
+    from services.review_ui.atlas_projects import located_catalog_ids
+
+    nat = 'molit:15160169:' + '1' * 64
+    reg = 'urf:regional-catalog:' + '2' * 64
+
+    class FakeDb:
+        def execute(self, sql, args=()):
+            if 'SELECT source_row,attributes' in sql:
+                return SimpleNamespace(fetchall=lambda: [(2, {}), (3, {})])
+            if 'JOIN evidence.source_records' in sql:
+                return SimpleNamespace(fetchall=lambda: [(4,), (5,)])
+            raise AssertionError(f'Unexpected SQL: {sql}')
+
+    with patch('services.review_ui.atlas_projects.recorded_membership', side_effect=InventoryUnavailable('membership')), \
+            patch('services.review_ui.atlas_projects.project_locations', side_effect=InventoryUnavailable('location')):
+        ids, usable = located_catalog_ids(
+            FakeDb(), nat, {}, [], reg_snapshot=reg, nat_to_regs={2: [3, 4]}, reg_to_nat={3: 2, 4: 2},
+        )
+    assert ids == {f'{nat}:2', f'{reg}:5'}
+    assert not usable

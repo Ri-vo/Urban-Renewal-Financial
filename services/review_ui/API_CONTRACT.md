@@ -376,7 +376,7 @@ Atlas building and planning layer clients may request `view=map` to receive disp
 
 ### GET /api/atlas/catalog
 
-PostgreSQL discovery clients may pass `location_priority=1` to rank located records before all other records across the selected editions, before pagination. Ties use source row and edition ID, not national-source priority. The existing location evidence set (including confirmed regional aliases) is calculated once per request and shared by filtering, ranking and the returned `location_state`. Incomplete evidence leaves nonlocated records `unknown`, not `unlocated`. Coordinates and map navigation remain in the separate projects contract. Other callers retain their existing order.
+PostgreSQL discovery clients may pass `location_priority=1` to rank located records before all other records across the selected editions, before pagination. Ties use source row and edition ID, not national-source priority. The existing location evidence set (including confirmed regional aliases) is calculated once per request and shared by filtering, ranking and the returned `location_state`. Incomplete evidence leaves nonlocated records `unknown`, not `unlocated`. Coordinates and map navigation remain in the separate projects contract. Other callers retain their existing order. Discovery searches narrow national location work using the existing catalog search predicates; a location-filtered result needs only the stable tie-break order. Viewport-only lists reuse the existing projects result.
 
 조회는 PostgreSQL 전용이다. `URF_SOURCE_GEO_MODE`가 `postgres`가 아니거나 DB에 접근할 수 없으면 CSV 등 파일로 대신 답하지 않고 `503 catalog_unavailable`을 반환한다(#247). 아래의 R6 원본 설명은 DB에 적재된 판본의 의미를 말한다.
 

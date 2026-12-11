@@ -396,6 +396,49 @@ export type LegendContext = {
   hasSelected?: boolean;
 };
 
+const redevelopmentReply = collection.extend({
+  state: z.enum(['ok', 'partial', 'zoom_in_required', 'unavailable', 'query_failed']),
+  candidate: z.object({ boundary_id: z.string(), source_version: z.string() }).nullish(),
+  dataset_edition: z.string().optional(),
+  window_exhaustive: z.boolean().optional(),
+});
+
+function redevelopmentPolicy(selectedPoint?: Position): SpatialPolicy<SpatialReply> {
+  return {
+    scale: () => 12,
+    supported: view => view.bounds[2] - view.bounds[0] <= .1 && view.bounds[3] - view.bounds[1] <= .1,
+    load: async (view, signal) => {
+      const [w, s, e, n] = view.bounds;
+      const params = new URLSearchParams({ bbox: view.bounds.join(','), zoom: String(view.zoom) });
+      if (selectedPoint && selectedPoint[0] >= w && selectedPoint[0] <= e && selectedPoint[1] >= s && selectedPoint[1] <= n) {
+        params.set('point', selectedPoint.join(','));
+      }
+      const response = await fetch('/api/atlas/redevelopment-boundaries?' + params, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]), cache: 'no-store',
+      });
+      if (!response.ok) throw Error('atlas_redevelopment_http_' + response.status);
+      const reply = redevelopmentReply.parse(await response.json());
+      const featureSchema = rawFeature.extend({ properties: z.object({ boundary_id: z.string(), source_version: z.string() }) });
+      const features = reply.features.flatMap(row => {
+        const parsed = featureSchema.safeParse(row);
+        if (!parsed.success) return [];
+        const { properties, ...feature } = parsed.data;
+        return [{ ...feature, properties: { provider_id: properties.boundary_id + '/' + properties.source_version } }];
+      });
+      const shapes = renderLayerFeatures(features);
+      const candidate = reply.candidate;
+      const selected = candidate && !shapes.omitted && !shapes.partial && features.length === reply.features.length
+        ? candidate.boundary_id + '/' + candidate.source_version : undefined;
+      const geometry: AtlasPolygons = { ...shapes.geometry, features: shapes.geometry.features.map(feature => ({
+        ...feature, properties: { ...feature.properties, candidate: feature.id === selected },
+      })) };
+      return { geometry, state: reply.state, edition: reply.dataset_edition,
+        exhaustive: reply.state === 'ok' && reply.window_exhaustive === true && !shapes.omitted && !shapes.partial && features.length === reply.features.length,
+        clipped: reply.state === 'partial' || reply.state === 'zoom_in_required' };
+    },
+  };
+}
+
 export function useAtlasLayers(
   active: boolean,
   currentViewport: Viewport | null,
@@ -403,16 +446,22 @@ export function useAtlasLayers(
   version = '',
   projectsEnabled = true,
   legendContext?: LegendContext,
+  selectedPoint?: Position,
 ) {
   const frame = useRef<HTMLDivElement>(null);
   const [showBuildings, setShowBuildings] = useState(true);
   const [showAdministrative, setShowAdministrative] = useState(true);
   const [showProjects, setShowProjects] = useState(true);
+  const [showRedevelopment, setShowRedevelopment] = useState(true);
   const [showParcels, setShowParcels] = useState(true);
   const [selectedPlanning, setSelectedPlanning] = useState<PlanningLayer[]>(['LT_C_UQ111']);
   const viewport = useMemo(() => active && currentViewport ? currentViewport : null,
     [active, currentViewport?.zoom, currentViewport?.bounds[0], currentViewport?.bounds[1], currentViewport?.bounds[2], currentViewport?.bounds[3]]);
   const eligible = (layer: Layer | 'administrative') => !!viewport && layerEligible(layer, viewport.zoom);
+  const referencePolicy = useMemo(() => redevelopmentPolicy(selectedPoint), [selectedPoint?.[0], selectedPoint?.[1]]);
+  const referenceEligible = projectsEnabled && showRedevelopment && !!viewport && viewport.zoom >= 12;
+  const referenceRequest = useSpatial(referenceEligible ? referencePolicy : null, viewport, version);
+  const displayedReference = referenceEligible ? (canRetain(referenceRequest.data) ? referenceRequest.previous : referenceRequest.data) : undefined;
   const administrativeRequest = useSpatial(showAdministrative && active && eligible('administrative') ? adminPolicy : null, viewport, version);
   const administrative = administrativeRequest.data;
   const buildingRequest = useLayer(showBuildings && eligible('buildings') ? 'buildings' : null, viewport, version);
@@ -453,6 +502,7 @@ export function useAtlasLayers(
       <span key="proj-verified"><i className="cv-legend-dot" style={{ background: '#274f3f' }} />확인 위치 사업지</span>,
       <span key="proj-ref"><i className="cv-legend-dot" style={{ background: '#783b28' }} />대표·참조 위치 사업지</span>,
     ] : []),
+    ...(displayedReference?.geometry.features.length ? [<span key="redevelopment-reference"><i style={{ background: '#287d63' }} />참고 정비구역 (공식 경계 아님)</span>] : []),
     ...(legendContext?.hasOfficial ? [<span key="parcel-official"><i className="cv-atlas-map-official" />공식 편입 필지</span>] : []),
     ...(legendContext?.hasReference ? [<span key="parcel-ref"><i className="cv-atlas-map-reference" />후보 참고 필지</span>] : []),
     ...(legendContext?.hasSearch ? [<span key="parcel-search"><i className="cv-atlas-map-search" />검색 필지</span>] : []),
@@ -493,6 +543,12 @@ export function useAtlasLayers(
           <ul>
             {projectsEnabled && <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showProjects}
               onChange={event => setShowProjects(event.currentTarget.checked)} /> 정비사업 위치</label></li>}
+            {projectsEnabled && <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showRedevelopment}
+              onChange={event => setShowRedevelopment(event.currentTarget.checked)} /> 참고 정비구역{showRedevelopment && !referenceEligible ? ' (확대 시 표시)' : ''}</label>
+              {referenceEligible && (referenceRequest.data === null || ['unavailable', 'query_failed', 'partial', 'zoom_in_required'].includes(referenceRequest.data?.state ?? '')) &&
+                <p className="cv-tech" role="status">{referenceRequest.data?.state === 'partial' || referenceRequest.data?.state === 'zoom_in_required' ? '일부 참고 경계 · 더 확대하세요' : '참고 경계 조회 불가'}</p>}
+              {showRedevelopment && <p className="cv-tech">수집된 참고 도형만 표시 · 공식 경계 및 전체 범위 미확인</p>}
+            </li>}
             <li className="cv-layer-row"><label className="cv-check"><input type="checkbox" checked={showAdministrative}
               onChange={event => setShowAdministrative(event.currentTarget.checked)} /> 행정경계</label>
               {showAdministrative && (administrative === null || (administrative && ['partial', 'outside', 'unavailable', 'query_failed'].includes(administrative.state))) &&
@@ -560,5 +616,6 @@ export function useAtlasLayers(
     administrativeLabels,
     buildings: displayedBuilding?.geometry,
     planning: combined,
+    redevelopment: displayedReference?.geometry,
   };
 }

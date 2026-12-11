@@ -50,11 +50,12 @@ type Props = {
   resetFocus?: Bounds | null;
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
+  redevelopment?: AtlasPolygons;
   referenceTiles?: boolean;
 };
 
 export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels,
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, redevelopment, administrative, administrativeLabels,
   projects, selectedProjectId, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
   const [initialBounds, setInitialBounds] = useState(focus);
@@ -237,6 +238,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
           'line-color': ['case', ['boolean', ['get', 'selected'], false], '#7b2610', ['boolean', ['get', 'official'], false], '#673322', '#c4beb3'],
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, .9],
         }} />
+      </Source>
+      <Source id="atlas-redevelopment-reference" type="geojson" data={redevelopment ?? emptyOverlay} attribution={referenceAttribution}>
+        <Layer id="atlas-redevelopment-fill" type="fill" paint={{ 'fill-color': '#287d63', 'fill-opacity': ['case', ['boolean', ['get', 'candidate'], false], .24, .08] }} />
+        <Layer id="atlas-redevelopment-line" type="line" paint={{ 'line-color': '#287d63', 'line-width': ['case', ['boolean', ['get', 'candidate'], false], 3, 1.5], 'line-dasharray': [4, 2] }} />
       </Source>
       <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
         <Layer id="atlas-administrative-line" type="line" paint={{

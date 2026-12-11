@@ -1,5 +1,6 @@
 """Construct an unadopted preliminary review using existing calculation boundaries."""
 from copy import deepcopy
+from decimal import Decimal
 from fractions import Fraction
 
 from domain.quantity import c1_engine
@@ -349,8 +350,13 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
             trial['evidence_ids'].append(ref)
         try:
             c1_engine.calculate(trial)
-        except c1_engine.ContractError:
+        except c1_engine.ContractError as exc:
+            row['reason'] = str(exc)
             row['status'] = 'not_applied_c1_conflict'
+            if is_far and str(exc) == 'known FAR components exceed assumed counted GFA':
+                row['status'] = 'conditional_limit_conflict'
+                row['known_components_exceed_limit'] = True
+                row['fixed_or_requested'] = bool(locked & ({'housing_units', 'total_units'} | ALLOCATION))
             continue
         request['plan'] = trial
         row['status'] = 'applied_conditional'
@@ -364,9 +370,11 @@ def finalize_legal_constraints(application, quantity):
         metric = row['quantity_field']
         value = values.get(metric)
         row['after_value'] = None if value is None else str(value)
-        row['delta'] = (str(value - c1_engine.number(row['before_value'], metric))
+        row['delta'] = (str(value - Decimal(row['before_value']))
                         if value is not None and row['before_value'] is not None else None)
-        if value is None:
+        if row.get('known_components_exceed_limit'):
+            row['final_check'] = 'above_conditional_limit'
+        elif value is None:
             row['final_check'] = 'unconfirmed'
         else:
             cap = c1_engine.number(row['constraint']['value'], metric, positive=True)
@@ -546,8 +554,10 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                          and row.get('fixed_or_requested') for row in legal_application)
     if legal_conflict:
         limitations.append('Requested or fixed condition exceeds an ordinary conditional reference limit; retained for independent comparison, not a constrained alternative.')
-    if any(row['final_check'] == 'above_conditional_limit' for row in legal_application):
+    any_legal_conflict = any(row['final_check'] == 'above_conditional_limit' for row in legal_application)
+    if any_legal_conflict:
         missing.append('conditional_legal_limit_conflict_review')
+        limitations.append('A retained or requested candidate exceeds a conditional reference limit; no legal applicability or compliance conclusion is made.')
     finance = None
     if {'construction_cost', 'public_sale_revenue'} & purposes:
         try:
@@ -589,7 +599,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     outcomes = {p: 'supported' if supported[p] else 'insufficient_evidence' for p in sorted(purposes)}
     status = ('supported' if all(supported[p] for p in purposes) else
               'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
-    if legal_conflict and status == 'supported':
+    if any_legal_conflict and status == 'supported':
         status = 'partial'
     approval = None
     approval_reason = None

@@ -55,6 +55,60 @@ def date_value(text):
     return None
 
 
+def field_sources(document, implementation, record, member, as_of):
+    """Add cell evidence without changing frozen parser decisions or legacy aliases.
+
+    Columns are 1-based expanded-grid columns. A merged cell cites its origin,
+    never an invented cell at the position where its text was repeated.
+    """
+    table = next(t for t in document['tables'] if t['index'] == record['table'])
+    cells = table['grid']
+    positions = {}
+    if record['layout'] == 'transposed':
+        labels, _, _ = implementation._transposed_labels_full(table)
+        positions = {key: (row, record['column'] - 1) for key, row in labels.items()
+                     if key in record['fields']}
+    else:
+        row = record['pos'] if 'pos' in record else table['row_lines'].index(record['line'])
+        header = table['row_lines'].index(record['header_line'])
+        if record['family'] == 'A_guarantor_pf':
+            keys, *_ = implementation.header_keys(cells, header, as_of)
+            for column, key in enumerate(keys):
+                if key and keys.count(key) == 1:
+                    for field in (('related', 'borrower') if key == 'related_with_borrower' else (key,)):
+                        if field in record['fields']:
+                            positions[field] = row, column
+        else:
+            lender, rate, current, prior, kind, _, single, maturity, commitment = implementation._b_header(cells[header])
+            if single is not None:
+                if record['values'].get('outstanding_current') is not None:
+                    current = single
+                if record['values'].get('outstanding_prior') is not None:
+                    prior = single
+            columns = {'lender': lender, 'interest_rate': rate, 'interest_rate_text': rate,
+                       'outstanding_current': current, 'outstanding_prior': prior,
+                       'kind': kind, 'loan_maturity': maturity, 'commitment_amount': commitment}
+            positions = {key: (row, column) for key, column in columns.items() if column is not None}
+            tranche = [column for column, cell in enumerate(cells[row])
+                       if implementation.TRANCHE.search(implementation.cell_text(cell))]
+            if len(tranche) == 1:
+                positions['tranche'] = row, tranche[0]
+    sources = {}
+    for key, (row, column) in positions.items():
+        if column >= len(cells[row]) or cells[row][column] is None:
+            continue
+        origin_row, cell_id = cells[row][column]['cell']
+        origin = next((c for c, cell in enumerate(cells[origin_row])
+                       if cell and cell['origin'] and cell['cell'] == (origin_row, cell_id)), None)
+        line = table['row_lines'][origin_row]
+        if origin is None or line is None:
+            continue
+        sources[key] = {'table': table['index'], 'row': origin_row + 1,
+                        'column': origin + 1, 'line': line,
+                        'source_location': f'{member}#L{line}:C{origin + 1}'}
+    return sources
+
+
 def parse_member(raw, member, meta):
     if len(raw) > MAX_BYTES:
         raise DartError('response_too_large')
@@ -67,11 +121,13 @@ def parse_member(raw, member, meta):
     else:
         raise ValueError('undecodable_pf_document')
     grid, implementation = parser()
+    document = grid.parse(markup)
     result = implementation.parse_document(
-        grid.parse(markup), as_of=meta.get('as_of_date'),
+        document, as_of=meta.get('as_of_date'),
         families=implementation.families_for(meta.get('report_nm')),
     )
     for record in result['records']:
+        sources = field_sources(document, implementation, record, member, meta.get('as_of_date'))
         values = record['values']
         unit = record.get('unit')
         accepted = record['auto_use']
@@ -110,15 +166,21 @@ def parse_member(raw, member, meta):
             else:
                 field, normalized = source_field, value
                 output_unit = 'percent' if field == 'interest_rate' else None
+            period = ('prior' if source_field in ('loan_balance_prior', 'outstanding_prior')
+                      else 'opening' if source_field in ('loan_balance_begin', 'early_redemption_amount_begin')
+                      else record.get('period', 'current'))
             line = record.get('field_lines', {}).get(source_field) or record.get('line')
             yield {
                 **identity, 'field': field, 'value': normalized if accepted else None,
+                # A parsed candidate is evidence only, never an eligible input.
+                'parsed_value': normalized, 'parsed_unit': output_unit,
+                'field_source': sources.get(source_field),
                 'original_value': record.get('fields', {}).get(source_field, value), 'original_unit': unit if source_field in AMOUNTS else None,
                 'unit': output_unit, 'source_location': f"{member}#L{line}:C{record.get('column') or ''}",
                 'record_line': record.get('line'), 'table': record.get('table'),
-                'column': record.get('column'), 'parser_version': implementation.PARSER_VERSION + '+production.1',
-                'period': record.get('period', 'current'),
-                'as_of_date': meta.get('as_of_date') if record.get('period', 'current') == 'current' else None,
+                'column': record.get('column'), 'parser_version': implementation.PARSER_VERSION + '+production.2',
+                'period': period,
+                'as_of_date': meta.get('as_of_date') if period == 'current' else None,
                 'verification_status': 'parser_auto_unverified' if accepted else 'blocked_fail_closed',
                 'evidence_status': 'observed' if accepted and normalized is not None else 'unavailable',
                 'reasons': record.get('block') or ([] if normalized is not None else ['missing_or_unparseable']),
@@ -127,7 +189,7 @@ def parse_member(raw, member, meta):
     for issue in result['unparsed']:
         yield {
             'field': 'parse_issue', 'value': None, 'source_location': f"{member}#L{issue.get('line')}",
-            'table': issue.get('table'), 'parser_version': implementation.PARSER_VERSION + '+production.1',
+            'table': issue.get('table'), 'parser_version': implementation.PARSER_VERSION + '+production.2',
             'verification_status': 'blocked_fail_closed', 'evidence_status': 'unavailable',
             'reasons': [issue['reason']],
         }

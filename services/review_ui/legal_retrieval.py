@@ -13,10 +13,15 @@ from domain.finance.construction_benchmarks import normalize_project_scope
 from services.review_ui.project_regulatory import regulatory_binding
 from services.review_ui.source_geo_postgres import connection, database_mode
 from services.review_ui.atlas_parcels import InventoryUnavailable
+from services.review_ui.evidence_packets import packet
+from services.review_ui.project_regulatory import checked_regulatory_evidence
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / 'experiments/r8-legal-api/fixtures/real_site_legal_sources.json'
 FIXTURE_SHA = 'c962409675e43997204fe8cdec9c709b486cfb123c7595a695466beae18a17fd'
+# Only separately reviewed and redistribution-authorized packets belong here.
+# (law_id, version_id, effective_date) -> (relative_path, approved SHA256)
+APPROVED_FULL_PACKETS = {}
 # P0 scope is an allowlist, not an assertion that a source is current or acquired.
 # Prior full capture = R8 source_ledger.json, not accessible full text.
 P0 = {
@@ -69,6 +74,8 @@ REASONS = ['version_interval_unverified', 'project_scope_exceptions_transitions_
 
 
 def _source_url(target, version):
+    if target == 'admrul':
+        return 'https://www.law.go.kr/LSW/admRulLsInfoP.do?admRulSeq=' + version
     if target == 'ordin':
         return 'https://www.law.go.kr/LSW/ordinInfoP.do?gubun=KLAW&ordinSeq=' + version
     return 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=' + version
@@ -101,7 +108,7 @@ def _article(xml):
 
 
 def _row(law, version, effective, xml, raw_hash, retrieved, storage_hash, origin,
-         promulgation=None, amendment=None):
+         promulgation=None, amendment=None, document_id=None, coverage='selected_provisions_only'):
     article, text, article_date = _article(xml)
     day = date.fromisoformat(effective)
     provision_day = date.fromisoformat(article_date[:4]+'-'+article_date[4:6]+'-'+article_date[6:]) if article_date else day
@@ -110,16 +117,17 @@ def _row(law, version, effective, xml, raw_hash, retrieved, storage_hash, origin
     if not re.fullmatch(r'\d+', version):
         raise ValueError('source_version_invalid')
     title, identifier, target, _ = P0[law]
-    return dict(law_id=law, document_id=identifier, title=title, version_id=version,
+    return dict(law_id=law, document_id=document_id or identifier, title=title, version_id=version,
                 jurisdiction='서울특별시' if target=='ordin' else '대한민국',
-                source_kind='municipal_ordinance_reference' if target=='ordin' else 'general_statutory_reference',
+                source_kind=('municipal_ordinance_reference' if target=='ordin' else
+                             'administrative_rule_reference' if target=='admrul' else 'general_statutory_reference'),
                 effective_date=day.isoformat(), article_effective_date=provision_day.isoformat(),
                 promulgation_date=promulgation, amendment_id=amendment,
                 article_id=article, locator='제'+article.replace('의','조의')+('조' if '의' not in article else ''),
                 text=text, text_xml=xml, source_url=_source_url(target, version),
                 raw_response_sha256=raw_hash, retained_sha256=storage_hash,
                 article_xml_sha256=sha256(xml.encode('utf8')).hexdigest(), retrieved_at=retrieved,
-                origin=origin, coverage='selected_provisions_only', status='reference_only',
+                origin=origin, coverage=coverage, status='reference_only',
                 current_legal_threshold=None, activation_enabled=False)
 
 
@@ -175,6 +183,51 @@ def _db_rows(laws, reference_date):
     return rows
 
 
+def _full_rows(laws, reference_date):
+    """Read only approved immutable R8 packets via the existing L5 evidence contract."""
+    rows, metadata, failures = [], [], []
+    for (law,version,effective),(path,digest) in sorted(APPROVED_FULL_PACKETS.items()):
+        if law not in laws or effective > reference_date:
+            continue
+        try:
+            with connection() as db:
+                source = packet(db, ('law:p0:'+law+':'+version,digest))
+            title, identifier, target, _ = P0[law]
+            if (source.get('contract_version')!='r8-b-source-v1'
+                    or source.get('title')!=title or (identifier and source.get('document_id')!=identifier)
+                    or not source.get('document_id')
+                    or source.get('jurisdiction')!=('서울특별시' if target=='ordin' else '대한민국')
+                    or source.get('effective_date')!=effective
+                    or source.get('version_request',{}).get('MST',source.get('version_request',{}).get('ID'))!=version
+                    or source.get('verification_status')!='source_normalized'
+                    or source.get('coverage')!='full_body_capture'
+                    or source.get('source_reference',{}).get('target')!=target
+                    or source.get('current_legal_threshold') is not None
+                    or source.get('activation_enabled') is not False):
+                raise ValueError('full_packet_identity_mismatch')
+            captured = []
+            for p in source['provisions']:
+                if p.get('kind') not in ('Y','조문'):
+                    continue
+                captured.append(_row(law,version,effective,p['text_xml'],source['raw_sha256'],
+                    source['retrieved_at'],digest,'r8_approved_full_packet',
+                    source['promulgation_date'],source['amendment_id'],
+                    document_id=source['document_id'],coverage='full_body_capture'))
+            if not captured:
+                raise ValueError('empty_full_packet')
+            rows.extend(captured)
+            metadata.append(dict(law_id=law,version_id=version,effective_date=effective,
+                promulgation_date=source['promulgation_date'],document_id=source['document_id'],
+                retrieved_at=source['retrieved_at'],source_url=_source_url(target,version),
+                raw_response_sha256=source['raw_sha256'],retained_sha256=digest,
+                supplements_status='nodes_retained' if source.get('supplements_xml') else 'none_observed',
+                tables_status='nodes_retained' if source.get('tables_xml') else 'none_observed',
+                attachments_status='not_verified'))
+        except (InventoryUnavailable,OSError,ValueError,ET.ParseError,TypeError,KeyError):
+            failures.append(dict(law_id=law,version_id=version,reason='approved_packet_unavailable_or_invalid'))
+    return rows,metadata,failures
+
+
 def _bigrams(text):
     normalized = ''.join(c for c in unicodedata.normalize('NFKC',text).casefold() if c.isalnum())
     return Counter(normalized[i:i+2] for i in range(len(normalized)-1))
@@ -197,18 +250,20 @@ def _fallback(rows, query, limit=3):
     return [row for _,row in sorted(scores,key=lambda pair:(-pair[0],pair[1]['article_id']))[:limit]]
 
 
-def _manifest(rows):
+def _manifest(rows, full_metadata=()):
     result = []
     for law,(title,doc,target,prior) in P0.items():
         found = [row for row in rows if row['law_id']==law]
+        full = [item for item in full_metadata if item['law_id']==law]
         result.append(dict(law_id=law,title=title,document_id=doc,document_type=target,
                            jurisdiction='서울특별시' if target in ('ordin','plan','seoul_notice') else '대한민국',
-                           prior_full_capture_reported=prior,full_text_status='not_available',
-                           excerpt_status='retained_partial' if found else 'not_available',
+                           prior_full_capture_reported=prior,full_text_status='retained_body' if full else 'not_available',
+                           full_versions=full,
+                           excerpt_status='retained_partial' if any(row['coverage']=='selected_provisions_only' for row in found) else 'not_available',
                            versions=sorted({(row['version_id'],row['effective_date']) for row in found}),
                            supplements_status='not_available',tables_status='not_available',
                            attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
-                           reason='full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified'))
+                           reason=None if full else ('full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified')))
     return result
 
 
@@ -223,7 +278,8 @@ def retrieve(source, *, site_id, reference_date, review_topics):
     project = source['project_review']
     fields = project.get('basic_information',{}).get('fields',{})
     province = fields.get('시도')
-    project_type = normalize_project_scope(project.get('catalog_context',{}).get('project_type'))
+    raw_type = project.get('catalog_context',{}).get('project_type')
+    project_type = normalize_project_scope(raw_type)
     result = dict(contract_version='ax-legal-retrieval-1',site_id=site_id,reference_date=ref,
                   review_topics=topics,binding=binding,project_type=project_type,jurisdiction=province,
                   legal_outcome='needs_expert',current_legal_threshold=None,activation_enabled=False,
@@ -232,9 +288,16 @@ def retrieve(source, *, site_id, reference_date, review_topics):
     if (not site_id or binding['site_id']!=site_id or project.get('identity_conflict')
             or not binding['site_version'] or not binding['source_snapshot']
             or province not in ('서울','서울시','서울특별시')
-            or project_type not in ('redevelopment','reconstruction')):
+            or project_type not in ('redevelopment','reconstruction')
+            or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))):
         return result | dict(status='unsupported_scope',source_state='not_queried',
                              manifest=_manifest([]))
+    regulatory, regulatory_status = checked_regulatory_evidence(source)
+    spatial = regulatory.get('spatial') or regulatory
+    # Preserve the existing spatial evidence state, never promote a representative parcel to the whole project.
+    result['site_regulatory_context'] = dict(status=regulatory_status,
+        jurisdiction=spatial.get('jurisdiction'), planning=spatial.get('planning'),
+        scope='project_wide_applicability_unverified')
     laws = {law for topic in topics for law in TOPICS[topic][0]}
     rows = []
     source_state = {}
@@ -251,7 +314,15 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             source_state['database']='unavailable'
     else:
         source_state['database']='unconfigured'
-    result['manifest']=_manifest(rows)
+    full_metadata = []
+    if database_mode():
+        full_rows,full_metadata,failures = _full_rows(laws,ref)
+        rows.extend(full_rows)
+        result['missing'].extend(failures)
+        source_state['approved_full_packets']='partial_or_unavailable' if failures else ('available' if full_metadata else 'not_configured')
+    else:
+        source_state['approved_full_packets']='database_unconfigured'
+    result['manifest']=_manifest(rows,full_metadata)
     result['source_state']=source_state
     # Do not use a future edition or provision at an earlier review date.
     candidates = defaultdict(list)
@@ -277,7 +348,7 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             if len({row['text'] for row in duplicates})!=1:
                 result['missing'].append(dict(law_id=law,article_id=article,reason='conflicting_retained_article'))
             else:
-                selected[law].append(duplicates[0])
+                selected[law].append(sorted(duplicates,key=lambda row: row['coverage']!='full_body_capture')[0])
     for topic in topics:
         locators, query = TOPICS[topic]
         for law, wanted in sorted(locators.items()):
@@ -288,8 +359,9 @@ def retrieve(source, *, site_id, reference_date, review_topics):
                 result['missing'].append(dict(topic=topic,law_id=law,article_ids=missing,reason='direct_locator_missing'))
             # Fallback is only a reference candidate; never silently satisfies an exact locator.
             hits = [(row,'direct') for row in exact]
-            if not exact:
-                hits.extend((row,'bm25_reference_candidate') for row in _fallback(available,query))
+            if not exact or missing:
+                hits.extend((row,'bm25_reference_candidate') for row in _fallback(
+                    [row for row in available if row['article_id'] not in wanted],query))
             if not hits:
                 result['missing'].append(dict(topic=topic,law_id=law,reason='no_topic_match_in_retained_excerpt'))
             for row,method in hits:

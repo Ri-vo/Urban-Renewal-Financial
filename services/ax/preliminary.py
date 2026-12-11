@@ -5,6 +5,7 @@ from fractions import Fraction
 from domain.quantity import c1_engine
 from domain.finance.c1_finance_bridge import quantity_valuation
 from services.review_ui.project_review import initialize_development_plan, initialize_project_finance
+from services.review_ui.legal_retrieval import retrieve as retrieve_legal
 from services.x1_consumer import session
 from services.x1_consumer.finance_input import unsupported_totals
 from services.x1_consumer.sessions import SessionError
@@ -13,9 +14,11 @@ from .comparables import PURPOSES, collect
 
 
 def _purposes(intent):
-    if set(intent) - {'path', 'purposes', 'conditions', 'fixed'} or 'purposes' not in intent:
+    if set(intent) - {'path', 'purposes', 'conditions', 'fixed'}:
         raise SessionError('ax_invalid_purposes')
-    purposes = intent['purposes']
+    purposes = intent.get('purposes')
+    if 'purposes' not in intent and intent.get('path') == 'preliminary':
+        purposes = ['construction_cost', 'construction_duration', 'development_scale', 'public_sale_revenue']
     if (not isinstance(purposes, list) or not purposes or
             any(not isinstance(p, str) or p not in PURPOSES | {'public_sale_revenue'} for p in purposes) or
             len(set(purposes)) != len(purposes)):
@@ -59,8 +62,19 @@ def apply_conditions(request, intent):
             or any(not isinstance(k, str) or k not in CONDITIONS for k in fixed)
             or set(changes) & set(fixed)):
         raise SessionError('ax_unsupported_or_fixed_condition', 422)
+    far_fields = {'assumed_far_percent', 'assumed_far_gfa_m2'}
+    if len(far_fields & changes.keys()) > 1 or (far_fields & changes.keys() and far_fields & set(fixed)):
+        raise SessionError('ax_conflicting_development_conditions', 422)
     plan = request['plan']
     original = deepcopy(plan)
+    if ('general_sale' in changes and 'housing_units' not in changes and
+            changes['general_sale'] != (plan.get('allocations') or {}).get('general_sale')):
+        if 'housing_units' in fixed:
+            raise SessionError('ax_conflicting_development_conditions', 422)
+        # The old notice quantities cannot be applied to a different allocation.
+        # Reuse the existing reviewed supply prototype path if eligible.
+        plan['products'] = None
+        request['scenario']['price_rows'] = None
     for key, value in changes.items():
         if key in AREA:
             if not isinstance(value, str) or c1_engine.number(value, key, positive=True) is None:
@@ -144,6 +158,37 @@ def fill_supply(request, market, fixed):
     return None
 
 
+def condition_values(plan, keys):
+    values = {}
+    for key in keys:
+        if key in AREA:
+            values[key] = plan['areas'].get(key)
+        elif key == 'general_sale':
+            values[key] = (plan.get('allocations') or {}).get(key)
+        elif key == 'housing_units':
+            products = plan.get('products')
+            values[key] = None if products is None else {row['type_id']: row['units'] for row in products}
+        else:
+            values[key] = plan.get(key)
+    return values
+
+
+def legal_evidence(source, plan, purposes, changes):
+    topics = {'development_scale', 'area_definition'}
+    if 'public_sale_revenue' in purposes or {'total_units', 'general_sale', 'housing_units'} & changes.keys():
+        topics.add('housing_mix')
+    if {'assumed_far_percent', 'assumed_far_gfa_m2'} & changes.keys():
+        topics.add('far_relaxation')
+    try:
+        return retrieve_legal(source, site_id=plan['site_id'], reference_date=plan['reference_date'],
+                              review_topics=sorted(topics))
+    except (ValueError, KeyError, TypeError, OSError):
+        return dict(status='unavailable', dependency='#426', applicability='needs_expert',
+                    legal_outcome='needs_expert', current_legal_threshold=None,
+                    activation_enabled=False, review_topics=sorted(topics),
+                    reason='legal_retrieval_unavailable')
+
+
 def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None):
     purposes = _purposes(intent)
     view = envelope['view']
@@ -154,12 +199,24 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         request['plan']['total_units'] = original_total
     try:
         changes, fixed = apply_conditions(request, intent)
+        fixed_values = condition_values(view['request']['plan'], fixed)
+        if condition_values(request['plan'], fixed) != fixed_values:
+            raise ValueError('fixed condition changed during initialization')
         c1_engine.calculate(request['plan'])
     except (ValueError, TypeError):
         raise SessionError('ax_conflicting_development_conditions', 422) from None
     plan = request['plan']
-    physical_change = (plan.get('total_units') != view['request']['plan'].get('total_units') or
-                       any(plan['areas'].get(k) != view['request']['plan']['areas'].get(k) for k in AREA))
+    baseline_plan = view['request']['plan']
+    physical_change = (plan.get('total_units') != baseline_plan.get('total_units') or
+                       any(plan['areas'].get(k) != baseline_plan['areas'].get(k) for k in AREA) or
+                       any(plan.get(k) != baseline_plan.get(k) for k in ('allocations', 'products')))
+    if changes and physical_change:
+        # A modified plan does not inherit an observed notice's pricing applicability.
+        # Keep quantities and type IDs, but require a new eligible price basis.
+        for row in request['scenario'].get('price_rows') or []:
+            row['price_krw'] = None
+        request['budget']['base_evidence']['general_sale'] = dict(status='unknown', source_ref=None,
+            as_of=None, vat_basis='unknown', note=None)
     if physical_change and request.get('p33_construction_total') is not None:
         request.pop('p33_construction_total')
         request['budget']['base_evidence']['construction'] = dict(status='unknown', source_ref=None,
@@ -178,7 +235,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             and wanted <= shared_comparisons.keys()):
         evidence = deepcopy({key: shared_comparisons[key] for key in wanted})
     else:
-        evidence = collect(dict(view, request=request), wanted)
+        evidence = collect(dict(view, request=request), wanted, standard=True)
     if physical_change and 'construction_cost' in evidence:
         evidence['construction_cost']['candidate_applicability'] = (
             'Original project contract evidence requires reassessment for the modified plan.')
@@ -216,6 +273,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     request = initialize_project_finance(source, request, cost='construction_cost' in purposes and not physical_change,
                                          duration='construction_duration' in purposes)
 
+    if condition_values(request['plan'], fixed) != fixed_values:
+        raise SessionError('ax_conflicting_development_conditions', 422)
+    legal = legal_evidence(source, request['plan'], purposes, changes)
     missing, limitations = [], [
         'Candidate is a preview; no candidate apply operation is provided by this path.',
         'Legal applicability remains unconfirmed and requires expert review.',
@@ -275,7 +335,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
               'partial' if any(supported[p] for p in purposes) or assumptions or notice_ceiling is not None else 'insufficient_evidence')
     return dict(path='preliminary', status=status, operation_id=operation_id,
                 outcomes=outcomes, assumptions=assumptions, requested_conditions=changes, fixed=fixed,
-                legal=dict(state='unavailable', dependency='#426', applicability='needs_expert'),
+                legal=legal, fixed_values=fixed_values,
+                baseline_plan=deepcopy(baseline_plan),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                              revision=view['revision']),
                 construction_cost_krw=cost_value if 'construction_cost' in purposes else None,

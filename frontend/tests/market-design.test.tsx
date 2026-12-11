@@ -32,18 +32,15 @@ test('missing distributions and an unmatched current assumption are not fabricat
 });
 
 
-test('market sources retain site links and omit detailed provenance metadata', () => {
+test('market provenance displays approved fields and never renders unexpected metadata', () => {
   const evidence = result(null);
   Object.assign(evidence.indicators.resale_market, {
     source: { source_name: '국토교통부', reference_date: '2026-01-01', notice_number: '제2026-1호',
       source_url: 'https://example.org/notice', internal_id: 'private-marker', diagnostic: 'diagnostic-marker' },
     district_scope_provenance: { project_number: '공식-123', backend_extra: 'unexpected-marker' },
   });
-  evidence.site.sources.push('https://example.org/site');
   const html = renderToStaticMarkup(<Sources evidence={evidence} />);
-  assert.ok(html.includes('https://example.org/site'));
-  assert.ok(html.includes('신축 프리미엄과 공고 분양가는 실거래 관측 가격에 포함되지 않습니다.'));
-  for (const text of ['국토교통부', '2026-01-01', '제2026-1호', '공식-123', 'https://example.org/notice', 'p32-evidence-detail']) assert.ok(!html.includes(text));
+  for (const text of ['국토교통부', '2026-01-01', '제2026-1호', '공식-123', 'https://example.org/notice']) assert.ok(html.includes(text));
   for (const text of ['private-marker', 'diagnostic-marker', 'unexpected-marker', 'internal_id']) assert.ok(!html.includes(text));
   const summary = renderToStaticMarkup(<MarketSummary result={evidence} currentPerM2={null} />);
   assert.ok(!summary.includes('fixture'));

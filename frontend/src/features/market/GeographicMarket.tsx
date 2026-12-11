@@ -3,7 +3,7 @@ import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { FilterForm, defaultFilters, type Filters } from './MarketFilters';
 import { displayWon, exactWon } from '../finance/money-format';
-import { obj, Table, value, won } from './MarketEvidenceSections';
+import { obj, quartiles, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
 type Props = {
@@ -269,7 +269,20 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
           </Table>
           {market.observations.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllTrades(open => !open)}>
             {allTrades ? '10건만 보기' : `거래 ${market.observations.length - 10}건 더 보기`}</button></div>}
+          <details className="p32-evidence-detail"><summary>거래별 정밀 금액·공간 매칭 근거 ({market.observations.length}건)</summary>
+            <ul>{market.observations.map(row => <li key={row.id}>
+              {row.date} · {row.name ?? '미확인'} ({area(row.exclusive_m2)}㎡) · {exactWon(row.price_krw)} ({exactWon(row.krw_per_exclusive_m2)}/㎡) · {row.distance_m != null ? `지번 대표점 ${row.distance_m}m` : '행정지역'}{row.reb_id ? ' · REB 단지 대조' : ''}
+            </li>)}</ul>
+          </details>
         </>}
+        {(market.indistinguishable_rows || market.summary) && <details className="p32-evidence-detail">
+          <summary>가격 분포 및 거래 집계 기준</summary>
+          {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}
+          {market.summary && <>
+            <p>거래 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.transaction_weighted_krw_per_exclusive_m2))}</p>
+            <p>단지 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.complex_weighted_krw_per_exclusive_m2))}</p>
+          </>}
+        </details>}
         {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
       </section>
       {observation && session && <section className="p32-price-assumption"><h3>사업수지 가격 가정</h3>

@@ -55,3 +55,12 @@ Finance는 검색과 사업지 후보, 시설·공시 상세 및 원문을 제�
 관계 미확인 참조는 `user_confirmed_reference`이며 `assumed` 상태다. 공식 관계를 확인한 경우에도 UI에서 참조로 선택하면 가정으로 표시한다. 시설 ID가 확인된 서로 다른 PF 근거는 하나의 대출에 섞지 않는다. 시설 식별이 없으면 동일 시설인지 판정하지 않으며 합산하지 않는다. 이 값은 실제 대출 승인이나 사업지 관계의 증명이 아니다.
 
 E-2는 `frontend/src/features/finance/pf-contract.ts`의 관측·채택 표현과 `PfEvidenceSearch` 컴포넌트, 위 읽기 및 채택 API를 재사용할 수 있다. Management와 Risk에 검색 UI 및 각 화면의 세션 소유권을 연결하는 작업은 E-2 범위다. 이 실행은 운영 DB를 수정하거나 운영 조회를 검증하지 않는다.
+
+
+## 원본 ZIP 및 시설 alias — production.3 (#297)
+
+OpenDART의 압축 응답/입력은 기존 8,000,000 bytes 제한을 유지한다. PF의 압축 해제 문서에는 별도 제한을 적용한다: 멤버당 16,000,000 bytes, 전체 대상 문서 합계 32,000,000 bytes, ZIP 전체 엔트리 100개, 멤버별 압축 해제 비율 100배. 메타데이터와 실제 읽은 바이트 수를 모두 검사하고 한 멤버씩 처리한다. 중복 문서 이름·암호화·손상·미지원 압축 및 예산 초과는 거절한다. 디스크에 ZIP 경로를 추출하지 않는다. 다른 OpenDART API의 공통 MAX_BYTES는 변경하지 않는다.
+
+일반 원본의 줄 단위 연구 alias는 같은 멤버/줄에 여러 레코드·열·차주·트랜치 문맥이 있으면 적용하지 않는다. 값과 field_source는 보존하되 reviewed_facility=null, facility_link_status=unresolved, facility_link_reasons=[ambiguous_legacy_row_alias]로 반환하며 구조화 식별자로도 임의 재결합하지 않는다. 기존 줄 근거에서 올바른 열을 추정하지 않는다. 단일 레코드라도 검토된 원본 ZIP 해시가 유일하게 일치해야 alias를 사용하며, 해시가 없거나 복수 판본이면 legacy_alias_source_version_unverified로 미확정 유지한다. 시설 alias가 없다는 이유로 독립 관측값을 null로 만들지는 않는다. 미검증·차단 상태 및 계산 채택 규칙은 그대로 유지한다.
+
+명시적으로 검토된 보존 연구 ID와 수동 근거의 기존 경로는 변경하지 않는다. production.3는 새로운 관측 ID를 사용하며 production.1/.2 조회·검증 호환을 유지한다. 기존 DB 관측을 덮어쓰거나 소급 변환하지 않는다. 재적재 시 구판과 새 판본이 공존하며, API는 추가 facility_link 상태/사유를 전체 payload로 전달한다. 값 보존이나 ZIP 처리 성공이 시설 확인·공식 사업지 연결·실제 금융 승인이라는 뜻은 아니다.

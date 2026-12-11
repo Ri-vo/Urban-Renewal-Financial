@@ -493,6 +493,15 @@ def _location_filter_condition(location_filter, located_ids, usable_location):
     raise ValueError()
 
 
+def _catalog_location_order(located_ids):
+    condition, args = _location_filter_condition('located', located_ids, True)
+    return f'CASE WHEN {condition} THEN 0 ELSE 1 END, p.source_row, p.snapshot_id', args
+
+
+def _catalog_location_state(catalog_id, located_ids, usable_location):
+    return 'located' if catalog_id in located_ids else ('unlocated' if usable_location else 'unknown')
+
+
 def _review_filter_condition(review_filter, eligible_pairs):
     # Client-supplied eligible_ids is a workspace UI filtering hint only, never an authorization decision.
     if not review_filter:
@@ -529,13 +538,16 @@ def catalog(query, *, today=None):
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
         allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
-                   'location', 'review', 'eligible_ids', 'check_ids'}
+                   'location', 'review', 'eligible_ids', 'check_ids', 'location_priority'}
         limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
         if set(params) - allowed or any(
                 len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
             raise ValueError()
         values = {k: v[0].strip() for k, v in params.items()}
         mode, sel1, sel2 = _parse_catalog_edition(values.get('edition'))
+        if values.get('location_priority', '0') not in {'0', '1'}:
+            raise ValueError()
+        location_priority = values.get('location_priority') == '1'
         location_filter = values.get('location') or None
         if location_filter and location_filter not in {'located', 'unlocated', 'unknown'}:
             raise ValueError()
@@ -583,9 +595,10 @@ def catalog(query, *, today=None):
                 sg_cond, sg_params = _stage_group_condition(db, sg_scope, sg_args, stage_groups)
                 conditions.append(sg_cond)
                 args.extend(sg_params)
-            if location_filter:
+            loc_ids, usable_loc = set(), False
+            if location_filter or location_priority:
                 if regional:
-                    reg_located = {
+                    loc_ids = {
                         f'{snapshot}:{row}' for row, in db.execute(
                             """SELECT p.source_row FROM catalog.redevelopment_projects p
                                JOIN evidence.source_records r
@@ -596,10 +609,11 @@ def catalog(query, *, today=None):
                             (snapshot,),
                         ).fetchall()
                     }
-                    loc_cond, loc_args = _location_filter_condition(location_filter, reg_located, True)
+                    usable_loc = True
                 else:
                     loc_ids, usable_loc = located_catalog_ids(db, snapshot, source, manifest)
-                    loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
+            if location_filter:
+                loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
                 conditions.append(loc_cond)
                 args.extend(loc_args)
             rev_cond, rev_args = _review_filter_condition(review_filter, eligible_pairs)
@@ -609,9 +623,10 @@ def catalog(query, *, today=None):
             where = ' AND '.join(conditions)
             total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}', args).fetchone()
             offset = (page-1)*size
+            order, order_args = _catalog_location_order(loc_ids) if location_priority else ('p.source_row', [])
             rows = [] if offset >= total else db.execute(
-                f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY p.source_row LIMIT %s OFFSET %s',
-                [*args, size, offset]).fetchall()
+                f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s',
+                [*args, *order_args, size, offset]).fetchall()
             matched_checks = []
             if has_check_ids and check_pairs and total > 0:
                 chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
@@ -636,9 +651,9 @@ def catalog(query, *, today=None):
                 raise InventoryUnavailable('catalog_snapshot_mismatch')
             output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
                       for ordinal, raw in rows]
-            if location_filter:
+            if location_filter or location_priority:
                 for item in output:
-                    item['location_state'] = location_filter
+                    item['location_state'] = _catalog_location_state(item['catalog_id'], loc_ids, usable_loc)
             stale = bool(source['reference_date'] and
                          (today or date.today()) > date.fromisoformat(source['reference_date']) + timedelta(days=365))
             response = {'contract_version': 'atlas-r6-catalog-v1', 'mode': 'catalog_only',
@@ -715,11 +730,13 @@ def catalog(query, *, today=None):
             sg_cond, sg_params = _stage_group_condition(db, scope_sql, scope_args, stage_groups)
             conditions.append(sg_cond)
             args.extend(sg_params)
-        if location_filter:
+        loc_ids, usable_loc = set(), False
+        if location_filter or location_priority:
             loc_ids, usable_loc = located_catalog_ids(
                 db, nat_snapshot, nat_source, manifest,
                 reg_snapshot=reg_snapshot, nat_to_regs=nat_to_regs, reg_to_nat=reg_to_nat,
             )
+        if location_filter:
             loc_cond, loc_args = _location_filter_condition(location_filter, loc_ids, usable_loc)
             conditions.append(loc_cond)
             args.extend(loc_args)
@@ -733,13 +750,15 @@ def catalog(query, *, today=None):
             f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}',
             args).fetchone()
         offset = (page - 1) * size
+        order, order_args = (_catalog_location_order(loc_ids) if location_priority else
+                             ('(p.snapshot_id != %s), p.source_row, p.snapshot_id', [nat_snapshot]))
         rows = [] if offset >= total else db.execute(
             f'''SELECT p.snapshot_id, p.source_row, p.attributes
                 FROM catalog.redevelopment_projects p
                 WHERE {where}
-                ORDER BY (p.snapshot_id != %s), p.source_row, p.snapshot_id
+                ORDER BY {order}
                 LIMIT %s OFFSET %s''',
-            [*args, nat_snapshot, size, offset]).fetchall()
+            [*args, *order_args, size, offset]).fetchall()
         matched_checks = []
         if has_check_ids and check_pairs and total > 0:
             chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
@@ -774,8 +793,8 @@ def catalog(query, *, today=None):
                 item['regional_catalog_ids'] = linked_ids
         else:
             item = catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}'])
-        if location_filter:
-            item['location_state'] = location_filter
+        if location_filter or location_priority:
+            item['location_state'] = _catalog_location_state(item['catalog_id'], loc_ids, usable_loc)
         output.append(item)
 
     nat_clean = _clean_source(nat_source)

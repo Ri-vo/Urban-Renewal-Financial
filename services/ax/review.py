@@ -293,7 +293,7 @@ def review(reverse, context, envelope, operation_id, intent):
     comparisons, failures = {}, []
     if not identity_conflict:
         for purposes in ({'construction_cost', 'construction_duration', 'development_scale'}, {'market'}):
-            result = attempt(lambda: collect(view, purposes))
+            result = attempt(lambda: collect(view, purposes, standard=True))
             if result.get('status') == 'unavailable':
                 failures.append(dict(purposes=sorted(purposes), reason=result['reason']))
             else:
@@ -360,8 +360,8 @@ def review(reverse, context, envelope, operation_id, intent):
     limits = [
         dict(section='macro', reason='macro_producer_not_connected'),
         dict(section='economics', reason='standard_bilateral_comparison_not_implemented'),
-        dict(section='market', reason='standard_old_new_price_comparison_not_implemented'),
-        dict(section='contracts', reason='standard_contract_history_comparison_not_implemented'),
+        dict(section='market', reason='standard_area_comparison_presentation_pending'),
+        dict(section='contracts', reason='standard_contract_history_presentation_pending'),
         dict(section='legal', reason='ax426_retrieval_not_connected'),
         dict(section='risk', reason='ax411_rate_and_schedule_not_connected'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
@@ -390,7 +390,9 @@ def review(reverse, context, envelope, operation_id, intent):
     market = comparisons.get('market') or {}
     market_analysis = (market.get('observations') or {}).get('analysis') or {}
     market_values = bool(market_analysis.get('observations') or
-                         (market.get('reviewed_supply') or {}).get('prototypes'))
+                         (market.get('reviewed_supply') or {}).get('prototypes') or
+                         (market.get('area_comparison') or {}).get('rows') or
+                         ((comparisons.get('construction_cost') or {}).get('contract_history') or {}).get('histories'))
     profile_values = any(row['value'] not in (None, '', [], {}) for row in profile['rows']
                          if row['field'] not in ('reference_date', 'allocations', 'areas'))
     has_values = bool(profile_values or comparable_values or market_values or

@@ -113,3 +113,8 @@ reference-only; dependent finance cost, margins, coverage and cash results
 are not supported in that case. The report includes flat C1 development and
 construction reference rows, section-to-table IDs, and source-scoped follow-up
 items from AX-408/410/412. No new producer calculation is introduced.
+
+
+### #409 Standard evidence
+
+The `comparables` and `review` paths request Standard evidence explicitly; preliminary/diagnostic collection stays on the existing Minimal contract unless shared results are supplied. `market.area_comparison` (`ax409-market-1`) provides full selected P32 district transactions in half-open 5 m² bands, ages 21+ and 0–5 at transaction time, source/period/coverage, and reviewed initial notice models/price maxima and public-sale composition. Three transactions are required for distributions; sparse complex coverage remains explicit. Sample version and up to five example observation IDs per cohort identify the selected capture without copying all transaction IDs into the snapshot. Direct existing-property identity is not established by this path. `construction_cost.contract_history` (`ax409-contract-history-1`) preserves explicit retained predecessor links and independent reference observations; unknown lineage, VAT, whole amount or participation blocks nominal changes. Rates require matching receipt URL and document hash in the retained research edition; no new CCI correction. A nominal difference is not a scope-adjusted construction-cost change. The review snapshot carries both structures; presentation and runtime/integration checks remain #427 Standard. No adoption or storage changes.

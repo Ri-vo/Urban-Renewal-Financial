@@ -27,11 +27,13 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
     purposes = _purposes(intent)
     if 'public_sale_revenue' in purposes or set(intent) != {'path', 'purposes'}:
         raise SessionError('ax_invalid_purposes')
-    results = collect(envelope['view'], purposes)
+    results = collect(envelope['view'], purposes, standard=True)
     outcomes = {}
     for purpose, item in results.items():
         if purpose.startswith('construction_'):
             state = item['evidence']['classification']
+            if state not in ('direct_contract_evidence', 'supported_benchmark', 'reference_only') and (item.get('contract_history') or {}).get('histories'):
+                state = 'partial'
         elif purpose == 'development_scale':
             state = item['classification']
         else:

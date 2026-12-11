@@ -22,12 +22,14 @@ REVIEWED_BINDINGS = {
 # Additional scope evidence is specific to the DEV1 input hash, not just the Site.
 REVIEWED_COMPARISONS = {}
 
-RETAINED_CONTRACTS = """SELECT jsonb_build_object(
+CONTRACT_ROWS = """SELECT jsonb_build_object(
     'edition', d.snapshot_id, 'record_id', d.record_key, 'receipt_no', d.receipt_no,
     'source_id', s.source_id, 'source_sha256', s.sha256, 'status', d.status, 'issuer', d.issuer,
     'project_name', d.project_name, 'publication_date', d.publication_date, 'observation', d.attributes)
     FROM evidence.contract_disclosures d JOIN evidence.source_snapshots s USING(snapshot_id)
-    WHERE s.status='observed'
+    WHERE s.status='observed'"""
+
+RETAINED_CONTRACTS = CONTRACT_ROWS + """
       AND COALESCE(d.attributes->>'classification', '') <> 'termination'
       AND COALESCE((d.attributes->>'is_latest_valid')::boolean, true)"""
 
@@ -57,6 +59,50 @@ def retained_reference_search(query, *, connect=connection):
                           ' ORDER BY d.publication_date DESC NULLS LAST,d.snapshot_id,d.record_key LIMIT 101',
                           [values[0].strip() for values in filters.values()]).fetchall()
     return {'scope': 'reference', 'items': [row for row, in rows[:100]], 'truncated': len(rows) > 100}
+
+
+def retained_contract_history(anchors, region=None, *, connect=connection):
+    """Bounded reference lookup; include superseded receipts only by explicit lineage."""
+    with connect() as db:
+        regional = []
+        if region:
+            province, _, district = region.partition(' ')
+            if district:
+                regional = [row for row, in db.execute(
+                    RETAINED_CONTRACTS + """ AND d.attributes->>'province'=%s
+                    AND d.attributes->>'district'=%s
+                    AND COALESCE(d.attributes->>'classification','') IN ('corrected','amendment')
+                    ORDER BY d.publication_date DESC NULLS LAST,d.snapshot_id,d.record_key LIMIT 6""",
+                    (province, district)).fetchall()]
+        starts = [dict(row, relationship='regional_reference') for row in regional[:5]]
+        starts = list(anchors) + starts
+        result, seen = [], set()
+        for row in starts:
+            key = (row.get('edition'), row.get('receipt_no'))
+            if key in seen:
+                continue
+            seen.add(key)
+            chain = [row]
+            reason = None
+            for _ in range(8):
+                obs = chain[-1].get('observation') or {}
+                if obs.get('classification') == 'initial':
+                    break
+                previous = obs.get('amendment_receipt_no')
+                if not previous or previous in {item.get('receipt_no') for item in chain}:
+                    reason = 'explicit_predecessor_missing_or_cycle'
+                    break
+                matches = db.execute(CONTRACT_ROWS + """ AND d.snapshot_id=%s AND d.receipt_no=%s
+                    ORDER BY d.record_key LIMIT 2""", (row.get('edition'), previous)).fetchall()
+                if len(matches) != 1:
+                    reason = 'predecessor_missing_or_ambiguous_in_edition'
+                    break
+                chain.append(matches[0][0])
+            else:
+                reason = 'history_depth_limit'
+            result.append(dict(relationship=row.get('relationship'), chain=list(reversed(chain)),
+                               reason=reason))
+        return dict(histories=result, regional_truncated=len(regional) > 5)
 
 
 def _name(value):

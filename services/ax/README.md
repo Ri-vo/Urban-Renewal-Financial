@@ -51,8 +51,8 @@ ProjectReview의 `EVIDENCE_FIELDS`와 `supply_announcements`, `housing_models`�
 No current eligible Run is required for assumption/evidence diagnosis; current financial
 metrics, sensitivity and reverse search require the existing validated Run.
 Optional `goal` uses the P33 target format for supported coverage, scoped margins,
-funding and cash-deficit metrics. Without a user goal, direct-cost coverage >= 1
-is a modeled cost-coverage condition, not a bidding acceptance criterion.
+funding and cash-deficit metrics. Without a user goal, no acceptance threshold or P33 search is introduced. The default
+review uses limited hypothetical sensitivity results, including the existing +10% cost shock.
 Optional `price_row_id` and `sale_price_krw` (exact KRW string per dwelling) specify
 one hypothetical price change; other price rows are fixed. Multiple eligible rows
 are not implicitly selected for reverse search. Existing Fixed Stress cost-only
@@ -64,8 +64,7 @@ a global optimum. Stable child operation IDs reuse identical existing engine
 results on the same binding. Existing apply contract is required for any adoption.
 Reference notice maxima remain reference-only; no inferred contract rate or VAT.
 Priorities use X1's available per-metric missing_inputs and preserve global missing
-inputs separately; AX-403's additional dependency and AX-411's rate/schedule
-producers are not duplicated. Current session observations are used without a
+inputs separately. AX-411's common producer is reused by diagnosis and the review. Current session observations are used without a
 new disclosure search. Related missing inputs on evidence findings are aliases
 to the existing engine's recorded gaps, not a second dependency graph or assurance
 that a single evidence check resolves a metric. Equal eligible comparison values
@@ -76,9 +75,8 @@ some usable evidence or metrics exist but selected work is incomplete, and
 `blocked` means neither usable comparison/conflict evidence nor financial metrics
 is available. Each analysis also reports `analysis_status`; a completed P33
 infeasible grid is a supported analysis, not a satisfied target. Price scenarios
-not requested and pending #411 producers remain explicitly unavailable but do not
-by themselves make the implemented selected scope incomplete. No new analyses
-or automatic price scenarios are added.
+not available remain explicit. Default price sensitivity uses one eligible row (largest quantity, stable row ID tie break; duplicate row IDs block selection). It is not an all-price shock.
+No PF balance or contractual feasibility is inferred.
 Structured assumption findings, sensitivity/reverse results, priorities and
 review conditions are intended for #427/#429/#430 consumption.
 Implementation only; runtime, regression, actual data and Gemini checks are
@@ -100,8 +98,8 @@ preliminary only for an identical request and complete purpose set. Existing
 risk analysis uses the current session, not the candidate. PF candidates are
 bounded reference observations, not applied rates. No LLM explanation call,
 new persistence, UI, export engine or new calculation model is introduced.
-Standard old/new prices, contract history, bilateral deltas, Macro, AX-411 and
-AX-426 connections remain explicitly pending; this does not close #427.
+Standard old/new prices, contract history, bilateral deltas, Macro and AX-426
+connections remain explicitly pending; this does not close #427.
 Integration/runtime/actual-data validation is deferred to the Minimal AX
 combined verification.
 
@@ -118,3 +116,60 @@ items from AX-408/410/412. No new producer calculation is introduced.
 ### #409 Standard evidence
 
 The `comparables` and `review` paths request Standard evidence explicitly; preliminary/diagnostic collection stays on the existing Minimal contract unless shared results are supplied. `market.area_comparison` (`ax409-market-1`) provides full selected P32 district transactions in half-open 5 m² bands, ages 21+ and 0–5 at transaction time, source/period/coverage, and reviewed initial notice models/price maxima and public-sale composition. Three transactions are required for distributions; sparse complex coverage remains explicit. Sample version and up to five example observation IDs per cohort identify the selected capture without copying all transaction IDs into the snapshot. Direct existing-property identity is not established by this path. `construction_cost.contract_history` (`ax409-contract-history-1`) preserves explicit predecessor links or retained supersession corroborated by original filing date, issuer/project/party and publication order. It distinguishes observed whole amounts, evidence-backed derived whole amounts and same-share issuer-only changes. Unknown lineage, VAT or amount basis blocks nominal changes. Retained supersession is not newly verified official lineage. Rates require matching receipt URL and document hash in the retained research edition; no new CCI correction. A nominal difference is not a scope-adjusted construction-cost change. The review snapshot carries both structures; presentation and runtime/integration checks remain #427 Standard. No adoption or storage changes.
+
+
+## AX-05/06 Standard common producer (draft integration)
+
+The existing structured `adjust` path with a P33 `goal` or `goals` array delegates
+to the same producer as `diagnose`; legacy housing-type adjust is unchanged.
+`fixed` contains named current inputs to retain, `allowed_variables` restricts
+the variable families (sale_price, construction_cost, schedule, interest_rate),
+and optional `search_bounds` maps P33 variable IDs to lower/upper/step KRW
+integer strings. Default grids are explicitly hypothetical and not market feasibility.
+An eligible row must be unique or explicitly identified. Explicit cost alternatives use
+`construction_total_krw` or `construction_rate_krw_m2` (integer string, matching the current basis).
+A monthly shortfall goal permits up to four same-horizon independent schedule alternatives
+when not fixed. No user goal means
+no acceptance condition or reverse search.
+
+`alternatives` contains at most 10 independent, same-horizon conditional
+scenarios; no combinations, no debt roll-forward or automatic adoption:
+- sale_shift: months (signed integer, nonzero, at most 12).
+- payment_transfer: from_index, to_index, bps (positive integer), using current
+  explicit payment rows. Existing schedule validation remains authoritative.
+- construction_payment: pattern (uniform or mid_concentrated), optional
+  construction_end within the existing horizon. Fixed duration is respected.
+- interest_rate: baseline_rate_bps, alternative_rate_bps, source_note and basis.
+  monthly_balance_assumption requires monthly_balances with month, balance_krw,
+  linked_interest_krw per affected month; average_balance_assumption requires
+  average_balance_krw, months, linked_interest_krw and an existing total/range
+  cost assumption. All amounts/rates in these scenario terms are integers.
+  The basis is an explicit conditional user assumption, not a PF observation.
+  Linked baseline interest must reconcile; fees and unlinked costs are unchanged.
+  Total/range remains total/range. No imputed monthly allocation.
+
+Scenarios use existing X1 binding/calculate, compare supported metrics, keep
+range endpoints separate and retain missing reasons. Equal candidate input
+hashes share the same calculation within one request. P33 and existing Risk
+retain their own stable operation identities. A P33 grid point is not rerun by
+Risk just to repeat target metrics. The report receives the diagnosis result
+and the same PF reference lookup (no second query). Macro reference remains
+unconnected: the current repository tree and search did not identify a verified
+Macro rate producer. Standalone schedule/rate previews with changed supported
+results retain a server-owned candidate in the existing P33 result/apply
+lifecycle; the existing confirmed apply route forks and recalculates, verifies
+full supported impact, and never changes the original. Default reports do not
+register or expose these approval references. Runtime approval verification remains pending. No runtime/production validation
+has been performed in this draft.
+
+Optional fixed_values checks current construction duration (months), total
+units or general-sale units against the user-stated integer. Unknown or mismatched
+values block economic adjustment instead of silently changing them. Natural-language
+schema can express explicit alternatives and multiple goals; the structured server
+contract remains authoritative. Actual Gemini interpretation is unverified.
+
+Default reports do not rerun #410 candidate Finance. Compatible candidate and
+current results are compared using the existing comparison-basis definition;
+notice-maxima dependent metrics stay suppressed. AX diagnosis exposes current
+engine metric gaps with scope/range/missing-input distinctions; any additional
+#403 production path is not duplicated. No Macro source is invented.

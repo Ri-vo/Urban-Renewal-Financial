@@ -1,15 +1,15 @@
 """Read-only AX-06 diagnosis over the current review and existing analysis engines."""
 from collections import defaultdict
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from fractions import Fraction
 import json
 
-from services.data_adapter.service import digest
 from services.x1_consumer.p33 import exact, integer, target
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import collect
 from .evidence import observation_conflicts
+from .economics import decimal, produce, validate_intent, pf_reference, attempt, fixed_value_checks
 
 COVERAGE = 'construction_cost_coverage_ratio'
 GOALS = {COVERAGE, 'construction_and_financing_cost_coverage_ratio',
@@ -23,23 +23,8 @@ FIELDS = {'construction_contract', 'construction_cost_amendment', 'development_p
           'general_sale_units', 'housing_models', 'supply_announcements'}
 
 
-def decimal(value):
-    if value is None or isinstance(value, bool):
-        return None
-    try:
-        number = Decimal(str(value))
-        return number if number.is_finite() else None
-    except (InvalidOperation, ValueError):
-        return None
-
-
 def unit(metric):
     return 'ratio' if metric in RATIOS else 'KRW'
-
-
-def operation_id(baseline, kind, terms):
-    # Existing engine idempotency: identical inputs and binding reuse their result.
-    return 'axd-' + kind + '-' + digest(dict(baseline=baseline, terms=terms))[:48]
 
 
 def numeric_difference(applied, reference):
@@ -139,7 +124,7 @@ def assumptions(view, comparisons, project):
     return result
 
 
-def research_items(view, conflicts, findings, metrics, target_metric):
+def research_items(view, conflicts, findings, metrics, target_metrics):
     result = view.get('result') if view.get('calculation_state') == 'current' else None
     result = result or {}
     by_input = defaultdict(set)
@@ -153,7 +138,7 @@ def research_items(view, conflicts, findings, metrics, target_metric):
                 if detail.get('reason'):
                     reasons[field].add(detail['reason'])
     priorities = [dict(field=field, affected_metrics=sorted(affected),
-                       priority='P1' if affected & (CORE | {target_metric}) else 'P2',
+                       priority='P1' if affected & (CORE | target_metrics) else 'P2',
                        reasons=sorted(reasons[field]), state='unconfirmed',
                        limitation='All other required inputs must also be available.')
                   for field, affected in sorted(by_input.items())]
@@ -207,18 +192,10 @@ def target_condition(rule, metrics, binding, origin):
                 origin=origin, binding=binding)
 
 
-def attempt(fn):
-    try:
-        return fn()
-    except SessionError as error:
-        # Stale sessions must abort the whole diagnosis rather than mix results.
-        if error.code == 'risk_baseline_changed':
-            raise
-        return dict(status='blocked', reason=error.code)
-
-
 def analysis_state(item):
     """Normalize existing engine outcomes without treating infeasibility as failure."""
+    if item.get('analysis_status') in ('supported', 'partial', 'blocked'):
+        return item['analysis_status']
     if 'result' not in item:
         status = item.get('status')
         if status in ('solved', 'all_feasible', 'infeasible'):
@@ -242,10 +219,11 @@ def analysis_state(item):
     return 'partial' if reply.get('state') == 'calculating' else 'blocked'
 
 
-def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, rule):
+def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, target_metrics):
     """Assess the implemented, selected scope; pending producers remain explicit."""
-    selected = [item for item in sensitivity if item.get('kind') not in ('interest_rate', 'schedule')
-                and (item.get('kind') != 'sale_price' or intent.get('sale_price_krw') is not None)]
+    selected = [item for item in sensitivity if item.get('terms') is not None
+                or item.get('kind') == 'construction_cost'
+                or (item.get('kind') == 'sale_price' and intent.get('sale_price_krw') is not None)]
     selected += [item for item in reversals if not (
         item.get('variable') == 'sale_price_krw' and item.get('reason') == 'price_row_not_unique'
         and intent.get('price_row_id') is None)]
@@ -258,50 +236,15 @@ def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, 
     if not usable_metrics:
         return 'partial' if usable_evidence else 'blocked'
     if (limitations or not usable_evidence
-            or any(metrics.get(name) is None for name in CORE | {rule['metric']})
+            or any(metrics.get(name) is None for name in CORE | target_metrics)
             or not selected or any(analysis_state(item) != 'supported' for item in selected)):
         return 'partial'
     return 'supported'
 
 
-def reverse_search(reverse, baseline, context, variable, row_index, current, rule):
-    value = decimal(current)
-    if value is None or value <= 0:
-        return dict(status='blocked', reason='baseline_variable_unavailable')
-    center = int(value)
-    step = max(1, center // 10)
-    lower = max(0, center - 5 * step)
-    # Preserve the complete finite grid, and its exact bounds in the response.
-    upper = lower + 15 * step
-    if upper >= 10**16:
-        return dict(status='blocked', reason='grid_outside_wire_integer_range')
-    terms = dict(variable=variable, price_row=row_index, lower=str(lower), upper=str(upper),
-                 step=str(step), targets=[rule])
-    op = dict(baseline=baseline, operation_id=operation_id(baseline, 'reverse', terms))
-    reply = attempt(lambda: reverse.dispatch(baseline['session_id'], 'run', dict(op, **terms)))
-    return dict(variable=variable, baseline_value=current, search=terms,
-                scope='finite_grid_only', status=reply.get('status'),
-                reason=reply.get('reason'), best=reply.get('best'),
-                baseline_impact=reply.get('baseline_impact'), candidate=reply.get('candidate'),
-                regions=reply.get('regions'), operation=op,
-                approval=dict(op, candidate_hash=reply['candidate_hash']) if reply.get('candidate_hash') else None)
-
-
-def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None):
-    if set(intent) - {'path', 'goal', 'price_row_id', 'sale_price_krw'}:
-        raise SessionError('ax_invalid_diagnose_input')
-    row_id, scenario_price = intent.get('price_row_id'), intent.get('sale_price_krw')
-    if row_id is not None and (not isinstance(row_id, str) or not row_id or len(row_id) > 128):
-        raise SessionError('ax_invalid_diagnose_input')
-    if scenario_price is not None and (row_id is None or integer(scenario_price) < 0):
-        raise SessionError('ax_invalid_diagnose_input')
-    rule = intent.get('goal')
-    if rule is not None:
-        metric, _, _ = target(rule)
-        if metric not in GOALS:
-            raise SessionError('ax_unsupported_diagnose_goal', 422)
-    else:
-        rule = dict(metric=COVERAGE, op='>=', value=dict(numerator='1', denominator='1'))
+def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True):
+    rules = validate_intent(intent)
+    target_metrics = {rule['metric'] for rule in rules}
     view = envelope['view']
     project = (view.get('source') or {}).get('project_review') or {}
     binding = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
@@ -332,77 +275,71 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         context = None
         limitations.append(dict(reason=error.code))
     metrics, sensitivity, reversals = {}, [], []
+    fixed_checks = fixed_value_checks(view, intent.get('fixed_values', {}))
     if context:
         baseline = json.loads(json.dumps(context['baseline']))
         if baseline['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)
         binding['run'] = baseline
         metrics = context['current']['metrics']
-        store = reverse.store
-        if metrics.get('cost_before_finance') is not None:
-            terms = dict(version='fixed-stress-1', mode='cost_only', construction_increase_percent=10,
-                         receipt_delay_months=0, sales_start={}, streams=[], financing_fixed=True)
-            sensitivity.append(dict(kind='construction_cost', terms=terms,
-                                    result=attempt(lambda: store.run_fixed_stress(
-                                        baseline, operation_id(baseline, 'auto-stress', terms), terms,
-                                        automatic=True)),
-                                    assumption_origin='ax_default_scenario', user_confirmed=False,
-                                    scope='hypothetical_cost_shock_financing_held_fixed'))
-        else:
-            sensitivity.append(dict(kind='construction_cost', status='blocked', reason='construction_cost_unavailable'))
-        rows = [(i, row) for i, row in enumerate(context['rows']) if row.get('id')
-                and type(row.get('units')) is int and row['units'] > 0
-                and decimal(row.get('value')) is not None and decimal(row['value']) > 0]
-        chosen = [(i, row) for i, row in rows if row['id'] == row_id] if row_id else rows
-        if scenario_price is not None and len(chosen) == 1:
-            _, row = chosen[0]
-            terms = dict(row_id=row['id'], values=[integer(scenario_price)])
-            sensitivity.append(dict(kind='sale_price', terms=terms,
-                                    result=attempt(lambda: store.run_risk(
-                                        baseline, operation_id(baseline, 'price', terms), 'sale_price',
-                                        terms['values'], row_id=row['id'])),
-                                    scope='explicit_single_row_scenario_other_prices_fixed'))
-        else:
-            sensitivity.append(dict(kind='sale_price', status='blocked',
-                                    reason='explicit_comparable_price_scenario_required' if scenario_price is None
-                                    else 'price_row_not_unique'))
-        if metrics.get(rule['metric']) is not None:
-            if len(chosen) == 1:
-                index, row = chosen[0]
-                reversal = reverse_search(reverse, baseline, context, 'sale_price_krw', index, row['value'], rule)
-                reversal['row_id'] = row['id']
-                reversals.append(reversal)
-            else:
-                reversals.append(dict(variable='sale_price_krw', status='blocked', reason='price_row_not_unique'))
-            for variable, value in context['variables'].items():
-                reversals.append(reverse_search(reverse, baseline, context, variable, 0, value, rule))
-        else:
-            reversals.append(dict(status='blocked', reason='goal_metric_unavailable', metric=rule['metric']))
+        produced = produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval)
+        fixed_checks = produced.get('fixed_value_checks', [])
+        sensitivity, reversals = produced['sensitivity'], produced['reversals']
     else:
         sensitivity.append(dict(status='blocked', reason='eligible_current_run_required'))
-        reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
-    # #411 owns the schedule and rate producer. Do not calculate these by
-    # changing the annual-rate metadata, or manufacture a monthly schedule.
-    sensitivity.extend(dict(kind=kind, status='unsupported', reason='ax411_producer_not_connected')
-                       for kind in ('interest_rate', 'schedule'))
-    priorities = research_items(view, conflicts, findings, metrics, rule['metric'])
-    conditions = [target_condition(rule, metrics, binding,
-                                   'user_goal' if 'goal' in intent else 'direct_cost_coverage_not_bid_approval')]
+        if rules:
+            reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
+    priorities = research_items(view, conflicts, findings, metrics, target_metrics)
+    gaps = ((view.get('result') or {}).get('unavailable_metrics') or {}
+            if view.get('calculation_state') == 'current' else {})
+    metric_gaps = []
+    for name, detail in sorted(gaps.items()):
+        if not isinstance(detail, dict):
+            continue
+        reason = detail.get('reason')
+        category = ('scope_excluded' if reason == 'finance_cost_excluded' else
+                    'range_only' if reason == 'finance_cost_range_only' else
+                    'scope_or_meaning_unresolved' if reason in ('finance_cost_scope_unresolved',
+                        'semantic_classification_required', 'semantic_scope_unverified', 'refundability_unresolved',
+                        'finance_inclusive_cost_unsupported', 'refundable_amount_unsupported') else
+                    'unsupported_calculation' if reason == 'financing_cost_requires_debt_schedule' else
+                    'invalid_denominator' if reason == 'nonpositive_construction_cost' else
+                    'missing_input' if detail.get('missing_inputs') else 'unclassified_engine_reason')
+        metric_gaps.append(dict(metric=name, reason=reason, category=category,
+                                missing_inputs=detail.get('missing_inputs', [])))
+    # These are the current engine's recorded reasons, not a new dependency graph.
+    # #403 may later supply more granular input recovery evidence.
+    for item in sensitivity:
+        if item.get('kind') in ('interest_rate', 'schedule') and item.get('status') == 'blocked':
+            priorities.append(dict(field=item['kind'], affected_metrics=[], priority='P2', state='unconfirmed',
+                                   reasons=[item.get('reason')], limitation='Conditional analysis requires eligible inputs.'))
+    conditions = [target_condition(rule, metrics, binding, 'user_goal') for rule in rules]
+    conditions.extend(dict(item, binding=binding, origin='user_fixed_value') for item in fixed_checks)
     conditions.extend(dict(field=item['field'], row_id=item.get('row_id'), status='unconfirmed',
                            reason=item['reasons'], affected_metrics=item['affected_metrics'],
                            evidence=item.get('evidence'), related_missing_inputs=item.get('related_missing_inputs', []),
                            binding=binding) for item in priorities)
-    status = diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, rule)
+    status = diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, reversals, intent, target_metrics)
     for item in sensitivity + reversals:
         item['analysis_status'] = ('unsupported' if item.get('status') == 'unsupported' else analysis_state(item))
+    pf = shared_pf
+    if pf is None:
+        try:
+            pf = (dict(status='unavailable', reason='project_identity_conflict') if project.get('identity_conflict')
+                  else pf_reference(project.get('catalog_id')))
+        except Exception:
+            pf = dict(status='unavailable', reason='pf_retrieval_failed')
     return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
+                fixed_conditions=sorted(set(intent.get('fixed', [])) | set(intent.get('fixed_values', {}))),
+                fixed_value_checks=fixed_checks, user_goals=rules,
+                rate_references=dict(pf=pf, macro=dict(status='unavailable', reason='macro_producer_not_connected')),
                 operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,
                 sensitivity_results=sensitivity, reverse_results=reversals,
-                research_priorities=priorities, review_conditions=conditions,
+                research_priorities=priorities, metric_gaps=metric_gaps, review_conditions=conditions,
                 limitations=limitations + [
                     'Current session observations only; no fresh disclosure search or automatic adoption.',
-                    'Price sensitivity requires an explicit row and price; notice maxima are reference only.',
+                    'Default price shock is single-row and hypothetical; notice maxima are reference only.',
                     'Grid boundaries are not global extrema; no overall profit, IRR or bid approval.',
-                    'AX-411 schedule/rate producer and AX-403 additional dependency coverage are pending.'
+                    'Rate and schedule alternatives are conditional previews; no actual PF balance or contract is inferred.'
                 ])

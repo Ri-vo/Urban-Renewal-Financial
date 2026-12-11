@@ -81,6 +81,15 @@ def impact(result):
                 binding=result['binding'])
 
 
+def preview_impact(result):
+    """Compare the exact supported financial results, including total/range and partial ledgers."""
+    return dict(impact(result), finance_cost_scenarios=deepcopy(result.get('finance_cost_scenarios')),
+                pre_financing_summary=deepcopy(result.get('pre_financing_summary')),
+                project_cash_flow=deepcopy(result.get('project_cash_flow')),
+                unavailable_metrics=deepcopy(result.get('unavailable_metrics')),
+                finance_cost_assumption=deepcopy(result.get('finance_cost_assumption')))
+
+
 class ReverseOperations:
     def __init__(self, store):
         self.store = store
@@ -126,6 +135,40 @@ class ReverseOperations:
             provenance=dict(revenue=raw['budget']['base_evidence']['general_sale'],
                             construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
                             interest=raw['finance']['loan'].get('annual_rate_bps')))
+
+    def register_ax_preview(self, baseline, key, request, result):
+        """Internal only: retain a server-built AX candidate in the existing apply lifecycle."""
+        session_id = baseline['session_id']
+        self.identity(session_id, dict(baseline=baseline, operation_id=key))
+        if (result.get('status') not in ('calculated', 'blocked_missing_inputs')
+                or not (result.get('binding') or {}).get('input_hash') == digest(request)):
+            raise SessionError('p33_candidate_replay_failed', 409)
+        wrapped = dict(ax_request=deepcopy(request))
+        candidate_hash = digest(wrapped)
+        fingerprint = digest(dict(baseline=baseline, candidate_hash=candidate_hash))
+        with self.store._lock:
+            view = self.store._check_risk_baseline(baseline)['view']
+            if request['plan'] != view['request']['plan'] or request['scenario']['periods'] != view['request']['scenario']['periods']:
+                raise SessionError('ax_preview_plan_or_horizon_changed', 409)
+            entries = self._entries(session_id, baseline)
+            op = entries.get(key)
+            if op is not None:
+                if op.get('fingerprint') != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+                if op['cancel'].is_set() or op.get('candidate') is None:
+                    raise SessionError('p33_application_not_available', 409)
+                if op['reply']['candidate'] != preview_impact(result):
+                    raise SessionError('p33_candidate_replay_failed', 409)
+            else:
+                if len(entries) >= self.store.max_commands:
+                    raise SessionError('p33_session_capacity', 503)
+                reply = dict(status='preview_ready', scope='ax_conditional_preview', baseline=baseline,
+                             operation_id=key, candidate_hash=candidate_hash,
+                             baseline_impact=preview_impact(view['result']), candidate=preview_impact(result))
+                entries[key] = dict(ref=deepcopy(baseline), fingerprint=fingerprint, cancel=Event(),
+                                    candidate=wrapped, reply=reply)
+                self._compact(entries)
+            return dict(baseline=deepcopy(baseline), operation_id=key, candidate_hash=candidate_hash)
 
     def dispatch(self, session_id, action, body, *, wait_for=None):
         if action == 'run':
@@ -201,14 +244,19 @@ class ReverseOperations:
 
     @staticmethod
     def _build_application(view, candidate, verified, service):
-        request = candidate_request(candidate, view['request'])
-        fork = Pipeline(view['source'], request, view['mapping'], service)
+        ax_preview = 'ax_request' in candidate
+        request = deepcopy(candidate['ax_request']) if ax_preview else candidate_request(candidate, view['request'])
+        fork = Pipeline(view['source'], request, view['mapping'], service, trusted_pf=ax_preview)
         fork.attach_screening(fork.revision,view['screening_input'],view['rule_id'],view['screening_mapping'])
         if not fork.accept(Pipeline.execute(fork.begin(),service)):
             raise SessionError('p33_application_binding_failed',409)
         applied = fork.view()['result']
         actual = impact(applied) if applied['status']=='calculated' or applied.get('scoped_metrics') else None
-        if actual is None or any(actual[k]!=verified[k] for k in ('metrics','periods')):
+        if ax_preview:
+            if (fork.view()['request'] != request or applied.get('binding', {}).get('input_hash') != digest(request)
+                    or preview_impact(applied) != verified):
+                raise SessionError('p33_candidate_replay_failed',409)
+        elif actual is None or any(actual[k]!=verified[k] for k in ('metrics','periods')):
             raise SessionError('p33_candidate_replay_failed',409)
         if any(abs(value)>2**53-1 for row in [applied['economics'] or applied.get('scoped_metrics', {}), *(applied['periods'] or [])]
                for value in row.values() if type(value) is int):

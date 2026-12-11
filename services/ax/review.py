@@ -3,12 +3,13 @@ import json
 
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
-from services.review_ui.pf_evidence import query as pf_query
 from services.x1_consumer.fixed_stress import metrics
+from services.x1_consumer.comparison import _basis, _comparable_basis
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import collect
 from .diagnose import diagnose
+from .economics import pf_reference, delta_rows
 from .evidence import evidence
 from .preliminary import preliminary_workflow
 
@@ -69,25 +70,8 @@ def finance_section(run, scope):
                 missing_inputs=run.get('missing_inputs', []),
                 unavailable_metrics=gaps, semantic_reason=run.get('semantic_reason'),
                 limitations=run.get('limitations', []),
-                periods=run.get('periods'), pre_financing_summary=run.get('pre_financing_summary'))
-
-
-def pf_reference(catalog_id):
-    if not catalog_id:
-        return unavailable('catalog_id_missing')
-    code, result = pf_query('sites', catalog_id, 'candidates', limit=100)
-    if code != 200:
-        return unavailable(result.get('status', 'pf_retrieval_failed'))
-    rates = [item for item in result.get('items', [])
-             if (item.get('observation') or {}).get('field') == 'interest_rate']
-    # Retain validation, original dates, source and candidate identity; never adopt.
-    return dict(status='partial' if rates else 'unavailable',
-                reason=None if rates else 'no_rate_in_returned_page',
-                scope='reference_candidates_only', observations=rates,
-                source_status=result.get('status'), identification=result.get('identification'),
-                next_offset=result.get('next_offset'),
-                limitations=['Bounded first page; absence is not evidence of no PF or debt.',
-                             'Reference candidates do not establish the project rate or balance.'])
+                periods=run.get('periods'), pre_financing_summary=run.get('pre_financing_summary'),
+                finance_cost_scenarios=run.get('finance_cost_scenarios'))
 
 
 def development_rows(plan, quantity, scope):
@@ -224,7 +208,9 @@ def report(snapshot):
         dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
              rows=sections['candidate_economics'].get('rows', []),
              notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
-             binding=sections['candidate_economics'].get('binding')),
+             binding=sections['candidate_economics'].get('binding'),
+             comparison=sections['candidate_economics'].get('comparison_to_current', []),
+             comparison_reason=sections['candidate_economics'].get('comparison_reason')),
         dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
              rows=sections['risk'].get('sensitivity_results', [])),
         dict(id='risk_reverse', title='현재 조건 역산 검토',
@@ -331,7 +317,7 @@ def review(reverse, context, envelope, operation_id, intent):
         for row in candidate_finance.get('rows', []):
             if row['metric'] != 'cost_before_finance':
                 row.update(value=None, status='unavailable', reason='notice_maximum_price_reference_only')
-        candidate_finance.update(periods=None, pre_financing_summary=None,
+        candidate_finance.update(periods=None, pre_financing_summary=None, finance_cost_scenarios=None,
                                  status='partial' if any(row['value'] is not None for row in
                                                          candidate_finance.get('rows', [])) else 'unavailable')
         # Mirror the row-level exclusions in the canonical gap contract.
@@ -345,15 +331,38 @@ def review(reverse, context, envelope, operation_id, intent):
             value=candidate['notice_price_ceiling_revenue_krw'], unit='KRW',
             status='reference_only', basis='comparable_notice_maximum_price_hypothesis',
             limitation='Not approved or verified general sale revenue.')
+    pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
+    # The preliminary producer already ran Finance. Consume only its existing eligible
+    # result; do not rerun its unadopted candidate or conflate it with the current run.
+    candidate_finance['comparison_to_current'] = []
+    candidate_request = candidate.get('candidate_request') or {}
+    compatible = False
+    if (candidate_request and candidate_finance.get('binding') and economics.get('binding')
+            and candidate_request.get('plan', {}).get('site_id') == plan['site_id']
+            and (candidate_request.get('p33_construction_total') is None) ==
+                (request.get('p33_construction_total') is None)
+            and candidate_request.get('finance', {}).get('cost_assumption', {'mode':'monthly'}).get('mode') ==
+                request['finance'].get('cost_assumption', {'mode':'monthly'}).get('mode')
+            and candidate_finance['binding'].get('input_hash') == digest(candidate_request)):
+        try:
+            compatible = _comparable_basis(_basis(dict(request=candidate_request))) == _comparable_basis(_basis(view))
+        except (ValueError, TypeError, KeyError):
+            compatible = False
+    if compatible:
+        before = {row['metric']: row['value'] for row in economics.get('rows', [])}
+        after = {row['metric']: row['value'] for row in candidate_finance.get('rows', [])}
+        candidate_finance['comparison_to_current'] = delta_rows(
+            before, after, economics.get('unavailable_metrics'), candidate_finance.get('unavailable_metrics'))
+    elif candidate_request:
+        candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
-                                   shared_comparisons=(comparisons, failures)))
+                                   shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False))
     # Producer operation IDs are transport metadata, not part of the review content.
     for item in (discovery, candidate, risk):
         item.pop('operation_id', None)
     # The default report never promotes a diagnosis preview into an approval action.
-    for item in risk.get('reverse_results', []):
+    for item in risk.get('reverse_results', []) + risk.get('sensitivity_results', []):
         item.pop('approval', None)
-    pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
     legal = dict(status='partial' if project.get('regulatory_evaluations') else 'unavailable',
                  observations=project.get('regulatory_evaluations'), applicability='needs_expert',
                  reason='ax426_retrieval_not_connected')
@@ -363,7 +372,7 @@ def review(reverse, context, envelope, operation_id, intent):
         dict(section='market', reason='standard_area_comparison_presentation_pending'),
         dict(section='contracts', reason='standard_contract_history_presentation_pending'),
         dict(section='legal', reason='ax426_retrieval_not_connected'),
-        dict(section='risk', reason='ax411_rate_and_schedule_not_connected'),
+        dict(section='risk', reason='conditional_schedule_rate_previews_require_eligible_inputs'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
     ] + failures
     for name, item in (('evidence', discovery), ('economics', economics),

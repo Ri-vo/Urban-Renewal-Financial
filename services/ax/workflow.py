@@ -13,6 +13,10 @@ GRID = ('lower', 'upper', 'step')
 
 
 def adjust(reverse, context, envelope, operation_id, intent):
+    if set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}:
+        result = diagnose(reverse, context, envelope, operation_id, dict(intent, path='diagnose'))
+        return dict(result, path='adjust')
     allowed = {'path', 'housing_type', 'floor', *GRID}
     if set(intent) - allowed or not all(
         isinstance(value, str) and value.strip() for value in intent.values()
@@ -166,7 +170,9 @@ def execute(store, session_id, body):
         raise SessionError('ax_ambiguous_request', 422)
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
-    if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review'):
+    if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review') or (
+            path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
+                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
         if store.get(session_id)['event_version'] != envelope['event_version']:
             raise SessionError('risk_baseline_changed', 409)

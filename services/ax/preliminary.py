@@ -316,8 +316,23 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed):
         coupled = {field, 'assumed_far_gfa_m2'} if is_far else {field}
         before = q[q_key]
         cap = c1_engine.number(constraint['value'], field, positive=True)
+        numerator = constraint['numerator']
+        before_area = q[numerator]
+        if coupled & set(changes):
+            prior_kind = 'user_requested'
+        elif coupled & set(fixed):
+            prior_kind = 'user_fixed'
+        elif any(plan['areas'].get(k) is not None for k in
+                 ({'assumed_far_percent', 'assumed_far_gfa_m2'} if is_far else {field})):
+            prior_kind = 'existing_assumption'
+        elif plan['areas'].get('observed_far_gfa_m2' if is_far else 'building_footprint_m2') is not None:
+            prior_kind = 'existing_area_observation_or_input'
+        else:
+            prior_kind = 'derived_or_missing'
         row = dict(constraint=constraint, candidate_field=field, quantity_field=q_key,
-                   before_value=None if before is None else str(before))
+                   before_value=None if before is None else str(before),
+                   before_area_m2=None if before_area is None else str(before_area),
+                   before_source_kind=prior_kind)
         applied.append(row)
         if before is not None:
             row['status'] = ('conditional_limit_conflict' if before > cap else 'within_conditional_limit')
@@ -370,6 +385,10 @@ def finalize_legal_constraints(application, quantity):
         metric = row['quantity_field']
         value = values.get(metric)
         row['after_value'] = None if value is None else str(value)
+        area = values.get(row['constraint']['numerator'])
+        row['after_area_m2'] = None if area is None else str(area)
+        row['area_delta_m2'] = (str(area - Decimal(row['before_area_m2']))
+                                if area is not None and row['before_area_m2'] is not None else None)
         row['delta'] = (str(value - Decimal(row['before_value']))
                         if value is not None and row['before_value'] is not None else None)
         if row.get('known_components_exceed_limit'):

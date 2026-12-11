@@ -304,22 +304,22 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const eligibleIdsKey = eligibleIds.value;
   const effectiveReview = needsEligibleIds && eligibleIds.overflow ? '' : review;
 
+  const viewportMode = !full && !!query.viewportOnly && !!projects && projects.state !== 'unavailable';
+
   const catalogQuery: CatalogQuery = useMemo(() => full ? {
     ...fullQuery,
     ...(location ? { location } : {}),
     ...(effectiveReview ? { review: effectiveReview } : {}),
     ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
   } : {
-    location_priority: 1,
+    location_priority: viewportMode ? undefined : 1,
     q: query.q?.trim() || undefined,
     province: query.province || undefined,
     city: query.city || undefined,
     type: query.type || undefined,
     stage_groups: query.stageGroups?.length ? query.stageGroups.join(',') : undefined,
     location: query.locatedOnly && !query.viewportOnly ? 'located' : undefined,
-  }, [effectiveReview, eligibleIdsKey, full, fullQuery, location, query.q, query.province, query.city, query.type, query.stageGroups, query.locatedOnly, query.viewportOnly]);
-
-  const viewportMode = !full && !!query.viewportOnly && !!projects && projects.state !== 'unavailable';
+  }, [effectiveReview, eligibleIdsKey, full, fullQuery, location, query.q, query.province, query.city, query.type, query.stageGroups, query.locatedOnly, query.viewportOnly, viewportMode]);
 
   useEffect(() => {
     if (!active) return;
@@ -384,7 +384,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     const all = projects.projects
       .filter(marker => matchesDiscoveryFilter(catalogFacts(marker.record), query) && inViewportBounds(marker.position, mapViewport))
       .map(marker => catalogRow(marker.record));
-    return all.sort((a, b) => a.record!.source_row - b.record!.source_row || a.id.localeCompare(b.id));
+    return all;
   }, [viewportMode, projects, query, mapViewport, byId, byCatalogSite, usableLocation, registeredById]);
 
   const count = viewportFiltered ? viewportFiltered.length : (reply?.total ?? 0);

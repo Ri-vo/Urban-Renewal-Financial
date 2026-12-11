@@ -5,6 +5,7 @@ from hashlib import sha256
 from math import log
 from pathlib import Path
 import json
+import importlib
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -66,8 +67,8 @@ OFFICIAL = {
 # R8 ledger / real-site captures: known version intervals remain unverified.
 # Legacy SQL ingestion stores only planning decree and municipal excerpt articles.
 DB_VERSIONS = {
-    ('L02','288857'): ('planning_decree_a_body','2026-09-18'),
-    ('L14','2149501'): ('seoul_a_body','2026-07-13'),
+    ('L02','288857'): ('planning_decree_a_body','2026-09-18','c59bed75dc2c76674f5d61b50e3187eace1b74449b4c6013badbeb12be46e59e','e33c04b895657d9553bf3e109cc260279d64d7fe158b334e8e5bb60d7f82020c'),
+    ('L14','2149501'): ('seoul_a_body','2026-07-13','218c826837e6e9713c619cea6378d59be09c14c5867f5ffdfeeb131e15005297','df7438251d39e5d774a636a49f815d2bfaa3394f289652f2bc72a0bb47c5fc97'),
 }
 REASONS = ['version_interval_unverified', 'project_scope_exceptions_transitions_unreviewed',
            'supplements_tables_attachments_not_verified', 'reference_only_not_legal_threshold']
@@ -150,6 +151,29 @@ def _fixture_rows():
             except ValueError:
                 # A title-only or malformed locator cannot be returned as a cited provision.
                 continue
+    # Reuse the same R8 normalizer as the existing SQL ingestion for retained XML.
+    for (law,version),(capture,effective,digest,raw_hash) in DB_VERSIONS.items():
+        path = FIXTURE.parent / (capture+'.xml')
+        blob = path.read_bytes()
+        provenance = json.loads(path.with_suffix('.provenance.json').read_bytes())
+        if (sha256(blob).hexdigest()!=digest or provenance['excerpt_sha256']!=digest
+                or provenance['raw_response_sha256']!=raw_hash
+                or provenance['capture_id']!=capture):
+            raise ValueError('r8_xml_digest_mismatch')
+        spec = provenance['source_reference']
+        if spec.get('MST')!=version or spec.get('target')!=P0[law][2]:
+            raise ValueError('r8_xml_version_mismatch')
+        api = importlib.import_module('experiments.r8-legal-api.legal_api')
+        source = api.normalize(blob,dict(target=spec['target'],operation='body',provider='A',
+            endpoint='https://www.law.go.kr/DRF/lawService.do',params=spec,outcome='success',
+            saved_sha256=digest,response_sha256=raw_hash,retrieved_at=provenance['retrieved_at']),
+            '서울특별시' if spec['target']=='ordin' else '대한민국')
+        if (source['verification_status']!='source_normalized' or source['document_id']!=P0[law][1]
+                or source['title']!=P0[law][0] or source['effective_date']!=effective):
+            raise ValueError('r8_xml_identity_mismatch')
+        for p in source['provisions']:
+            rows.append(_row(law,version,effective,p['text_xml'],raw_hash,source['retrieved_at'],
+                digest,'r8_retained_xml',source['promulgation_date'],source['amendment_id']))
     return rows
 
 
@@ -170,6 +194,7 @@ def _db_rows(laws, reference_date):
         pinned = DB_VERSIONS.get((law,version))
         spec = meta.get('source_reference') or {}
         if (not pinned or source_id != 'law:'+pinned[0] or effective.isoformat()!=pinned[1]
+                or digest!=pinned[2] or meta.get('raw_response_sha256')!=pinned[3]
                 or meta.get('capture_id')!=pinned[0] or spec.get('MST')!=version
                 or spec.get('target')!=P0[law][2] or meta.get('excerpt_sha256')!=digest
                 or attrs.get('raw_response_sha256')!=meta.get('raw_response_sha256')
@@ -261,7 +286,8 @@ def _manifest(rows, full_metadata=()):
                            full_versions=full,
                            excerpt_status='retained_partial' if any(row['coverage']=='selected_provisions_only' for row in found) else 'not_available',
                            versions=sorted({(row['version_id'],row['effective_date']) for row in found}),
-                           supplements_status='not_available',tables_status='not_available',
+                           supplements_status='see_full_versions' if full else 'not_available',
+                           tables_status='see_full_versions' if full else 'not_available',
                            attachments_status='not_verified',official_source_hint=OFFICIAL.get(law),
                            reason=None if full else ('full_capture_private_or_not_acquired' if prior else 'acquisition_not_verified')))
     return result
@@ -295,20 +321,35 @@ def retrieve(source, *, site_id, reference_date, review_topics):
     regulatory, regulatory_status = checked_regulatory_evidence(source)
     spatial = regulatory.get('spatial') or regulatory
     # Preserve the existing spatial evidence state, never promote a representative parcel to the whole project.
+    jurisdiction = spatial.get('jurisdiction') or {}
     result['site_regulatory_context'] = dict(status=regulatory_status,
-        jurisdiction=spatial.get('jurisdiction'), planning=spatial.get('planning'),
+        jurisdiction={k:jurisdiction.get(k) for k in ('status','province','district','reason')},
+        planning=[{k:item.get(k) for k in ('layer','status','scope','project_coverage')} 
+                  for item in spatial.get('planning') or ()],
         scope='project_wide_applicability_unverified')
+    if jurisdiction.get('status')=='conflicting' or jurisdiction.get('province') not in (None,'서울','서울시','서울특별시'):
+        return result | dict(status='unsupported_scope',source_state='not_queried',manifest=_manifest([]))
     laws = {law for topic in topics for law in TOPICS[topic][0]}
     rows = []
     source_state = {}
     try:
         rows.extend(_fixture_rows())
         source_state['retained_fixture']='available'
-    except (OSError,ValueError,ET.ParseError,TypeError,KeyError):
+    except (OSError,ValueError,ET.ParseError,TypeError,KeyError,ImportError):
         source_state['retained_fixture']='unavailable_or_integrity_failure'
     if database_mode():
         try:
-            rows.extend(_db_rows(laws,ref))
+            db_rows = _db_rows(laws,ref)
+            # SQL is the default metadata lookup; when retained source bytes are accessible,
+            # reject any disagreeing projection instead of promoting an unverified DB copy.
+            local = {(row['law_id'],row['version_id'],row['article_id']): row for row in rows
+                     if row['origin']=='r8_retained_xml'}
+            for row in db_rows:
+                prior = local.get((row['law_id'],row['version_id'],row['article_id']))
+                if prior and prior['article_xml_sha256']!=row['article_xml_sha256']:
+                    result['missing'].append(dict(law_id=row['law_id'],article_id=row['article_id'],reason='database_projection_conflict'))
+                else:
+                    rows.append(row)
             source_state['database']='queried'
         except InventoryUnavailable:
             source_state['database']='unavailable'

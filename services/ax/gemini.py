@@ -22,7 +22,7 @@ path=diagnose and null for floor and step. Include goal only for an explicitly s
 threshold: metric, op (>= or <=), value as exact KRW string or ratio object
 (numerator and denominator integer strings). Do not infer a price_row_id from a
 housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
-only when supplied. Do not promise rate or schedule analysis in diagnose.
+only when supplied. For an economic goal with named fixed conditions, use diagnose and retain fixed as canonical names: sale_price, construction_cost, sale_start, payment_ratios, construction_duration, construction_payment, schedule, interest_rate, finance_cost, opening_cash, general_sale_units, total_units, development_scale, housing_units. If a requested fixed value needs checking or an explicit rate/schedule alternative is stated, return unsupported rather than discard it; these require the structured contract.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
 public_sale_revenue. When the user limits the scope (e.g. "개발 규모 후보만"),

@@ -122,17 +122,20 @@ def _platform_request(model):
 
 
 def interpret(message):
+    auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
     key = os.environ.get('GEMINI_API_KEY')
     model = os.environ.get('AX_GEMINI_MODEL', DEFAULT_MODEL)
     if not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
         raise SessionError('ax_gemini_unavailable', 503)
     if key and key in message:
         raise SessionError('ax_invalid_message')
-    if key:
+    if auth_mode == 'adc':
+        endpoint, headers = _platform_request(model)
+    elif auth_mode == 'api_key' and key:
         endpoint = f'https://generativelanguage.googleapis.com/v1beta/models/{model}'
         headers = {'x-goog-api-key': key}
     else:
-        endpoint, headers = _platform_request(model)
+        raise SessionError('ax_gemini_unavailable', 503)
     config = {
         'responseMimeType': 'application/json',
         'responseJsonSchema': SCHEMA,

@@ -16,12 +16,13 @@ Gemini를 거치지 않고 같은 경로를 실행하려면 `message` 대신 `in
 - 범위는 세대당 원화 정수 문자열 `lower`, `upper`, `step`을 함께 지정한다. 생략하면 기준가의 10%를 내림한 값(최소 1원)을 간격으로 사용하고, 기준가에서 5간격 아래(최소 0원)부터 10간격 위까지 탐색한다. 명시 범위는 P33의 유한 격자 제약을 따른다.
 - 응답은 P33 상태, 기준 분양가와 충당률, 평가 격자의 최소 적격 분양가와 충당률, 목표 충족 여부, 탐색 범위, 확인 가능한 누락 사유를 담는다. `target_met: null`은 충족 여부 미확정을 뜻한다.
 - `operation`을 기존 `POST /api/x1/sessions/{session_id}/reverse/result`에 보내면 P33 원본 결과를 조회할 수 있다. 사용자가 적용을 승인한 경우에만 `approval`에 `confirmed: true`를 더해 기존 `reverse/apply`에 보낸다. P33이 검증 후 새 대안 세션을 생성한다.
-- 서버의 `GEMINI_API_KEY`와 선택적 `AX_GEMINI_MODEL`을 사용한다. 기본 모델은 `gemini-3.5-flash-lite`다. Gemini에는 해석 지시와 사용자 요청문만 전달한다. 요청문에는 자격증명이나 비공개 사업 정보를 넣지 않는다.
+- `GEMINI_API_KEY`가 설정되면 기존 API Key 경로를 사용한다. Gemini Platform ADC를 사용할 환경에서는 키를 비우고 Python 환경에 `google-auth`를 설치한 뒤 기존 `GOOGLE_CLOUD_PROJECT`를 설정한다. `GOOGLE_CLOUD_LOCATION`의 기본값은 `global`이다. Windows 사용자 ADC는 Google Cloud SDK 기본 경로 또는 기존 `GOOGLE_APPLICATION_CREDENTIALS`에서 로드한다. 개인 ADC는 검증 머신에서만 사용한다.
+- `AX_GEMINI_MODEL` 기본값은 `gemini-3.5-flash-lite`다. 자연어 요청당 모델을 한 번 호출하며 해석 지시와 사용자 요청문만 보낸다. 요청문에는 자격증명이나 비공개 사업 정보를 넣지 않는다. 인증 또는 모델 호출이 실패하면 동일한 HTTP 경로에 구조화 `intent`를 보낼 수 있다.
 - 후속 업무는 `workflow.py`의 `WORKFLOWS`에 실제 구현 함수를 등록하고 해당 입력 검증과 Gemini 허용 경로를 함께 갱신한다.
 
 ## 증거 조회 (#408)
 
-구조화 입력으로 현재 세션의 정확한 `catalog_id`와 필요한 필드를 전달한다. 자연어 해석은 기존 `adjust`에만 지원된다.
+`evidence`는 구조화 입력 전용이다. 현재 세션의 정확한 `catalog_id`와 필요한 필드를 전달한다.
 
 ```json
 {"operation_id":"evidence-1","intent":{"path":"evidence","catalog_id":"<현재 세션의 catalog_id>","required_fields":["development_plan","construction_contract","supply_announcements","housing_models"]}}

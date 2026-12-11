@@ -10,7 +10,7 @@ from services.x1_consumer.sessions import SessionError
 DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
 Choose review for an integrated bid preliminary review report (통합 수주 사전검토서)
-for the current selected project, without extra conditions. Return only path=review.
+for the current selected project, without extra conditions. Return path=review and null for floor and step.
 For an integrated report with extra unsupported conditions return unsupported;
 never silently discard a stated condition.
 Choose preliminary for explicit development changes, diagnose for standalone risk
@@ -18,7 +18,7 @@ analysis, and comparables for evidence searches. Choose preliminary for a develo
 candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
 missing evidence or reconsideration conditions, and adjust for the existing price
 reverse calculation. Diagnose is read-only. For a general diagnosis return only
-path=diagnose. Include goal only for an explicitly stated supported metric and
+path=diagnose and null for floor and step. Include goal only for an explicitly stated supported metric and
 threshold: metric, op (>= or <=), value as exact KRW string or ratio object
 (numerator and denominator integer strings). Do not infer a price_row_id from a
 housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
@@ -40,10 +40,13 @@ Return path=unsupported for different targets, other projects, additional change
 requested fixed values that need checking, or automatic application. Return
 path=ambiguous for unclear targets, conflicting inputs, or missing housing type.
 For adjust, extract housing_type as the literal type label, or a private area
-such as 84㎡ if only area was requested. Include floor only if specified.
-If a grid was specified, extract lower, upper and step as exact integer KRW strings
-per dwelling, converting units such as 억원 and 만원. Omit all three if no grid
-was requested. Return ambiguous for partial grids or unclear pricing units.
+such as 84㎡ if only area was requested. Copy an explicitly quoted floor label exactly; otherwise express a plain numbered
+floor such as 2층 as "2". Return null when no floor is specified.
+If a grid was specified, extract all three keys lower, upper and step as exact
+integer KRW strings per dwelling. A phrase such as "1억원 간격" specifies step.
+For example, "5억원부터 15억원까지 1억원 간격" gives lower="500000000",
+upper="1500000000", step="100000000". If no grid was requested, omit lower and upper and return null for step.
+Return ambiguous for partial grids or unclear pricing units.
 Do not invent missing information."""
 
 SCHEMA = {
@@ -74,20 +77,53 @@ SCHEMA = {
         'price_row_id': {'type': 'string'},
         'sale_price_krw': {'type': 'string'},
         'fixed': {'type': 'array', 'items': {'type': 'string'}},
-        **{key: {'type': 'string'} for key in ('housing_type', 'floor', 'lower', 'upper', 'step')},
+        **{key: {'type': 'string'} for key in ('housing_type', 'lower', 'upper')},
+        'floor': {'type': ['string', 'null']},
+        'step': {'type': ['string', 'null']},
     },
-    'required': ['path'],
+    'required': ['path', 'floor', 'step'],
     'additionalProperties': False,
 }
+
+
+def _platform_request(model):
+    project = os.environ.get('GOOGLE_CLOUD_PROJECT', '')
+    location = os.environ.get('GOOGLE_CLOUD_LOCATION', 'global')
+    if not re.fullmatch(r'[a-z0-9-]+', project) or not re.fullmatch(r'[a-z0-9-]+', location):
+        raise SessionError('ax_gemini_unavailable', 503)
+    try:
+        import google.auth
+        from google.auth.exceptions import GoogleAuthError
+        from google.auth.transport.requests import Request
+    except ImportError:
+        raise SessionError('ax_gemini_unavailable', 503) from None
+    host = 'aiplatform.googleapis.com' if location == 'global' else f'{location}-aiplatform.googleapis.com'
+    endpoint = f'https://{host}/v1/projects/{project}/locations/{location}/publishers/google/models/{model}'
+    headers = {}
+    try:
+        credentials, _ = google.auth.default(scopes=['https://www.googleapis.com/auth/cloud-platform'])
+        with requests.Session() as session:
+            transport = Request(session)
+            credentials.before_request(
+                lambda **kwargs: transport(timeout=10, **kwargs), 'POST', endpoint, headers,
+            )
+    except (GoogleAuthError, requests.RequestException):
+        raise SessionError('ax_gemini_failed', 502) from None
+    return endpoint, headers
 
 
 def interpret(message):
     key = os.environ.get('GEMINI_API_KEY')
     model = os.environ.get('AX_GEMINI_MODEL', DEFAULT_MODEL)
-    if not key or not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
+    if not re.fullmatch(r'gemini-[a-z0-9.-]+', model):
         raise SessionError('ax_gemini_unavailable', 503)
-    if key in message:
+    if key and key in message:
         raise SessionError('ax_invalid_message')
+    if key:
+        endpoint = f'https://generativelanguage.googleapis.com/v1beta/models/{model}'
+        headers = {'x-goog-api-key': key}
+    else:
+        endpoint, headers = _platform_request(model)
     config = {
         'responseMimeType': 'application/json',
         'responseJsonSchema': SCHEMA,
@@ -97,11 +133,11 @@ def interpret(message):
         config['thinkingConfig'] = {'thinkingLevel': 'MINIMAL'}
     try:
         response = requests.post(
-            f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
-            headers={'x-goog-api-key': key},
+            f'{endpoint}:generateContent',
+            headers=headers,
             json={
                 'systemInstruction': {'parts': [{'text': PROMPT}]},
-                'contents': [{'parts': [{'text': message}]}],
+                'contents': [{'role': 'user', 'parts': [{'text': message}]}],
                 'generationConfig': config,
             },
             timeout=(3, 15),
@@ -116,6 +152,11 @@ def interpret(message):
         if candidate['finishReason'] != 'STOP':
             raise ValueError()
         parts = candidate['content']['parts']
-        return json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
+        intent = json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
+        if isinstance(intent, dict):
+            for field in ('floor', 'step'):
+                if intent.get(field) is None:
+                    intent.pop(field, None)
+        return intent
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise SessionError('ax_invalid_model_response', 502) from None

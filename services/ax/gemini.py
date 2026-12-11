@@ -120,7 +120,7 @@ SCHEMA['properties'].update({
             'monthly_balances': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
                 'required': ['month', 'balance_krw', 'linked_interest_krw'], 'properties': {
                     'month': {'type': 'string'}, 'balance_krw': {'type': 'integer'},
-                    'linked_interest_krw': {'type': 'integer'}}},
+                    'linked_interest_krw': {'type': 'integer'}}}},
         }}},
 })
 

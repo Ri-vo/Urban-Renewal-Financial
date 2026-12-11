@@ -160,6 +160,8 @@ VWorld 4개 layer: LT_C_UQ111 용도지역, LT_C_UQ121 경관지구, LT_C_UQ123 
 
 동일 체크포인트의 경계만 대상으로 `ST_Intersects`를 실행한 결과, 카탈로그 사업 3,250개 중 단일 교차 935개, 복수 교차 44개, 미교차 445개, 위치 없음 1,826개였다. 교차 수는 사업당 원천 경계 ID를 중복 제거한 결과다. 교차는 후보 근거로만 해석하며 미교차는 조사 범위의 관측 결과다. 원천 판본 기준일, 공식 사업 식별, 법적 경계 및 자료 재배포 조건은 별도 근거가 필요하다.
 
+소비 경로: PostgreSQL 모드의 `/api/atlas/redevelopment-boundaries`는 `atlas_redevelopment_postgres.query`에서 대상 NED 관측만 공간 조회한다. 프런트는 기존 비동기 지도 레이어를 사용하며, 대표점 단일 교차 및 응답 미절단인 경우에만 참고 구역을 강조한다. 동일 ID의 복수 판본은 모호로 유지하며, 빈 결과는 공식 구역 부재가 아니다. 운영 응답과 화면 검증은 별도 확인 필요.
+
 ### 4.2 고시/BuildingHUB/규제 근거
 
 R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.source_snapshots/source_records/legal_articles/official_notices/building_registry 및 geo.spatial_references/site_parcel_memberships → 검토된 catalog identity 및 날짜/문서/판본/면적 의미 결속 → [project_review.inspect_project](../../services/review_ui/project_review.py) → [project_regulatory.spatial_regulatory_evidence](../../services/review_ui/project_regulatory.py), [project_screening.notice_observations/project_screening](../../services/review_ui/project_screening.py), [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py) → B1/B2/Screening evidence.

@@ -41,8 +41,48 @@ def candidate_for(item, results, prior):
     return prior['candidate'], None
 
 
+def alternative_options(alternatives):
+    return [(result, field, row, result.get('selected_alternative_ref') or dict(
+                operation=result.get('operation_id') or result.get('operation'),
+                field=field, index=index))
+            for result in alternatives for field, index, row in economic_scenarios(result)]
+
+
+def alternative_state(prior, changed, *, resuming=False):
+    """Keep a bounded result group; a failed change is not an implicit selection."""
+    previous = prior or {}
+    alternatives = list(previous.get('alternatives', []))
+    active = previous.get('active_alternative_ref')
+    failure = previous.get('alternative_failure')
+    fresh = resuming
+    for item in changed:
+        result = item.get('result') or {}
+        eligible = item['status'] in ('supported', 'partial')
+        if eligible and (result.get('snapshot') or
+                item.get('path') == 'preliminary' and result.get('candidate_request')):
+            alternatives, active, failure, fresh = [], None, None, False
+        elif result.get('reused_alternative'):
+            selected = result.get('selected_alternative_ref')
+            if eligible and any(ref == selected for _, _, _, ref in alternative_options(alternatives)):
+                active, failure = selected, None
+        elif eligible and item.get('path') in ('diagnose', 'adjust') and economic_scenarios(result):
+            if not fresh:
+                alternatives, fresh = [], True
+            alternatives.append(result)
+            options = alternative_options(alternatives)
+            active = options[0][3] if len(options) == 1 else None
+            failure = None
+        elif item.get('economic_change_requested'):
+            # Retain prior evidence for an explicit re-selection, but never
+            # interpret it as the result of the failed or pending new request.
+            active = None
+            failure = dict(query_id=item['query_id'], status=item['status'],
+                           reason=item.get('reason') or 'eligible_replacement_unavailable')
+    return alternatives, active, failure
+
+
 def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent,
-                 report_candidates, report_baselines, changed):
+                 report_candidates, report_baselines, changed, *, resuming=False):
     previous_review = (prior or {}).get('review')
     current_review = next((task['result'] for task in reversed(changed)
                            if task['status'] in ('supported', 'partial')
@@ -53,23 +93,41 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     scope = intent.pop('result_scope', None)
     if scope == 'alternative':
         dependencies = item['depends_on']
-        alternatives = ([results[qid]['result'] for qid in dependencies
-                         if results[qid]['status'] in ('partial', 'supported')
-                         and economic_scenarios(results[qid].get('result', {}))]
-                        if dependencies else (prior or {}).get('alternatives', []))
-        if dependencies and (len(dependencies) != 1 or not alternatives):
-            return dict(status='blocked', reason='dependency_unavailable')
-        if not alternatives:
-            return dict(status='blocked', reason='candidate_reference_required')
-        options = [(result, field, row) for result in alternatives
-                   for field, _, row in economic_scenarios(result)]
+        alternatives, active, failure = alternative_state(prior, changed, resuming=resuming)
         index = intent.pop('alternative_index', None)
+        if dependencies:
+            alternatives = [results[qid]['result'] for qid in dependencies
+                            if results[qid]['status'] in ('partial', 'supported')
+                            and economic_scenarios(results[qid].get('result', {}))]
+            if len(dependencies) != 1 or not alternatives:
+                return dict(status='blocked', reason='dependency_unavailable')
+            active = None
+        elif index is None and failure:
+            return dict(status='blocked', reason='economic_alternative_change_unresolved',
+                        previous_change=failure)
+        elif index is not None and changed:
+            # The model saw the prior context's numbering, not a newly replaced
+            # group. Same-request new results must use their dependency reference.
+            old_refs = [ref for _, _, _, ref in alternative_options((prior or {}).get('alternatives', []))]
+            new_refs = [ref for _, _, _, ref in alternative_options(alternatives)]
+            if old_refs != new_refs:
+                return dict(status='blocked', reason='candidate_reference_unavailable')
+        options = alternative_options(alternatives)
+        if not options:
+            return dict(status='blocked', reason='candidate_reference_required')
         if index is not None and not 1 <= index <= len(options):
             return dict(status='blocked', reason='candidate_reference_unavailable')
+        if index is None and active is not None:
+            index = next((i for i, option in enumerate(options, 1) if option[3] == active), None)
+            if index is None:
+                return dict(status='blocked', reason='candidate_reference_unavailable')
+            implicit_selection = True
+        else:
+            implicit_selection = index is None
         if index is None and len(options) != 1:
             return dict(status='needs_clarification', reason='economic_alternative_ambiguous',
                         clarification='다시 검토할 대안의 변경조건을 지정해 주세요.')
-        retained, field, scenario = options[(index or 1) - 1]
+        retained, field, scenario, alternative_ref = options[(index or 1) - 1]
         rules = validate_intent(intent)
         requested = set(intent) - {'path', 'goal', 'goals', 'fixed', 'fixed_values'}
         fixed = set(intent.get('fixed', []))
@@ -86,7 +144,8 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
                             if 'alternative' in row and not row.get('reason')})
         return dict(path='diagnose', operation_id=child_id, status=scenario.get('analysis_status') or scenario['status'],
                     binding=retained['binding'], reused_alternative=True,
-                    selected_alternative=index is not None or bool(dependencies),
+                    selected_alternative=not implicit_selection or bool(dependencies),
+                    selected_alternative_ref=alternative_ref,
                     explicit_economic_analysis=retained.get('explicit_economic_analysis'),
                     user_goals=retained.get('user_goals'),
                     **{field: [{key: value for key, value in scenario.items() if key != 'approval'}]},
@@ -170,9 +229,11 @@ def route_context(prior):
         candidate_conditions=(prior['candidate'] or {}).get('requested_conditions', {}),
         economic_alternatives=[dict(alternative_index=index, kind=row.get('kind'),
                                     terms=row.get('terms') or row.get('search'),
-                                    fixed_conditions=row.get('fixed_conditions'))
-                               for index, row in enumerate((row for result in prior.get('alternatives', [])
-                                   for _, _, row in economic_scenarios(result)), 1)],
+                                    fixed_conditions=row.get('fixed_conditions'),
+                                    active=ref == prior.get('active_alternative_ref'))
+                               for index, (_, _, row, ref) in enumerate(
+                                   alternative_options(prior.get('alternatives', [])), 1)],
+        alternative_failure=prior.get('alternative_failure'),
         previous_conditions=prior['decomposition']['conditions'],
         previous_tasks=[dict(query_id=item['query_id'], path=item.get('path'), status=item['status'])
                         for item in prior['results'].values()],
@@ -258,6 +319,15 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         item = dict(query_id=qid, query=q['query'], source_quotes=q['source_quotes'], depends_on=q['depends_on'],
                     condition_refs=q['condition_refs'])
         disposition = route['disposition']
+        routed_intent = route.get('intent') or {}
+        if (routed_intent.get('path') in ('diagnose', 'adjust')
+                and routed_intent.get('result_scope') != 'alternative'
+                and (routed_intent['path'] == 'adjust' or set(routed_intent) & {
+                    'goal', 'goals', 'search_bounds', 'alternatives', 'sale_price_krw',
+                    'construction_total_krw', 'construction_rate_krw_m2'})):
+            item['economic_change_requested'] = True
+            # Preserve the requested path even if its execution budget is exhausted.
+            item['path'] = routed_intent['path']
         if disposition != 'routable':
             item.update(status='needs_clarification' if disposition == 'ambiguous' else disposition)
             if route.get('reason'):
@@ -296,10 +366,12 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                         result = dict(status='blocked', reason='execution_budget_exhausted')
                     else:
                         result = execute_task(store, envelope, child_id, intent, item, results, prior,
-                                              execute_intent, report_candidates, report_baselines, changed)
+                                              execute_intent, report_candidates, report_baselines, changed,
+                                              resuming=answer_to is not None)
                 else:
                     result = execute_task(store, envelope, child_id, intent, item, results, prior,
-                                          execute_intent, report_candidates, report_baselines, changed)
+                                          execute_intent, report_candidates, report_baselines, changed,
+                                          resuming=answer_to is not None)
                 status = result.get('status', 'failed')
                 if item['path'] == 'adjust' and status in ('solved', 'all_feasible') and economic_scenarios(result):
                     status = 'supported'
@@ -333,20 +405,14 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     # Singular implicit references are available only when unambiguous.
     candidates = candidates or report_candidates[-1:]
     candidate = candidates[0] if len(candidates) == 1 else None if candidates else (prior or {}).get('candidate')
-    alternatives = [item['result'] for item in results.values()
-                    if item['status'] in ('supported', 'partial')
-                    and item.get('path') in ('diagnose', 'adjust')
-                    and not item['result'].get('reused_alternative')
-                    and economic_scenarios(item['result'])]
-    if not alternatives and not report_baselines and not any(
-            item.get('path') == 'preliminary' and item['status'] in ('partial', 'supported')
-            and item.get('result', {}).get('candidate_request') for item in changed):
-        alternatives = (prior or {}).get('alternatives', [])
+    alternatives, active_alternative, alternative_failure = alternative_state(
+        prior, changed, resuming=answer_to is not None)
     report_baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
     token = uuid4().hex
     store.save_ax_review_context(envelope, original, dict(
         token=token, decomposition=decomposition, message=message, results=results,
-        candidate=candidate, alternatives=alternatives, report_baseline=report_baseline,
+        candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
+        alternative_failure=alternative_failure, report_baseline=report_baseline,
         routes=routes, review=review))
     view = envelope['view']
     return dict(schema_version='ax-composite-1', operation_id=operation_id, context_ref=token,
@@ -356,4 +422,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                              revision=view.get('revision'), source_snapshot=view.get('snapshot_id')),
                 objective=decomposition['objective'], conditions=decomposition['conditions'],
+                alternative_context=dict(active_index=next((i for i, option in enumerate(
+                    alternative_options(alternatives), 1) if option[3] == active_alternative), None),
+                    alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
                 review=review, results=list(results.values()))

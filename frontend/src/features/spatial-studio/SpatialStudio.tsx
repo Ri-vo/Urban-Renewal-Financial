@@ -125,7 +125,23 @@ export function SpatialStudio({
     }
     return initial;
   });
-  const [draft, setDraft] = useState<DevelopmentDraft>(base);
+  const [draft, setDraft] = useState<DevelopmentDraft>(() => {
+    // Prefer FAR for an unfilled plan; preserve an existing calculation method and values.
+    if (locked || applying || financeDraftDirty || base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return base;
+    return {
+      ...base,
+      gfaMode: 'far',
+      farMode: 'ratio',
+      far: sourceFar,
+      area: {
+        ...base.area,
+        ...(base.references.parcel.length > 0 ? { legal_site_area_m2: '' } : {}),
+        above_grade_excluded_m2: '',
+        below_grade_gfa_m2: '',
+      },
+      references: { ...base.references, parcel: [], regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
+    };
+  });
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
   const siteAreaTouched = useRef(false);
   useEffect(() => {
@@ -471,8 +487,8 @@ export function SpatialStudio({
             <span className="cv-spatial-field-label">총연면적 산정 방식</span>
             <div className="cv-spatial-segmented" role="group" aria-label="총연면적 산정 방식">
               {([
-                ['direct', '직접 입력'],
                 ['far', '용적률 기반'],
+                ['direct', '직접 입력'],
               ] as const).map(([mode, label]) => (
                 <button key={mode} type="button" aria-pressed={draft.gfaMode === mode}
                   disabled={primaryInputsDisabled} onClick={() => switchGfaMode(mode)}>

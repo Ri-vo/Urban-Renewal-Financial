@@ -4,6 +4,7 @@ import json
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
 from services.review_ui.pf_evidence import query as pf_query
+from services.review_ui.project_spatial_evidence import project_spatial_evidence
 from services.x1_consumer.fixed_stress import metrics
 from services.x1_consumer.sessions import SessionError
 
@@ -183,6 +184,36 @@ def next_checks(discovery, candidate, risk):
     return rows
 
 
+def spatial_observation_rows(spatial):
+    boundary = spatial.get('boundary') or {}
+    parcels = spatial.get('parcels') or {}
+    zoning = spatial.get('zoning') or {}
+    zoning_scope = {
+        'reference_boundary': '참고 경계',
+        'reference_parcel': '위치 기준 필지',
+        'reference_point': '대표 위치',
+    }.get(zoning.get('scope'))
+    specs = (
+        ('reference_boundary_area_m2', '참고 경계 면적', boundary.get('area_m2'), 'm2',
+         boundary, 'VWorld NED'),
+        ('observed_intersecting_parcels', '조회된 교차 필지', parcels.get('observed_count'), 'parcels',
+         parcels, '연속지적도'),
+        ('parcel_intersection_area_sum_m2', '관측된 필지 교차 면적 합계',
+         parcels.get('intersection_area_sum_m2'), 'm2', parcels, '연속지적도'),
+        ('reference_zoning', f'용도지역 ({zoning_scope} 기준)', zoning.get('classifications') or None, None,
+         zoning, '용도지역도'),
+    )
+    return [
+        dict(field=field, label=label, value=value, unit=unit, scope=observation.get('scope'),
+             status='reference_only', coverage=observation.get('coverage', 'unknown'),
+             observation_state=observation.get('state'), source=source,
+             source_version=observation.get('source_version') or observation.get('dataset_edition'),
+             parcel_sources=observation.get('parcel_sources'),
+             source_url=observation.get('source_url'))
+        for field, label, value, unit, observation, source in specs if value is not None
+    ]
+
+
 def report(snapshot):
     """Fixed section order and explicit chart/table datasets, no model-generated facts."""
     sections = snapshot['sections']
@@ -201,6 +232,7 @@ def report(snapshot):
     if candidate.get('plan'):
         quantities.extend(development_rows(candidate['plan'], candidate.get('quantity'),
                                            'unadopted_preliminary_candidate'))
+    quantities.extend(spatial_observation_rows(development.get('spatial_reference') or {}))
     tables = [
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
         dict(id='market_transactions', title='지역 실거래 표본 (조회 페이지)',
@@ -311,6 +343,12 @@ def review(reverse, context, envelope, operation_id, intent):
                              reference_only=discovery)
     if identity_conflict:
         discovery = unavailable('project_identity_conflict')
+    spatial = dict(state='unavailable')
+    if catalog_id and not identity_conflict:
+        observed_spatial = attempt(lambda: project_spatial_evidence(catalog_id))
+        if (observed_spatial.get('catalog_id') == catalog_id
+                and observed_spatial.get('catalog_edition') == catalog_id.rpartition(':')[0]):
+            spatial = observed_spatial | {'retrieval': 'current_reference_lookup'}
     economics = attempt(lambda: current_finance(view))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}
@@ -372,10 +410,17 @@ def review(reverse, context, envelope, operation_id, intent):
             limits.append(dict(section=name, reason=item.get('reason') or item['status']))
     sections = dict(profile=profile, evidence=discovery, comparisons=comparisons,
                     development=dict(current_plan=plan, current_quantity=view.get('quantity_result'),
-                                     candidate=candidate_development(candidate)),
+                                     candidate=candidate_development(candidate), spatial_reference=spatial),
                     legal=legal, macro=unavailable('macro_producer_not_connected'), pf=pf,
                     economics=economics, candidate_economics=candidate_finance,
                     risk=risk, next_checks=next_checks(discovery, candidate, risk), limitations=limits)
+    if (spatial.get('boundary') or {}).get('area_m2') is not None and not (
+            plan.get('areas') or {}).get('legal_site_area_m2'):
+        sections['next_checks'].append(dict(
+            field='development_area', scope='reference_boundary',
+            reason='development_area_requires_confirmation',
+            message='참고 경계 면적은 개략 검토용입니다. 계산에 사용할 대지면적 근거를 별도로 확인하세요.',
+        ))
     snapshot = dict(schema_version='ax-review-minimal-1', binding=binding, sections=sections,
                     scope='live_read_only_review', archived=False)
     # Use a content hash, not a new persistence service or a claimed historical record.

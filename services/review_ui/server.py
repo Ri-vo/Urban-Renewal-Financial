@@ -768,6 +768,22 @@ class Handler(ApiHandler):
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')
+        if parsed.path == '/api/atlas/project-spatial-evidence':
+            from .project_spatial_evidence import project_spatial_evidence
+            try:
+                self.check_origin()
+                options = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=1)
+                if set(options) != {'catalog_id'} or len(options['catalog_id']) != 1:
+                    raise ValueError('invalid_query')
+                result = project_spatial_evidence(options['catalog_id'][0])
+                return self.respond(200, result)
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_project_spatial_query'})
+            except ConnectionError:
+                return
+
         if parsed.path == '/api/atlas/reference-intersections':
             try:
                 self.check_origin()

@@ -1,3 +1,4 @@
+import { CatalogCandidateDetails } from '../src/features/site-selection/CatalogCandidateDetails';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
@@ -407,5 +408,52 @@ test('C2/C4/C5 viewport pagination clamps on shrink, unified discovery retains s
     await act(async () => { renderer.unmount(); });
   } finally {
     Object.assign(globalThis, { window: oldWindow, document: oldDocument, IS_REACT_ACT_ENVIRONMENT: false });
+  }
+});
+
+// The project evidence request belongs to the selected detail, not the map.
+test('spatial details load once on open and abort when the selected project changes', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: { url: string; signal?: AbortSignal | null }[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/atlas/project-spatial-evidence?')) {
+      calls.push({ url, signal: init?.signal });
+      const catalogId = new URL(url, 'http://localhost').searchParams.get('catalog_id')!;
+      return new Response(JSON.stringify({
+        catalog_id: catalogId,
+        catalog_edition: catalogId.slice(0, catalogId.lastIndexOf(':')),
+        state: 'ready',
+        boundary_state: 'single',
+        boundary: { area_m2: 1000 },
+        parcels: { state: 'partial', observed_count: 2, intersection_area_sum_m2: 800 },
+      }));
+    }
+    return new Response('{}', { status: 404 });
+  };
+  const api = createApiClient({ fetch: async () => new Response('{}', { status: 404 }) });
+  const detail = (record: CatalogRecord) => <CatalogCandidateDetails key={record.catalog_id} record={record}
+    api={api} busy={false} onBack={() => {}} onSource={() => {}} />;
+  let renderer!: ReactTestRenderer;
+  try {
+    await act(async () => { renderer = create(detail(makeRecord())); });
+    assert.equal(calls.length, 0);
+    const toggle = (open: boolean) => renderer.root.findByProps({ className: 'atlas-detail-spatial' })
+      .props.onToggle({ currentTarget: { open } });
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 1);
+    assert.match(JSON.stringify(renderer.toJSON()), /필지 교차 면적 합계/);
+    await act(async () => { toggle(false); });
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 1);
+    await act(async () => { renderer.update(detail(makeRecord(3))); });
+    assert.equal(calls[0].signal?.aborted, true);
+    assert.equal(calls.length, 1);
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].url, /%3A3$/);
+  } finally {
+    if (renderer) await act(async () => { renderer.unmount(); });
+    globalThis.fetch = originalFetch;
   }
 });

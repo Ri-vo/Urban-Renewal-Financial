@@ -1,3 +1,4 @@
+import { ProjectSpatialFacts } from '../spatial-studio/ProjectSpatialFacts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { MarketLocation } from '../market/geographic-contract';
@@ -163,6 +164,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   onOpenCandidate?: () => void; switchBlocked?: boolean; children?: ReactNode;
 }) {
   const catalogId = record?.catalog_id;
+  const [spatialCatalogId, setSpatialCatalogId] = useState<string>();
   const siteId = registered?.siteId;
   const siteVersion = registered?.version;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -390,7 +392,10 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       {children}
     </details>}
     </details>}
-    {catalogId && <details className="atlas-detail-spatial"><summary>공간 정보</summary>
+    {catalogId && <details className="atlas-detail-spatial" onToggle={event => {
+      if (event.currentTarget.open) setSpatialCatalogId(catalogId);
+    }}><summary>공간 정보</summary>
+      {spatialCatalogId === catalogId && <ProjectSpatialFacts key={catalogId} catalogId={catalogId} hasMarker={!!marker} />}
       {marker && <dl className="cv-project-facts atlas-detail-facts">
         <div><dt>위치 기준 필지 (PNU)</dt><dd>{marker.location.pnu}</dd></div>
       </dl>}

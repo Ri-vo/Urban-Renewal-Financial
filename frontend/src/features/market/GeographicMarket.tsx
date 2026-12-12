@@ -7,7 +7,7 @@ import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation;
+  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation; hideTargetBanner?: boolean;
   adoptionBlocked: boolean; onBusy: (busy: boolean) => void;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -120,7 +120,7 @@ function paging(key: string, count: number | null | undefined, size: number, pag
   </div>;
 }
 
-export function GeographicMarket({ api, session, location, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
+export function GeographicMarket({ api, session, location, hideTargetBanner = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
   const located = !!(location?.point || location?.pnus?.length);
   const initialFilters = { ...defaultFilters, scope: located ? 'primary' : 'district' };
   const [useLocation, setUseLocation] = useState(located);
@@ -215,7 +215,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         : `지도 위치 기준 · 반경 ${formatRadius(Number(executedRadius))}`;
 
   return <>
-    {location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
+    {!hideTargetBanner && location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
     {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
       <span>선택 위치를 기준으로 조회</span></label>}

@@ -272,7 +272,10 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             except Exception:
                 limitations.append(dict(reason='comparison_retrieval_failed', purposes=sorted(purposes)))
     findings = assumptions(view, comparisons, project)
-    if standard_review:
+    detached = standard_baseline is not None and standard_baseline.provenance['origin'] == 'detached_report'
+    if detached:
+        standard_baseline.check_binding(reverse.store, envelope)
+    if standard_review or detached:
         context = standard_baseline.analysis
         binding['report_baseline'] = standard_baseline.reference
     else:
@@ -286,7 +289,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
     metrics, sensitivity, reversals = {}, [], []
     fixed_checks = fixed_value_checks(view, intent.get('fixed_values', {}))
     if context:
-        if not standard_review:
+        if not standard_review and not detached:
             baseline = json.loads(json.dumps(context['baseline']))
             if baseline['event_version'] != envelope['event_version']:
                 raise SessionError('risk_baseline_changed', 409)
@@ -294,7 +297,9 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         metrics = context['current']['metrics']
         produced = (standard_produce(reverse, dict(envelope, view=standard_baseline.view), context)
                     if standard_review else
-                    produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval))
+                    produce(reverse, dict(envelope, view=standard_baseline.view) if detached else envelope,
+                            context, intent, rules, allow_approval=allow_approval and not detached,
+                            detached_baseline=standard_baseline.reference if detached else None))
         fixed_checks = produced.get('fixed_value_checks', [])
         sensitivity, reversals = produced['sensitivity'], produced['reversals']
     else:
@@ -311,7 +316,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         elif rules:
             reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
     priorities = research_items(view, conflicts, findings, metrics, target_metrics)
-    metric_result = (standard_baseline.result if standard_review else
+    metric_result = (standard_baseline.result if standard_review or detached else
                      view.get('result') if view.get('calculation_state') == 'current' else None)
     gaps = (metric_result or {}).get('unavailable_metrics') or {}
     metric_gaps = []
@@ -349,7 +354,10 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         item['association_burden'] = association_burden(
             scenario_rows(item) if not project.get('identity_conflict') else [],
             baseline_binding=binding, alternative_ref=dict(section='sensitivity_results', index=index,
-                candidate_input_hash=item.get('candidate_input_hash')),
+                candidate_input_hash=item.get('candidate_input_hash') or
+                    ((item.get('candidate') or {}).get('binding') or {}).get('input_hash'),
+                risk_run=next((point.get('run') for point in (item.get('result') or {}).get('points') or []
+                               if point.get('state') == 'calculated'), None)),
             scope=item.get('scope'), terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
             assumptions=intent.get('association_assumptions'))
     for index, item in enumerate(reversals):
@@ -370,6 +378,8 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
     return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
                 fixed_conditions=sorted(set(intent.get('fixed', [])) | set(intent.get('fixed_values', {}))),
                 fixed_value_checks=fixed_checks, user_goals=rules,
+                explicit_economic_analysis=bool(rules or intent.get('alternatives') or set(intent) & {
+                    'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2'}),
                 reference_policy=POLICY if standard_review else None,
                 rate_references=dict(pf=pf, macro=dict(status='unavailable', reason='macro_producer_not_connected')),
                 operation_id=request_id, binding=binding,

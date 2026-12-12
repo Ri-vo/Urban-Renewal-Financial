@@ -467,7 +467,20 @@ def preliminary_association(view, candidate):
         terms=candidate.get('requested_conditions'), fixed_conditions=candidate.get('fixed'))
 
 
-def economic_alternatives(economics, candidate, risk, binding):
+def economic_scenarios(analysis):
+    """Select completed, user-requested alternatives from existing comparisons."""
+    return [(field, index, row)
+            for field in ('sensitivity_results', 'reverse_results')
+            for index, row in enumerate(analysis.get(field, []))
+            if analysis.get('binding') and not row.get('stale')
+            and (row.get('assumption_origin') == 'explicit_user_scenario'
+                 or (field == 'reverse_results' and analysis.get('user_goals'))
+                 or analysis['binding'].get('origin') == 'unadopted_preliminary_candidate')
+            and (row.get('analysis_status') or row.get('status')) in ('supported', 'partial')
+            and scenario_rows(row)]
+
+
+def economic_alternatives(economics, candidate, risk, binding, explicit=None):
     """At most two report alternatives, sharing existing producer results and baselines."""
     alternatives = []
     if candidate.get('comparison_to_current'):
@@ -490,6 +503,11 @@ def economic_alternatives(economics, candidate, risk, binding):
         # Prefer the cost shock and its compensation; the complete set remains in Risk.
         if compensation:
             items = compensation + items if alternatives else items[:1] + compensation + items[1:]
+    requested = economic_scenarios(explicit or {})
+    if requested:
+        alternatives.clear()
+        items = requested
+    producer = explicit if requested else risk
     for field, index, item in items:
         if len(alternatives) >= 2:
             break
@@ -498,16 +516,25 @@ def economic_alternatives(economics, candidate, risk, binding):
         rows = scenario_rows(item)
         if not any(row.get('delta') is not None and not row.get('reason') for row in rows):
             continue
-        kind = item.get('kind')
+        kind = item.get('kind') or {'sale_price_krw': 'sale_price',
+                                   'construction_total_krw': 'construction_cost',
+                                   'construction_rate_krw_m2': 'construction_cost'}.get(item.get('variable'))
         identity = ('sale_price_level_' + item['source_scenario'] if kind == 'sale_price_level' else
                     'construction_duration' if item.get('scenario_kind') == 'construction_duration' else kind)
+        if requested:
+            identity = f'{identity}_{field}_{index}'
+        alternative_ref = (item.get('association_burden') or {}).get('alternative_ref') or dict(
+            field=field, index=index, binding=item.get('alternative_binding'), terms=item.get('terms'))
         alternatives.append(dict(id=identity, title=SCENARIO_LABELS.get(identity, SCENARIO_LABELS.get(kind, '조건 변동')),
-            status=item.get('analysis_status'), baseline_binding=risk.get('binding'),
+            status=item.get('analysis_status') or item.get('status'), baseline_binding=producer.get('binding'),
+            alternative_binding=alternative_ref,
             review_binding=binding, terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
             finance_shock_label=finance_shock_label(item.get('terms')),
             scope=item.get('scope'), assumption_origin=item.get('assumption_origin'),
-            rows=rows, producer_ref=dict(section='risk', field=field, index=index),
-            association_burden=item.get('association_burden') or association_burden([], baseline_binding=None, alternative_ref=None)))
+            rows=rows, producer_ref=dict(section='economic_analysis' if requested else 'risk', field=field, index=index),
+            association_burden=item.get('association_burden') or association_burden(
+                rows, baseline_binding=producer.get('binding'), alternative_ref=alternative_ref,
+                scope=item.get('scope'), terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'))))
     burdens = [dict(alt['association_burden'], alternative_id=alt['id'], alternative_title=alt['title'])
                for alt in alternatives]
     available = [row for row in burdens if row['status'] in ('supported', 'partial')]
@@ -551,6 +578,9 @@ def report(snapshot):
     cohort = (comparison.get('construction_cost') or {}).get('benchmark_cohort') or {}
     cohort_cases = {row['sample_id']: row for row in cohort.get('observations', [])}
     legal = sections['legal']
+    project_observations = (profile.get('project') or {}).get('observations') or []
+    regulatory = legal.get('observations') or {}
+    far = (regulatory.get('ratios') or {}).get('FAR') or {}
     legal_current = legal.get('current_advisory') or {}
     legal_candidate = legal.get('advisory') or {}
     bilateral = sections['bilateral']
@@ -573,6 +603,9 @@ def report(snapshot):
              state=disclosures.get('state', evidence_section.get('status')),
              reason=disclosures.get('reason') or evidence_section.get('reason'),
              scope='unverified_reference_only'),
+        dict(id='contract_observations', title='사업지 도급계약·공사비 변경 보존 근거',
+             rows=[row for row in project_observations if row.get('field') in (
+                 'construction_contract', 'construction_cost_amendment')], binding=snapshot['binding']),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
              rows=contract_rows(comparison)),
         dict(id='development_conditions', title='현재·미채택 후보 개발조건', rows=quantities,
@@ -646,6 +679,35 @@ def report(snapshot):
              target_total_gfa_m2=cohort.get('target_total_gfa_m2'),
              selection_basis=cohort.get('selection_basis'),
              note='기존 중앙값의 집계 표본 중 총연면적 차이가 작은 최대 3건. 전체 집계 표본은 구조화 비교 근거에 보존하며, 3건의 중앙값을 새로 계산하지 않음.'),
+        dict(id='contract_benchmark_population', title='대표 공사비 중앙값의 전체 집계 표본',
+             rows=cohort.get('observations', []), status=cohort.get('status') or 'unavailable',
+             reason=cohort.get('reason'), cohort_ref=cohort.get('cohort_ref'),
+             sample_count=cohort.get('sample_count'), p50_krw_m2=cohort.get('p50_krw_m2'),
+             reference_month=cohort.get('reference_month'), reference_index_value=cohort.get('reference_index_value'),
+             as_of=cohort.get('as_of'), area_basis=cohort.get('area_basis'), vat_basis=cohort.get('vat_basis')),
+        dict(id='development_quantity_evidence', title='기준안·미채택 개발 대안의 일반분양 물량 근거',
+             rows=[dict(row, assumptions=(candidate.get('assumptions') or {}) if
+                        row['scope'] == 'unadopted_preliminary_candidate' else None)
+                   for row in quantities if row['field'] == 'general_sale_units'],
+             observations=[row for row in project_observations if row.get('field') in (
+                 'general_sale_units', 'development_plan', 'housing_models')],
+             candidate_evidence=candidate.get('evidence'),
+             binding=snapshot['binding'], candidate_binding=candidate.get('binding')),
+        dict(id='association_evidence', title='조합·사업 규모 관련 보존 근거',
+             rows=[row for row in project_observations if row.get('field') in (
+                 'association_revenue', 'association_expenditure', 'pre_development_valuation',
+                 'post_development_valuation', 'official_proportional_rate', 'approval_history',
+                 'member_units', 'total_units', 'general_sale_units')],
+             binding=snapshot['binding']),
+        dict(id='legal_observations', title='사업지 규제 관측 근거',
+             rows=[dict(row, observation_group=group)
+                   for group in ('observations', 'registry_observations') for row in far.get(group, [])],
+             status=far.get('status') or 'unavailable', reasons=far.get('reasons', []),
+             conflicts=far.get('conflicts', []), binding=regulatory.get('binding'),
+             applicability=legal.get('applicability')),
+        dict(id='risk_alternative', title='미채택 대안 경제성 및 위험',
+             rows=[dict(row, baseline_binding=sections['economic_analysis']['binding'])
+                   for _, _, row in economic_scenarios(sections.get('economic_analysis', {}))]),
         dict(id='contract_cost_cases', title='별도 유사사업 원시·시점 보정 공사비 참고 (집계 표본과 구분)',
              rows=historical.get('observations', []), edition=historical.get('edition'),
              reference_month=historical.get('reference_month'), sample_count=historical.get('sample_count'),
@@ -759,15 +821,19 @@ def report(snapshot):
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
                     dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'] + extra_market_ids, title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
-                    dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_benchmark_cohort','contract_cost_cases','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
-                    dict(id='development', table_ids=['development_conditions','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
+                    dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_benchmark_cohort','contract_benchmark_population','contract_cost_cases','contract_observations','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
+                    dict(id='development', table_ids=['development_conditions','development_quantity_evidence','association_evidence','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints','legal_observations'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
                     dict(id='financing', table_ids=['macro_reference','pf_rates'], title='외부 경제환경 및 PF', source_sections=['macro', 'pf']),
                     dict(id='economics', table_ids=['bilateral_economics','current_economics','candidate_economics','association_burden'], title='건설사·조합 경제조건', source_sections=['economics', 'candidate_economics', 'bilateral']),
-                    dict(id='risk', table_ids=['risk_sensitivity','risk_reverse','risk_assumptions','risk_metric_gaps'], title='자금부담 및 위험', source_sections=['risk']),
+                    dict(id='risk', table_ids=['risk_sensitivity','risk_reverse','risk_assumptions','risk_metric_gaps','risk_alternative'], title='자금부담 및 위험', source_sections=['risk']),
                     dict(id='summary', table_ids=['next_checks','review_limitations'], title='종합 및 후속 확인', source_sections=['next_checks', 'limitations'])])
 
 
-def select_report(full_report, *, section_ids=(), table_ids=()):
+DETAIL_TABLES = {'contract_history', 'contract_observations', 'contract_disclosures', 'contract_cost_cases',
+                 'contract_benchmark_population', 'association_burden', 'association_evidence'}
+
+
+def select_report(full_report, *, section_ids=(), table_ids=(), row_number=None):
     """Project an existing server-bound report; never call a producer.
 
     The caller owns authorization and snapshot binding. Omission is a
@@ -795,10 +861,16 @@ def select_report(full_report, *, section_ids=(), table_ids=()):
             projected.append(dict(section, table_ids=ids))
             if len(ids) != len(section['table_ids']):
                 partial.append(section['id'])
-    return dict(full_report, sections=projected,
-                tables=[table for table in tables if table['id'] in selected],
-                charts=[chart for chart in full_report['charts'] if chart.get('table_id') in selected],
-                selection=dict(scope='presentation_only', complete=selected == known_tables,
+    selected_tables = [table for table in tables if table['id'] in selected]
+    if row_number is not None:
+        if (section_ids or len(selected_tables) != 1 or selected_tables[0]['id'] not in DETAIL_TABLES
+                or type(row_number) is not int or not 1 <= row_number <= len(selected_tables[0]['rows'])):
+            raise SessionError('ax_invalid_report_selection', 422)
+        selected_tables = [dict(selected_tables[0], rows=[selected_tables[0]['rows'][row_number - 1]])]
+    return dict(full_report, sections=projected, tables=selected_tables,
+                charts=[chart for chart in full_report['charts'] if row_number is None and chart.get('table_id') in selected],
+                selection=dict(scope='presentation_only', complete=selected == known_tables and row_number is None,
+                               row_number=row_number,
                                selected_section_ids=[section['id'] for section in projected],
                                selected_table_ids=[table['id'] for table in tables if table['id'] in selected],
                                partial_section_ids=partial,
@@ -808,7 +880,7 @@ def select_report(full_report, *, section_ids=(), table_ids=()):
                                note='표시 범위만 선택했으며 생략된 부분의 검토 결과는 변경하지 않음.'))
 
 
-def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=None):
+def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=None, baseline_sink=None):
     if set(intent) != {'path'}:
         raise SessionError('ax_invalid_review_input')
     view = envelope['view']
@@ -989,6 +1061,8 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
     result = dict(path='review', status='partial' if has_values else 'blocked', status_scope='standard_report',
                   operation_id=operation_id, snapshot=snapshot, report=report(snapshot))
     baseline.check_binding(reverse.store, envelope)
+    if baseline_sink is not None and has_values:
+        baseline_sink.append(baseline)
     if (candidate_sink is not None and candidate.get('quantity')
             and candidate.get('candidate_request') != request):
         candidate_sink.append(candidate)
@@ -1009,11 +1083,19 @@ COMPOSITE_SECTIONS = {
 
 def update_composite_review(view, previous, tasks):
     """Apply compatible producer outputs to the existing live snapshot and renderer."""
-    review_result = next((item['result'] for item in reversed(tasks)
-                          if item.get('result', {}).get('snapshot')
-                          and (item['status'] in ('supported', 'partial') or previous is None)), previous)
+    latest = next((index for index in range(len(tasks) - 1, -1, -1)
+                   if tasks[index].get('result', {}).get('snapshot')
+                   and (tasks[index]['status'] in ('supported', 'partial') or previous is None)), None)
+    review_result = previous if latest is None else tasks[latest]['result']
+    if latest is not None:
+        tasks = tasks[latest + 1:]
     if not review_result:
         return None
+    if not any(COMPOSITE_SECTIONS.get(task.get('path')) and (not task.get('result', {}).get('reused_alternative')
+                    or task['result'].get('selected_alternative'))
+               or task.get('path') == 'review' and not task.get('presentation_only') and task['status'] in ('failed', 'blocked')
+               for task in tasks):
+        return review_result
     updated = deepcopy(review_result)
     snapshot = updated['snapshot']
     sections = snapshot['sections']
@@ -1025,13 +1107,13 @@ def update_composite_review(view, previous, tasks):
         if path == 'comparables':
             targets = tuple({section for purpose in item.get('purposes', [])
                              for section in targets.get(purpose, ())})
-        if not targets:
+        if not targets or (result.get('reused_alternative') and not result.get('selected_alternative')):
             continue
         eligible = item['status'] in ('supported', 'partial')
         reason = item.get('reason') or 'eligible_replacement_unavailable'
         binding = result.get('binding') or {}
         if path == 'diagnose' and binding.get('origin') == 'unadopted_preliminary_candidate':
-            targets = ('economics',)
+            targets = ('economics', 'risk', 'summary')
         if eligible and path == 'comparables':
             for purpose, product in result['purposes'].items():
                 state = result['outcomes'][purpose]
@@ -1077,6 +1159,7 @@ def update_composite_review(view, previous, tasks):
                     view, result, sections['economics'])
                 if old_hash != new_hash:
                     sections.pop('candidate_analysis', None)
+                    sections.pop('economic_analysis', None)
                 snapshot['input_basis']['candidate_input_hash'] = new_hash
                 sections['development']['candidate'] = candidate_development(result)
                 sections['candidate_economics'] = economics
@@ -1087,8 +1170,13 @@ def update_composite_review(view, previous, tasks):
             if eligible:
                 # Preserve baseline tables and canonical risk. Candidate scenarios
                 # carry their own binding and are consumed with candidate economics.
-                sections['candidate_analysis'] = result
-                if result['candidate_economics'].get('rows'):
+                if not result.get('reused_alternative'):
+                    sections['candidate_analysis'] = result
+                if economic_scenarios(result):
+                    sections['economic_analysis'] = result
+                else:
+                    targets = ('economics',)
+                if (result.get('candidate_economics') or {}).get('rows'):
                     economics = result['candidate_economics']
                     economics = dict(economics, comparison_to_current=sections['candidate_economics'].get(
                         'comparison_to_current', []))
@@ -1098,16 +1186,28 @@ def update_composite_review(view, previous, tasks):
         elif eligible and path in ('diagnose', 'adjust'):
             run = (binding.get('run') or {}).get('run') or {}
             reference = sections['economics'].get('baseline_reference') or {}
-            eligible = (reference.get('origin') == 'canonical'
-                        and run.get('binding') == reference.get('calculation_binding')
-                        and run.get('request_sequence') == snapshot['binding']['request_sequence']
-                        and any(row.get('analysis_status') in ('supported', 'partial')
-                                for key in ('sensitivity_results', 'reverse_results')
-                                for row in result.get(key, [])))
-            if eligible:
+            bound = (reference.get('origin') == 'canonical' and bool(run)
+                     and run.get('binding') == reference.get('calculation_binding')
+                     and run.get('request_sequence') == reference.get('calculation_sequence')) or (
+                         reference.get('origin') == 'detached_report'
+                         and binding.get('report_baseline') == reference)
+            requested = bool(result.get('explicit_economic_analysis'))
+            eligible = bound and (bool(economic_scenarios(result)) if requested else
+                any(row.get('analysis_status') in ('supported', 'partial')
+                    for key in ('sensitivity_results', 'reverse_results') for row in result.get(key, [])))
+            if not bound:
+                reason = 'review_economic_baseline_binding_mismatch'
+            if eligible and requested:
+                sections['economic_analysis'] = dict(result,
+                    sensitivity_results=[{key: value for key, value in row.items() if key != 'approval'}
+                                         for row in result.get('sensitivity_results', [])],
+                    reverse_results=[{key: value for key, value in row.items() if key != 'approval'}
+                                     for row in result.get('reverse_results', [])])
+            elif eligible:
                 old = sections['risk']
                 risk = dict(result)
                 compatible = (old.get('binding', {}).get('run') == binding.get('run')
+                              and old.get('binding', {}).get('report_baseline') == binding.get('report_baseline')
                               and old.get('fixed_conditions') == result.get('fixed_conditions'))
                 for key in ('sensitivity_results', 'reverse_results'):
                     replacement = result.get(key, [])
@@ -1130,17 +1230,36 @@ def update_composite_review(view, previous, tasks):
             changes[section] = dict(status='updated' if eligible else 'retained',
                                     stale=not eligible, query_id=item['query_id'],
                                     reason=None if eligible else reason)
-    if any(item.get('path') == 'review' and item['status'] in ('blocked', 'failed') for item in tasks):
+    if any(item.get('path') == 'review' and not item.get('presentation_only') and item['status'] in ('blocked', 'failed') for item in tasks):
         for section in updated['report']['sections']:
             changes.setdefault(section['id'], dict(status='retained', stale=True,
                                                    reason='standard_review_refresh_failed'))
     sections['bilateral'] = economic_alternatives(
-        sections['economics'], sections['candidate_economics'], sections['risk'], snapshot['binding'])
+        sections['economics'], sections['candidate_economics'], sections['risk'], snapshot['binding'],
+        sections.get('economic_analysis'))
     sections['next_checks'] = next_checks(sections['evidence'], sections['development']['candidate'], sections['risk'])
-    sections['limitations'] = [item for item in sections['limitations'] if not item.get('composite_update')]
+    if sections.get('economic_analysis'):
+        sections['next_checks'].extend(dict(row, scope='unadopted_economic_alternative')
+                                       for row in sections['economic_analysis'].get('research_priorities', []))
+    sections['limitations'] = [item for item in sections['limitations']
+                              if not item.get('composite_update') and
+                              not str(item.get('reason')).startswith('association_')]
+    association = sections['bilateral']['association']
+    sections['limitations'].extend(dict(section='economics', reason=row['reason'],
+                                        alternative_id=row.get('alternative_id'))
+                                   for row in association['rows'] or [association] if row.get('reason'))
     sections['limitations'].extend(dict(change, section=section, composite_update=True)
                                    for section, change in changes.items() if change['stale'])
     snapshot.pop('snapshot_hash', None)
     snapshot = json.loads(json.dumps(snapshot, ensure_ascii=False, allow_nan=False, default=decimal_json))
     snapshot['snapshot_hash'] = digest(snapshot)
-    return dict(updated, snapshot=snapshot, report=report(snapshot), section_updates=changes)
+    rendered = report(snapshot)
+    old_tables = {table['id']: table for table in review_result['report']['tables']}
+    new_tables = {table['id']: table for table in rendered['tables']}
+    section_ids = {section['id']: section['table_ids'] for section in rendered['sections']}
+    for section, change in changes.items():
+        if change['stale'] or change == review_result.get('section_updates', {}).get(section):
+            continue
+        if all(old_tables.get(table_id) == new_tables.get(table_id) for table_id in section_ids.get(section, [])):
+            change['status'] = 'unchanged'
+    return dict(updated, snapshot=snapshot, report=rendered, section_updates=changes)

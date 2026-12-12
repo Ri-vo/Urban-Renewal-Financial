@@ -10,11 +10,13 @@ from .gemini import interpret
 
 METRIC = 'construction_cost_coverage_ratio'
 GRID = ('lower', 'upper', 'step')
+ECONOMIC_INPUTS = {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
+                   'price_row_id', 'sale_price_krw', 'construction_total_krw',
+                   'construction_rate_krw_m2', 'fixed_values'}
 
 
 def adjust(reverse, context, envelope, operation_id, intent):
-    if set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}:
+    if set(intent) & ECONOMIC_INPUTS:
         result = diagnose(reverse, context, envelope, operation_id, dict(intent, path='diagnose'))
         return dict(result, path='adjust')
     assumptions = intent.get('association_assumptions')
@@ -79,6 +81,14 @@ def adjust(reverse, context, envelope, operation_id, intent):
     status = result['status']
     detail = envelope['view']['result'].get('unavailable_metrics', {}).get(METRIC, {})
     candidate_hash = result.get('candidate_hash')
+    comparison = (delta_rows(p33_timing(result.get('baseline_impact'))['metrics'],
+                             p33_timing(result['candidate'])['metrics'])
+                  if result.get('candidate') else [])
+    burden = association_burden(
+        comparison if not (((envelope['view'].get('source') or {}).get('project_review') or {}).get('identity_conflict')) else [],
+        baseline_binding=baseline, alternative_ref=dict(candidate_hash=candidate_hash, search=search)
+        if candidate_hash else None, scope='existing_p33_candidate_comparison', terms=search,
+        assumptions=assumptions)
     return dict(
         path='adjust', status=status, reason=result.get('reason') or detail.get('reason') or {
             'unsupported_metric': 'construction_cost_coverage_unavailable',
@@ -92,13 +102,13 @@ def adjust(reverse, context, envelope, operation_id, intent):
         target_met=True if best is not None else False if status == 'infeasible' else None,
         search=search, coverage=context['coverage'], assumptions=context['assumptions'],
         operation=operation,
-        association_burden=association_burden(
-            delta_rows(p33_timing(result.get('baseline_impact'))['metrics'],
-                       p33_timing(result.get('candidate'))['metrics'])
-            if result.get('candidate') and not (((envelope['view'].get('source') or {}).get('project_review') or {}).get('identity_conflict')) else [],
-            baseline_binding=baseline, alternative_ref=dict(candidate_hash=candidate_hash, search=search)
-            if candidate_hash else None, scope='existing_p33_candidate_comparison', terms=search,
-            assumptions=assumptions),
+        binding=dict(run=baseline), fixed_conditions=[], explicit_economic_analysis=True,
+        reverse_results=[dict(kind='sale_price', row_id=row['id'], terms=search, status=status,
+                              analysis_status='supported', assumption_origin='explicit_user_scenario',
+                              scope='existing_p33_candidate_comparison', comparison=comparison,
+                              association_burden=burden)] if comparison and candidate_hash and
+                              status in ('solved', 'all_feasible') else [],
+        association_burden=burden,
         approval=dict(operation, candidate_hash=candidate_hash) if candidate_hash else None,
     )
 
@@ -200,7 +210,7 @@ def execute(store, session_id, body):
     return execute_intent(store, envelope, operation_id, intent, from_message='message' in body)
 
 
-def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None):
+def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None, report_baselines=None):
     session_id = envelope['session_id']
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
@@ -217,10 +227,10 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
     if path == 'review':
-        return review(store.reverse, None, envelope, operation_id, intent, candidate_sink=report_candidates)
+        return review(store.reverse, None, envelope, operation_id, intent, candidate_sink=report_candidates,
+                      baseline_sink=report_baselines)
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
-            path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
-                                'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
+            path == 'adjust' and set(intent) & ECONOMIC_INPUTS):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
         if path == 'preliminary':
             result['association_burden'] = preliminary_association(envelope['view'], result)

@@ -232,4 +232,8 @@ engine metric gaps with scope/range/missing-input distinctions; any additional
 - 후보 분석은 선행 결과의 사업지·기준일·세션·판본·수량·Finance 입력 결속을 확인한다. 기존 후보 Finance가 있으면 재사용한다. 필요 시 기존 Finance나 일정·금리 시나리오, 전체 입력을 그대로 재구성할 수 있는 기존 P33 단일 지점을 사용한다. 공고 최고가를 사용한 후보의 수입 연계 산출은 참고 범위에 머문다. 원본 기준안, detached report 계산, 미채택 후보는 기존 provenance와 별도 후보 결속으로 식별한다.
 - 현재값 유지 및 숫자 고정은 지원되는 typed 필드에 한한다. 수량은 세대, 공사기간은 개월 단위다. 후보의 수량 고정은 기준안과 후보가 일치해야 한다. 자연어에서 구조를 확인할 수 없는 수치·조건, 누락된 의미, 모호한 단위 해석은 별도 확인이 필요하다.
 - 자연어 분해·배치 라우팅은 기본 두 번, 개별 라우팅 보정은 최대 두 번 호출한다. 기존 ADC와 모델 설정을 유지한다. 상한은 입력 4,000자, 작업 5개, 조건 32개, soft 실행 예산 45초다. 세션당 최신 컨텍스트 하나만 보존하며 세션 결속 변경 또는 삭제 시 이전 참조는 사용할 수 없다. 동시 갱신은 이전 컨텍스트 확인으로 충돌을 반환한다.
-- 지원 의존은 `preliminary → diagnose`다. 후보 다변수·격자 역산, 임의 Executor 간 전달, 복수 후보를 암묵적으로 선택하는 분석은 지원 범위 밖이다. 통합 테스트, 실제 Gemini 요청, 운영 검증 및 #414 UI 소비는 통합 검증 단계에서 확인한다.
+- 지원 의존은 `preliminary → diagnose`, `review → diagnose/adjust`, 지원 계산 → 대안 조회 또는 선택 보고서다. 후보 다변수·격자 역산과 임의 Executor 간 전달은 기존 제한을 따른다.
+- 같은 `context_ref`에서 보고서용 Finance 기준을 재사용한다. detached 기준은 기존 Risk 단일 지점·Finance 조건부 분석을 읽기 전용으로 실행한다. 등록이 필요한 역산과 승인에는 기존 canonical 실행 기준이 필요하다. 공사비 단가 시나리오는 기존 산정 기준이 KRW/m² 단가일 때 지원한다. 평당 850만 원은 구조화 입력 `"construction_rate_krw_m2":"2571250"`에 해당한다. 일반분양가 유지는 `"fixed":["sale_price"]`로 전달한다.
+- 같은 경제 대안 확인은 `{"path":"diagnose","result_scope":"alternative"}`를 사용한다. 후보가 여러 개면 기존 확인 질문에 `alternative_index`를 보완할 수 있다. 지정된 조건과 고정 조건은 계산 결과와 함께 유지하며 기존 결과로 지표·위험·조합 부담을 읽는다. 보고서의 `risk_alternative`는 미채택 대안의 결과를 보여 준다.
+- `previous_report`에서 `contract_benchmark_population`과 `contract_benchmark_cohort`를 선택하면 동일 벤치마크의 전체 집계 표본과 총연면적 최근접 최대 3건을 읽는다. `development_quantity_evidence`, `legal_observations`, `legal_constraints`, `risk_metric_gaps`는 해당 주제의 보존된 근거와 한계를 제공한다. 개별 도급·조합 근거는 지원 표 하나와 1부터 시작하는 `row_number`를 선택한다. 도급계약과 대안의 조합 부담만 표시할 때 `contract_history`, `association_burden`을 사용한다.
+- 통합 테스트, 실제 Gemini 요청, 운영 검증 및 #414 UI 소비는 통합 검증 단계에서 확인한다.

@@ -561,7 +561,8 @@ def eligible_price_rows(view, context, intent):
     return chosen
 
 
-def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, standard_read_only=False):
+def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, standard_read_only=False,
+            detached_baseline=None):
     """One producer; diagnosis and report reuse the returned typed results."""
     fixed_values = intent.get('fixed_values', {})
     fixed = set(intent.get('fixed', [])) | set(fixed_values)
@@ -585,6 +586,8 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
                 allowed_variables=['construction_cost', 'schedule'], fixed=intent.get('fixed')):
             raise SessionError('ax_invalid_standard_review_policy')
         baseline = None
+    elif detached_baseline is not None:
+        baseline = None
     else:
         baseline = json.loads(json.dumps(context['baseline']))
         if baseline['event_version'] != envelope['event_version']:
@@ -596,6 +599,15 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
         return dict(sensitivity=[], reversals=[dict(status='blocked', reason='fixed_value_not_confirmed')],
                     fixed_value_checks=mismatch)
     store = reverse.store
+
+    def risk_point(variable, values, *, row_id=None):
+        if detached_baseline is not None:
+            return store.run_report_risk(envelope['session_id'], view, detached_baseline,
+                                         variable, values[0], row_id=row_id)
+        kind, terms = ('cost', dict(values=values)) if variable == 'construction_cost' else (
+            'price', dict(row_id=row_id, values=values))
+        return store.run_risk(baseline, operation_id(baseline, kind, terms), variable, values, row_id=row_id)
+
     grids = intent.get('search_bounds', {})
     if set(grids) - {'sale_price_krw', *context['variables']}:
         raise SessionError('ax_search_construction_basis_mismatch', 422)
@@ -610,7 +622,9 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
             chosen = [min(chosen, key=lambda item: (-item[1]['units'], item[1]['id']))]
             representative = True
     if rules:
-        if any(metrics.get(rule['metric']) is None for rule in rules):
+        if detached_baseline is not None:
+            reversals.append(dict(status='blocked', reason='eligible_registered_run_required'))
+        elif any(metrics.get(rule['metric']) is None for rule in rules):
             reversals.append(dict(status='blocked', reason='goal_metric_unavailable',
                                   metrics=[rule['metric'] for rule in rules if metrics.get(rule['metric']) is None]))
         else:
@@ -633,7 +647,7 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
         if metrics.get('cost_before_finance') is not None:
             terms = dict(version='fixed-stress-1', mode='cost_only', construction_increase_percent=10,
                          receipt_delay_months=0, sales_start={}, streams=[], financing_fixed=True)
-            if standard_read_only:
+            if standard_read_only or detached_baseline is not None:
                 try:
                     stress = dict(result=mark_automatic(run_stress(view, terms)))
                 except (ValueError, KeyError, TypeError) as error:
@@ -642,7 +656,7 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
             else:
                 stress = attempt(lambda: store.run_fixed_stress(
                     baseline, operation_id(baseline, 'auto-stress', terms), terms, automatic=True))
-            stress_reason = ((stress.get('result') or {}).get('reason') if standard_read_only else None)
+            stress_reason = ((stress.get('result') or {}).get('reason') if standard_read_only or detached_baseline is not None else None)
             sensitivity.append(dict(kind='construction_cost', terms=terms,
                                     result=stress, **({'reason': stress_reason} if stress_reason else {}),
                                     assumption_origin='ax_default_scenario', user_confirmed=False,
@@ -671,9 +685,7 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
                                         scope='reused_p33_evaluation_no_duplicate_risk_run'))
             else:
                 risk_terms = dict(values=[integer(value) if explicit_cost == 'construction_total_krw' else value])
-                reply = attempt(lambda: store.run_risk(
-                    baseline, operation_id(baseline, 'cost', risk_terms), 'construction_cost',
-                    risk_terms['values']))
+                reply = attempt(lambda: risk_point('construction_cost', risk_terms['values']))
                 point = next(iter(reply.get('points') or []), {})
                 rows = point.get('metrics') or {}
                 supported = point.get('state') == 'calculated'
@@ -712,9 +724,7 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
                                         goal_checks=goal_checks(rules, point['metrics']),
                                         scope='reused_p33_evaluation_no_duplicate_risk_run'))
             else:
-                reply = attempt(lambda: store.run_risk(
-                    baseline, operation_id(baseline, 'price', terms), 'sale_price',
-                    terms['values'], row_id=row['id']))
+                reply = attempt(lambda: risk_point('sale_price', terms['values'], row_id=row['id']))
                 point = next(iter(reply.get('points') or []), {})
                 rows = point.get('metrics') or {}
                 sensitivity.append(dict(kind='sale_price', terms=terms, result=reply,

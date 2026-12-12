@@ -5,12 +5,16 @@ from uuid import uuid4
 
 from services.x1_consumer.sessions import SessionError
 
+from .association import scenario_rows
 from .candidate_economics import analyze_candidate
-from .economics import fixed_value_checks
+from .diagnose import diagnose
+from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .preliminary import comparison_result
 from .query import TIME_BUDGET, decompose, route_queries, structured_queries, structured_route
-from .review import select_report, update_composite_review
+from .review import DETAIL_TABLES, economic_scenarios, select_report, update_composite_review
+
+from .workflow import ECONOMIC_INPUTS
 
 EVIDENCE = set(EVIDENCE_FIELDS) | MARKET_FIELDS
 PRICE_CLARIFICATIONS = {
@@ -37,10 +41,64 @@ def candidate_for(item, results, prior):
     return prior['candidate'], None
 
 
-def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent, report_candidates):
+def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent,
+                 report_candidates, report_baselines, changed):
+    previous_review = (prior or {}).get('review')
+    current_review = next((task['result'] for task in reversed(changed)
+                           if task['status'] in ('supported', 'partial')
+                           and task.get('result', {}).get('snapshot')), previous_review)
     path = intent['path']
+    if 'association_assumptions' in intent:
+        raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
     scope = intent.pop('result_scope', None)
-    if item['depends_on'] or scope == 'candidate':
+    if scope == 'alternative':
+        dependencies = item['depends_on']
+        alternatives = ([results[qid]['result'] for qid in dependencies
+                         if results[qid]['status'] in ('partial', 'supported')
+                         and economic_scenarios(results[qid].get('result', {}))]
+                        if dependencies else (prior or {}).get('alternatives', []))
+        if dependencies and (len(dependencies) != 1 or not alternatives):
+            return dict(status='blocked', reason='dependency_unavailable')
+        if not alternatives:
+            return dict(status='blocked', reason='candidate_reference_required')
+        options = [(result, field, row) for result in alternatives
+                   for field, _, row in economic_scenarios(result)]
+        index = intent.pop('alternative_index', None)
+        if index is not None and not 1 <= index <= len(options):
+            return dict(status='blocked', reason='candidate_reference_unavailable')
+        if index is None and len(options) != 1:
+            return dict(status='needs_clarification', reason='economic_alternative_ambiguous',
+                        clarification='다시 검토할 대안의 변경조건을 지정해 주세요.')
+        retained, field, scenario = options[(index or 1) - 1]
+        rules = validate_intent(intent)
+        requested = set(intent) - {'path', 'goal', 'goals', 'fixed', 'fixed_values'}
+        fixed = set(intent.get('fixed', []))
+        retained_values = {check['field']: check.get('expected')
+                           for check in retained.get('fixed_value_checks', []) if check['status'] == 'met'}
+        if (requested or fixed - set(retained.get('fixed_conditions') or [])
+                or any(retained_values.get(key) != value for key, value in intent.get('fixed_values', {}).items())):
+            return dict(status='blocked', reason='alternative_conditions_not_bound')
+        metrics = {row['metric']: row['alternative'] for row in scenario_rows(scenario)
+                   if not row.get('reason') and row.get('alternative') is not None}
+        points = (scenario.get('result') or {}).get('points') or []
+        if len(points) == 1:
+            metrics.update({key: row['alternative'] for key, row in (points[0].get('metrics') or {}).items()
+                            if 'alternative' in row and not row.get('reason')})
+        return dict(path='diagnose', operation_id=child_id, status=scenario.get('analysis_status') or scenario['status'],
+                    binding=retained['binding'], reused_alternative=True,
+                    selected_alternative=index is not None or bool(dependencies),
+                    explicit_economic_analysis=retained.get('explicit_economic_analysis'),
+                    user_goals=retained.get('user_goals'),
+                    **{field: [{key: value for key, value in scenario.items() if key != 'approval'}]},
+                    goal_checks=goal_checks(rules, metrics),
+                    fixed_conditions=retained.get('fixed_conditions'),
+                    fixed_value_checks=retained.get('fixed_value_checks', []))
+    if item['depends_on'] and ((path == 'review' and scope == 'previous_report') or (
+            path in ('diagnose', 'adjust') and scope is None and all(
+                results[qid].get('result', {}).get('snapshot') for qid in item['depends_on']))):
+        if any(results[qid]['status'] not in ('supported', 'partial') for qid in item['depends_on']):
+            return dict(status='blocked', reason='dependency_unavailable')
+    elif item['depends_on'] or scope == 'candidate':
         if path != 'diagnose' or scope not in (None, 'candidate'):
             return dict(status='unsupported', reason='dependency_binding_not_supported')
         candidate, reason = candidate_for(item, results, prior)
@@ -65,16 +123,36 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
             return dict(status='blocked', reason='catalog_id_missing')
         intent['catalog_id'] = catalog
     if path == 'review' and scope == 'previous_report':
-        if not prior or not prior['review']:
+        selected_review = update_composite_review(envelope['view'], previous_review, changed)
+        if not selected_review:
             return dict(status='blocked', reason='review_reference_unavailable')
-        return dict(path='review', status='supported', operation_id=child_id,
-                    report=select_report(prior['review']['report'], section_ids=intent.get('section_ids', []),
-                                         table_ids=intent.get('table_ids', [])))
+        selection = select_report(selected_review['report'], section_ids=intent.get('section_ids', []),
+                                  table_ids=intent.get('table_ids', []), row_number=intent.get('row_number'))
+        return dict(path='review', status='supported', operation_id=child_id, report=selection,
+                    snapshot_hash=selected_review['snapshot']['snapshot_hash'],
+                    section_updates={section['id']: selected_review['section_updates'][section['id']]
+                                     for section in selection['sections']
+                                     if section['id'] in selected_review.get('section_updates', {})})
     if 'section_ids' in intent or 'table_ids' in intent:
         return dict(status='unsupported', reason='report_selection_requires_previous_report')
     if path == 'review':
         return execute_intent(store, envelope, child_id, intent, from_message=True,
-                              report_candidates=report_candidates)
+                              report_candidates=report_candidates, report_baselines=report_baselines)
+    baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    if current_review and path in ('adjust', 'diagnose'):
+        sections = current_review['snapshot']['sections']
+        # Preserve the registered legacy inverse workflow when its dedicated input is used.
+        if path == 'diagnose' or set(intent) & ECONOMIC_INPUTS:
+            if baseline is not None and baseline.view is None:
+                return dict(status='blocked', reason=baseline.provenance['reason'] or 'eligible_current_run_required')
+            result = diagnose(store.reverse, None, envelope, child_id, dict(intent, path='diagnose'),
+                              standard_baseline=baseline,
+                              shared_comparisons=(sections['comparisons'], []), shared_pf=sections['pf'])
+            if baseline:
+                baseline.check_binding(store, envelope)
+            return dict(result, path=path)
+        if baseline and baseline.reference['origin'] == 'detached_report':
+            return dict(status='blocked', reason='eligible_registered_run_required')
     return execute_intent(store, envelope, child_id, intent, from_message=True)
 
 
@@ -82,9 +160,19 @@ def route_context(prior):
     if not prior:
         return {}
     snapshot = (prior['review'] or {}).get('snapshot') or {}
+    tables = (prior['review'] or {}).get('report', {}).get('tables', [])
     return dict(
+        retained_evidence={table['id']: [dict(row_number=index, label=next((row.get(key) for key in (
+            'project_name', 'name', 'label', 'field', 'issuer', 'sample_id') if row.get(key)), None))
+            for index, row in enumerate(table['rows'][:30], 1)]
+            for table in tables if table['id'] in DETAIL_TABLES},
         candidate_available=prior['candidate'] is not None,
         candidate_conditions=(prior['candidate'] or {}).get('requested_conditions', {}),
+        economic_alternatives=[dict(alternative_index=index, kind=row.get('kind'),
+                                    terms=row.get('terms') or row.get('search'),
+                                    fixed_conditions=row.get('fixed_conditions'))
+                               for index, row in enumerate((row for result in prior.get('alternatives', [])
+                                   for _, _, row in economic_scenarios(result)), 1)],
         previous_conditions=prior['decomposition']['conditions'],
         previous_tasks=[dict(query_id=item['query_id'], path=item.get('path'), status=item['status'])
                         for item in prior['results'].values()],
@@ -141,8 +229,9 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     if answer_to and pending.get('path') and routed[answer_to]['disposition'] == 'routable':
         old_intent = routes[answer_to]['intent']
         new_intent = routed[answer_to]['intent']
-        # A price-row question can fill or disambiguate the selector only.
-        selectors = {'housing_type', 'floor', 'price_row_id'}
+        # An answer can fill or disambiguate the selector only.
+        selectors = ({'alternative_index'} if pending.get('reason') == 'economic_alternative_ambiguous'
+                     else {'housing_type', 'floor', 'price_row_id'})
         if ({key: value for key, value in old_intent.items() if key not in selectors} !=
                 {key: value for key, value in new_intent.items() if key not in selectors}):
             raise SessionError('ax_clarification_changes_task', 422)
@@ -157,6 +246,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     comparison_batch = None
     changed = []
     report_candidates = []
+    report_baselines = []
     for q in decomposition['queries']:
         qid = q['id']
         if qid not in selected and not (
@@ -178,7 +268,10 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             item.update(status='blocked', reason='execution_budget_exhausted')
         else:
             intent = dict(route['intent'])
+            result_scope = intent.get('result_scope')
             item['path'] = intent['path']
+            if result_scope == 'previous_report':
+                item['presentation_only'] = True
             if item['path'] == 'comparables':
                 item['purposes'] = intent['purposes']
             if item['path'] == 'evidence':
@@ -203,10 +296,16 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                         result = dict(status='blocked', reason='execution_budget_exhausted')
                     else:
                         result = execute_task(store, envelope, child_id, intent, item, results, prior,
-                                              execute_intent, report_candidates)
+                                              execute_intent, report_candidates, report_baselines, changed)
                 else:
-                    result = execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent, report_candidates)
-                item.update(status=result.get('status', 'failed'), result=result)
+                    result = execute_task(store, envelope, child_id, intent, item, results, prior,
+                                          execute_intent, report_candidates, report_baselines, changed)
+                status = result.get('status', 'failed')
+                if item['path'] == 'adjust' and status in ('solved', 'all_feasible') and economic_scenarios(result):
+                    status = 'supported'
+                item.update(status=status, result=result)
+                if result.get('clarification'):
+                    item['clarification'] = result['clarification']
                 if result.get('reason'):
                     item['reason'] = result['reason']
                 if (item['path'] in ('adjust', 'diagnose') and item['status'] != 'supported'
@@ -234,10 +333,21 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     # Singular implicit references are available only when unambiguous.
     candidates = candidates or report_candidates[-1:]
     candidate = candidates[0] if len(candidates) == 1 else None if candidates else (prior or {}).get('candidate')
+    alternatives = [item['result'] for item in results.values()
+                    if item['status'] in ('supported', 'partial')
+                    and item.get('path') in ('diagnose', 'adjust')
+                    and not item['result'].get('reused_alternative')
+                    and economic_scenarios(item['result'])]
+    if not alternatives and not report_baselines and not any(
+            item.get('path') == 'preliminary' and item['status'] in ('partial', 'supported')
+            and item.get('result', {}).get('candidate_request') for item in changed):
+        alternatives = (prior or {}).get('alternatives', [])
+    report_baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
     token = uuid4().hex
     store.save_ax_review_context(envelope, original, dict(
         token=token, decomposition=decomposition, message=message, results=results,
-        candidate=candidate, routes=routes, review=review))
+        candidate=candidate, alternatives=alternatives, report_baseline=report_baseline,
+        routes=routes, review=review))
     view = envelope['view']
     return dict(schema_version='ax-composite-1', operation_id=operation_id, context_ref=token,
                 status=('blocked' if not any(x['status'] in ('supported', 'partial') or x.get('result', {}).get('status') == 'partial'

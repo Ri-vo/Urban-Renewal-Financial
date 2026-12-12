@@ -214,15 +214,14 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             return dict(point, reason='unexpected_changed_inputs')
         metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative))
         scoped = baseline['result']['periods'] is None or result['periods'] is None
-        if scoped:
-            candidates = (
-                'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
-                'pre_financing_max_cash_shortfall', 'finance_cost',
-            )
-            extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
-            if not any(item['reason'] is None for item in extra.values()):
-                return dict(point, reason='missing_financial_inputs')
-            metrics.update(extra)
+        candidates = (
+            'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
+            'pre_financing_max_cash_shortfall', 'finance_cost',
+        )
+        extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
+        if scoped and not any(item['reason'] is None for item in extra.values()):
+            return dict(point, reason='missing_financial_inputs')
+        metrics.update(extra)
         if not scoped and (metrics['scoped_margin_after_finance']['reason'] is not None
                 or metrics['maximum_cash_deficit']['reason'] is not None):
             return dict(point, reason='invalid_run_result')

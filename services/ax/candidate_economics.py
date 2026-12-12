@@ -8,6 +8,7 @@ from services.review_ui.atlas_parcels import InventoryUnavailable
 from services.x1_consumer.session import binding, calculate
 from services.x1_consumer.sessions import SessionError
 
+from .association import association_burden, scenario_rows
 from .economics import (VARIABLES, delta_rows, eligible_price_rows, fixed_value_checks, goal_checks, scenario_result,
                         validate_intent, with_timing)
 from .review import compare_development_finance
@@ -123,6 +124,13 @@ def analyze_candidate(envelope, operation_id, candidate, intent):
                                   else 'fixed_conditions_conflicting'))
         else:
             scenarios.append(scenario_result(view, terms, fixed, rules, cache))
+    for index, scenario in enumerate(scenarios):
+        scenario['association_burden'] = association_burden(
+            scenario_rows(scenario), baseline_binding=result['binding'],
+            alternative_ref=dict(section='sensitivity_results', index=index,
+                                 calculation_binding=scenario.get('alternative_binding'),
+                                 candidate_input_hash=scenario.get('candidate_input_hash')),
+            scope=scenario.get('scope'), terms=scenario.get('terms'), fixed_conditions=sorted(fixed))
     available = any(row.get('value') is not None for row in economics.get('rows', []))
     return dict(result, status=('supported' if available and economics['status'] == 'supported'
                                and all(row['status'] == 'supported' for row in scenarios)

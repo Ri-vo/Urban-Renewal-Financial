@@ -272,6 +272,22 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 
+    def run_report_risk(self, session_id, view, reference, variable, value, *, row_id=None):
+        """Evaluate a single detached report point without publishing a Risk operation."""
+        from .risk import prepare_baseline, run_point, target_row
+        if (reference['origin'] != 'detached_report' or reference['session_binding']['session_id'] != session_id
+                or reference['calculation_binding'] != view['result']['binding']
+                or reference['calculation_sequence'] != view['request_sequence']):
+            raise SessionError('risk_baseline_changed', 409)
+        with self._lock:
+            screening_service = self._get(session_id).screening_service
+        run_id = digest(dict(baseline=reference, variable=variable, value=value, row_id=row_id))
+        point = run_point(view, screening_service, variable, value, run_id,
+                          baseline_context=prepare_baseline(view), row_id=row_id)
+        return dict(baseline=reference, variable=variable, row_id=row_id,
+                    target_row=target_row(view['request'], variable, row_id),
+                    state='finished', points=[point], scope='scenario_only')
+
     def run_fixed_stress(self, baseline, operation_id, terms, *, automatic=False):
         from .fixed_stress import mark_automatic, run
         # Server-only provenance flag; the existing direct API retains its contract.

@@ -1,4 +1,5 @@
 """C+ query decomposition and bounded routing; no execution authority."""
+from decimal import Decimal, ROUND_HALF_UP
 import json
 import re
 from time import monotonic
@@ -69,6 +70,18 @@ fixed-condition omission, or invented inputs. A task needing another task's actu
 must not invent that result. For economics of a preliminary candidate use diagnose
 with result_scope=candidate; for a read-only selection from the retained report use
 review with result_scope=previous_report and section_ids or table_ids from context.
+For impact, risk or association burden of the same retained economic alternative use
+path=diagnose and result_scope=alternative. If the user identifies a specific retained
+alternative, use its alternative_index from context. Do not restate it as a new scenario.
+For the complete median benchmark sample select contract_benchmark_population; for
+the three closest by total gross floor area select contract_benchmark_cohort. General-sale
+quantity evidence is development_quantity_evidence; observed FAR is legal_observations;
+conditional limits are legal_constraints; missing economic metrics are risk_metric_gaps.
+Use previous_report for these retained tables when available. For an individual retained
+contract or association evidence record, use its table_id as the only table_ids entry and
+its row_number from retained_evidence. Ask if the record cannot be uniquely identified.
+A construction rate quoted
+per pyeong converts to KRW/m2 by multiplying by 121/400, rounded to the nearest KRW.
 For the exact retained result of a previous task, use review with
 result_scope=previous_task and reference_query_id from context. Do not carry a
 condition to a different task unless the user refers to it. For preliminary
@@ -197,8 +210,9 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
         # accepts omitted placeholders, but checks every supplied field.
         conditions_schema = dict(props['conditions'], required=[])
         props = dict(props, conditions=conditions_schema,
-                     result_scope=dict(type='string', enum=['candidate', 'previous_report', 'previous_task']),
-                     section_ids=array(STRING), table_ids=array(STRING), reference_query_id=STRING)
+                     result_scope=dict(type='string', enum=['candidate', 'alternative', 'previous_report', 'previous_task']),
+                     section_ids=array(STRING), table_ids=array(STRING), reference_query_id=STRING,
+                     alternative_index=dict(type='integer'), row_number=dict(type='integer'))
         if not _schema_value(intent, obj(props) | {'required': ['path']}):
             raise _bad()
         intent = normalize_intent(intent)
@@ -264,16 +278,36 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
                     'search_bounds': bool(grid) or 'lower' in intent,
                 }
                 represented = aliases.get(field, field in intent)
+                if field in ('construction_cost', 'construction_rate_krw_m2'):
+                    # Verify the two common quoted pyeong price forms when present.
+                    quote = c['quote']
+                    won = re.search(r'평당\s*([0-9][0-9,]*(?:[.][0-9]+)?)\s*만\s*원', quote)
+                    million = re.search(r'([0-9]+(?:[.][0-9]+)?)\s*million\s*(?:KRW)?\s*(?:per|/)\s*pyeong',
+                                        quote, re.IGNORECASE)
+                    match = won or million
+                    if match:
+                        value = match[1].replace(',', '')
+                        if len(value) > 18:
+                            raise _bad()
+                        amount = Decimal(value) * (10000 if won else 1000000)
+                        expected = int((amount * Decimal('0.3025')).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+                        if intent.get('construction_rate_krw_m2') != str(expected):
+                            raise _bad()
             if field == 'unknown':
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
             if not represented:
                 raise _bad()
     scope = intent.get('result_scope')
-    if scope and path != ('diagnose' if scope == 'candidate' else 'review'):
+    if scope and path != ('diagnose' if scope in ('candidate', 'alternative') else 'review'):
+        raise _bad()
+    if 'alternative_index' in intent and (scope != 'alternative' or intent['alternative_index'] < 1):
+        raise _bad()
+    if 'row_number' in intent and (scope != 'previous_report' or intent['row_number'] < 1
+            or len(intent.get('table_ids', [])) != 1 or intent.get('section_ids')):
         raise _bad()
     if path == 'review':
         if scope == 'previous_report':
-            if (set(intent) - {'path', 'result_scope', 'section_ids', 'table_ids'}
+            if (set(intent) - {'path', 'result_scope', 'section_ids', 'table_ids', 'row_number'}
                     or not (intent.get('section_ids') or intent.get('table_ids'))):
                 raise _bad()
         elif scope == 'previous_task':
@@ -304,7 +338,7 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             'price_row_id', 'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
         from .economics import validate_intent
         try:
-            validate_intent({key: value for key, value in intent.items() if key != 'result_scope'})
+            validate_intent({key: value for key, value in intent.items() if key not in {'result_scope', 'alternative_index'}})
         except SessionError as error:
             if error.code.startswith('ax_conflicting_') or error.code == 'ax_search_variable_fixed_or_not_allowed':
                 return dict(disposition='blocked', reason=error.code)

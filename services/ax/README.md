@@ -216,15 +216,20 @@ engine metric gaps with scope/range/missing-input distinctions; any additional
 [검증 보고서](../../docs/ax/12_STANDARD_AX_INTEGRATION_VALIDATION.md)에 운영 DB 및 Gemini ADC를 사용한 실사업지 보고서와 로컬 승인 검증을 기록했다. 사업지 선택 직후에는 기준안 계산에 의존하는 경제조건 증감과 위험 결과가 미산정이다. 고척4는 명시 계산 후 일부 비교가 산출됐다. Standard 종료는 보류 상태다.
 
 
-## Standard User Query C+ — Phase 1 (opt-in)
+## Standard User Query C+
 
-`POST /api/ax/sessions/{session_id}/execute` accepts
-`{"operation_id":"review-multi-1","query_mode":"composite","message":"유사사업 공사비와 주변 시장가격을 비교하고 현재 위험을 검토해줘"}`.
-The existing message/intent wire contracts stay unchanged until #414 consumes the composite response.
-No heuristic silently bypasses decomposition within composite mode.
+`POST /api/ax/sessions/{session_id}/execute`의 기존 단일 `message`와 `intent` 요청을 사용할 수 있다. 복합 자연어 요청은 다음 형식이다.
 
-- Two role-specific structured model calls normally; at most two individual routing repairs for missing/duplicate/invalid routes. ADC/model configuration unchanged. No automatic approval, model-selected tool calls or arbitrary identifiers.
-- Limits: 4,000 characters, five tasks, 32 conditions, 2,048/4,096 generated token limits, 45-second soft admission budget. A synchronous in-flight provider/engine call can outlast that budget. No hard cancellation or new persistence.
-- Each task returns its existing executor result/status, or out_of_scope / unsupported / needs_clarification / failed / blocked. Whole-session binding is checked before/after work. Independent tasks continue on local failures. Dependencies are explicitly blocked until typed result adapters exist; do not analyze an unadopted candidate on the current baseline.
-- Conditions and source quotes are preserved in the response; fixed current conditions must appear in the typed intent; explicit condition fields require a corresponding typed field. Explicit numeric fixed-value and read-only condition binding are conservatively unsupported in this phase. Semantic omission and exact unit interpretation are not guaranteed by structural validation. No automatic coalescing of independent tasks, continuation storage, partial report refresh, or candidate-to-P33 routing yet.
-- Single structured intents and explicit apply remain on the existing route. C+ is not a replacement for existing manual/structured execution. No A/B/C comparative API experiment; actual model acceptance, frontend consumption and remaining integration are unverified.
+```json
+{"operation_id":"review-1","query_mode":"composite","message":"유사사업 공사비와 주변 시장 비교를 포함한 사전검토서를 만들고, 별도로 500세대 대안의 경제성을 검토해 줘"}
+```
+
+구조화 복합 요청은 `message` 대신 `tasks`를 전달한다. 배열 순서로 `q1`부터 ID를 부여하며 `depends_on`에는 같은 요청의 작업 ID를 사용한다. 예를 들어 `q1`이 `preliminary`, `q2`가 `diagnose`이면 `q2`에 `"depends_on":["q1"]`을 전달해 후보를 분석한다. 각 작업은 `query`, `depends_on`, `intent`로 구성한다. 구조화 요청과 답변은 모델 호출 없이 실행한다.
+
+- `ax-composite-1` 응답의 `results`는 작업별 상태·질문·실제 executor payload를 포함한다. `context_ref`는 같은 리뷰 세션의 최신 응답을 참조한다. 후속 요청에 이 값을 보내고, 확인 질문에 답할 때는 대상 `query_id`를 `answer_to`로 함께 보낸다. 답변은 자연어 `message` 또는 해당 작업의 보완된 `answer_intent`로 전달한다. 앞서 완료한 독립 작업은 답변 처리 시 재실행하지 않는다. 유효하지 않은 참조는 409, 기존 작업의 조건을 바꾸는 typed 답변은 422를 반환한다.
+- 후속 경제성 요청은 `diagnose.result_scope=candidate`로 단일 미채택 후보를 선택한다. `review.result_scope=previous_report`는 기존 `section_ids`/`table_ids`로 보존된 근거·지표·표·차트를 선택한다. `review.result_scope=previous_task`와 `reference_query_id`는 직전 작업 payload를 반환한다. 후보가 여러 개인 경우 같은 요청의 명시적 선행 작업 ID로 결속한다.
+- `review`는 Standard 보고서가 생성되었거나 유효한 컨텍스트에서 참조되었을 때 기존 snapshot/report 형식으로 반환한다. `section_updates`에는 작업 ID, 갱신 여부, 보존된 데이터의 stale 여부와 이유가 있다. 미채택 후보 시나리오는 후보 hash가 일치할 때 후보 경제성 표에 연결된다. 기준안 Risk와 도급·시장 근거는 각각 해당 결과의 범위와 결속으로 처리한다.
+- 후보 분석은 선행 결과의 사업지·기준일·세션·판본·수량·Finance 입력 결속을 확인한다. 기존 후보 Finance가 있으면 재사용한다. 필요 시 기존 Finance나 일정·금리 시나리오, 전체 입력을 그대로 재구성할 수 있는 기존 P33 단일 지점을 사용한다. 공고 최고가를 사용한 후보의 수입 연계 산출은 참고 범위에 머문다. 원본 기준안, detached report 계산, 미채택 후보는 기존 provenance와 별도 후보 결속으로 식별한다.
+- 현재값 유지 및 숫자 고정은 지원되는 typed 필드에 한한다. 수량은 세대, 공사기간은 개월 단위다. 후보의 수량 고정은 기준안과 후보가 일치해야 한다. 자연어에서 구조를 확인할 수 없는 수치·조건, 누락된 의미, 모호한 단위 해석은 별도 확인이 필요하다.
+- 자연어 분해·배치 라우팅은 기본 두 번, 개별 라우팅 보정은 최대 두 번 호출한다. 기존 ADC와 모델 설정을 유지한다. 상한은 입력 4,000자, 작업 5개, 조건 32개, soft 실행 예산 45초다. 세션당 최신 컨텍스트 하나만 보존하며 세션 결속 변경 또는 삭제 시 이전 참조는 사용할 수 없다. 동시 갱신은 이전 컨텍스트 확인으로 충돌을 반환한다.
+- 지원 의존은 `preliminary → diagnose`다. 후보 다변수·격자 역산, 임의 Executor 간 전달, 복수 후보를 암묵적으로 선택하는 분석은 지원 범위 밖이다. 통합 테스트, 실제 Gemini 요청, 운영 검증 및 #414 UI 소비는 통합 검증 단계에서 확인한다.

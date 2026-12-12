@@ -19,6 +19,7 @@ class SessionStore:
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
         self._rebinds = {}
+        self._ax_review = {}
         self._stress = {}
         self._lock = RLock()
         self._inflight = {}
@@ -87,6 +88,26 @@ class SessionStore:
         if self.get(original['session_id']) != original:
             raise SessionError('risk_baseline_changed', 409)
 
+    def ax_review_context(self, envelope, token):
+        session_id = envelope['session_id']
+        with self._lock:
+            self.check_review_binding(envelope)
+            state = self._ax_review.get(session_id)
+            if state is not None and state['binding'] != envelope:
+                self._ax_review.pop(session_id)
+                state = None
+            if token is not None and (state is None or state['token'] != token):
+                raise SessionError('ax_context_expired', 409)
+            return state
+
+    def save_ax_review_context(self, envelope, previous, state):
+        session_id = envelope['session_id']
+        with self._lock:
+            self.check_review_binding(envelope)
+            if self._ax_review.get(session_id) is not previous:
+                raise SessionError('ax_context_changed', 409)
+            self._ax_review[session_id] = dict(deepcopy(state), binding=deepcopy(envelope))
+
     def detached_review_calculation(self, original):
         """Return a Finance view from a private Pipeline, without publishing any fields."""
         from services.review_ui.atlas_parcels import InventoryUnavailable
@@ -122,6 +143,7 @@ class SessionStore:
             self._get(session_id)
             for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._stress):
                 del storage[session_id]
+            self._ax_review.pop(session_id, None)
             self._rebinds.pop(session_id, None)
             self._rebinds.pop(('development', session_id), None)
             self.reverse.remove(session_id)

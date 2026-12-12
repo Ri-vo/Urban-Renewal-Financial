@@ -1,5 +1,6 @@
 """Standard integrated bid review: consume existing producers without adopting alternatives."""
 import json
+from copy import deepcopy
 from decimal import Decimal
 
 from services.data_adapter.service import digest
@@ -492,6 +493,8 @@ def economic_alternatives(economics, candidate, risk, binding):
     for field, index, item in items:
         if len(alternatives) >= 2:
             break
+        if item.get('stale'):
+            continue
         rows = scenario_rows(item)
         if not any(row.get('delta') is not None and not row.get('reason') for row in rows):
             continue
@@ -593,7 +596,8 @@ def report(snapshot):
              comparison_reason=sections['candidate_economics'].get('comparison_reason'),
              status=sections['candidate_economics'].get('status'),
              reason=sections['candidate_economics'].get('reason'),
-             missing_inputs=sections['candidate_economics'].get('missing_inputs', [])),
+             missing_inputs=sections['candidate_economics'].get('missing_inputs', []),
+             **({'candidate_analysis': sections['candidate_analysis']} if 'candidate_analysis' in sections else {})),
         dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
              rows=sections['risk'].get('sensitivity_results', []),
              status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
@@ -804,7 +808,7 @@ def select_report(full_report, *, section_ids=(), table_ids=()):
                                note='표시 범위만 선택했으며 생략된 부분의 검토 결과는 변경하지 않음.'))
 
 
-def review(reverse, context, envelope, operation_id, intent):
+def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=None):
     if set(intent) != {'path'}:
         raise SessionError('ax_invalid_review_input')
     view = envelope['view']
@@ -985,4 +989,158 @@ def review(reverse, context, envelope, operation_id, intent):
     result = dict(path='review', status='partial' if has_values else 'blocked', status_scope='standard_report',
                   operation_id=operation_id, snapshot=snapshot, report=report(snapshot))
     baseline.check_binding(reverse.store, envelope)
+    if (candidate_sink is not None and candidate.get('quantity')
+            and candidate.get('candidate_request') != request):
+        candidate_sink.append(candidate)
     return result
+
+
+# Report section IDs used by #414 to mark retained data after a failed refresh.
+COMPOSITE_SECTIONS = {
+    'comparables': {'market': ('market',), 'construction_cost': ('contracts',),
+                    'construction_duration': ('contracts',), 'development_scale': ('development',)},
+    'preliminary': ('development', 'economics', 'summary'),
+    'diagnose': ('risk', 'economics', 'summary'),
+    'adjust': ('risk', 'economics', 'summary'),
+    'evidence': ('contracts', 'market', 'summary'),
+    'review': (),
+}
+
+
+def update_composite_review(view, previous, tasks):
+    """Apply compatible producer outputs to the existing live snapshot and renderer."""
+    review_result = next((item['result'] for item in reversed(tasks)
+                          if item.get('result', {}).get('snapshot')
+                          and (item['status'] in ('supported', 'partial') or previous is None)), previous)
+    if not review_result:
+        return None
+    updated = deepcopy(review_result)
+    snapshot = updated['snapshot']
+    sections = snapshot['sections']
+    changes = dict(updated.get('section_updates', {}))
+    for item in tasks:
+        result = item.get('result') or {}
+        path = item.get('path')
+        targets = COMPOSITE_SECTIONS.get(path, ())
+        if path == 'comparables':
+            targets = tuple({section for purpose in item.get('purposes', [])
+                             for section in targets.get(purpose, ())})
+        if not targets:
+            continue
+        eligible = item['status'] in ('supported', 'partial')
+        reason = item.get('reason') or 'eligible_replacement_unavailable'
+        binding = result.get('binding') or {}
+        if path == 'diagnose' and binding.get('origin') == 'unadopted_preliminary_candidate':
+            targets = ('economics',)
+        if eligible and path == 'comparables':
+            for purpose, product in result['purposes'].items():
+                state = result['outcomes'][purpose]
+                if state in ('supported_benchmark', 'direct_contract_evidence', 'reference_only'):
+                    sections['comparisons'][purpose] = product
+                elif state == 'partial':
+                    # Keep the entire prior evidence group on a failed sub-read;
+                    # fields within a purpose can share a dataset edition.
+                    failed = any(isinstance(value, dict) and (
+                                     value.get('state') in ('unavailable', 'failed', 'blocked')
+                                     or value.get('market_state') in ('unavailable', 'failed', 'blocked'))
+                                 for value in product.values())
+                    if failed and purpose in sections['comparisons']:
+                        eligible = False
+                    else:
+                        sections['comparisons'][purpose] = product
+                else:
+                    eligible = False
+            sections['standard_evidence'] = standard_evidence(sections['comparisons'])
+        elif eligible and path == 'evidence':
+            eligible = binding.get('retrieved_snapshot') == snapshot['binding']['source_snapshot']
+            if eligible:
+                old = sections['evidence']
+                requested = set(item.get('required_fields', []))
+                sections['evidence'] = dict(old, **{key: value for key, value in result.items()
+                    if key not in ('disclosures', 'market') or value.get('state') != 'not_requested'})
+                for field in ('missing_fields', 'unsupported_fields'):
+                    sections['evidence'][field] = list(dict.fromkeys(
+                        [name for name in old.get(field, []) if name not in requested] + result.get(field, [])))
+                for field in ('disclosures', 'market'):
+                    if (result.get(field) or {}).get('state') == 'unavailable' and old.get(field):
+                        sections['evidence'][field] = old[field]
+                        eligible = False
+            else:
+                reason = 'session_source_snapshot_changed'
+        elif eligible and path == 'preliminary':
+            eligible = bool(result.get('quantity'))
+            if eligible:
+                candidate_request = result['candidate_request']
+                old_hash = snapshot['input_basis'].get('candidate_input_hash')
+                new_hash = digest(candidate_request)
+                economics = compare_development_finance(
+                    view, result, sections['economics'])
+                if old_hash != new_hash:
+                    sections.pop('candidate_analysis', None)
+                snapshot['input_basis']['candidate_input_hash'] = new_hash
+                sections['development']['candidate'] = candidate_development(result)
+                sections['candidate_economics'] = economics
+                sections['legal'].update(advisory=result.get('legal'),
+                                         constraint_application=result.get('legal_constraint_application', []))
+        elif eligible and path == 'diagnose' and binding.get('origin') == 'unadopted_preliminary_candidate':
+            eligible = binding.get('input_hash') == snapshot['input_basis'].get('candidate_input_hash')
+            if eligible:
+                # Preserve baseline tables and canonical risk. Candidate scenarios
+                # carry their own binding and are consumed with candidate economics.
+                sections['candidate_analysis'] = result
+                if result['candidate_economics'].get('rows'):
+                    economics = result['candidate_economics']
+                    economics = dict(economics, comparison_to_current=sections['candidate_economics'].get(
+                        'comparison_to_current', []))
+                    sections['candidate_economics'] = economics
+            else:
+                reason = 'review_candidate_binding_mismatch'
+        elif eligible and path in ('diagnose', 'adjust'):
+            run = (binding.get('run') or {}).get('run') or {}
+            reference = sections['economics'].get('baseline_reference') or {}
+            eligible = (reference.get('origin') == 'canonical'
+                        and run.get('binding') == reference.get('calculation_binding')
+                        and run.get('request_sequence') == snapshot['binding']['request_sequence']
+                        and any(row.get('analysis_status') in ('supported', 'partial')
+                                for key in ('sensitivity_results', 'reverse_results')
+                                for row in result.get(key, [])))
+            if eligible:
+                old = sections['risk']
+                risk = dict(result)
+                compatible = (old.get('binding', {}).get('run') == binding.get('run')
+                              and old.get('fixed_conditions') == result.get('fixed_conditions'))
+                for key in ('sensitivity_results', 'reverse_results'):
+                    replacement = result.get(key, [])
+                    retained = []
+                    if compatible:
+                        for row in old.get(key, []):
+                            matches = [fresh for fresh in replacement
+                                       if (fresh.get('kind'), fresh.get('variable'), fresh.get('row_id'),
+                                           fresh.get('terms'), fresh.get('search')) ==
+                                          (row.get('kind'), row.get('variable'), row.get('row_id'),
+                                           row.get('terms'), row.get('search'))]
+                            if not matches:
+                                retained.append(row)
+                            elif all(fresh.get('analysis_status') not in ('supported', 'partial') for fresh in matches):
+                                retained.append(dict(row, stale=True, replacement_reason=matches[0].get('reason')))
+                    risk[key] = [{field: value for field, value in row.items() if field != 'approval'}
+                                 for row in replacement + retained]
+                sections['risk'] = risk
+        for section in targets:
+            changes[section] = dict(status='updated' if eligible else 'retained',
+                                    stale=not eligible, query_id=item['query_id'],
+                                    reason=None if eligible else reason)
+    if any(item.get('path') == 'review' and item['status'] in ('blocked', 'failed') for item in tasks):
+        for section in updated['report']['sections']:
+            changes.setdefault(section['id'], dict(status='retained', stale=True,
+                                                   reason='standard_review_refresh_failed'))
+    sections['bilateral'] = economic_alternatives(
+        sections['economics'], sections['candidate_economics'], sections['risk'], snapshot['binding'])
+    sections['next_checks'] = next_checks(sections['evidence'], sections['development']['candidate'], sections['risk'])
+    sections['limitations'] = [item for item in sections['limitations'] if not item.get('composite_update')]
+    sections['limitations'].extend(dict(change, section=section, composite_update=True)
+                                   for section, change in changes.items() if change['stale'])
+    snapshot.pop('snapshot_hash', None)
+    snapshot = json.loads(json.dumps(snapshot, ensure_ascii=False, allow_nan=False, default=decimal_json))
+    snapshot['snapshot_hash'] = digest(snapshot)
+    return dict(updated, snapshot=snapshot, report=report(snapshot), section_updates=changes)

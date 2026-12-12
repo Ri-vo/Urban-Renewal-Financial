@@ -539,6 +539,28 @@ def fixed_value_checks(view, values):
             for key, value in sorted(values.items())]
 
 
+def eligible_price_rows(view, context, intent):
+    rows = [(i, row) for i, row in enumerate(context['rows']) if row.get('id')
+            and type(row.get('units')) is int and row['units'] > 0
+            and decimal(row.get('value')) is not None and decimal(row['value']) > 0]
+    row_id = intent.get('price_row_id')
+    chosen = [(i, row) for i, row in rows if row['id'] == row_id] if row_id else rows
+    if 'housing_type' in intent:
+        request = view['request']
+        label = intent['housing_type'].strip().casefold()
+        types = {row['type_id'] for row in request['scenario']['price_rows'] or []
+                 if row['type_id'].casefold() == label}
+        if not types and (area := re.fullmatch(r'([0-9]+(?:[.][0-9]+)?)\s*(?:㎡|m²|m2)', label)):
+            types = {product['type_id'] for product in request['plan']['products']
+                     if product['allocation'] == 'general_sale' and product['private_m2'] is not None
+                     and Fraction(product['private_m2']) == Fraction(area[1])}
+        floor = intent.get('floor')
+        raw = request['scenario']['price_rows'] or []
+        chosen = [(i, row) for i, row in rows if raw[i]['type_id'] in types
+                  and (floor is None or str(raw[i].get('floor')) == floor.strip())]
+    return chosen
+
+
 def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, standard_read_only=False):
     """One producer; diagnosis and report reuse the returned typed results."""
     fixed_values = intent.get('fixed_values', {})
@@ -577,24 +599,8 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, s
     grids = intent.get('search_bounds', {})
     if set(grids) - {'sale_price_krw', *context['variables']}:
         raise SessionError('ax_search_construction_basis_mismatch', 422)
-    rows = [(i, row) for i, row in enumerate(context['rows']) if row.get('id')
-            and type(row.get('units')) is int and row['units'] > 0
-            and decimal(row.get('value')) is not None and decimal(row['value']) > 0]
     row_id, scenario_price = intent.get('price_row_id'), intent.get('sale_price_krw')
-    chosen = [(i, row) for i, row in rows if row['id'] == row_id] if row_id else rows
-    if 'housing_type' in intent:
-        request = view['request']
-        label = intent['housing_type'].strip().casefold()
-        types = {row['type_id'] for row in request['scenario']['price_rows'] or []
-                 if row['type_id'].casefold() == label}
-        if not types and (area := re.fullmatch(r'([0-9]+(?:[.][0-9]+)?)\s*(?:㎡|m²|m2)', label)):
-            types = {product['type_id'] for product in request['plan']['products']
-                     if product['allocation'] == 'general_sale' and product['private_m2'] is not None
-                     and Fraction(product['private_m2']) == Fraction(area[1])}
-        floor = intent.get('floor')
-        raw = request['scenario']['price_rows'] or []
-        chosen = [(i, row) for i, row in rows if raw[i]['type_id'] in types
-                  and (floor is None or str(raw[i].get('floor')) == floor.strip())]
+    chosen = eligible_price_rows(view, context, intent)
     representative = False
     if (not rules and scenario_price is None and row_id is None and 'housing_type' not in intent
             and not intent.get('alternatives') and not set(intent) & {'construction_total_krw', 'construction_rate_krw_m2'}

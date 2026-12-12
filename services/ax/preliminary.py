@@ -19,7 +19,7 @@ from .comparables import PURPOSES, collect
 
 
 def _purposes(intent):
-    if set(intent) - {'path', 'purposes', 'conditions', 'fixed'}:
+    if set(intent) - {'path', 'purposes', 'conditions', 'fixed', 'fixed_values'}:
         raise SessionError('ax_invalid_purposes')
     purposes = intent.get('purposes')
     if 'purposes' not in intent and intent.get('path') == 'preliminary':
@@ -36,6 +36,10 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
     if 'public_sale_revenue' in purposes or set(intent) != {'path', 'purposes'}:
         raise SessionError('ax_invalid_purposes')
     results = collect(envelope['view'], purposes, standard=True)
+    return comparison_result(envelope, operation_id, results)
+
+
+def comparison_result(envelope, operation_id, results):
     outcomes = {}
     for purpose, item in results.items():
         if purpose.startswith('construction_'):
@@ -485,8 +489,25 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     if original_total is not None:
         request['plan']['total_units'] = original_total
     initialized_plan = deepcopy(request['plan'])
+    numeric = intent.get('fixed_values', {})
+    if (not isinstance(numeric, dict) or set(numeric) - {'total_units', 'general_sale_units'}
+            or any(type(value) is not int or value <= 0 for value in numeric.values())):
+        raise SessionError('ax_invalid_fixed_values', 422)
+    numeric = {'general_sale' if field == 'general_sale_units' else field: value
+               for field, value in numeric.items()}
+    if numeric:
+        baseline_values = condition_values(view['request']['plan'], numeric)
+        if any(baseline_values[field] is None for field in numeric):
+            raise SessionError('ax_fixed_conditions_missing', 422)
+        if any(baseline_values[field] != value for field, value in numeric.items()):
+            raise SessionError('ax_conflicting_development_conditions', 422)
+        if not isinstance(intent.get('fixed', []), list):
+            raise SessionError('ax_unsupported_or_fixed_condition', 422)
+        condition_intent = dict(intent, fixed=list(intent.get('fixed', [])) + list(numeric))
+    else:
+        condition_intent = intent
     try:
-        changes, fixed, derived = apply_conditions(request, intent)
+        changes, fixed, derived = apply_conditions(request, condition_intent)
         fixed_values = condition_values(view['request']['plan'], fixed)
         if condition_values(request['plan'], fixed) != fixed_values:
             raise ValueError('fixed condition changed during initialization')
@@ -741,7 +762,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 baseline_plan=deepcopy(baseline_plan),
                 baseline_quantity=view.get('quantity_result'), baseline_finance=view.get('result'),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
-                             revision=view['revision']),
+                             revision=view['revision'], source_snapshot=view['snapshot_id']),
                 construction_cost_krw=cost_value if 'construction_cost' in purposes else None,
                 public_sale_revenue_krw=revenue_value if 'public_sale_revenue' in purposes else None,
                 construction_duration=duration if 'construction_duration' in purposes else None,

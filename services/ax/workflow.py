@@ -158,7 +158,24 @@ def apply_preliminary(store, envelope, operation_id, intent):
 
 
 def execute(store, session_id, body):
-    composite = set(body) == {'operation_id', 'message', 'query_mode'} and body['query_mode'] == 'composite'
+    if not isinstance(body, dict):
+        raise SessionError('ax_invalid_request')
+    fields = set(body)
+    common = {'operation_id', 'query_mode'}
+    message_fields = common | {'message'}
+    tasks_fields = common | {'tasks'}
+    answer_fields = common | {'answer_intent', 'context_ref', 'answer_to'}
+    composite = body.get('query_mode') == 'composite' and (
+        message_fields <= fields <= message_fields | {'context_ref', 'answer_to'}
+        or tasks_fields <= fields <= tasks_fields | {'context_ref'}
+        or fields == answer_fields)
+    if composite:
+        if ('context_ref' in body and (not isinstance(body['context_ref'], str)
+                or not re.fullmatch(r'[a-f0-9]{32}', body['context_ref']))):
+            raise SessionError('ax_invalid_context_reference', 422)
+        if ('answer_to' in body and ('context_ref' not in body or not isinstance(body['answer_to'], str)
+                or not re.fullmatch(r'q[1-9][0-9]{0,14}', body['answer_to']))):
+            raise SessionError('ax_invalid_clarification_reference', 422)
     if not composite and set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
         raise SessionError('ax_invalid_request')
     operation_id = body['operation_id']
@@ -172,14 +189,18 @@ def execute(store, session_id, body):
         if (not isinstance(message, str) or not 0 < len(message.strip()) <= (4000 if composite else 1000)
                 or re.search(r'(?i)\b(?:[a-f0-9]{32}|[a-f0-9]{64})\b', message)):
             raise SessionError('ax_invalid_message')
-        if composite:
-            from .controller import execute_composite
-            return execute_composite(store, envelope, operation_id, message.strip(), execute_intent)
-        intent = interpret(message.strip())
+        if not composite:
+            intent = interpret(message.strip())
+    if composite:
+        from .controller import execute_composite
+        return execute_composite(store, envelope, operation_id, body.get('message', '').strip(), execute_intent,
+                                 context_ref=body.get('context_ref'), answer_to=body.get('answer_to'),
+                                 tasks=body.get('tasks'), answer_intent=body.get('answer_intent'),
+                                 structured='message' not in body)
     return execute_intent(store, envelope, operation_id, intent, from_message='message' in body)
 
 
-def execute_intent(store, envelope, operation_id, intent, *, from_message):
+def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None):
     session_id = envelope['session_id']
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
@@ -195,12 +216,12 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message):
         raise SessionError('ax_ambiguous_request', 422)
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
-    if path in ('evidence', 'comparables', 'preliminary', 'diagnose', 'review') or (
+    if path == 'review':
+        return review(store.reverse, None, envelope, operation_id, intent, candidate_sink=report_candidates)
+    if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
             path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
                                 'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
-        if path == 'review':
-            return result  # The report checks the full binding after materialization.
         if path == 'preliminary':
             result['association_burden'] = preliminary_association(envelope['view'], result)
         if store.get(session_id)['event_version'] != envelope['event_version']:

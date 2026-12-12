@@ -59,11 +59,10 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   const staleRef = useRef(stale);
   staleRef.current = stale;
   const [query, setQuery] = useState('');
-  const [mapFull, setMapFull] = useState(false);
   const [layersOpen, setLayersOpen] = useState(false);
   const layerPanel = useRef<HTMLDivElement>(null);
   const layerTrigger = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (!active || mapFull) setLayersOpen(false); }, [active, mapFull]);
+  useEffect(() => { if (!active) setLayersOpen(false); }, [active]);
   useEffect(() => {
     if (!layersOpen) return;
     function closeOutside(event: PointerEvent) {
@@ -84,26 +83,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       document.removeEventListener('keydown', closeOnEscape);
     };
   }, [layersOpen]);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const expandButton = useRef<HTMLButtonElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const wasExpanded = useRef(false);
-  useEffect(() => { if (!active) setMapFull(false); }, [active]);
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (mapFull && active) {
-      if (!element.open) {
-        element.showModal();
-        wasExpanded.current = true;
-        closeButton.current?.focus({ preventScroll: true });
-      }
-    } else {
-      if (element.open) element.close();
-      if (wasExpanded.current && active) expandButton.current?.focus({ preventScroll: true });
-      wasExpanded.current = false;
-    }
-  }, [active, mapFull]);
   useEffect(() => { setQuery(''); }, [anchorSiteId, referenceSiteId]);
   const [candidates, setCandidates] = useState<AddressCandidate[]>([]);
   const [pagination, setPagination] = useState<AddressPagination>();
@@ -528,8 +507,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       </div>
       <div className="atlas-map-toolbar-actions">
         {mapMarket}
-        <button ref={expandButton} type="button" className="peak-button" aria-label="지도 전체 화면"
-          hidden={mapFull} disabled={!focus} onClick={() => setMapFull(true)}>전체 화면</button>
       </div>
     </div>
     <div className="cv-surface cv-parcel-map">
@@ -537,23 +514,16 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
         {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
           onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
       <div ref={layers.frame} className="cv-atlas-map-frame">
-        <dialog ref={dialog} className="cv-atlas-map-dialog"
-          role={mapFull ? 'dialog' : 'region'} aria-label={mapFull ? '지도 전체 화면' : '필지 지도'}
-          onClose={() => setMapFull(false)}>
-          {mapFull && <div className="cv-atlas-map-head">
-            <h3>지도 전체 화면</h3>
-            {chosen.length > 0 && <p>선택 {chosen.length}필지{area !== null ? ` · 지도 산출 면적 ${format(area)} m²` : ''}</p>}
-            <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
-          </div>}
+        <div className="cv-atlas-map-dialog" role="region" aria-label="필지 지도">
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} panelPadding={mapFull ? undefined : panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
+            <AtlasMapCanvas active={active} panelPadding={panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
               resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? defaultFocus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
               projects={projectsEnabled && layers.showProjects ? projectReply?.projects : undefined}
               selectedProjectId={selectedProjectId}
-              onProject={project => { setMapFull(false); onProject?.(project); }}
+              onProject={project => { onProject?.(project); }}
               empty={!parcels.length && (emptyTone === 'error' || emptyTone === 'unsupported') && <StateBlock tone={emptyTone} title={emptyTitle} compact
                 action={emptyTone === 'error' ? <button type="button" className="peak-button" onClick={() => setRevision(value => value + 1)}>다시 조회</button> : undefined}>
                 {status || '지번·도로명주소·PNU로 조회하거나 등록 후보를 고르세요'}
@@ -561,7 +531,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
               </StateBlock>} />
             {layers.legend}
           </div>
-        </dialog>
+        </div>
       </div>
     </div>
     {parcelSlot ? createPortal(parcelDetails, parcelSlot) : !panelPadding && parcelDetails}

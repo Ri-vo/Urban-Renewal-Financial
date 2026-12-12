@@ -348,11 +348,11 @@ VWorld WMS, WFS and parcel designation requests read `v_world_api`. `VWORLD_DOMA
 
 Atlas reference imagery is optional. `GET /api/atlas/reference-tile-status` exposes only whether the server flag and a credential are present. `GET /api/atlas/reference-tiles/{base|zoning}/{z}/{x}/{y}.png` serves bounded VWorld WMTS Base (7–18) or VWorld WMS `lt_c_uq111` (12–18). Tiles require the regular Origin and Alpha checks, use a fixed source and CRS, and are sent with `Cache-Control: no-store`. Upstream failures return a sanitized 503. The internal WFS and WMS preview routes retain their existing access boundary.
 
-The planning panel reads the active PostGIS planning edition. The map displays zoning and city/province boundaries at zoom 7–10, zoning and municipality/district boundaries at 11–12, and enabled planning layers and neighborhood boundaries at 13–14. Parcels appear at 15 and buildings at 17 when enabled.
+The planning panel reads the active PostGIS planning edition. The map displays zoning and city/province boundaries at zoom 7–10, zoning and municipality/district boundaries at 11–12, and enabled planning layers and neighborhood boundaries at 13–15. Administrative boundaries are hidden at zoom 16 and above. Parcels appear at 14 (ordinary parcel selection at 15), and buildings at 15 when enabled; the non-map building endpoint retains its zoom 16 minimum. Ordinary project names appear from zoom 14, while selected project names can appear from zoom 7.
 
 `GET /api/atlas/planning?view=map&bbox=west,south,east,north&layer=...&zoom=...` accepts a zoom from 7 through 24. The server clips viewport geometry and simplifies in EPSG:5186 at 200 m, 65 m, 8 m, and 1 m for the 7, 11, 13, and 15 scale bands. Zoom 17+ uses clipped source detail. Zoning below 15 groups polygon members into GeoJSON GeometryCollections by classification and source geometry status. Scale-specific results carry `visualization_only: true`. Original source geometries remain available to parcel intersection and analytical queries. Each map layer is bounded by 2,000 features and 3 MB of geometry JSON. Source edition, repaired geometry status, partial coverage and truncation remain explicit.
 
-The display-parcels response and the map projections of buildings and planning negotiate gzip with the requesting browser. Feature identities, source editions, partial flags and geometry semantics are identical to the uncompressed responses.
+The display-parcels, administrative-boundaries, redevelopment-boundaries, and project marker responses and the map projections of buildings and planning negotiate gzip with the requesting browser. Feature identities, source editions, partial flags and geometry semantics are identical to the uncompressed responses.
 
 ### 로컬 AL_D002 공간 인덱스
 

@@ -30,8 +30,8 @@ type Layer = 'buildings' | PlanningLayer;
 type Viewport = AtlasViewport;
 
 export function layerEligible(layer: Layer | 'administrative', zoom: number) {
-  if (layer === 'administrative') return zoom >= 7 && zoom < 19;
-  if (layer === 'buildings') return zoom >= 16;
+  if (layer === 'administrative') return zoom >= 7 && zoom < 16;
+  if (layer === 'buildings') return zoom >= 15;
   if (layer === 'LT_C_UQ111') return zoom >= 7;
   return zoom >= 13;
 }

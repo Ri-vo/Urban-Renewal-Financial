@@ -787,7 +787,7 @@ class Handler(ApiHandler):
         if parsed.path == '/api/atlas/redevelopment-boundaries':
             try:
                 self.check_origin()
-                return self.respond(200, self.redevelopment_boundaries(parsed.query))
+                return self.respond_atlas_display(200, self.redevelopment_boundaries(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError:
@@ -880,7 +880,7 @@ class Handler(ApiHandler):
             from .atlas_administrative import query
             try:
                 self.check_origin()
-                return self.respond(200, query(parsed.query))
+                return self.respond_atlas_display(200, query(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -893,7 +893,8 @@ class Handler(ApiHandler):
                 self.check_origin()
                 retrieve = buildings if database_mode() else query_buildings
                 result = atlas_layer_response(parsed.query, retrieve,
-                    (lambda query: buildings(query, map_view=True)) if database_mode() else None)
+                    (lambda query: buildings(query, map_view=True)) if database_mode() else
+                    (lambda query: query_buildings(query, map_view=True)))
                 if parse_qs(parsed.query).get('view') == ['map']:
                     return self.respond_atlas_display(200, result)
                 return self.respond(200, result)

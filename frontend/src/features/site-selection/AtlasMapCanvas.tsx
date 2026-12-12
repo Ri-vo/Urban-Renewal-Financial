@@ -222,9 +222,9 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
       </Source>
       <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
         <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .28 }} />
+          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, .10, 10, .10, 12, .15, 14, .20, 15, .28] }} />
         <Layer id="atlas-planning-zoning-line" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'line-color': '#8e8c81', 'line-width': .75, 'line-opacity': .6 }} />
+          paint={{ 'line-color': '#8e8c81', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .3, 14, .5, 15, .75], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 12, 0, 14, .25, 15, .6] }} />
         <Layer id="atlas-planning-landscape" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ121']}
           paint={{ 'line-color': '#476e86', 'line-width': 1.75, 'line-dasharray': [2, 2], 'line-opacity': .8 }} />
         <Layer id="atlas-planning-height" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ123']}
@@ -263,7 +263,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         }} />
       </Source>
       <Source id="atlas-administrative-names" type="geojson" data={adminNames}>
-        <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={19} layout={{
+        <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={16} layout={{
           'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
           'text-size': ['match', ['get', 'level'], 'sido', 15, 'sigungu', 13, 11],
           'text-padding': 6, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
@@ -272,17 +272,17 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
       </Source>
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
         <Layer id={projectPoint} type="circle" minzoom={7} filter={['!=', ['get', 'selected'], true]} paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 13, 8],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2, 10, 3, 12, 4, 13, 5, 15, 6, 16, 7],
           'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'],
-          'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 10, .75, 13, 1, 16, 1.5],
         }} />
         <Layer id={projectSelected} type="circle" minzoom={7} filter={['==', ['get', 'selected'], true]} paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 8, 13, 12],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 10, 6, 13, 8, 16, 10],
           'circle-color': '#a54b18',
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
         }} />
-        <Layer id={projectName} type="symbol" minzoom={11} layout={{
-          'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
+        <Layer id={projectName} type="symbol" minzoom={7} layout={{
+          'text-field': ['step', ['zoom'], ['case', ['boolean', ['get', 'selected'], false], ['get', 'name'], ''], 14, ['get', 'name']], 'text-font': ['sans-serif'],
           'text-size': ['case', ['boolean', ['get', 'selected'], false], 13.5, 12],
           'symbol-sort-key': ['case', ['boolean', ['get', 'selected'], false], 0, 1],
           'text-padding': 5, 'text-variable-anchor': ['right', 'left', 'top', 'bottom'],

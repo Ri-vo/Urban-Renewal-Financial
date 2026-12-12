@@ -211,8 +211,8 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
 });
 
 test('A08/A09/A11/A15 layer bar has no duplicate primary controls and legend starts collapsed', async () => {
-  assert.equal(layerEligible('buildings', 16), true);
-  assert.equal(layerEligible('buildings', 15.9), false);
+  assert.equal(layerEligible('buildings', 15), true);
+  assert.equal(layerEligible('buildings', 14.9), false);
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
   Object.assign(globalThis, {

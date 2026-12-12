@@ -415,7 +415,12 @@ export function SpatialStudio({
                 <path d="m16 3 5 5M4 20l4.5-1 12-12a2.1 2.1 0 0 0-3-3l-12 12L4 20Z" />
               </svg>
             </button>
-          : <button type="button" className="secondary" onClick={onClick}>+ 입력</button>;
+          : <button type="button" className="secondary" title="입력" aria-label={`${label} 입력`} onClick={onClick}
+              style={{ width: 32, minWidth: 32, padding: 0, border: 0, background: 'transparent', boxShadow: 'none', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+            </button>;
         const items: { key: string; label: string; filled: boolean; value: ReactNode; action?: ReactNode }[] = [
           { key: 'gfa', label: '총연면적', filled: summaryTotalGfa != null,
             value: summaryTotalGfa != null ? <>{formatAreaDisplay(String(summaryTotalGfa), 2)}㎡{provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : '비어 있음',

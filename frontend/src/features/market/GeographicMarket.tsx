@@ -45,7 +45,7 @@ function Regional({ data, paginate, page, part }: {
   const row = data.supply.rows.find(item => noticeKey(item) === activeNotice);
   if (part === 'notices') return <>
     <section><h3>모집 공고 및 주택형</h3>
-      <p>주소에 기록된 지역 기준 · {states[data.supply.state]} · {value(data.supply.count)}건</p>
+      <p>행정구역 기준{data.supply.state !== 'partial' && ` · ${states[data.supply.state]}`} · {value(data.supply.count)}건</p>
       {!!data.supply.rows.length && <div className="p32-notices">
         <ul aria-label="모집 공고 목록">{data.supply.rows.map(item => <li key={noticeKey(item)}>
           <button type="button" className="secondary p32-notice-row" aria-pressed={activeNotice === noticeKey(item)}
@@ -72,7 +72,7 @@ function Regional({ data, paginate, page, part }: {
   </>;
   return <>
     <section><h3>입주예정 관측</h3>
-      <p>주소에 기록된 지역 기준 · {states[data.occupancy.state]} · {value(data.occupancy.count)}건</p>
+      <p>행정구역 기준{data.occupancy.state !== 'partial' && ` · ${states[data.occupancy.state]}`} · {value(data.occupancy.count)}건</p>
       {!!data.occupancy.rows.length && <Table heads={['예정 월', '단지', '주소', '사업유형', '세대']}>
         {data.occupancy.rows.map(row => <tr key={String(row.source_row)}>
           <td>{value(row.planned_month)}</td><th scope="row">{value(row.name)}</th>
@@ -242,16 +242,12 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
       <div id="market-tab-panel" role="tabpanel" aria-labelledby={`market-tab-${tab}`} className="p32-tab-panel">
       {tab === 'trades' && <>
       <section><h3>아파트 실거래 관측</h3>
-        <p className="p32-executed-summary">{executedBasisLabel} · {data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {executedParams.get('deal') === 'direct' ? '직거래' : '중개거래'} · <strong>{states[market.state]}</strong></p>
+        <p className="p32-executed-summary">{executedBasisLabel} · {data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {executedParams.get('deal') === 'direct' ? '직거래' : '중개거래'}{market.state !== 'partial' && <> · <strong>{states[market.state]}</strong></>}</p>
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
           <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>
           <div><dt>단지 가중 중앙값 · 원/전용㎡</dt><dd title={exactWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}>{displayWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}</dd></div>
         </dl>}
-        {Object.keys(market.district_months ?? {}).length > 0 && <details><summary>시군구별 거래 자료 수집 범위</summary>
-          <ul>{Object.entries(market.district_months ?? {}).map(([district, months]) =>
-            <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>
-        </details>}
         {data.missing_pnus.length > 0 && <p className="p32-status p32-status-error">미조회 필지 {data.missing_pnus.length}개 · 일부 필지가 위치 조회에서 제외되었습니다.</p>}
         {market.missing_location != null && market.missing_location > 0 && <p className="cv-small">위치 연결 정보가 없는 주변 거래 {market.missing_location}건은 반경 집계에서 제외되었습니다.</p>}
         {!!market.observations.length && <>
@@ -292,7 +288,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         </div>}
       </section>}
       </>}
-      {tab === 'complexes' && <section><h3>비교 단지 후보 {market.complexes.length}개</h3>
+      {tab === 'complexes' && <section><h3>비교 단지</h3>
         {market.complexes.length ? <Table heads={['단지', '거리 (m)', '거래 (건)', '원/전용㎡ 중위가', '세대 / 동']} numeric={[1, 2, 3]}>
           {(allComplexes ? market.complexes : market.complexes.slice(0, 10)).map(row => <tr key={row.id}>
             <th scope="row">{row.name ?? row.id}</th><td>{value(row.distance_m)}</td><td>{row.transactions}</td>

@@ -69,7 +69,7 @@ def serve():
         identity = nullcontext() if os.environ.get('ATLAS_CATALOG_ONLY') else use_synthetic_catalog()
         with identity, \
                 patch('services.review_ui.atlas_parcels.candidate_response', side_effect=outlines), \
-                patch('services.review_ui.server.query_buildings', side_effect=lambda qs: query(qs, path)), \
+                patch('services.review_ui.server.query_buildings', side_effect=lambda qs, *, map_view=False: query(qs, path, map_view=map_view)), \
                 patch('services.review_ui.atlas_planning.retrieve', side_effect=planning_features):
             for line in sys.stdin:
                 request = json.loads(line)

@@ -84,7 +84,6 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
   documentRows: ReturnType<typeof atlasDocuments>; observedRows: ReturnType<typeof atlasQuantities>;
 }) {
   const entries = Object.entries(project.assessment ?? {});
-  const missing = entries.filter(([, row]) => row.status === 'missing').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const unavailable = entries.filter(([, row]) => row.status === 'unavailable').map(([key]) => evidenceLabels[key] ?? '기타 자료');
   const available = entries.filter(([key, row]) => !['missing', 'unavailable', 'queryable'].includes(row.status) &&
     row.sources.length > 0 && !(key === 'catalog' && hasCatalogSource) && !(key === 'market' && hasMarketAction))
@@ -137,9 +136,6 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
         {counts.size > 0 && <p className="atlas-detail-muted">원문 링크 없는 근거 기록: {Array.from(counts, ([status, count]) => `${status} ${count.toLocaleString('ko-KR')}건`).join(' · ')}</p>}
       </details>;
     })}
-    </details>}
-    {missing.length > 0 && <details><summary>추가 확인이 필요한 자료</summary>
-      <p>{[...new Set(missing)].join(' · ')} — 현재 연결된 자료 없음</p>
     </details>}
     {unavailable.length > 0 && <p role="status">{[...new Set(unavailable)].join(' · ')} 자료 조회 불가</p>}
   </>;

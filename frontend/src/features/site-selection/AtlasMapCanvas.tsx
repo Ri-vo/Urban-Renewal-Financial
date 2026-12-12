@@ -22,8 +22,16 @@ const projectName = 'atlas-project-name';
 const interactiveLayers = [projectName, projectSelected, projectPoint, parcelFill];
 const fit = { padding: 36, maxZoom: 16, duration: 0 };
 const loadTimeout = 20_000;
+// Camera extent includes the peninsula and Jeju. Raster coverage is narrower.
+export const peninsulaOverview: Bounds = [124, 32.8, 132, 43.3];
 const referenceBounds: Bounds = [124, 32, 132, 40];
 const referenceAttribution = '<a href="https://www.vworld.kr/" target="_blank" rel="noopener noreferrer">국토교통부 · 브이월드</a>';
+
+function updateOverviewMinimum(instance: MapLibreMap) {
+  // The workspace panels float over the map. Keep the zoom floor independent of their padding.
+  const zoom = instance.cameraForBounds(peninsulaOverview, { ...fit, absolutePadding: true })?.zoom;
+  if (zoom !== undefined) instance.setMinZoom(Math.max(0, zoom));
+}
 
 export type AtlasViewport = { bounds: Bounds; zoom: number };
 
@@ -188,6 +196,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
       }}
       onLoad={event => {
         event.target.once('webglcontextlost', () => setFailed(true));
+        updateOverviewMinimum(event.target);
         setReady(true);
         reportViewport(event.target);
       }}
@@ -202,6 +211,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         if (!ready || resizeFrame.current !== undefined) return;
         resizeFrame.current = requestAnimationFrame(() => {
           resizeFrame.current = undefined;
+          updateOverviewMinimum(event.target);
           reportViewport(event.target);
         });
       }}
@@ -263,7 +273,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         }} />
       </Source>
       <Source id="atlas-administrative-names" type="geojson" data={adminNames}>
-        <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={16} layout={{
+        <Layer id="atlas-administrative-name" type="symbol" maxzoom={16} layout={{
           'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
           'text-size': ['match', ['get', 'level'], 'sido', 15, 'sigungu', 13, 11],
           'text-padding': 6, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
@@ -271,12 +281,12 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         }} paint={{ 'text-color': '#495a63', 'text-opacity': .78, 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
       </Source>
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
-        <Layer id={projectPoint} type="circle" minzoom={7} filter={['!=', ['get', 'selected'], true]} paint={{
+        <Layer id={projectPoint} type="circle" filter={['!=', ['get', 'selected'], true]} paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2, 10, 3, 12, 4, 13, 5, 15, 6, 16, 7],
           'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'],
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 10, .75, 13, 1, 16, 1.5],
         }} />
-        <Layer id={projectSelected} type="circle" minzoom={7} filter={['==', ['get', 'selected'], true]} paint={{
+        <Layer id={projectSelected} type="circle" filter={['==', ['get', 'selected'], true]} paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 10, 6, 13, 8, 16, 10],
           'circle-color': '#a54b18',
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,

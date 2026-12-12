@@ -30,7 +30,7 @@ type Layer = 'buildings' | PlanningLayer;
 type Viewport = AtlasViewport;
 
 export function layerEligible(layer: Layer | 'administrative', zoom: number) {
-  if (layer === 'administrative') return zoom >= 7 && zoom < 16;
+  if (layer === 'administrative') return zoom < 16;
   if (layer === 'buildings') return zoom >= 15;
   if (layer === 'LT_C_UQ111') return zoom >= 7;
   return zoom >= 13;
@@ -369,9 +369,11 @@ export async function loadAdministrative(viewport: Viewport, signal: AbortSignal
       feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates]))),
     omitted: valid.omitted, partial: valid.partial, edition: result.source?.edition,
     exhaustive: ['ok', 'empty'].includes(result.state) && !valid.omitted && !valid.partial,
-    clipped: result.state === 'partial' };
+    clipped: viewport.zoom >= 11 && result.state === 'partial' };
 }
 
+// A stable request scope keeps the same edition's provinces visible through pans and zooms below 11.
+const provinceView: Viewport = { bounds: [124, 32, 132, 40], zoom: 10 };
 const adminPolicy = { load: loadAdministrative, scale: (zoom: number) => zoom < 11 ? 0 : zoom < 13 ? 1 : 2, ttlMs: 300_000 };
 
 export function useAtlasReferenceTiles(active: boolean) {
@@ -466,7 +468,9 @@ export function useAtlasLayers(
   const referenceEligible = projectsEnabled && showRedevelopment && !!viewport && viewport.zoom >= 12;
   const referenceRequest = useSpatial(referenceEligible ? referencePolicy : null, viewport, version);
   const displayedReference = referenceEligible ? (canRetain(referenceRequest.data) ? referenceRequest.previous : referenceRequest.data) : undefined;
-  const administrativeRequest = useSpatial(showAdministrative && active && eligible('administrative') ? adminPolicy : null, viewport, version);
+  const administrativeView = viewport && viewport.zoom < 11 ? provinceView : viewport;
+  const administrativeRequest = useSpatial(showAdministrative && eligible('administrative') ? adminPolicy : null,
+    administrativeView, version);
   const administrative = administrativeRequest.data;
   const buildingRequest = useLayer(showBuildings && eligible('buildings') ? 'buildings' : null, viewport, version);
   const zoning = useLayer(selectedPlanning.includes('LT_C_UQ111') && eligible('LT_C_UQ111') ? 'LT_C_UQ111' : null, viewport, version);

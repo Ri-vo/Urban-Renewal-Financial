@@ -107,13 +107,20 @@ def test_levels_bounds_failure_and_feature_cap(monkeypatch):
         def fetchone(self): return self.rows[0]
         def fetchall(self): return self.rows
 
+    province_editions = []
+    monkeypatch.setattr(api, '_province_entry', None)
+
     class DB:
         def execute(self, sql, args):
             if 'administrative_editions' in sql:
                 return Result([('legal', 'Synthetic', 'synthetic:fixture', date(2026, 1, 1), True, 'fixture')])
-            assert args[1:3] == ('test', 'sigungu')
             geometry = json.dumps(mapping(box(126, 37, 127, 38)))
             point = json.dumps({'type': 'Point', 'coordinates': [126.5, 37.5]})
+            if args[2] == 'sido':
+                assert 'settings.viewport' not in sql
+                province_editions.append(args[1])
+                return Result([('11', 'Fixture', geometry, point)])
+            assert args[1:3] == ('test', 'sigungu')
             return Result([(str(i), 'Fixture', geometry, point) for i in range(101)])
 
     @contextmanager
@@ -123,6 +130,13 @@ def test_levels_bounds_failure_and_feature_cap(monkeypatch):
     result = api.query('bbox=126,37,127,38&zoom=11')
     assert result['state'] == 'partial' and len(result['features']) == 100
     assert result['source']['edition'] == 'test' and result['source']['synthetic']
+    first = api.query('bbox=126,37,127,38&zoom=9')
+    assert first['state'] == first['coverage'] == 'partial' and len(first['features']) == 1
+    assert api.query('bbox=128,35,129,36&zoom=6') == first
+    assert province_editions == ['test']
+    monkeypatch.setenv('ATLAS_ADMIN_BOUNDARY_EDITION', 'next')
+    assert api.query('bbox=126,37,127,38&zoom=9')['source']['edition'] == 'next'
+    assert province_editions == ['test', 'next']
     assert api.query('bbox=0,0,1,1&zoom=9')['state'] == 'outside'
     with pytest.raises(ValueError):
         api.query('bbox=bad&zoom=9')

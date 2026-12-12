@@ -18,6 +18,8 @@ def map_geometry_rows(db, scope, native, edition, layer, zoom, limit):
     # EPSG:5186 is metric. Larger tolerances suppress subpixel detail, and grouping
     # retains zoning from all intersecting rows before applying the response limits.
     grid = 200 if zoom < 11 else 65 if zoom < 13 else 8 if zoom < 15 else 1 if zoom < 17 else 0
+    if layer == 'LT_C_UQ111' and zoom < 13:
+        grid = 500 if zoom < 11 else 100
     group_zoning = layer == 'LT_C_UQ111' and zoom < 15
     clipped = ("CASE WHEN z.geom @ q.geom THEN z.geom "
                "ELSE public.ST_Intersection(z.geom,q.geom) END")

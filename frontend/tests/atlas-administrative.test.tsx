@@ -39,6 +39,10 @@ test('administrative layer rejects stale viewport results and can recover indepe
     await act(wait);
     assert.equal(requests[0].url.pathname, '/api/atlas/administrative-boundaries');
     assert.equal(requests[0].url.searchParams.get('zoom'), '10');
+    await act(async () => { renderer!.update(<Harness viewport={{ bounds: [125, 34, 128, 38], zoom: 6 }} />); });
+    await act(wait);
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].signal.aborted, false);
     const moved: AtlasViewport = { bounds: [126.1, 37, 127, 38], zoom: 13 };
     await act(async () => { renderer!.update(<Harness viewport={moved} />); });
     assert.equal(requests[0].signal.aborted, true);

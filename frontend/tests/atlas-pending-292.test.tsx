@@ -3,7 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { useAtlasLayers } from '../src/features/site-selection/atlas-layers';
-import { bufferedViewport } from '../src/features/site-selection/atlas-spatial-cache';
+import { bufferedViewport, SPATIAL_REQUEST_DEBOUNCE_MS } from '../src/features/site-selection/atlas-spatial-cache';
 import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
 
 test('same buffered in-flight layer is shared; superseded views and unmount abort', async () => {
@@ -19,11 +19,14 @@ test('same buffered in-flight layer is shared; superseded views and unmount abor
     latest = useAtlasLayers(true, view, 'site', version, false);
     return <>{latest.primaryControls}{latest.controls}</>;
   }
-  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 80));
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, SPATIAL_REQUEST_DEBOUNCE_MS + 25));
   const reply = (i: number) => new Response(JSON.stringify({ type: 'FeatureCollection', features: i === 0 ? [{ type: 'Feature', properties: { label: 'old' }, geometry: { type: 'Polygon', coordinates: [[[126,37],[127,37],[127,38],[126,37]]] } }] : [], coverage: 'full', state: i === 0 ? 'ok' : 'no_result', layer: 'LT_C_UQ111', extent: calls[i].url.searchParams.get('bbox')!.split(',').map(Number), source: 'fixture', observed_at: null, reference_date: null, dataset_edition: 'v1' }));
   try {
     await act(async () => { renderer = create(<Harness view={base} />); });
-    await act(async () => { renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } }); });
+    await act(async () => {
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('button').find(button => button.children.includes('건물'))!.props.onClick();
+    });
     await act(wait);
     assert.equal(calls.length, 1);
     await act(async () => { renderer!.update(<Harness view={moved} />); });
@@ -58,14 +61,17 @@ test('shared clipped buffer retries latest exact extent and cancels its obsolete
     latest = useAtlasLayers(true, view, 'site', '', false);
     return <>{latest.primaryControls}{latest.controls}</>;
   }
-  const wait = () => new Promise<void>(resolve => setTimeout(resolve, 80));
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, SPATIAL_REQUEST_DEBOUNCE_MS + 25));
   const reply = (i: number, clipped = false) => new Response(JSON.stringify({ type: 'FeatureCollection', features: [], coverage: 'full',
     state: clipped ? 'feature_limit' : 'no_result', partial_reasons: clipped ? ['feature_limit'] : [],
     layer: 'LT_C_UQ111', extent: calls[i].url.searchParams.get('bbox')!.split(',').map(Number), source: 'fixture',
     observed_at: null, reference_date: null, dataset_edition: 'v1' }));
   try {
     await act(async () => { renderer = create(<Harness view={base} />); });
-    await act(async () => { renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } }); });
+    await act(async () => {
+      renderer!.root.findAllByType('input')[0].props.onChange({ currentTarget: { checked: false } });
+      renderer!.root.findAllByType('button').find(button => button.children.includes('건물'))!.props.onClick();
+    });
     await act(wait);
     await act(async () => { renderer!.update(<Harness view={move(.000001)} />); });
     await act(wait);

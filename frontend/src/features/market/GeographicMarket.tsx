@@ -211,7 +211,7 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
   const appliedMonths = typeof data?.filters?.months === 'number' ? data.filters.months : undefined;
   const appliedPeriod = market
     ? (market.period?.length === 2
-      ? market.period.join(' ~ ') + (appliedMonths ? ` (${appliedMonths}개월)` : '')
+      ? market.period.join(' ~ ')
       : '거래 기간 미확인' + (appliedMonths ? ` (조회 조건 ${appliedMonths}개월)` : ''))
     : undefined;
 

@@ -915,7 +915,11 @@ export function summarizeScreeningDocuments(documents: ScreeningDocumentItem[]) 
       : group.every(item => item.availability === 'contents_unavailable') ? '원문 미확보'
       : group.some(item => item.url && item.availability !== 'contents_unavailable') ? '출처 링크 있음'
       : '원문 확보 미확인';
-    return { title, referenceDate, originalStatus };
+    const links = Array.from(new Map(
+      group.filter(item => item.url).sort((a, b) => (b.referenceDate ?? '').localeCompare(a.referenceDate ?? ''))
+        .map(item => [item.url!, { url: item.url!, label: [item.title, item.detail, item.referenceDate, item.statusLabel].filter(Boolean).join(' · ') }] as const)
+    ).values());
+    return { title, referenceDate, originalStatus, links };
   });
 }
 

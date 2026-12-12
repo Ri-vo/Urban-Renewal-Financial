@@ -5,7 +5,8 @@ import type { MarketLocation } from '../market/geographic-contract';
 import type { ProjectReview, SourceSelection } from '../../contracts';
 import type { Source } from './CandidateSelection';
 import type { ReviewEligibility } from './NationwideCatalog';
-import { locationLabels, type AtlasProject, type AtlasProjects, type CatalogRecord } from './catalog-contract';
+import type { AtlasProject, AtlasProjects, CatalogRecord } from './catalog-contract';
+import { observedStage } from './RedevelopmentStage';
 import { loadCatalogMembership } from './parcel-data';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { atlasDocuments, atlasNumber, atlasQuantities, atlasSourceUrl, isCatalogSupplySource, readableAtlasSource, relationshipLabel } from './atlas-detail-evidence';
@@ -158,7 +159,7 @@ type RegisteredProject = {
   onEligibility?: (state: ReviewEligibility) => void;
 };
 export function CatalogCandidateDetails({ record, registered, onBack, api, busy, connectLock, activeSnapshot, activeSiteId, currentReview,
-  onSource, onResume, onProjectMarket, atlasProjects, onLocate, onGeographicMarket, onOpenCandidate, switchBlocked,
+  onSource, onResume, onProjectMarket, atlasProjects, onGeographicMarket, onOpenCandidate, switchBlocked,
   children }: ProjectActions & {
   record?: CatalogRecord; registered?: RegisteredProject; onBack: () => void; api: ProjectApi;
   onOpenCandidate?: () => void; switchBlocked?: boolean; children?: ReactNode;
@@ -251,6 +252,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const project = lookup.source?.project_review;
   const plannedSupply = record?.households != null && record.households > 0 ? record.households : undefined;
   const stageLabel = displayLabel(record?.raw_fields['현 사업추진단계']);
+  const stage = observedStage(record?.raw_fields['현 사업추진단계'] ?? '');
   const implementer = displayLabel(project?.basic_information?.fields['사업시행자']);
   const documentRows = project ? atlasDocuments(project) : [];
   const observedRows = project ? atlasQuantities(project, extraRegional.items, !record || plannedSupply === undefined ? undefined : {
@@ -295,7 +297,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         <p className="atlas-detail-region">{marketLocation.region || '지역 미확인'}</p>
         <div className="atlas-detail-tags">
           {displayLabel(record.raw_fields['사업유형']) && <span>{displayLabel(record.raw_fields['사업유형'])}</span>}
-          {stageLabel && <span>{stageLabel}</span>}
+          {stageLabel && <span className={stage ? 'atlas-detail-stage' : undefined} data-tone={stage?.tone}>{stageLabel}</span>}
         </div>
       </>}
     </header>
@@ -340,12 +342,9 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       </div>}
       <dl className="cv-project-facts atlas-detail-facts">
       {implementer && <div><dt>사업시행자</dt><dd>{implementer}</dd></div>}
-      <div><dt>지도 위치</dt><dd>{marker ? <>
-        {locationLabels[marker.location.kind]}
-        {marker.location.address && !/^\d{19}$/.test(marker.location.address.trim()) && <> · {marker.location.address}</>}
+      <div><dt>주소</dt><dd>{marker ? <>
+        {marker.location.address && !/^\d{19}$/.test(marker.location.address.trim()) ? marker.location.address : '주소 미확인'}
         {locationSource && <> · {sourceLink(locationSource, '출처')}</>}
-
-        {onLocate && <button type="button" disabled={busy} onClick={() => onLocate(marker)}>지도 보기</button>}
       </> : record?.location_state === 'located'
         ? '지도 위치 있음 · 좌표 미조회'
         : record?.location_state === 'unlocated'

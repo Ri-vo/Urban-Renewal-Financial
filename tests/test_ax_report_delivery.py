@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from services.ax import comparables
-from services.ax.review import report, standard_evidence
+from services.ax.review import report, select_report, standard_evidence
 
 
 def snapshot(market, *, discovery=None, candidate=None):
@@ -101,4 +101,41 @@ def test_macro_report_uses_preserved_reference_data_without_adoption():
     chart = next(chart for chart in result['charts'] if chart['id'] == 'macro_bok_base_rate')
     assert chart['points'][0]['y'] == 2.75
     assert chart['points'][0]['revision'] == 2
+    assert data == before
+
+
+
+def test_reader_facing_summary_preserves_typed_evidence_and_selection():
+    data = snapshot({})
+    data['sections']['profile']['rows'] = [
+        dict(field='total_units', value=983, scope='current_session_plan', status='available')]
+    data['sections']['economics'] = dict(status='partial', scope='detached_report_current_inputs',
+        rows=[dict(metric='cost_before_finance', label='금융비 전 지원 공사비', unit='KRW',
+                   value=392749198469, status='supported'),
+              dict(metric='finance_cost', unit='KRW', value=None, status='unavailable',
+                   reason='finance_cost_scope_unresolved', missing_inputs=['finance'])])
+    data['sections']['next_checks'] = [
+        dict(field='sale_price', priority='P3', state='unconfirmed', scope='current_session'),
+        dict(field='construction.vat_basis', priority='P1', state='unconfirmed',
+             affected_metrics=['cost_before_finance'], scope='current_session'),
+        dict(field='construction.vat_basis', priority='P2', state='unconfirmed', scope='current_session'),
+        dict(field='construction_duration', state='unsupported', scope='current_session')]
+    before = deepcopy(data)
+    result = report(data)
+    tables = {table['id']: table for table in result['tables']}
+    cost, gap = tables['current_economics']['rows']
+    assert cost['value'] == 392749198469 and cost['unit'] == 'KRW'
+    assert cost['label'] == cost['display_label'] == '공사비(금융비용 제외)'
+    assert '도급계약금액' in cost['display_definition']
+    assert gap['value'] is None and gap['reason'] == 'finance_cost_scope_unresolved'
+    assert gap['display_missing_inputs'] == ['금융 조건']
+    highlights = tables['review_highlights']['rows']
+    assert [row['value'] for row in highlights] == [983, 392749198469]
+    assert highlights[1]['scope'] == 'detached_report_current_inputs'
+    checks = tables['priority_checks']['rows']
+    assert [row['source_check_row'] for row in checks] == [2, 1]
+    assert checks[0]['display_affected_metrics'] == ['공사비(금융비용 제외)']
+    assert len(tables['next_checks']['rows']) == 4
+    selected = select_report(result, section_ids=['economics'])
+    assert 'review_highlights' not in {table['id'] for table in selected['tables']}
     assert data == before

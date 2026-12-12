@@ -232,12 +232,12 @@ export function CandidateSummary({ session }: { session: Session | null }) {
 
         <section className="cv-surface cv-screening-card" aria-labelledby="screening-unverified">
           <div className="cv-screening-card-head">
-            <h3 id="screening-unverified">추가 확인 필요</h3>
+            <h3 id="screening-unverified">추가 확인 사항</h3>
           </div>
           {requirements.length > 0 ? (
             <ul className="cv-screening-checks">
               {requirements.map(item => (
-                <li key={item.id} data-severity={item.severity}>
+                <li key={item.id} data-severity={item.severity} data-critical={item.id === 'identity-conflict' ? 'true' : undefined}>
                   <div>
                     <strong>{item.title}</strong>
                     <span>{item.detail}</span>

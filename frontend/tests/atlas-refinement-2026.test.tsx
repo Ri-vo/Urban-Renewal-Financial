@@ -93,7 +93,7 @@ test('A01 unified search classifies PNU, address, project/region without relaxin
 test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and removes normal status clutter', async () => {
   const recA = makeRecord(2);
   const recB = makeRecord(3, { 구역명칭: '잠실 제5단지', 시군구: '송파구', '현 사업추진단계': '07 착공' });
-  const filter: DiscoveryFilter = { stageGroups: ['project_approval'], viewportOnly: true, locatedOnly: true };
+  const filter: DiscoveryFilter = { stageGroups: ['project_approval'], viewportOnly: true, location: 'located' };
   const viewport: AtlasViewport = { bounds: [126.80, 37.45, 126.90, 37.55], zoom: 15 };
 
   assert.equal(inViewportBounds([126.86, 37.50], viewport), true);
@@ -163,7 +163,6 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -190,7 +189,6 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projectFailed
           registered={[]}
           bindings={{}}
@@ -267,7 +265,7 @@ test('A17/A18/A19 GeographicMarket highlights target context and disables manual
   assert.equal(html.includes('disabled=""'), true);
 });
 
-test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores original filters/columns, and filter apply drops PNU q', async () => {
+test('C2/C4/C5 viewport pagination clamps on shrink, unified discovery retains scope and catalog filters, and filter apply drops PNU q', async () => {
   const records = Array.from({ length: 25 }, (_, i) =>
     makeRecord(i + 2, { 구역명칭: `구역-${i + 1}`, 시군구: i < 3 ? '구로구' : '송파구' }),
   );
@@ -295,7 +293,7 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
     catalog_edition: `molit:15160169:${SHA}`,
     projects: records.map((rec, i) => ({
       record: rec,
-      position: (i < 3 ? [126.86, 37.50] : [127.10, 37.51]) as [number, number],
+      position: (i < 3 ? [126.88 - i * 0.01, 37.50] : [127.10, 37.51]) as [number, number],
       site_id: null,
       location: {
         kind: 'reference' as const,
@@ -331,7 +329,6 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -354,7 +351,6 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -369,8 +365,9 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
       );
       await new Promise(resolve => setTimeout(resolve, 20));
     });
-    const narrowText = JSON.stringify(renderer.toJSON());
-    assert.equal(narrowText.includes('구역-1'), true);
+    const results = renderer.root.findByProps({ 'aria-label': '사업지 검색 결과' });
+    assert.deepEqual(results.findAllByType('strong').map(name => name.children.join('')),
+      ['구역-3', '구역-2', '구역-1']);
 
     // C5: applying filter popover while PNU is typed does NOT copy PNU into DiscoveryFilter.q
     const searchInput = renderer.root.findAllByType('input').find(i => i.props.type === 'search')!;
@@ -382,13 +379,12 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
     assert.equal(filterState.q, undefined);
     assert.equal(renderer.root.findAllByType('input').find(i => i.props.type === 'search')!.props.value, '1153010600102310000');
 
-    // C4: full={true} restores original 4-select filter details, 지도 위치 / 검토 연결 selects, and 6-column table
+    // C4: nationwide discovery uses the same list and filter popover.
     await act(async () => {
       renderer.update(
         <NationwideCatalog
           api={api}
           active
-          full
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -399,11 +395,15 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
       );
       await new Promise(resolve => setTimeout(resolve, 20));
     });
-    const fullText = JSON.stringify(renderer.toJSON());
-    assert.equal(fullText.includes('지역·유형·추진 단계'), true);
-    assert.equal(fullText.includes('검토 연결'), true);
-    assert.equal(fullText.includes('지도 위치 있음'), true);
-    assert.equal(fullText.includes('카탈로그 기록으로 검토 가능'), true);
+    const nationwide = renderer.root.findAllByType('button').find(b => b.children.includes('전국'));
+    assert.equal(nationwide?.props['aria-pressed'], true);
+    assert.equal(renderer.root.findAllByType('table').length, 0);
+    const filters = renderer.root.findAllByType('button').find(b => b.props['aria-controls'] === 'atlas-filter-popover');
+    await act(async () => { filters!.props.onClick(); });
+    const filterText = JSON.stringify(renderer.toJSON());
+    assert.equal(filterText.includes('검토 연결'), true);
+    assert.equal(filterText.includes('지도 위치 있음'), true);
+    assert.equal(filterText.includes('카탈로그 기록으로 검토 가능'), true);
     await act(async () => { renderer.unmount(); });
   } finally {
     Object.assign(globalThis, { window: oldWindow, document: oldDocument, IS_REACT_ACT_ENVIRONMENT: false });

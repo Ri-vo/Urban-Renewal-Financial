@@ -365,9 +365,9 @@ test('SpatialStudio는 4개 KPI 요약, 기본 접힘 상세, 통합 주택형 �
   assert.match(html, /주택형·세대 구성/);
   assert.match(html, /59A/);
   assert.match(html, /84A/);
-  assert.match(html, /일반분양 합계/);
-  assert.match(html, /조합원 배정/);
-  assert.match(html, /임대 배정/);
+  assert.match(html, /일반분양 세대수/);
+  assert.match(html, /조합원 세대수/);
+  assert.match(html, /임대 세대수/);
 
   assert.doesNotMatch(html, /편집 취소|수정안 적용|미적용 변경사항 없음|현재 확인 가능한 물량의 변경사항이 없습니다/);
   assert.match(html, /사업수지 검토/);

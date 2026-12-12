@@ -894,17 +894,25 @@ export function SpatialStudio({
           <div className="cv-spatial-collapsible">
             <button type="button" className="cv-spatial-collapse-btn"
               aria-expanded={areaDetailOpen}
-              onClick={() => setAreaDetailOpen(v => !v)}>
+              onClick={() => {
+                if (!areaDetailOpen && !primaryInputsDisabled && !financeDraftDirty &&
+                    draft.gfaMode !== 'components' && farPreviewCounted === null && previewTotalGfa === null &&
+                    summaryTotalGfa == null && committedValues.far_counted_gfa_m2 == null && !draft.far.trim() &&
+                    !draft.area.assumed_total_gfa_m2.trim()) {
+                  switchGfaMode('components');
+                }
+                setAreaDetailOpen(v => !v);
+              }}>
               <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '▾' : '▸'}</span>
               <span>용도별 면적 상세 산정</span>
             </button>
             {areaDetailOpen && (
               <div className="cv-spatial-detail-body">
                 <div className="cv-spatial-method-block">
-                  <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
-                    aria-pressed={draft.gfaMode === 'components'} onClick={() => switchGfaMode('components')}>
-                    구성 면적 합계 방식 적용
-                  </button>
+                  {draft.gfaMode !== 'components' && (
+                    <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
+                      onClick={() => switchGfaMode('components')}>구성 면적 합계 방식으로 변경</button>
+                  )}
                   <p className="cv-tech">용도별 면적과 지하 연면적이 확인된 경우 사용합니다.</p>
                 </div>
 

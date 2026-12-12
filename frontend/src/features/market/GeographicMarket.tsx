@@ -19,6 +19,31 @@ const states: Record<string, string> = {
   no_matching_observations: '이 지역에 연결된 관측 없음',
 };
 
+const defaultPeriods = { announced: '', move: '' };
+
+function periodDates(periods: typeof defaultPeriods) {
+  // Date filters follow the Korean calendar, independent of browser timezone.
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const date = (offset: number, monthStart = false) => {
+    const year = today.getUTCFullYear() + offset;
+    const month = today.getUTCMonth();
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const day = monthStart ? 1 : Math.min(today.getUTCDate(), lastDay);
+    return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  };
+  const result: Record<string, string> = {};
+  if (periods.announced) {
+    result.announced_from = date(-Number(periods.announced));
+    result.announced_to = date(0);
+  }
+  if (periods.move) {
+    // Occupancy is recorded by month, so include the current month.
+    result.move_from = date(0, true);
+    result.move_to = date(Number(periods.move), true);
+  }
+  return result;
+}
+
 function parameters(location: MarketLocation, filters: Filters, deal: string) {
   const query = new URLSearchParams(Object.entries(filters).filter(([key, val]) =>
     val && key !== 'area_m2' && !(key === 'radius_m' && filters.scope === 'district')));
@@ -102,7 +127,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [region, setRegion] = useState(location?.region ?? '');
   const [deal, setDeal] = useState('brokered');
-  const [dates, setDates] = useState({ announced_from: '', announced_to: '', move_from: '', move_to: '' });
+  const [periods, setPeriods] = useState(defaultPeriods);
   const [attempt, setAttempt] = useState(0);
   const [active, setActive] = useState(() => location && (located || location.region)
     ? parameters(location, initialFilters, 'brokered').toString() : '');
@@ -113,7 +138,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const [preview, setPreview] = useState<{ intent: GeographicPriceIntent; token: string; previous: number | null }>();
   const [message, setMessage] = useState('');
   const [running, setRunning] = useState(false);
-  // 12/10 · 시장 근거는 자료 종류별 글자형 탭으로 나누고, 실거래는 10행만 먼저 보인다.
+  // 시장 근거는 자료 종류별 글자형 탭과 서버 페이지 단위로 표시한다.
   const [tab, setTab] = useState<'trades' | 'complexes' | 'notices' | 'occupancy'>('trades');
   const [allComplexes, setAllComplexes] = useState(false);
   const epoch = useRef(0);
@@ -122,7 +147,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const market = data?.analysis;
   const pending = !!active && !current;
   const draftQuery = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
-  for (const [key, date] of Object.entries(dates)) if (date) draftQuery.set(key, date);
+  for (const [key, date] of Object.entries(periodDates(periods))) if (date) draftQuery.set(key, date);
   const appliedQuery = new URLSearchParams(active);
   for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
   const observation = market?.observations.find(row => row.id === selected);
@@ -204,12 +229,14 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         <option value="brokered">중개거래</option><option value="direct">직거래</option>
       </select></label>
     </div>
-    <details><summary>상세 조회 조건{Object.values(dates).filter(Boolean).length > 0 && ` · 날짜 ${Object.values(dates).filter(Boolean).length}개 입력`}</summary>
-      <div className="p32-region-inputs p32-dates">
-      {([['announced_from','공고 시작일'],['announced_to','공고 종료일'],
-        ['move_from','입주예정 시작일'],['move_to','입주예정 종료일']] as const).map(([key,label]) =>
-        <label key={key}>{label}<input type="date" value={dates[key]} disabled={running}
-          onChange={e => setDates({ ...dates, [key]: e.target.value })} /></label>)}
+    <details><summary>상세 조회 조건{Object.values(periods).some(Boolean) && ' · 기간 선택'}</summary>
+      <div className="p32-region-inputs">
+      {([['announced', '모집 공고 기간', '최근'], ['move', '입주 예정 기간', '향후']] as const).map(([key, label, prefix]) =>
+        <label key={key}>{label}<select value={periods[key]} disabled={running || pending}
+          onChange={e => setPeriods({ ...periods, [key]: e.target.value })}>
+          <option value="">전체</option>
+          {[1, 3, 5].map(years => <option key={years} value={String(years)}>{prefix} {years}년</option>)}
+        </select></label>)}
       </div>
     </details>
     <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
@@ -220,7 +247,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         if (!useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
         if (useLocation && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
         start(draftQuery);
-      }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setDates({ announced_from: '', announced_to: '', move_from: '', move_to: '' }); }} />
+      }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setPeriods(defaultPeriods); }} />
     {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
     {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}
     {current?.error && <p className="p32-status p32-status-error" role="alert">{current.error}</p>}

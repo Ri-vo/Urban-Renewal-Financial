@@ -480,6 +480,32 @@ def economic_scenarios(analysis):
             and scenario_rows(row)]
 
 
+def report_metric_gaps(sections):
+    """Project recorded reasons, distinguishing a missing pair from a missing alternative."""
+    baseline = sections['risk']
+    rows = [dict(row, scope='baseline', baseline_binding=baseline.get('binding'))
+            for row in baseline.get('metric_gaps', [])]
+    analysis = sections.get('economic_analysis') or {}
+    for field, index, scenario in economic_scenarios(analysis):
+        ref = (scenario.get('association_burden') or {}).get('alternative_ref') or dict(
+            field=field, index=index, binding=scenario.get('alternative_binding'),
+            candidate_input_hash=scenario.get('candidate_input_hash'))
+        common = dict(baseline_binding=analysis.get('binding'), alternative_ref=ref,
+                      scenario_kind=scenario.get('kind'), terms=scenario.get('terms') or scenario.get('search'))
+        unavailable = scenario.get('unavailable_metrics') or {}
+        for metric, detail in unavailable.items():
+            if isinstance(detail, dict) and detail.get('reason'):
+                rows.append(dict(common, metric=metric, reason=detail['reason'],
+                                 missing_inputs=detail.get('missing_inputs', []),
+                                 scope='unadopted_economic_alternative'))
+        for row in scenario_rows(scenario):
+            if row.get('reason'):
+                rows.append(dict(common, metric=row['metric'], reason=row['reason'],
+                                 missing_inputs=row.get('missing_inputs', []),
+                                 scope='economic_alternative_comparison'))
+    return rows
+
+
 def economic_alternatives(economics, candidate, risk, binding, explicit=None):
     """At most two report alternatives, sharing existing producer results and baselines."""
     alternatives = []
@@ -788,8 +814,9 @@ def report(snapshot):
              note=bilateral['association']['limitation']),
         dict(id='risk_assumptions', title='취약 가정과 확인할 조건',
              rows=sections['risk'].get('assumption_findings', [])),
-        dict(id='risk_metric_gaps', title='미산정 지표 및 필요한 자료',
-             rows=sections['risk'].get('metric_gaps', [])),
+        dict(id='risk_metric_gaps', title='기준안·미채택 대안 미산정 지표 및 필요한 자료',
+             rows=report_metric_gaps(sections),
+             note='기준안 미산정, 대안 자체 미산정, 비교 불가 사유를 구분합니다. 비교 불가만으로 대안 입력 부족을 단정하지 않습니다.'),
     ])
     # Optional reference observations are shown only when actually returned.
     optional_market_ids = {'market_competition', 'market_resupply', 'market_discovery'}
@@ -1167,6 +1194,8 @@ def update_composite_review(view, previous, tasks):
                                          constraint_application=result.get('legal_constraint_application', []))
         elif eligible and path == 'diagnose' and binding.get('origin') == 'unadopted_preliminary_candidate':
             eligible = binding.get('input_hash') == snapshot['input_basis'].get('candidate_input_hash')
+            if eligible and item.get('economic_change_requested') and not economic_scenarios(result):
+                eligible = False
             if eligible:
                 # Preserve baseline tables and canonical risk. Candidate scenarios
                 # carry their own binding and are consumed with candidate economics.
@@ -1191,7 +1220,7 @@ def update_composite_review(view, previous, tasks):
                      and run.get('request_sequence') == reference.get('calculation_sequence')) or (
                          reference.get('origin') == 'detached_report'
                          and binding.get('report_baseline') == reference)
-            requested = bool(result.get('explicit_economic_analysis'))
+            requested = bool(result.get('explicit_economic_analysis') or item.get('economic_change_requested'))
             eligible = bound and (bool(economic_scenarios(result)) if requested else
                 any(row.get('analysis_status') in ('supported', 'partial')
                     for key in ('sensitivity_results', 'reverse_results') for row in result.get(key, [])))

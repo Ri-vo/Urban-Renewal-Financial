@@ -332,23 +332,23 @@ def review(reverse, context, envelope, operation_id, intent):
                 comparisons.update(result)
     else:
         failures.append(dict(reason='project_identity_conflict'))
-    discovery = unavailable('catalog_id_missing')
-    if catalog_id and not identity_conflict:
-        discovery = attempt(lambda: evidence(reverse, None, envelope, operation_id,
-                            dict(path='evidence', catalog_id=catalog_id, required_fields=[
-                                'development_plan', 'construction_contract', 'supply_announcements', 'housing_models'])))
-        if (discovery.get('binding') or {}).get('retrieved_snapshot') not in (None, binding['source_snapshot']):
-            discovery.pop('operation_id', None)
-            discovery = dict(status='unavailable', reason='session_source_snapshot_changed',
-                             reference_only=discovery)
-    if identity_conflict:
-        discovery = unavailable('project_identity_conflict')
     spatial = dict(state='unavailable')
     if catalog_id and not identity_conflict:
         observed_spatial = attempt(lambda: project_spatial_evidence(catalog_id))
         if (observed_spatial.get('catalog_id') == catalog_id
                 and observed_spatial.get('catalog_edition') == catalog_id.rpartition(':')[0]):
             spatial = observed_spatial | {'retrieval': 'current_reference_lookup'}
+    discovery = unavailable('catalog_id_missing')
+    if catalog_id and not identity_conflict:
+        discovery = attempt(lambda: evidence(reverse, None, envelope, operation_id,
+                            dict(path='evidence', catalog_id=catalog_id, required_fields=[
+                                'development_plan', 'construction_contract', 'supply_announcements', 'housing_models']), spatial=spatial))
+        if (discovery.get('binding') or {}).get('retrieved_snapshot') not in (None, binding['source_snapshot']):
+            discovery.pop('operation_id', None)
+            discovery = dict(status='unavailable', reason='session_source_snapshot_changed',
+                             reference_only=discovery)
+    if identity_conflict:
+        discovery = unavailable('project_identity_conflict')
     economics = attempt(lambda: current_finance(view))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}

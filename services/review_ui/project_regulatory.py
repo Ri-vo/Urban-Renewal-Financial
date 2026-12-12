@@ -8,6 +8,7 @@ from services.source_geo.edition_refs import Active, EditionError, resolve_plann
 from services.source_geo.site_identity import JURISDICTION_ALIASES, LEGAL_PROVINCE_CODES
 
 from .atlas_parcels import InventoryUnavailable
+from .project_spatial_evidence import project_spatial_evidence
 from .source_geo_postgres import connection, database_mode, parcel_refs
 
 
@@ -99,18 +100,8 @@ def _jurisdiction(project, location, parcels):
                      'reason': None if legal_code else 'legal_district_code_unresolved'}
 
 
-def _parcel_references(project):
+def _parcel_references(project, location):
     identification = project['identification']
-    location = identification.get('location') or {}
-    regional = project.get('regional_evidence') or {}
-    if not location and regional.get('catalog_id') == project['catalog_id']:
-        candidate = regional.get('address', {}).get('location') or {}
-        point = candidate.get('location') or {}
-        if point:
-            location = dict(regional['source'], pnu=point.get('pnu'), coordinates=point['point'],
-                            kind='representative', basis='regional_representative_parcel',
-                            source_edition=regional['source']['edition'], location_method=candidate.get('method'),
-                            location_status=candidate.get('status'))
     parcels = []
     if validate_pnu(location.get('pnu')):
         parcels.append(dict(location, status='spatial_reference'))
@@ -121,51 +112,63 @@ def _parcel_references(project):
         if validate_pnu(trace.get('pnu')) and (trace.get('official_schedule') or {}).get('status') == 'success':
             parcels.append(dict(pnu=trace['pnu'], status='partial', basis='official_schedule_entry',
                                 source_edition=row['edition'], source_record=row['record_id'], provenance=trace))
-    return location, parcels
+    return parcels
 
 
-def _planning(location, status='missing', reason='location_missing', *, references=()):
-    from .atlas_planning import LAYERS, parcel_intersections
+def _planning_status(row):
+    return {'partial': 'partial', 'ok': 'spatial_reference', 'no_result': 'no_match',
+            'unavailable': 'unavailable'}[row['state']]
 
-    pnu, edition = location.get('pnu'), location.get('parcel_edition')
-    scope = location.get('scope') or ('reference_parcel' if pnu and edition else 'reference_point')
-    results = []
-    if location.get('coordinates') or (pnu and edition):
+
+def _empty_planning(status, reason, **scope):
+    from .atlas_planning import LAYERS
+
+    return [dict(layer=layer, status=status, reason=reason, coverage='unknown', matches=[],
+                 **scope) for layer in LAYERS]
+
+
+def _schedule_planning(scope, references, *, status='missing', reason='schedule_parcel_geometry_missing'):
+    from .atlas_planning import parcel_intersections
+
+    pnu, edition = scope['pnu'], scope.get('parcel_edition')
+    fields = dict(scope='partial_schedule_parcel', pnu=pnu, parcel_edition=edition,
+                  references=references, project_coverage='partial')
+    if edition:
         try:
-            geometry = {'type': 'Point', 'coordinates': location.get('coordinates')}
-            results = parcel_intersections(geometry, pnu, edition) if pnu and edition else parcel_intersections(geometry)
+            rows = parcel_intersections(None, pnu, edition)
         except InventoryUnavailable as error:
-            reason = str(error)
-            status = 'unavailable'
-            if reason == 'parcel_selection_stale':
-                status = 'missing' if scope == 'partial_schedule_parcel' else 'edition_mismatch'
-                if status == 'missing':
-                    reason = 'schedule_parcel_geometry_missing'
-    if not results:
-        results = [dict(layer=layer, status=status, reason=reason, coverage='unknown', matches=[]) for layer in LAYERS]
-    for row in results:
-        if 'state' in row:
-            row['status'] = {'partial': 'partial', 'ok': 'spatial_reference', 'no_result': 'no_match'}[row['state']]
-        row.update(scope=scope if references else None, pnu=pnu, parcel_edition=edition,
-                   references=list(references), project_coverage='partial' if references else 'unknown')
-    return results
+            if str(error) != 'parcel_selection_stale':
+                status, reason = 'unavailable', str(error)
+        else:
+            for row in rows:
+                row['matches'] = [match for match in row['matches'] if match.get('relation') != 'touching']
+                if row['state'] == 'ok' and not row['matches']:
+                    row['state'] = 'no_result'
+                row.update(status=_planning_status(row), **fields)
+            return rows
+    return _empty_planning(status, reason, **fields)
 
 
-def _project_planning(location, parcels, identification_state):
-    queries = {}
+def _project_planning(spatial, parcels, identification_state):
+    location = spatial.get('location') or {}
+    planning = []
+    for row in spatial.get('planning', ()):
+        scope = row['scope']
+        reference = dict(location, scope=scope)
+        if scope == 'reference_boundary':
+            boundary = spatial['boundary']
+            reference = dict(boundary, scope=scope, source_edition=boundary.get('source_version'),
+                             source_record=boundary.get('boundary_id'))
+        planning.append(dict(row, status=_planning_status(row), references=[reference],
+                             project_coverage='partial'))
     scheduled = {}
-    pnu, edition = location.get('pnu'), location.get('parcel_edition')
-    if location:
-        scope = 'reference_parcel' if pnu and edition else 'reference_point'
-        selector = (pnu, edition) if pnu and edition else ('point', tuple(location.get('coordinates') or ()))
-        queries[selector] = (location | {'scope': scope}, [location | {'scope': scope}])
     for row in parcels:
         if row.get('basis') == 'official_schedule_entry':
             refs = scheduled.setdefault(row['pnu'], [])
             reference = row | {'scope': 'partial_schedule_parcel'}
             if reference not in refs:
                 refs.append(reference)
-    unresolved = []
+    schedule_rows = []
     if scheduled:
         try:
             with connection() as db:
@@ -178,17 +181,26 @@ def _project_planning(location, parcels, identification_state):
             if ref is None:
                 status, reason = (('unavailable', 'parcel_inventory_unavailable') if editions is None else
                                   ('missing', 'schedule_parcel_geometry_missing'))
-                unresolved.extend(_planning(scope, status, reason, references=references))
+                schedule_rows.extend(_schedule_planning(scope, references, status=status, reason=reason))
                 continue
             spatial_ref = scope | {'parcel_edition': ref.edition_id, 'parcel_source_snapshot': ref.source_snapshot_id,
                                    'parcel_sha256': ref.sha256}
-            _, refs = queries.setdefault((pnu, ref.edition_id), (spatial_ref, []))
-            refs.extend(reference | spatial_ref for reference in references)
-    if queries or unresolved:
-        return [row for geometry, refs in queries.values() for row in _planning(geometry, references=refs)] + unresolved
-    if identification_state != 'ready':
-        return _planning({}, 'unavailable', 'project_identification_unavailable')
-    return _planning({})
+            bound_refs = [reference | spatial_ref for reference in references]
+            equivalent = [row for row in planning if row['scope'] == 'reference_parcel'
+                          and (row['pnu'], row['parcel_edition']) == (pnu, ref.edition_id)]
+            if equivalent:
+                for row in equivalent:
+                    row['references'].extend(bound_refs)
+            else:
+                schedule_rows.extend(_schedule_planning(spatial_ref, bound_refs))
+    if planning or schedule_rows:
+        return planning + schedule_rows
+    unavailable = spatial.get('state') not in ('ready', 'location_unavailable') or identification_state != 'ready'
+    return _empty_planning(
+        'unavailable' if unavailable else 'missing',
+        'project_spatial_unavailable' if unavailable else 'location_missing',
+        scope=None, references=[], project_coverage='unknown',
+    )
 
 
 def _building_registry(parcels):
@@ -205,14 +217,27 @@ def _building_registry(parcels):
     return dict(status=status, source_state=state, scope='retained_parcel_records', records=records)
 
 
-def spatial_regulatory_evidence(project):
+def spatial_regulatory_evidence(project, *, spatial=None):
     """References are scoped to a catalog row and never attest business extent."""
     if project.get('identity_conflict'):
         return dict(status='conflicting', reason='project_identity_conflict')
-    location, parcels = _parcel_references(project)
+    identification = project['identification']
+    retained_location = identification.get('location') or {}
     if not database_mode():
-        return dict(status='unavailable', reason='source_geo_not_configured', parcels=parcels)
-    identification_state = project['identification']['state']
-    return dict(status='resolved', jurisdiction=_jurisdiction(project, location, parcels), parcels=parcels,
-                parcel_status='partial' if parcels else ('missing' if identification_state == 'ready' else 'unavailable'),
-                planning=_project_planning(location, parcels, identification_state), building_registry=_building_registry(parcels))
+        return dict(status='unavailable', reason='source_geo_not_configured',
+                    parcels=_parcel_references(project, retained_location))
+    catalog_id = project['catalog_id']
+    if (not spatial or spatial.get('catalog_id') != catalog_id
+            or spatial.get('catalog_edition') != catalog_id.rpartition(':')[0]):
+        spatial = project_spatial_evidence(catalog_id, include_quantities=False)
+    location = spatial.get('location') or retained_location
+    parcels = _parcel_references(project, location)
+    # Only the retained identification proof can corroborate a PNU-derived legal code.
+    jurisdiction_location = dict(location)
+    if location is not retained_location:
+        same_parcel = all(location.get(key) == retained_location.get(key)
+                          for key in ('pnu', 'parcel_edition', 'coordinates'))
+        jurisdiction_location['parcel_sha256'] = retained_location.get('parcel_sha256') if same_parcel else None
+    return dict(status='resolved', jurisdiction=_jurisdiction(project, jurisdiction_location, parcels), parcels=parcels,
+                parcel_status='partial' if parcels else ('missing' if identification['state'] == 'ready' else 'unavailable'),
+                planning=_project_planning(spatial, parcels, identification['state']), building_registry=_building_registry(parcels))

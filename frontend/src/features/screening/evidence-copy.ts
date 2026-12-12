@@ -192,9 +192,11 @@ export const limitRelationLabels = {
 } as const;
 
 export const queryScopeLabels: Record<string, string> = {
-  reference_parcel: '참고 필지',
+  official_boundary: '공식 사업구역',
+  reference_boundary: '참고 정비구역',
+  reference_parcel: '대표 필지',
   reference_point: '대표 지점',
-  partial_schedule_parcel: '부분 필지 조서',
+  partial_schedule_parcel: '확인된 일부 편입 필지',
 };
 
 export const queryCoverageLabels: Record<string, string> = {

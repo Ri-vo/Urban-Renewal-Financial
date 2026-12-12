@@ -135,7 +135,7 @@ def snapshot_source(source):
     return copied
 
 
-def inspect_project(catalog_id):
+def inspect_project(catalog_id, *, spatial=None):
     if not isinstance(catalog_id, str) or not CATALOG_ID.fullmatch(catalog_id):
         raise SessionError('invalid_project_review_query')
     regional = None
@@ -148,7 +148,7 @@ def inspect_project(catalog_id):
         if not selected:
             raise SessionError('project_review_unavailable', 404)
         if selected['canonical_catalog_id'] != catalog_id:
-            reply, request = inspect_project(selected['canonical_catalog_id'])
+            reply, request = inspect_project(selected['canonical_catalog_id'], spatial=spatial)
             # A linked regional row is inspectable under its exact edition while
             # the existing canonical selection and saved snapshot stay intact.
             reply['response']['project_review']['regional_evidence'] = regional_project_evidence(selected, catalog_id)
@@ -310,7 +310,7 @@ def inspect_project(catalog_id):
     from .project_regulatory import regulatory_binding, spatial_regulatory_evidence
     from .project_screening import notice_observations
     regulatory = {
-        **spatial_regulatory_evidence(project),
+        **spatial_regulatory_evidence(project, spatial=spatial),
         'administrative_notices': notice_observations(project),
     }
     project['regulatory_evidence'] = regulatory | {'binding': {

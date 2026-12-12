@@ -611,7 +611,7 @@ function SpatialCategory({
           );
         }
 
-        const scopeLabel = group.scope ? (queryScopeLabels[group.scope] ?? group.scope) : '조회 범위';
+        const scopeLabel = group.scope ? (queryScopeLabels[group.scope] ? queryScopeLabels[group.scope] + ' 기준' : group.scope) : '조회 범위';
         return (
           <section key={group.groupKey} className="peak-reader-group" aria-label={`${scopeLabel} 공간 규제 조회 근거`}>
             <div className="peak-reader-group-head">
@@ -663,7 +663,7 @@ function SpatialCategory({
                           </ul>
                         );
                       } else if (layer.status === 'verified_absence') {
-                        resultNode = <span>교차 도형 없음 (조회 범위 내)</span>;
+                        resultNode = <span>조회 범위 내 교차 관측 없음</span>;
                       } else if (layer.status === 'partial_coverage') {
                         resultNode = <span>일부 범위만 확인됨 (빈 결과를 부재로 보지 않음)</span>;
                       } else {

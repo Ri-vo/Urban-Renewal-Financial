@@ -51,7 +51,7 @@ def test_stored_point_lookup(monkeypatch, versions, state):
 def project(monkeypatch):
     monkeypatch.setattr(spatial, 'database_mode', lambda: True)
     monkeypatch.setattr(spatial, '_project_location', lambda *_: (BASIC, LOCATION))
-    planning = MagicMock(return_value=[PLAN])
+    planning = MagicMock(return_value=[dict(PLAN, layer=layer) for layer in spatial.LAYERS])
     monkeypatch.setattr(spatial, 'planning_query', planning)
     return planning
 
@@ -69,7 +69,10 @@ def test_project_boundary_area_and_partial_parcel_observations(monkeypatch, proj
     assert result['zoning']['scope'] == 'reference_boundary'
     assert result['zoning']['classifications'] == ['제2종일반주거지역', '준주거지역']
     assert result['zoning']['dataset_edition'] == 'plan-1'
-    project.assert_called_once_with((spatial.ZONING,), geometry=ref['geometry'])
+    assert {row['layer'] for row in result['planning']} == set(spatial.LAYERS)
+    assert all(row['scope'] == 'reference_boundary' and row['boundary_id'] == REF for row in result['planning'])
+    assert all(match['relation'] != 'touching' for row in result['planning'] for match in row['matches'])
+    project.assert_called_once_with(tuple(spatial.LAYERS), geometry=ref['geometry'])
 
 
 @pytest.mark.parametrize('resolution', ['ambiguous', 'no_observed_intersection', 'unavailable'])
@@ -83,7 +86,7 @@ def test_project_fallback_retains_resolution_state(monkeypatch, project, resolut
     assert result['boundary_state'] == resolution and 'boundary' not in result
     assert result['zoning']['scope'] == 'reference_parcel'
     assert result['zoning']['classifications'] == ['제2종일반주거지역', '준주거지역']
-    project.assert_called_once_with((spatial.ZONING,), pnu=LOCATION['pnu'], parcel_edition=EDITION)
+    project.assert_called_once_with(tuple(spatial.LAYERS), pnu=LOCATION['pnu'], parcel_edition=EDITION)
 
 
 def test_project_keeps_boundary_when_other_sources_fail(monkeypatch, project):
@@ -102,4 +105,27 @@ def test_point_fallback_preserves_existing_zoning_relationships(monkeypatch, pro
     result = spatial.project_spatial_evidence(CATALOG_ID)
     assert result['zoning']['scope'] == 'reference_point'
     assert '상업지역' in result['zoning']['classifications']
-    project.assert_called_once_with((spatial.ZONING,), geometry=dict(type='Point', coordinates=POINT))
+    project.assert_called_once_with(tuple(spatial.LAYERS), geometry=dict(type='Point', coordinates=POINT))
+
+
+@pytest.mark.parametrize('geometry_found', [True, False])
+def test_regional_pnu_binds_only_to_corroborated_cadastral_geometry(monkeypatch, geometry_found):
+    ref = SimpleNamespace(edition_id='cadastre-v1', source_snapshot_id='cadastre-snapshot', sha256='digest')
+    monkeypatch.setattr(spatial, 'parcel_refs', lambda _: {'11': ref})
+    db = MagicMock()
+    db.execute.return_value.fetchone.return_value = (geometry_found,)
+    reference = dict(LOCATION, parcel_edition=None, source_edition='regional-v1')
+    point, bound = spatial._bind_regional_parcel(db, (POINT, reference))
+    assert db.execute.call_args.args[1] == (LOCATION['pnu'], 'cadastre-v1', *POINT)
+    assert point == POINT and bound['source_edition'] == 'regional-v1'
+    assert bound['parcel_edition'] == ('cadastre-v1' if geometry_found else None)
+
+
+def test_planning_only_consumption_does_not_intersect_parcels(monkeypatch, project):
+    monkeypatch.setattr(spatial, 'point_references', lambda _: ('single', boundary()))
+    intersect = MagicMock()
+    monkeypatch.setattr(spatial, 'intersect', intersect)
+    result = spatial.project_spatial_evidence(CATALOG_ID, include_quantities=False)
+    intersect.assert_not_called()
+    assert {row['layer'] for row in result['planning']} == set(spatial.LAYERS)
+    assert 'parcels' not in result

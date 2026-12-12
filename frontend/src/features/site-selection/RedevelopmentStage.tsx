@@ -46,6 +46,7 @@ export function StageStepper({ raw }: { raw: string | null }) {
     <div className="redevelopment-stage-heading"><strong>사업 추진 단계</strong><StageHelp /></div>
     {current && <ol className="redevelopment-stage-track" aria-label="정비사업 기준 단계" data-tone={current.tone}>
       {STAGES.map(stage => <li key={stage.number}
+        title={stage === current ? label : undefined}
         data-position={stage === current ? 'current' : stage.number < current.number ? 'before' : 'after'}
         aria-current={stage === current ? 'step' : undefined}>
         {stage === current ? <StageBadge stage={stage} /> : <span className="redevelopment-stage-number">{stage.number}</span>}
@@ -53,7 +54,7 @@ export function StageStepper({ raw }: { raw: string | null }) {
         <span>{stage.label}</span>
       </li>)}
     </ol>}
-    <p>현재 단계 <strong>{label ?? '미확인'}</strong></p>
+    {!current && <p>현재 단계 <strong>{label ?? '미확인'}</strong></p>}
   </div>;
 }
 

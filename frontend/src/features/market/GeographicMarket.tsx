@@ -23,8 +23,8 @@ function parameters(location: MarketLocation, filters: Filters, deal: string) {
   const query = new URLSearchParams(Object.entries(filters).filter(([key, val]) =>
     val && key !== 'area_m2' && !(key === 'radius_m' && filters.scope === 'district')));
   if (location.region) query.set('region', location.region);
-  if (location.point) query.set('point', location.point.join(','));
   if (location.pnus?.length) query.set('pnus', location.pnus.join(','));
+  else if (location.point) query.set('point', location.point.join(','));
   query.set('deal', deal);
   return query;
 }

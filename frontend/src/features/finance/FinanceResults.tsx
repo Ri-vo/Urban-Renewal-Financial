@@ -88,6 +88,7 @@ const money = new Intl.NumberFormat('ko-KR');
 export function FinanceSafetyDisclosure({ session, current, brief = false }: { session: Session | null; current: boolean; brief?: boolean }) {
   const safety = reviewState.financeSupport(session);
   if (!safety || (safety.support === 'limited' && !current)) return brief ? <p className="cv-small">계산 제외 지표: IRR · DSCR</p> : null;
+  if (!brief && safety.reason === 'not_yet_calculated' && !safety.warnings.length) return null;
   const supportLabel = safety.support === 'limited'
     ? '일부 항목을 가정으로 계산'
     : safety.support === 'partial'
@@ -118,11 +119,11 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
     <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}<p className="cv-small">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p></div>
   </div>;
   return <>
-    <p className={isErrorNotice ? 'bad' : 'cv-note-sand'}>금융 지원 범위 · {supportLabel} · {reason}</p>
-    {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
-    <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
+    {isErrorNotice && <p className="bad">{reason}</p>}
     {warnings}
-    <p className="muted">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p>
+    <details className="pf-disclosure"><summary>계산 범위 및 유의사항</summary><p>{supportLabel} · {reason}</p>
+    {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
+    <p>실제 PF 적격 · 분배 가능성 미판정</p></details>
   </>;
 }
 
@@ -461,8 +462,8 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} onOpenInput={onOpenInput} />
       <SemanticDisplayResults session={session} />
       <FinanceSafetyDisclosure session={session} current={false} />
-      {/* 12/07 · '산정 전' 안내는 위 금융 지원 범위 안내와 같은 내용이라 한 번만 보인다. */}
-      {(session?.view.calculation_error || (scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason) !== 'not_yet_calculated' || !session || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
+      {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
+      {(session?.view.calculation_error || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
         : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>}

@@ -28,6 +28,7 @@
 .peak-app .p32-context-mode button { min-height: 36px; border: 0; background: transparent; color: #3d3c35; }
 .peak-app :is(.p32-market-inline, .p32-market-dialog) .p32-context-mode button[aria-pressed=true] { background: #fbe6d3; color: #653912; font-weight: 700; }
 .p32-filter-form { container-type: inline-size; min-width: 0; }
+.peak-app .p32-trade-pagination { justify-content: center; }
 .peak-app .p32-filter {
   display: grid;
   gap: 10px;

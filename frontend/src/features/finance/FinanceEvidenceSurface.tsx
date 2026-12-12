@@ -58,15 +58,15 @@ export function FinanceEvidenceSurface({ project, session, isApplied, sources }:
   const applied = (row: FinanceRow) => isApplied(row) ? (session ? '현재 적용' : '초기 입력') : '참고';
   // 12/10 · 연결된 수치·공고 가격이 없으면 한 줄로 줄인다. 원천 조회 현황은 그대로 열 수 있다.
   if (financeEvidenceEmpty(project, session)) return <section className="cv-surface pf-evidence pf-evidence-empty" aria-label="사업지 금융 근거">
-    <div className="pf-evidence-head"><p><strong>사업지 금융 근거</strong> · 연결된 상세 문서 수치가 없습니다.</p><button type="button" aria-expanded={sourceOpen}
-      onClick={() => setSourceOpen(value => !value)}>{sourceOpen ? "원천 자료 접기" : "원천 자료 보기"} <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{verticalAlign:"middle", transform:sourceOpen ? "rotate(180deg)" : undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
+    <div className="pf-evidence-head"><p><strong>사업지 금융 근거</strong> · 연결된 상세 문서 수치가 없습니다.</p><button type="button" aria-expanded={sourceOpen} aria-label={sourceOpen ? "원천 자료 접기" : "원천 자료 보기"} title={sourceOpen ? "원천 자료 접기" : "원천 자료 보기"}
+      onClick={() => setSourceOpen(value => !value)}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{verticalAlign:"middle", transform:sourceOpen ? "rotate(180deg)" : undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
     <div hidden={!sourceOpen} className="pf-evidence-sources"><h4>원천 자료 및 조회 현황</h4>
       <p>아래 건수는 기존 조회의 기록 건수이며 고유 문서 수와 다를 수 있습니다.</p>{sources}
     </div>
   </section>;
   return <section className="cv-surface pf-evidence" aria-label="사업지 금융 근거">
-    <div className="pf-evidence-head"><h3 className="cv-h2">사업지 금융 근거</h3><button type="button" aria-expanded={sourceOpen}
-      onClick={() => setSourceOpen(value => !value)}>{sourceOpen ? "원천 자료 접기" : "원천 자료 보기"} <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{verticalAlign:"middle", transform:sourceOpen ? "rotate(180deg)" : undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
+    <div className="pf-evidence-head"><h3 className="cv-h2">사업지 금융 근거</h3><button type="button" aria-expanded={sourceOpen} aria-label={sourceOpen ? "원천 자료 접기" : "원천 자료 보기"} title={sourceOpen ? "원천 자료 접기" : "원천 자료 보기"}
+      onClick={() => setSourceOpen(value => !value)}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style={{verticalAlign:"middle", transform:sourceOpen ? "rotate(180deg)" : undefined}}><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></button></div>
     <p className="pf-evidence-intro">공고 가격, 계약 공시와 계획 추계는 해당 문서의 범위를 표시합니다. 실제 수납, 총사업비와 차입 약정은 미확인입니다.</p>
     {rows.length ? <dl className="pf-evidence-metrics">{rows.map((row, index) => {
       const value = financeValue(row);

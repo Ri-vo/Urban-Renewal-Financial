@@ -181,6 +181,7 @@ STATUS_LABELS = {
     'reference_only': '참고 자료 (미채택)', 'not_requested': '별도 대안 미구성',
     'unsupported': '지원 범위 외', 'unsupported_scope': '지원 대상 범위 외',
     'conflicting': '자료 상충', 'unconfirmed': '미확인',
+    'assumed': '가정값', 'observed': '관측 자료',
     'direct_contract_evidence': '직접 계약 근거', 'supported_benchmark': '비교 사례 근거',
     'conditional': '조건부 참고', 'applied_conditional': '조건부 대안에만 반영',
 }
@@ -201,6 +202,20 @@ REASON_LABELS = {
     'live_result_only_not_archived': '현재 검토 결과이며 장기 보관이 확인되지 않음',
     'project_identity_conflict': '사업지 식별 자료 상충',
     'producer_failed': '해당 자료 조회 또는 산정 실패',
+    'market_retrieval_failed': '지역 시장 자료 조회 실패',
+    'area_comparison_retrieval_failed': '전용면적별 시장 비교 조회 실패',
+    'district_missing_or_invalid': '비교 대상 시군구 확인 필요',
+    'region_missing': '지역 식별 정보 부족',
+    'region_or_identity_unconfirmed': '지역 또는 사업지 식별 미확인',
+    'contract_history_retrieval_failed': '도급계약 이력 조회 실패',
+    'reviewed_supply_snapshot_unavailable': '검토된 공급 자료 판본 조회 불가',
+    'reviewed_supply_retrieval_failed': '검토된 공급 자료 조회 실패',
+    'no_eligible_initial_supply': '정상 조회 범위 내 적격 최초 공급 사례 없음',
+    'market_database_unavailable': '시장 자료 DB 조회 불가',
+    'market_edition_incomplete': '시장 자료 판본 구성 불완전',
+    'market_read_failed': '공급 공고 탐색 실패',
+    'retained_disclosures_unavailable': '보존 도급공시 조회 실패',
+    'session_source_snapshot_changed': '조회 판본 변경: 현재 기준안과 결합하지 않음',
     'metric_unavailable': '산정에 필요한 자료 또는 조건 부족',
     'quantity_unavailable': '개발 물량 산정 자료 부족',
     'evidence_missing': '원천 자료 확인 필요',
@@ -407,7 +422,9 @@ def report(snapshot):
     market = comparison.get('market') or {}
     observed = market.get('observations') or {}
     analysis = observed.get('analysis') or {}
-    supply = (market.get('reviewed_supply') or {}).get('prototypes') or []
+    reviewed_supply = market.get('reviewed_supply') or {}
+    supply = reviewed_supply.get('prototypes') or []
+    supply_discovery = evidence_section.get('market') or {}
     development = sections['development']
     candidate = development['candidate']
     quantities = development_rows(development['current_plan'], development.get('current_quantity'),
@@ -427,14 +444,19 @@ def report(snapshot):
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
         dict(id='market_transactions', title='지역 실거래 표본 (조회 페이지)',
              rows=analysis.get('observations') or [], sample=analysis.get('summary'),
-             state=analysis.get('state'), period=analysis.get('period'),
+             state=analysis.get('state') or market.get('state'), reason=market.get('reason'),
+             period=analysis.get('period'),
              sources=observed.get('sources'), filters=observed.get('filters')),
         dict(id='market_supply', title='검토된 최초 공급 사례', rows=[
             dict(source=item.get('source'), public_sale_units=item.get('public_sale_units'),
-                 **model) for item in supply for model in item.get('models', [])]),
+                 **model) for item in supply for model in item.get('models', [])],
+             state=reviewed_supply.get('state'), reason=reviewed_supply.get('reason'),
+             sample_count=reviewed_supply.get('sample_count')),
         dict(id='contract_disclosures', title='미확인 도급공시 참고 후보',
              rows=disclosures.get('items', []),
-             state=disclosures.get('state', evidence_section.get('status')), scope='unverified_reference_only'),
+             state=disclosures.get('state', evidence_section.get('status')),
+             reason=disclosures.get('reason') or evidence_section.get('reason'),
+             scope='unverified_reference_only'),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
              rows=contract_rows(comparison)),
         dict(id='development_conditions', title='현재·미채택 후보 개발조건', rows=quantities,
@@ -442,42 +464,92 @@ def report(snapshot):
              candidate_binding=candidate.get('binding')),
         dict(id='current_economics', title='현재 검토조건의 지원 경제지표',
              rows=sections['economics'].get('rows', []),
-             binding=sections['economics'].get('binding')),
+             binding=sections['economics'].get('binding'), status=sections['economics'].get('status'),
+             reason=sections['economics'].get('reason'), missing_inputs=sections['economics'].get('missing_inputs', [])),
         dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
              rows=sections['candidate_economics'].get('rows', []),
              notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
              binding=sections['candidate_economics'].get('binding'),
              comparison=sections['candidate_economics'].get('comparison_to_current', []),
-             comparison_reason=sections['candidate_economics'].get('comparison_reason')),
+             comparison_reason=sections['candidate_economics'].get('comparison_reason'),
+             status=sections['candidate_economics'].get('status'),
+             reason=sections['candidate_economics'].get('reason'),
+             missing_inputs=sections['candidate_economics'].get('missing_inputs', [])),
         dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
-             rows=sections['risk'].get('sensitivity_results', [])),
+             rows=sections['risk'].get('sensitivity_results', []),
+             status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
         dict(id='risk_reverse', title='현재 조건 역산 검토',
-             rows=sections['risk'].get('reverse_results', [])),
+             rows=sections['risk'].get('reverse_results', []),
+             status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
         dict(id='pf_rates', title='PF 참고 금리 관측',
-             rows=sections['pf'].get('observations', [])),
+             rows=sections['pf'].get('observations', []),
+             status=sections['pf'].get('status'), reason=sections['pf'].get('reason')),
         dict(id='next_checks', title='추가 확인 및 재검토',
              rows=sections['next_checks']),
         dict(id='review_limitations', title='자료 및 기능의 한계', rows=sections['limitations']),
     ]
     tables.extend([
         dict(id='market_age_area', title='전용면적별 주변 노후·신축 거래가격 및 차이',
-             rows=standard['market_area_rows'], state=standard['market_state'],
+             rows=standard['market_area_rows'], state=area_meta.get('market_state') or standard['market_state'],
+             reason=area_meta.get('market_reason') or area_meta.get('reason'),
              period=area_meta.get('period'), sample_version=area_meta.get('sample_version'),
              sources=area_meta.get('market_sources'), filters=area_meta.get('filters'),
              cohort_basis=area_meta.get('cohort_basis'), coverage=area_meta.get('district_months'),
              note='주변 노후·신축 참고 집단의 거래가격 차이이며 개별 자산의 감정평가액이나 미래 가치가 아님.'),
         dict(id='market_area_supply', title='전용면적별 최초 공급 물량 및 공고 최고가격',
-             rows=standard['supply_rows'], state=area_meta.get('supply_state'),
+             rows=standard['supply_rows'], state=area_meta.get('supply_state') or reviewed_supply.get('state'),
+             reason=reviewed_supply.get('reason'),
              sample_count=area_meta.get('supply_sample_count'),
              note='일반·특별공급 물량이며 실제 계약률이나 미래 수요가 아님.'),
         dict(id='contract_history', title='최초·변경 도급계약 비교',
              rows=standard['contract_history_rows'], state=standard['contract_state'],
+             reason=history_meta.get('reason'),
              sample_count=history_meta.get('sample_count'), comparable_count=history_meta.get('comparable_count'),
              note='동일 계약 및 금액 범위가 확인된 경우의 명목 증감. 공사범위·물가 차이를 제거한 값이 아님.'),
         dict(id='contract_cost_cases', title='유사사업 원시·시점 보정 공사비 단가 참고',
              rows=historical.get('observations', []), edition=historical.get('edition'),
              reference_month=historical.get('reference_month'), sample_count=historical.get('sample_count'),
              unit=historical.get('unit'), area_basis=historical.get('area_basis')),
+        dict(id='market_competition', title='청약 경쟁률 참고 관측',
+             rows=[dict(item, scope='regional_reference_only') for item in reviewed_supply.get('competition', [])],
+             state='reference_only' if reviewed_supply.get('competition') else
+                   'unavailable' if reviewed_supply.get('state') == 'unavailable' else 'insufficient_data',
+             reason=reviewed_supply.get('reason') if reviewed_supply.get('state') == 'unavailable' else None,
+             note='관측 청약 경쟁률이며 실제 분양계약률이나 미래 수요가 아님.'),
+        dict(id='market_resupply', title='잔여·재공급 참고 관측',
+             rows=[dict(item, scope='regional_reference_only') for item in reviewed_supply.get('remaining_or_resupply', [])],
+             state='reference_only' if reviewed_supply.get('remaining_or_resupply') else
+                   'unavailable' if reviewed_supply.get('state') == 'unavailable' else 'insufficient_data',
+             reason=reviewed_supply.get('reason') if reviewed_supply.get('state') == 'unavailable' else None,
+             note='최초 공급 물량과 합산하지 않으며 실제 미계약 물량 전체를 의미하지 않음.'),
+        dict(id='market_discovery', title='미확인 공급 공고 탐색 후보',
+             rows=[dict(item, scope='unverified_reference_only') for item in supply_discovery.get('candidates', [])],
+             state=supply_discovery.get('state', evidence_section.get('status')),
+             reason=supply_discovery.get('reason') or evidence_section.get('reason'),
+             binding=evidence_section.get('binding'), sources=supply_discovery.get('sources'),
+             match_status=supply_discovery.get('match_status'), count=supply_discovery.get('count'),
+             searched_rows=supply_discovery.get('searched_rows'), truncated=supply_discovery.get('truncated'),
+             housing_models_state=supply_discovery.get('housing_models_state'),
+             note='이름·주소 탐색 후보이며 사업지와의 관계 미확인. 개발 및 경제 산정에 자동 반영하지 않음.'),
+        dict(id='development_assumptions', title='미채택 개발안의 가정 및 근거',
+             rows=[dict(field=field, assumption=detail,
+                        status=detail.get('status') if isinstance(detail, dict) else None,
+                        scope='unadopted_preliminary_candidate', binding=candidate.get('binding'))
+                   for field, detail in (candidate.get('assumptions') or {}).items()],
+             state=candidate.get('status'), reason=candidate.get('reason'),
+             missing_inputs=candidate.get('missing_inputs', []), limitations=candidate.get('limitations', []),
+             note='가정과 원천 근거는 실제 확정 조건이 아님.'),
+        dict(id='development_schedule', title='현재·미채택 후보 일정 및 공사기간 근거',
+             rows=[dict(scope=scope, schedule=schedule, construction_duration=duration,
+                        binding=scope_binding, status='available' if schedule or duration else 'unavailable')
+                   for scope, schedule, duration, scope_binding in (
+                       [('current_session', development.get('current_schedule'),
+                         development.get('current_construction_duration'), snapshot.get('binding'))] +
+                       ([('unadopted_preliminary_candidate', candidate.get('schedule'),
+                          candidate.get('construction_duration'), candidate.get('binding'))]
+                        if candidate.get('plan') else []))],
+             candidate_status=candidate.get('status'), candidate_reason=candidate.get('reason'),
+             note='기존 일정과 공사기간 비교 근거를 구분하며 미채택 후보의 확정 일정을 의미하지 않음.'),
         dict(id='development_housing_mix', title='기준안·미채택 대안 주택형 및 분양 물량',
              rows=[dict(row, scope=scope) for scope, plan in (
                  ('current_session', development['current_plan']),
@@ -541,9 +613,9 @@ def report(snapshot):
     return dict(title='통합 수주 사전검토서 (Standard)', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
-                    dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'], title='분양시장', source_sections=['comparisons', 'standard_evidence']),
+                    dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply','market_competition','market_resupply','market_discovery'], title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
                     dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_cost_cases','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
-                    dict(id='development', table_ids=['development_conditions','development_housing_mix','development_sale_price','legal_evidence','legal_constraints'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
+                    dict(id='development', table_ids=['development_conditions','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
                     dict(id='financing', table_ids=['macro_reference','pf_rates'], title='외부 경제환경 및 PF', source_sections=['macro', 'pf']),
                     dict(id='economics', table_ids=['bilateral_economics','current_economics','candidate_economics','association_burden'], title='건설사·조합 경제조건', source_sections=['economics', 'candidate_economics', 'bilateral']),
                     dict(id='risk', table_ids=['risk_sensitivity','risk_reverse','risk_assumptions','risk_metric_gaps'], title='자금부담 및 위험', source_sections=['risk']),
@@ -646,7 +718,8 @@ def review(reverse, context, envelope, operation_id, intent):
         dict(section='snapshot', reason='live_result_only_not_archived'),
     ] + failures
     for name, item in (('evidence', discovery), ('economics', economics),
-                       ('development_candidate', candidate), ('risk', risk), ('pf', pf)):
+                       ('development_candidate', candidate), ('candidate_economics', candidate_finance),
+                       ('risk', risk), ('pf', pf)):
         if item.get('status') in ('unavailable', 'blocked'):
             limits.append(dict(section=name, reason=item.get('reason') or item['status']))
     standard = standard_evidence(comparisons)
@@ -656,13 +729,29 @@ def review(reverse, context, envelope, operation_id, intent):
     for row in bilateral['association']['rows']:
         if row['reason'] and row['reason'] != bilateral['association']['reason']:
             limits.append(dict(section='economics', reason=row['reason'], alternative_id=row['alternative_id']))
-    for name, state in (('market', standard['market_state']), ('contracts', standard['contract_state'])):
-        if state not in ('supported', 'partial', 'reference_only'):
-            limits.append(dict(section=name, reason='comparison_evidence_unavailable'))
+    market = comparisons.get('market') or {}
+    area = market.get('area_comparison') or {}
+    supply = market.get('reviewed_supply') or {}
+    history = (comparisons.get('construction_cost') or {}).get('contract_history') or {}
+    for name, state, reason in (
+            ('market_transactions', market.get('state'), market.get('reason')),
+            ('market_area', area.get('market_state') or area.get('state'),
+             area.get('market_reason') or area.get('reason')),
+            ('market_supply', supply.get('state'), supply.get('reason')),
+            ('contract_history', history.get('state'), history.get('reason')),
+            ('market_discovery', (discovery.get('market') or {}).get('state'),
+             (discovery.get('market') or {}).get('reason')),
+            ('contract_disclosures', (discovery.get('disclosures') or {}).get('state'),
+             (discovery.get('disclosures') or {}).get('reason'))):
+        if reason:
+            limits.append(dict(section=name, status=state, reason=reason))
+        elif state in ('unavailable', 'unsupported', 'insufficient_data', 'blocked'):
+            limits.append(dict(section=name, status=state, reason='comparison_evidence_unavailable'))
     sections = dict(profile=profile, evidence=discovery, comparisons=comparisons,
                     standard_evidence=standard, bilateral=bilateral,
                     development=dict(current_plan=plan, current_quantity=view.get('quantity_result'),
                                      current_schedule=request.get('project_schedule'),
+                                     current_construction_duration=(request.get('construction_benchmark') or {}).get('duration'),
                                      current_price_rows=(request.get('scenario') or {}).get('price_rows'),
                                      candidate=candidate_development(candidate)),
                     legal=legal, macro=unavailable('macro_producer_not_connected'), pf=pf,

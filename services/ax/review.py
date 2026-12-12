@@ -1,5 +1,6 @@
 """Standard integrated bid review: consume existing producers without adopting alternatives."""
 import json
+from decimal import Decimal
 
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
@@ -251,6 +252,20 @@ SCENARIO_LABELS = {
 }
 
 
+def finance_shock_label(terms):
+    """Display the changed input separately from the resulting total cost change."""
+    terms = terms or {}
+    shock = terms.get('source_finance_shock') or terms
+    target = shock.get('shock_target')
+    actual = shock.get('actual_finance_cost_change_percent')
+    if target not in ('interest_paid', 'finance_cost') or actual is None:
+        return None
+    subject = '이자비용' if target == 'interest_paid' else '총금융비용'
+    fixed = ' (수수료 고정)' if target == 'interest_paid' else ''
+    return (f"{subject} +{shock['increase_percent']}% 가정{fixed}; "
+            f"총금융비용 재계산 결과 +{Decimal(actual):.2f}%")
+
+
 def display_row(row):
     """Add reader-facing explanations; original typed values remain intact."""
     out = dict(row)
@@ -266,6 +281,12 @@ def display_row(row):
         out.setdefault('label', METRICS[metric][0])
     if isinstance(row.get('kind'), str) and row['kind'] in SCENARIO_LABELS:
         out['scenario_label'] = SCENARIO_LABELS[row['kind']]
+    if label := finance_shock_label(row.get('terms')):
+        out['finance_shock_label'] = label
+        if row.get('kind') == 'finance_cost':
+            out['scenario_label'] = label
+        elif row.get('kind') == 'sale_price_level':
+            out['scenario_label'] = '비용 증가분 보전 분양가 — ' + label
     return out
 
 
@@ -430,6 +451,7 @@ def economic_alternatives(economics, candidate, risk, binding):
         alternatives.append(dict(id=identity, title=SCENARIO_LABELS.get(identity, SCENARIO_LABELS.get(kind, '조건 변동')),
             status=item.get('analysis_status'), baseline_binding=risk.get('binding'),
             review_binding=binding, terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
+            finance_shock_label=finance_shock_label(item.get('terms')),
             scope=item.get('scope'), assumption_origin=item.get('assumption_origin'),
             rows=rows, producer_ref=dict(section='risk', field=field, index=index),
             association_burden=item.get('association_burden') or association_burden([], baseline_binding=None, alternative_ref=None)))

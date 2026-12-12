@@ -495,6 +495,8 @@ def report(snapshot):
     area_meta = (market.get('area_comparison') or {})
     history_meta = (comparison.get('construction_cost') or {}).get('contract_history') or {}
     historical = (comparison.get('construction_cost') or {}).get('historical_reference') or {}
+    cohort = (comparison.get('construction_cost') or {}).get('benchmark_cohort') or {}
+    cohort_cases = {row['sample_id']: row for row in cohort.get('observations', [])}
     legal = sections['legal']
     legal_current = legal.get('current_advisory') or {}
     legal_candidate = legal.get('advisory') or {}
@@ -571,7 +573,20 @@ def report(snapshot):
              reason=history_meta.get('reason'),
              sample_count=history_meta.get('sample_count'), comparable_count=history_meta.get('comparable_count'),
              note='동일 계약 및 금액 범위가 확인된 경우의 명목 증감. 공사범위·물가 차이를 제거한 값이 아님.'),
-        dict(id='contract_cost_cases', title='유사사업 원시·시점 보정 공사비 단가 참고',
+        dict(id='contract_benchmark_cohort', title='대표 공사비 단가의 실제 집계 표본 중 규모 유사 사례',
+             rows=[dict(cohort_cases[match['sample_id']], **{
+                 'gfa_difference_m2': match['gfa_difference_m2']})
+                   for match in cohort.get('closest', [])],
+             state=cohort.get('closest_status') or cohort.get('status') or 'unavailable',
+             reason=cohort.get('closest_reason') or cohort.get('reason'),
+             cohort_ref=cohort.get('cohort_ref'), sample_count=cohort.get('sample_count'),
+             p50_krw_m2=cohort.get('p50_krw_m2'), reference_month=cohort.get('reference_month'),
+             reference_index_value=cohort.get('reference_index_value'), as_of=cohort.get('as_of'),
+             area_basis=cohort.get('area_basis'), vat_basis=cohort.get('vat_basis'),
+             target_total_gfa_m2=cohort.get('target_total_gfa_m2'),
+             selection_basis=cohort.get('selection_basis'),
+             note='기존 중앙값의 집계 표본 중 총연면적 차이가 작은 최대 3건. 전체 집계 표본은 구조화 비교 근거에 보존하며, 3건의 중앙값을 새로 계산하지 않음.'),
+        dict(id='contract_cost_cases', title='별도 유사사업 원시·시점 보정 공사비 참고 (집계 표본과 구분)',
              rows=historical.get('observations', []), edition=historical.get('edition'),
              reference_month=historical.get('reference_month'), sample_count=historical.get('sample_count'),
              unit=historical.get('unit'), area_basis=historical.get('area_basis')),
@@ -668,7 +683,7 @@ def report(snapshot):
               if row.get('exclusive_m2') is not None and row.get('price_krw') is not None
               and row.get('id') is not None]
     if points:
-        charts.append(dict(id='transaction_page', kind='scatter', x_unit='m2', y_unit='KRW',
+        charts.append(dict(id='transaction_page', table_id='market_transactions', kind='scatter', x_unit='m2', y_unit='KRW',
                            points=points, scope='returned_page_only',
                            sample_version=analysis.get('sample_version'),
                            sources=observed.get('sources'), period=analysis.get('period')))
@@ -676,19 +691,60 @@ def report(snapshot):
     cash_points = [dict(x=row['month'], y=row['cash_deficit']) for row in periods
                    if row.get('month') is not None and row.get('cash_deficit') is not None]
     if cash_points:
-        charts.append(dict(id='current_cash_deficit', kind='line', x_unit='month', y_unit='KRW',
+        charts.append(dict(id='current_cash_deficit', table_id='current_economics', kind='line', x_unit='month', y_unit='KRW',
                            points=cash_points, scope='current_session_only',
                            binding=sections['economics'].get('binding')))
     return dict(title='통합 수주 사전검토서 (Standard)', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
                     dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'] + extra_market_ids, title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
-                    dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_cost_cases','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
+                    dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_benchmark_cohort','contract_cost_cases','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
                     dict(id='development', table_ids=['development_conditions','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
                     dict(id='financing', table_ids=['macro_reference','pf_rates'], title='외부 경제환경 및 PF', source_sections=['macro', 'pf']),
                     dict(id='economics', table_ids=['bilateral_economics','current_economics','candidate_economics','association_burden'], title='건설사·조합 경제조건', source_sections=['economics', 'candidate_economics', 'bilateral']),
                     dict(id='risk', table_ids=['risk_sensitivity','risk_reverse','risk_assumptions','risk_metric_gaps'], title='자금부담 및 위험', source_sections=['risk']),
                     dict(id='summary', table_ids=['next_checks','review_limitations'], title='종합 및 후속 확인', source_sections=['next_checks', 'limitations'])])
+
+
+def select_report(full_report, *, section_ids=(), table_ids=()):
+    """Project an existing server-bound report; never call a producer.
+
+    The caller owns authorization and snapshot binding. Omission is a
+    presentation choice, not a change to review results or their availability.
+    """
+    if (not isinstance(section_ids, (list, tuple)) or not isinstance(table_ids, (list, tuple))
+            or not (section_ids or table_ids)
+            or any(not isinstance(value, str) for value in (*section_ids, *table_ids))):
+        raise SessionError('ax_invalid_report_selection', 422)
+    sections = full_report['sections']
+    tables = full_report['tables']
+    known_sections = {section['id'] for section in sections}
+    known_tables = {table['id'] for table in tables}
+    if set(section_ids) - known_sections or set(table_ids) - known_tables:
+        raise SessionError('ax_invalid_report_selection', 422)
+    selected = set(table_ids)
+    for section in sections:
+        if section['id'] in section_ids:
+            selected.update(section['table_ids'])
+    projected = []
+    partial = []
+    for section in sections:
+        ids = [value for value in section['table_ids'] if value in selected]
+        if ids:
+            projected.append(dict(section, table_ids=ids))
+            if len(ids) != len(section['table_ids']):
+                partial.append(section['id'])
+    return dict(full_report, sections=projected,
+                tables=[table for table in tables if table['id'] in selected],
+                charts=[chart for chart in full_report['charts'] if chart.get('table_id') in selected],
+                selection=dict(scope='presentation_only', complete=False,
+                               selected_section_ids=[section['id'] for section in projected],
+                               selected_table_ids=[table['id'] for table in tables if table['id'] in selected],
+                               partial_section_ids=partial,
+                               omitted_section_ids=[section['id'] for section in sections
+                                                    if section['id'] not in {item['id'] for item in projected}],
+                               omitted_table_ids=[table['id'] for table in tables if table['id'] not in selected],
+                               note='표시 범위만 선택했으며 생략된 부분의 검토 결과는 변경하지 않음.'))
 
 
 def review(reverse, context, envelope, operation_id, intent):

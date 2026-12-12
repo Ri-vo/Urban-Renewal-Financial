@@ -408,6 +408,7 @@
 }
 .peak-app .atlas-project-detail .atlas-detail-tags { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; width: 100%; gap: 5px; }
 .atlas-detail-tags > span { padding: 3px 7px; border-radius: 4px; background: var(--surface-alt); font-size: 12px; overflow-wrap: anywhere; }
+.atlas-detail-tags > .atlas-detail-stage { background: var(--atlas-stage-color); color: white; }
 .atlas-detail-actions { display: flex; gap: 8px; margin-top: 12px; }
 .atlas-detail-actions:empty,.atlas-detail-feedback:empty,.atlas-detail-related:empty { display: none; }
 .peak-app .atlas-project-detail .atlas-detail-actions > button {

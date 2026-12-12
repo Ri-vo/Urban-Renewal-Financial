@@ -6,10 +6,14 @@ export const defaultFilters = {
 };
 export type Filters = typeof defaultFilters;
 
+export function formatRadius(metres: number) {
+  return metres >= 1000 ? `${(metres / 1000).toLocaleString('ko-KR', { maximumFractionDigits: 3 })}km` : `${metres.toLocaleString('ko-KR')}m`;
+}
+
 export function appliedConditions(filters: Record<string, unknown>, districtLabel?: string) {
   const { months, scope, radius_m: radius, area_min: minArea, area_max: maxArea, age_min: minAge, age_max: maxAge } = filters;
   return [
-    scope === 'district' ? districtLabel || '행정구' : typeof radius === 'number' && `반경 ${radius.toLocaleString('ko-KR')}m`,
+    scope === 'district' ? districtLabel || '행정구' : typeof radius === 'number' && `반경 ${formatRadius(radius)}`,
     typeof months === 'number' && `최근 ${months}개월`,
     typeof minArea === 'string' && typeof maxArea === 'string' && `전용 ${minArea}~${maxArea}㎡`,
     typeof minAge === 'number' && typeof maxAge === 'number' ? `건축연령 ${minAge}~${maxAge}년`
@@ -60,7 +64,7 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, a
       </div>
       <div className="p32-filter-secondary">
         <div className="p32-filter-ranges">
-          {range(['area_min', 'area_max'], '전용면적', '㎡', 0.0001, 0.0001, ['기본 59', '기본 85'])}
+          {range(['area_min', 'area_max'], '전용면적', '㎡', 0.0001, 0.0001, ['59', '85'])}
           {range(['age_min', 'age_max'], '건축연령', '년', 0, 1)}
         </div>
         <div className="p32-filter-actions">

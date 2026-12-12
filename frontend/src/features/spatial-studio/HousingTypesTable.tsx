@@ -33,7 +33,6 @@ export function HousingTypesTable({
   locked,
   onProductsChange,
   onGeneralSaleChange,
-  onConfirmZeroGeneralSale,
   onMemberChange,
   onRentalChange,
 }: {
@@ -251,54 +250,34 @@ export function HousingTypesTable({
               </tbody>
             </table>
           </div>
-        ) : (
-          <div className="cv-spatial-empty-products">
-            <p className="cv-tech">
-              주택형 정보 미확인 · 일반분양 합계만 입력할 수 있습니다.
-            </p>
-            <div className="cv-spatial-empty-controls">
-              <label className="cv-spatial-inline-field">
-                <span>일반분양 세대수 (합계 가정)</span>
-                <span className="cv-input">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    value={aggregateGeneralSale}
-                    disabled={locked}
-                    placeholder="미확인"
-                    onChange={e => onGeneralSaleChange(e.target.value)}
-                  />
-                  <span aria-hidden="true">세대</span>
-                </span>
-              </label>
-              {onConfirmZeroGeneralSale && productsMode !== 'empty' && (
-                <button
-                  type="button"
-                  className="cv-spatial-text-action"
-                  disabled={locked}
-                  onClick={onConfirmZeroGeneralSale}
-                >
-                  일반분양 없음 (0세대)
-                </button>
-              )}
-              {productsMode === 'empty' && (
-                <span className="cv-tech">주택형 없음 · 일반분양 0세대 확정</span>
-              )}
-            </div>
-          </div>
-        )}
+        ) : null}
 
         <div className="cv-spatial-housing-summary">
-          <div className="cv-spatial-summary-item">
-            <span className="cv-tech">일반분양 합계</span>
-            <strong className="cv-num">{generalSaleSum !== null ? `${formatCountDisplay(generalSaleSum)}세대` : '미확인'}</strong>
+          <div className="cv-spatial-summary-total">
+            <span className="cv-tech">전체 세대수{totalBadge !== '미확인' ? ` · ${totalBadge}` : ''}</span>
+            <strong className="cv-num">{displayedTotal !== null ? `${formatCountDisplay(displayedTotal)}세대` : '미확인'}</strong>
           </div>
+          {hasProducts ? (
+            <div className="cv-spatial-summary-item">
+              <span className="cv-tech">일반분양 세대수</span>
+              <strong className="cv-num">{generalSaleSum !== null ? `${formatCountDisplay(generalSaleSum)}세대` : '미확인'}</strong>
+            </div>
+          ) : (
+            <label className="cv-spatial-summary-input">
+              <span>일반분양 세대수</span>
+              <input type="text" inputMode="numeric" aria-label="일반분양 세대수"
+                className="cv-spatial-cell-input cv-spatial-cell-num"
+                value={aggregateGeneralSale || (productsMode === 'empty' ? '0' : '')}
+                disabled={locked} placeholder="미확인"
+                onChange={e => onGeneralSaleChange(e.target.value)} />
+            </label>
+          )}
           <label className="cv-spatial-summary-input">
-            <span>조합원 배정</span>
+            <span>조합원 세대수</span>
             <input
               type="text"
               inputMode="numeric"
-              aria-label="조합원 배정"
+              aria-label="조합원 세대수"
               className="cv-spatial-cell-input cv-spatial-cell-num"
               value={member}
               disabled={locked}
@@ -307,11 +286,11 @@ export function HousingTypesTable({
             />
           </label>
           <label className="cv-spatial-summary-input">
-            <span>임대 배정</span>
+            <span>임대 세대수</span>
             <input
               type="text"
               inputMode="numeric"
-              aria-label="임대 배정"
+              aria-label="임대 세대수"
               className="cv-spatial-cell-input cv-spatial-cell-num"
               value={rental}
               disabled={locked}
@@ -319,10 +298,7 @@ export function HousingTypesTable({
               onChange={e => onRentalChange(e.target.value)}
             />
           </label>
-          <div className="cv-spatial-summary-total">
-            <span className="cv-tech">전체 세대수{totalBadge !== '미확인' ? ` · ${totalBadge}` : ''}</span>
-            <strong className="cv-num">{displayedTotal !== null ? `${formatCountDisplay(displayedTotal)}세대` : '미확인'}</strong>
-          </div>
+
         </div>
       </div>
     </section>

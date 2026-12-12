@@ -67,7 +67,11 @@ def scale_evidence(inputs, as_of):
 
 def supply_references(region, as_of, target_units):
     prototypes, responses, follow_up = [], [], []
-    for key, entry in (get_sites() or {}).items():
+    sites = get_sites()
+    if sites is None:
+        return dict(state='unavailable', reason='reviewed_supply_snapshot_unavailable',
+                    prototypes=[], competition=[], remaining_or_resupply=[])
+    for key, entry in sites.items():
         supply = (entry.get('indicators') or {}).get('supply') or {}
         if supply.get('state') != 'observed' or supply.get('spatial_scope') != 'reviewed_site_binding':
             continue
@@ -92,7 +96,9 @@ def supply_references(region, as_of, target_units):
                 prototypes.append(dict(source=source, models=models, public_sale_units=total))
     prototypes.sort(key=lambda p: (abs(p['public_sale_units'] - target_units) if target_units else 0,
                                    p['source']['reference_date'], p['source']['site']))
-    return dict(prototypes=prototypes[:5], sample_count=len(prototypes), competition=responses,
+    return dict(state='reference_only' if prototypes else 'insufficient_data',
+                reason=None if prototypes else 'no_eligible_initial_supply',
+                prototypes=prototypes[:5], sample_count=len(prototypes), competition=responses,
                 remaining_or_resupply=follow_up,
                 selection_rationale='Reviewed initial notices in the same district with reconciled model totals.')
 
@@ -155,8 +161,8 @@ def collect(view, purposes, *, standard=False, use_direct_cost=True):
                 plan = view['request']['plan']
                 result['market']['reviewed_supply'] = supply_references(
                     region, plan['reference_date'], (plan.get('allocations') or {}).get('general_sale'))
-            except (ValueError, OSError):
-                result['market']['reviewed_supply'] = {'state': 'unavailable'}
+            except Exception:
+                result['market']['reviewed_supply'] = dict(state='unavailable', reason='reviewed_supply_retrieval_failed')
     if standard and 'market' in purposes:
         try:
             result['market']['area_comparison'] = (_dates(market_comparison(region, result['market'].get('reviewed_supply') or {}))

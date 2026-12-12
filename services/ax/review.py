@@ -12,7 +12,8 @@ from services.x1_consumer.sessions import SessionError
 from .association import association_burden, LIMITATION
 from .comparables import collect
 from .diagnose import diagnose
-from .economics import pf_reference, delta_rows, shortfall_timing
+from .economics import pf_reference, macro_reference, delta_rows, shortfall_timing
+from services.review_ui.macro_evidence import NOTE as MACRO_NOTE
 from .evidence import evidence
 from .preliminary import legal_evidence, preliminary_workflow
 from .standard_economics import review_baseline
@@ -228,6 +229,11 @@ STATUS_LABELS = {
 }
 REASON_LABELS = {
     'macro_producer_not_connected': '기준·시장금리 자료 연결 미완료',
+    'macro_database_mode_unavailable': 'Macro 금리 DB 조회 모드 미지원',
+    'macro_retrieval_failed': 'Macro 금리 자료 조회 실패',
+    'macro_observations_unavailable': '조회 기간 내 금리 관측 자료 없음',
+    'macro_indicators_incomplete': '일부 참고금리 관측 자료 없음',
+    'macro_history_incomplete': '금리 변화량 비교를 위한 과거 관측 자료 부족',
     'association_comparison_binding_required': '비교 기준 및 대안 확인 필요',
     'association_revenue_or_cost_unavailable': '비교 가능한 일반분양 수입 또는 공사비 확인 필요',
     'association_finance_cost_not_comparable': '금융비용 비교 불가: 금융비 제외 부분 변화',
@@ -802,7 +808,9 @@ def report(snapshot):
              candidate_application=legal.get('constraint_application', []),
              note='일반 조례 기준의 조건부 참고. 전체 사업지 적용 및 예외·완화 여부 미확인.'),
         dict(id='macro_reference', title='기준금리·시장금리 및 외부 비용환경',
-             rows=[], status=sections['macro']['status'], reason=sections['macro']['reason']),
+             rows=sections['macro'].get('observations', []), status=sections['macro']['status'],
+              reason=sections['macro'].get('reason'), reference_date=sections['macro'].get('reference_date'),
+              note=MACRO_NOTE),
         dict(id='bilateral_economics', title='기준안과 제한 대안의 경제조건 비교',
              rows=[dict(row, alternative_id=alt['id'], alternative_title=alt['title'])
                    for alt in bilateral['alternatives'] for row in alt['rows']],
@@ -827,6 +835,16 @@ def report(snapshot):
         table['rows'] = [display_row(row) for row in table['rows']]
         table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason')}))
     charts = []
+    for series in sections['macro'].get('series', []):
+        points = [dict(x=row['observation_date'], y=float(row['rate_percent']),
+                       snapshot_id=row['snapshot_id'], revision=row['revision'])
+                  for row in series['observations']]
+        if points:
+            charts.append(dict(id='macro_' + series['indicator_id'], table_id='macro_reference',
+                               title=series['label'], kind='line', x_unit='date', y_unit='annual_percent',
+                               points=points, scope='national_reference_only',
+                               period=dict(start=sections['macro'].get('period_start'),
+                                           end=sections['macro'].get('reference_date'))))
     # Page-level points are not a full transaction distribution.
     points = [dict(x=row['exclusive_m2'], y=row['price_krw'], observation_id=row['id'])
               for row in analysis.get('observations', [])
@@ -985,8 +1003,10 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
     else:
         candidate_finance = compare_development_finance(view, candidate, economics)
     pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
+    macro = attempt(macro_reference)
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
-                                   shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False,
+                                   shared_comparisons=(comparisons, failures), shared_pf=pf,
+                                   shared_macro=macro, allow_approval=False,
                                    standard_review=True, standard_baseline=baseline))
     # Producer operation IDs are transport metadata, not part of the review content.
     for item in (discovery, candidate, risk):
@@ -1014,7 +1034,8 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                  constraint_application=candidate.get('legal_constraint_application', []),
                  reason=None if current_legal.get('evidence') else current_legal.get('reason') or 'legal_evidence_unavailable')
     limits = [
-        dict(section='macro', reason='macro_producer_not_connected'),
+        *([dict(section='macro', reason=macro.get('reason') or macro['status'])]
+          if macro['status'] != 'available' else []),
         *([dict(section='legal', reason=legal['reason'])] if legal['reason'] else []),
         dict(section='risk', reason='conditional_schedule_rate_previews_require_eligible_inputs'),
         dict(section='snapshot', reason='live_result_only_not_archived'),
@@ -1056,7 +1077,7 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                                      current_construction_duration=(request.get('construction_benchmark') or {}).get('duration'),
                                      current_price_rows=(request.get('scenario') or {}).get('price_rows'),
                                      candidate=candidate_development(candidate)),
-                    legal=legal, macro=unavailable('macro_producer_not_connected'), pf=pf,
+                    legal=legal, macro=macro, pf=pf,
                     economics=economics, candidate_economics=candidate_finance,
                     risk=risk, next_checks=next_checks(discovery, candidate, risk), limitations=limits)
     snapshot = dict(schema_version='ax-review-standard-1', binding=binding, sections=sections,

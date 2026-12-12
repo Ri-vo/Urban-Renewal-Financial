@@ -7,6 +7,7 @@ import re
 
 from domain.finance.dev1_model import ContractError
 from services.data_adapter.service import digest
+from services.review_ui.macro_evidence import query as macro_query
 from services.review_ui.pf_adoption import validate_calculation_bound
 from services.review_ui.pf_evidence import query as pf_query
 from services.x1_consumer.comparison import _changed_paths
@@ -35,6 +36,10 @@ MAX_SCENARIOS = 10
 
 def unavailable(reason, **extra):
     return dict(status='unavailable', reason=reason, **extra)
+
+def macro_reference():
+    return macro_query()
+
 
 def pf_reference(catalog_id):
     if not catalog_id:

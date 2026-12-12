@@ -10,7 +10,7 @@ from services.x1_consumer.sessions import SessionError
 from .association import association_burden, scenario_rows
 from .comparables import collect
 from .evidence import observation_conflicts
-from .economics import decimal, produce, validate_intent, pf_reference, attempt, fixed_value_checks
+from .economics import decimal, produce, validate_intent, pf_reference, macro_reference, attempt, fixed_value_checks
 from .standard_economics import POLICY, standard_produce
 
 COVERAGE = 'construction_cost_coverage_ratio'
@@ -244,7 +244,7 @@ def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, 
     return 'supported'
 
 
-def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True,
+def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, shared_macro=None, allow_approval=True,
              standard_review=False, standard_baseline=None):
     rules = validate_intent(intent)
     if standard_review and (intent != {'path': 'diagnose'} or allow_approval or standard_baseline is None):
@@ -375,13 +375,20 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
                   else pf_reference(project.get('catalog_id')))
         except Exception:
             pf = dict(status='unavailable', reason='pf_retrieval_failed')
+    macro = shared_macro
+    if macro is None:
+        try:
+            macro = macro_reference()
+        except Exception:
+            macro = dict(status='unavailable', reason='macro_retrieval_failed',
+                         scope='national_reference_only', applied_to_finance=False)
     return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
                 fixed_conditions=sorted(set(intent.get('fixed', [])) | set(intent.get('fixed_values', {}))),
                 fixed_value_checks=fixed_checks, user_goals=rules,
                 explicit_economic_analysis=bool(rules or intent.get('alternatives') or set(intent) & {
                     'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2'}),
                 reference_policy=POLICY if standard_review else None,
-                rate_references=dict(pf=pf, macro=dict(status='unavailable', reason='macro_producer_not_connected')),
+                rate_references=dict(pf=pf, macro=macro),
                 operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,
                 sensitivity_results=sensitivity, reverse_results=reversals,

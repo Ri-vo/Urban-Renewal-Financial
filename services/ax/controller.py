@@ -211,7 +211,8 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
                 return dict(status='blocked', reason=baseline.provenance['reason'] or 'eligible_current_run_required')
             result = diagnose(store.reverse, None, envelope, child_id, dict(intent, path='diagnose'),
                               standard_baseline=baseline,
-                              shared_comparisons=(sections['comparisons'], []), shared_pf=sections['pf'])
+                              shared_comparisons=(sections['comparisons'], []), shared_pf=sections['pf'],
+                              shared_macro=sections.get('macro'))
             if baseline:
                 baseline.check_binding(store, envelope)
             return dict(result, path=path)

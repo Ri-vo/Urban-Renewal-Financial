@@ -80,3 +80,25 @@ def test_report_consumes_existing_candidate_and_market_references_without_adopti
     assert alternative['scope'] == 'unadopted_preliminary_candidate'
     assert alternative['construction_duration'] == candidate['construction_duration']
     assert all(set(section['table_ids']) <= tables.keys() for section in result['sections'])
+
+
+
+def test_macro_report_uses_preserved_reference_data_without_adoption():
+    data = snapshot({})
+    observation = dict(indicator_id='bok_base_rate', label='한국은행 기준금리',
+                       status='reference_only', rate_percent='2.75', observation_date='2026-12-10',
+                       revision=2, snapshot_id='ecos-2', unit='annual_percent')
+    data['sections']['macro'] = dict(status='partial', reason='macro_indicators_incomplete',
+        reference_date='2026-12-12', period_start='2025-12-12', applied_to_finance=False,
+        observations=[observation], series=[dict(indicator_id='bok_base_rate',
+            label=observation['label'], observations=[observation])])
+    before = deepcopy(data)
+    result = report(data)
+    table = next(table for table in result['tables'] if table['id'] == 'macro_reference')
+    assert table['rows'][0]['rate_percent'] == '2.75'
+    assert table['rows'][0]['snapshot_id'] == 'ecos-2'
+    assert table['reason'] == 'macro_indicators_incomplete'
+    chart = next(chart for chart in result['charts'] if chart['id'] == 'macro_bok_base_rate')
+    assert chart['points'][0]['y'] == 2.75
+    assert chart['points'][0]['revision'] == 2
+    assert data == before

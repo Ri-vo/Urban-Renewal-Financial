@@ -24,15 +24,16 @@
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
+.atlas-detail-stage,
 .atlas-stage-badge,
 .atlas-stage-position,
 .redevelopment-stage-track {
   --atlas-stage-color: #506681;
 }
-:is(.atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="blue"] { --atlas-stage-color: #255f9c; }
-:is(.atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="teal"] { --atlas-stage-color: #146c69; }
-:is(.atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="green"] { --atlas-stage-color: #347047; }
-:is(.atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="amber"] { --atlas-stage-color: #895513; }
+:is(.atlas-detail-stage, .atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="blue"] { --atlas-stage-color: #255f9c; }
+:is(.atlas-detail-stage, .atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="teal"] { --atlas-stage-color: #146c69; }
+:is(.atlas-detail-stage, .atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="green"] { --atlas-stage-color: #347047; }
+:is(.atlas-detail-stage, .atlas-stage-badge, .atlas-stage-position, .redevelopment-stage-track)[data-tone="amber"] { --atlas-stage-color: #895513; }
 .atlas-stage-badge {
   display: inline-grid;
   place-items: center;

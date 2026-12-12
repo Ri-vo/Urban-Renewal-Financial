@@ -129,8 +129,7 @@ export function InvestmentExport({ api, session, scope, comparison, policyDisclo
     }
   }
 
-  if (!target) return <div className="cv-export-trigger"><button type="button" disabled aria-describedby="export-why">Excel 내보내기</button>
-    <UnsupportedHint id="export-why">Excel 내보내기에는 현재 조건의 계산 결과가 필요합니다.</UnsupportedHint></div>;
+  if (!target) return <div className="cv-export-trigger"><button type="button" disabled title="현재 조건의 계산 결과가 필요합니다.">Excel 내보내기</button></div>;
   const tone = pending ? 'pending' : canRetry ? 'error' : manifest ? 'ready' : status ? 'info' : '';
   const close = () => { reset(); setOpen(false); };
   return <div className="cv-export-trigger">

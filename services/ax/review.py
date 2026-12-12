@@ -362,6 +362,10 @@ FIELD_LABELS = {
     'far_counted_gfa_m2': '용적률 산입 연면적', 'mathematical_far_percent': '계산 용적률',
     'bcr_percent': '건폐율', 'construction_basis_area_m2': '공사비 산정 면적',
     'development_plan': '개발계획', 'housing_models': '주택형별 구성',
+    'total_gfa': '총연면적', 'sale_prices': '분양가격', 'general_sale_revenue': '일반분양 수입',
+    'public_sale_revenue': '일반분양 수입', 'price_rows': '주택형·층별 분양가격',
+    'construction_start': '착공 예정일', 'construction_end': '준공 예정일',
+    'construction_rate_krw_m2': '공사비 단가', 'construction_total_krw': '공사비 총액',
     'supply_announcements': '분양 공고', 'construction_contract': '도급계약',
     'construction_cost_amendment': '도급계약 변경', 'construction': '공사비 산정 조건',
     'construction_cost': '공사비', 'construction.vat_basis': '공사비 부가가치세 포함 여부',
@@ -435,7 +439,12 @@ def display_row(row):
                  row.get('label') or field_label(identifier))
         out['display_label'] = label
         if identifier in METRIC_DISPLAY:
+            # Existing report consumers can continue using label; Snapshot is untouched.
+            out['label'] = label
+        if identifier in METRIC_DISPLAY:
             out['display_definition'] = METRIC_DISPLAY[identifier][1]
+    elif isinstance(row.get('label'), str):
+        out['display_label'] = row['label']
     for key in ('scope', 'producer_scope'):
         value = row.get(key)
         if isinstance(value, str):
@@ -481,14 +490,16 @@ def priority_checks(rows, limit=5):
     indexed.sort(key=lambda item: (rank.get(item[1].get('priority'), 3),
                                    field_label(item[1]['field']) == '세부 자료 확인', item[0]))
     selected, seen = [], set()
+    if limit <= 0:
+        return selected
     for index, row in indexed:
         key = (row.get('scope'), row['field'])
         if key in seen:
             continue
         seen.add(key)
         selected.append(dict(row, source_check_row=index,
-                             display_action='다음 자료 또는 조건을 확인해 주세요.',
-                             display_limitation=CHECK_LIMITATIONS.get(row.get('limitation'),
+                             display_action=field_label(row['field']) + ' 확인',
+                             display_limitation=CHECK_LIMITATIONS.get(str(row.get('limitation')),
                                  '관련 지표와 다른 필수 조건도 함께 확인해야 합니다.')))
         if len(selected) >= limit:
             break
@@ -509,7 +520,8 @@ def review_highlights(sections):
         section = sections[section_key]
         for row in section.get('rows', []):
             if row.get('metric') in ('revenue', 'cost_before_finance', 'finance_cost',
-                                     'scoped_margin_after_finance', 'maximum_cash_deficit') and row.get('value') is not None:
+                                     'scoped_margin_before_finance', 'scoped_margin_after_finance',
+                                     'maximum_cash_deficit') and row.get('value') is not None:
                 rows.append(dict(row, scope=section.get('scope'), source_table_id=table_id))
     return rows
 
@@ -1004,6 +1016,10 @@ def report(snapshot):
              rows=report_metric_gaps(sections),
              note='기준안 미산정, 대안 자체 미산정, 비교 불가 사유를 구분합니다. 비교 불가만으로 대안 입력 부족을 단정하지 않습니다.'),
     ])
+    # User-facing notes do not change the authoritative association calculation scope.
+    next(table for table in tables if table['id'] == 'association_burden')['note'] = (
+        '일반분양 수입·공사비 및 비교 가능한 금융비용의 변화만 비교합니다. '
+        '기타 수입·사업비·배분조건이 동일하다는 가정의 부분 변화이며 실제 분담금이나 전체 사업수지가 아닙니다.')
     # Optional reference observations are shown only when actually returned.
     optional_market_ids = {'market_competition', 'market_resupply', 'market_discovery'}
     tables = [table for table in tables if table['id'] not in optional_market_ids or table['rows']]
@@ -1028,6 +1044,12 @@ def report(snapshot):
             'median_difference_krw': '거래가 중앙값 차이', 'median_difference_pct': '가격 차이 비율',
             'area_min_m2': '전용면적 하한(㎡)', 'area_max_exclusive_m2': '전용면적 상한 미만(㎡)',
             'gfa_difference_m2': '총연면적 차이(㎡)', 'source_check_row': '전체 목록 번호',
+            'display_action': '확인할 사항', 'observation_date': '관측일',
+            'rate_percent': '연 금리(%)', 'exclusive_m2': '전용면적(㎡)',
+            'price_krw': '가격(원)', 'units': '세대수', 'public_sale_units': '일반분양 세대수',
+            'name': '명칭', 'source_url': '출처', 'law_name': '법령명', 'article_title': '조문 제목',
+            'article_number': '조문 번호', 'article_no': '조문 번호',
+            'as_of': '자료 기준일', 'effective_date': '시행일',
         }
         present = {key for row in table['rows'] for key in row}
         table['display_columns'] = [dict(key=key, label=label) for key, label in columns.items() if key in present]

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mergeParcels, officialParcelIds, parcelCacheScale, ViewportRequests, viewportStatus } from '../src/features/site-selection/atlas-viewport';
+import { SpatialCache, SPATIAL_REQUEST_DEBOUNCE_MS } from '../src/features/site-selection/atlas-spatial-cache';
 import { parcelGeoJSON } from '../src/features/site-selection/atlas-map-geometry';
 import type { ParcelFeature } from '../src/features/site-selection/parcel-data';
 import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanvas';
@@ -20,13 +21,19 @@ test('viewport requests pass exact bounds and zoom, deduplicate, abort and rejec
     return new Promise(resolve => pending.push({ signal, resolve }));
   });
   const published: unknown[] = [];
+  const wait = () => new Promise<void>(resolve => setTimeout(resolve, SPATIAL_REQUEST_DEBOUNCE_MS + 20));
+  const superseded = requests.request({ ...view, zoom: 16 }, value => published.push(value));
   const first = requests.request(view, value => published.push(value));
+  await superseded;
   await requests.request(view, value => published.push(value));
+  assert.equal(pending.length, 0);
+  await wait();
   assert.equal(pending.length, 1);
   const next = { ...view, zoom: 18 };
   const second = requests.request(next, value => published.push(value));
   assert.equal(pending[0].signal.aborted, true);
   pending[0].resolve(reply);
+  await wait();
   pending[1].resolve({ ...reply, coverage: 'partial' });
   await Promise.all([first, second]);
   assert.deepEqual(received, [[view.bounds, 17.2], [view.bounds, 18]]);
@@ -34,9 +41,20 @@ test('viewport requests pass exact bounds and zoom, deduplicate, abort and rejec
   assert.equal((published[0] as { coverage: string }).coverage, 'partial');
   requests.invalidate();
   const third = requests.request(next, () => {});
+  await wait();
   assert.equal(pending.length, 3);
   pending[2].resolve(reply);
   await third;
+});
+
+test('spatial cache retains complete entries only within the configured TTL and edition', () => {
+  const cache = new SpatialCache<string>(60_000);
+  cache.put(view, 'v1', 'v1', 4, 0);
+  assert.equal(cache.get(view, parcelCacheScale, 59_999)?.data, 'v1');
+  assert.equal(cache.get(view, parcelCacheScale, 60_000), undefined);
+  cache.put(view, 'v1', 'v1', 4, 60_000);
+  cache.observeEdition('v2');
+  assert.equal(cache.get(view, parcelCacheScale, 60_001), undefined);
 });
 
 test('candidate merge rejects edition conflicts and preserves independent selected and membership styling', () => {

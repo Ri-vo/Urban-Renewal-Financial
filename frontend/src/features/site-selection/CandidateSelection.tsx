@@ -159,21 +159,54 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [bindings, setBindings] = useState<Record<string, string>>({});
   const [projectEvidence, setProjectEvidence] = useState<{ snapshot: string; rows: Record<string, SiteSource> }>();
   const [eligibilities, setEligibilities] = useState<Record<string, ReviewEligibility>>({});
+  const projectLoad = useRef<{ edition?: string; controller: AbortController; promise: Promise<AtlasProjects> } | undefined>(undefined);
+  // The request belongs to the active workspace and explicit retry generation,
+  // not to the initial discovery of the catalog edition.
+  useEffect(() => () => {
+    projectLoad.current?.controller.abort();
+    projectLoad.current = undefined;
+  }, [active, managementProjectId, locationRetry]);
   useEffect(() => {
     if (!active || managementProjectId) return;
-    const controller = new AbortController();
-    setProjectFailed(false);
-    setProjectReply(undefined);
-    setProjectFocus(undefined);
-    const url = catalogEdition ? '/api/atlas/projects?edition=' + encodeURIComponent(catalogEdition) : '/api/atlas/projects';
-    void fetch(url, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
-      .then(response => {
-        if (!response.ok) throw Error('atlas_projects_unavailable');
-        return response.json();
-      })
-      .then(payload => { if (!controller.signal.aborted) setProjectReply(atlasProjectsSchema.parse(payload)); })
-      .catch(() => { if (!controller.signal.aborted) setProjectFailed(true); });
-    return () => controller.abort();
+    let subscribed = true;
+    function load(edition?: string) {
+      projectLoad.current?.controller.abort();
+      const controller = new AbortController();
+      setProjectFailed(false);
+      setProjectReply(undefined);
+      setProjectFocus(undefined);
+      const url = edition ? '/api/atlas/projects?edition=' + encodeURIComponent(edition) : '/api/atlas/projects';
+      const promise = fetch(url, { cache: 'no-store', signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]) })
+        .then(response => {
+          if (!response.ok) throw Error('atlas_projects_unavailable');
+          return response.json();
+        })
+        .then(payload => atlasProjectsSchema.parse(payload));
+      const entry = { edition, controller, promise };
+      projectLoad.current = entry;
+      return entry;
+    }
+    async function resolve() {
+      let entry = projectLoad.current;
+      if (!entry || (entry.edition && entry.edition !== catalogEdition)) entry = load(catalogEdition);
+      let reply = await entry.promise.catch(() => undefined);
+      if (!subscribed || entry.controller.signal.aborted) return;
+      // Reuse the unpinned request even if it was still in flight when the
+      // catalog edition arrived. Only a mismatch or failure needs a pinned request.
+      if (catalogEdition && !entry.edition && reply?.catalog_edition !== catalogEdition) {
+        entry = load(catalogEdition);
+        reply = await entry.promise.catch(() => undefined);
+      }
+      if (!subscribed || entry.controller.signal.aborted) return;
+      if (reply) {
+        setProjectReply(reply);
+        setProjectFailed(false);
+      } else {
+        setProjectFailed(true);
+      }
+    }
+    void resolve();
+    return () => { subscribed = false; };
   }, [active, managementProjectId, catalogEdition, locationRetry]);
 
   const detailOpener = useRef<HTMLElement | null>(null);

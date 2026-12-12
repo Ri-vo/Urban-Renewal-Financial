@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { Position } from './parcel-projection';
 import type { AtlasViewport } from './AtlasMapCanvas';
 import { viewportOverlaps } from './atlas-viewport';
-import { boundedDisplay, bufferedViewport, geometryWeight, SpatialCache } from './atlas-spatial-cache';
+import { boundedDisplay, bufferedViewport, geometryWeight, SpatialCache, SPATIAL_REQUEST_DEBOUNCE_MS } from './atlas-spatial-cache';
 import { polygonFeature, validMapRing, type AtlasPolygons } from './atlas-map-geometry';
 
 const planningLayers = {
@@ -187,10 +187,12 @@ type SpatialPolicy<T> = {
   scale: (zoom: number) => number;
   supported?: (view: Viewport) => boolean;
   retainAcrossScales?: boolean;
+  ttlMs: number;
 };
 
 function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, viewport: Viewport | null, version: string) {
-  const [cache] = useState(() => new SpatialCache<T>());
+  const ttlMs = policy?.ttlMs;
+  const cache = useMemo(() => new SpatialCache<T>(ttlMs), [ttlMs]);
   const [revision, setRevision] = useState(0);
   type Pending = { key: string; controller: AbortController; promise: Promise<T> };
   const pending = useRef<Pending | undefined>(undefined);
@@ -255,7 +257,7 @@ function useSpatial<T extends SpatialReply>(policy: SpatialPolicy<T> | null, vie
       } finally {
         if (pending.current === current && subscribed) pending.current = undefined;
       }
-    }, 40);
+    }, SPATIAL_REQUEST_DEBOUNCE_MS);
     return () => { subscribed = false; window.clearTimeout(timer); exact?.abort(); };
   }, [cache, policy, viewport, revision, version]);
   const compatible = policy && result?.policy === policy && result.version === version ? result : undefined;
@@ -272,6 +274,7 @@ function layerPolicy(layer: Layer): SpatialPolicy<Awaited<ReturnType<typeof load
     scale: layer === 'buildings' ? () => 0 : planningScale,
     supported: layer === 'buildings' ? boundedDisplay : undefined,
     retainAcrossScales: layer !== 'buildings',
+    ttlMs: layer === 'buildings' ? 60_000 : 120_000,
   };
 }
 
@@ -369,7 +372,7 @@ export async function loadAdministrative(viewport: Viewport, signal: AbortSignal
     clipped: result.state === 'partial' };
 }
 
-const adminPolicy = { load: loadAdministrative, scale: (zoom: number) => zoom < 11 ? 0 : zoom < 13 ? 1 : 2 };
+const adminPolicy = { load: loadAdministrative, scale: (zoom: number) => zoom < 11 ? 0 : zoom < 13 ? 1 : 2, ttlMs: 300_000 };
 
 export function useAtlasReferenceTiles(active: boolean) {
   const [enabled, setEnabled] = useState(false);
@@ -406,6 +409,7 @@ const redevelopmentReply = collection.extend({
 function redevelopmentPolicy(selectedPoint?: Position): SpatialPolicy<SpatialReply> {
   return {
     scale: () => 12,
+    ttlMs: 120_000,
     supported: view => view.bounds[2] - view.bounds[0] <= .1 && view.bounds[3] - view.bounds[1] <= .1,
     load: async (view, signal) => {
       const [w, s, e, n] = view.bounds;

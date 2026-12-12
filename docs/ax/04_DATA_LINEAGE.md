@@ -178,6 +178,8 @@ R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.sour
 
 BuildingHUB 재사용은 [buildinghub_acquisition.recorded/recorded_observation](../../services/review_ui/buildinghub_acquisition.py)의 관측 PNU·operation 조회다. 대표 필지와 공식 부분 조서의 PNU를 전달하며 결과를 해당 필지의 retained 기록으로 반환한다. 조서 필지 도형이 빠지면 해당 교차는 missing 또는 unavailable을 유지한다.
 
+Atlas·Spatial·AX·규제 검토는 [사업별 공간 근거 생산자](../../services/review_ui/project_spatial_evidence.py)의 계획 관측을 공통 소비한다. 지역 대표 PNU와 점이 활성 지적 도형에서 확인되면 지적 판본을 별도 기록한다. 저장 참고 경계가 유일하고 유효하면 이를 기준으로, 그 외에는 대표 필지 또는 점을 기준으로 네 계획 레이어를 함께 조회한다. 도형 접촉만 있는 지정은 면적 교차 근거에서 제외한다. 규제 검토는 교차 필지 물량 집계를 생략할 수 있으며, 공식 부분 조서의 독립 근거와 법적 평가 결속을 유지한다.
+
 [project_regulatory.regulatory_binding/checked_regulatory_evidence](../../services/review_ui/project_regulatory.py)는 catalog ID/edition, site ID/version, source version/snapshot, 공식 ID 및 evidence_digest를 다시 대조한다. 공식 ID만 null이 가능하며 identity conflict에서 공식 ID는 null이다. 불일치/누락은 빈 근거와 진단을 반환한다. [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py)는 각각의 규제·인가 근거의 범위, 출처와 판본을 유지한다.
 
 ## 5. 시장 거래·단지·공급·주택형

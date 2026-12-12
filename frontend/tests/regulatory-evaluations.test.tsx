@@ -530,7 +530,13 @@ test('Screening UI suppresses conflicting notice observations, preserves verifie
 });
 
 test('EvidenceReader exposes categorized regulatory provenance without L3 diagnostics and invalidates immediately on changes', async () => {
-  const session = makeRawSession();
+  const session = makeRawSession(raw => {
+    const query = raw.view.source.project_review.regulatory_evaluations.spatial.LT_C_UQ121.queries[0];
+    query.scope = 'reference_boundary';
+    query.pnu = null;
+    query.parcel_edition = null;
+    query.references = [{ scope: 'reference_boundary', source_edition: 'ned-v1', source_record: 'ned-ref' }];
+  });
   let renderer!: ReactTestRenderer;
   await act(async () => { renderer = create(<EvidenceReader session={session} entry="screening" />); });
   const trigger = renderer.root.findAll(node => node.type === 'button' && textOf(node) === '검토 자료 열람')[0];
@@ -555,6 +561,8 @@ test('EvidenceReader exposes categorized regulatory provenance without L3 diagno
   await act(async () => { spatialTab.props.onClick(); });
   const spatialText = JSON.stringify(renderer.toJSON());
   assert.match(spatialText, /공간 규제 조회 근거/);
+  assert.match(spatialText, /참고 정비구역 기준/);
+  assert.match(spatialText, /조회 범위 내 교차 관측 없음/);
   assert.match(spatialText, /vworld:planning:20261201/);
   assert.match(spatialText, /1153010600101480001/);
 

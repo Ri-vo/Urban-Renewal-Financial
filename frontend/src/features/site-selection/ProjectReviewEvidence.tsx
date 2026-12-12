@@ -265,7 +265,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
   return <FinanceEvidenceSurface project={project} session={session}
     isApplied={row => isFinanceEvidenceApplied(row, session, project)} sources={<>
       <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
-      <RegionalEvidence project={project} session={session} />
+      <RegionalEvidence project={project} session={session} compact />
     </>} />;
 }
 

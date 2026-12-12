@@ -1,3 +1,4 @@
+import { StageHelp } from './RedevelopmentStage';
 import { observationLabel, plainText } from '../screening/evidence-copy';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { LatestRequest } from '../../api';
@@ -426,7 +427,10 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     <div className="atlas-layout" data-detail={detailVisible ? 'open' : undefined}>
       <section className="atlas-results-pane" aria-labelledby="atlas-candidates" data-collapsed={discoveryCollapsed || undefined}>
         <div className="atlas-discovery-heading">
-          <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록·지도</h1>
+          <div className="atlas-results-heading">
+            <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록·지도</h1>
+            {!discoveryCollapsed && section === 'discovery' && !managementProjectId && <StageHelp />}
+          </div>
           <button type="button" className="cv-link-button" aria-expanded={!discoveryCollapsed}
             aria-controls="atlas-discovery-body" onClick={() => {
               if (!discoveryCollapsed && sessionPopover.current) sessionPopover.current.open = false;

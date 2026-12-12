@@ -460,3 +460,40 @@
 .peak-app .atlas-project-detail .atlas-document-list small,.peak-app .atlas-project-detail .atlas-related-item summary > span { color: var(--muted); }
 .peak-app .atlas-project-detail .atlas-detail-support { margin-top: 12px; }
 .peak-app .atlas-project-detail .atlas-detail-support > p { margin: 4px 0 8px; }
+
+.atlas-results-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.atlas-result-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.atlas-result > .atlas-stage-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: 11px;
+}
+.atlas-stage-segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.atlas-stage-segments i {
+  width: 7px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--control-line);
+}
+.atlas-stage-segments [data-position="before"] {
+  background: color-mix(in srgb, var(--atlas-stage-color) 36%, transparent);
+}
+.atlas-stage-segments [data-position="current"] {
+  height: 6px;
+  background: var(--atlas-stage-color);
+}

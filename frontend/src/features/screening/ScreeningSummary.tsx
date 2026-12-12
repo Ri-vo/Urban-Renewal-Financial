@@ -1,4 +1,5 @@
 import type { Session } from '../../contracts';
+import { StageStepper } from '../site-selection/RedevelopmentStage';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { reviewState } from '../../state';
 import { ClaimBoundary } from './ClaimBoundary';
@@ -105,6 +106,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             ))}
           </dl>
         )}
+        {permitted && <StageStepper raw={context.stage} />}
       </section>
 
       {/* 2 & 3. Land-use regulations and BCR/FAR */}

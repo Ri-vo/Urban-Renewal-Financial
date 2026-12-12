@@ -23,11 +23,14 @@ const MISSING_TOKENS = new Set(['', '-', '미정', '미상', '해당없음', '�
  * 원천 추진단계 문자열을 시공사 수주 기회 관점의 생애주기 범주로 분류한다.
  * 필터링 그룹핑 전용이며, 개별 사업지의 법적 원천 단계 원문은 상세 화면에서 그대로 보존한다.
  */
+export function compactStageLabel(value: string) {
+  return value.trim().replace(/^\d+\s*[).:\-]?\s*/, '').replace(/\s+/g, '');
+}
+
 export function normalizeStageGroup(value: string | null | undefined): StageGroupId {
   const raw = (value ?? '').trim();
   if (MISSING_TOKENS.has(raw)) return 'other';
-  const cleaned = raw.replace(/^\s*\d+\s*[).:\-]?\s*/, '');
-  const compact = cleaned.replace(/\s+/g, '');
+  const compact = compactStageLabel(raw);
   if (!compact || MISSING_TOKENS.has(compact)) return 'other';
   if (['해제', '취소', '중단', '실효'].some(token => compact.includes(token))) return 'other';
   if (['준공', '사용승인', '이전고시', '조합해산', '해산', '청산', '사업완료', '입주완료'].some(token => compact.includes(token))) {

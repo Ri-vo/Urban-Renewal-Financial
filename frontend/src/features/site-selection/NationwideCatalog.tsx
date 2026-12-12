@@ -1,3 +1,4 @@
+import { observedStage, StageBadge, StagePosition } from './RedevelopmentStage';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
 import type { AtlasProject, AtlasProjects, CatalogQuery, CatalogRecord } from './catalog-contract';
@@ -662,7 +663,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
             ['지역', (row: DiscoveryRow) => row.region],
             ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
             ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
-            ['세대수', (row: DiscoveryRow) => row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
+            ['세대수', (row: DiscoveryRow) => row.record?.households === 0 ? '원천 0 · 의미 미확인' : row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
             ['지도 위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
             ['검토 연결', (row: DiscoveryRow) => reviewLabels[row.eligibility]],
             ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
@@ -680,14 +681,19 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
       <ul ref={listRef} className="atlas-results" aria-label="사업지 검색 결과">{rows.map(row => {
         const isSelected = selected === row.id;
         const isCompared = comparison.some(item => sameCompared(item, row));
+        const stage = observedStage(row.stage);
         return <li key={row.id} data-project-id={row.id} data-selected={isSelected || undefined} data-compared={isCompared || undefined}>
           <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
             <strong>{row.name}</strong>
-            <span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
-            {row.location === 'unlocated' && <span className="atlas-result-warn">{row.location === 'unlocated' ? '위치 정보 미제공' : mapLabels.unknown}</span>}
-            {row.location === 'unknown' && <span className="atlas-result-warn">지도 위치 미확인</span>}
+            <span>{[row.region, displayLabel(row.type),
+              row.location === 'unlocated' ? '지도 위치 없음' : row.location === 'unknown' ? '지도 위치 미확인' : undefined,
+            ].filter(Boolean).join(' · ')}</span>
+            <StagePosition raw={row.stage} stage={stage} />
           </button>
-          <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
+          <span className="atlas-result-controls">
+            {stage && <StageBadge stage={stage} />}
+            <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
+          </span>
         </li>;
       })}</ul>
     </div>

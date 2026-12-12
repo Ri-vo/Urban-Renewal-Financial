@@ -29,6 +29,7 @@ export interface ScreeningContextAttribute {
 
 export interface ScreeningProjectContext {
   siteName: string | null;
+  stage: string | null;
   attributes: ScreeningContextAttribute[];
   officialIdentity: {
     status: 'verified' | 'conflict' | 'unverified' | 'restricted';
@@ -158,6 +159,7 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
   if (!permitted) {
     return {
       siteName: null,
+      stage: null,
       attributes: [],
       officialIdentity: {
         status: 'restricted',
@@ -200,13 +202,12 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
 
   const stageField = readFieldGroup(row, ['project_stage', 'stage']);
   const stage = stageField.state === 'available'
-    ? displayLabel(stageField.value) ?? null
+    ? stageField.value
     : stageField.state === 'restricted'
       ? null
-      : displayLabel(
-        project?.catalog_context?.stage
-        ?? project?.basic_information?.fields['현 사업추진단계'],
-      ) ?? null;
+      : project?.catalog_context?.stage
+        ?? project?.basic_information?.fields['현 사업추진단계']
+        ?? null;
 
   const unitsField = readFieldGroup(row, ['housing_total']);
   const rawUnits = unitsField.state === 'available'
@@ -221,7 +222,6 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
   const attributes: ScreeningContextAttribute[] = [];
   if (region) attributes.push({ label: '관할 지역', value: region });
   if (projectType) attributes.push({ label: '사업 유형', value: projectType });
-  if (stage) attributes.push({ label: '추진 단계', value: stage });
   if (rawUnits) {
     const parsed = Number(rawUnits);
     if (rawUnits === '0' || parsed === 0) {
@@ -244,7 +244,7 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
       ? { status: 'verified', label: '공식 사업 식별 확인', officialId, url: identityUrl }
       : { status: 'unverified', label: '공식 사업 연결 미확인', officialId: null, url: null };
 
-  return { siteName, attributes, officialIdentity };
+  return { siteName, stage, attributes, officialIdentity };
 }
 
 const SCOPE_SENTENCES: Record<string, string> = {

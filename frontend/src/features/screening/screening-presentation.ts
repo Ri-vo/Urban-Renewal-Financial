@@ -763,8 +763,8 @@ function buildRequirements(
   if (!permitted) {
     items.push({
       id: 'evidence-gate',
-      title: '사업지 자료 열람 조건 확인',
-      detail: '현재 원천 상태 또는 이용 권한 제한으로 상세 근거 확인이 보류되었습니다.',
+      title: '자료 열람 제한',
+      detail: '자료 상태 또는 열람 권한 확인 필요',
       severity: 'warning',
     });
     return items;
@@ -774,16 +774,16 @@ function buildRequirements(
   if (project?.identity_conflict || claim?.axes.official_identity.reason === 'project_identity_conflict') {
     items.push({
       id: 'identity-conflict',
-      title: '공식 사업 식별 충돌 확인',
-      detail: '선택한 사업지 목록과 공식 기관 등록 정보가 서로 달라 확인이 필요합니다.',
+      title: '공식 사업 정보 불일치',
+      detail: '사업지 목록과 공식 등록 정보가 서로 다름',
       severity: 'warning',
       category: 'records',
     });
   } else if (claim && claim.axes.official_identity.state !== 'eligible' && !project?.registry_identity) {
     items.push({
       id: 'official-identity',
-      title: '공식 사업 연결 확인',
-      detail: '공식 사업번호 및 인허가 기관 연결 근거를 확인해야 합니다.',
+      title: '공식 사업 정보',
+      detail: '사업번호와 인허가 기관 확인 필요',
       severity: 'action',
       category: 'records',
     });
@@ -793,8 +793,8 @@ function buildRequirements(
   if (regulations?.conflict) {
     items.push({
       id: 'regulatory-binding-conflict',
-      title: '사업지·규제 자료 판본 일치 확인',
-      detail: '현재 선택된 사업지와 규제 평가 스냅샷이 일치하지 않습니다.',
+      title: '규제 자료 불일치',
+      detail: '선택한 사업지와 규제 조회 자료가 일치하지 않음',
       severity: 'warning',
       category: 'spatial',
     });
@@ -802,24 +802,24 @@ function buildRequirements(
     if (regulations.rows.some(r => r.resultText === spatialEvalStatusLabels.source_failure)) {
       items.push({
         id: 'spatial-source-failure',
-        title: '미조회 공간 규제 재확인',
-        detail: '일부 규제 항목의 자료 조회에 실패했습니다. 규제가 없는 것으로 간주할 수 없습니다.',
+        title: '토지이용 규제',
+        detail: '일부 규제 자료를 조회하지 못해 적용 여부 미확인',
         severity: 'warning',
         category: 'spatial',
       });
     }
     items.push({
       id: 'spatial-boundary',
-      title: '사업지 전체 경계 확인',
-      detail: '현재 조회는 참고 필지·부분 범위 기준이며 법정 사업지 전체 경계는 확인되지 않았습니다.',
+      title: '사업 구역 경계',
+      detail: '참고 위치·일부 범위 기준 조회. 공식 전체 경계 확인 필요',
       severity: 'action',
       category: 'spatial',
     });
   } else if (!claim || claim.axes.spatial.state !== 'eligible') {
     items.push({
       id: 'spatial-boundary',
-      title: '사업지 전체 경계 확인',
-      detail: '공식 사업 구역 경계와 전체 필지 목록을 확인해야 합니다.',
+      title: '사업 구역 경계',
+      detail: '전체 사업 구역 및 편입 필지 확인 필요',
       severity: 'action',
       category: 'spatial',
     });
@@ -833,8 +833,8 @@ function buildRequirements(
       || bcr.status === 'conflict_with_verified' || far.status === 'conflict_with_verified') {
       items.push({
         id: 'notice-conflict',
-        title: '고시 수치 불일치 확인',
-        detail: '고시 판본 또는 면적·비율 수치 간 충돌이 있어 원문 대조가 필요합니다.',
+        title: '고시 자료 불일치',
+        detail: '고시 내용이나 면적·비율 수치가 달라 원문 대조 필요',
         severity: 'warning',
         category: 'notices',
       });
@@ -842,8 +842,8 @@ function buildRequirements(
     if (bcr.discrepancyNote || far.discrepancyNote) {
       items.push({
         id: 'ratio-arithmetic-mismatch',
-        title: '고시 비율 산식 불일치 확인',
-        detail: '고시된 비율과 면적 기준 재산정 수치 간 차이가 확인되었습니다.',
+        title: '고시 수치 불일치',
+        detail: '고시 수치와 재산정 결과가 다름',
         severity: 'warning',
         category: 'notices',
       });
@@ -851,16 +851,16 @@ function buildRequirements(
     if (bcr.laterChangeNote || far.laterChangeNote) {
       items.push({
         id: 'valid-approval-edition',
-        title: '현재 유효한 인가판본 확인',
-        detail: '후속 변경 기록이 확인되었으나 원문 내용과 효력 발생일이 미확인입니다.',
+        title: '최신 인가·고시',
+        detail: '후속 변경 내용과 효력 발생일 확인 필요',
         severity: 'action',
         category: 'notices',
       });
     } else if (claim && claim.axes.administrative_edition.state !== 'eligible') {
       items.push({
         id: 'valid-approval-edition',
-        title: '현재 유효한 인가판본 확인',
-        detail: '현재 시점에 적용되는 인가·변경 고시 판본과 효력일을 확인해야 합니다.',
+        title: '최신 인가·고시',
+        detail: '현재 적용되는 인가·변경 고시와 효력일 확인 필요',
         severity: 'action',
         category: 'notices',
       });
@@ -868,8 +868,8 @@ function buildRequirements(
     if (bcr.status === 'source_failure' || far.status === 'source_failure') {
       items.push({
         id: 'notice-source-failure',
-        title: '고시 이력 자료 재확인',
-        detail: '인가·고시 이력 조회에 실패해 일부 비율 근거를 확인하지 못했습니다.',
+        title: '고시 자료 재조회',
+        detail: '고시 자료 조회 실패로 일부 건폐율·용적률 미확인',
         severity: 'warning',
         category: 'notices',
       });
@@ -878,8 +878,8 @@ function buildRequirements(
     if (needLegalLimit) {
       items.push({
         id: 'legal-limit',
-        title: '적용 가능한 법적 상한 확인',
-        detail: '조례·지구단위계획 등에 따른 실제 적용 건폐율·용적률 상한을 별도 확인해야 합니다.',
+        title: '건폐율·용적률 기준',
+        detail: '조례·지구단위계획 등에 따른 허용 기준 확인 필요',
         severity: 'action',
         category: 'notices',
       });
@@ -887,8 +887,8 @@ function buildRequirements(
   } else if (claim && claim.axes.administrative_edition.state !== 'eligible') {
     items.push({
       id: 'valid-approval-edition',
-      title: '현재 유효한 인가판본 확인',
-      detail: '현재 적용할 인가·변경 고시와 법적 상한을 확인해야 합니다.',
+      title: '최신 인가·고시',
+      detail: '현재 적용되는 인가·고시 및 법적 상한 확인 필요',
       severity: 'action',
       category: 'notices',
     });

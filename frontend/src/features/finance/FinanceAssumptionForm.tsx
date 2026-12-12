@@ -163,12 +163,12 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   }}>
     <fieldset disabled={busy}>
       <legend>대안 사업비 가정</legend>
-      <p>공사비 기준면적, 사업비, 월별 수납·지급 및 명시된 금융비용 일정을 사용자 가정으로 입력해 사업수지를 계산할 수 있습니다.</p>
       <div className="pf-condition-grid">
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
       </div>
-      <div className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
+      <details className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
+        <summary className="muted">적용 근거 · {provenance.kindLabel}</summary>
         <p className="muted">
           <strong>적용 구분: {provenance.kindLabel}</strong>
           {explicitCost && p33Total?.value != null && <> · 적용 총액 <strong>{groupNumber(String(p33Total.value))}원</strong></>}
@@ -176,7 +176,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
           {provenance.sourceLabel && <> · 출처: {provenance.sourceLabel}</>}
           {(appliedCost !== null || explicitCost) && <> · VAT {baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비 {existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</>}
         </p>
-      </div>
+      </details>
       {observedConstruction && <div className="pf-construction-provenance" aria-label="보존된 원천 공사비 관측 근거">
         <p className="muted"><strong>원천 관측 근거(계산 가정과 별도 보존)</strong> · 상태 {String(observedConstruction.status ?? '미확인')} · 출처 {String(observedConstruction.source_ref ?? '미확인')} · 기준일 {String(observedConstruction.as_of ?? '미확인')} · VAT {String(observedConstruction.vat_basis ?? 'unknown')}</p>
         <p className="muted">위 관측값의 확인 상태는 사용자 VAT·면적·금융비 가정 채택으로 확정되지 않습니다. 적용 가정과 원천은 서로 다른 정보입니다.</p>
@@ -190,7 +190,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         )}
       </div>}
       {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요">
-        <p className="muted">공사비 기준면적이 총연면적으로 설정되어 있으나 총연면적이 아직 입력되지 않았습니다. <a href="#/spatial">개발안 물량 검토</a>에서 총연면적을 입력하거나 상세 조건에서 별도 기준면적을 지정하세요.</p>
+        <strong>총연면적 미입력</strong> <a href="#/spatial">입력하기 →</a><p className="muted">직접공사비 산정에 필요합니다. 별도 기준면적은 상세 조건에서 지정할 수 있습니다.</p>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

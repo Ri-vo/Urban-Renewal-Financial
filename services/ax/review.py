@@ -226,11 +226,16 @@ STATUS_LABELS = {
     'infeasible': '탐색 범위 내 충족값 없음', 'incomplete': '탐색 미완료',
     'direct_contract_evidence': '직접 계약 근거', 'supported_benchmark': '비교 사례 근거',
     'conditional': '조건부 참고', 'applied_conditional': '조건부 대안에만 반영',
+    'failed': '조회 또는 산정 실패', 'review_required': '추가 확인 필요',
+    'comparison_basis_unconfirmed': '비교 기준 미확인',
+    'reference_difference': '참고 자료와 차이 있음',
+    'updated': '갱신 완료', 'retained': '기존 결과 유지', 'unchanged': '변경 없음',
+    'calculated': '산정 완료',
 }
 REASON_LABELS = {
     'macro_producer_not_connected': '기준·시장금리 자료 연결 미완료',
-    'macro_database_mode_unavailable': 'Macro 금리 DB 조회 모드 미지원',
-    'macro_retrieval_failed': 'Macro 금리 자료 조회 실패',
+    'macro_database_mode_unavailable': '금리 자료를 현재 조회할 수 없음',
+    'macro_retrieval_failed': '기준·시장금리 자료 조회 실패',
     'macro_observations_unavailable': '조회 기간 내 금리 관측 자료 없음',
     'macro_indicators_incomplete': '일부 참고금리 관측 자료 없음',
     'macro_history_incomplete': '금리 변화량 비교를 위한 과거 관측 자료 부족',
@@ -256,18 +261,18 @@ REASON_LABELS = {
     'region_or_identity_unconfirmed': '지역 또는 사업지 식별 미확인',
     'contract_history_retrieval_failed': '도급계약 이력 조회 실패',
     'direct_contract_not_benchmark': '직접 계약 근거이므로 통계 집계 표본에 해당하지 않음',
-    'benchmark_cohort_not_linked': '해당 벤치마크 판본의 실제 집계 표본 연결 미확인',
-    'benchmark_cohort_members_missing_or_incompatible': '실제 집계 표본 일부 누락 또는 기준 불일치',
-    'benchmark_cohort_after_reference_date': '검토 기준일 이후 판본으로 집계 표본을 연결하지 않음',
+    'benchmark_cohort_not_linked': '공사비 단가 산정에 사용된 비교 사례 목록 미확인',
+    'benchmark_cohort_members_missing_or_incompatible': '공사비 비교 사례 일부 누락 또는 산정 기준 불일치',
+    'benchmark_cohort_after_reference_date': '검토 기준일 이후 자료는 기존 비교에 포함하지 않음',
     'target_total_gfa_missing': '사업지 총연면적 미확인: 규모 유사 사례 순위 산정 불가',
     'reviewed_supply_snapshot_unavailable': '검토된 공급 자료 판본 조회 불가',
     'reviewed_supply_retrieval_failed': '검토된 공급 자료 조회 실패',
-    'no_eligible_initial_supply': '정상 조회 범위 내 적격 최초 공급 사례 없음',
-    'market_database_unavailable': '시장 자료 DB 조회 불가',
+    'no_eligible_initial_supply': '조회 범위에 비교 가능한 신규 분양 사례 없음',
+    'market_database_unavailable': '시장 자료 조회 불가',
     'market_edition_incomplete': '시장 자료 판본 구성 불완전',
     'market_read_failed': '공급 공고 탐색 실패',
-    'retained_disclosures_unavailable': '보존 도급공시 조회 실패',
-    'session_source_snapshot_changed': '조회 판본 변경: 현재 기준안과 결합하지 않음',
+    'retained_disclosures_unavailable': '도급계약 공시 조회 실패',
+    'session_source_snapshot_changed': '기준안과 자료 기준이 달라 이번 검토에 반영하지 않음',
     'finance_cost_shock_basis_unavailable': '확인 가능한 금융비용 금액 또는 월별 이자 조건 부족',
     'finance_cost_shock_no_positive_change': '증가시킬 양의 금융비용 금액 없음',
     'finance_cost_shock_replay_failed': '변경 금융비용 계산 결과 확인 불가',
@@ -279,21 +284,26 @@ REASON_LABELS = {
     'compensation_margin_unavailable': '기존 부분 차액 산정 불가',
     'compensation_no_positive_cost_change': '보전이 필요한 양의 비용 증가 없음',
     'compensation_candidate_replay_failed': '보전 후보 재계산에서 목표 또는 비용 조건 불일치',
-    'complete_general_sale_prices_required': '전체 일반분양 가격·물량 및 수입 결속 필요',
+    'complete_general_sale_prices_required': '전체 일반분양 물량·가격 및 수입 산정 기준 확인 필요',
     'construction_duration_payment_basis_unavailable': '기존 공사비 지급 패턴 또는 일정 확인 필요',
     'goal_metric_unavailable': '목표 지표 산정 조건 부족',
-    'canonical_calculation_pending': '세션 계산 진행 중',
-    'invalid_run_binding': '세션 입력 또는 계산 결과 결속 불일치',
-    'source_state_requires_explicit_refresh_or_fallback_selection': '세션 원천 자료 갱신 또는 대체 자료 확인 필요',
+    'canonical_calculation_pending': '현재 검토 조건 계산 중',
+    'invalid_run_binding': '현재 검토 조건과 계산 결과가 일치하지 않음',
+    'source_state_requires_explicit_refresh_or_fallback_selection': '검토에 사용한 자료 갱신 또는 대체 자료 확인 필요',
     'candidate_finance_same_as_baseline': '기준안과 동일한 계산 입력',
     'no_modeled_cash_shortfall': '산정한 기간 내 자금부족 없음',
     'metric_unavailable': '산정에 필요한 자료 또는 조건 부족',
     'quantity_unavailable': '개발 물량 산정 자료 부족',
     'evidence_missing': '원천 자료 확인 필요',
     'candidate_input_missing': '대안 구성에 필요한 조건 확인 필요',
-    'comparison_evidence_unavailable': '비교에 필요한 적격 자료 부족',
+    'comparison_evidence_unavailable': '비교 기준을 충족하는 자료 부족',
     'legal_evidence_unavailable': '사업지 관련 법령 근거 확인 필요',
     'explicit_balance_period_rate_and_linked_interest_required': '차입잔액·기간·금리 및 연동 이자 확인 필요',
+    'evidence_field_unsupported': '현재 제공하는 자료 조사 범위에 포함되지 않음',
+    'missing_input': '계산에 필요한 입력 자료 부족',
+    'no_rate_in_returned_page': '조회 범위에 확인 가능한 PF 금리 없음',
+    'verified_member_count_and_allocation_assumptions_required': '조합원 수와 균등 배분 가정 확인 필요',
+    'association_component_unavailable_or_inconsistent': '수입·비용의 비교 금액 또는 기준 불일치',
     'current_core_totals_available': '현재 조건에 주요 경제지표가 확보되어 별도 개발 가정 미구성',
 }
 SCENARIO_LABELS = {
@@ -320,6 +330,91 @@ def finance_shock_label(terms):
             f"총금융비용 재계산 결과 +{Decimal(actual):.2f}%")
 
 
+# Presentation metadata only. Keep all original IDs, values, units and evidence
+# in the wire contract; #414 chooses formatting and renders the detail fields.
+METRIC_DISPLAY = {
+    'revenue': ('일반분양 수입', '현재 물량과 분양가격 조건에 따른 일반분양 수입. 실제 계약률이나 총사업 수입이 아님.'),
+    'cost_before_finance': ('공사비(금융비용 제외)', '현재 산정 범위의 공사비. 도급계약금액이나 전체 사업비와 동일하지 않음.'),
+    'finance_cost': ('금융비용', '확인된 금융비용 조건의 산정액. 실제 차입약정의 확정 비용이 아님.'),
+    'scoped_margin_before_finance': ('일반분양 수입 − 공사비', '일반분양 수입에서 산정 범위의 공사비를 차감한 금액. 금융비용·기타 사업비가 제외되며 사업이익이 아님.'),
+    'scoped_margin_after_finance': ('일반분양 수입 − 공사비·금융비용', '일반분양 수입에서 산정 범위의 공사비와 금융비용을 차감한 금액. 전체 사업이익이 아님.'),
+    'construction_cost_coverage_ratio': ('직접공사비 충당률', '일반분양 수입이 직접공사비의 어느 정도를 충당하는지 비교.'),
+    'construction_and_financing_cost_coverage_ratio': ('공사비·금융비 충당률', '일반분양 수입이 산정한 공사비와 금융비용의 어느 정도를 충당하는지 비교.'),
+    'pre_financing_max_cash_shortfall': ('금융 반영 전 최대 자금부족액', '금융 반영 전 월별 자금수지의 최대 부족 규모. 확정 차입 필요액은 아님.'),
+    'maximum_cash_deficit': ('최대 자금부족액', '계산된 월별 자금수지에서 부족액이 가장 큰 규모. 실제 조달약정 금액은 아님.'),
+    'first_shortfall_month': ('첫 자금부족 시점', '월별 계산에서 처음 자금이 부족해지는 사업 월차.'),
+    'pre_financing_max_shortfall_month': ('금융 반영 전 최대 부족 시점', '금융 반영 전 자금부족이 가장 큰 사업 월차.'),
+    'maximum_cash_deficit_month': ('최대 자금부족 시점', '월별 계산에서 자금부족액이 가장 큰 사업 월차.'),
+    'additional_funding_required': ('추가 조달 필요액', '현재 자금수지 조건에서 계산한 추가 조달 필요 규모.'),
+    'remaining_funds': ('잔여 자금', '현재 산정 범위의 잔여 자금. 전체 사업이익이 아님.'),
+    'closing_cash': ('기말 자금잔액', '계산 기간 종료 시점의 자금잔액.'),
+    'interest_paid': ('월별 이자비용 합계', '계산 기간의 이자비용 합계. 수수료를 포함한 총금융비용과 구분.'),
+    'first_shortfall_amount': ('첫 자금부족액', '처음 자금이 부족해지는 월의 부족 규모.'),
+    'pre_financing_first_shortfall_month': ('금융 반영 전 첫 부족 시점', '금융 반영 전 처음 자금이 부족해지는 사업 월차.'),
+    'association_burden_change': ('조합 측 부담 변화', '다른 조건이 고정된 경우 일반분양 수입·공사비·비교 가능한 금융비용 변화에 따른 부분 부담 증감. 실제 분담금이 아님.'),
+}
+FIELD_LABELS = {
+    'total_units': '총세대수', 'allocations': '주택 배정', 'areas': '면적',
+    'reference_date': '자료 기준일', 'general_sale_units': '일반분양 세대수',
+    'general_sale': '일반분양', 'member_units': '조합원·보류지 세대수',
+    'member_including_reserved': '조합원·보류지', 'rental_units': '임대 세대수',
+    'rental': '임대', 'legal_site_area_m2': '법정 대지면적', 'total_gfa_m2': '총연면적',
+    'far_counted_gfa_m2': '용적률 산입 연면적', 'mathematical_far_percent': '계산 용적률',
+    'bcr_percent': '건폐율', 'construction_basis_area_m2': '공사비 산정 면적',
+    'development_plan': '개발계획', 'housing_models': '주택형별 구성',
+    'supply_announcements': '분양 공고', 'construction_contract': '도급계약',
+    'construction_cost_amendment': '도급계약 변경', 'construction': '공사비 산정 조건',
+    'construction_cost': '공사비', 'construction.vat_basis': '공사비 부가가치세 포함 여부',
+    'construction_semantics': '공사비 산정 범위', 'semantic_scope': '수입·비용 산정 범위',
+    'construction_duration': '공사기간', 'development_scale': '개발 규모',
+    'sale_price': '분양가격', 'general_sale.vat_basis': '분양수입 부가가치세 포함 여부',
+    'project_schedule': '사업 일정', 'schedule': '사업 일정', 'finance': '금융 조건',
+    'finance_cost': '금융비용', 'interest_rate': '적용 금리',
+    'current_calculation': '현재 검토 조건의 사업수지 계산',
+    'project_identity': '사업지 식별 정보', 'project_name': '사업명',
+    'name': '사업명', 'address': '소재지', 'district': '시군구',
+    'project_type': '사업 유형', 'project_stage': '추진 단계', 'stage': '추진 단계',
+    'total_construction_cost_krw': '공사비 총액', 'unit_rate_p50_krw_m2': '비교 공사비 단가',
+    'base_months_p50': '비교 공사기간', 'association_revenue': '조합 수입',
+    'association_expenditure': '조합 지출', 'pre_development_valuation': '종전자산 평가액',
+    'post_development_valuation': '종후자산 평가액', 'official_proportional_rate': '공식 비례율',
+    'approval_history': '인가 이력',
+}
+SCOPE_LABELS = {
+    'current_session': '현재 검토 조건(기준안)',
+    'current_session_plan': '기준안 개발계획', 'baseline': '기준안',
+    'current_session_only': '기준안', 'detached_report_current_inputs': '현재 검토 조건으로 계산한 기준안',
+    'unadopted_preliminary_candidate': '검토용 개발 대안(미채택)',
+    'unadopted_economic_alternative': '검토용 경제조건 대안(미채택)',
+    'economic_alternative_comparison': '기준안·대안 비교',
+    'reference_not_adopted': '참고 자료(미반영)', 'different_snapshot_reference': '자료 기준이 다른 참고 자료',
+    'project_review_basic_information': '공개 사업 현황 자료',
+    'regional_reference_only': '지역 참고 자료', 'unverified_reference_only': '사업지 관련 여부 미확인 참고 자료',
+    'national_reference_only': '전국 참고 지표', 'returned_page_only': '일부 조회 결과',
+}
+UNIT_LABELS = {'KRW': '원', 'KRW/m2': '원/㎡', 'm2': '㎡', 'month': '개월 또는 사업 월차',
+               'units': '세대', 'percent': '%', 'annual_percent': '연 %', 'ratio': '비율',
+               'KRW_per_member': '원/인', 'date': '날짜'}
+PRIORITY_LABELS = {'P1': '우선 확인', 'P2': '추가 확인', 'P3': '참고 근거 확인'}
+CHECK_LIMITATIONS = {
+    'All other required inputs must also be available.': '다른 필수 조건도 확보되어야 산정할 수 있습니다.',
+    'Metric-specific dependency not returned by the current engine.': '어떤 지표에 영향을 주는지는 확인되지 않았습니다.',
+    'Related existing engine gaps; this evidence check alone does not resolve them.': '이 자료만 확인한다고 관련 지표가 산정되는 것은 아닙니다.',
+}
+
+
+def field_label(field):
+    if not isinstance(field, str):
+        return '세부 자료 확인'
+    if field in METRIC_DISPLAY:
+        return METRIC_DISPLAY[field][0]
+    return FIELD_LABELS.get(field, '세부 자료 확인')
+
+
+def reason_label(reason):
+    return REASON_LABELS.get(reason, '상세 근거에서 산정 제한 확인 필요') if isinstance(reason, str) else '상세 근거에서 산정 제한 확인 필요'
+
+
 def display_row(row):
     """Add reader-facing explanations; original typed values remain intact."""
     out = dict(row)
@@ -333,6 +428,30 @@ def display_row(row):
     metric = row.get('metric')
     if isinstance(metric, str) and metric in METRICS:
         out.setdefault('label', METRICS[metric][0])
+    field = row.get('field')
+    identifier = metric if isinstance(metric, str) else field
+    if isinstance(identifier, str):
+        label = (METRIC_DISPLAY[identifier][0] if identifier in METRIC_DISPLAY else
+                 row.get('label') or field_label(identifier))
+        out['display_label'] = label
+        if identifier in METRIC_DISPLAY:
+            out['display_definition'] = METRIC_DISPLAY[identifier][1]
+    for key in ('scope', 'producer_scope'):
+        value = row.get(key)
+        if isinstance(value, str):
+            out['display_' + key] = SCOPE_LABELS.get(value, '상세 적용 범위 확인')
+    if isinstance(row.get('unit'), str):
+        out['display_unit'] = UNIT_LABELS.get(row['unit'], '상세 단위 확인')
+    if isinstance(row.get('priority'), str):
+        out['display_priority'] = PRIORITY_LABELS.get(row['priority'], '추가 확인')
+    for key in ('missing_inputs', 'affected_metrics', 'related_missing_inputs'):
+        values = row.get(key)
+        if isinstance(values, (list, tuple)):
+            out['display_' + key] = list(dict.fromkeys(field_label(value) for value in values))
+    if isinstance(row.get('reasons'), (list, tuple)):
+        out['display_reasons'] = list(dict.fromkeys(reason_label(value) for value in row['reasons'] if value))
+    if isinstance(row.get('limitation'), str) and row['limitation'] in CHECK_LIMITATIONS:
+        out['display_limitation'] = CHECK_LIMITATIONS[row['limitation']]
     if isinstance(row.get('kind'), str) and row['kind'] in SCENARIO_LABELS:
         out['scenario_label'] = SCENARIO_LABELS[row['kind']]
     if label := finance_shock_label(row.get('terms')):
@@ -341,7 +460,58 @@ def display_row(row):
             out['scenario_label'] = label
         elif row.get('kind') == 'sale_price_level':
             out['scenario_label'] = '비용 증가분 보전 분양가 — ' + label
+    # Nested economic comparisons and association results have their own scope
+    # and missing-data reasons; decorate copies, never rewrite source evidence.
+    for key in ('comparison', 'components', 'goal_checks'):
+        values = row.get(key)
+        if isinstance(values, list):
+            out['display_' + key] = [display_row(value) for value in values if isinstance(value, dict)]
+    if isinstance(row.get('per_member'), dict):
+        out['display_per_member'] = dict(display_row(row['per_member']),
+            display_label='조합원당 부담 균등 환산',
+            display_definition='확인한 조합원 수로 부분 부담 변화를 균등 배분한 참고값. 실제 분담금이 아님.')
     return out
+
+
+def priority_checks(rows, limit=5):
+    """Select representative existing checks, not new dependencies or a bid score."""
+    rank = {'P1': 0, 'P2': 1, 'P3': 2}
+    indexed = [(index, row) for index, row in enumerate(rows, 1)
+               if isinstance(row.get('field'), str) and row.get('state') != 'unsupported']
+    indexed.sort(key=lambda item: (rank.get(item[1].get('priority'), 3),
+                                   field_label(item[1]['field']) == '세부 자료 확인', item[0]))
+    selected, seen = [], set()
+    for index, row in indexed:
+        key = (row.get('scope'), row['field'])
+        if key in seen:
+            continue
+        seen.add(key)
+        selected.append(dict(row, source_check_row=index,
+                             display_action='다음 자료 또는 조건을 확인해 주세요.',
+                             display_limitation=CHECK_LIMITATIONS.get(row.get('limitation'),
+                                 '관련 지표와 다른 필수 조건도 함께 확인해야 합니다.')))
+        if len(selected) >= limit:
+            break
+    return selected
+
+
+def review_highlights(sections):
+    """Project a few available facts with the original status and calculation scope."""
+    rows = []
+    for row in sections['profile']['rows']:
+        if row.get('field') == 'total_units' and row.get('value') is not None:
+            rows.append(dict(row, source_table_id='project_profile'))
+            break
+    for row in contract_rows(sections['comparisons']):
+        if row.get('value') is not None and row.get('field') in ('unit_rate_p50_krw_m2', 'base_months_p50'):
+            rows.append(dict(row, source_table_id='contract_benchmark'))
+    for table_id, section_key in (('current_economics', 'economics'), ('candidate_economics', 'candidate_economics')):
+        section = sections[section_key]
+        for row in section.get('rows', []):
+            if row.get('metric') in ('revenue', 'cost_before_finance', 'finance_cost',
+                                     'scoped_margin_after_finance', 'maximum_cash_deficit') and row.get('value') is not None:
+                rows.append(dict(row, scope=section.get('scope'), source_table_id=table_id))
+    return rows
 
 
 def standard_evidence(comparison):
@@ -619,42 +789,42 @@ def report(snapshot):
     bilateral = sections['bilateral']
     tables = [
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
-        dict(id='market_transactions', title='지역 실거래 표본 (조회 페이지)',
+        dict(id='market_transactions', title='주변 실거래 사례 (일부 조회 결과)',
              rows=analysis.get('observations') or [], sample=analysis.get('summary'),
              state=('unavailable' if market.get('reason') == 'market_retrieval_failed' or market_failure
                     else analysis.get('state') or market.get('state')),
              reason=market.get('reason') or market_failure,
              period=analysis.get('period'),
              sources=observed.get('sources'), filters=observed.get('filters')),
-        dict(id='market_supply', title='검토된 최초 공급 사례', rows=[
+        dict(id='market_supply', title='비교 가능한 신규 분양 사례', rows=[
             dict(source=item.get('source'), public_sale_units=item.get('public_sale_units'),
                  **model) for item in supply for model in item.get('models', [])],
              state=reviewed_supply.get('state'), reason=reviewed_supply.get('reason'),
              sample_count=reviewed_supply.get('sample_count')),
-        dict(id='contract_disclosures', title='미확인 도급공시 참고 후보',
+        dict(id='contract_disclosures', title='사업지 관련 여부 미확인 도급공시',
              rows=disclosures.get('items', []),
              state=disclosures.get('state', evidence_section.get('status')),
              reason=disclosures.get('reason') or evidence_section.get('reason'),
              scope='unverified_reference_only'),
-        dict(id='contract_observations', title='사업지 도급계약·공사비 변경 보존 근거',
+        dict(id='contract_observations', title='사업지 도급계약 및 공사비 변경 자료',
              rows=[row for row in project_observations if row.get('field') in (
                  'construction_contract', 'construction_cost_amendment')], binding=snapshot['binding']),
         dict(id='contract_benchmark', title='도급·공사기간 비교 근거',
              rows=contract_rows(comparison)),
-        dict(id='development_conditions', title='현재·미채택 후보 개발조건', rows=quantities,
+        dict(id='development_conditions', title='기준안과 검토용 개발 대안', rows=quantities,
              candidate_status=candidate['status'], candidate_reason=candidate.get('reason'),
              candidate_binding=candidate.get('binding')),
-        dict(id='current_economics', title='현재 검토조건의 지원 경제지표',
+        dict(id='current_economics', title='기준안의 개략 사업수지',
              rows=sections['economics'].get('rows', []),
              binding=sections['economics'].get('binding'), status=sections['economics'].get('status'),
              reason=sections['economics'].get('reason'), missing_inputs=sections['economics'].get('missing_inputs', []),
              baseline_context=sections['economics'].get('baseline_context'),
              calculation_note={
-                 'detached_report': '현재 세션 입력으로 보고서용 계산을 수행했습니다. 세션 저장 및 채택 상태는 유지됩니다.',
-                 'canonical': '현재 세션에 결속된 기존 계산 결과를 재사용했습니다.',
-                 'canonical_pending': '현재 세션의 계산이 진행 중입니다. 완료 후 다시 검토할 수 있습니다.',
+                 'detached_report': '현재 검토 조건으로 계산했습니다. 기존에 저장한 조건은 변경하지 않았습니다.',
+                 'canonical': '현재 검토 조건과 일치하는 기존 계산 결과입니다.',
+                 'canonical_pending': '현재 검토 조건을 계산 중입니다. 완료 후 다시 검토할 수 있습니다.',
              }.get((sections['economics'].get('baseline_context') or {}).get('origin'))),
-        dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
+        dict(id='candidate_economics', title='검토용 대안의 개략 사업수지',
              rows=sections['candidate_economics'].get('rows', []),
              notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
              binding=sections['candidate_economics'].get('binding'),
@@ -667,16 +837,23 @@ def report(snapshot):
         dict(id='risk_sensitivity', title='현재 조건 민감도 검토',
              rows=sections['risk'].get('sensitivity_results', []),
              status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
-        dict(id='risk_reverse', title='현재 조건 역산 검토',
+        dict(id='risk_reverse', title='비용 충당·증가분 보전에 필요한 조건',
              rows=sections['risk'].get('reverse_results', []),
              reference_policy=sections['risk'].get('reference_policy'),
-             note='지원 경제지표의 참고 경계 및 비용 증가분 보전 조건. 수주 승인 기준 또는 시장가격 예측이 아님.',
+             note='개략 사업수지에서 비용을 충당하거나 비용 증가분을 보전하기 위한 참고 조건입니다. 수주 승인 기준이나 시장가격 예측은 아닙니다.',
              status=sections['risk'].get('status') if sections['risk'].get('status') in ('unavailable', 'blocked') else None,
              reason=sections['risk'].get('reason')),
         dict(id='pf_rates', title='PF 참고 금리 관측',
              rows=sections['pf'].get('observations', []),
              status=sections['pf'].get('status'), reason=sections['pf'].get('reason')),
-        dict(id='next_checks', title='추가 확인 및 재검토',
+        dict(id='review_highlights', title='주요 확인 수치',
+             rows=review_highlights(sections),
+             note='현재 보고서에 포함된 확인·계산·참고 수치입니다. 기준안, 미채택 대안 및 자료의 갱신 상태를 구분해 확인하세요. 수주 승인 판단이나 전체 사업이익이 아닙니다.'),
+        dict(id='priority_checks', title='우선 확인 사항',
+             rows=priority_checks(sections['next_checks']),
+             total_check_count=len(sections['next_checks']),
+             note='기존 확인 우선순위에 따라 최대 5개 대표 항목을 표시합니다. 번호는 전체 확인 목록의 행 번호이며, 전체 목록과 산정 제한은 별도로 확인할 수 있습니다.'),
+        dict(id='next_checks', title='전체 추가 확인 및 재검토 목록',
              rows=sections['next_checks']),
         dict(id='review_limitations', title='자료 및 기능의 한계', rows=sections['limitations']),
     ]
@@ -699,7 +876,7 @@ def report(snapshot):
              reason=history_meta.get('reason'),
              sample_count=history_meta.get('sample_count'), comparable_count=history_meta.get('comparable_count'),
              note='동일 계약 및 금액 범위가 확인된 경우의 명목 증감. 공사범위·물가 차이를 제거한 값이 아님.'),
-        dict(id='contract_benchmark_cohort', title='대표 공사비 단가의 실제 집계 표본 중 규모 유사 사례',
+        dict(id='contract_benchmark_cohort', title='공사비 단가 비교에 사용된 사업 중 규모가 비슷한 사례',
              rows=[dict(cohort_cases[match['sample_id']],
                         gfa_difference_m2=match['gfa_difference_m2'])
                    for match in cohort.get('closest', [])],
@@ -712,7 +889,7 @@ def report(snapshot):
              target_total_gfa_m2=cohort.get('target_total_gfa_m2'),
              selection_basis=cohort.get('selection_basis'),
              note='기존 중앙값의 집계 표본 중 총연면적 차이가 작은 최대 3건. 전체 집계 표본은 구조화 비교 근거에 보존하며, 3건의 중앙값을 새로 계산하지 않음.'),
-        dict(id='contract_benchmark_population', title='대표 공사비 중앙값의 전체 집계 표본',
+        dict(id='contract_benchmark_population', title='공사비 단가 중앙값 산정에 사용된 전체 사례',
              rows=cohort.get('observations', []), status=cohort.get('status') or 'unavailable',
              reason=cohort.get('reason'), cohort_ref=cohort.get('cohort_ref'),
              sample_count=cohort.get('sample_count'), p50_krw_m2=cohort.get('p50_krw_m2'),
@@ -726,22 +903,22 @@ def report(snapshot):
                  'general_sale_units', 'development_plan', 'housing_models')],
              candidate_evidence=candidate.get('evidence'),
              binding=snapshot['binding'], candidate_binding=candidate.get('binding')),
-        dict(id='association_evidence', title='조합·사업 규모 관련 보존 근거',
+        dict(id='association_evidence', title='조합 및 사업 규모 확인 자료',
              rows=[row for row in project_observations if row.get('field') in (
                  'association_revenue', 'association_expenditure', 'pre_development_valuation',
                  'post_development_valuation', 'official_proportional_rate', 'approval_history',
                  'member_units', 'total_units', 'general_sale_units')],
              binding=snapshot['binding']),
-        dict(id='legal_observations', title='사업지 규제 관측 근거',
+        dict(id='legal_observations', title='사업지 관련 도시계획·규제 자료',
              rows=[dict(row, observation_group=group)
                    for group in ('observations', 'registry_observations') for row in far.get(group, [])],
              status=far.get('status') or 'unavailable', reasons=far.get('reasons', []),
              conflicts=far.get('conflicts', []), binding=regulatory.get('binding'),
              applicability=legal.get('applicability')),
-        dict(id='risk_alternative', title='미채택 대안 경제성 및 위험',
+        dict(id='risk_alternative', title='검토용 대안의 개략 사업수지와 위험',
              rows=[dict(row, baseline_binding=sections['economic_analysis']['binding'])
                    for _, _, row in economic_scenarios(sections.get('economic_analysis', {}))]),
-        dict(id='contract_cost_cases', title='별도 유사사업 원시·시점 보정 공사비 참고 (집계 표본과 구분)',
+        dict(id='contract_cost_cases', title='별도 유사사업의 계약 당시·물가 보정 공사비 (중앙값 산정 사례와 별도)',
              rows=historical.get('observations', []), edition=historical.get('edition'),
              reference_month=historical.get('reference_month'), sample_count=historical.get('sample_count'),
              unit=historical.get('unit'), area_basis=historical.get('area_basis')),
@@ -757,7 +934,7 @@ def report(snapshot):
                    'unavailable' if reviewed_supply.get('state') == 'unavailable' else 'insufficient_data',
              reason=reviewed_supply.get('reason') if reviewed_supply.get('state') == 'unavailable' else None,
              note='최초 공급 물량과 합산하지 않으며 실제 미계약 물량 전체를 의미하지 않음.'),
-        dict(id='market_discovery', title='미확인 공급 공고 탐색 후보',
+        dict(id='market_discovery', title='사업지 관련 여부 미확인 분양 공고',
              rows=[dict(item, scope='unverified_reference_only') for item in supply_discovery.get('candidates', [])],
              state=supply_discovery.get('state', evidence_section.get('status')),
              reason=supply_discovery.get('reason') or evidence_section.get('reason'),
@@ -766,7 +943,7 @@ def report(snapshot):
              searched_rows=supply_discovery.get('searched_rows'), truncated=supply_discovery.get('truncated'),
              housing_models_state=supply_discovery.get('housing_models_state'),
              note='이름·주소 탐색 후보이며 사업지와의 관계 미확인. 개발 및 경제 산정에 자동 반영하지 않음.'),
-        dict(id='development_assumptions', title='미채택 개발안의 가정 및 근거',
+        dict(id='development_assumptions', title='검토용 개발 대안의 가정 및 근거',
              rows=[dict(field=field, assumption=detail,
                         status=detail.get('status') if isinstance(detail, dict) else None,
                         scope='unadopted_preliminary_candidate', binding=candidate.get('binding'))
@@ -774,7 +951,7 @@ def report(snapshot):
              state=candidate.get('status'), reason=candidate.get('reason'),
              missing_inputs=candidate.get('missing_inputs', []), limitations=candidate.get('limitations', []),
              note='가정과 원천 근거는 실제 확정 조건이 아님.'),
-        dict(id='development_schedule', title='현재·미채택 후보 일정 및 공사기간 근거',
+        dict(id='development_schedule', title='기준안과 검토용 대안의 일정 및 공사기간',
              rows=[dict(scope=scope, schedule=schedule, construction_duration=duration,
                         binding=scope_binding, status='available' if schedule or duration else 'unavailable')
                    for scope, schedule, duration, scope_binding in (
@@ -811,7 +988,7 @@ def report(snapshot):
              rows=sections['macro'].get('observations', []), status=sections['macro']['status'],
               reason=sections['macro'].get('reason'), reference_date=sections['macro'].get('reference_date'),
               note=MACRO_NOTE),
-        dict(id='bilateral_economics', title='기준안과 제한 대안의 경제조건 비교',
+        dict(id='bilateral_economics', title='기준안과 검토용 대안의 경제조건 비교',
              rows=[dict(row, alternative_id=alt['id'], alternative_title=alt['title'])
                    for alt in bilateral['alternatives'] for row in alt['rows']],
              alternatives=[{k:v for k,v in alt.items() if k != 'rows'}
@@ -821,9 +998,9 @@ def report(snapshot):
              rows=bilateral['association']['rows'] or [bilateral['association']],
              status=bilateral['association']['status'], reason=bilateral['association']['reason'],
              note=bilateral['association']['limitation']),
-        dict(id='risk_assumptions', title='취약 가정과 확인할 조건',
+        dict(id='risk_assumptions', title='추가 검증이 필요한 가정과 조건',
              rows=sections['risk'].get('assumption_findings', [])),
-        dict(id='risk_metric_gaps', title='기준안·미채택 대안 미산정 지표 및 필요한 자료',
+        dict(id='risk_metric_gaps', title='산정하지 못한 지표와 추가 확인 자료',
              rows=report_metric_gaps(sections),
              note='기준안 미산정, 대안 자체 미산정, 비교 불가 사유를 구분합니다. 비교 불가만으로 대안 입력 부족을 단정하지 않습니다.'),
     ])
@@ -833,7 +1010,27 @@ def report(snapshot):
     extra_market_ids = [table['id'] for table in tables if table['id'] in optional_market_ids]
     for table in tables:
         table['rows'] = [display_row(row) for row in table['rows']]
-        table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason')}))
+        table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason','scope','unit','missing_inputs')}))
+        # Frontend may use these column names instead of exposing transport keys.
+        # Other keys remain available in the detailed typed result.
+        columns = {
+            'display_label': '항목', 'value': '값', 'display_unit': '단위',
+            'display_status': '확인 상태', 'display_reason': '산정 제한',
+            'display_scope': '적용 범위', 'display_definition': '의미',
+            'baseline': '기준안', 'alternative': '대안', 'delta': '증감',
+            'display_missing_inputs': '추가 확인 자료', 'display_affected_metrics': '관련 지표',
+            'display_reasons': '확인 사유', 'display_priority': '확인 우선순위',
+            'display_limitation': '해석 시 유의사항', 'scenario_label': '변경 조건',
+            'alternative_title': '대안', 'project_name': '사업명', 'issuer': '공시 기업',
+            'sample_n': '비교 표본 수', 'reference_date': '자료 기준일',
+            'old_count': '노후주택 거래 건수', 'new_count': '신축주택 거래 건수',
+            'old_median_krw': '노후주택 거래가 중앙값', 'new_median_krw': '신축주택 거래가 중앙값',
+            'median_difference_krw': '거래가 중앙값 차이', 'median_difference_pct': '가격 차이 비율',
+            'area_min_m2': '전용면적 하한(㎡)', 'area_max_exclusive_m2': '전용면적 상한 미만(㎡)',
+            'gfa_difference_m2': '총연면적 차이(㎡)', 'source_check_row': '전체 목록 번호',
+        }
+        present = {key for row in table['rows'] for key in row}
+        table['display_columns'] = [dict(key=key, label=label) for key, label in columns.items() if key in present]
     charts = []
     for series in sections['macro'].get('series', []):
         points = [dict(x=row['observation_date'], y=float(row['rate_percent']),
@@ -851,7 +1048,7 @@ def report(snapshot):
               if row.get('exclusive_m2') is not None and row.get('price_krw') is not None
               and row.get('id') is not None]
     if points:
-        charts.append(dict(id='transaction_page', table_id='market_transactions', kind='scatter', x_unit='m2', y_unit='KRW',
+        charts.append(dict(id='transaction_page', table_id='market_transactions', title='조회된 주변 실거래 사례의 전용면적별 거래가격', kind='scatter', x_unit='m2', y_unit='KRW',
                            points=points, scope='returned_page_only',
                            sample_version=analysis.get('sample_version'),
                            sources=observed.get('sources'), period=analysis.get('period')))
@@ -859,11 +1056,11 @@ def report(snapshot):
     cash_points = [dict(x=row['month'], y=row['cash_deficit']) for row in periods
                    if row.get('month') is not None and row.get('cash_deficit') is not None]
     if cash_points:
-        charts.append(dict(id='current_cash_deficit', table_id='current_economics', kind='line', x_unit='month', y_unit='KRW',
+        charts.append(dict(id='current_cash_deficit', table_id='current_economics', title='기준안 월별 자금부족액', kind='line', x_unit='month', y_unit='KRW',
                            points=cash_points, scope=sections['economics'].get('scope', 'current_session_only'),
                            binding=sections['economics'].get('binding'),
                            baseline_reference=sections['economics'].get('baseline_reference')))
-    return dict(title='통합 수주 사전검토서 (Standard)', tables=tables, charts=charts,
+    return dict(title='통합 수주 사전검토서', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
                     dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'] + extra_market_ids, title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
@@ -872,7 +1069,7 @@ def report(snapshot):
                     dict(id='financing', table_ids=['macro_reference','pf_rates'], title='외부 경제환경 및 PF', source_sections=['macro', 'pf']),
                     dict(id='economics', table_ids=['bilateral_economics','current_economics','candidate_economics','association_burden'], title='건설사·조합 경제조건', source_sections=['economics', 'candidate_economics', 'bilateral']),
                     dict(id='risk', table_ids=['risk_sensitivity','risk_reverse','risk_assumptions','risk_metric_gaps','risk_alternative'], title='자금부담 및 위험', source_sections=['risk']),
-                    dict(id='summary', table_ids=['next_checks','review_limitations'], title='종합 및 후속 확인', source_sections=['next_checks', 'limitations'])])
+                    dict(id='summary', table_ids=['review_highlights','priority_checks','next_checks','review_limitations'], title='종합 및 후속 확인', source_sections=['next_checks', 'limitations'])])
 
 
 DETAIL_TABLES = {'contract_history', 'contract_observations', 'contract_disclosures', 'contract_cost_cases',

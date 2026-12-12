@@ -51,9 +51,9 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, a
           {!districtOnly && <><option value="primary">기본 반경</option><option value="relaxed">완화 반경</option></>}
           <option value="district">행정구</option>
         </select></label>
-        {draft.scope !== 'district' && <label>반경 (m)<input type="number" min={1} step={1} value={draft.radius_m}
-          placeholder={draft.scope === 'relaxed' ? '기본 1,500' : '기본 1,000'}
-          onChange={e => setDraft({ ...draft, radius_m: e.target.value })} /></label>}
+        {draft.scope !== 'district' && <label>반경 (km)<input type="number" min={0.001} max={1.5} step={0.001} value={draft.radius_m === '' ? '' : Number(draft.radius_m) / 1000}
+          placeholder={draft.scope === 'relaxed' ? '1.5' : '1.0'}
+          onChange={e => setDraft({ ...draft, radius_m: e.target.value === '' ? '' : String(Math.round(Number(e.target.value) * 1000)) })} /></label>}
         <label>거래 기간<select value={draft.months} onChange={e => setDraft({ ...draft, months: e.target.value })}>
           <option value="6">6개월</option><option value="12">12개월</option><option value="24">24개월</option>
         </select></label>

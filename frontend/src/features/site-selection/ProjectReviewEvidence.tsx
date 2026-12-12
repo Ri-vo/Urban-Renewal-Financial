@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CvModal } from '../../shared/ui/CvModal';
 import { buildDevelopmentEvidenceModel, formatCountDisplay } from '../spatial-studio/plan-provenance';
 import { FinanceEvidenceSurface } from '../finance/FinanceEvidenceSurface';
@@ -278,6 +278,7 @@ export function DevelopmentPlanEvidence({
   onOpenChange,
   hideTrigger = false,
   triggerClassName = 'peak-button cv-spatial-evidence-btn',
+  spatialEvidence,
 }: {
   project?: ProjectReview;
   session: Session;
@@ -288,6 +289,7 @@ export function DevelopmentPlanEvidence({
   onOpenChange?: (open: boolean) => void;
   hideTrigger?: boolean;
   triggerClassName?: string;
+  spatialEvidence?: ReactNode;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -411,6 +413,7 @@ export function DevelopmentPlanEvidence({
           </p>
         </>
       )}
+      {spatialEvidence}
     </CvModal>
   </>;
 }

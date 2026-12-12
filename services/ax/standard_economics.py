@@ -33,7 +33,7 @@ def blocked(kind, reason, **extra):
 def metric(result, name):
     if name in (result.get('unavailable_metrics') or {}):
         return None
-    return decimal(with_timing(result)['metrics'].get(name))
+    return decimal(p33_engine.metric(result, name))
 
 
 def comparison(view, request):
@@ -158,10 +158,12 @@ def compensate(view, shocked_request, shock, kind):
                 or metric(result, 'cost_before_finance') != c1
                 or (finance_included and metric(result, 'finance_cost') != f1)):
             raise ValueError('compensation_candidate_replay_failed')
+        adjustment = str(Decimal(factor.numerator - factor.denominator) * 100 / Decimal(factor.denominator))
+        price_factor = dict(numerator=str(factor.numerator), denominator=str(factor.denominator))
         return dict(detail, **meta, kind='sale_price_level', assumption_origin=POLICY,
-                    terms=dict(source_scenario=kind, price_factor=dict(numerator=str(factor.numerator),
-                        denominator=str(factor.denominator)), adjustment_percent=str(
-                            Decimal(factor.numerator - factor.denominator) * 100 / Decimal(factor.denominator)),
+                    reference_goal=goal, price_adjustment_percent=adjustment,
+                    price_factor=price_factor, additional_cost_krw=str(extra),
+                    terms=dict(source_scenario=kind, price_factor=price_factor, adjustment_percent=adjustment,
                         rounding='ceil_each_price_to_KRW', additional_cost_krw=str(extra),
                         finance_scope='included' if finance_included else 'excluded_not_zero',
                         fixed_cost_basis='shocked_scenario',
@@ -276,7 +278,7 @@ def cost_boundaries(reverse, view, context):
                                           base.get('unavailable_metrics'), actual.get('unavailable_metrics')),
                                       goal_checks=goal_checks(rules, after['metrics']))
                     results.append(detail)
-                except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError, TimeoutError) as error:
+                except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError, TimeoutError, RuntimeError) as error:
                     results.append(dict(meta, status='blocked', reason=str(error)[:160] or 'p33_calculation_failed'))
     finally:
         if acquired:

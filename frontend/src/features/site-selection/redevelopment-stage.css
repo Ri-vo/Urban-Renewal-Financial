@@ -45,6 +45,9 @@
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+  padding: 0;
 }
 .atlas-stage-popover {
   position: fixed;
@@ -69,7 +72,7 @@
 }
 .atlas-stage-popover li {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 7px;
 }
 .atlas-stage-popover p { margin: 8px 0 0; }

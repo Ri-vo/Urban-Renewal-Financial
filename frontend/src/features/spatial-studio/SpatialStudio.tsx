@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
@@ -126,6 +126,18 @@ export function SpatialStudio({
     return initial;
   });
   const [draft, setDraft] = useState<DevelopmentDraft>(base);
+  const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
+  const siteAreaTouched = useRef(false);
+  useEffect(() => {
+    if (locked || applying || financeDraftDirty || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
+        draft.area.legal_site_area_m2.trim() || siteAreaTouched.current || referenceSiteArea == null) return;
+    siteAreaTouched.current = true;
+    setDraft(prev => prev.area.legal_site_area_m2.trim() ? prev : ({
+      ...prev,
+      area: { ...prev.area, legal_site_area_m2: formatDecimalInput(referenceSiteArea) },
+      references: { ...prev.references, parcel: [] },
+    }));
+  }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2, referenceSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
@@ -153,6 +165,7 @@ export function SpatialStudio({
   };
 
   const patchArea = (key: typeof areaFields[number][0], val: string) => {
+    if (key === 'legal_site_area_m2') siteAreaTouched.current = true;
     setSubmitError('');
     setDraft(prev => ({
       ...prev,
@@ -441,7 +454,7 @@ export function SpatialStudio({
 
           {project?.catalog_id && !project.identity_conflict && <details className="atlas-detail-spatial">
             <summary>사업 참고 공간 정보</summary>
-            <ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} />
+            <ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} onReferenceArea={setReferenceSiteArea} />
           </details>}
           {recovery}
           {financeDraftDirty && (
@@ -576,7 +589,7 @@ export function SpatialStudio({
 
               {draft.farMode !== 'area' && (
                 <label className="cv-label">
-                  <span>법적 사업 대지면적 (㎡)</span>
+                  <span>사업 대지면적 가정 (㎡)</span>
                   <span className="cv-input">
                     <input
                       type="text"
@@ -589,7 +602,7 @@ export function SpatialStudio({
                   </span>
                 </label>
               )}
-              <p className="cv-tech">사업 전체의 법적 대지면적과 신축 계획에 적용할 용적률을 사용하세요. 법적 상한은 별도 기준입니다.</p>
+              <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 확인된 사업 대지면적과 계획 용적률이 있으면 수정하세요.</p>
               <label className="cv-label">
                 <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '신축 계획 용적률 가정 (%)'}</span>
                 <span className="cv-input">
@@ -699,7 +712,7 @@ export function SpatialStudio({
                 <div className="cv-spatial-two-inputs">
                   {(draft.gfaMode !== 'far' || draft.farMode === 'area') && (
                   <label className="cv-label">
-                    <span>법적 사업 대지면적 (㎡)</span>
+                    <span>사업 대지면적 가정 (㎡)</span>
                     <span className="cv-input">
                       <input
                         type="text"

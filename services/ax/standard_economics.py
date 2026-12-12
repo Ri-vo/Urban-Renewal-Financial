@@ -133,6 +133,8 @@ def compensate(view, shocked_request, shock, kind):
         f0, f1 = side('finance_cost', 'baseline'), side('finance_cost', 'alternative')
         if revenue is None or revenue <= 0 or None in (c0, c1):
             raise ValueError('compensation_revenue_or_cost_unavailable')
+        if c0 != metric(base, 'cost_before_finance') or f0 != metric(base, 'finance_cost'):
+            raise ValueError('compensation_baseline_mismatch')
         if side('revenue', 'baseline') != revenue or side('revenue', 'alternative') != revenue:
             raise ValueError('compensation_revenue_basis_changed')
         if (f0 is None) != (f1 is None):
@@ -162,6 +164,7 @@ def compensate(view, shocked_request, shock, kind):
                             Decimal(factor.numerator - factor.denominator) * 100 / Decimal(factor.denominator)),
                         rounding='ceil_each_price_to_KRW', additional_cost_krw=str(extra),
                         finance_scope='included' if finance_included else 'excluded_not_zero',
+                        fixed_cost_basis='shocked_scenario',
                         goal_metric=goal, original_margin_krw=str(margin)),
                     goal_checks=[dict(metric=goal, operator='>=', target=str(margin),
                                       actual=str(actual_margin), status='met')],
@@ -220,11 +223,28 @@ def cost_boundaries(reverse, view, context):
                     value = decimal(current)
                     if value is None or value <= 0:
                         raise ValueError('baseline_variable_unavailable')
-                    # Same finite baseline-centred grid as the existing AX P33 adapter.
-                    center = int(value)
-                    step = max(1, center // 10)
-                    lower = max(0, center - 5 * step)
-                    upper = lower + 15 * step
+                    # Centre a narrow integer grid on the supported cost capacity.
+                    # The existing P33 evaluator still decides feasibility.
+                    revenue = metric(base, 'revenue')
+                    finance = metric(base, 'finance_cost') if goal == FINANCE_COVERAGE else Decimal(0)
+                    capacity = revenue - finance if revenue is not None and finance is not None else None
+                    if capacity is not None and capacity <= 0:
+                        results.append(dict(meta, status='infeasible', reason='no_positive_cost_capacity',
+                                            best=None, boundary_status='no_positive_cost_capacity'))
+                        continue
+                    area = decimal(((view.get('quantity_result') or {}).get('values') or {})
+                                   .get('construction_basis_area_m2'))
+                    if capacity is not None and (variable == 'construction_total_krw' or area is not None and area > 0):
+                        center = int(capacity if variable == 'construction_total_krw' else capacity / area)
+                        step = 1
+                        lower, upper = max(1, center - 2), max(2, center + 2)
+                        grid_origin = 'supported_cost_capacity_centered_exact_won_grid'
+                    else:
+                        center = int(value)
+                        step = max(1, center // 10)
+                        lower = max(1, center - 5 * step)
+                        upper = lower + 15 * step
+                        grid_origin = 'baseline_centered_hypothetical_grid_not_market_feasibility'
                     if upper >= 10**16:
                         raise ValueError('grid_outside_wire_integer_range')
                     if p33_engine.metric(evaluate(model), goal) != p33_engine.metric(base, goal):
@@ -236,7 +256,10 @@ def cost_boundaries(reverse, view, context):
                     detail = dict(meta, status=found['status'],
                                   search=dict(variable=variable, lower=str(lower), upper=str(upper),
                                               step=str(step), targets=rules),
-                                  grid_origin='baseline_centered_hypothetical_grid_not_market_feasibility',
+                                  grid_origin=grid_origin,
+                                  unit='KRW' if variable == 'construction_total_krw' else 'KRW/m2',
+                                  boundary_status=('upper_grid_endpoint_only' if best == upper else
+                                                   'feasible_grid_boundary' if best is not None else 'not_established'),
                                   best=exact(best), regions=[[exact(v) for v in region] for region in found['regions']],
                                   evaluations=[dict(point, value=exact(point['value']),
                                       metrics={key: exact(val) for key, val in point.get('metrics', {}).items()})

@@ -129,6 +129,9 @@ def contract_rows(comparisons):
                              duration_semantics=item.get('duration_semantics'),
                              requires_user_confirmation=item.get('requires_user_confirmation'),
                              limitations=item.get('limitations', [])))
+            if purpose == 'construction_cost' and key == 'unit_rate_p50_krw_m2':
+                cohort = (comparisons.get(purpose) or {}).get('benchmark_cohort') or {}
+                rows[-1]['cohort_ref'] = cohort.get('cohort_ref')
     return rows
 
 
@@ -181,6 +184,7 @@ STATUS_LABELS = {
     'insufficient_data': '비교 표본 또는 근거 부족', 'insufficient_evidence': '근거 부족',
     'reference_only': '참고 자료 (미채택)', 'not_requested': '별도 대안 미구성',
     'unsupported': '지원 범위 외', 'unsupported_scope': '지원 대상 범위 외',
+    'not_applicable': '해당 없음',
     'conflicting': '자료 상충', 'unconfirmed': '미확인',
     'assumed': '가정값', 'observed': '관측 자료',
     'solved': '탐색 범위 내 조건 충족', 'all_feasible': '탐색 범위 전체 충족',
@@ -211,6 +215,11 @@ REASON_LABELS = {
     'region_missing': '지역 식별 정보 부족',
     'region_or_identity_unconfirmed': '지역 또는 사업지 식별 미확인',
     'contract_history_retrieval_failed': '도급계약 이력 조회 실패',
+    'direct_contract_not_benchmark': '직접 계약 근거이므로 통계 집계 표본에 해당하지 않음',
+    'benchmark_cohort_not_linked': '해당 벤치마크 판본의 실제 집계 표본 연결 미확인',
+    'benchmark_cohort_members_missing_or_incompatible': '실제 집계 표본 일부 누락 또는 기준 불일치',
+    'benchmark_cohort_after_reference_date': '검토 기준일 이후 판본으로 집계 표본을 연결하지 않음',
+    'target_total_gfa_missing': '사업지 총연면적 미확인: 규모 유사 사례 순위 산정 불가',
     'reviewed_supply_snapshot_unavailable': '검토된 공급 자료 판본 조회 불가',
     'reviewed_supply_retrieval_failed': '검토된 공급 자료 조회 실패',
     'no_eligible_initial_supply': '정상 조회 범위 내 적격 최초 공급 사례 없음',
@@ -574,8 +583,8 @@ def report(snapshot):
              sample_count=history_meta.get('sample_count'), comparable_count=history_meta.get('comparable_count'),
              note='동일 계약 및 금액 범위가 확인된 경우의 명목 증감. 공사범위·물가 차이를 제거한 값이 아님.'),
         dict(id='contract_benchmark_cohort', title='대표 공사비 단가의 실제 집계 표본 중 규모 유사 사례',
-             rows=[dict(cohort_cases[match['sample_id']], **{
-                 'gfa_difference_m2': match['gfa_difference_m2']})
+             rows=[dict(cohort_cases[match['sample_id']],
+                        gfa_difference_m2=match['gfa_difference_m2'])
                    for match in cohort.get('closest', [])],
              state=cohort.get('closest_status') or cohort.get('status') or 'unavailable',
              reason=cohort.get('closest_reason') or cohort.get('reason'),
@@ -737,7 +746,7 @@ def select_report(full_report, *, section_ids=(), table_ids=()):
     return dict(full_report, sections=projected,
                 tables=[table for table in tables if table['id'] in selected],
                 charts=[chart for chart in full_report['charts'] if chart.get('table_id') in selected],
-                selection=dict(scope='presentation_only', complete=False,
+                selection=dict(scope='presentation_only', complete=selected == known_tables,
                                selected_section_ids=[section['id'] for section in projected],
                                selected_table_ids=[table['id'] for table in tables if table['id'] in selected],
                                partial_section_ids=partial,

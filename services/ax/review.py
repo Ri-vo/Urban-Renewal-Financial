@@ -477,7 +477,8 @@ def economic_scenarios(analysis):
                  or (field == 'reverse_results' and analysis.get('user_goals'))
                  or analysis['binding'].get('origin') == 'unadopted_preliminary_candidate')
             and (row.get('analysis_status') or row.get('status')) in ('supported', 'partial')
-            and scenario_rows(row)]
+            and any(metric.get('alternative') is not None and not metric.get('reason')
+                    for metric in scenario_rows(row))]
 
 
 def report_metric_gaps(sections):
@@ -1118,7 +1119,8 @@ def update_composite_review(view, previous, tasks):
         tasks = tasks[latest + 1:]
     if not review_result:
         return None
-    if not any(COMPOSITE_SECTIONS.get(task.get('path')) and (not task.get('result', {}).get('reused_alternative')
+    if not any(task.get('economic_change_requested')
+               or COMPOSITE_SECTIONS.get(task.get('path')) and (not task.get('result', {}).get('reused_alternative')
                     or task['result'].get('selected_alternative'))
                or task.get('path') == 'review' and not task.get('presentation_only') and task['status'] in ('failed', 'blocked')
                for task in tasks):
@@ -1131,6 +1133,8 @@ def update_composite_review(view, previous, tasks):
         result = item.get('result') or {}
         path = item.get('path')
         targets = COMPOSITE_SECTIONS.get(path, ())
+        if item.get('economic_change_requested') and not targets:
+            targets = ('economics', 'risk', 'summary')
         if path == 'comparables':
             targets = tuple({section for purpose in item.get('purposes', [])
                              for section in targets.get(purpose, ())})

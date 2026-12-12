@@ -613,7 +613,7 @@ export function useAtlasLayers(
         <p className="cv-small">참고용 · 면적·금융 입력에 자동 반영하지 않습니다. 녹지지역은 법정 용도지역이며 실제 식생을 뜻하지 않습니다.</p>
       </details>
     </section>,
-    legend: legendItems.length > 0 ? <details className="cv-parcel-legend" aria-label="지도 범례">
+    legend: legendItems.length > 0 ? <details open className="cv-parcel-legend" aria-label="지도 범례">
       <summary>범례</summary>
       <div className="cv-parcel-legend-items">{legendItems}{refreshing && <span>갱신 중 · 이전 범위 표시</span>}</div>
     </details> : null,

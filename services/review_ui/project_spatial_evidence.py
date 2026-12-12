@@ -121,9 +121,14 @@ def _planning(location, boundary):
     except (InventoryUnavailable, DatabaseError) as error:
         if scope == 'reference_parcel' and str(error) == 'parcel_selection_stale':
             return _planning(dict(location, parcel_edition=None), None)
+        binding = {}
+        if scope == 'reference_parcel':
+            binding = dict(pnu=pnu, parcel_edition=edition)
+        elif scope == 'reference_boundary':
+            binding = {key: boundary['properties'][key] for key in ('boundary_id', 'source_version')}
         return [dict(layer=layer, state='unavailable', scope=scope, coverage='unknown',
                      reason=str(error) if isinstance(error, InventoryUnavailable) else 'planning_unavailable',
-                     classifications=[], matches=[]) for layer in LAYERS]
+                     classifications=[], matches=[], **binding) for layer in LAYERS]
 
     result = []
     for row in rows:

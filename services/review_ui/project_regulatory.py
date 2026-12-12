@@ -187,7 +187,8 @@ def _project_planning(spatial, parcels, identification_state):
                                    'parcel_sha256': ref.sha256}
             bound_refs = [reference | spatial_ref for reference in references]
             equivalent = [row for row in planning if row['scope'] == 'reference_parcel'
-                          and (row['pnu'], row['parcel_edition']) == (pnu, ref.edition_id)]
+                          and row['state'] != 'unavailable'
+                          and (row.get('pnu'), row.get('parcel_edition')) == (pnu, ref.edition_id)]
             if equivalent:
                 for row in equivalent:
                     row['references'].extend(bound_refs)

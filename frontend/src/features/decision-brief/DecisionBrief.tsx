@@ -264,9 +264,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
               <a href="#/finance">사업수지에서 입력 확인</a>
             </details>}
           </div>}
-          {session && <details className="cv-surface cv-brief-detail-card"><summary>계산 범위 및 한계</summary>
+          {session && <div className="cv-surface cv-brief-detail-card"><h4>계산 범위 및 한계</h4>
             <FinanceSafetyDisclosure session={session} current={!!result} brief />
-          </details>}
+          </div>}
           {stress.state !== 'idle' && <StressResult value={stress} />}
           {currentPair && <div className="cv-surface cv-decision-result-card"><ComparisonSummary brief comparison={currentPair} a={a} b={result} /></div>}
         </section>

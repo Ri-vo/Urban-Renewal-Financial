@@ -85,7 +85,7 @@ export function StageHelp() {
         <span className="atlas-stage-badge" data-tone={stage.tone}>{stage.number}</span>
         <span><b>{stage.label}</b> <span>{stage.description}</span></span>
       </li>)}</ol>
-      <p>재개발·재건축 등 사업 유형과 절차에 따라 순서가 달라질 수 있습니다. 표시는 관측된 위치이며 앞 단계의 완료를 뜻하지 않습니다. 준공·해산 등은 원천 단계명으로 표시합니다.</p>
+      <p>재개발·재건축 등 사업 유형과 절차에 따라 순서가 달라질 수 있습니다. 표시는 관측된 위치이며 앞 단계의 완료를 뜻하지 않습니다.</p>
     </div>
   </>;
 }

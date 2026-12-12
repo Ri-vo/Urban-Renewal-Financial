@@ -10,6 +10,8 @@
 }
 .p32-market-inline { padding: clamp(12px, 1.5vw, 20px); }
 .p32-market-dialog[open] { width: min(76rem, calc(100vw - 32px)); }
+.p32-market-dialog[open] { scrollbar-width: none; }
+.p32-market-dialog[open]::-webkit-scrollbar { display: none; }
 .peak-app :is(.p32-market-inline, .p32-market-dialog) :is(h2, h3, p) { margin-block: 0; }
 .peak-app .p32-header {
   display: flex;

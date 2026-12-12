@@ -11,6 +11,7 @@ from .association import association_burden, scenario_rows
 from .comparables import collect
 from .evidence import observation_conflicts
 from .economics import decimal, produce, validate_intent, pf_reference, attempt, fixed_value_checks
+from .standard_economics import POLICY, standard_produce
 
 COVERAGE = 'construction_cost_coverage_ratio'
 GOALS = {COVERAGE, 'construction_and_financing_cost_coverage_ratio',
@@ -243,8 +244,11 @@ def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, 
     return 'supported'
 
 
-def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True):
+def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True,
+             standard_review=False):
     rules = validate_intent(intent)
+    if standard_review and (intent != {'path': 'diagnose'} or allow_approval):
+        raise SessionError('ax_invalid_standard_review_policy')
     target_metrics = {rule['metric'] for rule in rules}
     view = envelope['view']
     project = (view.get('source') or {}).get('project_review') or {}
@@ -269,7 +273,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
                 limitations.append(dict(reason='comparison_retrieval_failed', purposes=sorted(purposes)))
     findings = assumptions(view, comparisons, project)
     try:
-        context = reverse.baseline(envelope['session_id'])
+        context = None if standard_review and project.get('identity_conflict') else reverse.baseline(envelope['session_id'])
     except SessionError as error:
         if error.code != 'risk_baseline_not_calculable':
             raise
@@ -283,12 +287,22 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             raise SessionError('risk_baseline_changed', 409)
         binding['run'] = baseline
         metrics = context['current']['metrics']
-        produced = produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval)
+        produced = (standard_produce(reverse, envelope, context) if standard_review else
+                    produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval))
         fixed_checks = produced.get('fixed_value_checks', [])
         sensitivity, reversals = produced['sensitivity'], produced['reversals']
     else:
         sensitivity.append(dict(status='blocked', reason='eligible_current_run_required'))
-        if rules:
+        if standard_review:
+            reason = 'project_identity_conflict' if project.get('identity_conflict') else 'eligible_current_run_required'
+            sensitivity[0]['reason'] = reason
+            reversals.extend(dict(kind=kind, status='blocked', reason=reason,
+                                  assumption_origin=POLICY, **detail)
+                             for kind, detail in (
+                                 ('construction_cost', dict(reference_goal=COVERAGE)),
+                                 ('sale_price_level', dict(source_scenario='construction_cost')),
+                                 ('sale_price_level', dict(source_scenario='finance_cost'))))
+        elif rules:
             reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
     priorities = research_items(view, conflicts, findings, metrics, target_metrics)
     gaps = ((view.get('result') or {}).get('unavailable_metrics') or {}
@@ -335,8 +349,9 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         item['association_burden'] = association_burden(
             scenario_rows(item) if not project.get('identity_conflict') else [],
             baseline_binding=binding, alternative_ref=dict(section='reverse_results', index=index,
-                candidate_input_hash=(item.get('candidate') or {}).get('input_hash')),
-            scope='existing_p33_candidate_comparison', terms=item.get('search'),
+                candidate_input_hash=item.get('candidate_input_hash') or
+                ((item.get('candidate') or {}).get('binding') or {}).get('input_hash')),
+            scope=item.get('scope') or 'existing_p33_candidate_comparison', terms=item.get('terms') or item.get('search'),
             fixed_conditions=item.get('fixed_conditions'), assumptions=intent.get('association_assumptions'))
     pf = shared_pf
     if pf is None:
@@ -348,6 +363,7 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
     return dict(path='diagnose', status=status, status_scope='implemented_selected_analyses',
                 fixed_conditions=sorted(set(intent.get('fixed', [])) | set(intent.get('fixed_values', {}))),
                 fixed_value_checks=fixed_checks, user_goals=rules,
+                reference_policy=POLICY if standard_review else None,
                 rate_references=dict(pf=pf, macro=dict(status='unavailable', reason='macro_producer_not_connected')),
                 operation_id=request_id, binding=binding,
                 baseline_metrics=metrics, assumption_findings=findings, conflicts=conflicts,
@@ -355,7 +371,8 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
                 research_priorities=priorities, metric_gaps=metric_gaps, review_conditions=conditions,
                 limitations=limitations + [
                     'Current session observations only; no fresh disclosure search or automatic adoption.',
-                    'Default price shock is single-row and hypothetical; notice maxima are reference only.',
+                    ('Standard default: cost, financing amount and schedule shocks; price compensation uses all eligible general-sale rows. No inferred rate elasticity.'
+                     if standard_review else 'Default price shock is single-row and hypothetical; notice maxima are reference only.'),
                     'Grid boundaries are not global extrema; no overall profit, IRR or bid approval.',
                     'Rate and schedule alternatives are conditional previews; no actual PF balance or contract is inferred.'
                 ])

@@ -116,7 +116,7 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
   if (brief) return <div className="cv-brief-safety">
     <div><h4>현재 계산 범위</h4><strong>{supportLabel}</strong><p className={isErrorNotice ? 'bad' : 'cv-small'}>{briefReason}</p></div>
     <div><h4>계산 제외 항목</h4><ul className="cv-brief-exclusions">{[...excluded, 'IRR', 'DSCR'].map((item, index) => <li key={index}>{item}</li>)}</ul></div>
-    <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}<p className="cv-small">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p></div>
+    <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}{plainText(safety.next_action, '').trim() && plainText(safety.next_action, '').trim() !== '입력한 조건과 계산 범위를 확인하세요' && <p className="cv-small">{plainText(safety.next_action, '')}</p>}</div>
   </div>;
   return <>
     {isErrorNotice && <p className="bad">{reason}</p>}

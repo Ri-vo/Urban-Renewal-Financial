@@ -650,7 +650,7 @@ export function SpatialStudio({
                 </div>
               </div>
               {previewTotalGfa === null && (
-                <p className="cv-tech">확인된 총연면적을 직접 입력하거나 지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
+                <p className="cv-tech">지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
               )}
               <button type="button" className="cv-link-button" aria-expanded={farBreakdownOpen}
                 onClick={() => setFarBreakdownOpen(value => !value)}>
@@ -686,8 +686,6 @@ export function SpatialStudio({
                   </label>
                 </div>
               )}
-              <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
-                onClick={() => switchGfaMode('direct')}>총연면적 직접 입력</button>
             </div>
           )}
 

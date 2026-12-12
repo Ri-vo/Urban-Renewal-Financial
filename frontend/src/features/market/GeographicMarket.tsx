@@ -88,7 +88,7 @@ function paging(key: string, count: number | null | undefined, size: number, pag
   paginate: (key: string, page: number) => void) {
   if (!count || count <= size) return null;
   const current = page(key);
-  return <div className="actions">
+  return <div className={key === 'page' ? 'actions p32-trade-pagination' : 'actions'}>
     <button type="button" disabled={current === 1} onClick={() => paginate(key, current - 1)}>이전</button>
     <span>{current} / {Math.ceil(count / size)}</span>
     <button type="button" disabled={current * size >= count} onClick={() => paginate(key, current + 1)}>다음</button>
@@ -115,7 +115,6 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const [running, setRunning] = useState(false);
   // 12/10 · 시장 근거는 자료 종류별 글자형 탭으로 나누고, 실거래는 10행만 먼저 보인다.
   const [tab, setTab] = useState<'trades' | 'complexes' | 'notices' | 'occupancy'>('trades');
-  const [allTrades, setAllTrades] = useState(false);
   const [allComplexes, setAllComplexes] = useState(false);
   const epoch = useRef(0);
   const current = packet?.request === active ? packet : undefined;
@@ -143,7 +142,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
 
   function start(query: URLSearchParams) {
     epoch.current++;
-    setPacket(undefined); setSelected(''); setPrice(''); setPreview(undefined); setMessage(''); setAllTrades(false); setAllComplexes(false);
+    setPacket(undefined); setSelected(''); setPrice(''); setPreview(undefined); setMessage(''); setAllComplexes(false);
     setActive(query.toString());
     setAttempt(n => n + 1);
   }
@@ -252,7 +251,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
         {market.missing_location != null && market.missing_location > 0 && <p className="cv-small">위치 연결 정보가 없는 주변 거래 {market.missing_location}건은 반경 집계에서 제외되었습니다.</p>}
         {!!market.observations.length && <>
           <Table heads={['계약일', '단지', '전용㎡', '실거래가', '㎡당 단가', ...(session ? ['가격 참고'] : [])]} numeric={[2, 3, 4]}>
-            {(allTrades ? market.observations : market.observations.slice(0, 10)).map(row => <tr key={row.id} className={selected === row.id ? 'is-selected' : undefined}>
+            {market.observations.map(row => <tr key={row.id} className={selected === row.id ? 'is-selected' : undefined}>
               <td className="p32-date-cell">{row.date}</td>
               <th scope="row">{row.name ?? '미확인'}</th>
               <td>{area(row.exclusive_m2)}</td>
@@ -263,10 +262,8 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
                 onChange={event => { setSelected(event.target.checked ? row.id : ''); setPrice(''); setPreview(undefined); }} /></td>}
             </tr>)}
           </Table>
-          {!allTrades && market.observations.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllTrades(true)}>
-            {`거래 ${market.observations.length - 10}건 더 보기`}</button></div>}
         </>}
-        {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
+        {paging('page', market.summary?.transaction_count, data.transaction_page_size ?? data.page_size, page, paginate)}
       </section>
       {observation && session && <section className="p32-price-assumption"><h3>사업수지 가격 가정</h3>
         <p>선택 관측 {observation.name} · {observation.date} · 전용 {area(observation.exclusive_m2)}㎡ · {won(observation.price_krw)}. 대상 주택형과 가정 가격을 직접 지정하세요.</p>

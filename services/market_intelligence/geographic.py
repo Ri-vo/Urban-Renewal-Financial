@@ -41,7 +41,7 @@ DISTRICT_NAMES = {
 }
 DEALS = {'brokered': '중개거래', 'direct': '직거래'}
 PAGE_SIZE = 30
-TRANSACTION_PAGE_SIZE = 10
+TRANSACTION_PAGE_SIZE = 20
 REGIONAL_FILTERS = ('announced_from', 'announced_to', 'move_from', 'move_to')
 
 PARCEL_GEOMETRIES = """

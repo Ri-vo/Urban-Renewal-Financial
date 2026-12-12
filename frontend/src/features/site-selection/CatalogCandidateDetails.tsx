@@ -391,12 +391,16 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     </details>}
     </details>}
     {catalogId && <details className="atlas-detail-spatial"><summary>공간 정보</summary>
-      <p role="status">{failed ? '필지 자료 조회 실패' : !membership ? '필지 자료 확인 중'
-        : referenceCount > 0 ? `참고 경계와 교차한 필지 ${referenceCount}건 · 공식 소속과 별개` : '확인된 참고 경계 교차 자료 없음'}</p>
+      {marker && <dl className="cv-project-facts atlas-detail-facts">
+        <div><dt>위치 기준 필지 (PNU)</dt><dd>{marker.location.pnu}</dd></div>
+      </dl>}
+      {marker && <p className="atlas-detail-muted">지도 위치를 찾는 데 사용한 필지이며, 전체 사업구역을 의미하지 않습니다.</p>}
+      <p role="status">{failed ? '기록된 사업지·필지 관계 조회 실패' : !membership ? '기록된 사업지·필지 관계 확인 중'
+        : referenceCount > 0 ? `기록된 참고 경계 교차 필지 ${referenceCount}건 · 공식 소속과 별개` : '기록된 참고 경계 교차 관계 없음'}</p>
       {failed && <button type="button" className="cv-link-button" onClick={() => {
         setFailed(false); setMembershipRetry(value => value + 1);
       }}>다시 조회</button>}
-      <p>{official.length > 0 ? `공식 소속 확인 필지 ${official.length}건` : '공식 사업지·필지 소속 미확인'}</p>
+      {!failed && membership && <p>{official.length > 0 ? `공식 소속 확인 필지 ${official.length}건` : '공식 사업지·필지 소속 미확인'}</p>}
       {official.length > 0 && <ul>{official.map(row => <li key={`${row.pnu}:${row.source_version}`}>{row.pnu}</li>)}</ul>}
     </details>}
   </section>;

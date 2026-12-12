@@ -158,7 +158,6 @@ export function SpatialStudio({
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
-  const [conditionsOpen, setConditionsOpen] = useState(false);
   const [showCompareDetails, setShowCompareDetails] = useState(false);
   const [showEmptyRows, setShowEmptyRows] = useState(false);
 
@@ -1106,29 +1105,19 @@ export function SpatialStudio({
         onRentalChange={rental => patch({ rental })}
       />
 
-      {/* 5. Collapsible Project & Benchmark Conditions */}
+      {/* 5. Project conditions */}
       <section id={conditionsId} className="cv-surface cv-spatial-card" aria-labelledby={`${conditionsId}-heading`}>
-        <button
-          type="button"
-          className="cv-spatial-collapse-trigger"
-          aria-expanded={conditionsOpen}
-          aria-controls={`${conditionsId}-body`}
-          onClick={() => setConditionsOpen(v => !v)}
-        >
-          <span className="cv-spatial-chevron" aria-hidden="true">{conditionsOpen ? '▾' : '▸'}</span>
-          <h2 id={`${conditionsId}-heading`} className="cv-h2">사업 조건 상세</h2>
-        </button>
-
-        <div id={`${conditionsId}-body`} hidden={!conditionsOpen} className="cv-spatial-conditions-grid">
+        <h2 id={`${conditionsId}-heading`} className="cv-h2">사업 조건</h2>
+        <div id={`${conditionsId}-body`} className="cv-spatial-conditions-grid">
           <label className="cv-label">
-            <span>사업유형</span>
+            <span>사업 유형</span>
             <select
               className="cv-spatial-select"
               value={draft.scopeType}
               disabled={primaryInputsDisabled}
               onChange={e => patch({ scopeType: e.target.value })}
             >
-              <option value="">카탈로그/미지정</option>
+              <option value="">미지정</option>
               <option value="redevelopment">재개발</option>
               <option value="reconstruction">재건축</option>
               <option value="small_scale">소규모정비·가로주택</option>
@@ -1139,7 +1128,7 @@ export function SpatialStudio({
             </select>
           </label>
           <label className="cv-label">
-            <span>최고 지상층수</span>
+            <span>지상 최고 층수</span>
             <span className="cv-input">
               <input
                 type="text"
@@ -1152,7 +1141,7 @@ export function SpatialStudio({
             </span>
           </label>
           <label className="cv-label">
-            <span>최고 지하층수</span>
+            <span>지하 층수</span>
             <span className="cv-input">
               <input
                 type="text"
@@ -1176,20 +1165,20 @@ export function SpatialStudio({
           {submitError || validationError ? (
             <span className="bad">{submitError || validationError}</span>
           ) : dirty ? (
-            <span>현재 개발안 · 미적용 변경사항 있음</span>
+            <span>미적용 변경사항 있음</span>
           ) : null}
         </div>
         <div className="cv-spatial-action-buttons">
           {dirty && (
-            <Button
+            <button type="button" className="cv-spatial-reset-action"
               disabled={applying}
               onClick={() => {
                 setDraft(base);
                 setSubmitError('');
               }}
             >
-              편집 취소
-            </Button>
+              되돌리기
+            </button>
           )}
           {!dirty && canUndo && (
             <Button disabled={locked || financeDraftDirty || applying} onClick={onUndo}>

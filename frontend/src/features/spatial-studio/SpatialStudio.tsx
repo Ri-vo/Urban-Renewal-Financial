@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
+import { ProjectSpatialFacts } from './ProjectSpatialFacts';
 import type { ParcelAreaReference } from './SpatialAnalysisPanel';
 import {
   areaFields,
@@ -430,6 +431,10 @@ export function SpatialStudio({
             <p className="cv-tech">확보된 개발계획을 기준으로 필요한 물량만 수정합니다.</p>
           </div>
 
+          {project?.catalog_id && !project.identity_conflict && <details className="atlas-detail-spatial">
+            <summary>사업 참고 공간 정보</summary>
+            <ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} />
+          </details>}
           {recovery}
           {financeDraftDirty && (
             <p className="cv-note-sand" role="status">

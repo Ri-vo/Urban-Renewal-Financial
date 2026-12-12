@@ -83,7 +83,11 @@ def _zoning(location, geometry):
         row, = planning_query((ZONING,), **inputs)
     except (InventoryUnavailable, DatabaseError):
         return dict(state='unavailable', scope=scope, coverage='unknown')
-    properties = (feature['properties']['source_metadata'].get('properties', {}) for feature in row['features'])
+    properties = (
+        feature['properties']['source_metadata'].get('properties', {})
+        for feature in row['features']
+        if scope == 'reference_point' or feature['properties'].get('relation') in ('contained', 'overlap')
+    )
     classifications = sorted({label for item in properties if (label := item.get('dgm_nm') or item.get('uname'))})
     return dict(scope=scope, classifications=classifications, **{
         key: row[key] for key in ('state', 'coverage', 'partial_reasons', 'dataset_edition',

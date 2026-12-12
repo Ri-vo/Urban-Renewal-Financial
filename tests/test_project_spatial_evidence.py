@@ -17,7 +17,11 @@ LOCATION = dict(pnu='1153010600100010000', coordinates=POINT, parcel_edition=EDI
 BASIC = dict(fields={'시도': '서울특별시', '시군구': '구로구'}, source_url=None)
 PLAN = dict(state='ok', coverage='full', partial_reasons=[], dataset_edition='plan-1',
             source_url=None, observed_at=None, reference_date=None, legal_status='reference_only_needs_expert',
-            features=[dict(properties=dict(source_metadata=dict(properties=dict(dgm_nm='제2종일반주거지역'))))])
+            features=[
+                dict(properties=dict(relation='overlap', source_metadata=dict(properties=dict(dgm_nm='제2종일반주거지역')))),
+                dict(properties=dict(relation='touching', source_metadata=dict(properties=dict(dgm_nm='상업지역')))),
+                dict(properties=dict(relation='contained', source_metadata=dict(properties=dict(dgm_nm='준주거지역')))),
+            ])
 
 
 @pytest.mark.parametrize('versions,state', [
@@ -63,6 +67,8 @@ def test_project_boundary_area_and_partial_parcel_observations(monkeypatch, proj
     assert result['boundary']['official_boundary_verified'] is False
     assert result['parcels']['state'] == 'partial' and result['parcels']['observed_count'] == 1
     assert result['zoning']['scope'] == 'reference_boundary'
+    assert result['zoning']['classifications'] == ['제2종일반주거지역', '준주거지역']
+    assert result['zoning']['dataset_edition'] == 'plan-1'
     project.assert_called_once_with((spatial.ZONING,), geometry=ref['geometry'])
 
 
@@ -76,6 +82,7 @@ def test_project_fallback_retains_resolution_state(monkeypatch, project, resolut
     lookup.assert_called_once_with(POINT)
     assert result['boundary_state'] == resolution and 'boundary' not in result
     assert result['zoning']['scope'] == 'reference_parcel'
+    assert result['zoning']['classifications'] == ['제2종일반주거지역', '준주거지역']
     project.assert_called_once_with((spatial.ZONING,), pnu=LOCATION['pnu'], parcel_edition=EDITION)
 
 
@@ -87,3 +94,12 @@ def test_project_keeps_boundary_when_other_sources_fail(monkeypatch, project):
     assert result['boundary']['area_m2'] > 0
     assert result['parcels']['state'] == 'parcel_unavailable'
     assert result['zoning']['state'] == 'unavailable'
+
+
+def test_point_fallback_preserves_existing_zoning_relationships(monkeypatch, project):
+    monkeypatch.setattr(spatial, '_project_location', lambda *_: (BASIC, LOCATION | {'parcel_edition': None}))
+    monkeypatch.setattr(spatial, 'point_references', lambda _: ('no_observed_intersection', None))
+    result = spatial.project_spatial_evidence(CATALOG_ID)
+    assert result['zoning']['scope'] == 'reference_point'
+    assert '상업지역' in result['zoning']['classifications']
+    project.assert_called_once_with((spatial.ZONING,), geometry=dict(type='Point', coordinates=POINT))

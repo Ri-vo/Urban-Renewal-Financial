@@ -659,7 +659,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const switchDraftBlocked = draftBlocked;
   const switchBlocked = busy || switchDraftBlocked || needsRefresh;
   const targetSwitchBlocked = busy || needsRefresh;
-  const calculationBlockReason = busy ? '산정 중' : needsRefresh ? '현재 검토 다시 불러오기 필요' : developmentDirty ? '개발안 물량 변경 적용 또는 취소 필요' : housingPricesDirty ? '일반분양 가격 변경 적용 또는 취소 필요' : scheduleDirty ? '기간·월별 가정 적용 또는 취소 필요' : pricingDirty ? '공사비 기준 변경 적용 또는 취소 필요' : pendingFootprint && !canCalculate ? '건축면적 입력 확인 필요' : !canCalculate ? '사업지 기초 입력 확인 필요' : draft && !draft.valid ? '입력값 확인 필요' : '';
+  const calculationBlockReason = busy ? '산정 중' : needsRefresh ? '현재 검토 다시 불러오기 필요' : developmentDirty ? '개발안 변경사항 미적용' : housingPricesDirty ? '분양가격 변경사항 미적용' : scheduleDirty ? '기간·월별 가정 미적용' : pricingDirty ? '공사비 기준 변경사항 미적용' : pendingFootprint && !canCalculate ? '건축면적 입력 확인 필요' : !canCalculate ? '사업지 기초 입력 확인 필요' : draft && !draft.valid ? '입력값 확인 필요' : '';
   useEffect(() => { onUnappliedChange?.(switchDraftBlocked); }, [switchDraftBlocked, onUnappliedChange]);
   const reviewStage = page === 'screening' || page === 'spatial' || page === 'finance' || page === 'decision' || page === 'reverse';
   const financeActive = page === 'finance' || page === 'reverse';
@@ -730,15 +730,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   // 12/10 · 시나리오 분석 5가지를 카드로 펼치고 지금 계산할 수 있는지 함께 보인다.
   const anyResult = !!(currentResult || scopedResult);
   const scenarioKinds: { key: typeof scenarioTab; label: string; description: string; ready: boolean; state: string }[] = [
-    { key: 'comparison', label: '기준·대안 비교', description: '기준안과 수정안의 사업수지 차이', ready: canCompare,
-      state: canCompare ? '비교 가능' : anyResult ? '기준안 설정 필요' : '사업수지 산정 필요' },
-    { key: 'stress', label: '스트레스 테스트', description: '공사비 상승·분양 지연이 겹칠 때', ready: stressEnabled,
-      state: stressEnabled ? '계산 가능' : '공사비·분양 수입 필요' },
-    { key: 'risk', label: '민감도 분석', description: '한 가정이 바뀔 때 결과 변화', ready: !!currentResult,
-      state: currentResult ? '계산 가능' : '사업수지 전체 산정 필요' },
-    { key: 'reverse', label: '투자조건 역산', description: '목표를 맞추려면 가정이 얼마여야 하나', ready: !!currentResult,
-      state: currentResult ? '계산 가능' : '사업수지 전체 산정 필요' },
-    { key: 'redevelopment', label: '정비사업 검토', description: '사업 유형별 기준과 분담 확인', ready: true, state: '바로 확인' },
+    { key: 'comparison', label: '기준·대안 비교', description: '사업성 비교', ready: canCompare,
+      state: canCompare ? '비교 가능' : anyResult ? '기준안 설정 필요' : '산정 필요' },
+    { key: 'stress', label: '스트레스 테스트', description: '공사비 상승·분양 지연', ready: stressEnabled,
+      state: stressEnabled ? '계산 가능' : '입력 필요' },
+    { key: 'risk', label: '민감도 분석', description: '가정 변화 분석', ready: !!currentResult,
+      state: currentResult ? '계산 가능' : '산정 필요' },
+    { key: 'reverse', label: '투자조건 역산', description: '목표 달성 조건', ready: !!currentResult,
+      state: currentResult ? '계산 가능' : '산정 필요' },
+    { key: 'redevelopment', label: '정비사업 검토', description: '조합원 분담금 및 사업 조건', ready: true, state: '바로 확인' },
   ];
   const evidenceEmpty = !!project && financeEvidenceEmpty(project, session);
   // 12/10 · 미산정 표의 이동 버튼: 공사비는 왼쪽 분석 조건 입력칸으로, 나머지는 상세 조건의 해당 영역으로 간다.
@@ -1006,7 +1006,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>}
       </div>
       {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><div className="pf-scenario-cards" role="group" aria-label="분석 유형">{scenarioKinds.map(kind => <button key={kind.key} type="button" aria-pressed={activeScenarioTab === kind.key}
-        onClick={() => selectScenarioTab(kind.key)}><strong>{kind.label}</strong><span>{kind.description}</span><span className={`cv-badge ${kind.ready ? 'cv-b-brown' : 'cv-b-sand'}`}>{kind.state}</span></button>)}</div>{activeScenarioTab==="comparison" && <div className="pf-comparison-scope"><strong>비교 범위</strong><small>기준 계산 기록 · 읽기 전용</small><span>{comparison?.state==="comparable"?"기준안·대안 비교 완료":"비교 실행 전 · 미산정"}</span><small>{!(currentResult || scopedResult) ? '먼저 상단에서 수정안의 사업수지를 산정하세요.' : !baseline.current && !canEstablishBaseline ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정되어야 기준안 설정과 비교가 가능합니다.' : !baseline.current ? '‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.' : comparison?.state === 'comparable' ? '조건을 추가 수정해 재산정하면 비교가 자동 갱신됩니다.' : '조건을 수정해 재산정하거나 아래에서 비교를 실행하세요.'}</small></div>}</div>}
+        onClick={() => selectScenarioTab(kind.key)}><strong>{kind.label}</strong><span>{kind.description}</span>{!kind.ready && <span className="cv-badge cv-b-sand">{kind.state}</span>}</button>)}</div></div>}
       <div className="pf-summary-controls">
       {!session && <p className="pf-entry-note">검토할 사업지를 선택하세요. 확인된 사업지 조건으로 기준안과 대안을 시작합니다.</p>}
       <div className="cv-finance-toolbar">
@@ -1015,7 +1015,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>}
 
       </div>
-      {session && (currentResult || scopedResult) && !baseline.current && !canEstablishBaseline && !busy && (
+      {activeFinanceTab !== 'scenario' && session && (currentResult || scopedResult) && !baseline.current && !canEstablishBaseline && !busy && (
         <p className="pf-entry-note">현재 일부 항목만 산정되었습니다. 일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정되어야 기준안이 확정되고 비교가 활성화됩니다.</p>
       )}
       {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>사업지를 연결하거나 직접 조건을 입력한 뒤 산정하세요. 확인되지 않은 조건은 임의로 채우지 않습니다.</span></div>}
@@ -1028,8 +1028,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">분석 조건</h2>
           {switchDraftBlocked && <button type="button" className="cv-link-button" disabled={busy} onClick={discardDraft}>변경 취소</button>}
           </div>
-        <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 총연면적 {displayedTotalGfa == null ? (displayedFootprint == null ? '미확인' : `건축면적 ${Number(displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : `${Number(displayedTotalGfa).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`}
-          {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '미확인'}</p>
+        {activeFinanceTab !== "scenario" && (displayedTotalGfa != null || displayedFootprint != null || appliedUnits != null) && <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 총연면적 {displayedTotalGfa == null ? (displayedFootprint == null ? '미확인' : `건축면적 ${Number(displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : `${Number(displayedTotalGfa).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`}
+          {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '미확인'}</p>}
         {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
           blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
@@ -1045,7 +1045,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onOpenPriceRows={() => { setDetailsOpen(true); window.setTimeout(() => { const rows = document.getElementById('housing-prices'); rows?.setAttribute('open', ''); rows?.scrollIntoView({ block: 'center' }); }, 0); }}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
-        {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status"><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" onClick={()=>navigate("spatial")}>개발안 확인 →</button> : housingPricesDirty || scheduleDirty || pricingDirty ? <button type="button" className="cv-link-button" onClick={()=>setDetailsOpen(true)}>상세 조건 열기 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
+        {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status"><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" onClick={()=>navigate("spatial")}>개발안 확인</button> : housingPricesDirty || scheduleDirty || pricingDirty ? <button type="button" className="cv-link-button" onClick={()=>setDetailsOpen(true)}>상세 조건 열기 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
         {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
@@ -1093,7 +1093,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} />}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">민감도 분석</h3><p>현재 기준 계산에서 한 변수씩 독립 적용합니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} /><button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button></section>}
       <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
-      <ScenarioComparison onInputs={() => document.getElementById("finance-inputs")?.focus()} comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
+      <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating}
         baselineConfigured={!!baseline.current}
         ready={canCompare}

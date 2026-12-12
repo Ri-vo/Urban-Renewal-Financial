@@ -256,3 +256,10 @@
 .peak-app .pf-condition-label small,.peak-app .pf-input-required,.peak-app .pf-input-unit { font-size:12px; }
 .peak-app .pf-condition-base,.peak-app .pf-condition-delta { font-size:13px; }
 .peak-app .pf-condition-edit input { height:36px; font-size:14px; }
+
+/* Compact comparison readiness: preserve existing comparison layout. */
+.peak-app .pf-scenario-content .run-validity { background:transparent; border:0; padding:0; margin:16px 0; }
+.peak-app .pf-scenario-content .run-validity dl { gap:8px; }
+.peak-app .pf-scenario-content .run-validity dl>div { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:14px; background:#f5f4f1; border-radius:6px; }
+.peak-app .pf-scenario-content .run-validity dd { margin:0; font-weight:600; font-size:14px; }
+.peak-app .pf-scenario-content .pf-compare-execute { width:100%; margin-top:10px; }

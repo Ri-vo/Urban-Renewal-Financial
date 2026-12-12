@@ -1,0 +1,250 @@
+"""C5: bounded, read-only economic reference cases for the Standard report."""
+from copy import deepcopy
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from fractions import Fraction
+
+from domain.finance.dev1_model import ContractError
+from services.data_adapter.service import digest
+from services.x1_consumer.fixed_stress import increase_construction
+from services.x1_consumer.session import binding, calculate, _expected_payment_pattern_bps
+from services.x1_consumer.sessions import SessionError
+
+from .association import scenario_rows
+from .economics import (COVERAGE, decimal, delta_rows, produce, reverse_search, scenario_result,
+                        shift_month, with_timing, assumed)
+
+POLICY = 'standard-economic-reference-1'
+COST_PERCENT = 10
+FINANCE_PERCENT = 10
+SCHEDULE_MONTHS = 1
+PLAN_FIXED = ['development_scale', 'general_sale_units', 'housing_units', 'total_units']
+BEFORE = 'scoped_margin_before_finance'
+AFTER = 'scoped_margin_after_finance'
+FINANCE_COVERAGE = 'construction_and_financing_cost_coverage_ratio'
+
+
+def blocked(kind, reason, **extra):
+    return dict(kind=kind, status='blocked', analysis_status='blocked', reason=reason,
+                assumption_origin=POLICY, **extra)
+
+
+def metric(result, name):
+    if name in (result.get('unavailable_metrics') or {}):
+        return None
+    return decimal(with_timing(result)['metrics'].get(name))
+
+
+def comparison(view, request):
+    """One existing Finance run; do not register an approval or change the session."""
+    result = calculate(request, binding(request))
+    base = view['result']
+    if (result.get('status') not in ('calculated', 'blocked_missing_inputs')
+            or (result.get('financing_constraints') or {}).get('state') == 'violated'
+            or (result.get('binding') or {}).get('input_hash') != digest(request)):
+        raise ValueError(result.get('reason') or 'alternative_input_unavailable')
+    before, after = with_timing(base), with_timing(result)
+    rows = delta_rows(before['metrics'], after['metrics'], base.get('unavailable_metrics'),
+                      result.get('unavailable_metrics'))
+    state = 'supported' if base['status'] == result['status'] == 'calculated' else 'partial'
+    return result, dict(status=state, analysis_status=state, comparison=rows,
+                        baseline=before, alternative=after, candidate_input_hash=digest(request),
+                        candidate_binding=result['binding'],
+                        unavailable_metrics=result.get('unavailable_metrics', {}),
+                        scope='same_horizon_read_only_conditional_scenario')
+
+
+def finance_cost_request(original):
+    """Shock known cost amounts, never infer a balance or a rate elasticity."""
+    candidate = deepcopy(original)
+    finance = candidate['finance']
+    assumption = finance.get('cost_assumption') or {'mode': 'monthly'}
+    mode = assumption['mode']
+    note = 'Standard hypothetical +10% cost amount; not an inferred interest-rate change.'
+    if mode == 'total':
+        items = [(assumption, 'total')]
+    elif mode == 'monthly' and finance['loan'].get('interest_mode') == 'explicit_schedule':
+        schedule = finance.get('schedule') or []
+        periods = candidate['scenario'].get('periods') or []
+        if not periods or [row.get('month') for row in schedule] != periods:
+            raise ValueError('finance_cost_shock_basis_unavailable')
+        items = [(row, 'interest_paid') for row in schedule]
+    else:
+        raise ValueError('finance_cost_shock_basis_unavailable')
+    changed = False
+    for parent, key in items:
+        item = parent.get(key) or {}
+        value = item.get('value')
+        if type(value) is not int or value < 0 or item.get('status') not in ('assumed', 'observed'):
+            raise ValueError('finance_cost_shock_basis_unavailable')
+        updated = int((Decimal(value) * (100 + FINANCE_PERCENT) / 100)
+                      .quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+        if updated != value:
+            parent[key] = assumed(item, updated, note)
+            changed = True
+    if not changed:
+        raise ValueError('finance_cost_shock_no_positive_change')
+    return candidate, ('total_finance_cost' if mode == 'total' else 'explicit_interest_amounts_fees_fixed')
+
+
+def scale_prices(request, factor, revenue):
+    """Scale all eligible priced general-sale rows from the same original price basis."""
+    rows = request['scenario'].get('price_rows') or []
+    if not rows or factor <= 0:
+        raise ValueError('complete_general_sale_prices_required')
+    total = 0
+    for row in rows:
+        units, price = row.get('units'), row.get('price_krw')
+        if type(units) is not int or units < 0:
+            raise ValueError('complete_general_sale_prices_required')
+        if units and (type(price) is not int or price <= 0):
+            raise ValueError('complete_general_sale_prices_required')
+        if units:
+            total += units * price
+    if total != revenue or total <= 0:
+        raise ValueError('complete_general_sale_prices_required')
+    for row in rows:
+        price = row.get('price_krw')
+        if type(price) is int and price > 0:
+            exact_price = price * factor
+            row['price_krw'] = -(-exact_price.numerator // exact_price.denominator)
+    # Prior market adoptions are baseline evidence, not evidence for changed prices.
+    request.pop('p32_price_adoption', None)
+    request.pop('p32_price_adoptions', None)
+    evidence = request['budget']['base_evidence']['general_sale']
+    evidence.update(status='assumed', note='Standard proportional price hypothesis; prior evidence is baseline only.')
+
+
+def compensate(view, shocked_request, shock, kind):
+    """Restore the original supported margin after a cost shock, not optimize demand."""
+    variable = 'general_sale_price_factor'
+    meta = dict(variable=variable, source_scenario=kind,
+                fixed_conditions=PLAN_FIXED + ['schedule', 'construction_cost', 'finance_cost'],
+                scope='cost_shock_compensation_not_market_price_forecast')
+    rows = {row['metric']: row for row in scenario_rows(shock)}
+    def side(key, field):
+        row = rows.get(key) or {}
+        return None if row.get('reason') else decimal(row.get(field))
+    try:
+        base = view['result']
+        revenue = metric(base, 'revenue')
+        c0, c1 = side('cost_before_finance', 'baseline'), side('cost_before_finance', 'alternative')
+        f0, f1 = side('finance_cost', 'baseline'), side('finance_cost', 'alternative')
+        if revenue is None or revenue <= 0 or None in (c0, c1):
+            raise ValueError('compensation_revenue_or_cost_unavailable')
+        if side('revenue', 'baseline') != revenue or side('revenue', 'alternative') != revenue:
+            raise ValueError('compensation_revenue_basis_changed')
+        finance_included = f0 is not None and f1 is not None
+        if kind == 'finance_cost' and not finance_included:
+            raise ValueError('compensation_finance_cost_unavailable')
+        goal = AFTER if finance_included else BEFORE
+        margin = metric(base, goal)
+        if margin is None:
+            raise ValueError('compensation_margin_unavailable')
+        extra = c1 - c0 + (f1 - f0 if finance_included else 0)
+        if extra <= 0:
+            raise ValueError('compensation_no_positive_cost_change')
+        factor = Fraction(1) + Fraction(extra) / Fraction(revenue)
+        request = deepcopy(shocked_request)
+        scale_prices(request, factor, revenue)
+        result, detail = comparison(view, request)
+        actual_margin = metric(result, goal)
+        if (actual_margin is None or actual_margin < margin
+                or metric(result, 'cost_before_finance') != c1
+                or (finance_included and metric(result, 'finance_cost') != f1)):
+            raise ValueError('compensation_candidate_replay_failed')
+        return dict(detail, **meta, kind='sale_price_level', assumption_origin=POLICY,
+                    terms=dict(source_scenario=kind, price_factor=dict(numerator=str(factor.numerator),
+                        denominator=str(factor.denominator)), adjustment_percent=str(
+                            Decimal(factor.numerator - factor.denominator) * 100 / Decimal(factor.denominator)),
+                        rounding='ceil_each_price_to_KRW', additional_cost_krw=str(extra),
+                        finance_scope='included' if finance_included else 'excluded_not_zero',
+                        goal_metric=goal, original_margin_krw=str(margin)),
+                    goal_checks=[dict(metric=goal, operator='>=', target=str(margin),
+                                      actual=str(actual_margin), status='met')],
+                    limitation='비용 증가분 보전 참고값이며 시장 수용 가능성, 분양률 및 전체 사업 손익을 의미하지 않음.')
+    except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
+        return blocked('sale_price_level', str(error)[:160] or 'compensation_unavailable', **meta)
+
+
+def duration_terms(request):
+    """Extend the end date only when the current payment pattern can be reproduced."""
+    schedule = request.get('project_schedule') or {}
+    scenario = request['scenario']
+    periods = scenario.get('periods') or []
+    start, end = schedule.get('construction_start'), schedule.get('construction_end')
+    weights = scenario.get('payment_weights') or []
+    for pattern in ('uniform', 'mid_concentrated'):
+        expected = _expected_payment_pattern_bps(periods, start, end, pattern)
+        if expected is not None and len(expected) == len(weights) and all(
+                decimal(value) == Decimal(bps) / 10000 for value, bps in zip(weights, expected)):
+            return dict(kind='construction_payment', pattern=pattern,
+                        construction_end=shift_month(periods, end, SCHEDULE_MONTHS))
+    raise ValueError('construction_duration_payment_basis_unavailable')
+
+
+def standard_produce(reverse, envelope, context):
+    """Standard policy only; explicit diagnosis/adjust requests retain their own rules."""
+    view = envelope['view']
+    base = view['result']
+    result = produce(reverse, envelope, context,
+                     dict(path='diagnose', allowed_variables=['construction_cost', 'schedule'],
+                          fixed=PLAN_FIXED), [], allow_approval=False)
+    sensitivity, reversals = result['sensitivity'], result['reversals']
+    for item in sensitivity:
+        item['assumption_origin'] = POLICY
+    # Existing Fixed Stress is the sole producer of the initial cost shock.
+    cost = next((item for item in sensitivity if item.get('kind') == 'construction_cost'), {})
+    try:
+        if not scenario_rows(cost):
+            raise ValueError('construction_shock_unavailable')
+        shocked = deepcopy(view['request'])
+        increase_construction(shocked, Decimal(COST_PERCENT))
+        reversals.append(compensate(view, shocked, cost, 'construction_cost'))
+    except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
+        reversals.append(blocked('sale_price_level', str(error)[:160], variable='general_sale_price_factor',
+                                 source_scenario='construction_cost'))
+    # Amount-based financing stress is independent of the unsupported rate inference.
+    try:
+        f0 = metric(base, 'finance_cost')
+        if f0 is None or f0 <= 0:
+            raise ValueError('finance_cost_shock_basis_unavailable')
+        shocked, basis = finance_cost_request(view['request'])
+        alt, detail = comparison(view, shocked)
+        f1 = metric(alt, 'finance_cost')
+        if f1 is None or f1 <= f0:
+            raise ValueError('finance_cost_shock_replay_failed')
+        item = dict(detail, kind='finance_cost', terms=dict(increase_percent=FINANCE_PERCENT, basis=basis),
+                    assumption_origin=POLICY, fixed_conditions=PLAN_FIXED + ['sale_price', 'construction_cost', 'schedule'],
+                    limitation='금융비용 금액의 가상 증가이며 실제 PF 금리 변화 또는 차입조건 추정이 아님.')
+        sensitivity.append(item)
+        reversals.append(compensate(view, shocked, item, 'finance_cost'))
+    except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
+        sensitivity.append(blocked('finance_cost', str(error)[:160]))
+        reversals.append(blocked('sale_price_level', 'finance_cost_shock_unavailable',
+                                 variable='general_sale_price_factor', source_scenario='finance_cost'))
+    # Preserve the established schedule transformation; no inferred financing effect.
+    try:
+        terms = duration_terms(view['request'])
+        item = scenario_result(view, terms, set(PLAN_FIXED), [], {digest(view['request']): base})
+        item.update(assumption_origin=POLICY, scenario_kind='construction_duration')
+        sensitivity.append(item)
+    except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
+        sensitivity.append(blocked('schedule', str(error)[:160], scenario_kind='construction_duration'))
+    # P33 remains the bounded search producer. These are separate reference boundaries,
+    # not acceptance criteria or a multi-variable optimization.
+    baseline = context['baseline']
+    for goal in (COVERAGE, FINANCE_COVERAGE):
+        rules = [dict(metric=goal, op='>=', value=dict(numerator='1', denominator='1'))]
+        for variable, current in context['variables'].items():
+            if context['current']['metrics'].get(goal) is None or goal in (base.get('unavailable_metrics') or {}):
+                item = dict(variable=variable, status='blocked', reason='goal_metric_unavailable')
+            else:
+                item = reverse_search(reverse, baseline, context, variable, 0, current, rules)
+            item.pop('approval', None)
+            item.update(kind='construction_cost', reference_goal=goal, assumption_origin=POLICY,
+                        fixed_conditions=PLAN_FIXED + ['sale_price', 'finance_cost', 'schedule'],
+                        terms=dict(goal=rules[0], scope='finite_evaluated_grid_not_contract_price'))
+            reversals.append(item)
+    for item in sensitivity + reversals:
+        item.setdefault('baseline_provenance', context.get('provenance'))
+    return result

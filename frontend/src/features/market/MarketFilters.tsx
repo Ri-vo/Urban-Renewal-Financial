@@ -22,8 +22,8 @@ export function appliedConditions(filters: Record<string, unknown>, districtLabe
   ].filter(Boolean).join(' · ');
 }
 
-export function FilterForm({ draft, setDraft, submit, reset, loading, applied, appliedDistrict, submitted, changed = false, districtOnly = false, geographic = false }: {
-  draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean; applied?: Record<string, unknown>; appliedDistrict?: string; submitted?: Partial<Filters>; changed?: boolean; districtOnly?: boolean; geographic?: boolean;
+export function FilterForm({ draft, setDraft, submit, reset, loading, applied, appliedDistrict, appliedSummary, appliedPeriod, submitted, changed = false, districtOnly = false, geographic = false }: {
+  draft: Filters; setDraft: (next: Filters) => void; submit: (e: FormEvent) => void; reset: () => void; loading: boolean; applied?: Record<string, unknown>; appliedDistrict?: string; appliedSummary?: string; appliedPeriod?: string; submitted?: Partial<Filters>; changed?: boolean; districtOnly?: boolean; geographic?: boolean;
 }) {
   const range = (keys: ['area_min', 'area_max'] | ['age_min', 'age_max'], title: string, unit: string, min: number, step: number, hints?: [string, string]) =>
     <div className="p32-range" role="group" aria-label={`${title} (${unit})`}>
@@ -42,7 +42,7 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, a
         })}
       </div>
     </div>;
-  const conditions = applied && appliedConditions(applied, appliedDistrict);
+  const conditions = appliedSummary ?? (applied && appliedConditions(applied, appliedDistrict));
   return <form className="p32-filter-form" onSubmit={submit}>
     <fieldset className={draft.scope === 'district' ? 'p32-filter p32-filter-district' : 'p32-filter'} disabled={loading}>
       <legend className="peak-sr-only">시장가격 조회 조건</legend>
@@ -81,6 +81,7 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, a
       </details>}
     </fieldset>
     {conditions && <p className="p32-applied-conditions"><strong>현재 결과 기준</strong> · {conditions}</p>}
+    {appliedPeriod && <p className="p32-applied-conditions"><strong>실거래 기간</strong> · {appliedPeriod}</p>}
     {changed && <p className="p32-filter-pending" role="status">변경한 조건은 아직 적용되지 않았습니다.</p>}
   </form>;
 }

@@ -63,13 +63,26 @@ const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
 
 function projectMarketLocation(project?: Session['view']['source']['project_review']): MarketLocation | undefined {
-  const regional = project?.regional_evidence?.address.location.location;
-  if (regional && project?.regional_evidence?.catalog_id === project?.catalog_id) {
-    return { pnus: [regional.pnu], label: '지역 사업 대표 필지 주변 시장' };
-  }
-  const fields = project?.basic_information?.fields;
+  if (!project) return undefined;
+  const fields = project.basic_information?.fields;
   const region = [fields?.['시도'], fields?.['시군구']].filter(Boolean).join(' ');
-  return region ? { region } : undefined;
+  const regional = project.regional_evidence?.address.location.location;
+  if (!project.identity_conflict && regional && project.regional_evidence?.catalog_id === project.catalog_id && /^\d{19}$/.test(regional.pnu)) {
+    return { pnus: [regional.pnu], region: region || undefined, label: '사업 대표 필지 주변 시장' };
+  }
+  const location = project.identification?.location;
+  if (!project.identity_conflict && project.identification?.state === 'ready' && location && typeof location === 'object') {
+    const ref = location as Record<string, unknown>;
+    if (typeof ref.pnu === 'string' && /^\d{19}$/.test(ref.pnu)) {
+      return { pnus: [ref.pnu], region: region || undefined, label: '사업 대표 필지 주변 시장' };
+    }
+    const point = ref.coordinates;
+    if (Array.isArray(point) && point.length === 2 && point.every(v => typeof v === 'number' && Number.isFinite(v))
+        && Math.abs(point[0]) <= 180 && Math.abs(point[1]) <= 90) {
+      return { point: [point[0], point[1]], region: region || undefined, label: '사업 대표 위치 주변 시장' };
+    }
+  }
+  return region ? { region, label: '사업 관할 지역 시장' } : undefined;
 }
 
 function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
@@ -786,7 +799,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       return comparable && financeActive && !messageError ? <div className="pf-status-band">{status}
         <button type="button" className="secondary" onClick={() => { selectScenarioTab('comparison'); requestAnimationFrame(() => document.getElementById('scenario-comparison-heading')?.scrollIntoView({ block: 'start' })); }}>비교 보기</button></div> : status;
     })()}
-    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location}
+    {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location} currentProjectLocation={regionalMarket}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
       projectOfficialId={market.officialId ?? (!market.siteId ? project?.official_project_id ?? undefined : undefined)}
@@ -897,7 +910,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {session && screeningTab === 'market' && page === 'screening' && <MarketDialog inline api={api} opener={document.body} entry="Screening"
           candidateLabel={entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined}
           projectReference={marketReference(project?.key)} projectOfficialId={project?.official_project_id ?? undefined}
-          location={regionalMarket}
+          location={regionalMarket} currentProjectLocation={regionalMarket}
           session={session} adoptionBlocked={busy || needsRefresh || draftBlocked}
           onClose={() => { setScreeningTab('status'); requestAnimationFrame(() => document.getElementById('screening-tab-status')?.focus()); }}
           onAdopted={(next, previous) => {

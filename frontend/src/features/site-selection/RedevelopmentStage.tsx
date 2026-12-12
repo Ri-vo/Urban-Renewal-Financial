@@ -1,4 +1,6 @@
 import { useId, useRef } from 'react';
+import { displayLabel } from '../../shared/display-label';
+import './redevelopment-stage.css';
 import { compactStageLabel } from './stage-normalization';
 
 const STAGES = [
@@ -25,15 +27,34 @@ export function StageBadge({ stage }: { stage: Stage }) {
 }
 
 export function StagePosition({ raw, stage }: { raw: string; stage?: Stage }) {
-  if (!raw.trim()) return null;
+  const label = displayLabel(raw);
+  if (!label) return null;
   return <span className="atlas-stage-position" data-tone={stage?.tone}>
     {stage && <span className="atlas-stage-segments" aria-hidden="true">
       {STAGES.map(position => <i key={position.number} data-position={
         position === stage ? 'current' : position.number < stage.number ? 'before' : 'after'
       } />)}
     </span>}
-    <span>{raw}</span>
+    <span>{label}</span>
   </span>;
+}
+
+export function StageStepper({ raw }: { raw: string | null }) {
+  const label = displayLabel(raw);
+  const current = label && raw ? observedStage(raw) : undefined;
+  return <div className="redevelopment-stage-stepper">
+    <div className="redevelopment-stage-heading"><strong>사업 추진 단계</strong><StageHelp /></div>
+    {current && <ol className="redevelopment-stage-track" aria-label="정비사업 기준 단계" data-tone={current.tone}>
+      {STAGES.map(stage => <li key={stage.number}
+        data-position={stage === current ? 'current' : stage.number < current.number ? 'before' : 'after'}
+        aria-current={stage === current ? 'step' : undefined}>
+        {stage === current ? <StageBadge stage={stage} /> : <span className="redevelopment-stage-number">{stage.number}</span>}
+        <span className="redevelopment-stage-line" aria-hidden="true" />
+        <span>{stage.label}</span>
+      </li>)}
+    </ol>}
+    <p>현재 단계 <strong>{label ?? '미확인'}</strong></p>
+  </div>;
 }
 
 export function StageHelp() {

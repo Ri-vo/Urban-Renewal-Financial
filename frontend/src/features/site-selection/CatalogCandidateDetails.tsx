@@ -252,6 +252,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   const locationSource = evidenceUrl(marker?.location.source_url);
   const project = lookup.source?.project_review;
   const plannedSupply = record?.households != null && record.households > 0 ? record.households : undefined;
+  const stageLabel = displayLabel(record?.raw_fields['현 사업추진단계']);
   const implementer = displayLabel(project?.basic_information?.fields['사업시행자']);
   const documentRows = project ? atlasDocuments(project) : [];
   const observedRows = project ? atlasQuantities(project, extraRegional.items, !record || plannedSupply === undefined ? undefined : {
@@ -296,7 +297,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
         <p className="atlas-detail-region">{marketLocation.region || '지역 미확인'}</p>
         <div className="atlas-detail-tags">
           {displayLabel(record.raw_fields['사업유형']) && <span>{displayLabel(record.raw_fields['사업유형'])}</span>}
-          {record.raw_fields['현 사업추진단계']?.trim() && <span>{record.raw_fields['현 사업추진단계']}</span>}
+          {stageLabel && <span>{stageLabel}</span>}
         </div>
       </>}
     </header>

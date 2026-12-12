@@ -685,7 +685,9 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
         return <li key={row.id} data-project-id={row.id} data-selected={isSelected || undefined} data-compared={isCompared || undefined}>
           <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
             <strong>{row.name}</strong>
-            <span>{[row.region, displayLabel(row.type)].filter(Boolean).join(' · ')}</span>
+            <span>{[row.region, displayLabel(row.type),
+              row.location === 'unlocated' ? '지도 위치 없음' : row.location === 'unknown' ? '지도 위치 미확인' : undefined,
+            ].filter(Boolean).join(' · ')}</span>
             <StagePosition raw={row.stage} stage={stage} />
           </button>
           <span className="atlas-result-controls">

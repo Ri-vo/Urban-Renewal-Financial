@@ -193,7 +193,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     {location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
     {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
-      <span>{location?.pnus?.length ? `선택 필지 ${location.pnus.length}개의 위치 기준` : '선택한 지도 위치 반경 기준'}</span></label>}
+      <span>선택 위치를 기준으로 조회</span></label>}
     <div className="p32-region-inputs">
       <label>분석 지역 (시·도 시군구)
         <input value={useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}

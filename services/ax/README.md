@@ -214,3 +214,17 @@ engine metric gaps with scope/range/missing-input distinctions; any additional
 ## Standard 통합 검증 (2026-12-12)
 
 [검증 보고서](../../docs/ax/12_STANDARD_AX_INTEGRATION_VALIDATION.md)에 운영 DB 및 Gemini ADC를 사용한 실사업지 보고서와 로컬 승인 검증을 기록했다. 사업지 선택 직후에는 기준안 계산에 의존하는 경제조건 증감과 위험 결과가 미산정이다. 고척4는 명시 계산 후 일부 비교가 산출됐다. Standard 종료는 보류 상태다.
+
+
+## Standard User Query C+ — Phase 1 (opt-in)
+
+`POST /api/ax/sessions/{session_id}/execute` accepts
+`{"operation_id":"review-multi-1","query_mode":"composite","message":"유사사업 공사비와 주변 시장가격을 비교하고 현재 위험을 검토해줘"}`.
+The existing message/intent wire contracts stay unchanged until #414 consumes the composite response.
+No heuristic silently bypasses decomposition within composite mode.
+
+- Two role-specific structured model calls normally; at most two individual routing repairs for missing/duplicate/invalid routes. ADC/model configuration unchanged. No automatic approval, model-selected tool calls or arbitrary identifiers.
+- Limits: 4,000 characters, five tasks, 32 conditions, 2,048/4,096 generated token limits, 45-second soft admission budget. A synchronous in-flight provider/engine call can outlast that budget. No hard cancellation or new persistence.
+- Each task returns its existing executor result/status, or out_of_scope / unsupported / needs_clarification / failed / blocked. Whole-session binding is checked before/after work. Independent tasks continue on local failures. Dependencies are explicitly blocked until typed result adapters exist; do not analyze an unadopted candidate on the current baseline.
+- Conditions and source quotes are preserved in the response; fixed current conditions must appear in the typed intent; explicit condition fields require a corresponding typed field. Explicit numeric fixed-value and read-only condition binding are conservatively unsupported in this phase. Semantic omission and exact unit interpretation are not guaranteed by structural validation. No automatic coalescing of independent tasks, continuation storage, partial report refresh, or candidate-to-P33 routing yet.
+- Single structured intents and explicit apply remain on the existing route. C+ is not a replacement for existing manual/structured execution. No A/B/C comparative API experiment; actual model acceptance, frontend consumption and remaining integration are unverified.

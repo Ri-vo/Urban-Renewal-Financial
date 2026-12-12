@@ -151,7 +151,8 @@ def _platform_request(model):
     return endpoint, headers
 
 
-def interpret(message):
+def generate_json(message, prompt, schema, *, max_output_tokens=1024):
+    """Shared ADC/REST transport; callers own the role-specific output contract."""
     auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
     key = os.environ.get('GEMINI_API_KEY')
     model = os.environ.get('AX_GEMINI_MODEL', DEFAULT_MODEL)
@@ -168,8 +169,8 @@ def interpret(message):
         raise SessionError('ax_gemini_unavailable', 503)
     config = {
         'responseMimeType': 'application/json',
-        'responseJsonSchema': SCHEMA,
-        'maxOutputTokens': 1024,
+        'responseJsonSchema': schema,
+        'maxOutputTokens': max_output_tokens,
     }
     if re.fullmatch(r'gemini-3[.][0-9]+-flash-lite(?:-preview(?:-[a-z0-9-]+)?)?', model):
         config['thinkingConfig'] = {'thinkingLevel': 'MINIMAL'}
@@ -178,7 +179,7 @@ def interpret(message):
             f'{endpoint}:generateContent',
             headers=headers,
             json={
-                'systemInstruction': {'parts': [{'text': PROMPT}]},
+                'systemInstruction': {'parts': [{'text': prompt}]},
                 'contents': [{'role': 'user', 'parts': [{'text': message}]}],
                 'generationConfig': config,
             },
@@ -194,17 +195,42 @@ def interpret(message):
         if candidate['finishReason'] != 'STOP':
             raise ValueError()
         parts = candidate['content']['parts']
-        intent = json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
-        if isinstance(intent, dict):
-            for field in ('floor', 'step', 'conditions'):
-                if intent.get(field) is None:
-                    intent.pop(field, None)
-            if isinstance(intent.get('conditions'), dict):
-                for field in ('total_units', 'assumed_total_gfa_m2'):
-                    if intent['conditions'].get(field) is None:
-                        intent['conditions'].pop(field, None)
-                if not intent['conditions']:
-                    intent.pop('conditions')
-        return intent
+        return json.loads(''.join(part['text'] for part in parts if not part.get('thought')),
+                          object_pairs_hook=unique_object, parse_constant=invalid_constant)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise SessionError('ax_invalid_model_response', 502) from None
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON key')
+        result[key] = value
+    return result
+
+
+def invalid_constant(value):
+    raise ValueError('non-finite JSON number')
+
+
+def normalize_intent(intent):
+    if isinstance(intent, dict):
+        intent = dict(intent)
+        for field in ('floor', 'step', 'conditions'):
+            if intent.get(field) is None:
+                intent.pop(field, None)
+        if isinstance(intent.get('conditions'), dict):
+            conditions = dict(intent['conditions'])
+            for field in ('total_units', 'assumed_total_gfa_m2'):
+                if conditions.get(field) is None:
+                    conditions.pop(field, None)
+            if conditions:
+                intent['conditions'] = conditions
+            else:
+                intent.pop('conditions', None)
+    return intent
+
+
+def interpret(message):
+    return normalize_intent(generate_json(message, PROMPT, SCHEMA))

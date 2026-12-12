@@ -158,7 +158,8 @@ def apply_preliminary(store, envelope, operation_id, intent):
 
 
 def execute(store, session_id, body):
-    if set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
+    composite = set(body) == {'operation_id', 'message', 'query_mode'} and body['query_mode'] == 'composite'
+    if not composite and set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
         raise SessionError('ax_invalid_request')
     operation_id = body['operation_id']
     if not isinstance(operation_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', operation_id):
@@ -168,18 +169,26 @@ def execute(store, session_id, body):
     intent = body.get('intent')
     if 'message' in body:
         message = body['message']
-        if (not isinstance(message, str) or not 0 < len(message.strip()) <= 1000
+        if (not isinstance(message, str) or not 0 < len(message.strip()) <= (4000 if composite else 1000)
                 or re.search(r'(?i)\b(?:[a-f0-9]{32}|[a-f0-9]{64})\b', message)):
             raise SessionError('ax_invalid_message')
+        if composite:
+            from .controller import execute_composite
+            return execute_composite(store, envelope, operation_id, message.strip(), execute_intent)
         intent = interpret(message.strip())
+    return execute_intent(store, envelope, operation_id, intent, from_message='message' in body)
+
+
+def execute_intent(store, envelope, operation_id, intent, *, from_message):
+    session_id = envelope['session_id']
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
     path = intent['path']
-    if 'message' in body and 'association_assumptions' in intent:
+    if from_message and 'association_assumptions' in intent:
         # A model interpretation is not confirmation of member count or allocation.
         raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
     if path == 'preliminary_apply':
-        if 'intent' not in body:
+        if from_message:
             raise SessionError('ax_development_approval_required', 422)
         return apply_preliminary(store, envelope, operation_id, intent)
     if path == 'ambiguous':

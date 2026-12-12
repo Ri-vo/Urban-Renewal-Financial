@@ -422,7 +422,12 @@ def report(snapshot):
     market = comparison.get('market') or {}
     observed = market.get('observations') or {}
     analysis = observed.get('analysis') or {}
-    reviewed_supply = market.get('reviewed_supply') or {}
+    market_failure = next((item.get('reason') for item in sections['limitations']
+                           if 'market' in item.get('purposes', []) or
+                           item.get('reason') == 'project_identity_conflict'), None)
+    reviewed_supply = market.get('reviewed_supply') or dict(
+        state='unsupported' if market.get('reason') == 'region_missing' else 'unavailable',
+        reason=market_failure or market.get('reason') or 'comparison_evidence_unavailable')
     supply = reviewed_supply.get('prototypes') or []
     supply_discovery = evidence_section.get('market') or {}
     development = sections['development']
@@ -444,7 +449,9 @@ def report(snapshot):
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
         dict(id='market_transactions', title='지역 실거래 표본 (조회 페이지)',
              rows=analysis.get('observations') or [], sample=analysis.get('summary'),
-             state=analysis.get('state') or market.get('state'), reason=market.get('reason'),
+             state=('unavailable' if market.get('reason') == 'market_retrieval_failed' or market_failure
+                    else analysis.get('state') or market.get('state')),
+             reason=market.get('reason') or market_failure,
              period=analysis.get('period'),
              sources=observed.get('sources'), filters=observed.get('filters')),
         dict(id='market_supply', title='검토된 최초 공급 사례', rows=[
@@ -480,7 +487,8 @@ def report(snapshot):
              status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
         dict(id='risk_reverse', title='현재 조건 역산 검토',
              rows=sections['risk'].get('reverse_results', []),
-             status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
+             status=sections['risk'].get('status') if sections['risk'].get('status') in ('unavailable', 'blocked') else None,
+             reason=sections['risk'].get('reason')),
         dict(id='pf_rates', title='PF 참고 금리 관측',
              rows=sections['pf'].get('observations', []),
              status=sections['pf'].get('status'), reason=sections['pf'].get('reason')),
@@ -490,8 +498,9 @@ def report(snapshot):
     ]
     tables.extend([
         dict(id='market_age_area', title='전용면적별 주변 노후·신축 거래가격 및 차이',
-             rows=standard['market_area_rows'], state=area_meta.get('market_state') or standard['market_state'],
-             reason=area_meta.get('market_reason') or area_meta.get('reason'),
+             rows=standard['market_area_rows'],
+             state=area_meta.get('market_state') or standard['market_state'] or ('unavailable' if market_failure else None),
+             reason=area_meta.get('market_reason') or area_meta.get('reason') or market_failure,
              period=area_meta.get('period'), sample_version=area_meta.get('sample_version'),
              sources=area_meta.get('market_sources'), filters=area_meta.get('filters'),
              cohort_basis=area_meta.get('cohort_basis'), coverage=area_meta.get('district_months'),
@@ -589,6 +598,10 @@ def report(snapshot):
         dict(id='risk_metric_gaps', title='미산정 지표 및 필요한 자료',
              rows=sections['risk'].get('metric_gaps', [])),
     ])
+    # Optional reference observations are shown only when actually returned.
+    optional_market_ids = {'market_competition', 'market_resupply', 'market_discovery'}
+    tables = [table for table in tables if table['id'] not in optional_market_ids or table['rows']]
+    extra_market_ids = [table['id'] for table in tables if table['id'] in optional_market_ids]
     for table in tables:
         table['rows'] = [display_row(row) for row in table['rows']]
         table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason')}))
@@ -613,7 +626,7 @@ def report(snapshot):
     return dict(title='통합 수주 사전검토서 (Standard)', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
-                    dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply','market_competition','market_resupply','market_discovery'], title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
+                    dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'] + extra_market_ids, title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
                     dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_cost_cases','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
                     dict(id='development', table_ids=['development_conditions','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
                     dict(id='financing', table_ids=['macro_reference','pf_rates'], title='외부 경제환경 및 PF', source_sections=['macro', 'pf']),
@@ -734,7 +747,7 @@ def review(reverse, context, envelope, operation_id, intent):
     supply = market.get('reviewed_supply') or {}
     history = (comparisons.get('construction_cost') or {}).get('contract_history') or {}
     for name, state, reason in (
-            ('market_transactions', market.get('state'), market.get('reason')),
+            ('market_transactions', 'unavailable' if market.get('reason') == 'market_retrieval_failed' else market.get('state'), market.get('reason')),
             ('market_area', area.get('market_state') or area.get('state'),
              area.get('market_reason') or area.get('reason')),
             ('market_supply', supply.get('state'), supply.get('reason')),

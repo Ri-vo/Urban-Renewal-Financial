@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import type { MarketLocation } from '../market/geographic-contract';
 import { SpatialAnalysisPanel } from '../spatial-studio/SpatialAnalysisPanel';
-import { AtlasMapCanvas, peninsulaOverview, type AtlasViewport } from './AtlasMapCanvas';
+import { AtlasMapCanvas, type AtlasViewport } from './AtlasMapCanvas';
 import { changedSelections, mergeParcels, officialParcelIds, recordSelectionConflicts, selectedMapArea, useSelectedParcelIds, ViewportRequests, viewportOverlaps, viewportStatus } from './atlas-viewport';
 import { viewportContains } from './atlas-spatial-cache';
 import { ParcelDetailRequests } from './parcel-details-requests';
@@ -14,6 +14,10 @@ import { StateBlock, type StateTone } from '../../shared/ui/StateBlock';
 import type { AtlasProject, AtlasProjects } from './catalog-contract';
 import type { Bounds } from './parcel-projection';
 
+
+// Initial discovery and default reset: approximately 500 m around the original Yongsan center.
+// The peninsula extent in AtlasMapCanvas only controls the minimum zoom.
+const defaultFocus: Bounds = [126.972, 37.53275, 126.978, 37.53725];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
@@ -124,7 +128,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     const [lon, lat] = projectFocus.position;
     return [lon - .0015, lat - .0012, lon + .0015, lat + .0012];
   }, [projectFocus]);
-  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? filterFocus ?? (active ? peninsulaOverview : null);
+  const focus = searchBounds ?? projectBounds ?? candidateBounds ?? filterFocus ?? (active ? defaultFocus : null);
   useEffect(() => {
     if (projectFocus) setSearchParcelsAt([]);
   }, [projectFocus, projectFocusRequest]);
@@ -543,7 +547,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
             <AtlasMapCanvas active={active} panelPadding={mapFull ? undefined : panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
-              resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? peninsulaOverview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
+              resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? defaultFocus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}

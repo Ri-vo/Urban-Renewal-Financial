@@ -182,6 +182,8 @@ STATUS_LABELS = {
     'unsupported': '지원 범위 외', 'unsupported_scope': '지원 대상 범위 외',
     'conflicting': '자료 상충', 'unconfirmed': '미확인',
     'assumed': '가정값', 'observed': '관측 자료',
+    'solved': '탐색 범위 내 조건 충족', 'all_feasible': '탐색 범위 전체 충족',
+    'infeasible': '탐색 범위 내 충족값 없음', 'incomplete': '탐색 미완료',
     'direct_contract_evidence': '직접 계약 근거', 'supported_benchmark': '비교 사례 근거',
     'conditional': '조건부 참고', 'applied_conditional': '조건부 대안에만 반영',
 }
@@ -216,6 +218,20 @@ REASON_LABELS = {
     'market_read_failed': '공급 공고 탐색 실패',
     'retained_disclosures_unavailable': '보존 도급공시 조회 실패',
     'session_source_snapshot_changed': '조회 판본 변경: 현재 기준안과 결합하지 않음',
+    'finance_cost_shock_basis_unavailable': '확인 가능한 금융비용 금액 또는 월별 이자 조건 부족',
+    'finance_cost_shock_no_positive_change': '증가시킬 양의 금융비용 금액 없음',
+    'finance_cost_shock_replay_failed': '변경 금융비용 계산 결과 확인 불가',
+    'finance_cost_shock_unavailable': '금융비용 변화 산정 불가',
+    'construction_shock_unavailable': '공사비 변화 산정 불가',
+    'compensation_revenue_or_cost_unavailable': '분양수입 또는 공사비 비교 조건 부족',
+    'compensation_revenue_basis_changed': '분양수입 비교 기준 불일치',
+    'compensation_finance_cost_unavailable': '금융비용 비교 조건 부족',
+    'compensation_margin_unavailable': '기존 부분 차액 산정 불가',
+    'compensation_no_positive_cost_change': '보전이 필요한 양의 비용 증가 없음',
+    'compensation_candidate_replay_failed': '보전 후보 재계산에서 목표 또는 비용 조건 불일치',
+    'complete_general_sale_prices_required': '전체 일반분양 가격·물량 및 수입 결속 필요',
+    'construction_duration_payment_basis_unavailable': '기존 공사비 지급 패턴 또는 일정 확인 필요',
+    'goal_metric_unavailable': '목표 지표 산정 조건 부족',
     'metric_unavailable': '산정에 필요한 자료 또는 조건 부족',
     'quantity_unavailable': '개발 물량 산정 자료 부족',
     'evidence_missing': '원천 자료 확인 필요',
@@ -228,6 +244,10 @@ REASON_LABELS = {
 SCENARIO_LABELS = {
     'construction_cost': '공사비 변동', 'sale_price': '일부 주택형 분양가격 변동',
     'schedule': '일정 변동', 'interest_rate': '금리 변동',
+    'finance_cost': '금융비용 변동', 'sale_price_level': '비용 증가분 보전 분양가',
+    'construction_duration': '공사기간 연장',
+    'sale_price_level_construction_cost': '공사비 증가분 보전 분양가',
+    'sale_price_level_finance_cost': '금융비용 증가분 보전 분양가',
 }
 
 
@@ -389,17 +409,29 @@ def economic_alternatives(economics, candidate, risk, binding):
                 baseline_binding=economics.get('binding'), alternative_ref=candidate.get('binding'),
                 scope=candidate.get('scope'))))
     # A default one-variable scenario is not the development candidate.
-    for index, item in enumerate(risk.get('sensitivity_results', [])):
+    items = [('sensitivity_results', index, item)
+             for index, item in enumerate(risk.get('sensitivity_results', []))]
+    if risk.get('reference_policy'):
+        compensation = [('reverse_results', index, item)
+                        for index, item in enumerate(risk.get('reverse_results', []))
+                        if item.get('kind') == 'sale_price_level' and item.get('comparison')]
+        # Prefer the cost shock and its compensation; the complete set remains in Risk.
+        if compensation:
+            items = compensation + items if alternatives else items[:1] + compensation + items[1:]
+    for field, index, item in items:
         if len(alternatives) >= 2:
             break
         rows = scenario_rows(item)
         if not any(row.get('delta') is not None and not row.get('reason') for row in rows):
             continue
-        alternatives.append(dict(id=item.get('kind'), title=SCENARIO_LABELS.get(item.get('kind'), '조건 변동'),
+        kind = item.get('kind')
+        identity = ('sale_price_level_' + item['source_scenario'] if kind == 'sale_price_level' else
+                    'construction_duration' if item.get('scenario_kind') == 'construction_duration' else kind)
+        alternatives.append(dict(id=identity, title=SCENARIO_LABELS.get(identity, SCENARIO_LABELS.get(kind, '조건 변동')),
             status=item.get('analysis_status'), baseline_binding=risk.get('binding'),
             review_binding=binding, terms=item.get('terms'), fixed_conditions=item.get('fixed_conditions'),
             scope=item.get('scope'), assumption_origin=item.get('assumption_origin'),
-            rows=rows, producer_ref=dict(section='risk', field='sensitivity_results', index=index),
+            rows=rows, producer_ref=dict(section='risk', field=field, index=index),
             association_burden=item.get('association_burden') or association_burden([], baseline_binding=None, alternative_ref=None)))
     burdens = [dict(alt['association_burden'], alternative_id=alt['id'], alternative_title=alt['title'])
                for alt in alternatives]
@@ -487,6 +519,8 @@ def report(snapshot):
              status=sections['risk'].get('status'), reason=sections['risk'].get('reason')),
         dict(id='risk_reverse', title='현재 조건 역산 검토',
              rows=sections['risk'].get('reverse_results', []),
+             reference_policy=sections['risk'].get('reference_policy'),
+             note='지원 경제지표의 참고 경계 및 비용 증가분 보전 조건. 수주 승인 기준 또는 시장가격 예측이 아님.',
              status=sections['risk'].get('status') if sections['risk'].get('status') in ('unavailable', 'blocked') else None,
              reason=sections['risk'].get('reason')),
         dict(id='pf_rates', title='PF 참고 금리 관측',
@@ -698,7 +732,8 @@ def review(reverse, context, envelope, operation_id, intent):
     candidate_finance = compare_development_finance(view, candidate, economics)
     pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
-                                   shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False))
+                                   shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False,
+                                   standard_review=True))
     # Producer operation IDs are transport metadata, not part of the review content.
     for item in (discovery, candidate, risk):
         item.pop('operation_id', None)

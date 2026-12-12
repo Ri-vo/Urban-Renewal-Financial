@@ -763,7 +763,37 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </div>}
       {page === 'spatial' && session && <div className="cv-page-tools">
         <DevelopmentPlanEvidence project={project} session={session} siteName={reviewLabel}
-          loading={busy && needsRefresh} open={evidenceOpen} onOpenChange={setEvidenceOpen} />
+          loading={busy && needsRefresh} open={evidenceOpen} onOpenChange={setEvidenceOpen}
+          spatialEvidence={
+            evidenceOpen && (spatialSelection || representativeParcel) ? (
+              <div className="cv-spatial-evidence cv-plan-section" key={session.session_id}>
+                <details className="cv-spatial-disclosure">
+                  <summary>{spatialSelection ? `필지 분석 · ${spatialSelection.split(',').length}필지` : '필지 분석 · 지역 대표 필지'}</summary>
+                  {representativeParcel && spatialSelection !== representativeParcel && (
+                    <button type="button" className="peak-button" onClick={() => updateSpatialSelection(representativeParcel)}>
+                      지역 대표 필지 선택
+                    </button>
+                  )}
+                  {spatialSelection && (
+                    <SpatialAnalysisPanel
+                      key={spatialSelection}
+                      selection={spatialSelection}
+                      onArea={(reference, selection) =>
+                        setSelectedParcelArea(reference === null ? undefined : { reference, selection })
+                      }
+                    />
+                  )}
+                </details>
+                {spatialSelection && (
+                  <details className="cv-spatial-disclosure" key={spatialSelection}>
+                    <summary>건축물 공공자료</summary>
+                    <BuildingHubPanel selection={spatialSelection} />
+                  </details>
+                )}
+              </div>
+            ) : null
+          }
+        />
       </div>}
     </div>}
     {session && reviewStage && !financeActive && page !== 'spatial' && <section className="cv-review-context" aria-label="현재 검토 대상">
@@ -948,35 +978,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               </button>
             )
           }
-          secondarySpatial={
-            page === 'spatial' && (spatialSelection || representativeParcel) ? (
-              <div className="cv-spatial-evidence" key={session.session_id}>
-                <details className="cv-spatial-disclosure">
-                  <summary>{spatialSelection ? `필지 분석 · ${spatialSelection.split(',').length}필지` : '필지 분석 · 지역 대표 필지'}</summary>
-                  {representativeParcel && spatialSelection !== representativeParcel && (
-                    <button type="button" className="peak-button" onClick={() => updateSpatialSelection(representativeParcel)}>
-                      지역 대표 필지 선택
-                    </button>
-                  )}
-                  {spatialSelection && (
-                    <SpatialAnalysisPanel
-                      key={spatialSelection}
-                      selection={spatialSelection}
-                      onArea={(reference, selection) =>
-                        setSelectedParcelArea(reference === null ? undefined : { reference, selection })
-                      }
-                    />
-                  )}
-                </details>
-                {spatialSelection && (
-                  <details className="cv-spatial-disclosure" key={spatialSelection}>
-                    <summary>건축물 공공자료</summary>
-                    <BuildingHubPanel selection={spatialSelection} />
-                  </details>
-                )}
-              </div>
-            ) : null
-          }
+
         />
       )}
     </div>

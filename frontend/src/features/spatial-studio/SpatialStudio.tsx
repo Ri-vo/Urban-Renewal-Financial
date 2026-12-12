@@ -158,7 +158,6 @@ export function SpatialStudio({
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
-  const [basisOpen, setBasisOpen] = useState(false);
   const [conditionsOpen, setConditionsOpen] = useState(false);
   const [showCompareDetails, setShowCompareDetails] = useState(false);
   const [showEmptyRows, setShowEmptyRows] = useState(false);
@@ -447,7 +446,7 @@ export function SpatialStudio({
           { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || summaryBasisArea != null,
             value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : summaryBasisArea != null ? <>{formatAreaDisplay(String(summaryBasisArea), 2)}㎡{provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : '총연면적 입력 후 자동',
             action: hasContractTotal || summaryBasisArea != null
-              ? inputAction('공사비 기준면적', true, () => { setBasisOpen(true); jumpTo(null, `${titleId}-basis`); })
+              ? inputAction('공사비 기준면적', true, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
           { key: 'units', label: '전체 세대수', filled: summaryTotalUnits != null,
             value: summaryTotalUnits != null ? <>{formatCountDisplay(summaryTotalUnits as number)}세대{provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
@@ -699,20 +698,18 @@ export function SpatialStudio({
             </div>
           </div>
 
-          {/* Collapsible Section: Development Area Details */}
           <div className="cv-spatial-collapsible">
-            <button
-              type="button"
-              className="cv-spatial-collapse-btn"
-              aria-expanded={areaDetailOpen}
-              onClick={() => setAreaDetailOpen(v => !v)}
-            >
-              <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '▾' : '▸'}</span>
-              <span>개발 면적 상세</span>
-            </button>
-
-            {areaDetailOpen && (
-              <div className="cv-spatial-detail-body">
+            <h3 className="cv-spatial-field-label">건축면적·건폐율</h3>
+            <div className="cv-spatial-detail-body">
+              <div className="cv-spatial-segmented" role="group" aria-label="건축면적 산정 방식">
+                {([['ratio', '건폐율로 산정'], ['area', '건축면적 입력']] as const).map(([mode, label]) => (
+                  <button key={mode} type="button" aria-pressed={draft.bcrMode === mode}
+                    disabled={primaryInputsDisabled} onClick={() => {
+                      if (draft.bcrMode === mode) return;
+                      patch({ bcrMode: mode, bcr: '', references: { ...draft.references, footprint: [] } });
+                    }}>{label}</button>
+                ))}
+              </div>
                 <div className="cv-spatial-two-inputs">
                   {(draft.gfaMode !== 'far' || draft.farMode === 'area') && (
                   <label className="cv-label">
@@ -803,23 +800,7 @@ export function SpatialStudio({
                           : '미산정'}
                     </strong>
                   </div>
-                  <div className="cv-spatial-bcr-meta">
-                    <span className="cv-tech">자동 산정</span>
-                    <button
-                      type="button"
-                      className="cv-link-button"
-                      disabled={primaryInputsDisabled}
-                      onClick={() =>
-                        patch({
-                          bcrMode: draft.bcrMode === 'area' ? 'ratio' : 'area',
-                          bcr: '',
-                          references: { ...draft.references, footprint: [] },
-                        })
-                      }
-                    >
-                      {draft.bcrMode === 'area' ? '건폐율로 역산' : '건축면적 직접 입력'}
-                    </button>
-                  </div>
+                  <span className="cv-tech">자동 산정</span>
                 </div>
 
                 {draft.gfaMode === 'direct' && (
@@ -856,10 +837,73 @@ export function SpatialStudio({
                   </div>
                 )}
 
+
+            </div>
+          </div>
+
+          <div className="cv-spatial-collapsible" id={`${titleId}-basis`}>
+            <h3 className="cv-spatial-field-label">공사비 기준면적</h3>
+              <div className="cv-spatial-detail-body">
+                {hasContractTotal ? (
+                  <p className="cv-tech">
+                    도급 총액이 직접 적용되어 있어 별도 공사비 기준면적 입력이 필요하지 않습니다.
+                  </p>
+                ) : (
+                  <>
+                    <label className="cv-label">
+                      <span className="peak-sr-only">공사비 기준면적 방식</span>
+                      <select
+                        className="cv-spatial-select"
+                        value={draft.basis}
+                        disabled={primaryInputsDisabled}
+                        onChange={e => patch({ basis: e.target.value })}
+                      >
+                        <option value="total_gfa_m2">총연면적 사용</option>
+                        <option value="explicit">별도 면적 지정</option>
+                        <option value="">미지정</option>
+                      </select>
+                    </label>
+                    {draft.basis === 'total_gfa_m2' && (
+                      <p className="cv-tech">
+                        {previewTotalGfa !== null
+                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡ · 적용 단가 기준과 호환되는 경우`
+                          : '총연면적 확인 후 자동 적용됩니다.'}
+                      </p>
+                    )}
+                    {draft.basis === 'explicit' && (
+                      <label className="cv-label">
+                        <span>별도 공사비 기준면적 (㎡)</span>
+                        <span className="cv-input">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={draft.area.construction_basis_area_m2}
+                            disabled={primaryInputsDisabled}
+                            placeholder="면적 입력"
+                            onChange={e => patchArea('construction_basis_area_m2', e.target.value)}
+                          />
+                          <span aria-hidden="true">㎡</span>
+                        </span>
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
+          </div>
+
+          <div className="cv-spatial-collapsible">
+            <button type="button" className="cv-spatial-collapse-btn"
+              aria-expanded={areaDetailOpen}
+              onClick={() => setAreaDetailOpen(v => !v)}>
+              <span className="cv-spatial-chevron" aria-hidden="true">{areaDetailOpen ? '▾' : '▸'}</span>
+              <span>용도별 면적 상세 산정</span>
+            </button>
+            {areaDetailOpen && (
+              <div className="cv-spatial-detail-body">
                 <div className="cv-spatial-method-block">
                   <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
                     aria-pressed={draft.gfaMode === 'components'} onClick={() => switchGfaMode('components')}>
-                    구성 면적 합계 방식
+                    구성 면적 합계 방식 적용
                   </button>
                   <p className="cv-tech">용도별 면적과 지하 연면적이 확인된 경우 사용합니다.</p>
                 </div>
@@ -927,68 +971,7 @@ export function SpatialStudio({
                     <p className="cv-tech">구성 면적이 확인되지 않은 경우 0으로 처리하지 않습니다.</p>
                   </div>
                 )}
-              </div>
-            )}
-          </div>
 
-          {/* Collapsible Section: Construction Basis */}
-          <div className="cv-spatial-collapsible" id={`${titleId}-basis`}>
-            <button
-              type="button"
-              className="cv-spatial-collapse-btn"
-              aria-expanded={basisOpen}
-              onClick={() => setBasisOpen(v => !v)}
-            >
-              <span className="cv-spatial-chevron" aria-hidden="true">{basisOpen ? '▾' : '▸'}</span>
-              <span>공사비 기준면적</span>
-            </button>
-
-            {basisOpen && (
-              <div className="cv-spatial-detail-body">
-                {hasContractTotal ? (
-                  <p className="cv-tech">
-                    도급 총액이 직접 적용되어 있어 별도 공사비 기준면적 입력이 필요하지 않습니다.
-                  </p>
-                ) : (
-                  <>
-                    <label className="cv-label">
-                      <span className="peak-sr-only">공사비 기준면적 방식</span>
-                      <select
-                        className="cv-spatial-select"
-                        value={draft.basis}
-                        disabled={primaryInputsDisabled}
-                        onChange={e => patch({ basis: e.target.value })}
-                      >
-                        <option value="total_gfa_m2">총연면적 사용</option>
-                        <option value="explicit">별도 면적 지정</option>
-                        <option value="">미지정</option>
-                      </select>
-                    </label>
-                    {draft.basis === 'total_gfa_m2' && (
-                      <p className="cv-tech">
-                        {previewTotalGfa !== null
-                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡ · 적용 단가 기준과 호환되는 경우`
-                          : '총연면적 확인 후 자동 적용됩니다.'}
-                      </p>
-                    )}
-                    {draft.basis === 'explicit' && (
-                      <label className="cv-label">
-                        <span>별도 공사비 기준면적 (㎡)</span>
-                        <span className="cv-input">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={draft.area.construction_basis_area_m2}
-                            disabled={primaryInputsDisabled}
-                            placeholder="면적 입력"
-                            onChange={e => patchArea('construction_basis_area_m2', e.target.value)}
-                          />
-                          <span aria-hidden="true">㎡</span>
-                        </span>
-                      </label>
-                    )}
-                  </>
-                )}
               </div>
             )}
           </div>

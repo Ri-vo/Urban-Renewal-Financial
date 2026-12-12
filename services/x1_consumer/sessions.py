@@ -82,6 +82,36 @@ class SessionStore:
         with self._lock:
             return dict(session_id=session_id,event_version=self._events.get(session_id,0),view=self._get(session_id).view())
 
+    def check_review_binding(self, original):
+        """Include sequence and calculation state, which can change before the event advances."""
+        if self.get(original['session_id']) != original:
+            raise SessionError('risk_baseline_changed', 409)
+
+    def detached_review_calculation(self, original):
+        """Return a Finance view from a private Pipeline, without publishing any fields."""
+        from services.review_ui.atlas_parcels import InventoryUnavailable
+        session_id = original['session_id']
+        with self._lock:
+            self.check_review_binding(original)
+            pipeline = self._get(session_id)
+            if pipeline.pending is not None or pipeline.flow_pending is not None:
+                return None, 'canonical_calculation_pending'
+            detached = pipeline._execution_snapshot()
+        try:
+            ticket = detached.begin()
+        except SessionError as error:
+            return None, error.code
+        except InventoryUnavailable:
+            return None, 'pf_evidence_changed_or_unavailable'
+        except (ValueError, KeyError, TypeError) as error:
+            return None, str(error) if isinstance(error, ValueError) else 'invalid_finance_inputs'
+        self._execute(detached, ticket)
+        view = detached.view()
+        if view['calculation_state'] != 'current':
+            error = view['calculation_error']
+            return None, (error.get('code') if isinstance(error, dict) else error) or 'calculation_failed'
+        return view, None
+
     def _get(self, session_id):
         if session_id not in self._sessions:
             raise SessionError('session_not_found',404)
@@ -221,7 +251,7 @@ class SessionStore:
             return deepcopy(reply)
 
     def run_fixed_stress(self, baseline, operation_id, terms, *, automatic=False):
-        from .fixed_stress import run
+        from .fixed_stress import mark_automatic, run
         # Server-only provenance flag; the existing direct API retains its contract.
         if type(automatic) is not bool:
             raise SessionError('invalid_stress_request')
@@ -281,8 +311,7 @@ class SessionStore:
             if result['state'] == 'calculated':
                 if automatic:
                     # Record the actual origin before returning or caching the result.
-                    result['assumption_provenance'].update(
-                        source='ax_default_scenario', actor='ax_server', user_confirmed=False)
+                    mark_automatic(result)
                 result['run_id'] = digest(dict(baseline=baseline, operation_id=operation_id,
                                                calculation=result['run_id']))
             reply = dict(pending, result=result)

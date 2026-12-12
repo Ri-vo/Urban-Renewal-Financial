@@ -475,7 +475,8 @@ def finalize_legal_constraints(application, quantity):
     return application
 
 
-def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None):
+def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None,
+                         report_baseline=None):
     purposes = _purposes(intent)
     view = envelope['view']
     source = view.get('source') or {}
@@ -658,7 +659,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     finance = None
     if {'construction_cost', 'public_sale_revenue'} & purposes:
         try:
-            finance = session.calculate(request, session.binding(request))
+            if report_baseline is not None and request == view['request']:
+                finance = report_baseline.result
+                if finance is None:
+                    missing.append(report_baseline.provenance['reason'])
+            else:
+                finance = session.calculate(request, session.binding(request))
         except (ValueError, TypeError, KeyError):
             missing.append('valid_finance_inputs')
             limitations.append('Finance calculation is unavailable for the supplied inputs.')
@@ -711,7 +717,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         approval_request['budget']['base_evidence']['general_sale'] = dict(
             status='unknown', source_ref=None, as_of=None, vat_basis='unknown', note=None)
         approval_scope = 'development_conditions_excluding_notice_reference_prices'
-    if legal_conflict:
+    if report_baseline is not None:
+        approval_reason = 'read_only_report'
+    elif legal_conflict:
         approval_reason = 'conditional_legal_limit_conflicts_with_requested_or_fixed_condition'
     elif quantity is None or finance is None and {'construction_cost', 'public_sale_revenue'} & purposes:
         approval_reason = 'candidate_validation_unavailable'

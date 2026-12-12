@@ -10,7 +10,7 @@ from services.data_adapter.service import digest
 from services.review_ui.pf_adoption import validate_calculation_bound
 from services.review_ui.pf_evidence import query as pf_query
 from services.x1_consumer.comparison import _changed_paths
-from services.x1_consumer.fixed_stress import metrics as stress_metrics
+from services.x1_consumer.fixed_stress import mark_automatic, metrics as stress_metrics, run as run_stress
 from services.x1_consumer.p33 import exact, integer, target, impact
 from services.x1_consumer.project_schedule import general_sale_weights
 from services.x1_consumer.session import binding, calculate, _expected_payment_pattern_bps
@@ -190,20 +190,25 @@ def delta_rows(before, after, before_gaps=None, after_gaps=None):
     return rows
 
 
+def shortfall_timing(result):
+    periods = result.get('periods')
+    positive = [row for row in periods or [] if row.get('cash_deficit', 0) > 0]
+    if positive:
+        return max(positive, key=lambda row: row['cash_deficit'])['month'], 'available'
+    return None, 'no_shortfall' if periods is not None else 'unavailable'
+
+
 def with_timing(result):
     out = impact(result)
     values = stress_metrics(result)
     for name in ('first_shortfall_month', 'first_shortfall_amount',
                  'pre_financing_first_shortfall_month', 'pre_financing_max_shortfall_month'):
         out['metrics'][name] = values.get(name)
-    rows = result.get('periods') or []
-    positive = [row for row in rows if row.get('cash_deficit', 0) > 0]
-    out['metrics']['maximum_cash_deficit_month'] = max(
-        positive, key=lambda row: row['cash_deficit'])['month'] if positive else None
+    max_month, timing_status = shortfall_timing(result)
+    out['metrics']['maximum_cash_deficit_month'] = max_month
     out['project_cash_flow'] = result.get('project_cash_flow')
     out['pre_financing_summary'] = result.get('pre_financing_summary')
-    out['shortfall_timing_status'] = ('available' if positive else 'no_shortfall'
-                                     if result.get('periods') is not None else 'unavailable')
+    out['shortfall_timing_status'] = timing_status
     return out
 
 
@@ -534,7 +539,7 @@ def fixed_value_checks(view, values):
             for key, value in sorted(values.items())]
 
 
-def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
+def produce(reverse, envelope, context, intent, rules, *, allow_approval=True, standard_read_only=False):
     """One producer; diagnosis and report reuse the returned typed results."""
     fixed_values = intent.get('fixed_values', {})
     fixed = set(intent.get('fixed', [])) | set(fixed_values)
@@ -553,9 +558,15 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
                          for key in intent['search_bounds'])
         allowed &= named
     sensitivity, reversals = [], []
-    baseline = json.loads(json.dumps(context['baseline']))
-    if baseline['event_version'] != envelope['event_version']:
-        raise SessionError('risk_baseline_changed', 409)
+    if standard_read_only:
+        if allow_approval or rules or intent != dict(path='diagnose',
+                allowed_variables=['construction_cost', 'schedule'], fixed=intent.get('fixed')):
+            raise SessionError('ax_invalid_standard_review_policy')
+        baseline = None
+    else:
+        baseline = json.loads(json.dumps(context['baseline']))
+        if baseline['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
     view = envelope['view']
     metrics = context['current']['metrics']
     mismatch = fixed_value_checks(view, fixed_values)
@@ -616,10 +627,18 @@ def produce(reverse, envelope, context, intent, rules, *, allow_approval=True):
         if metrics.get('cost_before_finance') is not None:
             terms = dict(version='fixed-stress-1', mode='cost_only', construction_increase_percent=10,
                          receipt_delay_months=0, sales_start={}, streams=[], financing_fixed=True)
+            if standard_read_only:
+                try:
+                    stress = dict(result=mark_automatic(run_stress(view, terms)))
+                except (ValueError, KeyError, TypeError) as error:
+                    stress = dict(result=dict(state='not_calculable',
+                        reason=str(error) if isinstance(error, ValueError) else 'invalid_stress_input'))
+            else:
+                stress = attempt(lambda: store.run_fixed_stress(
+                    baseline, operation_id(baseline, 'auto-stress', terms), terms, automatic=True))
+            stress_reason = ((stress.get('result') or {}).get('reason') if standard_read_only else None)
             sensitivity.append(dict(kind='construction_cost', terms=terms,
-                                    result=attempt(lambda: store.run_fixed_stress(
-                                        baseline, operation_id(baseline, 'auto-stress', terms), terms,
-                                        automatic=True)),
+                                    result=stress, **({'reason': stress_reason} if stress_reason else {}),
                                     assumption_origin='ax_default_scenario', user_confirmed=False,
                                     scope='hypothetical_cost_shock_financing_held_fixed'))
         else:

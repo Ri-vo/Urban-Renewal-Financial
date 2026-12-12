@@ -190,6 +190,8 @@ def execute(store, session_id, body):
             path == 'adjust' and set(intent) & {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives', 'price_row_id',
                                 'sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values'}):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
+        if path == 'review':
+            return result  # The report checks the full binding after materialization.
         if path == 'preliminary':
             result['association_burden'] = preliminary_association(envelope['view'], result)
         if store.get(session_id)['event_version'] != envelope['event_version']:

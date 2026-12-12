@@ -1,5 +1,6 @@
 """C5: bounded, read-only economic reference cases for the Standard report."""
 from copy import deepcopy
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from fractions import Fraction
 from time import monotonic
@@ -7,9 +8,14 @@ from time import monotonic
 from domain.finance.dev1_model import ContractError
 from domain.finance import p33_underwriting as p33_engine
 from services.data_adapter.service import digest
+from services.review_ui.atlas_parcels import InventoryUnavailable
+from services.review_ui.pf_adoption import validate_calculation_bound
+from services.x1_consumer.client import valid_view
 from services.x1_consumer.fixed_stress import increase_construction
+from services.x1_consumer.risk import validate_analysis_view
 from services.x1_consumer.session import binding, calculate, _expected_payment_pattern_bps
-from services.x1_consumer.p33 import exact, model_for, evaluate_candidate
+from services.x1_consumer.p33 import analysis_inputs, exact, model_for, evaluate_candidate
+from services.x1_consumer.sessions import SessionError
 
 from .association import scenario_rows
 from .economics import (COVERAGE, decimal, delta_rows, produce, scenario_result,
@@ -23,6 +29,88 @@ PLAN_FIXED = ['development_scale', 'general_sale_units', 'housing_units', 'total
 BEFORE = 'scoped_margin_before_finance'
 AFTER = 'scoped_margin_after_finance'
 FINANCE_COVERAGE = 'construction_and_financing_cost_coverage_ratio'
+
+
+@dataclass(frozen=True)
+class ReviewBaseline:
+    """Report-owned data. Consumers read the calculation view and never publish it."""
+    view: dict | None
+    provenance: dict
+    analysis: dict | None
+
+    @property
+    def result(self):
+        return self.view['result'] if self.view is not None else None
+
+    @property
+    def reference(self):
+        return {key: self.provenance[key] for key in (
+            'origin', 'session_binding', 'calculation_binding', 'calculation_sequence',
+            'registered_session_result', 'report_approval_eligible')}
+
+    def check_binding(self, store, envelope):
+        if self.provenance['origin'] == 'detached_report' and self.view is not None:
+            try:
+                validate_calculation_bound(self.view)
+            except (SessionError, InventoryUnavailable):
+                raise SessionError('risk_baseline_changed', 409) from None
+        store.check_review_binding(envelope)
+
+
+def review_baseline(store, envelope, report_binding):
+    view = envelope['view']
+    request = view['request']
+    result = view.get('result') or {}
+    origin, reason = 'not_executed', None
+    project = (view.get('source') or {}).get('project_review') or {}
+    if project.get('identity_conflict'):
+        selected, reason = None, 'project_identity_conflict'
+    elif (view['snapshot_id'] != view['source']['snapshot_id']
+          or view['mapping']['snapshot_id'] != view['snapshot_id']
+          or view['mapping']['plan_site_id'] != request['plan']['site_id']):
+        selected, reason = None, 'invalid_run_binding'
+    elif view['source_state'] not in ('ready', 'partial', 'missing_fields'):
+        selected, reason = None, 'source_state_requires_explicit_refresh_or_fallback_selection'
+    elif view['calculation_state'] == 'current' and valid_view(view) and result.get('status') in (
+            'calculated', 'blocked_missing_inputs'):
+        selected, origin = view, 'canonical'
+    else:
+        selected, reason = store.detached_review_calculation(envelope)
+        if selected is not None:
+            origin = 'detached_report'
+            if (any(selected[key] != view[key] for key in ('request', 'revision', 'snapshot_id', 'mapping'))
+                    or selected['request_sequence'] != view['request_sequence'] + 1
+                    or not valid_view(selected)
+                    or selected['result'].get('status') not in ('calculated', 'blocked_missing_inputs')):
+                selected, reason = None, 'invalid_run_binding'
+        elif reason == 'canonical_calculation_pending':
+            origin = 'canonical_pending'
+    analysis, analysis_reason = None, reason
+    if selected is not None:
+        try:
+            validate_analysis_view(selected)
+            analysis = analysis_inputs(selected)
+        except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            analysis_reason = str(error) if isinstance(error, ValueError) else 'risk_baseline_not_calculable'
+    selected_result = selected['result'] if selected is not None else {}
+    provenance = dict(
+        origin=origin, reason=reason, session_binding=report_binding,
+        canonical_calculation_state=view['calculation_state'],
+        registered_session_result=origin == 'canonical',
+        report_approval_eligible=False, session_updated=False,
+        calculation_sequence=selected['request_sequence'] if selected is not None else None,
+        calculation_binding=selected_result.get('binding'), finance_status=selected_result.get('status'),
+        analysis_eligible=analysis is not None, analysis_reason=analysis_reason,
+        assumptions=dict(
+            base_evidence=request['budget']['base_evidence'],
+            direct_construction=request.get('p33_construction_total'),
+            construction_benchmark=request.get('construction_benchmark'),
+            sale_price_adoption=request.get('p32_price_adoptions', request.get('p32_price_adoption')),
+            finance_cost=request['finance'].get('cost_assumption'),
+            financing_terms=request['finance'].get('loan'),
+            quantity_evidence=dict(status=request['plan'].get('evidence_status'),
+                                   ids=request['plan'].get('evidence_ids'))))
+    return ReviewBaseline(selected, provenance, analysis)
 
 
 def blocked(kind, reason, **extra):
@@ -308,7 +396,7 @@ def standard_produce(reverse, envelope, context):
     base = view['result']
     result = produce(reverse, envelope, context,
                      dict(path='diagnose', allowed_variables=['construction_cost', 'schedule'],
-                          fixed=PLAN_FIXED), [], allow_approval=False)
+                          fixed=PLAN_FIXED), [], allow_approval=False, standard_read_only=True)
     sensitivity, reversals = result['sensitivity'], result['reversals']
     for item in sensitivity:
         item['assumption_origin'] = POLICY

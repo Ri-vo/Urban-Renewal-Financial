@@ -237,6 +237,13 @@ def increase_construction(request, pct):
                     f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
 
 
+def mark_automatic(result):
+    if result['state'] == 'calculated':
+        result['assumption_provenance'].update(
+            source='ax_default_scenario', actor='ax_server', user_confirmed=False)
+    return result
+
+
 def run(view, terms, cost=True, delay=True):
     """Terms are explicit user assumptions bound externally to the baseline run."""
     base = view.get('result')

@@ -264,9 +264,8 @@ def prepare_baseline(view):
     return _basis(view), summary_values(view), first_shortfall(view)
 
 
-def baseline_reference(envelope):
-    """Use the live store envelope, never a caller-supplied calculation payload."""
-    view = envelope['view']
+def validate_analysis_view(view):
+    """Check analysis eligibility without issuing a registered run reference."""
     from services.review_ui.pf_adoption import validate_calculation_bound
     try:
         validate_calculation_bound(view)
@@ -279,6 +278,12 @@ def baseline_reference(envelope):
         margin = summary_values(view)['scoped_margin_after_finance']
         if type(margin) is not int:
             raise ValueError('invalid_run_result')
+
+
+def baseline_reference(envelope):
+    """Use the live store envelope, never a caller-supplied calculation payload."""
+    view = envelope['view']
+    validate_analysis_view(view)
     identity = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                     run=run_context(view))
     return dict(identity, run_id=digest(identity))

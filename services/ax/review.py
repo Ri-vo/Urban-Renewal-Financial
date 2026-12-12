@@ -11,9 +11,10 @@ from services.x1_consumer.sessions import SessionError
 from .association import association_burden, LIMITATION
 from .comparables import collect
 from .diagnose import diagnose
-from .economics import pf_reference, delta_rows
+from .economics import pf_reference, delta_rows, shortfall_timing
 from .evidence import evidence
 from .preliminary import legal_evidence, preliminary_workflow
+from .standard_economics import review_baseline
 
 
 METRICS = {
@@ -56,19 +57,51 @@ def current_finance(view):
     return finance_section(run, 'current_session')
 
 
-def finance_section(run, scope):
+BASELINE_CASH_FLOW = {
+    'additional_funding_required': ('추가 조달 필요액', 'KRW'),
+    'remaining_funds': ('잔여 자금', 'KRW'),
+    'closing_cash': ('기말 자금잔액', 'KRW'),
+    'interest_paid': ('월별 이자비용 합계', 'KRW'),
+    'first_shortfall_amount': ('첫 자금부족액', 'KRW'),
+    'pre_financing_first_shortfall_month': ('금융비 전 첫 부족 시점', 'month'),
+}
+
+
+def finance_section(run, scope, *, standard_baseline=False):
     if not run or run.get('status') not in ('calculated', 'blocked_missing_inputs'):
-        return unavailable('eligible_finance_result_required', scope=scope)
+        return unavailable((run or {}).get('reason') or 'eligible_finance_result_required', scope=scope)
     values = metrics(run)
     gaps = run.get('unavailable_metrics') or {}
+    # X1 records ledger-wide dependencies under periods/project_cash_flow.
+    inherited_gaps = {
+        'pre_financing_max_cash_shortfall': 'project_cash_flow',
+        'pre_financing_max_shortfall_month': 'project_cash_flow',
+        'maximum_cash_deficit': 'periods',
+        'closing_cash': 'periods',
+        'interest_paid': 'periods',
+        'first_shortfall_amount': 'periods',
+        'first_shortfall_month': 'periods',
+        'pre_financing_first_shortfall_month': 'project_cash_flow',
+        'maximum_cash_deficit_month': 'periods',
+        'construction_and_financing_cost_coverage_ratio': 'scoped_margin_after_finance',
+    }
+    fields = METRICS
+    if standard_baseline:
+        values['maximum_cash_deficit_month'], timing_status = shortfall_timing(run)
+        fields = {**METRICS, **BASELINE_CASH_FLOW}
     rows = []
-    for key, (label, unit) in METRICS.items():
+    for key, (label, unit) in fields.items():
         value = None if key in gaps else values.get(key)
+        gap = gaps.get(key) or gaps.get(inherited_gaps.get(key)) or {}
+        if (standard_baseline and timing_status == 'no_shortfall'
+                and key in ('first_shortfall_month', 'maximum_cash_deficit_month')):
+            rows.append(dict(metric=key, label=label, unit=unit, value=None,
+                             status='not_applicable', reason='no_modeled_cash_shortfall', missing_inputs=[]))
+            continue
         rows.append(dict(metric=key, label=label, unit=unit, value=value,
                          status='supported' if value is not None else 'unavailable',
-                         reason=(gaps.get(key) or {}).get('reason') if key in gaps else
-                                'metric_unavailable' if value is None else None,
-                         missing_inputs=(gaps.get(key) or {}).get('missing_inputs', [])))
+                         reason=None if value is not None else gap.get('reason') or run.get('reason') or 'metric_unavailable',
+                         missing_inputs=gap.get('missing_inputs', []) if value is None else []))
     usable = sum(row['value'] is not None for row in rows)
     return dict(status='supported' if usable == len(rows) else 'partial' if usable else 'unavailable',
                 scope=scope, binding=run.get('binding'), rows=rows,
@@ -242,6 +275,11 @@ REASON_LABELS = {
     'complete_general_sale_prices_required': '전체 일반분양 가격·물량 및 수입 결속 필요',
     'construction_duration_payment_basis_unavailable': '기존 공사비 지급 패턴 또는 일정 확인 필요',
     'goal_metric_unavailable': '목표 지표 산정 조건 부족',
+    'canonical_calculation_pending': '세션 계산 진행 중',
+    'invalid_run_binding': '세션 입력 또는 계산 결과 결속 불일치',
+    'source_state_requires_explicit_refresh_or_fallback_selection': '세션 원천 자료 갱신 또는 대체 자료 확인 필요',
+    'candidate_finance_same_as_baseline': '기준안과 동일한 계산 입력',
+    'no_modeled_cash_shortfall': '산정한 기간 내 자금부족 없음',
     'metric_unavailable': '산정에 필요한 자료 또는 조건 부족',
     'quantity_unavailable': '개발 물량 산정 자료 부족',
     'evidence_missing': '원천 자료 확인 필요',
@@ -408,12 +446,13 @@ def compare_development_finance(view, candidate, economics):
         except (ValueError, TypeError, KeyError):
             compatible = False
     if compatible:
-        before = {row['metric']: row['value'] for row in economics.get('rows', [])}
         after = {row['metric']: row['value'] for row in candidate_finance.get('rows', [])}
+        before = {row['metric']: row['value'] for row in economics.get('rows', []) if row['metric'] in after}
         candidate_finance['comparison_to_current'] = delta_rows(
             before, after, economics.get('unavailable_metrics'), candidate_finance.get('unavailable_metrics'))
     elif candidate_request:
-        candidate_finance['comparison_reason'] = 'candidate_comparison_basis_unconfirmed'
+        candidate_finance['comparison_reason'] = (
+            (economics.get('baseline_context') or {}).get('reason') or 'candidate_comparison_basis_unconfirmed')
     return candidate_finance
 
 
@@ -431,12 +470,14 @@ def economic_alternatives(economics, candidate, risk, binding):
     """At most two report alternatives, sharing existing producer results and baselines."""
     alternatives = []
     if candidate.get('comparison_to_current'):
+        baseline_binding = economics.get('baseline_reference') or economics.get('binding')
         alternatives.append(dict(id='development', title='미채택 개발 대안',
-            status=candidate.get('status'), baseline_binding=economics.get('binding'),
+            status=candidate.get('status'), baseline_binding=baseline_binding,
             alternative_binding=candidate.get('binding'), scope=candidate.get('scope'),
             rows=candidate['comparison_to_current'],
             association_burden=association_burden(candidate['comparison_to_current'],
-                baseline_binding=economics.get('binding'), alternative_ref=candidate.get('binding'),
+                baseline_binding=baseline_binding,
+                alternative_ref=candidate.get('binding'),
                 scope=candidate.get('scope'))))
     # A default one-variable scenario is not the development candidate.
     items = [('sensitivity_results', index, item)
@@ -537,7 +578,13 @@ def report(snapshot):
         dict(id='current_economics', title='현재 검토조건의 지원 경제지표',
              rows=sections['economics'].get('rows', []),
              binding=sections['economics'].get('binding'), status=sections['economics'].get('status'),
-             reason=sections['economics'].get('reason'), missing_inputs=sections['economics'].get('missing_inputs', [])),
+             reason=sections['economics'].get('reason'), missing_inputs=sections['economics'].get('missing_inputs', []),
+             baseline_context=sections['economics'].get('baseline_context'),
+             calculation_note={
+                 'detached_report': '현재 세션 입력으로 보고서용 계산을 수행했습니다. 세션 저장 및 채택 상태는 유지됩니다.',
+                 'canonical': '현재 세션에 결속된 기존 계산 결과를 재사용했습니다.',
+                 'canonical_pending': '현재 세션의 계산이 진행 중입니다. 완료 후 다시 검토할 수 있습니다.',
+             }.get((sections['economics'].get('baseline_context') or {}).get('origin'))),
         dict(id='candidate_economics', title='미채택 개략 후보의 지원 경제지표',
              rows=sections['candidate_economics'].get('rows', []),
              notice_price_reference=sections['candidate_economics'].get('notice_price_reference'),
@@ -701,8 +748,9 @@ def report(snapshot):
                    if row.get('month') is not None and row.get('cash_deficit') is not None]
     if cash_points:
         charts.append(dict(id='current_cash_deficit', table_id='current_economics', kind='line', x_unit='month', y_unit='KRW',
-                           points=cash_points, scope='current_session_only',
-                           binding=sections['economics'].get('binding')))
+                           points=cash_points, scope=sections['economics'].get('scope', 'current_session_only'),
+                           binding=sections['economics'].get('binding'),
+                           baseline_reference=sections['economics'].get('baseline_reference')))
     return dict(title='통합 수주 사전검토서 (Standard)', tables=tables, charts=charts,
                 sections=[
                     dict(id='profile', table_ids=['project_profile'], title='사업 규모 및 현황', source_sections=['profile', 'evidence']),
@@ -766,8 +814,8 @@ def review(reverse, context, envelope, operation_id, intent):
     project = source.get('project_review') or {}
     catalog_id = project.get('catalog_id')
     binding = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
-                   revision=view.get('revision'), source_snapshot=view.get('snapshot_id'),
-                   source_version=source.get('source_version'), site_id=plan.get('site_id'),
+                   revision=view.get('revision'), request_sequence=view.get('request_sequence'),
+                   source_snapshot=view.get('snapshot_id'), source_version=source.get('source_version'), site_id=plan.get('site_id'),
                    catalog_id=catalog_id, reference_date=plan.get('reference_date'),
                    input_hash=digest(request))
     identity_conflict = bool(project.get('identity_conflict'))
@@ -802,7 +850,19 @@ def review(reverse, context, envelope, operation_id, intent):
                              reference_only=discovery)
     if identity_conflict:
         discovery = unavailable('project_identity_conflict')
-    economics = attempt(lambda: current_finance(view))
+    baseline = review_baseline(reverse.store, envelope, binding)
+    provenance = baseline.provenance
+    scope = 'detached_report_current_inputs' if provenance['origin'] == 'detached_report' else 'current_session'
+    economics = (finance_section(baseline.result, scope, standard_baseline=True)
+                 if baseline.result is not None else unavailable(provenance['reason'], rows=[
+                     dict(metric=key, label=label, unit=unit, value=None, status='unavailable',
+                          reason=provenance['reason'], missing_inputs=[])
+                     for key, (label, unit) in {**METRICS, **BASELINE_CASH_FLOW}.items()]))
+    economics['baseline_context'] = provenance
+    economics['baseline_reference'] = baseline.reference
+    if baseline.result is not None:
+        economics.update(project_cash_flow=baseline.result.get('project_cash_flow'),
+                         no_modeled_cash_shortfall=baseline.result.get('no_modeled_cash_shortfall'))
     # A separate preliminary preview is useful only if a core total is absent.
     present = {row['metric'] for row in economics.get('rows', []) if row['value'] is not None}
     candidate = (unavailable('project_identity_conflict') if identity_conflict else
@@ -815,12 +875,15 @@ def review(reverse, context, envelope, operation_id, intent):
             reverse, None, envelope, operation_id,
             dict(path='preliminary', purposes=['construction_cost', 'construction_duration',
                                                'development_scale', 'market', 'public_sale_revenue']),
-            shared_comparisons=comparisons))
-    candidate_finance = compare_development_finance(view, candidate, economics)
+            shared_comparisons=comparisons, report_baseline=baseline))
+    if candidate.get('candidate_request') == request:
+        candidate_finance = dict(status='not_requested', reason='candidate_finance_same_as_baseline')
+    else:
+        candidate_finance = compare_development_finance(view, candidate, economics)
     pf = unavailable('project_identity_conflict') if identity_conflict else attempt(lambda: pf_reference(catalog_id))
     risk = attempt(lambda: diagnose(reverse, None, envelope, operation_id, dict(path='diagnose'),
                                    shared_comparisons=(comparisons, failures), shared_pf=pf, allow_approval=False,
-                                   standard_review=True))
+                                   standard_review=True, standard_baseline=baseline))
     # Producer operation IDs are transport metadata, not part of the review content.
     for item in (discovery, candidate, risk):
         item.pop('operation_id', None)
@@ -919,5 +982,7 @@ def review(reverse, context, envelope, operation_id, intent):
     has_values = bool(profile_values or comparable_values or market_values or
                       any(row['value'] is not None for item in (economics, candidate_finance)
                           for row in item.get('rows', [])) or pf.get('observations') or current_legal.get('evidence'))
-    return dict(path='review', status='partial' if has_values else 'blocked', status_scope='standard_report',
-                operation_id=operation_id, snapshot=snapshot, report=report(snapshot))
+    result = dict(path='review', status='partial' if has_values else 'blocked', status_scope='standard_report',
+                  operation_id=operation_id, snapshot=snapshot, report=report(snapshot))
+    baseline.check_binding(reverse.store, envelope)
+    return result

@@ -245,9 +245,9 @@ def diagnosis_status(metrics, comparisons, conflicts, limitations, sensitivity, 
 
 
 def diagnose(reverse, context, envelope, request_id, intent, *, shared_comparisons=None, shared_pf=None, allow_approval=True,
-             standard_review=False):
+             standard_review=False, standard_baseline=None):
     rules = validate_intent(intent)
-    if standard_review and (intent != {'path': 'diagnose'} or allow_approval):
+    if standard_review and (intent != {'path': 'diagnose'} or allow_approval or standard_baseline is None):
         raise SessionError('ax_invalid_standard_review_policy')
     target_metrics = {rule['metric'] for rule in rules}
     view = envelope['view']
@@ -272,29 +272,35 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
             except Exception:
                 limitations.append(dict(reason='comparison_retrieval_failed', purposes=sorted(purposes)))
     findings = assumptions(view, comparisons, project)
-    try:
-        context = None if standard_review and project.get('identity_conflict') else reverse.baseline(envelope['session_id'])
-    except SessionError as error:
-        if error.code != 'risk_baseline_not_calculable':
-            raise
-        context = None
-        limitations.append(dict(reason=error.code))
+    if standard_review:
+        context = standard_baseline.analysis
+        binding['report_baseline'] = standard_baseline.reference
+    else:
+        try:
+            context = reverse.baseline(envelope['session_id'])
+        except SessionError as error:
+            if error.code != 'risk_baseline_not_calculable':
+                raise
+            context = None
+            limitations.append(dict(reason=error.code))
     metrics, sensitivity, reversals = {}, [], []
     fixed_checks = fixed_value_checks(view, intent.get('fixed_values', {}))
     if context:
-        baseline = json.loads(json.dumps(context['baseline']))
-        if baseline['event_version'] != envelope['event_version']:
-            raise SessionError('risk_baseline_changed', 409)
-        binding['run'] = baseline
+        if not standard_review:
+            baseline = json.loads(json.dumps(context['baseline']))
+            if baseline['event_version'] != envelope['event_version']:
+                raise SessionError('risk_baseline_changed', 409)
+            binding['run'] = baseline
         metrics = context['current']['metrics']
-        produced = (standard_produce(reverse, envelope, context) if standard_review else
+        produced = (standard_produce(reverse, dict(envelope, view=standard_baseline.view), context)
+                    if standard_review else
                     produce(reverse, envelope, context, intent, rules, allow_approval=allow_approval))
         fixed_checks = produced.get('fixed_value_checks', [])
         sensitivity, reversals = produced['sensitivity'], produced['reversals']
     else:
         sensitivity.append(dict(status='blocked', reason='eligible_current_run_required'))
         if standard_review:
-            reason = 'project_identity_conflict' if project.get('identity_conflict') else 'eligible_current_run_required'
+            reason = standard_baseline.provenance['analysis_reason'] or 'risk_baseline_not_calculable'
             sensitivity[0]['reason'] = reason
             reversals.extend(dict(kind=kind, status='blocked', reason=reason,
                                   assumption_origin=POLICY, **detail)
@@ -305,8 +311,9 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
         elif rules:
             reversals.append(dict(status='blocked', reason='eligible_current_run_required'))
     priorities = research_items(view, conflicts, findings, metrics, target_metrics)
-    gaps = ((view.get('result') or {}).get('unavailable_metrics') or {}
-            if view.get('calculation_state') == 'current' else {})
+    metric_result = (standard_baseline.result if standard_review else
+                     view.get('result') if view.get('calculation_state') == 'current' else None)
+    gaps = (metric_result or {}).get('unavailable_metrics') or {}
     metric_gaps = []
     for name, detail in sorted(gaps.items()):
         if not isinstance(detail, dict):

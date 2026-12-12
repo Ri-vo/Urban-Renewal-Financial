@@ -90,6 +90,22 @@ def preview_impact(result):
                 finance_cost_assumption=deepcopy(result.get('finance_cost_assumption')))
 
 
+def analysis_inputs(view):
+    """Describe the existing P33 calculation inputs without a run reference."""
+    model = model_for(view)
+    raw = model['request']
+    variable = 'construction_total_krw' if model['construction_total'] is not None else 'construction_rate_krw_m2'
+    value = model['construction_total']['value'] if model['construction_total'] is not None else raw['scenario']['construction_rate_krw_m2']
+    variables = {variable: exact(value)}
+    return dict(variables=variables, rows=[
+        dict(id=row['row_id'], value=exact(row['price_krw']), units=row['units'])
+        for row in raw['scenario']['price_rows'] or []], current=impact(view['result']),
+        coverage=raw['budget']['coverage'], assumptions=raw['budget']['scope_note'],
+        provenance=dict(revenue=raw['budget']['base_evidence']['general_sale'],
+                        construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
+                        interest=raw['finance']['loan'].get('annual_rate_bps')))
+
+
 class ReverseOperations:
     def __init__(self, store):
         self.store = store
@@ -123,18 +139,7 @@ class ReverseOperations:
         with self.store._lock:
             ref = self.store.risk_baseline(session_id)
             view = self.store._check_risk_baseline(ref)['view']
-        model = model_for(view)
-        raw = model['request']
-        variable = 'construction_total_krw' if model['construction_total'] is not None else 'construction_rate_krw_m2'
-        value = model['construction_total']['value'] if model['construction_total'] is not None else raw['scenario']['construction_rate_krw_m2']
-        variables = {variable: exact(value)}
-        return dict(baseline=ref, variables=variables, rows=[
-            dict(id=row['row_id'], value=exact(row['price_krw']), units=row['units'])
-            for row in raw['scenario']['price_rows'] or []], current=impact(view['result']),
-            coverage=raw['budget']['coverage'], assumptions=raw['budget']['scope_note'],
-            provenance=dict(revenue=raw['budget']['base_evidence']['general_sale'],
-                            construction=model['construction_total'] or raw['budget']['base_evidence']['construction'],
-                            interest=raw['finance']['loan'].get('annual_rate_bps')))
+        return dict(baseline=ref, **analysis_inputs(view))
 
     def register_ax_preview(self, baseline, key, request, result):
         """Internal only: retain a server-built AX candidate in the existing apply lifecycle."""

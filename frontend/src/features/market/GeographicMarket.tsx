@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { FilterForm, defaultFilters, formatRadius, type Filters } from './MarketFilters';
+import { FilterForm, defaultFilters, appliedConditions, type Filters } from './MarketFilters';
 import { displayWon, exactWon } from '../finance/money-format';
 import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
@@ -203,16 +203,17 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
     } finally { setRunning(false); onBusy(false); }
   }
 
-  const executedParams = new URLSearchParams(active);
-  const executedScope = executedParams.get('scope') ?? 'district';
-  const executedRadius = executedParams.get('radius_m') || (executedScope === 'relaxed' ? '1500' : '1000');
-  const executedBasisLabel = !active
-    ? ''
-    : executedScope === 'district'
-      ? `행정구역 기준 (${data?.regions.join(' · ') || executedParams.get('region') || '미확인'})`
-      : executedParams.has('pnus')
-        ? `선택 필지 ${executedParams.get('pnus')!.split(',').length}건 · 반경 ${formatRadius(Number(executedRadius))}`
-        : `지도 위치 기준 · 반경 ${formatRadius(Number(executedRadius))}`;
+  const appliedSummary = data && [
+    data.regions.join(' · ') || '주소 지역 미확인',
+    data.filters && appliedConditions({ ...data.filters, months: undefined }, '행정구역 기준'),
+    (data.filters?.deal ?? appliedQuery.get('deal')) === 'direct' ? '직거래' : '중개거래',
+  ].filter(Boolean).join(' · ');
+  const appliedMonths = typeof data?.filters?.months === 'number' ? data.filters.months : undefined;
+  const appliedPeriod = market
+    ? (market.period?.length === 2
+      ? market.period.join(' ~ ') + (appliedMonths ? ` (${appliedMonths}개월)` : '')
+      : '거래 기간 미확인' + (appliedMonths ? ` (조회 조건 ${appliedMonths}개월)` : ''))
+    : undefined;
 
   return <>
     {!hideTargetBanner && location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
@@ -240,7 +241,7 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
       </div>
     </details>
     <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
-      appliedDistrict={data?.regions.join(' · ')} submitted={Object.fromEntries(appliedQuery)}
+      appliedSummary={appliedSummary} appliedPeriod={appliedPeriod} submitted={Object.fromEntries(appliedQuery)}
       changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();
@@ -268,7 +269,7 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
       <div id="market-tab-panel" role="tabpanel" aria-labelledby={`market-tab-${tab}`} className="p32-tab-panel">
       {tab === 'trades' && <>
       <section><h3>아파트 실거래 관측</h3>
-        <p className="p32-executed-summary">{executedBasisLabel} · {data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {executedParams.get('deal') === 'direct' ? '직거래' : '중개거래'}{market.state !== 'partial' && <> · <strong>{states[market.state]}</strong></>}</p>
+        {market.state !== 'observed' && market.state !== 'partial' && <p className="p32-executed-summary" role="status">{states[market.state] ?? '거래 자료 상태 미확인'}</p>}
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
           <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>

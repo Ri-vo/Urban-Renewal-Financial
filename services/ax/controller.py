@@ -54,7 +54,11 @@ def alternative_state(prior, changed, *, resuming=False):
     alternatives = list(previous.get('alternatives', []))
     active = previous.get('active_alternative_ref')
     failure = previous.get('alternative_failure')
-    fresh = resuming
+    # During clarification, retain independent successes of this request only.
+    # A previously unresolved request must not grow the old alternative group.
+    fresh = resuming and any(item.get('result') in alternatives
+                             for item in previous.get('results', {}).values()
+                             if item['status'] in ('supported', 'partial'))
     for item in changed:
         result = item.get('result') or {}
         eligible = item['status'] in ('supported', 'partial')
@@ -70,7 +74,8 @@ def alternative_state(prior, changed, *, resuming=False):
                 alternatives, fresh = [], True
             alternatives.append(result)
             options = alternative_options(alternatives)
-            active = options[0][3] if len(options) == 1 else None
+            current_options = alternative_options([result]) if resuming else options
+            active = current_options[0][3] if len(current_options) == 1 else None
             failure = None
         elif item.get('economic_change_requested'):
             # Retain prior evidence for an explicit re-selection, but never
@@ -305,6 +310,11 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     comparison_ids = {q['id'] for q in comparison_tasks}
     # A failed combined call gets the same per-task budget as normal execution.
     comparison_batch = None
+    explicit_economic_fields = {'construction_cost', 'construction_total_krw', 'construction_rate_krw_m2',
+                                'sale_price', 'sale_price_krw', 'interest_rate', 'finance_cost',
+                                'construction_duration', 'schedule', 'alternatives'}
+    economic_condition_ids = {condition['id'] for condition in decomposition['conditions']
+                              if condition['kind'] == 'explicit' and condition['field'] in explicit_economic_fields}
     changed = []
     report_candidates = []
     report_baselines = []
@@ -328,6 +338,10 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             item['economic_change_requested'] = True
             # Preserve the requested path even if its execution budget is exhausted.
             item['path'] = routed_intent['path']
+        elif (disposition in ('ambiguous', 'failed', 'blocked', 'unsupported')
+                and economic_condition_ids.intersection(q['condition_refs'])):
+            # No executor was confirmed, but this explicit economic change is unresolved.
+            item['economic_change_requested'] = True
         if disposition != 'routable':
             item.update(status='needs_clarification' if disposition == 'ambiguous' else disposition)
             if route.get('reason'):

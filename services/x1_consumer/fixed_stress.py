@@ -213,6 +213,30 @@ def _metric_reasons(before, after, after_result=None):
     return reasons
 
 
+def increase_construction(request, pct):
+    """Apply the existing fixed-stress cost assumption to a private request."""
+    scenario = request['scenario']
+    factor = (Decimal('100') + pct) / Decimal('100')
+    pct_text = format(pct.normalize(), 'f')
+    total = request.get('p33_construction_total')
+    if total is not None:
+        total['value'] = int((Decimal(total['value']) * factor).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+        total.update(status='assumed', note=(total.get('note') or '') +
+                     f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
+    else:
+        with localcontext() as ctx:
+            ctx.prec = 80
+            rate = format((Decimal(scenario['construction_rate_krw_m2']) * factor).normalize(), 'f')
+        try:
+            number(rate, 'construction_rate_krw_m2')
+        except ContractError:
+            raise ValueError('rate_precision_unrepresentable') from None
+        scenario['construction_rate_krw_m2'] = rate
+    evidence = request['budget']['base_evidence']['construction']
+    evidence.update(status='assumed', note=(evidence.get('note') or '') +
+                    f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
+
+
 def run(view, terms, cost=True, delay=True):
     """Terms are explicit user assumptions bound externally to the baseline run."""
     base = view.get('result')
@@ -313,25 +337,7 @@ def run(view, terms, cost=True, delay=True):
             evidence.update(status='assumed', note=(evidence.get('note') or '') +
                             f' Stress assumption: linked receipts delayed {delay_months} months; source is baseline.')
     if pct > 0:
-        factor = (Decimal('100') + pct) / Decimal('100')
-        pct_text = format(pct.normalize(), 'f')
-        total = request.get('p33_construction_total')
-        if total is not None:
-            total['value'] = int((Decimal(total['value']) * factor).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
-            total.update(status='assumed', note=(total.get('note') or '') +
-                         f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
-        else:
-            with localcontext() as ctx:
-                ctx.prec = 80
-                rate = format((Decimal(scenario['construction_rate_krw_m2']) * factor).normalize(), 'f')
-            try:
-                number(rate, 'construction_rate_krw_m2')
-            except ContractError:
-                raise ValueError('rate_precision_unrepresentable') from None
-            scenario['construction_rate_krw_m2'] = rate
-        evidence = request['budget']['base_evidence']['construction']
-        evidence.update(status='assumed', note=(evidence.get('note') or '') +
-                        f' Stress assumption: direct construction increased {pct_text}%; source is baseline.')
+        increase_construction(request, pct)
     result = calculate(request, binding(request))
     if result.get('status') not in ('calculated', 'blocked_missing_inputs'):
         return dict(state='not_calculable', reason=result.get('reason') or result['status'], overflow=[])

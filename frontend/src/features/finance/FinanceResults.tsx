@@ -18,7 +18,7 @@ const reasons: Record<string, string> = {
   finance_cost_scope_unresolved: '직접공사비의 VAT 기준 또는 금융비 포함 여부 확인 필요 (상세 조건 → 공사비 산정 기준)',
   scenario_only_declared_scope: '명시한 분류·포함범위에 따른 가정 계산',
   cash_deficit: '월말 자금 부족',
-  not_yet_calculated: '아직 계산 전 (상단의 산정 버튼으로 현재 범위 지표를 계산할 수 있습니다)',
+  not_yet_calculated: '상단의 산정 버튼으로 현재 범위 지표를 계산할 수 있습니다',
   partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료 (나머지 지표는 아래 누락 입력 안내 참조)',
   recalculation_required: '입력이 변경되어 상단의 재산정 버튼 실행 필요',
   nonpositive_construction_cost: '직접공사비 단가·기준면적 또는 공사 총액 입력 필요 (상세 조건 → 공사비 산정 기준)',

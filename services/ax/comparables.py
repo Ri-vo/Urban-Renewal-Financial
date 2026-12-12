@@ -1,7 +1,7 @@
 """Purpose-specific, read-only access to existing benchmark and market evidence."""
 from urllib.parse import urlencode
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -33,6 +33,81 @@ def _dates(value):
 def reference():
     return json.loads(Path(__file__).with_name('research_reference_v1.json').read_text(encoding='utf8'),
                       parse_float=Decimal)
+
+
+
+# Membership copied from the R3 producer's usable_residential_vat_excluded
+# population at this research edition, not from the five displayed examples.
+# Original: experiments/r3-benchmark-validation-consolidation/scripts/run_r3_validation.py
+# and experiments/r3-construction-cost-assumptions/data/normalized_construction_cost_samples.json.
+_COST_COHORT_EDITION = 'f2e587ccee6c766683e78d4f6722d144271e7164'
+_COST_COHORT_VERSION = 'urf-r3-consolidated-lookup-rules-v1'
+_COST_COHORT_MEMBERS = {
+    'new_2024_2026': {
+        'seoul': '003 005 006 010 013 018 019 020 026 027 028 035 043 046 049 057 076',
+        'non_seoul': '022 031 032 033 042 054 056',
+    },
+    'amended_legacy_2024_2026': {
+        'seoul': '023 037 039 044 058 059 060 075',
+        'non_seoul': '004 011 036 048 050',
+    },
+}
+
+
+def benchmark_cohort(item, inputs, as_of, data):
+    """Expose the selected static benchmark's actual members, without new aggregation."""
+    if item.get('classification') == 'direct_contract_evidence':
+        return dict(status='not_applicable', reason='direct_contract_not_benchmark')
+    regime, key = item.get('contract_regime'), item.get('selected_key')
+    groups = _COST_COHORT_MEMBERS.get(regime) or {}
+    if (item.get('classification') not in ('supported_benchmark', 'reference_only')
+            or not groups or key not in ('seoul', 'non_seoul', 'nationwide')
+            or item.get('benchmark_version') != _COST_COHORT_VERSION
+            or data.get('edition') != _COST_COHORT_EDITION
+            or item.get('source_ref') != f'{_COST_COHORT_VERSION}:cost:{key}:{regime}'
+            or item.get('area_basis') != 'total_gfa_m2' or item.get('vat_basis') != 'excluded'
+            or item.get('reference_month') != data.get('reference_month')
+            or str(item.get('reference_index_value')) != str(data.get('reference_index_value'))):
+        return dict(status='unavailable', reason='benchmark_cohort_not_linked')
+    ids = ['COST-' + value for group in (groups.values() if key == 'nationwide' else [groups[key]])
+           for value in group.split()]
+    ids.sort()
+    by_id = {row['sample_id']: row for row in data['cost']}
+    rows = [by_id[value] for value in ids if value in by_id]
+    if (len(by_id) != len(data['cost']) or len(rows) != len(ids)
+            or len(rows) != item.get('sample_n')
+            or any(row.get('contract_regime') != regime or row.get('vat_basis') != 'excluded'
+                   or not row.get('total_gfa_m2') or row.get('adj_2026_10_krw_m2') is None
+                   for row in rows)):
+        return dict(status='unavailable', reason='benchmark_cohort_members_missing_or_incompatible')
+    # Never silently cut a static population for an earlier review date.
+    if not as_of or not item.get('as_of') or as_of < item['as_of'] or any(
+            row['price_reference_date'] > as_of for row in rows):
+        return dict(status='unavailable', reason='benchmark_cohort_after_reference_date')
+    try:
+        target = Decimal(str(inputs['total_gfa_m2'])) if inputs.get('total_gfa_m2') is not None else None
+    except (InvalidOperation, ValueError):
+        target = None
+    closest = []
+    if target is not None and target.is_finite() and target > 0:
+        ordered = sorted(rows, key=lambda row: (
+            abs(Decimal(str(row['total_gfa_m2'])) - target), row['sample_id']))
+        closest = [dict(sample_id=row['sample_id'],
+                        gfa_difference_m2=Decimal(str(row['total_gfa_m2'])) - target)
+                   for row in ordered[:3]]
+    return dict(status='reference_only', cohort_ref=dict(
+                    benchmark_version=item['benchmark_version'], source_ref=item['source_ref'],
+                    research_edition=data['edition'], selected_key=key, contract_regime=regime,
+                    sample_ids=ids),
+                sample_count=len(rows), observations=rows,
+                p50_krw_m2=item['unit_rate_p50_krw_m2'],
+                reference_month=item['reference_month'], reference_index_value=item['reference_index_value'],
+                area_basis=item['area_basis'], vat_basis=item['vat_basis'], as_of=item['as_of'],
+                target_total_gfa_m2=target if closest else None, closest=closest,
+                closest_status='reference_only' if closest else 'unavailable',
+                closest_reason=None if closest else 'target_total_gfa_missing',
+                selection_basis='absolute_total_gfa_difference_within_selected_benchmark_cohort',
+                limitation='Static R3 benchmark members; nearest cases are illustrative, not a new estimate.')
 
 
 def scale_evidence(inputs, as_of):
@@ -132,6 +207,9 @@ def collect(view, purposes, *, standard=False, use_direct_cost=True):
                     and r['price_reference_date'] <= view['request']['plan']['reference_date']]
             rows.sort(key=lambda r: (r['project_type'] != inputs['project_type'],
                                      r['province'] != inputs['province'], r['sample_id']))
+            if standard:
+                result['construction_cost']['benchmark_cohort'] = benchmark_cohort(
+                    recommendation['cost'], inputs, view['request']['plan']['reference_date'], data)
             result['construction_cost']['historical_reference'] = dict(
                 observations=rows[:5], sample_count=len(rows), edition=data['edition'],
                 reference_month=data['reference_month'], reference_index_value=data['reference_index_value'],

@@ -460,3 +460,95 @@
 .peak-app .atlas-project-detail .atlas-document-list small,.peak-app .atlas-project-detail .atlas-related-item summary > span { color: var(--muted); }
 .peak-app .atlas-project-detail .atlas-detail-support { margin-top: 12px; }
 .peak-app .atlas-project-detail .atlas-detail-support > p { margin: 4px 0 8px; }
+
+.atlas-results-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.peak-app .atlas-results-heading .atlas-stage-help {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  min-height: 24px;
+  padding: 0 4px;
+}
+.atlas-result-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+}
+.atlas-stage-badge,
+.atlas-stage-position {
+  --atlas-stage-color: #506681;
+}
+[data-tone="blue"] { --atlas-stage-color: #255f9c; }
+[data-tone="teal"] { --atlas-stage-color: #146c69; }
+[data-tone="green"] { --atlas-stage-color: #347047; }
+[data-tone="amber"] { --atlas-stage-color: #895513; }
+.atlas-stage-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 25px;
+  height: 18px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--atlas-stage-color);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.atlas-result > .atlas-stage-position {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 7px;
+  font-size: 11px;
+}
+.atlas-stage-segments {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.atlas-stage-segments i {
+  width: 7px;
+  height: 4px;
+  border-radius: 1px;
+  background: var(--control-line);
+}
+.atlas-stage-segments [data-position="before"] {
+  background: color-mix(in srgb, var(--atlas-stage-color) 36%, transparent);
+}
+.atlas-stage-segments [data-position="current"] {
+  height: 6px;
+  background: var(--atlas-stage-color);
+}
+.atlas-stage-popover {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  margin: 0;
+  width: min(344px, calc(100vw - 16px));
+  padding: 12px;
+  border: 1px solid var(--control-line, #d8d5cb);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  color: var(--ink, #26251e);
+  box-shadow: 0 6px 24px rgb(38 37 30 / 18%);
+  font-size: 12px;
+  pointer-events: none;
+}
+.atlas-stage-popover ol {
+  display: grid;
+  gap: 4px;
+  padding: 0;
+  list-style: none;
+}
+.atlas-stage-popover li {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.atlas-stage-popover p { margin: 8px 0 0; }

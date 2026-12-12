@@ -431,11 +431,18 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록·지도</h1>
             {!discoveryCollapsed && section === 'discovery' && !managementProjectId && <StageHelp />}
           </div>
-          <button type="button" className="cv-link-button" aria-expanded={!discoveryCollapsed}
+          <button type="button" className="cv-link-button atlas-discovery-toggle" aria-expanded={!discoveryCollapsed}
+            aria-label={discoveryCollapsed ? '펼치기' : '접기'} title={discoveryCollapsed ? '펼치기' : '접기'}
             aria-controls="atlas-discovery-body" onClick={() => {
               if (!discoveryCollapsed && sessionPopover.current) sessionPopover.current.open = false;
               setDiscoveryCollapsed(value => !value);
-            }}>{discoveryCollapsed ? '펼치기' : '접기'}</button>
+            }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path d="M9 4v16" />
+                <path d={discoveryCollapsed ? 'm13 9 3 3-3 3' : 'm16 9-3 3 3 3'} />
+              </svg>
+            </button>
         </div>
         <div id="atlas-discovery-body" hidden={discoveryCollapsed}>
           <div className="atlas-workspace-toolbar">

@@ -395,21 +395,29 @@ export function SpatialStudio({
     <div className="cv-spatial-redesign">
       {/* 2. 12/10 · 계산에 필요한 값: 채움 상태를 먼저 보이고, 누르면 그 입력칸으로 간다 */}
       {(() => {
+        const inputAction = (label: string, filled: boolean, onClick: () => void) => filled
+          ? <button type="button" className="secondary" title="수정" aria-label={`${label} 수정`} onClick={onClick}
+              style={{ width: 32, minWidth: 32, padding: 0, border: 0, background: 'transparent', boxShadow: 'none', color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m16 3 5 5M4 20l4.5-1 12-12a2.1 2.1 0 0 0-3-3l-12 12L4 20Z" />
+              </svg>
+            </button>
+          : <button type="button" className="secondary" onClick={onClick}>+ 입력</button>;
         const items: { key: string; label: string; filled: boolean; value: ReactNode; action?: ReactNode }[] = [
           { key: 'gfa', label: '총연면적', filled: summaryTotalGfa != null,
             value: summaryTotalGfa != null ? <>{formatAreaDisplay(String(summaryTotalGfa), 2)}㎡{provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : '비어 있음',
-            action: <button type="button" className="secondary" onClick={() => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)}>입력</button> },
+            action: inputAction('총연면적', summaryTotalGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
           { key: 'sale', label: '일반분양 세대수', filled: summaryGeneralSale != null,
             value: summaryGeneralSale != null ? <>{formatCountDisplay(summaryGeneralSale as number)}세대{provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
-            action: <button type="button" className="secondary" onClick={() => jumpTo(null, housingId)}>입력</button> },
+            action: inputAction('일반분양 세대수', summaryGeneralSale != null, () => jumpTo(null, housingId)) },
           { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || summaryBasisArea != null,
             value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : summaryBasisArea != null ? <>{formatAreaDisplay(String(summaryBasisArea), 2)}㎡{provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : '총연면적 입력 후 자동',
             action: hasContractTotal || summaryBasisArea != null
-              ? <button type="button" className="secondary" onClick={() => { setBasisOpen(true); jumpTo(null, `${titleId}-basis`); }}>조정</button>
-              : <span className="cv-spatial-needs-auto">자동</span> },
+              ? inputAction('공사비 기준면적', true, () => { setBasisOpen(true); jumpTo(null, `${titleId}-basis`); })
+              : <span className="cv-spatial-needs-auto">산정 대기</span> },
           { key: 'units', label: '전체 세대수', filled: summaryTotalUnits != null,
             value: summaryTotalUnits != null ? <>{formatCountDisplay(summaryTotalUnits as number)}세대{provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
-            action: <button type="button" className="secondary" onClick={() => jumpTo(null, housingId)}>입력</button> },
+            action: inputAction('전체 세대수', summaryTotalUnits != null, () => jumpTo(null, housingId)) },
         ];
         const filled = items.filter(item => item.filled).length;
         return <section className="cv-surface cv-spatial-needs" aria-labelledby={`${titleId}-needs`}>

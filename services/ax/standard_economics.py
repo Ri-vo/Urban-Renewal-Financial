@@ -61,7 +61,9 @@ def finance_cost_request(original):
     finance = candidate['finance']
     assumption = finance.get('cost_assumption') or {'mode': 'monthly'}
     mode = assumption['mode']
-    note = 'Standard hypothetical +10% cost amount; not an inferred interest-rate change.'
+    note = ('Standard hypothetical +10% total financing cost; not an inferred interest-rate change.'
+            if mode == 'total' else
+            'Standard hypothetical +10% monthly interest amounts; fees fixed, not an inferred interest-rate change.')
     if mode == 'total':
         items = [(assumption, 'total')]
     elif mode == 'monthly' and finance['loan'].get('interest_mode') == 'explicit_schedule':
@@ -86,6 +88,20 @@ def finance_cost_request(original):
     if not changed:
         raise ValueError('finance_cost_shock_no_positive_change')
     return candidate, ('total_finance_cost' if mode == 'total' else 'explicit_interest_amounts_fees_fixed')
+
+
+def finance_shock_terms(basis, before, after):
+    """Distinguish the input shock from the recalculated total financing cost change."""
+    if basis not in ('total_finance_cost', 'explicit_interest_amounts_fees_fixed'):
+        raise ValueError('finance_cost_shock_basis_unavailable')
+    if before <= 0 or after <= before:
+        raise ValueError('finance_cost_shock_replay_failed')
+    monthly = basis == 'explicit_interest_amounts_fees_fixed'
+    return dict(basis=basis, shock_target='interest_paid' if monthly else 'finance_cost',
+                increase_percent=FINANCE_PERCENT, fees_fixed=True if monthly else None,
+                baseline_finance_cost_krw=str(before), alternative_finance_cost_krw=str(after),
+                finance_cost_change_krw=str(after - before),
+                actual_finance_cost_change_percent=str((after - before) * Decimal(100) / before))
 
 
 def scale_prices(request, factor, revenue):
@@ -317,11 +333,17 @@ def standard_produce(reverse, envelope, context):
         f1 = metric(alt, 'finance_cost')
         if f1 is None or f1 <= f0:
             raise ValueError('finance_cost_shock_replay_failed')
-        item = dict(detail, kind='finance_cost', terms=dict(increase_percent=FINANCE_PERCENT, basis=basis),
+        terms = finance_shock_terms(basis, f0, f1)
+        item = dict(detail, kind='finance_cost', terms=terms,
                     assumption_origin=POLICY, fixed_conditions=PLAN_FIXED + ['sale_price', 'construction_cost', 'schedule'],
-                    limitation='금융비용 금액의 가상 증가이며 실제 PF 금리 변화 또는 차입조건 추정이 아님.')
+                    limitation=('월별 이자비용 10% 증가, 수수료 고정. 총금융비용 증감률은 재계산 결과이며 금리 변화가 아님.'
+                                if terms['fees_fixed'] else
+                                '총금융비용 10% 증가 가정. 이자·수수료 개별 변동 및 실제 PF 금리 변화는 추정하지 않음.'))
         sensitivity.append(item)
-        reversals.append(compensate(view, shocked, item, 'finance_cost'))
+        compensated = compensate(view, shocked, item, 'finance_cost')
+        # Keep the originating assumption attached to the corresponding reverse result.
+        compensated.setdefault('terms', {})['source_finance_shock'] = terms
+        reversals.append(compensated)
     except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError) as error:
         sensitivity.append(blocked('finance_cost', str(error)[:160]))
         reversals.append(blocked('sale_price_level', 'finance_cost_shock_unavailable',

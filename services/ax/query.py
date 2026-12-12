@@ -72,7 +72,13 @@ with result_scope=candidate; for a read-only selection from the retained report 
 review with result_scope=previous_report and section_ids or table_ids from context.
 For impact, risk or association burden of the same retained economic alternative use
 path=diagnose and result_scope=alternative. If the user identifies a specific retained
-alternative, use its alternative_index from context. Do not restate it as a new scenario.
+alternative, use its alternative_index from context. For an implicit reference to the
+current or same alternative, omit alternative_index; the server resolves the active
+selection. If alternative_failure is present, do not select an older alternative or
+report as the result of the unresolved change. Use result_scope=alternative without
+an index to surface that unresolved state; an older alternative can be explicitly
+re-selected only when the user identifies it. Same-request new alternatives must use
+their dependency reference. Do not restate a retained alternative as a new scenario.
 For the complete median benchmark sample select contract_benchmark_population; for
 the three closest by total gross floor area select contract_benchmark_cohort. General-sale
 quantity evidence is development_quantity_evidence; observed FAR is legal_observations;

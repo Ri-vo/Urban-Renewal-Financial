@@ -83,3 +83,25 @@ PostGIS 3.7 / GEOS 3.15에서 `ST_MakeValid` linework와 structure(keepcollapsed
 별도 `planning_partition_resolution`은 원래 성공 2,725, 원래 빈 결과 5,089, 복구 형상 포함 완료 434, 무효 형상 미해결 92를 기록한다. 미해결은 모두 경기 UPISUQ161이며 27개 시군구에 걸친다. 나머지 레이어와 서울 UPISUQ161에는 미해결 파티션이 없다. 경기 행정경계와 미해결 격자 합집합의 교차는 약 524.84km²(경기 경계 10,347.12km²의 약 5.1%)로, 불완전할 수 있는 검색 범위의 상한이지 실제 결함 면적이 아니다. 전체 격자 기준 해결 8,248/8,340(98.9%)도 공간 면적 완전성을 뜻하지 않는다. 경기 UPISUQ161에서 미해결 구역의 검색 누락 가능성과 복구 형상임을 소비자가 표시할 수 있다면 Execution 2의 **제한된 참조지도 연동 후보**로 적합하다. 완전한 경계·법적 판단 또는 결함 없는 전역 검색으로 표시해서는 안 된다. 제품 연동은 별도 작업이며 여기서 실행하지 않았다.
 
 `recover_vworld_planning.sql`은 원래 수집 이력과 별도 평가·파티션 판정을 단일 트랜잭션에 쓰며 수집기와 동일 advisory lock을 사용한다. 일반 수집 종료 후 자동 실행한다. 관리자 DSN과 사설 터널이 준비된 경우 독립 재실행은 `psql "$SOURCE_GEO_POSTGRES_DSN" -v ON_ERROR_STOP=1 -f services/source_geo/recover_vworld_planning.sql`; 실제 원본 회귀 확인은 `psql "$SOURCE_GEO_POSTGRES_DSN" -v ON_ERROR_STOP=1 -f tests/test_vworld_recovery_live.sql`이다. 이 실자료 테스트의 건수는 해당 수집판에 고정되어 후속 원본 변경 시 재기준화가 필요하다. 실제 실행 후 같은 SQL 재실행에서 83/43 및 434/92 판정이 동일했다. 저장된 원본·복구 형상은 모두 유효한 SRID 5186이며 GiST 인덱스와 reader SELECT 허용/INSERT 불허는 유지됐다. 알 수 없는 형식으로 향후 GeoJSON 파싱·변환이 실패하면 복구 트랜잭션 전체가 중단되며 원본 증거는 보존된다.
+
+
+## #397 미해결 형상의 제한된 보조 복구
+
+`recover_vworld_planning.sql`은 기존 `dual-method-v1` 경로를 유지한다. 새 경로는 기존에 거부되던 두 유형에만 적용하며, 원천 관측·수집 payload와 이미 검증된 판본을 변경하지 않는다.
+
+- `dual-method-collection-v1`: 복구 결과가 GeometryCollection인 경우 양쪽 방법의 폴리곤 부분을 비교한다. 원본/미터 좌표계에서 유효·비어 있지 않고 동일해야 하며, 양쪽에서 제외되는 모든 선·점이 해당 폴리곤 경계 1cm 범위 안에 있어야 한다. 구성요소 감소와 원본 경계 1cm 초과 변위를 허용하지 않는다. CollectionExtract만으로 유효성이 보장되지 않으므로 추출 후에도 검사한다.
+- `dual-method-projected-v1`: 원본 4326 복구 결과가 비어 있지 않은 폴리곤이며 두 방법이 일치하지만 5186 변환 후 무효가 된 경우에만, 원본을 5186으로 변환한 뒤 두 방법으로 다시 복구한다. 유효·비어 있지 않음·방법 간 일치·구성요소 보존·1cm 경계 조건을 모두 충족해야 한다.
+
+두 경로 모두 기존 식별자·속성·변형 충돌·기존 저장 형상 충돌 차단을 적용한다. 선택한 폴리곤이 각 관측의 요청 격자와 교차하는지도 다시 확인한다. 한 방법의 EMPTY, 방법 간 영역 불일치, 구성요소 감소, 경계 초과는 정상 빈 수집이나 완료로 바꾸지 않는다. 새 충돌이 발견되면 이전 보조 복구 행도 기존 격리 상태로 전환한다.
+
+새 복구의 `repair.policy`와 평가 `policy`는 위 별도 식별자로 기록한다. `repair_crs`, 원래 두 방법의 출력 타입, 방법 및 원문 해시를 함께 보존한다. 관련 구간의 판정에는 `repair_policies`가 추가된다. 기존 경로의 행·메타데이터 및 영향을 받지 않는 구간 payload는 그대로 유지한다. 재실행 시 이미 저장한 같은 정책·원문 변형·동일 기하를 인정해 중복 생성이나 자기 충돌을 막는다. 소비자 상태는 계속 `vworld_spatial_repaired_reference`이며, 법적 경계 승인 또는 계산 자동 채택을 뜻하지 않는다.
+
+합성 PostGIS 회귀는 `tests/test_vworld_geometry_recovery.py`에 있다. 기존 `0001/0002/0006` 스키마가 있는 **일회용** `source_geo` DB를 준비하고 서버 설정 `urf.test_instance=planning-recovery-isolated`, `PLANNING_TEST_ISOLATED=yes`, localhost의 `PLANNING_TEST_POSTGRES_DSN`을 지정해야 한다. 테스트는 이 마커가 없으면 쓰기를 거부한다. DSN이 없으면 DB 회귀는 skip된다. 운영 DSN이나 운영 IAP 터널을 지정하지 않는다. 기존 수집·조회 계약 테스트와 함께 다음을 실행한다.
+
+```text
+python -m pytest -q tests/test_vworld_geometry_recovery.py tests/test_vworld_planning_acquisition.py tests/test_planning_postgres.py
+```
+
+실제 보존 원문은 별도 비운영 복사본에서 기존 SQL→수정 SQL→반복 실행 순서로 비교한다. 합성 회귀 통과를 실제 원문·전국 수집 완료로 대신하지 않는다. 운영 판본 활성화와 수집 중인 후보에 수정 SQL 적용은 별도 작업이다.
+
+보조 정책을 적용한 후보에 구버전 유지보수 SQL을 다시 실행하지 않는다. 구버전은 새 정책/기하를 기존 형상 충돌로 볼 수 있다. 수집 단일 실행자가 끝난 체크포인트에서 실행 버전을 함께 교체하고, 새 정책 적용 후에는 이를 인식하는 버전으로만 재조정한다. 구버전으로 되돌릴 검증은 새 미검증 복사본에서 원문으로 재생한다. 운영 활성 판본이나 실행 중인 수집기의 파일을 직접 덮어쓰지 않는다.

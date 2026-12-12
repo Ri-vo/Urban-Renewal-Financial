@@ -51,8 +51,7 @@ ProjectReview의 `EVIDENCE_FIELDS`와 `supply_announcements`, `housing_models`�
 No current eligible Run is required for assumption/evidence diagnosis; current financial
 metrics, sensitivity and reverse search require the existing validated Run.
 Optional `goal` uses the P33 target format for supported coverage, scoped margins,
-funding and cash-deficit metrics. Without a user goal, no acceptance threshold or P33 search is introduced. The default
-review uses limited hypothetical sensitivity results, including the existing +10% cost shock.
+funding and cash-deficit metrics. Without a user goal, no acceptance threshold or P33 search is introduced. The standalone default diagnosis uses limited hypothetical sensitivity results, including the existing +10% cost shock. The integrated Standard review has the separate reference policy below.
 Optional `price_row_id` and `sale_price_krw` (exact KRW string per dwelling) specify
 one hypothetical price change; other price rows are fixed. Multiple eligible rows
 are not implicitly selected for reverse search. Existing Fixed Stress cost-only
@@ -102,6 +101,36 @@ Standard tables consume #409 district age/area comparison and linked contract hi
 #410 unadopted development quantities and price inputs, #426 legal references and
 conditional constraints, and #411/#412 existing eligible comparison rows. The review
 selects at most two comparable alternatives without rerunning their calculations.
+
+C5 reference policy (`standard-economic-reference-1`) applies only to the
+default integrated review, with an eligible current Run. It does not alter
+explicit diagnosis or legacy single-row adjust. Default independent shocks are
++10% construction cost (existing Fixed Stress), +10% supported total financing
+cost or explicit monthly interest amounts (fees fixed), and +1 month sale shift
+or construction duration when the existing horizon and payment pattern permit.
+Rate changes still require an explicitly linked balance/period/interest basis;
+amount shocks do not imply a rate change. Range-only financing costs are not
+collapsed to a point for compensation.
+
+Cost boundaries use the existing P33 finite-grid evaluator, with separate 100%
+construction and construction-plus-financing coverage references where eligible.
+The supported cost capacity centres a narrow integer grid when possible; an
+upper-grid endpoint is not a global or contractual maximum. The review does
+not register P33 approval operations. For each eligible positive cost shock,
+the original supported partial margin is the compensation target; all priced
+general-sale rows are scaled by the same factor (rounded up to whole won),
+quantities and plan remain fixed. The changed cost is held at the shock value;
+Finance recalculation must reproduce the cost basis and meet the original
+margin. If financing cost is unavailable on both sides, only the pre-financing
+margin can be restored, explicitly excluding rather than assuming zero financing.
+The result is an unadopted hypothetical comparison, not a demand forecast,
+bid approval threshold or entire-project profit. Multiple shocks are evaluated
+independently, not optimized jointly. Missing baseline/price/cost/schedule
+inputs block the affected analyses rather than creating assumptions.
+
+The defaults above are bounded hypothetical analysis choices, not empirical
+stress percentiles. The P0 current-Run dependency and actual-case execution
+validation remain open.
 Current and candidate legal evidence is shared only for matching site/date/topics.
 Macro rates and #413 association burden remain explicitly unavailable; no substitute
 rate, member count or burden calculation is introduced. The live snapshot adds
@@ -137,8 +166,8 @@ integer strings. Default grids are explicitly hypothetical and not market feasib
 An eligible row must be unique or explicitly identified. Explicit cost alternatives use
 `construction_total_krw` or `construction_rate_krw_m2` (integer string, matching the current basis).
 A monthly shortfall goal permits up to four same-horizon independent schedule alternatives
-when not fixed. No user goal means
-no acceptance condition or reverse search.
+when not fixed. For explicit adjust/standalone diagnose, no user goal means
+no acceptance condition or reverse search. The integrated review's C5 reference policy is not a user goal.
 
 `alternatives` contains at most 10 independent, same-horizon conditional
 scenarios; no combinations, no debt roll-forward or automatic adoption:

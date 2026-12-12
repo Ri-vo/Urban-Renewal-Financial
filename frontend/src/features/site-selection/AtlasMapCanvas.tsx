@@ -314,10 +314,14 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
       <button type="button" className="peak-button" aria-label="축소" disabled={!ready}
         onClick={() => map.current?.zoomOut({ duration: 0 })}>−</button>
       {(resetFocus ?? candidateBounds) && <button type="button" className="peak-button" disabled={!ready}
+        aria-label="지도 초기화" title={candidateBounds ? '후보 위치로 돌아가기' : '초기 위치로 돌아가기'}
         onClick={() => {
           const target = resetFocus ?? candidateBounds;
           if (target) map.current?.fitBounds(target, cameraFit);
-        }}>{candidateBounds ? '후보 위치' : '초기 위치'}</button>}
+        }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+        </svg></button>}
     </div>
   </>;
 }

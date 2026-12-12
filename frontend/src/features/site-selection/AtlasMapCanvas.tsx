@@ -29,6 +29,7 @@ export type AtlasViewport = { bounds: Bounds; zoom: number };
 
 type Props = {
   active: boolean;
+  panelPadding?: { left: number; right: number };
   focus: Bounds | null;
   candidateBounds: Bounds | null;
   loadedBounds: Bounds | null;
@@ -54,10 +55,17 @@ type Props = {
   referenceTiles?: boolean;
 };
 
-export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
+export function AtlasMapCanvas({ active, panelPadding, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
   onParcel, onViewportChange, reference, official, search, empty, buildings, planning, redevelopment, administrative, administrativeLabels,
   projects, selectedProjectId, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
+  const left = panelPadding?.left ?? 36;
+  const right = panelPadding?.right ?? 36;
+  const fitOptions = useMemo(() => ({
+    ...fit,
+    padding: { top: 100, bottom: 36, left, right },
+  }), [left, right]);
+  const cameraFit = panelPadding ? fitOptions : fit;
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -123,8 +131,8 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
     const instance = map.current;
     if (!active || !ready || !focus || !instance || lastFocus.current?.every((value, index) => value === focus[index]) || !instance.getContainer().clientWidth) return;
     lastFocus.current = focus;
-    instance.fitBounds(focus, fit);
-  }, [active, ready, focus]);
+    instance.fitBounds(focus, cameraFit);
+  }, [active, ready, focus, cameraFit]);
   useEffect(fitFocus, [fitFocus]);
 
   useEffect(() => {
@@ -148,7 +156,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
 
   return <>
     <Map ref={map} workerUrl={workerUrl} mapStyle={style} style={{ width: '100%', height: '100%' }}
-      initialViewState={{ bounds: initialBounds, fitBoundsOptions: fit }}
+      initialViewState={{ bounds: initialBounds, fitBoundsOptions: cameraFit }}
       attributionControl={false} renderWorldCopies={false} dragRotate={false} touchPitch={false}
       pitchWithRotate={false} maxPitch={0} interactiveLayerIds={interactiveLayers}
       cursor={!busy && hover ? 'pointer' : undefined}
@@ -293,7 +301,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
       {(resetFocus ?? candidateBounds) && <button type="button" className="peak-button" disabled={!ready}
         onClick={() => {
           const target = resetFocus ?? candidateBounds;
-          if (target) map.current?.fitBounds(target, fit);
+          if (target) map.current?.fitBounds(target, cameraFit);
         }}>{candidateBounds ? '후보 위치' : '초기 위치'}</button>}
     </div>
   </>;

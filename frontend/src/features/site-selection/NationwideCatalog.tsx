@@ -29,11 +29,11 @@ export type DiscoveryFilter = {
   type?: string;
   stage?: string;
   stageGroups?: StageGroupId[];
-  locatedOnly?: boolean;
+  location?: Location;
+  review?: ReviewEligibility;
   viewportOnly?: boolean;
 };
 
-const fullFilters = [['province', '시·도'], ['city', '시·군·구'], ['type', '사업 유형'], ['stage', '사업 단계']] as const;
 const reviewLabels = { eligible: '검토 자료 연결', catalog: '카탈로그 기록으로 검토 가능', unavailable: '검토 입력 미연결', unknown: '검토 연결 미확인' };
 const mapLabels = { located: '지도 위치 있음', unlocated: '확인 가능한 위치 없음', unknown: '지도 위치 미확인' };
 const pageSize = 20;
@@ -145,8 +145,8 @@ export function projectIndex(reply?: AtlasProjects, edition?: string) {
   return { projects, registered };
 }
 
-export function NationwideCatalog({ api, active, full, projects, projectFailed, registered, bindings, selected, selectedLabel, mapViewport, filter, onFilterChange, onUnifiedSearch, searchAccessory, onSelect, onCatalogEdition }: {
-  api: CatalogApi; active: boolean; full: boolean; projects?: AtlasProjects; projectFailed: boolean;
+export function NationwideCatalog({ api, active, projects, projectFailed, registered, bindings, selected, selectedLabel, mapViewport, filter, onFilterChange, onUnifiedSearch, searchAccessory, onSelect, onCatalogEdition }: {
+  api: CatalogApi; active: boolean; projects?: AtlasProjects; projectFailed: boolean;
   registered: RegisteredDiscovery[]; bindings: Record<string, string>; selected?: string; selectedLabel?: string;
   mapViewport?: AtlasViewport | null;
   filter?: DiscoveryFilter;
@@ -165,10 +165,6 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     if (onFilterChange) onFilterChange(next);
     else setInternalFilter(next);
   };
-  const [fullDraft, setFullDraft] = useState<CatalogQuery>({});
-  const [fullQuery, setFullQuery] = useState<CatalogQuery>({});
-  const [location, setLocation] = useState<Location | ''>('');
-  const [review, setReview] = useState<ReviewEligibility | ''>('');
   const [searchText, setSearchText] = useState(query.q ?? '');
   const prevQueryQ = useRef(query.q);
   const [draft, setDraft] = useState<DiscoveryFilter>(query);
@@ -177,16 +173,9 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
-  const [pagination, setPagination] = useState<{ full: boolean; page: number; pinnedEdition?: string }>({ full, page: 1 });
-  const page = pagination.full === full ? pagination.page : 1;
-  const pinnedEdition = pagination.full === full ? pagination.pinnedEdition : undefined;
-  const setPage = (next: number) => setPagination(current => ({
-    ...(current.full === full ? current : { full }),
-    page: next,
-  }));
-  useEffect(() => {
-    if (pagination.full !== full) setPagination({ full, page: 1 });
-  }, [full, pagination.full]);
+  const [pagination, setPagination] = useState<{ page: number; pinnedEdition?: string }>({ page: 1 });
+  const { page, pinnedEdition } = pagination;
+  const setPage = (next: number) => setPagination(current => ({ ...current, page: next }));
   const [reply, setReply] = useState<Reply>();
   const [options, setOptions] = useState<Reply['filter_options']>();
   const [records, setRecords] = useState<CatalogRecord[]>();
@@ -205,8 +194,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         if (kind !== 'pnu' && kind !== 'address') setSearchText('');
       }
     }
-    setDraft(query);
-  }, [query, searchText]);
+  }, [query.q, searchText]);
 
   useEffect(() => {
     if (!filterOpen) return;
@@ -230,7 +218,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   }, [filterOpen]);
 
   useLayoutEffect(() => {
-    if (!filterOpen || full) {
+    if (!filterOpen) {
       setPopoverStyle(undefined);
       return;
     }
@@ -285,14 +273,15 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
         window.removeEventListener('scroll', onScroll, true);
       };
     }
-  }, [filterOpen, full]);
+  }, [filterOpen]);
 
   const requestedEdition = pinnedEdition;
   const bindingCounts = new Map<string, number>();
   Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
   const registeredById = new Map(registered.map(site => [site.siteId, site]));
   const checkIds = boundIdList(Object.values(bindings).filter(id => bindingCounts.get(id) === 1));
-  const needsEligibleIds = full && (review === 'eligible' || review === 'catalog');
+  const { review } = query;
+  const needsEligibleIds = review === 'eligible' || review === 'catalog';
   const eligibleIds = boundIdList(
     needsEligibleIds
       ? Object.entries(bindings)
@@ -304,22 +293,19 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const eligibleIdsKey = eligibleIds.value;
   const effectiveReview = needsEligibleIds && eligibleIds.overflow ? '' : review;
 
-  const viewportMode = !full && !!query.viewportOnly && !!projects && projects.state !== 'unavailable';
-
-  const catalogQuery: CatalogQuery = useMemo(() => full ? {
-    ...fullQuery,
-    ...(location ? { location } : {}),
-    ...(effectiveReview ? { review: effectiveReview } : {}),
-    ...(eligibleIdsKey ? { eligible_ids: eligibleIdsKey } : {}),
-  } : {
-    location_priority: viewportMode ? undefined : 1,
+  const viewportMode = !!query.viewportOnly;
+  const viewportReady = !!mapViewport && !!projects && projects.state !== 'unavailable';
+  const catalogQuery: CatalogQuery = useMemo(() => ({
+    location_priority: viewportMode || query.location ? undefined : 1,
     q: query.q?.trim() || undefined,
     province: query.province || undefined,
     city: query.city || undefined,
     type: query.type || undefined,
     stage_groups: query.stageGroups?.length ? query.stageGroups.join(',') : undefined,
-    location: query.locatedOnly && !query.viewportOnly ? 'located' : undefined,
-  }, [effectiveReview, eligibleIdsKey, full, fullQuery, location, query.q, query.province, query.city, query.type, query.stageGroups, query.locatedOnly, query.viewportOnly, viewportMode]);
+    location: viewportMode ? undefined : query.location,
+    review: effectiveReview || undefined,
+    eligible_ids: eligibleIdsKey || undefined,
+  }), [effectiveReview, eligibleIdsKey, query.q, query.province, query.city, query.type, query.stageGroups, query.location, viewportMode]);
 
   useEffect(() => {
     if (!active) return;
@@ -366,26 +352,24 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
     && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
   const byCatalogSite = catalogSiteLinks(bindings, bindingCounts, bySite, replyEditions);
-  const matchesLocal = (facts: Facts) => matchesDiscoveryFilter(facts, full ? fullQuery : query);
-  const catalogRow = (record: CatalogRecord): DiscoveryRow => {
-    const marker = byId.get(record.catalog_id);
+  const matchesLocal = (facts: Facts) => matchesDiscoveryFilter(facts, query);
+  const catalogRow = (record: CatalogRecord, marker = byId.get(record.catalog_id)): DiscoveryRow => {
     const siteId = byCatalogSite.get(record.catalog_id);
     return { ...catalogFacts(record), id: record.catalog_id, record, marker,
       registered: siteId ? registeredById.get(siteId) : undefined,
       location: resolveCatalogLocation(record, !!marker, usableLocation),
       eligibility: siteId && registeredById.get(siteId)?.eligibility === 'eligible' ? 'eligible' : 'catalog' };
   };
-  const matchesLocation = (row: DiscoveryRow) => full
-    ? (!location || location === row.location) && (!review || review === row.eligibility)
-    : !query.locatedOnly || row.location === 'located';
+  const matchesStatus = (row: DiscoveryRow) =>
+    (viewportMode || !query.location || query.location === row.location) &&
+    (!effectiveReview || effectiveReview === row.eligibility);
 
-  const viewportFiltered = useMemo(() => {
-    if (!viewportMode || !projects) return null;
-    const all = projects.projects
-      .filter(marker => matchesDiscoveryFilter(catalogFacts(marker.record), query) && inViewportBounds(marker.position, mapViewport))
-      .map(marker => catalogRow(marker.record));
-    return all;
-  }, [viewportMode, projects, query, mapViewport, byId, byCatalogSite, usableLocation, registeredById]);
+  const viewportFiltered = viewportMode ? (viewportReady && projects
+    ? projects.projects
+      .filter(marker => matchesLocal(catalogFacts(marker.record)) && inViewportBounds(marker.position, mapViewport))
+      .map(marker => catalogRow(marker.record, marker))
+      .filter(matchesStatus)
+    : []) : null;
 
   const count = viewportFiltered ? viewportFiltered.length : (reply?.total ?? 0);
   const pageCount = viewportFiltered || state === 'ready' ? Math.ceil(count / pageSize) : 0;
@@ -398,8 +382,8 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
 
   const catalogRows = viewportFiltered
     ? viewportFiltered.slice((effectivePage - 1) * pageSize, effectivePage * pageSize)
-    : state === 'ready' ? (records ?? []).map(catalogRow)
-    : state === 'error' ? [...byId.values()].map(marker => catalogRow(marker.record)).filter(row => matchesLocal(row) && matchesLocation(row)) : [];
+    : state === 'ready' ? (records ?? []).map(record => catalogRow(record))
+    : state === 'error' ? [...byId.values()].map(marker => catalogRow(marker.record, marker)).filter(row => matchesLocal(row) && matchesStatus(row)) : [];
 
   const catalogSiteIds = new Set(catalogRows.flatMap(row => row.registered ? [row.registered.siteId] : []));
   const matchedCheckIds = new Set(reply?.matched_check_ids ?? []);
@@ -412,7 +396,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     .map<DiscoveryRow>(site => {
       const marker = bySite.get(site.siteId);
       return marker ? catalogRow(marker.record) : { ...site, registered: site, id: site.siteId, location: 'unknown' };
-    }).filter(matchesLocation);
+    }).filter(matchesStatus);
   const rows = [...(effectivePage === 1 ? registeredRows : []), ...catalogRows];
 
   useEffect(() => {
@@ -421,12 +405,18 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     match?.scrollIntoView({ block: 'nearest' });
   }, [selected, rows.length, effectivePage]);
 
+  function changeScope(viewportOnly: boolean) {
+    if (viewportMode === viewportOnly) return;
+    resetPage();
+    setQuery({ ...query, viewportOnly: viewportOnly || undefined });
+  }
+
   function goToPage(next: number) {
-    setPagination({ full, page: next, pinnedEdition: edition });
+    setPagination({ page: next, pinnedEdition: edition });
   }
 
   function resetPage() {
-    setPagination({ full, page: 1, pinnedEdition: undefined });
+    setPagination({ page: 1, pinnedEdition: undefined });
   }
 
   const allowedShas = new Set((reply?.sources ?? (reply ? [reply.source] : [])).map(s => s.sha256));
@@ -454,7 +444,7 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     Number(!!query.city) +
     Number(!!query.type) +
     (query.stageGroups?.length ?? 0) +
-    Number(!!query.locatedOnly && !query.viewportOnly);
+    Number(!!query.location && !viewportMode) + Number(!!query.review);
 
   function applyDraftFilters() {
     resetPage();
@@ -469,8 +459,9 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
   function clearAllFilters() {
     resetPage();
     setSearchText('');
-    setDraft({});
-    setQuery({});
+    const scope = { viewportOnly: query.viewportOnly };
+    setDraft(scope);
+    setQuery(scope);
     onUnifiedSearch?.('');
     setFilterOpen(false);
   }
@@ -479,229 +470,192 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
     .filter(city => !draft.province || city.province === draft.province)
     .map(city => city.name) ?? [])];
 
+  const resultCount = !viewportMode && state === 'error' ? rows.length : count;
   const selectedInVisibleRows = !selected || rows.some(r => r.id === selected);
 
   return <div className="atlas-discovery">
-    {full ? <>
-      <form aria-label="사업지 카탈로그 검색" className="atlas-discovery-form" onSubmit={event => {
-        event.preventDefault();
-        resetPage();
-        setFullQuery(fullDraft);
-      }}>
-        <div className="atlas-search-line">
-          <input type="search" aria-label="사업지 이름·지역 검색" placeholder="사업지 이름·시도·시군구"
-            value={fullDraft.q ?? ''} maxLength={100} onChange={event => setFullDraft({ ...fullDraft, q: event.target.value })} />
-          <button type="submit" className="primary">검색</button>
-        </div>
-        <details className="atlas-search-filters">
-          <summary>지역·유형·추진 단계</summary>
-          <div className="atlas-filter-grid">{fullFilters.map(([key, label]) => {
-            const values = key === 'city' ? [...new Set(options?.cities.filter(city => !fullDraft.province || city.province === fullDraft.province)
-              .map(city => city.name))] : options?.[{ province: 'provinces', type: 'types', stage: 'stages' }[key] as 'provinces' | 'types' | 'stages'] ?? [];
-            return <label key={key}>{label}<select disabled={!options} value={fullDraft[key] ?? ''} onChange={event => {
-              const value = event.target.value;
-              setFullDraft(current => key === 'province' ? { ...current, province: value, city: '' } : { ...current, [key]: value });
-            }}><option value="">전체</option>{values.map(value => <option key={value} value={value}>{key === 'type' || key === 'stage' ? displayLabel(value) ?? value : value}</option>)}</select></label>;
-          })}</div>
-          <button type="submit" className="secondary">조건 적용</button>
-          <button type="button" className="cv-link-button" onClick={() => {
-            setFullDraft({}); setFullQuery({}); setLocation(''); setReview(''); resetPage();
-          }}>초기화</button>
-        </details>
-      </form>
-      <div className="atlas-filter-grid">
-        <label>지도 위치<select aria-label="지도 위치" value={location} onChange={event => { setLocation(event.target.value as Location | ''); resetPage(); }}>
-          <option value="">전체</option>{Object.entries(mapLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
-        <label>검토 연결<select aria-label="검토 연결" value={review} onChange={event => { setReview(event.target.value as ReviewEligibility | ''); resetPage(); }}>
-          <option value="">전체</option>{Object.entries(reviewLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select></label>
+    <form aria-label="사업지·주소·PNU 통합 검색" className="atlas-discovery-form" onSubmit={event => {
+      event.preventDefault();
+      resetPage();
+      if (onUnifiedSearch) {
+        onUnifiedSearch(searchText);
+      } else {
+        setQuery({ ...query, q: searchText });
+      }
+    }}>
+      <div className="atlas-search-line">
+        <input type="search" aria-label="사업명, 지역, 주소 또는 PNU 검색"
+          placeholder="사업명, 지역, 주소 또는 PNU"
+          value={searchText} maxLength={120}
+          onChange={event => setSearchText(event.target.value)} />
+        <button type="submit" className="primary">검색</button>
       </div>
-    </> : <>
-      <form aria-label="사업지·주소·PNU 통합 검색" className="atlas-discovery-form" onSubmit={event => {
-        event.preventDefault();
-        resetPage();
-        if (onUnifiedSearch) {
-          onUnifiedSearch(searchText);
-        } else {
-          setQuery({ ...query, q: searchText });
-        }
-      }}>
-        <div className="atlas-search-line">
-          <input type="search" aria-label="사업명, 지역, 주소 또는 PNU 검색"
-            placeholder="사업명, 지역, 주소 또는 PNU"
-            value={searchText} maxLength={120}
-            onChange={event => setSearchText(event.target.value)} />
-          <button type="submit" className="primary">검색</button>
-        </div>
-      </form>
-      {searchAccessory}
-      <div className="atlas-filter-bar">
-        <div className="atlas-filter-trigger-wrap">
-          <button ref={filterButtonRef} type="button" className="secondary atlas-filter-trigger"
-            aria-expanded={filterOpen} aria-controls="atlas-filter-popover"
-            onClick={() => { setDraft(query); setFilterOpen(open => !open); }}>
-            필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
-          </button>
-          {filterOpen && <div id="atlas-filter-popover" ref={filterPopoverRef} className="atlas-filter-popover"
-            style={popoverStyle ? { top: `${popoverStyle.top}px`, left: `${popoverStyle.left}px` } : undefined}
-            role="region" aria-label="상세 필터">
-            <div className="atlas-filter-popover-grid">
-              <label>시·도
-                <select disabled={!options} value={draft.province ?? ''} onChange={event => {
-                  const province = event.target.value;
-                  setDraft(current => ({ ...current, province: province || undefined, city: undefined }));
-                }}>
-                  <option value="">전체</option>
-                  {(options?.provinces ?? []).map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-              <label>시·군·구
-                <select disabled={!options} value={draft.city ?? ''} onChange={event => {
-                  const city = event.target.value;
-                  setDraft(current => ({ ...current, city: city || undefined }));
-                }}>
-                  <option value="">전체</option>
-                  {cityChoices.map(value => <option key={value} value={value}>{value}</option>)}
-                </select>
-              </label>
-              <label className="atlas-filter-span">사업 유형
-                <select disabled={!options} value={draft.type ?? ''} onChange={event => {
-                  const type = event.target.value;
-                  setDraft(current => ({ ...current, type: type || undefined }));
-                }}>
-                  <option value="">전체</option>
-                  {(options?.types ?? []).map(value => <option key={value} value={value}>{displayLabel(value) ?? value}</option>)}
-                </select>
-              </label>
-            </div>
-            <fieldset className="atlas-stage-fieldset">
-              <legend>추진 단계 (복수 선택)</legend>
-              <div className="atlas-stage-grid">
-                {stageChoices.map(stage => {
-                  const checked = draft.stageGroups?.includes(stage.id as StageGroupId) ?? false;
-                  return <label key={stage.id} className="atlas-stage-option">
-                    <input type="checkbox" checked={checked} onChange={event => {
-                      const isChecked = event.currentTarget.checked;
-                      setDraft(current => {
-                        const prev = current.stageGroups ?? [];
-                        const next = isChecked
-                          ? [...prev, stage.id as StageGroupId]
-                          : prev.filter(id => id !== stage.id);
-                        return { ...current, stageGroups: next.length ? next : undefined };
-                      });
-                    }} />
-                    <span>{stage.label}</span>
-                  </label>;
-                })}
-              </div>
-            </fieldset>
-            <label className="cv-check atlas-location-filter">
-              <input type="checkbox"
-                checked={!!(draft.locatedOnly || query.viewportOnly)}
-                disabled={!!query.viewportOnly}
-                onChange={event => {
-                  const checked = event.currentTarget.checked;
-                  setDraft(current => ({ ...current, locatedOnly: checked || undefined }));
-                }} />
-              <span>지도에서 확인 가능한 사업지만 보기{query.viewportOnly ? ' (지도 범위 내 보기 적용 중)' : ''}</span>
-            </label>
-            <div className="atlas-filter-popover-actions">
-              <button type="button" className="cv-link-button" onClick={clearAllFilters}>초기화</button>
-              <button type="button" className="primary" onClick={applyDraftFilters}>조건 적용</button>
-            </div>
-          </div>}
-        </div>
-        <label className="cv-check atlas-viewport-check">
-          <input type="checkbox" checked={!!query.viewportOnly} onChange={event => {
-            resetPage();
-            setQuery({ ...query, viewportOnly: event.currentTarget.checked || undefined });
-          }} />
-          <span>지도 범위 내만</span>
-        </label>
-        <span className="cv-small atlas-result-count">
-          {state === 'loading' && !viewportFiltered ? '조회 중' : `${count.toLocaleString('ko-KR')}건`}
-        </span>
-      </div>
-      {activeFilterCount > 0 && <div className="atlas-active-chips" aria-label="적용된 필터">
-        {query.province && <button type="button" className="atlas-chip" onClick={() => {
-          resetPage(); setQuery({ ...query, province: undefined, city: undefined });
-        }}>{query.province} ×</button>}
-        {query.city && <button type="button" className="atlas-chip" onClick={() => {
-          resetPage(); setQuery({ ...query, city: undefined });
-        }}>{query.city} ×</button>}
-        {query.type && <button type="button" className="atlas-chip" onClick={() => {
-          resetPage(); setQuery({ ...query, type: undefined });
-        }}>{displayLabel(query.type) ?? query.type} ×</button>}
-        {(query.stageGroups ?? []).map(groupId => <button key={groupId} type="button" className="atlas-chip" onClick={() => {
-          resetPage();
-          const next = (query.stageGroups ?? []).filter(id => id !== groupId);
-          setQuery({ ...query, stageGroups: next.length ? next : undefined });
-        }}>{stageGroupLabel(groupId)} ×</button>)}
-        {query.locatedOnly && !query.viewportOnly && <button type="button" className="atlas-chip" onClick={() => {
-          resetPage(); setQuery({ ...query, locatedOnly: undefined });
-        }}>지도 위치 있음 ×</button>}
-        <button type="button" className="cv-link-button" onClick={clearAllFilters}>전체 해제</button>
-      </div>}
-    </>}
-    {state === 'error' && !viewportFiltered && <p className="cv-note-sand" role="status">사업지 카탈로그를 불러오지 못해 지도 위치가 확인된 사업지만 표시합니다.{' '}
-      <button type="button" className="cv-link-button" onClick={() => { cache.current.clear(); resetPage(); setRetry(value => value + 1); }}>다시 조회</button></p>}
-    {reply?.state === 'stale' && <p className="cv-note-sand" role="status">기준일이 지난 카탈로그 기록입니다 · 최신 사업 상태는 별도 확인이 필요합니다.</p>}
-    {membershipIncomplete && <p className="cv-small" role="status">등록 사업지 수가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 일부 등록·카탈로그 중복 여부를 완전히 판별하지 못했습니다.</p>}
-    {needsEligibleIds && eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
-    {comparison.length > 0 && <div className="atlas-compare-bar">
-      <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
-      <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>
-    </div>}
-    {compareOpen && comparison.length > 0 && <div className="atlas-table-scroll">
-      <table className="cv-catalog-table" aria-label="선택 사업지 비교">
-        <thead><tr><th scope="col">항목</th>{comparedRows.map(row => <th scope="col" key={row.id}>{row.name}<br />
-          <button type="button" className="cv-link-button" aria-label={row.name + ' 비교 제거'} onClick={() => toggleCompare(row)}>제거</button></th>)}</tr></thead>
-        <tbody>{(full ? ([
-          ['지역', (row: DiscoveryRow) => row.region],
-          ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
-          ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
-          ['지도 위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
-          ['검토 연결', (row: DiscoveryRow) => reviewLabels[row.eligibility]],
-          ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
-        ] as const) : ([
-          ['지역', (row: DiscoveryRow) => row.region],
-          ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
-          ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
-          ['세대수', (row: DiscoveryRow) => row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
-          ['위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
-          ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
-        ] as const)).map(([label, value]) => <tr key={label}><th scope="row">{label}</th>
-          {comparedRows.map(row => <td key={row.id}>{value(row) || '미확인'}</td>)}</tr>)}</tbody>
-      </table>
-    </div>}
-    {!full && !selectedInVisibleRows && selectedLabel && <p className="atlas-pinned-selection" role="status">
-      지도에서 선택됨: <strong>{selectedLabel}</strong>
-    </p>}
-    {!rows.length && (state === 'ready' || !!viewportFiltered) && <p className="cv-small" role="status">
-      {viewportFiltered ? '현재 지도 범위 내 조건에 맞는 사업지가 없습니다.' : '현재 검색 조건에 표시할 사업지가 없습니다.'}
-    </p>}
-    {full ? <div className="atlas-table-scroll"><table className="cv-catalog-table" aria-label="사업지 카탈로그">
-      <thead><tr><th scope="col">사업지</th><th scope="col">지역</th><th scope="col">사업 유형 · 추진 단계</th><th scope="col">지도 위치</th><th scope="col">검토 연결</th><th scope="col">비교</th></tr></thead>
-      <tbody>{rows.map(row => <tr key={row.id} className={selected === row.id ? 'is-selected' : undefined}>
-        <th scope="row"><button type="button" className="cv-link-button" onClick={event => onSelect(row, event.currentTarget)}>{row.name}</button></th>
-        <td>{row.region || '미확인'}</td><td>{[displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '미확인'}</td>
-        <td>{mapLabels[row.location]}</td><td>{reviewLabels[row.eligibility]}</td>
-        <td><CompareChoice row={row} checked={comparison.some(item => sameCompared(item, row))} onChange={toggleCompare} /></td>
-      </tr>)}</tbody>
-    </table></div> : <ul ref={listRef} className="atlas-results" aria-label="사업지 검색 결과">{rows.map(row => {
-      const isSelected = selected === row.id;
-      const isCompared = comparison.some(item => sameCompared(item, row));
-      return <li key={row.id} data-project-id={row.id} data-selected={isSelected || undefined} data-compared={isCompared || undefined}>
-        <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
-          <strong>{row.name}</strong>
-          <span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
-          {row.location === 'unlocated' && <span className="atlas-result-warn">위치 정보 미제공</span>}
-          {row.location === 'unknown' && <span className="atlas-result-warn">지도 위치 미확인</span>}
+    </form>
+    {searchAccessory}
+    <div className="atlas-filter-bar">
+      <div className="atlas-filter-trigger-wrap">
+        <button ref={filterButtonRef} type="button" className="secondary atlas-filter-trigger"
+          aria-expanded={filterOpen} aria-controls="atlas-filter-popover"
+          onClick={() => { setDraft(query); setFilterOpen(open => !open); }}>
+          필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </button>
-        <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
-      </li>;
-    })}</ul>}
+        {filterOpen && <div id="atlas-filter-popover" ref={filterPopoverRef} className="atlas-filter-popover"
+          style={popoverStyle ? { top: `${popoverStyle.top}px`, left: `${popoverStyle.left}px` } : undefined}
+          role="region" aria-label="상세 필터">
+          <div className="atlas-filter-popover-grid">
+            <label>시·도
+              <select disabled={!options} value={draft.province ?? ''} onChange={event => {
+                const province = event.target.value;
+                setDraft(current => ({ ...current, province: province || undefined, city: undefined }));
+              }}>
+                <option value="">전체</option>
+                {(options?.provinces ?? []).map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label>시·군·구
+              <select disabled={!options} value={draft.city ?? ''} onChange={event => {
+                const city = event.target.value;
+                setDraft(current => ({ ...current, city: city || undefined }));
+              }}>
+                <option value="">전체</option>
+                {cityChoices.map(value => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="atlas-filter-span">사업 유형
+              <select disabled={!options} value={draft.type ?? ''} onChange={event => {
+                const type = event.target.value;
+                setDraft(current => ({ ...current, type: type || undefined }));
+              }}>
+                <option value="">전체</option>
+                {(options?.types ?? []).map(value => <option key={value} value={value}>{displayLabel(value) ?? value}</option>)}
+              </select>
+            </label>
+          </div>
+          <fieldset className="atlas-stage-fieldset">
+            <legend>추진 단계 (복수 선택)</legend>
+            <div className="atlas-stage-grid">
+              {stageChoices.map(stage => {
+                const checked = draft.stageGroups?.includes(stage.id as StageGroupId) ?? false;
+                return <label key={stage.id} className="atlas-stage-option">
+                  <input type="checkbox" checked={checked} onChange={event => {
+                    const isChecked = event.currentTarget.checked;
+                    setDraft(current => {
+                      const prev = current.stageGroups ?? [];
+                      const next = isChecked
+                        ? [...prev, stage.id as StageGroupId]
+                        : prev.filter(id => id !== stage.id);
+                      return { ...current, stageGroups: next.length ? next : undefined };
+                    });
+                  }} />
+                  <span>{stage.label}</span>
+                </label>;
+              })}
+            </div>
+          </fieldset>
+          <div className="atlas-filter-popover-grid">
+            <label>지도 위치
+              <select disabled={viewportMode} value={viewportMode ? 'located' : draft.location ?? ''} onChange={event => {
+                const location = event.currentTarget.value as Location | '';
+                setDraft(current => ({ ...current, location: location || undefined }));
+              }}>
+                <option value="">전체</option>
+                {Object.entries(mapLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label>검토 연결
+              <select value={draft.review ?? ''} onChange={event => {
+                const review = event.currentTarget.value as ReviewEligibility | '';
+                setDraft(current => ({ ...current, review: review || undefined }));
+              }}>
+                <option value="">전체</option>
+                {Object.entries(reviewLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="atlas-filter-popover-actions">
+            <button type="button" className="cv-link-button" onClick={clearAllFilters}>초기화</button>
+            <button type="button" className="primary" onClick={applyDraftFilters}>조건 적용</button>
+          </div>
+        </div>}
+      </div>
+      <div className="atlas-segment" role="group" aria-label="탐색 범위">
+        <button type="button" aria-pressed={!viewportMode} onClick={() => changeScope(false)}>전국</button>
+        <button type="button" aria-pressed={viewportMode} onClick={() => changeScope(true)}>지도 범위</button>
+      </div>
+      <span className="cv-small atlas-result-count">
+        {state === 'loading' && !viewportFiltered ? '조회 중' : `${resultCount.toLocaleString('ko-KR')}건`}
+      </span>
+    </div>
+    {activeFilterCount > 0 && <div className="atlas-active-chips" aria-label="적용된 필터">
+      {query.province && <button type="button" className="atlas-chip" onClick={() => {
+        resetPage(); setQuery({ ...query, province: undefined, city: undefined });
+      }}>{query.province} ×</button>}
+      {query.city && <button type="button" className="atlas-chip" onClick={() => {
+        resetPage(); setQuery({ ...query, city: undefined });
+      }}>{query.city} ×</button>}
+      {query.type && <button type="button" className="atlas-chip" onClick={() => {
+        resetPage(); setQuery({ ...query, type: undefined });
+      }}>{displayLabel(query.type) ?? query.type} ×</button>}
+      {(query.stageGroups ?? []).map(groupId => <button key={groupId} type="button" className="atlas-chip" onClick={() => {
+        resetPage();
+        const next = (query.stageGroups ?? []).filter(id => id !== groupId);
+        setQuery({ ...query, stageGroups: next.length ? next : undefined });
+      }}>{stageGroupLabel(groupId)} ×</button>)}
+      {query.location && !viewportMode && <button type="button" className="atlas-chip" onClick={() => {
+        resetPage(); setQuery({ ...query, location: undefined });
+      }}>{mapLabels[query.location]} ×</button>}
+      {query.review && <button type="button" className="atlas-chip" onClick={() => {
+        resetPage(); setQuery({ ...query, review: undefined });
+      }}>{reviewLabels[query.review]} ×</button>}
+      <button type="button" className="cv-link-button" onClick={clearAllFilters}>전체 해제</button>
+    </div>}
+    <div className="atlas-results-scroll">
+      {state === 'error' && !viewportFiltered && <p className="cv-note-sand" role="status">사업지 카탈로그를 불러오지 못했습니다. 등록 후보와 현재 확인 가능한 지도 사업지를 표시합니다.{' '}
+        <button type="button" className="cv-link-button" onClick={() => { cache.current.clear(); resetPage(); setRetry(value => value + 1); }}>다시 조회</button></p>}
+      {reply?.state === 'stale' && <p className="cv-note-sand" role="status">기준일이 지난 카탈로그 기록입니다 · 최신 사업 상태는 별도 확인이 필요합니다.</p>}
+      {membershipIncomplete && <p className="cv-small" role="status">등록 사업지 수가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 일부 등록·카탈로그 중복 여부를 완전히 판별하지 못했습니다.</p>}
+      {needsEligibleIds && eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
+      {comparison.length > 0 && <div className="atlas-compare-bar">
+        <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
+        <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>
+      </div>}
+      {compareOpen && comparison.length > 0 && <div className="atlas-table-scroll">
+        <table className="cv-catalog-table" aria-label="선택 사업지 비교">
+          <thead><tr><th scope="col">항목</th>{comparedRows.map(row => <th scope="col" key={row.id}>{row.name}<br />
+            <button type="button" className="cv-link-button" aria-label={row.name + ' 비교 제거'} onClick={() => toggleCompare(row)}>제거</button></th>)}</tr></thead>
+          <tbody>{([
+            ['지역', (row: DiscoveryRow) => row.region],
+            ['사업 유형', (row: DiscoveryRow) => displayLabel(row.type)],
+            ['추진 단계', (row: DiscoveryRow) => displayLabel(row.stage)],
+            ['세대수', (row: DiscoveryRow) => row.record?.households != null ? `${row.record.households.toLocaleString('ko-KR')}세대` : undefined],
+            ['지도 위치', (row: DiscoveryRow) => row.marker ? locationLabels[row.marker.location.kind] : mapLabels[row.location]],
+            ['검토 연결', (row: DiscoveryRow) => reviewLabels[row.eligibility]],
+            ['자료 기준일', (row: DiscoveryRow) => row.record?.source_snapshot.reference_date ?? row.registered?.referenceDate],
+          ] as const).map(([label, value]) => <tr key={label}><th scope="row">{label}</th>
+            {comparedRows.map(row => <td key={row.id}>{value(row) || '미확인'}</td>)}</tr>)}</tbody>
+        </table>
+      </div>}
+      {!selectedInVisibleRows && selectedLabel && <p className="atlas-pinned-selection" role="status">
+        선택 사업지: <strong>{selectedLabel}</strong>
+      </p>}
+      {!rows.length && (state === 'ready' || !!viewportFiltered) && <p className="cv-small" role="status">
+        {viewportMode && !viewportReady ? '현재 지도 범위의 사업지 정보를 사용할 수 없습니다.'
+          : viewportMode ? '현재 지도 범위 내 조건에 맞는 사업지가 없습니다.' : '현재 검색 조건에 표시할 사업지가 없습니다.'}
+      </p>}
+      <ul ref={listRef} className="atlas-results" aria-label="사업지 검색 결과">{rows.map(row => {
+        const isSelected = selected === row.id;
+        const isCompared = comparison.some(item => sameCompared(item, row));
+        return <li key={row.id} data-project-id={row.id} data-selected={isSelected || undefined} data-compared={isCompared || undefined}>
+          <button type="button" className="atlas-result" aria-pressed={isSelected} onClick={event => onSelect(row, event.currentTarget)}>
+            <strong>{row.name}</strong>
+            <span>{[row.region, displayLabel(row.type), displayLabel(row.stage)].filter(Boolean).join(' · ') || '기본 정보 미확인'}</span>
+            {row.location === 'unlocated' && <span className="atlas-result-warn">{row.location === 'unlocated' ? '위치 정보 미제공' : mapLabels.unknown}</span>}
+            {row.location === 'unknown' && <span className="atlas-result-warn">지도 위치 미확인</span>}
+          </button>
+          <CompareChoice row={row} checked={isCompared} onChange={toggleCompare} />
+        </li>;
+      })}</ul>
+    </div>
     {pageCount > 1 && <nav aria-label="사업지 카탈로그 페이지" className="cv-catalog-pages">
       <button type="button" className="secondary" disabled={effectivePage <= 1} onClick={() => goToPage(effectivePage - 1)}>이전</button>
       <span className="cv-small">{effectivePage} / {pageCount} 페이지</span>
@@ -711,5 +665,5 @@ export function NationwideCatalog({ api, active, full, projects, projectFailed, 
 }
 
 function CompareChoice({ row, checked, onChange }: { row: DiscoveryRow; checked: boolean; onChange: (row: DiscoveryRow) => void }) {
-  return <label className="atlas-compare-choice"><input type="checkbox" aria-label={row.name + ' 비교 선택'} checked={checked} onChange={() => onChange(row)} /> 비교</label>;
+  return <label className="atlas-compare-choice"><input type="checkbox" aria-label={row.name + ' 비교 선택'} checked={checked} onChange={() => onChange(row)} /></label>;
 }

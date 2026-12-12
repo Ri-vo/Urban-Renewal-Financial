@@ -743,7 +743,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }, 0);
   }
   return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'proposals' || page === 'landing' || page === 'manage'}>
-    <div className={`intro${(financeActive || page === 'decision' || page === 'spatial') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
+    {page !== 'atlas' && <div className={`intro${(financeActive || page === 'decision' || page === 'spatial') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(financeActive || page === 'decision') && session && <div className="cv-page-tools">
         <InvestmentExport key={`${exportKey}:${page}`} api={api} session={exportSession}
           scope={financeActive ? 'finance' : 'decision_brief'} comparison={exportComparison} policyDisclosure={disclosure} />
@@ -752,7 +752,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <DevelopmentPlanEvidence project={project} session={session} siteName={reviewLabel}
           loading={busy && needsRefresh} open={evidenceOpen} onOpenChange={setEvidenceOpen} />
       </div>}
-    </div>
+    </div>}
     {session && reviewStage && !financeActive && page !== 'spatial' && <section className="cv-review-context" aria-label="현재 검토 대상">
       {page === 'screening' ? <div className="cv-screening-context">
         <strong>{reviewLabel}</strong>
@@ -814,9 +814,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           : '입력 형식이 이 화면과 달라 복원하지 않았습니다.'}</p></>
         : <><h2>보관한 검토를 읽을 수 없습니다</h2><p>이 탭의 보관 자료가 손상되었거나 필요한 항목이 빠져 복원할 수 없습니다.</p></>}
       <p>새 검토를 시작하면 이 탭의 보관 자료를 새 입력으로 덮어씁니다.</p></section>}
-    <div className="peak-stack" hidden={page !== 'atlas'}>
+    <div className="atlas-route" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
-      <div><CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
+      <CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
         onParcelSelection={updateSpatialSelection}
         onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>
           setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
@@ -872,7 +872,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           navigate('screening');
           requestAnimationFrame(() => { screeningHeading.current?.focus(); });
         }, session ? '새 사업지를 연결하지 못했습니다. 기존 검토 대상과 입력을 유지했습니다. 다시 시도하세요.'
-          : '사업지를 연결하지 못했습니다. 후보 상세에서 다시 시도하세요.'); }} /></div>
+          : '사업지를 연결하지 못했습니다. 후보 상세에서 다시 시도하세요.'); }} />
     </div>
     <div className="peak-stack" hidden={page !== 'screening'}>
       <h2 ref={screeningHeading} tabIndex={-1} className="peak-sr-only">선택 사업지 · Screening</h2>

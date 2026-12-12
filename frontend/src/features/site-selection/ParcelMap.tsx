@@ -18,7 +18,7 @@ const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, panelPadding }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
   onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
@@ -27,6 +27,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   onProject?: (project: AtlasProject) => void;
   projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
   selectedProjectId?: string;
+  panelPadding?: { left: number; right: number };
   filterFocus?: Bounds | null;
   externalSearch?: { id: number; query: string } | null;
   clearAddressTrigger?: number;
@@ -511,7 +512,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     </details>}
   </section>;
   return <section aria-labelledby="parcel-map-title" className="atlas-map-workspace">
-    {addressSlot ? createPortal(addressSearch, addressSlot) : addressSearch}
+    {addressSlot ? createPortal(addressSearch, addressSlot) : !panelPadding && addressSearch}
     <div className="atlas-map-toolbar">
       <h2 id="parcel-map-title" tabIndex={-1} className="peak-sr-only">지도</h2>
       <div className="cv-layer-tools">
@@ -542,7 +543,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
             <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} focus={focus} resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
+            <AtlasMapCanvas active={active} panelPadding={mapFull ? undefined : panelPadding} focus={focus} resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}
@@ -559,6 +560,6 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
         </dialog>
       </div>
     </div>
-    {parcelSlot ? createPortal(parcelDetails, parcelSlot) : parcelDetails}
+    {parcelSlot ? createPortal(parcelDetails, parcelSlot) : !panelPadding && parcelDetails}
   </section>;
 }

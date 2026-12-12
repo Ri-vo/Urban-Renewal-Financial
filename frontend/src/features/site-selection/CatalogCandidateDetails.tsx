@@ -258,7 +258,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
   }) : [];
   const hasMarketAction = !!((record && onGeographicMarket) || (lookup.source && onProjectMarket) || registered?.market);
   const marketLocation = {
-    label: [record?.raw_fields['구역명칭'], marker && locationLabels[marker.location.kind]].filter(Boolean).join(' · '),
+    label: record?.raw_fields['구역명칭'] ?? '',
     point: marker?.position,
     pnus: marker ? [marker.location.pnu] : undefined,
     region: [record?.raw_fields['시도'], record?.raw_fields['시군구']].filter(Boolean).join(' ').trim(),

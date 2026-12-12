@@ -41,6 +41,7 @@ DISTRICT_NAMES = {
 }
 DEALS = {'brokered': '중개거래', 'direct': '직거래'}
 PAGE_SIZE = 30
+TRANSACTION_PAGE_SIZE = 10
 REGIONAL_FILTERS = ('announced_from', 'announced_to', 'move_from', 'move_to')
 
 PARCEL_GEOMETRIES = """
@@ -327,7 +328,7 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
     observations = [{k: v for k, v in row.items() if k not in ('day', 'road', 'price_per_m2')} |
                     {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
                      'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
-                    for row in selected[(page-1)*PAGE_SIZE:page*PAGE_SIZE]]
+                    for row in selected[(page-1)*TRANSACTION_PAGE_SIZE:page*TRANSACTION_PAGE_SIZE]]
     return {**base, 'state': state, 'partial_coverage': incomplete, 'summary': stats,
             'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
             'district_months': coverage, 'indistinguishable_rows': duplicate_count, 'missing_location': unlocated if radius is not None else None}
@@ -473,7 +474,7 @@ def query(context, filters, pages, *, include_regional=True):
             supply = occupancy = None
     analysis['sample_version'] = digest([context, filters, districts, sources, analysis['period'],
                                          parcel_hashes if scope else None])
-    return dict(context=context, filters=filters, pages=pages, page_size=PAGE_SIZE, analysis=analysis,
+    return dict(context=context, filters=filters, pages=pages, page_size=PAGE_SIZE, transaction_page_size=TRANSACTION_PAGE_SIZE, analysis=analysis,
                 districts=districts, regions=regions, missing_pnus=missing, sources=sources,
                 parcel_editions=parcel_hashes if scope else {}, supply=supply, occupancy=occupancy)
 

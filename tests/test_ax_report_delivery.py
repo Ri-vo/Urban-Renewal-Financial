@@ -1,0 +1,82 @@
+"""C2-C4: regressions at the existing producer-to-report boundary."""
+from copy import deepcopy
+
+from services.ax import comparables
+from services.ax.review import report, standard_evidence
+
+
+def snapshot(market, *, discovery=None, candidate=None):
+    comparison = dict(market=market, construction_cost=dict(
+        contract_history=dict(state='unavailable', reason='contract_history_retrieval_failed')))
+    return dict(binding=dict(session_id='current'), sections=dict(
+        profile=dict(rows=[]), comparisons=comparison, evidence=discovery or {},
+        standard_evidence=standard_evidence(comparison),
+        development=dict(current_plan=dict(products=[]),
+                         current_schedule=dict(construction_start='2027-01'),
+                         candidate=candidate or dict(status='not_requested')),
+        legal={}, macro=dict(status='unavailable', reason='macro_producer_not_connected'),
+        pf={}, economics=dict(status='unavailable', reason='eligible_current_run_required'),
+        candidate_economics=dict(status='not_requested'), risk={},
+        bilateral=dict(alternatives=[], contractor_scope='fixture',
+                       association=dict(rows=[], status='unavailable', reason='fixture', limitation='fixture')),
+        next_checks=[], limitations=[]))
+
+
+def test_supply_failure_is_distinct_from_successful_empty_selection(monkeypatch):
+    monkeypatch.setattr(comparables, 'get_sites', lambda: None)
+    failed = comparables.supply_references('서울특별시 구로구', '2026-01-01', 100)
+    assert failed['state'] == 'unavailable'
+    assert failed['reason'] == 'reviewed_supply_snapshot_unavailable'
+    assert failed.get('sample_count') is None
+    monkeypatch.setattr(comparables, 'get_sites', lambda: {})
+    empty = comparables.supply_references('서울특별시 구로구', '2026-01-01', 100)
+    assert empty['state'] == 'insufficient_data'
+    assert empty['sample_count'] == 0
+
+
+def test_report_preserves_failures_and_only_shows_available_reference_rows():
+    market = dict(state='partial', reason='market_retrieval_failed',
+                  reviewed_supply=dict(state='unavailable', reason='reviewed_supply_snapshot_unavailable'),
+                  area_comparison=dict(state='insufficient_data', market_state='unavailable',
+                                       market_reason='market_retrieval_failed'))
+    data = snapshot(market)
+    result = report(data)
+    tables = {table['id']: table for table in result['tables']}
+    assert tables['market_transactions']['state'] == 'unavailable'
+    assert tables['market_age_area']['reason'] == 'market_retrieval_failed'
+    assert tables['market_supply']['reason'] == 'reviewed_supply_snapshot_unavailable'
+    assert tables['contract_history']['reason'] == 'contract_history_retrieval_failed'
+    assert tables['current_economics']['reason'] == 'eligible_current_run_required'
+    assert not {'market_competition', 'market_resupply', 'market_discovery'} & tables.keys()
+    assert all(set(section['table_ids']) <= tables.keys() for section in result['sections'])
+
+
+def test_report_consumes_existing_candidate_and_market_references_without_adopting():
+    source = dict(edition='fixture', notice_key='n1')
+    market = dict(reviewed_supply=dict(
+        state='insufficient_data', sample_count=0,
+        competition=[dict(source=source, competition=[dict(rate=12)])],
+        remaining_or_resupply=[dict(source=source, kind='resupply', units=5)]))
+    assumption = dict(status='assumed', value='1234', evidence='development_scale')
+    candidate = dict(status='partial', plan=dict(products=[]),
+                     assumptions=dict(total_gfa=assumption),
+                     schedule=dict(construction_start='2028-01'),
+                     construction_duration=dict(base_months_p50=30), binding=dict(session_id='current'))
+    discovery = dict(market=dict(state='available', candidates=[
+        dict(name='fixture', relationship='unverified')]), binding=dict(session_snapshot='edition'))
+    data = snapshot(market, discovery=discovery, candidate=candidate)
+    before = deepcopy(data)
+    result = report(data)
+    tables = {table['id']: table for table in result['tables']}
+    assert data == before
+    assert len(result['sections']) == 8
+    assert tables['market_competition']['rows'][0]['source'] == source
+    assert tables['market_resupply']['rows'][0]['units'] == 5
+    assert tables['market_discovery']['rows'][0]['relationship'] == 'unverified'
+    assert tables['development_assumptions']['rows'][0]['assumption'] == assumption
+    current, alternative = tables['development_schedule']['rows']
+    assert current['schedule']['construction_start'] == '2027-01'
+    assert alternative['schedule']['construction_start'] == '2028-01'
+    assert alternative['scope'] == 'unadopted_preliminary_candidate'
+    assert alternative['construction_duration'] == candidate['construction_duration']
+    assert all(set(section['table_ids']) <= tables.keys() for section in result['sections'])

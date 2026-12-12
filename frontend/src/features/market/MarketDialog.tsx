@@ -217,7 +217,7 @@ export function MarketDialog(props: Props) {
 
   const body = <>
     {!props.inline && <header className="p32-header"><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
-      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
+      <button type="button" className="secondary" data-testid="market-return" aria-label="검토 화면으로 돌아가기" onClick={onClose} disabled={adoptionRunning}>×</button>
     </header>}
     <div className="p32-context">
     {!props.inline && <p className="p32-active-context">

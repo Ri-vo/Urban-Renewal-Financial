@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
 import type { AtlasProject, AtlasProjects, CatalogQuery, CatalogRecord } from './catalog-contract';
 import { locationLabels } from './catalog-contract';
@@ -116,6 +116,33 @@ export function catalogSiteLinks(bindings: Record<string, string>, bindingCounts
     ...[...bySite].filter(([site, marker]) => !(site in bindings) && !bindingCounts.has(marker.record.catalog_id))
       .map(([site, marker]) => [marker.record.catalog_id, site] as [string, string]),
   ]);
+}
+
+export function discoveryConnections(bindings: Record<string, string>, registered: RegisteredDiscovery[], review?: ReviewEligibility) {
+  const bindingCounts = new Map<string, number>();
+  Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
+  const registeredById = new Map(registered.map(site => [site.siteId, site]));
+  const eligibleIds = boundIdList(review === 'eligible' || review === 'catalog'
+    ? Object.entries(bindings)
+      .filter(([siteId, id]) => bindingCounts.get(id) === 1 && registeredById.get(siteId)?.eligibility === 'eligible')
+      .map(([, id]) => id)
+    : []);
+  return { bindingCounts, registeredById, eligibleIds, effectiveReview: eligibleIds.overflow ? undefined : review };
+}
+
+export function catalogDiscoveryStatus(
+  catalogId: string, byCatalogSite: Map<string, string>, registeredById: Map<string, RegisteredDiscovery>,
+) {
+  const siteId = byCatalogSite.get(catalogId);
+  const registered = siteId ? registeredById.get(siteId) : undefined;
+  const eligibility: ReviewEligibility = registered?.eligibility === 'eligible' ? 'eligible' : 'catalog';
+  return { registered, eligibility };
+}
+
+export function matchesDiscoveryStatus(
+  row: Pick<DiscoveryRow, 'location' | 'eligibility'>, location?: Location, review?: ReviewEligibility,
+) {
+  return (!location || location === row.location) && (!review || review === row.eligibility);
 }
 
 export function projectIndex(reply?: AtlasProjects, edition?: string) {
@@ -275,26 +302,17 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     }
   }, [filterOpen]);
 
-  const requestedEdition = pinnedEdition;
-  const bindingCounts = new Map<string, number>();
-  Object.values(bindings).forEach(id => bindingCounts.set(id, (bindingCounts.get(id) ?? 0) + 1));
-  const registeredById = new Map(registered.map(site => [site.siteId, site]));
-  const checkIds = boundIdList(Object.values(bindings).filter(id => bindingCounts.get(id) === 1));
-  const { review } = query;
-  const needsEligibleIds = review === 'eligible' || review === 'catalog';
-  const eligibleIds = boundIdList(
-    needsEligibleIds
-      ? Object.entries(bindings)
-          .filter(([siteId, id]) => bindingCounts.get(id) === 1 && registeredById.get(siteId)?.eligibility === 'eligible')
-          .map(([, id]) => id)
-      : [],
+  const { review, location } = query;
+  const { bindingCounts, registeredById, eligibleIds, effectiveReview } = useMemo(
+    () => discoveryConnections(bindings, registered, review), [bindings, registered, review],
   );
+  const checkIds = boundIdList(Object.values(bindings).filter(id => bindingCounts.get(id) === 1));
   const checkIdsKey = checkIds.value;
   const eligibleIdsKey = eligibleIds.value;
-  const effectiveReview = needsEligibleIds && eligibleIds.overflow ? '' : review;
 
   const viewportMode = !!query.viewportOnly;
-  const viewportReady = !!mapViewport && !!projects && projects.state !== 'unavailable';
+  const requestedPage = viewportMode ? 1 : page;
+  const requestedEdition = viewportMode ? undefined : pinnedEdition;
   const catalogQuery: CatalogQuery = useMemo(() => ({
     location_priority: viewportMode || query.location ? undefined : 1,
     q: query.q?.trim() || undefined,
@@ -312,13 +330,13 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     if (viewportMode && options) return;
     setState('loading');
     void request.run(async signal => {
-      const cacheKey = JSON.stringify([catalogQuery, requestedEdition ?? '', page, checkIdsKey]);
+      const cacheKey = JSON.stringify([catalogQuery, requestedEdition ?? '', requestedPage, checkIdsKey]);
       const cached = cache.current.get(cacheKey);
       if (cached) return cached;
       const first = await api.catalog({
         ...catalogQuery,
         edition: requestedEdition,
-        page,
+        page: requestedPage,
         page_size: pageSize,
         include_filters: 1,
         ...(checkIdsKey ? { check_ids: checkIdsKey } : {}),
@@ -344,32 +362,49 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
       onCatalogEdition(nextEdition);
     });
     return () => request.invalidate();
-  }, [active, api, catalogQuery, checkIdsKey, onCatalogEdition, options, page, requestedEdition, request, retry, viewportMode]);
+  }, [active, api, catalogQuery, checkIdsKey, onCatalogEdition, options, requestedPage, requestedEdition, request, retry, viewportMode]);
 
-  const replyEditions = reply ? (reply.editions ?? [reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256]) : [];
-  const edition = reply ? replyEditions.join(',') : undefined;
+  const edition = reply
+    ? (reply.editions ?? [reply.source.edition_id ?? 'molit:15160169:' + reply.source.sha256]).join(',')
+    : undefined;
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projects, edition), [projects, edition]);
-  const usableLocation = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition
-    && (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
-  const byCatalogSite = catalogSiteLinks(bindings, bindingCounts, bySite, replyEditions);
+  const viewportReady = !!mapViewport && !projectFailed && !!projects?.catalog_edition &&
+    projects.state !== 'unavailable' && (!edition || projects.catalog_edition === edition);
+  const hasCompleteLocations = !projectFailed && projects?.state === 'ok' && !!edition && projects.catalog_edition === edition &&
+    (!projects.coverage || projects.coverage.located_rows === projects.coverage.displayed_rows);
+  const identityEdition = edition ?? projects?.catalog_edition;
+  const byCatalogSite = useMemo(() =>
+    catalogSiteLinks(bindings, bindingCounts, bySite, identityEdition?.split(',') ?? []),
+  [bindings, bindingCounts, bySite, identityEdition]);
+  const catalogRow = useCallback((record: CatalogRecord, marker = byId.get(record.catalog_id)): DiscoveryRow => ({
+    ...catalogFacts(record), id: record.catalog_id, record, marker,
+    ...catalogDiscoveryStatus(record.catalog_id, byCatalogSite, registeredById),
+    location: resolveCatalogLocation(record, !!marker, hasCompleteLocations),
+  }), [byId, byCatalogSite, registeredById, hasCompleteLocations]);
   const matchesLocal = (facts: Facts) => matchesDiscoveryFilter(facts, query);
-  const catalogRow = (record: CatalogRecord, marker = byId.get(record.catalog_id)): DiscoveryRow => {
-    const siteId = byCatalogSite.get(record.catalog_id);
-    return { ...catalogFacts(record), id: record.catalog_id, record, marker,
-      registered: siteId ? registeredById.get(siteId) : undefined,
-      location: resolveCatalogLocation(record, !!marker, usableLocation),
-      eligibility: siteId && registeredById.get(siteId)?.eligibility === 'eligible' ? 'eligible' : 'catalog' };
-  };
-  const matchesStatus = (row: DiscoveryRow) =>
-    (viewportMode || !query.location || query.location === row.location) &&
-    (!effectiveReview || effectiveReview === row.eligibility);
+  const matchesStatus = (row: DiscoveryRow) => matchesDiscoveryStatus(row, location, effectiveReview);
 
-  const viewportFiltered = viewportMode ? (viewportReady && projects
-    ? projects.projects
-      .filter(marker => matchesLocal(catalogFacts(marker.record)) && inViewportBounds(marker.position, mapViewport))
-      .map(marker => catalogRow(marker.record, marker))
-      .filter(matchesStatus)
-    : []) : null;
+  const { q, province, city, type, stage, stageGroups } = query;
+  const viewportFiltered = useMemo(() => {
+    if (!viewportMode) return null;
+    if (!viewportReady || !mapViewport) return [];
+    const [west, south, east, north] = mapViewport.bounds;
+    const lon = (west + east) / 2;
+    const lat = (south + north) / 2;
+    // Local equirectangular distance squared. The order is the same as distance.
+    const longitudeScale = Math.cos(lat * Math.PI / 180);
+    return [...byId.values()]
+      .filter(marker => inViewportBounds(marker.position, mapViewport) &&
+        matchesDiscoveryFilter(catalogFacts(marker.record), { q, province, city, type, stage, stageGroups }))
+      .flatMap(marker => {
+        const row = catalogRow(marker.record, marker);
+        const [markerLon, markerLat] = marker.position;
+        const distance = ((markerLon - lon) * longitudeScale) ** 2 + (markerLat - lat) ** 2;
+        return matchesDiscoveryStatus(row, location, effectiveReview) ? [{ row, distance }] : [];
+      })
+      .sort((a, b) => a.distance - b.distance || (a.row.id < b.row.id ? -1 : Number(a.row.id > b.row.id)))
+      .map(({ row }) => row);
+  }, [viewportMode, viewportReady, mapViewport, byId, catalogRow, q, province, city, type, stage, stageGroups, location, effectiveReview]);
 
   const count = viewportFiltered ? viewportFiltered.length : (reply?.total ?? 0);
   const pageCount = viewportFiltered || state === 'ready' ? Math.ceil(count / pageSize) : 0;
@@ -444,7 +479,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     Number(!!query.city) +
     Number(!!query.type) +
     (query.stageGroups?.length ?? 0) +
-    Number(!!query.location && !viewportMode) + Number(!!query.review);
+    Number(!!query.location) + Number(!!query.review);
 
   function applyDraftFilters() {
     resetPage();
@@ -554,7 +589,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
           </fieldset>
           <div className="atlas-filter-popover-grid">
             <label>지도 위치
-              <select disabled={viewportMode} value={viewportMode ? 'located' : draft.location ?? ''} onChange={event => {
+              <select value={draft.location ?? ''} onChange={event => {
                 const location = event.currentTarget.value as Location | '';
                 setDraft(current => ({ ...current, location: location || undefined }));
               }}>
@@ -601,7 +636,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
         const next = (query.stageGroups ?? []).filter(id => id !== groupId);
         setQuery({ ...query, stageGroups: next.length ? next : undefined });
       }}>{stageGroupLabel(groupId)} ×</button>)}
-      {query.location && !viewportMode && <button type="button" className="atlas-chip" onClick={() => {
+      {query.location && <button type="button" className="atlas-chip" onClick={() => {
         resetPage(); setQuery({ ...query, location: undefined });
       }}>{mapLabels[query.location]} ×</button>}
       {query.review && <button type="button" className="atlas-chip" onClick={() => {
@@ -614,7 +649,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
         <button type="button" className="cv-link-button" onClick={() => { cache.current.clear(); resetPage(); setRetry(value => value + 1); }}>다시 조회</button></p>}
       {reply?.state === 'stale' && <p className="cv-note-sand" role="status">기준일이 지난 카탈로그 기록입니다 · 최신 사업 상태는 별도 확인이 필요합니다.</p>}
       {membershipIncomplete && <p className="cv-small" role="status">등록 사업지 수가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 일부 등록·카탈로그 중복 여부를 완전히 판별하지 못했습니다.</p>}
-      {needsEligibleIds && eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
+      {eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
       {comparison.length > 0 && <div className="atlas-compare-bar">
         <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
         <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>

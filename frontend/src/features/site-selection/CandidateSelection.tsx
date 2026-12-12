@@ -1,7 +1,7 @@
 import { observationLabel, plainText } from '../screening/evidence-copy';
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { LatestRequest } from '../../api';
-import { catalogFacts, matchesDiscoveryFilter, NationwideCatalog, projectIndex, type DiscoveryFilter, type DiscoveryRow, type ReviewEligibility } from './NationwideCatalog';
+import { catalogDiscoveryStatus, catalogFacts, catalogSiteLinks, discoveryConnections, matchesDiscoveryFilter, matchesDiscoveryStatus, NationwideCatalog, projectIndex, type DiscoveryFilter, type DiscoveryRow, type ReviewEligibility } from './NationwideCatalog';
 import { classifyAtlasSearchQuery } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 import type { Bounds } from './parcel-projection';
@@ -143,7 +143,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [catalogSelection, setCatalogSelection] = useState<DiscoveryRow>();
   const [detail, setDetail] = useState<'project' | 'parcel'>();
   const [parcelCount, setParcelCount] = useState(0);
-  const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>({});
+  const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>({ viewportOnly: true });
   const [mapViewport, setMapViewport] = useState<AtlasViewport | null>(null);
   const [externalAddressSearch, setExternalAddressSearch] = useState<{ id: number; query: string } | null>(null);
   const [clearAddressTrigger, setClearAddressTrigger] = useState(0);
@@ -151,6 +151,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [discoveryCollapsed, setDiscoveryCollapsed] = useState(false);
   const [section, setSection] = useState<'discovery' | 'evidence' | 'sources'>('discovery');
   const [projectFocus, setProjectFocus] = useState<AtlasProject>();
+  const [projectFocusRequest, setProjectFocusRequest] = useState(0);
   const [projectReply, setProjectReply] = useState<AtlasProjects>();
   const [projectFailed, setProjectFailed] = useState(false);
   const [catalogEdition, setCatalogEdition] = useState<string>();
@@ -188,9 +189,9 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   useEffect(() => { setEligibilities({}); }, [inspection?.response.snapshot_id]);
 
   const source = inspection?.response;
-  const choices = source && selectable(source) ? (source.records ?? []).filter(row => !managementProjectId ||
+  const choices = useMemo(() => source && selectable(source) ? (source.records ?? []).filter(row => !managementProjectId ||
     (!!reference && source.mode === 'recorded' && source.source_version === reference.sourceVersion &&
-      source.snapshot_id === reference.snapshot && row.site_id === reference.siteId && row.version === reference.siteVersion)) : [];
+      source.snapshot_id === reference.snapshot && row.site_id === reference.siteId && row.version === reference.siteVersion)) : [], [source, managementProjectId, reference]);
   useEffect(() => {
     if (!active || managementProjectId || !source || !selectable(source)) return;
     const controller = new AbortController();
@@ -218,26 +219,36 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const matchingIds = new Set(siteIds);
   const selectedSite = choices.find(site => site.site_id === siteId);
   const { projects: byId, registered: bySite } = useMemo(() => projectIndex(projectReply, catalogEdition), [projectReply, catalogEdition]);
-  const registered = choices.map(site => {
+  const registered = useMemo(() => choices.map(site => {
     const [region, type, stage] = candidateFacts(site).map(fact => fact.value);
     return { siteId: site.site_id, name: siteName(site), region, type, stage, referenceDate: site.fields.site_name?.evidence.reference_date ?? undefined,
       eligibility: eligibilities[site.site_id] ?? 'unknown' as const };
-  });
+  }), [choices, eligibilities]);
   const updateEligibility = useCallback((state: ReviewEligibility) => {
     if (siteId) setEligibilities(current => current[siteId] === state ? current : { ...current, [siteId]: state });
   }, [siteId]);
   const revealParcels = useCallback(() => setDetail('parcel'), []);
   const visibleProjects = projectReply && (!catalogEdition || projectReply.catalog_edition === catalogEdition) ? projectReply : undefined;
-  const { q, province, city, type, stageGroups } = discoveryFilter;
+  const { q, province, city, type, stage, stageGroups, location, review } = discoveryFilter;
+  const { bindingCounts, registeredById, effectiveReview } = useMemo(
+    () => discoveryConnections(bindings, registered, review), [bindings, registered, review],
+  );
+  const identityEdition = catalogEdition ?? visibleProjects?.catalog_edition;
+  const byCatalogSite = useMemo(() =>
+    catalogSiteLinks(bindings, bindingCounts, bySite, identityEdition?.split(',') ?? []),
+  [bindings, bindingCounts, bySite, identityEdition]);
   const filteredProjectsReply = useMemo<AtlasProjects | undefined>(() => {
     if (!visibleProjects) return undefined;
-    const hasFilter = !!(q?.trim() || province || city || type || stageGroups?.length);
-    if (!hasFilter) return visibleProjects;
     return {
       ...visibleProjects,
-      projects: visibleProjects.projects.filter(marker => matchesDiscoveryFilter(catalogFacts(marker.record), { q, province, city, type, stageGroups })),
+      projects: [...byId.values()].filter(marker => {
+        const record = marker.record;
+        const { eligibility } = catalogDiscoveryStatus(record.catalog_id, byCatalogSite, registeredById);
+        return matchesDiscoveryStatus({ location: 'located', eligibility }, location, effectiveReview) &&
+          matchesDiscoveryFilter(catalogFacts(record), { q, province, city, type, stage, stageGroups });
+      }),
     };
-  }, [visibleProjects, q, province, city, type, stageGroups]);
+  }, [visibleProjects, byId, byCatalogSite, registeredById, location, effectiveReview, q, province, city, type, stage, stageGroups]);
   const filterFocus = useMemo<Bounds | null>(() => {
     const hasGeoFilter = !!(q?.trim() || province || city);
     if (!hasGeoFilter || !filteredProjectsReply?.projects.length) return null;
@@ -277,11 +288,16 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     setClearAddressTrigger(value => value + 1);
     setAddressPromptQuery(trimmed);
     setProjectFocus(undefined);
-    setDiscoveryFilter(current => ({ ...current, q: trimmed }));
+    setDiscoveryFilter(current => ({ ...current, q: trimmed, viewportOnly: false }));
+  }
+
+  function requestProjectFocus(project?: AtlasProject) {
+    setProjectFocus(project);
+    if (project) setProjectFocusRequest(current => current + 1);
   }
 
   function locateProject(project: AtlasProject) {
-    setProjectFocus({ ...project });
+    requestProjectFocus(project);
     requestAnimationFrame(() => document.getElementById('parcel-map-title')?.focus({ preventScroll: true }));
   }
 
@@ -292,7 +308,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     setCatalogSelection(marker ? { ...catalogFacts(marker.record), record: marker.record, marker, id: marker.record.catalog_id,
       eligibility: 'catalog', location: 'located' } : undefined);
     setSiteId(id);
-    setProjectFocus(marker);
+    requestProjectFocus(marker);
     setDetail('project');
   }
 
@@ -305,7 +321,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     detailOpener.current = opener ?? null;
     setCatalogSelection(row);
     setSiteId(row.registered?.siteId ?? '');
-    setProjectFocus(row.marker);
+    requestProjectFocus(row.marker);
     setDetail('project');
   }
 
@@ -447,17 +463,16 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         <ParcelMap onGeographicMarket={onGeographicMarket} projectReply={filteredProjectsReply}
           projectFailed={projectFailed || (!!projectReply && !visibleProjects)} onProjectRetry={() => setLocationRetry(value => value + 1)}
           panelPadding={{ left: discoveryCollapsed ? 36 : 392, right: detailVisible ? 432 : 36 }}
-          projectFocus={projectFocus} selectedProjectId={selectedProjectId} filterFocus={filterFocus}
+          projectFocus={projectFocus} projectFocusRequest={projectFocusRequest} selectedProjectId={selectedProjectId} filterFocus={filterFocus}
           externalSearch={externalAddressSearch} clearAddressTrigger={clearAddressTrigger}
           hideAddressForm={!managementProjectId} onViewportSettle={setMapViewport}
           active={active} addressSlot={addressSlot} parcelSlot={parcelSlot}
           onParcelInspect={revealParcels} onParcelCount={setParcelCount} onSelection={onParcelSelection}
           anchorSiteId={selectedSite?.site_id} sourceVersion={source?.source_version ?? ''} siteIds={siteIds} onSite={chooseSite}
           onProject={managementProjectId ? undefined : marker => {
-            const bound = marker.site_id && bySite.get(marker.site_id)?.record.catalog_id === marker.record.catalog_id
-              ? registered.find(site => site.siteId === marker.site_id) : undefined;
             chooseProject({ ...catalogFacts(marker.record), record: marker.record, marker: byId.get(marker.record.catalog_id),
-              id: marker.record.catalog_id, registered: bound, location: 'located', eligibility: 'catalog' });
+              id: marker.record.catalog_id, location: 'located',
+              ...catalogDiscoveryStatus(marker.record.catalog_id, byCatalogSite, registeredById) });
           }}
           referenceSiteId={managementProjectId ? reference?.siteId : undefined} busy={busy} />
       </div>

@@ -31,6 +31,7 @@ type Props = {
   active: boolean;
   panelPadding?: { left: number; right: number };
   focus: Bounds | null;
+  focusRequest?: number;
   candidateBounds: Bounds | null;
   loadedBounds: Bounds | null;
   parcels: ParcelFeature[];
@@ -55,7 +56,7 @@ type Props = {
   referenceTiles?: boolean;
 };
 
-export function AtlasMapCanvas({ active, panelPadding, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
+export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
   onParcel, onViewportChange, reference, official, search, empty, buildings, planning, redevelopment, administrative, administrativeLabels,
   projects, selectedProjectId, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
@@ -72,6 +73,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, candidateBounds, r
   const [hover, setHover] = useState(false);
   const [tileFailure, setTileFailure] = useState(false);
   const lastFocus = useRef<Bounds | null>(focus);
+  const lastFocusRequest = useRef(focusRequest);
   const resizeFrame = useRef<number | undefined>(undefined);
   useEffect(() => () => {
     if (resizeFrame.current !== undefined) cancelAnimationFrame(resizeFrame.current);
@@ -129,10 +131,13 @@ export function AtlasMapCanvas({ active, panelPadding, focus, candidateBounds, r
 
   const fitFocus = useCallback(() => {
     const instance = map.current;
-    if (!active || !ready || !focus || !instance || lastFocus.current?.every((value, index) => value === focus[index]) || !instance.getContainer().clientWidth) return;
+    if (!active || !ready || !focus || !instance?.getContainer().clientWidth) return;
+    const requested = focusRequest !== undefined && focusRequest !== lastFocusRequest.current;
+    if (!requested && lastFocus.current?.every((value, index) => value === focus[index])) return;
+    if (focusRequest !== undefined) lastFocusRequest.current = focusRequest;
     lastFocus.current = focus;
     instance.fitBounds(focus, cameraFit);
-  }, [active, ready, focus, cameraFit]);
+  }, [active, ready, focus, focusRequest, cameraFit]);
   useEffect(fitFocus, [fitFocus]);
 
   useEffect(() => {

@@ -18,14 +18,14 @@ const overview: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, panelPadding }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, projectFocusRequest, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, panelPadding }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
   onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
   onSelection?: (selection: string) => void;
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProject?: (project: AtlasProject) => void;
-  projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject;
+  projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject; projectFocusRequest?: number;
   selectedProjectId?: string;
   panelPadding?: { left: number; right: number };
   filterFocus?: Bounds | null;
@@ -128,7 +128,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   const focus = searchBounds ?? projectBounds ?? candidateBounds ?? filterFocus ?? (active ? overview : null);
   useEffect(() => {
     if (projectFocus) setSearchParcelsAt([]);
-  }, [projectFocus]);
+  }, [projectFocus, projectFocusRequest]);
   const referenceTiles = useAtlasReferenceTiles(active);
   const visibleByPnu = useMemo(() => new Map(parcels.map(parcel => [parcel.properties.pnu, parcel])), [parcels]);
   const selectedIds = useSelectedParcelIds(selected, merged, stale);
@@ -543,7 +543,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
             <button ref={closeButton} type="button" className="peak-button" onClick={() => setMapFull(false)}>닫기</button>
           </div>}
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} panelPadding={mapFull ? undefined : panelPadding} focus={focus} resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
+            <AtlasMapCanvas active={active} panelPadding={mapFull ? undefined : panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
+              resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? overview} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}
               administrativeLabels={layers.administrativeLabels} referenceTiles={referenceTiles}

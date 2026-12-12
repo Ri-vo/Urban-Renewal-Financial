@@ -293,7 +293,7 @@ test('C2/C4/C5 viewport pagination clamps on shrink, unified discovery retains s
     catalog_edition: `molit:15160169:${SHA}`,
     projects: records.map((rec, i) => ({
       record: rec,
-      position: (i < 3 ? [126.86, 37.50] : [127.10, 37.51]) as [number, number],
+      position: (i < 3 ? [126.88 - i * 0.01, 37.50] : [127.10, 37.51]) as [number, number],
       site_id: null,
       location: {
         kind: 'reference' as const,
@@ -365,8 +365,9 @@ test('C2/C4/C5 viewport pagination clamps on shrink, unified discovery retains s
       );
       await new Promise(resolve => setTimeout(resolve, 20));
     });
-    const narrowText = JSON.stringify(renderer.toJSON());
-    assert.equal(narrowText.includes('구역-1'), true);
+    const results = renderer.root.findByProps({ 'aria-label': '사업지 검색 결과' });
+    assert.deepEqual(results.findAllByType('strong').map(name => name.children.join('')),
+      ['구역-3', '구역-2', '구역-1']);
 
     // C5: applying filter popover while PNU is typed does NOT copy PNU into DiscoveryFilter.q
     const searchInput = renderer.root.findAllByType('input').find(i => i.props.type === 'search')!;

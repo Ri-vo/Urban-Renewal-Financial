@@ -6,10 +6,11 @@ from fractions import Fraction
 import pytest
 
 from services.ax.standard_economics import (
-    COVERAGE, FINANCE_COVERAGE, cost_boundaries, finance_cost_request,
+    COVERAGE, FINANCE_COVERAGE, cost_boundaries, finance_cost_request, finance_shock_terms,
     scale_prices, standard_produce,
 )
 from services.x1_consumer.sessions import SessionStore
+from services.ax.review import display_row
 from tests.test_p33_product import fixture
 from tests.test_ax_economics import request, evidence
 
@@ -40,10 +41,28 @@ def test_finance_amount_scenario_does_not_infer_rate_or_change_fees():
         r['fees_paid'] for r in original['finance']['schedule']]
     assert changed['finance']['loan'] == original['finance']['loan']
     assert original == before
+    f0, f1 = (Decimal(sum(r[k]['value'] for r in value['finance']['schedule']
+                          for k in ('interest_paid', 'fees_paid'))) for value in (original, changed))
+    terms = finance_shock_terms(basis, f0, f1)
+    assert terms['shock_target'] == 'interest_paid'
+    assert terms['fees_fixed'] is True
+    assert terms['increase_percent'] == 10
+    assert Decimal(terms['actual_finance_cost_change_percent']).quantize(Decimal('0.01')) == Decimal('8.82')
+    assert terms['finance_cost_change_krw'] == '45'
+    row = display_row(dict(kind='finance_cost', terms=terms))
+    assert '이자비용 +10%' in row['scenario_label']
+    assert '총금융비용 재계산 결과 +8.82%' in row['scenario_label']
+    reverse = display_row(dict(kind='sale_price_level', terms=dict(source_finance_shock=terms)))
+    assert reverse['finance_shock_label'] == row['finance_shock_label']
     original['finance']['cost_assumption'] = dict(mode='total', total=evidence(500))
     changed, basis = finance_cost_request(original)
     assert basis == 'total_finance_cost'
     assert changed['finance']['cost_assumption']['total']['value'] == 550
+    terms = finance_shock_terms(basis, Decimal(500), Decimal(550))
+    assert terms['shock_target'] == 'finance_cost'
+    assert terms['fees_fixed'] is None
+    assert Decimal(terms['actual_finance_cost_change_percent']) == 10
+    assert '수수료 고정' not in display_row(dict(kind='finance_cost', terms=terms))['scenario_label']
     original['finance']['cost_assumption'] = dict(mode='range', lower=evidence(400), upper=evidence(600))
     with pytest.raises(ValueError, match='finance_cost_shock_basis_unavailable'):
         finance_cost_request(original)

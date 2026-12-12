@@ -15,9 +15,9 @@ import type { AtlasProject, AtlasProjects } from './catalog-contract';
 import type { Bounds } from './parcel-projection';
 
 
-// Initial discovery and default reset: approximately 500 m around the original Yongsan center.
+// Initial discovery and default reset use the Yongsan district overview.
 // The peninsula extent in AtlasMapCanvas only controls the minimum zoom.
-const defaultFocus: Bounds = [126.972, 37.53275, 126.978, 37.53725];
+const defaultFocus: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 

@@ -21,7 +21,7 @@ function ConditionRow({ label, baseline, value, children }: { label: string; bas
     <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
-const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준</span><span>대안</span><span>증감</span></div>;
+const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준안</span><span>대안</span><span>증감</span></div>;
 
 const integer = z.int().nonnegative();
 const decimal = z.union([z.string(), z.number()]).nullable();
@@ -190,7 +190,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         )}
       </div>}
       {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요">
-        <strong>총연면적 미입력</strong> <a href="#/spatial">입력하기 →</a><p className="muted">직접공사비 산정에 필요합니다. 별도 기준면적은 상세 조건에서 지정할 수 있습니다.</p>
+        <strong>총연면적 미입력</strong> <a href="#/spatial">입력하기</a>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

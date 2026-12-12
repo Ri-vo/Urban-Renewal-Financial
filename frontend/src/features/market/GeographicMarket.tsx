@@ -7,7 +7,7 @@ import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation; hideTargetBanner?: boolean;
+  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation; hideTargetBanner?: boolean; lockLocation?: boolean;
   adoptionBlocked: boolean; onBusy: (busy: boolean) => void;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -120,7 +120,7 @@ function paging(key: string, count: number | null | undefined, size: number, pag
   </div>;
 }
 
-export function GeographicMarket({ api, session, location, hideTargetBanner = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
+export function GeographicMarket({ api, session, location, hideTargetBanner = false, lockLocation = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
   const located = !!(location?.point || location?.pnus?.length);
   const initialFilters = { ...defaultFilters, scope: located ? 'primary' : 'district' };
   const [useLocation, setUseLocation] = useState(located);
@@ -146,7 +146,7 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
   const data = current?.reply;
   const market = data?.analysis;
   const pending = !!active && !current;
-  const draftQuery = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
+  const draftQuery = parameters(lockLocation ? (location ?? {}) : { ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
   for (const [key, date] of Object.entries(periodDates(periods))) if (date) draftQuery.set(key, date);
   const appliedQuery = new URLSearchParams(active);
   for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
@@ -217,13 +217,13 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
 
   return <>
     {!hideTargetBanner && location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
-    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running}
+    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running || lockLocation}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
       <span>선택 위치를 기준으로 조회</span></label>}
     <div className="p32-region-inputs">
       <label>분석 지역 (시·도 시군구)
         <input value={useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}
-          maxLength={50} disabled={running || useLocation}
+          maxLength={50} disabled={running || useLocation || lockLocation}
           onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" />
       </label>
       <label>거래 유형<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>

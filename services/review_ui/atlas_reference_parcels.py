@@ -134,7 +134,7 @@ def intersect(boundary, dataset, inventory, membership, *, boundary_state, assoc
         candidates.append(pnu)
         if record['partial_parcel']:
             partial_pnus.append(pnu)
-        feature = parcel_membership(row, membership)
+        feature = parcel_membership(row, membership) if membership is not None else row
         feature['properties'] = {**feature['properties'], 'computed_reference_overlap': record}
         features.append(feature)
 

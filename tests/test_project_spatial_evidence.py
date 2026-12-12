@@ -1,0 +1,89 @@
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+import pytest
+from shapely.geometry import box
+
+from services.review_ui import atlas_redevelopment_postgres as ned
+from services.review_ui import project_spatial_evidence as spatial
+from services.review_ui.atlas_parcels import InventoryUnavailable
+from tests.test_atlas_reference_parcels import EDITION, REF, SOURCE, VERSION, boundary, parcel
+
+
+CATALOG_ID = 'molit:15160169:' + 'a' * 64 + ':1'
+POINT = [126.855, 37.505]
+LOCATION = dict(pnu='1153010600100010000', coordinates=POINT, parcel_edition=EDITION)
+BASIC = dict(fields={'시도': '서울특별시', '시군구': '구로구'}, source_url=None)
+PLAN = dict(state='ok', coverage='full', partial_reasons=[], dataset_edition='plan-1',
+            source_url=None, observed_at=None, reference_date=None, legal_status='reference_only_needs_expert',
+            features=[dict(properties=dict(source_metadata=dict(properties=dict(dgm_nm='제2종일반주거지역'))))])
+
+
+@pytest.mark.parametrize('versions,state', [
+    ((VERSION,), 'single'), ((VERSION, 'c' * 64), 'ambiguous'), ((), 'no_observed_intersection'),
+])
+def test_stored_point_lookup(monkeypatch, versions, state):
+    conn = MagicMock()
+    db = conn.return_value.__enter__.return_value
+    db.execute.return_value.fetchall.return_value = [
+        (REF, {'source_version': version}, 'snapshot', {}, json.dumps(boundary()['geometry']))
+        for version in versions
+    ]
+    db.execute.return_value.fetchone.return_value = (True,)
+    monkeypatch.setattr(ned, 'connection', conn)
+    result, feature = ned.point_references(POINT)
+    assert result == state
+    if state == 'single':
+        assert feature['properties']['source_version'] == VERSION
+    else:
+        assert feature is None
+    sql, args = db.execute.call_args_list[2].args
+    assert 'ST_Intersects(r.geom,q.geom)' in sql
+    assert args == (*POINT, ned.SOURCE)
+
+
+@pytest.fixture
+def project(monkeypatch):
+    monkeypatch.setattr(spatial, 'database_mode', lambda: True)
+    monkeypatch.setattr(spatial, '_project_location', lambda *_: (BASIC, LOCATION))
+    planning = MagicMock(return_value=[PLAN])
+    monkeypatch.setattr(spatial, 'planning_query', planning)
+    return planning
+
+
+def test_project_boundary_area_and_partial_parcel_observations(monkeypatch, project):
+    ref = boundary()
+    monkeypatch.setattr(spatial, 'point_references', lambda point: ('single', ref))
+    rows = [parcel(1, box(126.849, 37.502, 126.851, 37.503))]
+    monkeypatch.setattr(spatial, 'PostgresParcelInventory',
+                        lambda: SimpleNamespace(viewport=lambda *_: (rows, 'unknown', (SOURCE,))))
+    result = spatial.project_spatial_evidence(CATALOG_ID)
+    assert result['boundary']['area_m2'] > result['parcels']['intersection_area_sum_m2'] > 0
+    assert result['boundary']['official_boundary_verified'] is False
+    assert result['parcels']['state'] == 'partial' and result['parcels']['observed_count'] == 1
+    assert result['zoning']['scope'] == 'reference_boundary'
+    project.assert_called_once_with((spatial.ZONING,), geometry=ref['geometry'])
+
+
+@pytest.mark.parametrize('resolution', ['ambiguous', 'no_observed_intersection', 'unavailable'])
+def test_project_fallback_retains_resolution_state(monkeypatch, project, resolution):
+    lookup = MagicMock(return_value=(resolution, None))
+    if resolution == 'unavailable':
+        lookup.side_effect = InventoryUnavailable('source_geo_unavailable')
+    monkeypatch.setattr(spatial, 'point_references', lookup)
+    result = spatial.project_spatial_evidence(CATALOG_ID)
+    lookup.assert_called_once_with(POINT)
+    assert result['boundary_state'] == resolution and 'boundary' not in result
+    assert result['zoning']['scope'] == 'reference_parcel'
+    project.assert_called_once_with((spatial.ZONING,), pnu=LOCATION['pnu'], parcel_edition=EDITION)
+
+
+def test_project_keeps_boundary_when_other_sources_fail(monkeypatch, project):
+    monkeypatch.setattr(spatial, 'point_references', lambda _: ('single', boundary()))
+    monkeypatch.setattr(spatial, 'PostgresParcelInventory', MagicMock(side_effect=InventoryUnavailable('inventory')))
+    project.side_effect = InventoryUnavailable('planning')
+    result = spatial.project_spatial_evidence(CATALOG_ID)
+    assert result['boundary']['area_m2'] > 0
+    assert result['parcels']['state'] == 'parcel_unavailable'
+    assert result['zoning']['state'] == 'unavailable'

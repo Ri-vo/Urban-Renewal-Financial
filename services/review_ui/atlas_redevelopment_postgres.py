@@ -89,3 +89,45 @@ def query(query_string, *, boundary_id=None, source_version=None):
                     provenance={'observation': 'recorded', 'source_id': SOURCE, 'returned_features': len(features)},
                     candidate=hits[0] if point is not None and not truncated and len(hits) == 1 else None)
     return response
+
+
+def point_references(coordinates):
+    """Resolve a representative point against stored NED versions only."""
+    with connection() as db:
+        db.execute('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+        db.execute("SET LOCAL statement_timeout = '5s'")
+        rows = db.execute("""
+            WITH q AS (
+                SELECT public.ST_Transform(
+                    public.ST_SetSRID(public.ST_MakePoint(%s,%s),4326),5186) AS geom
+            )
+            SELECT r.reference_key, r.attributes, s.snapshot_id, s.metadata,
+                   public.ST_AsGeoJSON(public.ST_Transform(r.geom,4326),15)
+            FROM geo.spatial_references r
+            JOIN evidence.source_snapshots s USING(snapshot_id)
+            CROSS JOIN q
+            WHERE s.source_id=%s AND s.status='observed'
+              AND r.status='reference_unverified' AND r.geom IS NOT NULL
+              AND r.geom && q.geom AND public.ST_Intersects(r.geom,q.geom)
+            LIMIT 2
+        """, (*coordinates, SOURCE)).fetchall()
+        if not rows:
+            available, = db.execute("""
+                SELECT EXISTS(SELECT 1 FROM geo.spatial_references r
+                JOIN evidence.source_snapshots s USING(snapshot_id)
+                WHERE s.source_id=%s AND s.status='observed'
+                  AND r.status='reference_unverified' AND r.geom IS NOT NULL)
+            """, (SOURCE,)).fetchone()
+            return ('no_observed_intersection' if available else 'unavailable'), None
+    if len(rows) > 1:
+        return 'ambiguous', None
+    identifier, attrs, snapshot, metadata, geometry = rows[0]
+    if not attrs.get('source_version'):
+        return 'unavailable', None
+    if len(geometry) > MAX_BYTES:
+        return 'boundary_limit', None
+    properties = dict(boundary_id=identifier, source_version=attrs['source_version'],
+                      source_id=SOURCE, snapshot_id=snapshot,
+                      observed_at=metadata.get('observed_at'), response_sha256=metadata.get('response_sha256'),
+                      last_updt_dt=attrs.get('last_updt_dt'), ntfc_de=attrs.get('ntfc_de'))
+    return 'single', dict(type='Feature', geometry=json.loads(geometry), properties=properties)

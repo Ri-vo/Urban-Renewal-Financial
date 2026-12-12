@@ -818,6 +818,15 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-screening-warning { margin:4px 0 0; font-size:13px; font-weight:600; color:var(--warning); }
 .peak-app .cv-screening-later-change { margin-top:10px; }
 .peak-app .cv-screening-doc-meta { display:block; font-size:13px; color:var(--muted); }
+.peak-app .cv-screening-doc-meta .cv-screening-source-link {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:24px; height:24px; margin-left:4px; vertical-align:middle;
+  color:var(--muted); text-decoration:none; background:transparent;
+}
+.peak-app .cv-screening-doc-meta .cv-screening-source-link:hover { color:var(--ink); }
+.peak-app .cv-screening-doc-meta .cv-screening-source-link:focus-visible {
+  outline:2px solid var(--ink); outline-offset:2px;
+}
 .peak-app .cv-screening-checks li > div { display:grid; gap:2px; }
 .peak-app .cv-screening-checks li > div span { font-size:13px; color:var(--muted); }
 .peak-app .cv-screening-checks li[data-severity=warning]::before { background:var(--warning); }

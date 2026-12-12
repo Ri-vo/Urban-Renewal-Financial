@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { FilterForm, defaultFilters, type Filters } from './MarketFilters';
+import { FilterForm, defaultFilters, formatRadius, type Filters } from './MarketFilters';
 import { displayWon, exactWon } from '../finance/money-format';
 import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
@@ -187,8 +187,8 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     : executedScope === 'district'
       ? `행정구역 기준 (${data?.regions.join(' · ') || executedParams.get('region') || '미확인'})`
       : executedParams.has('pnus')
-        ? `선택 필지 ${executedParams.get('pnus')!.split(',').length}건 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`
-        : `지도 위치 기준 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`;
+        ? `선택 필지 ${executedParams.get('pnus')!.split(',').length}건 · 반경 ${formatRadius(Number(executedRadius))}`
+        : `지도 위치 기준 · 반경 ${formatRadius(Number(executedRadius))}`;
 
   return <>
     {location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
@@ -267,8 +267,8 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
                 onChange={event => { setSelected(event.target.checked ? row.id : ''); setPrice(''); setPreview(undefined); }} /></td>}
             </tr>)}
           </Table>
-          {market.observations.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllTrades(open => !open)}>
-            {allTrades ? '10건만 보기' : `거래 ${market.observations.length - 10}건 더 보기`}</button></div>}
+          {!allTrades && market.observations.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllTrades(true)}>
+            {`거래 ${market.observations.length - 10}건 더 보기`}</button></div>}
         </>}
         {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
       </section>
@@ -299,8 +299,8 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
             <td>{won(row.median_krw_per_exclusive_m2)}</td><td>{value(row.households)} / {value(row.building_count)}</td>
           </tr>)}
         </Table> : <p>비교할 단지가 없습니다.</p>}
-        {market.complexes.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllComplexes(open => !open)}>
-          {allComplexes ? '10곳만 보기' : `단지 ${market.complexes.length - 10}곳 더 보기`}</button></div>}
+        {!allComplexes && market.complexes.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllComplexes(true)}>
+          {`단지 ${market.complexes.length - 10}곳 더 보기`}</button></div>}
       </section>}
       {(tab === 'notices' || tab === 'occupancy') && <Regional data={data} paginate={paginate} page={page} part={tab} />}
       </div>

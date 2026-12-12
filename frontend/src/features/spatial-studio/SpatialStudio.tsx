@@ -483,22 +483,6 @@ export function SpatialStudio({
             </p>
           )}
 
-          <div className="cv-spatial-method-block">
-            <span className="cv-spatial-field-label">총연면적 산정 방식</span>
-            <div className="cv-spatial-segmented" role="group" aria-label="총연면적 산정 방식">
-              {([
-                ['far', '용적률 기반'],
-                ['direct', '직접 입력'],
-              ] as const).map(([mode, label]) => (
-                <button key={mode} type="button" aria-pressed={draft.gfaMode === mode}
-                  disabled={primaryInputsDisabled} onClick={() => switchGfaMode(mode)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            {draft.gfaMode === 'components' && <p className="cv-tech">구성 면적 합계 방식 적용 중</p>}
-          </div>
-
           {draft.gfaMode !== 'far' && (
             <div className="cv-spatial-primary-field">
               <label htmlFor={`${titleId}-total-gfa`} className="cv-label">
@@ -562,29 +546,31 @@ export function SpatialStudio({
                   </div>
                 </div>
               )}
+              <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
+                onClick={() => switchGfaMode('far')}>용적률 기반으로 산정</button>
             </div>
           )}
 
           {draft.gfaMode === 'far' && (
             <div className="cv-spatial-sub-panel cv-stack">
-              <div className="cv-spatial-far-header">
-                <span className="cv-tech">
-                  {draft.farMode === 'area' ? '용적률 산정 연면적 직접 입력' : '대지면적 × 용적률로 산정'}
-                </span>
-                <button
-                  type="button"
-                  className="cv-link-button"
-                  disabled={primaryInputsDisabled}
-                  onClick={() =>
-                    patch({
-                      farMode: draft.farMode === 'area' ? 'ratio' : 'area',
-                      far: '',
-                      references: { ...draft.references, regionalFar: [] },
-                    })
-                  }
-                >
-                  {draft.farMode === 'area' ? '용적률(%) 입력으로 전환' : '용적률 산정 연면적 직접 입력'}
-                </button>
+              <div className="cv-spatial-method-block">
+                <span className="cv-spatial-field-label">용적률 산정 연면적</span>
+                <div className="cv-spatial-segmented" role="group" aria-label="용적률 산정 연면적 방식">
+                  {([['ratio', '용적률로 산정'], ['area', '면적 직접 입력']] as const).map(([mode, label]) => (
+                    <button key={mode} type="button" aria-pressed={draft.farMode === mode}
+                      disabled={primaryInputsDisabled}
+                      onClick={() => {
+                        if (draft.farMode === mode) return;
+                        patch({
+                          farMode: mode,
+                          far: mode === 'ratio' ? sourceFar : '',
+                          references: { ...draft.references, regionalFar: mode === 'ratio' && regionalFar ? [regionalFar.evidence_id] : [] },
+                        });
+                      }}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {draft.references.parcel.length > 0 && draft.farMode === 'ratio' && (
@@ -622,7 +608,7 @@ export function SpatialStudio({
                   </span>
                 </label>
               )}
-              <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 확인된 사업 대지면적과 계획 용적률이 있으면 수정하세요.</p>
+              {draft.farMode !== 'area' && <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 확인된 사업 대지면적과 계획 용적률이 있으면 수정하세요.</p>}
               <label className="cv-label">
                 <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '신축 계획 용적률 가정 (%)'}</span>
                 <span className="cv-input">
@@ -701,7 +687,7 @@ export function SpatialStudio({
                 </div>
               )}
               <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
-                onClick={() => switchGfaMode('direct')}>확인된 총연면적 직접 입력</button>
+                onClick={() => switchGfaMode('direct')}>총연면적 직접 입력</button>
             </div>
           )}
 

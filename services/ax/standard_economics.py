@@ -2,16 +2,18 @@
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from fractions import Fraction
+from time import monotonic
 
 from domain.finance.dev1_model import ContractError
+from domain.finance import p33_underwriting as p33_engine
 from services.data_adapter.service import digest
 from services.x1_consumer.fixed_stress import increase_construction
 from services.x1_consumer.session import binding, calculate, _expected_payment_pattern_bps
-from services.x1_consumer.sessions import SessionError
+from services.x1_consumer.p33 import exact, model_for, evaluate_candidate
 
 from .association import scenario_rows
-from .economics import (COVERAGE, decimal, delta_rows, produce, reverse_search, scenario_result,
-                        shift_month, with_timing, assumed)
+from .economics import (COVERAGE, decimal, delta_rows, produce, scenario_result,
+                        shift_month, with_timing, assumed, goal_checks)
 
 POLICY = 'standard-economic-reference-1'
 COST_PERCENT = 10
@@ -133,6 +135,8 @@ def compensate(view, shocked_request, shock, kind):
             raise ValueError('compensation_revenue_or_cost_unavailable')
         if side('revenue', 'baseline') != revenue or side('revenue', 'alternative') != revenue:
             raise ValueError('compensation_revenue_basis_changed')
+        if (f0 is None) != (f1 is None):
+            raise ValueError('compensation_finance_cost_unavailable')
         finance_included = f0 is not None and f1 is not None
         if kind == 'finance_cost' and not finance_included:
             raise ValueError('compensation_finance_cost_unavailable')
@@ -180,6 +184,81 @@ def duration_terms(request):
             return dict(kind='construction_payment', pattern=pattern,
                         construction_end=shift_month(periods, end, SCHEDULE_MONTHS))
     raise ValueError('construction_duration_payment_basis_unavailable')
+
+
+def cost_boundaries(reverse, view, context):
+    """Use the P33 search/evaluator on private copies, not the approval registry."""
+    results = []
+    model = model_for(view)
+    base = view['result']
+    cache = {}
+    def evaluate(candidate):
+        key = digest(candidate)
+        if key not in cache:
+            cache[key] = evaluate_candidate(candidate, view['request'])
+        return cache[key]
+    acquired = (len(view['request']['scenario'].get('periods') or []) <= 120
+                and reverse.slots.acquire(blocking=False))
+    deadline = monotonic() + 6
+    def checkpoint():
+        if monotonic() > deadline:
+            raise TimeoutError('p33_budget_exhausted')
+    try:
+        for goal in (COVERAGE, FINANCE_COVERAGE):
+            rules = [dict(metric=goal, op='>=', value=dict(numerator='1', denominator='1'))]
+            for variable, current in context['variables'].items():
+                meta = dict(kind='construction_cost', variable=variable, reference_goal=goal,
+                            assumption_origin=POLICY, fixed_conditions=PLAN_FIXED + ['sale_price', 'finance_cost', 'schedule'],
+                            terms=dict(goal=rules[0], scope='finite_evaluated_grid_not_contract_price'),
+                            baseline_value=current, scope='finite_grid_only')
+                try:
+                    if not acquired:
+                        raise ValueError('p33_evaluation_capacity')
+                    if (context['current']['metrics'].get(goal) is None
+                            or goal in (base.get('unavailable_metrics') or {})):
+                        raise ValueError('goal_metric_unavailable')
+                    value = decimal(current)
+                    if value is None or value <= 0:
+                        raise ValueError('baseline_variable_unavailable')
+                    # Same finite baseline-centred grid as the existing AX P33 adapter.
+                    center = int(value)
+                    step = max(1, center // 10)
+                    lower = max(0, center - 5 * step)
+                    upper = lower + 15 * step
+                    if upper >= 10**16:
+                        raise ValueError('grid_outside_wire_integer_range')
+                    if p33_engine.metric(evaluate(model), goal) != p33_engine.metric(base, goal):
+                        raise ValueError('p33_baseline_replay_failed')
+                    found = p33_engine.search(model, variable, lower, upper, step,
+                                              [(goal, '>=', Fraction(1))], checkpoint=checkpoint,
+                                              evaluator=evaluate)
+                    best = found['best']
+                    detail = dict(meta, status=found['status'],
+                                  search=dict(variable=variable, lower=str(lower), upper=str(upper),
+                                              step=str(step), targets=rules),
+                                  grid_origin='baseline_centered_hypothetical_grid_not_market_feasibility',
+                                  best=exact(best), regions=[[exact(v) for v in region] for region in found['regions']],
+                                  evaluations=[dict(point, value=exact(point['value']),
+                                      metrics={key: exact(val) for key, val in point.get('metrics', {}).items()})
+                                      for point in found['evaluations']])
+                    if best is not None:
+                        alternative = p33_engine.candidate(model, variable, best, 0)
+                        actual = evaluate(alternative)
+                        if p33_engine.metric(actual, goal) is None or p33_engine.metric(actual, goal) < 1:
+                            raise ValueError('p33_candidate_replay_failed')
+                        before, after = with_timing(base), with_timing(actual)
+                        detail.update(baseline_impact=before, candidate=after,
+                                      candidate_input_hash=actual['binding']['input_hash'],
+                                      comparison=delta_rows(before['metrics'], after['metrics'],
+                                          base.get('unavailable_metrics'), actual.get('unavailable_metrics')),
+                                      goal_checks=goal_checks(rules, after['metrics']))
+                    results.append(detail)
+                except (ValueError, ContractError, KeyError, TypeError, InvalidOperation, OverflowError, TimeoutError) as error:
+                    results.append(dict(meta, status='blocked', reason=str(error)[:160] or 'p33_calculation_failed'))
+    finally:
+        if acquired:
+            reverse.slots.release()
+    return results
 
 
 def standard_produce(reverse, envelope, context):
@@ -232,19 +311,7 @@ def standard_produce(reverse, envelope, context):
         sensitivity.append(blocked('schedule', str(error)[:160], scenario_kind='construction_duration'))
     # P33 remains the bounded search producer. These are separate reference boundaries,
     # not acceptance criteria or a multi-variable optimization.
-    baseline = context['baseline']
-    for goal in (COVERAGE, FINANCE_COVERAGE):
-        rules = [dict(metric=goal, op='>=', value=dict(numerator='1', denominator='1'))]
-        for variable, current in context['variables'].items():
-            if context['current']['metrics'].get(goal) is None or goal in (base.get('unavailable_metrics') or {}):
-                item = dict(variable=variable, status='blocked', reason='goal_metric_unavailable')
-            else:
-                item = reverse_search(reverse, baseline, context, variable, 0, current, rules)
-            item.pop('approval', None)
-            item.update(kind='construction_cost', reference_goal=goal, assumption_origin=POLICY,
-                        fixed_conditions=PLAN_FIXED + ['sale_price', 'finance_cost', 'schedule'],
-                        terms=dict(goal=rules[0], scope='finite_evaluated_grid_not_contract_price'))
-            reversals.append(item)
+    reversals.extend(cost_boundaries(reverse, view, context))
     for item in sensitivity + reversals:
         item.setdefault('baseline_provenance', context.get('provenance'))
     return result

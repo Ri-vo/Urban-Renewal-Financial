@@ -114,6 +114,48 @@ export function developmentDraft(request: ReviewRequest) {
 
 export type DevelopmentDraft = ReturnType<typeof developmentDraft>;
 
+// Lower-bound planning assumption for manual FAR review only. Preserve unknown
+// components as null; use exact scaled integers and round upward only at the
+// input contract's eighth decimal place, so C1's conservation check still holds.
+export function farSubtotalAssumption(draft: DevelopmentDraft): string | null {
+  if (draft.gfaMode !== 'far' || !['ratio', 'area'].includes(draft.farMode) ||
+      (draft.area.above_grade_excluded_m2 !== '' && draft.area.below_grade_gfa_m2 !== '')) return null;
+  const scale = 100000000n;
+  const scaled = (raw: string): bigint | null => {
+    if (!/^\d{1,24}(?:\.\d{1,8})?$/.test(raw) || raw.replace('.', '').length > 24) return null;
+    const [whole, fraction = ''] = raw.split('.');
+    return BigInt(whole) * scale + BigInt(fraction.padEnd(8, '0'));
+  };
+  const far = scaled(draft.far);
+  const excluded = draft.area.above_grade_excluded_m2 === '' ? 0n : scaled(draft.area.above_grade_excluded_m2);
+  const below = draft.area.below_grade_gfa_m2 === '' ? 0n : scaled(draft.area.below_grade_gfa_m2);
+  if (far === null || far <= 0n || excluded === null || below === null) return null;
+  let counted = far;
+  if (draft.farMode === 'ratio') {
+    const site = scaled(draft.area.legal_site_area_m2);
+    if (site === null || site <= 0n || draft.references.parcel.length) return null;
+    const divisor = scale * 100n;
+    counted = (site * far + divisor - 1n) / divisor;
+  }
+  const sum = counted + excluded + below;
+  const fraction = String(sum % scale).padStart(8, '0').replace(/0+$/, '');
+  const result = String(sum / scale) + (fraction ? '.' + fraction : '');
+  return result.replace('.', '').length <= 24 ? result : null;
+}
+
+export function withFarSubtotalAssumption(base: DevelopmentDraft, draft: DevelopmentDraft): DevelopmentDraft {
+  const subtotal = farSubtotalAssumption(draft);
+  if (subtotal === null) return draft;
+  const unchanged = base.gfaMode === draft.gfaMode && base.farMode === draft.farMode &&
+    base.far === draft.far &&
+    (draft.farMode !== 'ratio' || base.area.legal_site_area_m2 === draft.area.legal_site_area_m2) &&
+    base.area.above_grade_excluded_m2 === draft.area.above_grade_excluded_m2 &&
+    base.area.below_grade_gfa_m2 === draft.area.below_grade_gfa_m2;
+  // Do not replace an independently supplied total merely by reopening a plan.
+  if (unchanged && base.area.assumed_total_gfa_m2 !== '') return draft;
+  return { ...draft, area: { ...draft.area, assumed_total_gfa_m2: subtotal } };
+}
+
 // A previously derived total is not independent evidence after its components change.
 export function hasIndependentTotal(request: ReviewRequest, provenanceKind?: string): boolean {
   const plan = request.plan;
@@ -293,6 +335,13 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
     }
   }
 
+  // Only the manual editor supplies this explicit lower-bound total; AX and
+  // other callers retain their existing unknown-area policy.
+  const subtotal = farSubtotalAssumption(draft);
+  if (subtotal !== null && draft.area.assumed_total_gfa_m2 === subtotal &&
+      areas.observed_total_gfa_m2 == null) {
+    areas.assumed_total_gfa_m2 = subtotal;
+  }
   plan.areas = areas;
 
   if (base.basis !== draft.basis) {

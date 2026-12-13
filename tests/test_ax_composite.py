@@ -133,3 +133,106 @@ def test_preliminary_binds_total_units_and_stated_area_to_the_existing_fields():
                                      conditions=dict(assumed_total_gfa_m2=area)),
                                  dict(id='q1'), conditions, '', set())
         assert route['disposition'] == expected
+
+
+# E4-E6 use a small Snapshot fixture and mocked reference selection, without
+# calling any source/Finance producer or real Gemini.
+def document_fixture(rich=True):
+    from services.data_adapter.service import digest
+    view = dict(revision=2, request_sequence=3, snapshot_id='source', request={})
+    envelope = dict(session_id='s', event_version=1, view=view)
+    binding = dict(session_id='s', event_version=1, revision=2, request_sequence=3,
+                   source_snapshot='source', input_hash=digest({}))
+    sections = dict(
+        development=dict(current_quantity=dict(values={'total_units': 870} if rich else {})),
+        comparisons=dict(construction_cost=dict(evidence=dict(
+            classification='supported_benchmark', unit_rate_p50_krw_m2='2600000',
+            sample_n=15))) if rich else {},
+        economics=dict(rows=[dict(metric='revenue', status='supported', value='123456789', unit='KRW')]
+                       if rich else [dict(metric='revenue', status='unavailable', value=None, unit='KRW')]),
+        legal=dict(current_advisory=dict(evidence=[dict(law_name='참고 법령', article_number='제10조')]))
+              if rich else {},
+        next_checks=[dict(field='construction_contract', reason='evidence_missing')],
+        limitations=[])
+    snapshot = dict(schema_version='ax-review-standard-1', scope='live_read_only_review',
+                    binding=binding, sections=sections)
+    snapshot['snapshot_hash'] = digest(snapshot)
+    return envelope, dict(status='partial', snapshot=snapshot)
+
+
+def mock_document_selection(message, *_args, **_kwargs):
+    import json
+    data = json.loads(message)['evidence']
+    return dict(sections=[dict(group=group, refs=[row['ref'] for row in rows[:5]])
+                          for group, rows in data.items()])
+
+
+@pytest.mark.parametrize('kind', ['association_meeting', 'department_review', 'management_bid'])
+@pytest.mark.parametrize('rich', [True, False])
+def test_working_document_bound_draft(monkeypatch, kind, rich):
+    from copy import deepcopy
+    from services.ax import documents
+    from services.ax.review import task_tables
+    envelope, review = document_fixture(rich)
+    original = deepcopy(review)
+    monkeypatch.setattr(documents, 'generate_json', mock_document_selection)
+    result = documents.document(envelope, review, 'op', dict(path='document', document_type=kind))
+    assert result['status'] in ('supported', 'partial')
+    draft = result['document']
+    assert draft['draft'] and draft['snapshot_hash'] == review['snapshot']['snapshot_hash']
+    assert len(task_tables(dict(result=result))) == 4
+    rows = [row for table in draft['tables'] for row in table['rows']]
+    assert any(row['kind'] == 'missing' and row['value'] is None for row in rows)
+    assert any(row['value'] == 870 for row in rows) == rich
+    assert any(row['value'] == '123456789' for row in rows) == rich
+    assert review == original
+    for row in rows:
+        value = review['snapshot']
+        for part in row['source_path'].strip('/').split('/'):
+            value = value[int(part)] if isinstance(value, list) else value[part]
+
+
+def test_document_invalid_reference_failure_and_missing_snapshot(monkeypatch):
+    from copy import deepcopy
+    from services.ax import documents
+    envelope, review = document_fixture()
+    intent = dict(path='document', document_type='department_review', departments=['design'])
+    original = deepcopy(review)
+    monkeypatch.setattr(documents, 'generate_json', lambda *a, **kw: dict(
+        sections=[dict(group='design', refs=['unverified'])]))
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_invalid_document_reference'
+    def fail(*a, **kw):
+        raise SessionError('ax_gemini_failed', 502)
+    monkeypatch.setattr(documents, 'generate_json', fail)
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_gemini_failed'
+    assert documents.document(envelope, None, 'op', intent)['reason'] == 'eligible_review_snapshot_required'
+    assert documents.document(dict(envelope, event_version=2), review, 'op', intent)['status'] == 'blocked'
+    assert review == original
+
+
+def test_document_structured_route_and_read_only_continuation(monkeypatch):
+    from copy import deepcopy
+    from services.ax import documents
+    envelope, review = document_fixture()
+    original = dict(token='a' * 32, review=review, candidate=None, results={}, routes={},
+                    decomposition=dict(conditions=[]), alternatives=[])
+    baseline = deepcopy(original)
+    monkeypatch.setattr(documents, 'generate_json', mock_document_selection)
+    class Store:
+        def ax_review_context(self, binding, token):
+            assert binding == envelope
+            return original
+        def check_review_binding(self, binding):
+            assert binding == envelope
+        def save_ax_review_context(self, *args):
+            pytest.fail('document-only request must not replace review context')
+    intent = dict(path='document', document_type='department_review', departments=['design', 'cost'])
+    def unexpected(*a, **kw):
+        pytest.fail('document cannot execute an analysis producer')
+    result = controller.execute_composite(Store(), envelope, 'op', '', unexpected, structured=True,
+        tasks=[dict(query='설계팀과 견적팀 요청서', depends_on=[], intent=intent)])
+    assert result['context_ref'] == original['token']
+    assert len(result['results'][0]['tables']) == 2
+    assert original == baseline
+    invalid = query.structured_route(dict(intent, unsupported=1), dict(id='q1'), [], '', set())
+    assert invalid['disposition'] == 'failed'

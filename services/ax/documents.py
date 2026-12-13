@@ -80,6 +80,20 @@ def evidence_catalog(snapshot, updates):
                          for value in updates.values())
     counter = 0
 
+    def pointer(path):
+        # Missing fields refer to the nearest retained container, not a made-up
+        # observation. The requested path is separately retained for diagnostics.
+        node, parts = sections, ['sections']
+        for key in path.split('/'):
+            if isinstance(node, dict) and key in node:
+                node = node[key]
+            elif isinstance(node, list) and key.isdigit() and int(key) < len(node):
+                node = node[int(key)]
+            else:
+                break
+            parts.append(key.replace('~', '~0').replace('/', '~1'))
+        return '/' + '/'.join(parts)
+
     def add(group, path, label, kind, value=None, *, row=None, scope=None, reason=None, section=None):
         nonlocal counter
         row = row or {}
@@ -92,13 +106,13 @@ def evidence_catalog(snapshot, updates):
         if kind == 'missing':
             value = None
         counter += 1
-        item = dict(ref=f'e{counter}', source_path='/sections/' + path, label=label,
+        item = dict(ref=f'e{counter}', source_path=pointer(path), requested_path='/sections/' + path, label=label,
                     kind=kind, value=value, scope=scope or row.get('scope'),
                     reason=reason or row.get('reason'))
         for key in ('unit', 'status', 'state', 'reference_date', 'source_date', 'as_of',
                     'sample_n', 'area_basis', 'vat_basis', 'duration_semantics', 'source_url',
                     'source_ref', 'evidence_ids', 'evidence_refs', 'source_version', 'edition',
-                    'observation_date', 'effective_date', 'cohort_ref', 'missing_inputs'):
+                    'observation_date', 'effective_date', 'cohort_ref', 'missing_inputs', 'finance_scope', 'limitations'):
             if key in row and row[key] is not None:
                 item[key] = row[key]
         groups[group].append(item)
@@ -148,10 +162,31 @@ def evidence_catalog(snapshot, updates):
             '공사비 중앙값 집계 표본 수', 'observed', cohort['sample_count'],
             row=cohort, scope='reference_not_adopted', section='contracts')
 
+    profile = sections.get('profile') or {}
+    if profile.get('identity_status') != 'conflicting':
+        for index, row in enumerate((profile.get('project') or {}).get('observations') or []):
+            field = row.get('field')
+            if field not in ('construction_contract', 'construction_cost_amendment', 'approval_history',
+                             'general_sale_units', 'member_units', 'development_plan'):
+                continue
+            group = 'cost' if field.startswith('construction_') else 'legal' if field == 'approval_history' else 'design'
+            value = row.get('value')
+            if scalar(value):
+                add(group, f'profile/project/observations/{index}', field_label(field),
+                    'observed' if row.get('status') in ('observed', 'available', 'verified', 'supported') else 'missing',
+                    value, row=row, scope='reference_not_adopted',
+                    section='contracts' if group == 'cost' else 'development')
+    else:
+        add('legal', 'profile/identity_status', '사업지 동일성', 'missing',
+            reason='project_identity_conflict')
+
+    primary_metrics = ('revenue', 'cost_before_finance', 'finance_cost',
+                       'scoped_margin_after_finance', 'maximum_cash_deficit',
+                       'construction_cost_coverage_ratio')
     for section in ('economics', 'candidate_economics'):
         for index, row in enumerate((sections.get(section) or {}).get('rows') or []):
             metric = row.get('metric')
-            if metric not in METRICS:
+            if metric not in primary_metrics:
                 continue
             if row.get('status') == 'not_applicable':
                 continue
@@ -160,10 +195,40 @@ def evidence_catalog(snapshot, updates):
                 row.get('value'), row=row, scope=row.get('scope') or (
                     'unadopted_preliminary_candidate' if section == 'candidate_economics' else 'current_session'),
                 section='economics')
+    bilateral = sections.get('bilateral') or {}
+    for i, alternative in enumerate(bilateral.get('alternatives') or []):
+        for j, row in enumerate(alternative.get('rows') or []):
+            metric = row.get('metric')
+            if metric not in ('revenue', 'cost_before_finance', 'finance_cost', 'maximum_cash_deficit'):
+                continue
+            add('finance', f'bilateral/alternatives/{i}/rows/{j}',
+                str(alternative.get('title') or '미채택 대안') + ' · ' + METRICS[metric][0] + ' 증감',
+                'calculated' if not row.get('reason') else 'missing', row.get('delta'),
+                row=row, scope='unadopted_economic_alternative', section='risk')
+    for i, row in enumerate((bilateral.get('association') or {}).get('rows') or []):
+        if row.get('status') == 'supported':
+            add('finance', f'bilateral/association/rows/{i}',
+                '조합 측 부분 사업부담 변화', 'calculated', row.get('value'),
+                row=row, scope='unadopted_economic_alternative', section='risk')
+        else:
+            add('finance', f'bilateral/association/rows/{i}', '조합 측 부분 사업부담 산정 조건',
+                'missing', row=row, section='risk')
     if not groups['finance']:
         add('finance', 'economics', '기준안 경제성 산정', 'missing', section='economics')
 
-    legal = (sections.get('legal') or {}).get('current_advisory') or {}
+    legal_section = sections.get('legal') or {}
+    legal = legal_section.get('current_advisory') or {}
+    if legal_section.get('reason'):
+        add('legal', 'legal', '법령 적용 전제', 'missing', reason=legal_section['reason'])
+    far = ((legal_section.get('observations') or {}).get('ratios') or {}).get('FAR') or {}
+    if far.get('status') == 'observed' and not far.get('conflicts'):
+        for i, row in enumerate((far.get('observations') or [])[:3]):
+            add('legal', f'legal/observations/ratios/FAR/observations/{i}', '공표 용적률 관측',
+                'observed' if (row.get('arithmetic') or {}).get('source_verified') else 'missing',
+                row.get('published_percent'), row=dict(row, unit='percent'), scope='reference_not_adopted',
+                section='development')
+    elif far.get('conflicts'):
+        add('legal', 'legal/observations/ratios/FAR/conflicts', '용적률 관측 상충', 'missing')
     for index, row in enumerate(legal.get('evidence') or []):
         law = row.get('law_name')
         article = row.get('article_number') or row.get('article_no')
@@ -178,6 +243,10 @@ def evidence_catalog(snapshot, updates):
     if not groups['legal']:
         add('legal', 'legal/current_advisory', '사업지 법령·조문 적용 근거', 'missing', section='development')
 
+    # Reserve space for evidence gaps. Missing-data entries are not assertions of
+    # the association's preferences, financial condition or legal outcome.
+    for group in groups:
+        groups[group] = groups[group][:MAX_PER_GROUP - 4]
     # Preserve explicit gaps before the model chooses the priority order.
     for index, row in enumerate(sections.get('next_checks') or []):
         field = row.get('field') or row.get('metric')
@@ -188,6 +257,15 @@ def evidence_catalog(snapshot, updates):
                  else 'finance' if any(x in field for x in ('finance', 'price', 'revenue', 'cash', 'interest'))
                  else 'design')
         add(group, f'next_checks/{index}', field_label(field), 'missing', row=row)
+    for index, row in enumerate(sections.get('limitations') or []):
+        section = row.get('section')
+        group = {'legal': 'legal', 'risk': 'finance', 'economics': 'finance',
+                 'candidate_economics': 'finance', 'pf': 'finance',
+                 'development_candidate': 'design', 'contract_history': 'cost',
+                 'contract_disclosures': 'cost', 'market_supply': 'finance',
+                 'market_transactions': 'finance'}.get(section)
+        if group:
+            add(group, f'limitations/{index}', DEPARTMENTS[group][1], 'missing', row=row)
     for group, items in groups.items():
         if not items:
             add(group, 'limitations', DEPARTMENTS[group][1], 'missing')
@@ -235,6 +313,18 @@ def select_references(document_type, groups):
 
 def render_document(document_type, selected, snapshot):
     tables = []
+    # Distinct analytical prompts for each discipline; never assert a stakeholder
+    # actually holds an objection or that a condition is confirmed.
+    prompts = {
+        'design': ('개발계획 및 면적·물량 산출 근거가 현재 조건과 일치하는가?',
+                   '사업지 확정 범위·인허가 조건과 산출 기준을 대조'),
+        'cost': ('비교 표본의 시점·규모·공사범위·부가세 기준이 이 사업에 적합한가?',
+                 '계약 원문·표본 구성·면적 및 부가세 기준을 대조'),
+        'finance': ('분양수입·비용 범위·금리 및 일정 가정에 따라 결과가 달라질 수 있는가?',
+                    '산정 전제와 누락 비용 및 미확인 금융조건을 대조'),
+        'legal': ('인용 조문·공표 자료의 적용 범위와 시행 시점이 확인되었는가?',
+                  '법령·고시 원문과 사업지 적용 전제·예외 여부를 대조'),
+    }
     for group, items in selected.items():
         name, objective, materials = DEPARTMENTS[group]
         rows = []
@@ -246,30 +336,34 @@ def render_document(document_type, selected, snapshot):
                 '기존 검토 범위·기준시점·산정 전제를 확인해야 합니다.')
             if item.get('reason'):
                 basis += ' ' + reason_label(item['reason'])
-            question = f'{label}의 원천·적용 범위 및 확정 여부를 확인해 주세요.'
+            objection, check = prompts[group]
+            question = f'{label}: {check}해 검토 의견을 회신해 주세요.'
             if document_type == 'association_meeting':
-                action = f'{label} 관련 최신 확인 자료와 적용 조건을 공유할 수 있습니까?'
+                action = f'{label} 관련 최신 확인 자료와 적용 조건을 공유할 수 있습니까? ({check})'
                 response = basis
             elif document_type == 'department_review':
                 action = question
                 response = basis
             else:
-                action = f'{label}의 근거와 적용 범위가 충분한가?'
+                action = f'{label}: {objection}'
                 response = ('현재 자료로 단정하지 않고 추가 확인 후 답변합니다.' if missing else
                             '첨부된 기존 검토값의 범위 내에서 설명하고 실제 적용 여부는 별도 확인합니다.') + ' ' + basis
             row = dict(item, display_label=label, display_status=KINDS[kind], objective=objective,
                        display_action=action, response=response, requested_documents=materials,
-                       evidence_refs=[item['ref']])
+                       evidence_refs=[item['ref']], interpretation='검토 제안 (실제 이해관계자 의견 아님)')
             if missing:
                 row['display_reason'] = basis
             rows.append(row)
         columns = [('display_label', '검토 항목'), ('display_status', '근거 구분'),
                    ('value', '기존 값'), ('unit', '단위'), ('scope', '적용 범위'),
                    ('sample_n', '비교 표본 수'), ('reference_date', '기준일'),
+                   ('as_of', '자료 기준일'), ('area_basis', '비교 면적 기준'), ('vat_basis', '부가세 기준'),
+                   ('source_ref', '원천 참조'), ('source_url', '원천 링크'), ('source_path', 'Snapshot 근거 위치'),
                    ('objective', '검토 목적'),
                    ('display_action', '예상 반론' if document_type == 'management_bid' else '확인·요청 사항'),
                    ('response', '답변 초안·한계' if document_type == 'management_bid' else '질문·요청 이유'),
-                   ('requested_documents', '필요 자료·추가 조사'), ('evidence_refs', '근거 참조')]
+                   ('requested_documents', '필요 자료·추가 조사'), ('missing_inputs', '누락 입력'),
+                   ('interpretation', '해석 구분'), ('evidence_refs', '근거 참조')]
         tables.append(dict(id='document_' + group, title=name + ' · ' + objective,
                            rows=rows, display_columns=[dict(key=k, label=v) for k, v in columns
                                                       if any(k in row for row in rows)], note=NOTE))
@@ -290,5 +384,6 @@ def document(envelope, review, operation_id, intent):
         selected = select_references(intent['document_type'], {group: catalog[group] for group in groups})
     except SessionError as error:
         return dict(path='document', operation_id=operation_id, status='failed', reason=error.code)
-    return dict(path='document', operation_id=operation_id, status='supported',
+    return dict(path='document', operation_id=operation_id,
+                status='partial' if any(item['kind'] == 'missing' for items in selected.values() for item in items) else 'supported',
                 document=render_document(intent['document_type'], selected, snapshot))

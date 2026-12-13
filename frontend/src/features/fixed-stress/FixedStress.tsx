@@ -52,7 +52,7 @@ export function appliedAssumptions(result: CalculatedStress) {
   return { mode, pct, delay };
 }
 
-export function StressResult({ value, blockReason = null }: { value: StressState; blockReason?: string | null }) {
+export function StressResult({ value, blockReason = null, compact = false, onOpenInput, onOpenBaseline }: { value: StressState; blockReason?: string | null; compact?: boolean; onOpenInput?: (place: string) => void; onOpenBaseline?: () => void }) {
   if (value.state !== 'calculated' || !value.reply || value.reply.result.state !== 'calculated') {
     const detail = value.reply && value.reply.result.state !== 'calculating' ? value.reply.result : null;
     const reason = detail?.reason ?? (value.state === 'error' ? value.message : value.state);
@@ -76,8 +76,8 @@ export function StressResult({ value, blockReason = null }: { value: StressState
   const partialReasons = Object.entries(result.metric_reasons)
     .filter((entry): entry is [string, string] => Boolean(entry[1]) && entry[0] !== 'project_profit');
   const isPartialStress = partialReasons.length > 0;
+  if (compact) return <CompactStressResult result={result} onOpenInput={onOpenInput} onOpenBaseline={onOpenBaseline} partial={isPartialStress || value.reply.baseline.run.comparison_basis.coverage === 'partial'} />;
   return <div className="cv-stack">
-    <p className="cv-tech">가정을 확인한 시각 {result.assumption_provenance.created_at}</p>
     <p className="cv-tech">{costText} · {delayText} · {result.terms.financing_fixed ? '조달 일정 고정' : '자금조달 미입력 · 독립 항목 부분 산정'} · {value.reply.baseline.run.comparison_basis.coverage === 'partial' ? '부분 회계 범위' : '입력자가 선언한 전체 범위'}</p>
     <p className="cv-tech">{result.terms.streams.length > 0 ? `대상 ${result.terms.streams.map(stream => labels[stream] + ' ' + result.terms.sales_start[stream]).join(' · ')} · ` : ''}사용자 확인 가정 · 월말 부족액은 차입 필요액이나 실제 PF 승인금액과 별도입니다.</p>
     {isPartialStress && <p className="cv-note-sand" role="status"><strong>부분 입력 기준 스트레스 산정</strong> · 입력이 확인된 항목만 계산했으며 미산정 지표가 포함되어 있습니다. 전체 사업수지 또는 자금 여력 계산으로 해석할 수 없습니다.</p>}
@@ -100,6 +100,82 @@ export function StressResult({ value, blockReason = null }: { value: StressState
     {result.metric_reasons?.project_profit && <p>부분 회계 범위로 전체 사업이익은 미산정입니다.</p>}
     <p>보유 현금과 명시된 이자·수수료 기준이며 자동 자금조달은 계산하지 않습니다.</p>
     <details><summary>월별 원장과 수납 배분</summary><Ledger result={result} /></details>
+  </div>;
+}
+
+// Exact integer conversion; retain small amounts in won to avoid rounding them to zero.
+function compactMoney(value: string | null, signed = false) {
+  if (value === null) return '미산정';
+  const n = BigInt(value), abs = n < 0n ? -n : n;
+  const sign = n < 0n ? '-' : signed && n > 0n ? '+' : '';
+  if (abs < 10000000n) return (signed && n > 0n ? '+' : '') + formatMoney(value);
+  const tenths = (abs + 5000000n) / 10000000n;
+  return sign + (tenths / 10n).toLocaleString('ko-KR') + '.' + (tenths % 10n).toString() + '억';
+}
+
+function CompactStressResult({ result, partial, onOpenInput, onOpenBaseline }: {
+  result: CalculatedStress; partial: boolean; onOpenInput?: (place: string) => void; onOpenBaseline?: () => void;
+}) {
+  const { mode, pct, delay } = appliedAssumptions(result);
+  const schedule = '기간·수납·지급·금융비용 가정 수정';
+  const sale = '일반분양 주택형별 가격';
+  const cost = '공사비 산정 기준';
+  const reasonFor = (key: typeof metrics[number][0]) => result.metric_reasons[key] ??
+    (key.startsWith('pre_financing_') ? result.metric_reasons.pre_financing_max_cash_shortfall : null);
+  const available = metrics.filter(([key]) => !reasonFor(key) &&
+    (key.endsWith('_month') || (result.baseline[key] !== null && result.stress[key] !== null)));
+  const unavailable = metrics.filter(row => !available.includes(row));
+  const groups = new Map<string, Set<string>>();
+  const add = (place: string, label: string) => {
+    const group = groups.get(place) ?? new Set<string>();
+    group.add(label); groups.set(place, group);
+  };
+  for (const [key, label] of unavailable) {
+    const reason = reasonFor(key);
+    switch (reason) {
+      case 'missing_general_sale_revenue': add(sale, '분양가·물량 확인'); break;
+      case 'missing_construction_cost': add(cost, '공사비 확인'); break;
+      case 'missing_revenue_and_construction_cost': add(sale, '분양가·물량 확인'); add(cost, '공사비 확인'); break;
+      case 'missing_financing_terms_or_schedule':
+      case 'financing_cost_requires_debt_schedule': add(schedule, '금융비용 일정 확인'); break;
+      case 'missing_monthly_cash_flow_ledger':
+      case 'missing_cash_flow_ledger_inputs': add(schedule, '수납·지급 및 자금 일정 확인'); break;
+      case 'missing_revenue_cost_or_financing':
+        if (result.baseline.revenue === null || result.stress.revenue === null) add(sale, '분양가·물량 확인');
+        if (result.baseline.cost_before_finance === null || result.stress.cost_before_finance === null) add(cost, '공사비 확인');
+        if (result.baseline.finance_cost === null || result.stress.finance_cost === null) add(schedule, '금융비용 일정 확인');
+        if (!groups.size) add('', '사업수지 확인');
+        break;
+      default: add('', label + ' 확인'); break;
+    }
+  }
+  const money = (v: string | null, signed = false) => <span title={formatMoney(v)}>{compactMoney(v, signed)}</span>;
+  const table = (rows: typeof available) => <div className="pf-stress-table-wrap"><table className="cv-table cv-decision-result pf-stress-table">
+    <thead><tr><th scope="col">항목</th><th scope="col">기준</th><th scope="col">변경</th><th scope="col">증감</th></tr></thead>
+    <tbody>{rows.map(([key, label]) => {
+      const reason = reasonFor(key), month = key.endsWith('_month');
+      return <tr key={key}><th scope="row">{label}</th>
+        <td>{reason ? '미산정' : month ? cell(result.baseline[key], key) : money(result.baseline[key])}</td>
+        <td>{reason ? '미산정' : month ? cell(result.stress[key], key) : money(result.stress[key])}</td>
+        <td>{reason ? '미산정' : month ? '—' : money(result.delta[key], true)}</td></tr>;
+    })}</tbody></table></div>;
+  const heroKey = mode === 'delay_only' ? (available.some(([key]) => key === 'maximum_cash_deficit') ? 'maximum_cash_deficit' : 'pre_financing_max_cash_shortfall') : 'direct_construction';
+  const hero = available.some(([key]) => key === heroKey) && result.delta[heroKey] !== null;
+  return <div className="pf-stress-compact">
+    <div className="pf-stress-applied">{mode !== 'delay_only' && <span>공사비 +{pct}%</span>}{mode !== 'cost_only' && <span>수납 {delay}개월 지연</span>}</div>
+    {hero && <div className="pf-stress-hero"><small>{metricLabels[heroKey]} 증감</small><strong>{money(result.delta[heroKey], true)}</strong>
+      <p>기준 {money(result.baseline[heroKey])} → 변경 {money(result.stress[heroKey])}</p></div>}
+    {partial && <p className="pf-stress-partial" role="status">일부 지표만 산정되었습니다. 전체 사업수지는 아닙니다.</p>}
+    {available.length > 0 && <div><h4>산정 결과</h4>{table(available)}<small className="muted">금액: 억원 또는 원 · 금액에 마우스를 올려 원 단위 확인</small></div>}
+    {groups.size > 0 && <div className="pf-stress-missing"><h4>추가 입력 및 확인</h4>
+      {[...groups].map(([place, items]) => <div key={place}><span>{[...items].join(' · ')}</span>
+        {place && onOpenInput ? <button type="button" className="cv-link-button" onClick={() => onOpenInput(place)}>확인 →</button> :
+          onOpenBaseline && <button type="button" className="cv-link-button" onClick={onOpenBaseline}>사업수지 확인 →</button>}</div>)}</div>}
+    {unavailable.length > 0 && <details><summary>전체 분석 지표</summary>{table([...metrics])}</details>}
+    <details><summary>상세 산정 근거</summary><p>기존 금융 조건 {result.terms.financing_fixed ? '고정' : '미입력'} · 월말 부족액은 실제 PF 승인금액이나 차입 필요액과 별도입니다. 자동 자금조달은 계산하지 않습니다.</p>
+      {result.terms.streams.length > 0 && <p>{result.terms.streams.map(stream => labels[stream] + ' ' + result.terms.sales_start[stream]).join(' · ')}</p>}
+      {Object.entries(result.metric_reasons).filter(([, reason]) => Boolean(reason)).map(([key, reason]) => <p key={key}>{metricLabels[key] ?? key} · {metricReasonText[reason!] ?? reason}</p>)}</details>
+    <details><summary>월별 원장과 수납 배분</summary><Ledger result={result}/></details>
   </div>;
 }
 
@@ -238,7 +314,7 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
         <strong>{!enabled || value.state === 'stale' ? (!enabled ? '사업수지 확인 필요' : '스트레스 재분석 필요') : '분석 전'}</strong>
         {blockReason && !eligible && !blockReason.startsWith('먼저 상단에서') && <p>{blockReason}</p>}
         {(!enabled || value.state === 'stale') && onOpenBaseline && <button type="button" className="cv-link-button" onClick={onOpenBaseline}>사업성 분석으로 이동 →</button>}
-      </div> : <StressResult value={value} blockReason={blockReason}/>}
+      </div> : <StressResult value={value} blockReason={blockReason} compact onOpenInput={onOpenInput} onOpenBaseline={onOpenBaseline}/>}
     </section>
   </div>;
 }

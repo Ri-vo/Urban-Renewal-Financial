@@ -334,8 +334,8 @@ test('Finance and Decision render the same bound stress Run and values', async (
     canCheck: false, enabled: true, baselineRunId: null,
   }));
   assert.match(controlsWithoutSchedule, /step="0\.01"/);
-  assert.match(controlsWithoutSchedule, /가정 시작월 \(기존 시작월 미확인\)/);
-  assert.match(controlsWithoutSchedule, /확인된 실제 분양 개시일이 아닙니다/);
+  assert.match(controlsWithoutSchedule, /분양 시작월 \(가정\)/);
+  assert.match(controlsWithoutSchedule, /실제 분양 시작월 미확인/);
 
   const withSchedule = structuredClone(session);
   (withSchedule.view.request as any).project_schedule = { sale_start: '2026-11' };
@@ -343,7 +343,7 @@ test('Finance and Decision render the same bound stress Run and values', async (
     session: withSchedule, value: { state: 'idle', reply: null }, execute() {}, check() {},
     canCheck: false, enabled: true, baselineRunId: null,
   }));
-  assert.doesNotMatch(controlsWithSchedule, /확인된 실제 분양 개시일이 아닙니다/);
+  assert.doesNotMatch(controlsWithSchedule, /실제 분양 시작월 미확인/);
 });
 
 test('frontend API consumes the loopback HTTP response from X1', async () => {
@@ -567,8 +567,8 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   assert.doesNotMatch(controlsHtml, /조합원·임대·기타 수입은 지연되지 않음을 확인합니다/);
   assert.doesNotMatch(controlsHtml, /대출·상환·출자 등 자금 일정은 고정됨을 확인합니다/);
   // Partial result clearly marks uncalculated metrics and does not report '없음' for uncalculated shortfall month.
-  assert.match(controlsHtml, /부분 입력 기준 스트레스 산정/);
-  assert.match(controlsHtml, /미산정 지표 사유/);
+  assert.match(controlsHtml, /일부 지표만 산정되었습니다/);
+  assert.match(controlsHtml, /전체 분석 지표/);
   assert.match(controlsHtml, /638원/);
   assert.doesNotMatch(controlsHtml, /<th>첫 월말 부족월<\/th><td>없음<\/td>/);
 
@@ -585,5 +585,5 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
     canCheck: false, enabled: true, baselineRunId: null,
   }));
   assert.doesNotMatch(fullControlsHtml, /조합원·임대·기타 수입은 지연되지 않음을 확인합니다/);
-  assert.match(fullControlsHtml, /기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다/);
+  assert.match(fullControlsHtml, /기존 금융 조건 유지에 동의합니다/);
 });

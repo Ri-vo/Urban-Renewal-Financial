@@ -936,7 +936,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           tabIndex={screeningTab === 'status' ? 0 : -1} onClick={() => setScreeningTab('status')}>자료 상태</button>
         <button type="button" role="tab" id="screening-tab-market" data-testid="market-open-screening" aria-selected={screeningTab === 'market'} aria-controls="screening-panel"
           tabIndex={screeningTab === 'market' ? 0 : -1} onClick={() => setScreeningTab('market')}>시장 근거</button>
-      </div>{screeningTab === 'market' && <a className="peak-button peak-button--primary" href="#/spatial">개발안 물량 확인 <span aria-hidden="true">→</span></a>}</div>}
+      </div></div>}
       <div id="screening-panel" role={session ? 'tabpanel' : undefined} aria-labelledby={session ? (screeningTab === 'market' ? 'screening-tab-market' : 'screening-tab-status') : undefined}>
         {/* 12/07 · 검토 대상이 없을 때는 위 안내 카드(빈 상태·이어서 검토하기)만 보이고 빨간 오류 문구는 띄우지 않는다. */}
         {session && screeningTab === 'status' && <CandidateSummary
@@ -1164,8 +1164,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && (page === 'screening' || (onCapture && page !== 'atlas')) && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
-      {page === 'screening' && <a className="peak-button" href="#/atlas">후보 목록으로</a>}
+    {session && onCapture && page !== 'atlas' && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
       {onCapture && <details className="peak-inset cv-review-capture">
         <summary>현재 검토 보관</summary>
         <p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 산출 이력에는 계산 상태와 입력 판본을 남깁니다.</p>

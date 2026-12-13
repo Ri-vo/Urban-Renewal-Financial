@@ -28,12 +28,14 @@ export function useAtlasPopoverPosition(
       const vh = window.innerHeight;
       const popWidth = popRect.width || Math.min(460, vw - margin * 2);
       const popHeight = popRect.height || 0;
-      const rightSpace = vw - margin - (btnRect.right + gap);
+      const paneRight = button.closest('.atlas-results-pane')?.getBoundingClientRect().right ?? btnRect.right;
+      const rightStart = paneRight + gap;
+      const rightSpace = vw - margin - rightStart;
 
       let left: number;
       let top: number;
       if (rightSpace >= popWidth) {
-        left = btnRect.right + gap;
+        left = rightStart;
         top = Math.max(margin, Math.min(btnRect.top, vh - popHeight - margin));
       } else {
         left = Math.max(margin, Math.min(btnRect.left, vw - popWidth - margin));

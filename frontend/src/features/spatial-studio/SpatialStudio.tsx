@@ -379,6 +379,15 @@ export function SpatialStudio({
     return farPreviewCounted + draftExcluded + draftBelow;
   }, [draft.gfaMode, draft.area.assumed_total_gfa_m2, farPreviewCounted, draftExcluded, draftBelow]);
 
+  // Reference-only subtotal: missing areas remain unknown in the persisted plan.
+  const partialGfa = draft.gfaMode === 'far' && previewTotalGfa === null && farPreviewCounted !== null &&
+    (!draft.area.above_grade_excluded_m2.trim() || draftExcluded !== null) &&
+    (!draft.area.below_grade_gfa_m2.trim() || draftBelow !== null)
+    ? farPreviewCounted + (draftExcluded ?? 0) + (draftBelow ?? 0) : null;
+  const partialCostRate = parseNonNegative(String(request.scenario.construction_rate_krw_m2 ?? ''));
+  const partialCost = partialGfa !== null && partialCostRate !== null && partialCostRate > 0 && !hasContractTotal
+    ? partialGfa * partialCostRate : null;
+
   // Undo availability: prefer server `can_undo` when present, fallback to baseline comparison
   const withoutVersions = (val: unknown) =>
     JSON.stringify(val, (key, item) => (key === 'version' || key === 'plan_version' ? undefined : item));
@@ -803,8 +812,20 @@ export function SpatialStudio({
                   </strong>
                 </div>
               </div>
+              {partialGfa !== null && (
+                <div className="cv-spatial-preview-box">
+                  <div>
+                    <span className="cv-tech">확인된 입력 면적 합계 · 부분 산정</span>
+                    <strong className="cv-num">{formatAreaDisplay(partialGfa, 2)} ㎡</strong>
+                  </div>
+                  {partialCost !== null && <div>
+                    <span className="cv-tech">참고 부분 공사비</span>
+                    <strong className="cv-num">{(partialCost / 100000000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })} 억원</strong>
+                  </div>}
+                </div>
+              )}
               {previewTotalGfa === null && (
-                <p className="cv-tech">지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
+                <p className="cv-tech">미입력 면적은 미확인으로 유지합니다. 부분 산정값은 전체 공사비나 사업수지에 반영하지 않습니다.</p>
               )}
               <span className="cv-spatial-field-label">총연면적 상세 산정</span>
               <div className="cv-spatial-two-inputs">
@@ -835,6 +856,8 @@ export function SpatialStudio({
                   </span>
                 </label>
               </div>
+              <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
+                onClick={() => switchGfaMode('direct')}>총연면적 직접 입력</button>
             </div>
           )}
 

@@ -39,6 +39,7 @@ STORE_INIT = Lock()
 DART_PROVIDER = None
 DART_INIT = Lock()
 RISK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/(baseline|run|result)')
+RISK_GRID_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/risk/grid/(run|result)')
 P33_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/reverse/(baseline|run|result|cancel|apply)')
 STRESS_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/fixed-stress')
 P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
@@ -431,6 +432,39 @@ class Handler(ApiHandler):
         except Exception:
             self.respond(500, {'error': 'risk_operation_failed'})
 
+    def risk_grid_request(self, match):
+        session_id, action = match.groups()
+        try:
+            self.check_origin()
+            if urlsplit(self.path).query:
+                raise SessionError('invalid_query')
+            body = self.read_body()
+            required = {'baseline', 'operation_id'}
+            if action == 'run':
+                required |= {'sale_price_pcts', 'construction_cost_pcts'}
+            if (not isinstance(body, dict) or set(body) != required
+                    or not isinstance(body['baseline'], dict)
+                    or body['baseline'].get('session_id') != session_id):
+                raise SessionError('invalid_risk_request')
+            store = self.store()
+            baseline, operation_id = body['baseline'], body['operation_id']
+            if action == 'run':
+                grid = store.run_risk_grid(
+                    baseline, operation_id,
+                    body['sale_price_pcts'], body['construction_cost_pcts'],
+                )
+            else:
+                grid = store.get_risk_grid(baseline, operation_id)
+            self.respond(200, grid)
+        except ConnectionError:
+            return
+        except SessionError as error:
+            self.respond(error.status, {'error': error.code})
+        except (ValueError, RecursionError):
+            self.respond(400, {'error': 'invalid_risk_request'})
+        except Exception:
+            self.respond(500, {'error': 'risk_operation_failed'})
+
     def fixed_stress_request(self, session_id):
         from services.x1_consumer.fixed_stress import run
         try:
@@ -606,6 +640,8 @@ class Handler(ApiHandler):
             return dispatch(self, *match.groups())
         if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.redevelopment_simulation_request(match[1])
+        if match := RISK_GRID_ROUTE.fullmatch(urlsplit(self.path).path):
+            return self.risk_grid_request(match)
         if match := RISK_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.risk_request(match)
         if urlsplit(self.path).path!='/api/review/sessions':return super().do_POST()

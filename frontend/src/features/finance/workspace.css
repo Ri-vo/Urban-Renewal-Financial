@@ -430,7 +430,111 @@
 .peak-app .pf-stress-missing button.cv-link-button{border:0;background:transparent;padding:2px 4px;height:auto;min-height:28px;font-size:13px}
 .peak-app .pf-stress-schedule .cv-tech{margin:0;font-size:12px}
 
-/* A single optional period field with two month endpoints. */
+/* A single optional period field with two month endpoints (migrated to .pf-schedule-editor on main). */
+
+/* Stress workspace: relocated bridge maturity / 본PF schedule comparison */
+.peak-app .pf-stress-schedule-risk { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
+.peak-app .pf-stress-schedule-risk > summary { font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; }
+.peak-app .pf-stress-date-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 10px; margin:10px 0; }
+.peak-app .pf-stress-date-grid input[type=date] { width:100%; min-width:0; box-sizing:border-box; }
+@media(max-width:480px) { .peak-app .pf-stress-date-grid { grid-template-columns:1fr; } }
+
+/* 2D sensitivity analysis workspace & heatmap */
+.peak-app .risk-2d-workspace { display:grid; gap:14px; padding-top:10px; }
+.peak-app .risk-header-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .risk-title-group { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.peak-app .risk-title-group h3 { font-size:22px; line-height:30px; margin:0; }
+.peak-app .risk-header-actions .pf-primary { background:var(--accent); color:var(--accent-text); border-color:var(--accent); min-width:116px; }
+
+.peak-app .risk-blocker-bar { padding:10px 14px; border-radius:10px; background:#f7f2e7; border:1px solid #e4d7be; font-size:13px; color:#5a4626; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .risk-blocker-bar.is-error { background:#fbeeed; border-color:#e5c3be; color:#6b231d; }
+.peak-app .risk-blocker-bar ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; width:100%; }
+.peak-app .risk-blocker-bar li { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .risk-blocker-bar button.cv-link-button { border:0; background:transparent; padding:2px 4px; height:auto; min-height:24px; font-size:13px; font-weight:600; }
+
+.peak-app .risk-baseline-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px 16px; padding:12px 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.peak-app .risk-baseline-item { display:grid; gap:2px; align-content:start; }
+.peak-app .risk-meta-label { font-size:11px; font-weight:600; color:var(--muted); letter-spacing:0.01em; }
+.peak-app .risk-baseline-item strong { font-size:14px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.peak-app .risk-baseline-item small { font-size:11px; color:var(--muted); }
+.peak-app .risk-baseline-pills { display:flex; flex-wrap:wrap; gap:6px 12px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.peak-app .risk-baseline-pills strong { font-size:13px; color:var(--ink); }
+
+.peak-app .risk-range-card { padding:12px 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; display:grid; gap:10px; }
+.peak-app .risk-range-controls { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:12px 20px; align-items:end; }
+.peak-app .risk-slider-field { display:grid; gap:6px; font-size:13px; color:var(--muted); min-width:0; }
+.peak-app .risk-slider-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .risk-slider-head strong { color:var(--ink); font-variant-numeric:tabular-nums; }
+.peak-app .risk-slider-field input[type=range] { width:100%; accent-color:#3a352f; margin:0; cursor:pointer; }
+.peak-app .risk-step-field { display:grid; gap:4px; font-size:12px; color:var(--muted); }
+.peak-app .risk-step-field select { min-width:84px; padding:6px 10px; border:1px solid var(--control-line); border-radius:8px; background:var(--surface); font-size:13px; font-weight:600; }
+.peak-app .risk-range-summary { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); padding-top:8px; border-top:1px solid var(--line); }
+.peak-app .risk-range-summary strong { color:var(--ink); font-variant-numeric:tabular-nums; }
+.peak-app .risk-run-status { color:#2f5e4b; font-weight:600; }
+
+.peak-app .risk-heatmap-section { padding:16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; display:grid; gap:12px; }
+.peak-app .risk-heatmap-section.is-stale .risk-heatmap-table { opacity:0.55; }
+.peak-app .risk-heatmap-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .risk-section-title { margin:0; font-size:16px; line-height:24px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.peak-app .risk-scope-tag { font-size:11px; font-weight:600; color:#5e5850; background:#f0eee9; padding:2px 7px; border-radius:999px; }
+.peak-app .risk-subtle-note { margin:3px 0 0; font-size:12px; color:var(--muted); }
+.peak-app .risk-metric-tabs { display:flex; flex-wrap:wrap; gap:4px; background:var(--surface-alt); padding:3px; border-radius:8px; }
+.peak-app .risk-metric-tabs button { border:0; background:transparent; box-shadow:none; padding:5px 10px; font-size:12px; min-height:28px; height:auto; border-radius:6px; color:var(--muted); font-weight:500; }
+.peak-app .risk-metric-tabs button.is-active { background:var(--surface); color:var(--ink); font-weight:700; box-shadow:0 1px 2px #26251e14; }
+.peak-app .risk-metric-tabs button:hover:not(.is-active) { color:var(--ink); }
+
+.peak-app .risk-heatmap-frame { display:grid; gap:8px; }
+.peak-app .risk-axis-top-label { text-align:center; font-size:12px; font-weight:600; color:var(--muted); padding-left:56px; }
+.peak-app .risk-heatmap-body { display:flex; align-items:center; gap:8px; min-width:0; }
+.peak-app .risk-axis-left-label { flex:none; width:38px; text-align:center; font-size:11px; font-weight:600; color:var(--muted); line-height:1.35; }
+.peak-app .risk-grid-scroll { flex:1; min-width:0; overflow-x:auto; }
+.peak-app .risk-heatmap-table { width:100%; border-collapse:separate; border-spacing:4px; table-layout:fixed; }
+.peak-app .risk-heatmap-table th { font-size:12px; font-weight:600; color:var(--muted); padding:4px 6px; text-align:center; font-variant-numeric:tabular-nums; background:transparent; border:0; }
+.peak-app .risk-heatmap-table th.is-zero-axis { color:var(--ink); font-weight:700; }
+.peak-app .risk-heatmap-table th.risk-corner-cell { width:92px; font-size:11px; font-weight:500; text-align:right; color:#8b8176; }
+.peak-app .risk-heatmap-td { padding:0; border:0; position:relative; }
+.peak-app .risk-heatmap-td.has-be-right::after { content:''; position:absolute; top:2px; bottom:2px; right:-3px; width:0; border-right:2px dashed #26251e; pointer-events:none; z-index:2; }
+.peak-app .risk-heatmap-td.has-be-bottom::before { content:''; position:absolute; left:2px; right:2px; bottom:-3px; height:0; border-bottom:2px dashed #26251e; pointer-events:none; z-index:2; }
+
+.peak-app .risk-cell-btn { width:100%; min-height:50px; padding:6px 4px; border-radius:8px; border:1px solid rgba(38,37,30,0.08); box-shadow:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; font-variant-numeric:tabular-nums; transition:transform 100ms ease, outline-color 100ms ease; cursor:pointer; }
+.peak-app .risk-cell-btn:disabled { cursor:default; opacity:0.85; }
+.peak-app .risk-cell-btn:not(:disabled):hover { filter:brightness(0.97); }
+.peak-app .risk-cell-btn.is-baseline { border:2px solid #26251e; }
+.peak-app .risk-cell-btn.is-selected { outline:2px solid #594a3c; outline-offset:1px; }
+.peak-app .risk-cell-btn:focus-visible { outline:2px solid var(--focus,#26251e); outline-offset:2px; }
+.peak-app .risk-cell-base-tag { font-size:10px; font-weight:700; line-height:1; letter-spacing:0.02em; opacity:0.82; }
+.peak-app .risk-cell-value { font-size:13px; font-weight:700; line-height:1.2; white-space:nowrap; }
+.peak-app .risk-cell-btn.is-failed .risk-cell-value { font-size:11px; font-weight:600; }
+
+.peak-app .risk-legend-row { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-top:4px; }
+.peak-app .risk-legend { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--muted); }
+.peak-app .risk-legend-bar { width:132px; height:8px; border-radius:999px; display:inline-block; border:1px solid rgba(38,37,30,0.08); }
+.peak-app .risk-legend-bar.is-diverging { background:linear-gradient(90deg, #e09e96 0%, #f5f4f0 50%, #9ccebb 100%); }
+.peak-app .risk-legend-bar.is-deficit { background:linear-gradient(90deg, #edf4f1 0%, #de9a91 100%); }
+.peak-app .risk-legend-bar.is-neutral { background:linear-gradient(90deg, #f5f4f0 0%, #d6dce3 100%); }
+.peak-app .risk-be-caption { font-size:11px; color:var(--muted); }
+
+.peak-app .risk-detail-panel { padding:14px 16px; background:#faf9f6; border:1px solid var(--line); border-radius:10px; display:grid; gap:10px; }
+.peak-app .risk-detail-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px 16px; flex-wrap:wrap; }
+.peak-app .risk-detail-head h5 { margin:0; font-size:14px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.peak-app .risk-detail-meta { font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.peak-app .risk-detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(175px,1fr)); gap:10px 14px; margin:0; }
+.peak-app .risk-detail-grid > div { padding:8px 10px; background:var(--surface); border:1px solid #ece9e2; border-radius:8px; display:grid; gap:3px; }
+.peak-app .risk-detail-grid dt { font-size:11px; color:var(--muted); }
+.peak-app .risk-detail-grid dd { margin:0; display:grid; gap:2px; font-variant-numeric:tabular-nums; }
+.peak-app .risk-detail-grid dd strong { font-size:14px; color:var(--ink); }
+.peak-app .risk-detail-grid dd small { font-size:11px; color:var(--muted); }
+
+.peak-app .risk-secondary-mode { padding:12px 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.peak-app .risk-secondary-mode > summary { font-size:13px; font-weight:600; color:var(--muted); cursor:pointer; }
+.peak-app .risk-secondary-body { padding-top:12px; display:grid; gap:12px; }
+.peak-app .cv-badge.cv-b-stone { background:#efede8; color:#4f4b44; border:1px solid #dbd7ce; }
+
+@media(max-width:760px) {
+  .peak-app .risk-range-controls { grid-template-columns:1fr; }
+  .peak-app .risk-axis-left-label { display:none; }
+  .peak-app .risk-axis-top-label { padding-left:0; }
+}
 .peak-app .pf-schedule-editor .pf-period-field { display:grid; gap:8px; margin:12px 0; }
 .peak-app .pf-schedule-editor .pf-period-label,.peak-app .pf-schedule-editor .pf-period-options { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .peak-app .pf-schedule-editor .pf-period-label .muted { font-size:12px; }

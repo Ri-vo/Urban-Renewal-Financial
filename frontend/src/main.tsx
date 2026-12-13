@@ -30,7 +30,7 @@ import type { PolicyDisclosure } from './features/corporate-policy/policy-contra
 import { PfEvidenceDialog } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing, ConstructionCostReference } from './features/finance/ConstructionPricing';
 import type { BenchmarkRecommendation } from './features/finance/construction-benchmark-contract';
-import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
+import { ConstructionDisclosureDialog } from './features/finance/RetainedConstructionEvidence';
 import { migrateLegacySelection } from './features/finance/analysis-restoration';
 import { persistedRestoreRequest, restoreCarry, type RestoreCarry } from './features/finance/restore-carry';
 import { rebindIntent, type RebindField } from './features/recorded-rebind/rebind-contract';
@@ -200,6 +200,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [scenarioTab, setScenarioTab] = useState<'comparison' | 'stress' | 'risk' | 'reverse' | 'redevelopment'>('comparison');
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [pfEvidenceOpener, setPfEvidenceOpener] = useState<HTMLButtonElement | null>(null);
+  const [constructionDisclosureOpener, setConstructionDisclosureOpener] = useState<HTMLButtonElement | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [targetMenuOpen, setTargetMenuOpen] = useState(false);
   const targetMenuRef = useRef<HTMLDivElement>(null);
@@ -958,6 +959,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       return comparable && financeActive && !messageError ? <div className="pf-status-band">{status}
         <button type="button" className="secondary" onClick={() => { selectScenarioTab('comparison'); requestAnimationFrame(() => document.getElementById('scenario-comparison-heading')?.scrollIntoView({ block: 'start' })); }}>비교 보기</button></div> : status;
     })()}
+    {constructionDisclosureOpener && session && financeActive && <ConstructionDisclosureDialog key={'contracts:' + editKey} search={api.retainedContracts} project={project} opener={constructionDisclosureOpener} onClose={() => setConstructionDisclosureOpener(null)} />}
     {pfEvidenceOpener && session && financeActive && <PfEvidenceDialog key={'pf:' + editKey} api={api} session={session}
       siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id}
       opener={pfEvidenceOpener} onClose={() => setPfEvidenceOpener(null)} />}
@@ -1129,6 +1131,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {session && <div className="pf-tab-links">
           <button type="button" className="cv-link-button" data-testid="market-open-finance" onClick={event =>
             setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
+          <button type="button" className="cv-link-button" aria-haspopup="dialog" onClick={event => setConstructionDisclosureOpener(event.currentTarget)}>도급 공시 조회</button>
           <button type="button" className="cv-link-button" aria-haspopup="dialog" onClick={event => setPfEvidenceOpener(event.currentTarget)}>PF 공시 근거</button>
           {(currentResult || scopedResult) && !draftBlocked && <button type="button" className="cv-link-button" disabled={busy || needsRefresh || !canEstablishBaseline}
             title={!canEstablishBaseline ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정된 후 기준안으로 설정할 수 있습니다.' : undefined}
@@ -1191,7 +1194,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               setMessage('공사비 참고 단가를 적용했습니다. 산정하면 반영됩니다.');
             }) : undefined,
           }} />
-        <details className="pf-cost-advanced"><summary>공사비 참고 자료</summary><RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} /></details>
         {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} onClick={()=>navigate("spatial")}>개발안 확인 <span aria-hidden="true">→</span></button> : housingPricesDirty || scheduleDirty || pricingDirty ? <button type="button" className="cv-link-button" onClick={()=>setDetailsOpen(true)}>상세 조건 열기 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
         {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),

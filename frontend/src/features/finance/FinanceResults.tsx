@@ -296,43 +296,51 @@ export function missingInputPlaces(session: Session | null): Set<string> | null 
 }
 
 // 12/10 · 미산정 지표는 표(지표 · 상태 · 필요한 입력 · 이동)로 보여준다. 입력 위치는 기존 안내 문구의 '상세 조건 → 위치'를 그대로 쓴다.
-const inputPlaceLabels: Record<string, string> = { '일반분양 주택형별 가격': '일반분양 가격 및 산정 기준', '공사비 산정 기준': '공사비 및 산정 기준', '기간·수납·지급·금융비용 가정 수정': '사업 일정 및 금융비용' };
+const inputPlaceLabels: Record<string, string> = { '일반분양 주택형별 가격': '일반분양 가격', '공사비 산정 기준': '공사비', '기간·수납·지급·금융비용 가정 수정': '사업 일정 및 금융' };
 function MissingMetricTable({ metrics, onOpenInput }: { metrics: [string, { reason: string; missing_inputs: string[] }][]; onOpenInput?: (place: string) => void }) {
-  const groups = new Map<string, { inputs: Set<string>; metrics: Set<string>; reasons: Set<string> }>();
-  const add = (place: string, metric: string, input?: string, reason?: string) => {
-    const group = groups.get(place) ?? { inputs: new Set<string>(), metrics: new Set<string>(), reasons: new Set<string>() };
-    group.metrics.add(scopedMetricLabels[metric] ?? metric);
-    if (input) group.inputs.add(input);
-    if (reason) group.reasons.add(reason);
+  const groups = new Map<string, Set<string>>();
+  const schedule = '기간·수납·지급·금융비용 가정 수정';
+  const add = (place: string, label: string) => {
+    const group = groups.get(place) ?? new Set<string>();
+    group.add(label);
     groups.set(place, group);
   };
-  for (const [metric, item] of metrics) {
-    const places = new Set<string>();
+  for (const [, item] of metrics) {
     for (const key of item.missing_inputs) {
       const full = missingInputLabel(key);
       const match = /^(.*) \(상세 조건 → (.*)\)$/.exec(full);
-      const place = match?.[2] ?? '';
-      places.add(place);
-      const label = key === 'general_sale.vat_basis' ? '일반분양 VAT 기준' : key === 'construction.vat_basis' ? '공사비 VAT 기준' : key === 'construction_basis_area_m2' ? '공사비 기준면적' : match?.[1] ?? full;
-      add(place, metric, label);
+      const place = match?.[2] ?? (key.startsWith('finance.') ? schedule : '');
+      const label = key === 'finance.opening_balance_date' ? '기초 잔액 기준일' :
+        key === 'general_sale.vat_basis' ? 'VAT 기준' :
+        key === 'construction.vat_basis' ? 'VAT 기준' :
+        key === 'construction_basis_area_m2' ? '기준면적' :
+        key === 'general_sale' ? '분양 단가·세대수 확인' :
+        key === 'scenario.periods' ? '사업기간' :
+        key === 'general_sale.weights' ? '분양 수납 일정' :
+        key === 'construction.weights' ? '공사비 지급 일정' :
+        full === '해당 산정 입력 (상세 조건에서 확인)' ? '상세 조건 확인 필요 (' + key + ')' : match?.[1] ?? full;
+      add(place, label);
     }
-    const reasonText = reasons[item.reason] ?? '산정 조건 확인 필요';
-    const reasonPlace = /\(상세 조건 → ([^)]*?)(?:에서.*)?\)$/.exec(reasonText)?.[1];
-    if (reasonPlace) places.add(reasonPlace);
-    if (!places.size) places.add('');
-    for (const place of places) add(place, metric, undefined, item.reason === 'missing_required_inputs' && item.missing_inputs.length ? undefined : reasonText.replace(/ \(상세 조건 → .*\)$/, ''));
+    if (item.reason !== 'missing_required_inputs' || !item.missing_inputs.length) {
+      const reasonText = reasons[item.reason] ?? '산정 조건 확인 필요';
+      const place = /\(상세 조건 → ([^)]*?)(?:에서.*)?\)$/.exec(reasonText)?.[1] ??
+        (item.reason.startsWith('finance_') ? schedule : '');
+      const text = reasonText.replace(/ \(상세 조건 → .*\)$/, '');
+      if (!item.missing_inputs.length || !['finance_cost_unknown','finance_cost_excluded','finance_cost_range_only','finance_monthly_cost_allocation_required'].includes(item.reason)) add(place, text);
+    }
   }
   return <section className="pf-missing" aria-labelledby="pf-missing-heading">
     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,marginBottom:12}}>
-      <h4 id="pf-missing-heading" style={{margin:0}}>추가 입력 및 확인</h4><small className="muted">미산정 지표 {metrics.length}개</small>
+      <h4 id="pf-missing-heading" style={{margin:0}}>추가 입력 및 확인</h4><small className="muted">{groups.size}개 영역</small>
     </div>
-    <div style={{display:'grid',gap:10}}>{[...groups.entries()].map(([place,group]) => <article key={place} className="cv-surface" style={{padding:14,border:'1px solid #e8e5df',borderRadius:10}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}><strong>{inputPlaceLabels[place] ?? (place || '기타 산정 조건')}</strong>
-        {place && onOpenInput && <button type="button" className="cv-link-button" style={{whiteSpace:'nowrap'}} aria-label={place + ' 입력으로 이동'} onClick={() => onOpenInput(place)}>입력하기 →</button>}</div>
-      {group.inputs.size > 0 && <p style={{margin:'8px 0',fontSize:13}}>확인 항목 · {[...group.inputs].join(' · ')}</p>}
-      {group.reasons.size > 0 && <p style={{margin:'8px 0',fontSize:13}}>{[...group.reasons].join(' · ')}</p>}
-      <p className="muted" style={{margin:'10px 0 0',fontSize:12,lineHeight:1.6}}>관련 지표 · {[...group.metrics].join(' · ')}</p>
-    </article>)}</div>
+    <div className="cv-surface" style={{border:'1px solid #e8e5df',borderRadius:10,padding:'0 16px'}}>
+      {[...groups.entries()].map(([place,inputs],index) => <div key={place} style={{display:'flex',alignItems:'center',gap:12,padding:'16px 0',borderTop:index ? '1px solid #eeece7' : undefined}}>
+        <span aria-hidden="true" style={{fontSize:12,color:'#8b8176',fontVariantNumeric:'tabular-nums',alignSelf:'flex-start',paddingTop:3}}>{String(index+1).padStart(2,'0')}</span>
+        <div style={{flex:1,minWidth:0}}><strong>{inputPlaceLabels[place] ?? (place || '기타 산정 조건')}</strong>
+          <p className="muted" style={{margin:'5px 0 0',fontSize:13,lineHeight:1.6}}>{[...inputs].join(' · ')}</p></div>
+        {place && onOpenInput && <button type="button" className="cv-link-button" style={{whiteSpace:'nowrap',border:0,background:'transparent',boxShadow:'none',padding:'6px 0',minHeight:0}} aria-label={place + ' 입력으로 이동'} onClick={() => onOpenInput(place)}>입력하기 ↗</button>}
+      </div>)}
+    </div>
   </section>;
 }
 
@@ -524,7 +532,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <SemanticDisplayResults session={session} />
       {(scopedResult || draftLines || mode !== 'summary') && <FinanceSafetyDisclosure session={session} current={false} />}
       {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
-      {(session?.view.calculation_error || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
+      {(session?.view.calculation_error || ((!scopedResult || mode !== 'summary' || !Object.keys(scopedResult.unavailable_metrics ?? {}).length) && reviewState.financeSupport(session)?.reason !== 'not_yet_calculated')) &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
         : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>}

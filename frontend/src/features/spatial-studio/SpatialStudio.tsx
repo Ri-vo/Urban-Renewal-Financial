@@ -581,16 +581,18 @@ export function SpatialStudio({
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>;
-        const items: { key: string; label: string; filled: boolean; value: ReactNode; action?: ReactNode }[] = [
-          { key: 'gfa', label: '총연면적', filled: liveGfa != null,
-            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{areaEdited ? ' · 미적용' : provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : '비어 있음',
+        const gfaPartial = liveGfa == null && partialGfa !== null;
+        const basisPartial = !hasContractTotal && liveBasis == null && draft.basis === 'total_gfa_m2' && gfaPartial;
+        const items: { key: string; label: string; filled: boolean; partial?: boolean; value: ReactNode; action?: ReactNode }[] = [
+          { key: 'gfa', label: '총연면적', filled: liveGfa != null, partial: gfaPartial,
+            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{areaEdited ? ' · 미적용' : provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
             action: inputAction('총연면적', liveGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
           { key: 'sale', label: '일반분양 세대수', filled: liveSale != null,
             value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{saleEdited ? ' · 미적용' : provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
             action: inputAction('일반분양 세대수', liveSale != null, () => jumpTo(null, housingId)) },
-          { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null,
-            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
-            action: hasContractTotal || liveBasis != null || draft.basis !== 'total_gfa_m2'
+          { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null, partial: basisPartial,
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
+            action: hasContractTotal || liveBasis != null || basisPartial || draft.basis !== 'total_gfa_m2'
               ? inputAction('공사비 기준면적', hasContractTotal || liveBasis != null, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
           { key: 'units', label: '전체 세대수', filled: liveTotalUnits != null,
@@ -598,11 +600,12 @@ export function SpatialStudio({
             action: inputAction('전체 세대수', liveTotalUnits != null, () => jumpTo(null, housingId)) },
         ];
         const filled = items.filter(item => item.filled).length;
+        const partial = items.filter(item => !item.filled && item.partial).length;
         return <section className="cv-surface cv-spatial-needs" aria-labelledby={`${titleId}-needs`}>
-          <div className="cv-spatial-needs-head"><h2 id={`${titleId}-needs`} className="cv-h2">계산에 필요한 값</h2><span>{items.length}개 중 {filled}개 입력</span></div>
-          <ul>{items.map(item => <li key={item.key} className={item.filled ? 'is-filled' : undefined}>
-            <span className="cv-spatial-needs-mark" aria-hidden="true">{item.filled ? '✓' : ''}</span>
-            <span className="cv-spatial-needs-text"><strong>{item.label}</strong><span>{item.filled ? '' : <span className="peak-sr-only">입력 필요 · </span>}{item.value}</span></span>
+          <div className="cv-spatial-needs-head"><h2 id={`${titleId}-needs`} className="cv-h2">계산에 필요한 값</h2><span>완료 {filled} · 부분 산정 {partial} · 미입력 {items.length - filled - partial}</span></div>
+          <ul>{items.map(item => <li key={item.key} className={item.filled ? 'is-filled' : item.partial ? 'is-partial' : undefined}>
+            <span className="cv-spatial-needs-mark" aria-hidden="true">{item.filled ? '✓' : item.partial ? '◐' : ''}</span>
+            <span className="cv-spatial-needs-text"><strong>{item.label}</strong><span>{item.filled ? '' : <span className="peak-sr-only">{item.partial ? '부분 산정 · ' : '입력 필요 · '}</span>}{item.value}</span></span>
             {item.action}
           </li>)}</ul>
         </section>;

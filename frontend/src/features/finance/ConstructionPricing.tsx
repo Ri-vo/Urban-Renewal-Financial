@@ -326,7 +326,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         <p className="pf-cost-meta">중앙값 · {formatRate(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡</p>
         {rangePosition !== null && <div className="pf-cost-range" aria-hidden="true"><span style={{left: rangePosition + '%'}}/></div>}
         <div className="pf-cost-percentiles">
-          {([['P25', benchmark.cost.unit_rate_p25_krw_m2], ['P50', benchmark.cost.unit_rate_p50_krw_m2], ['P75', benchmark.cost.unit_rate_p75_krw_m2]] as const).map(([label, rate]) => <div key={label}><small>{label}</small><strong>{formatRate(rate)}</strong></div>)}
+          {([['낮은 단가(25%)', benchmark.cost.unit_rate_p25_krw_m2], ['중앙값(50%)', benchmark.cost.unit_rate_p50_krw_m2], ['높은 단가(75%)', benchmark.cost.unit_rate_p75_krw_m2]] as const).map(([label, rate]) => <div key={label}><small>{label}</small><strong>{formatRate(rate)}</strong></div>)}
         </div>
         <p className="pf-cost-meta">단위: 원/㎡ · 기준 {benchmark.cost.reference_month ?? '미확인'} · 공사비지수 {benchmark.cost.reference_index_value ?? '미확인'}</p>
         <p className="pf-cost-meta">총연면적 기준 · 부가세 별도 · 참고 단가(가정)</p>
@@ -334,13 +334,13 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {onApplyBenchmark && <div className="actions">
           <button type="button" disabled={disabled || dirty} onClick={() => {
             const refWarn = benchmark.cost.classification === 'reference_only' ? ' [참고용: 표본 제한 또는 지역 미상 경고 확인 필수]' : '';
-            if (!window.confirm(`R1–R3 공사비 단가 벤치마크(P50 ${benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도, 총연면적 기준)를 가정으로 채택할까요?${refWarn}`)) return;
+            if (!window.confirm(`지역 참고 단가(중앙값 50% · ${benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도, 총연면적 기준)를 가정으로 채택할까요?${refWarn}`)) return;
             onApplyBenchmark('p50');
           }}>중앙값 적용</button>
           {benchmark.cost.unit_rate_p75_krw_m2 != null && <button type="button" className="secondary" disabled={disabled || dirty} onClick={() => {
-            if (!window.confirm(`고난도·보수적 검토용 P75 단가(${benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도)를 가정으로 채택할까요?`)) return;
+            if (!window.confirm(`보수적 검토용 높은 단가(75% · ${benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도)를 가정으로 채택할까요?`)) return;
             onApplyBenchmark('p75');
-          }}>상위 25% 단가 적용</button>}
+          }}>높은 단가 적용</button>}
         </div>}
       </>}
       {benchmark.cost.warnings.length > 0 && <ul>{benchmark.cost.warnings.map(w => <li className={benchmark.cost.classification === 'reference_only' || benchmark.cost.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{w === 'total_gfa_m2_required_for_direct_construction_cost_krw' ? '참고 단가의 총공사비 환산에는 총연면적이 필요합니다.' : formatBenchmarkWarning(w)}</li>)}</ul>}

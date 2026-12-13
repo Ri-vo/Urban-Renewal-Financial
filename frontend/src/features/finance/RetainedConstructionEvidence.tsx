@@ -40,9 +40,9 @@ export function RetainedConstructionEvidence({ search, project, inline = false }
   const [busy, setBusy] = useState(false);
   const items = reference ?? project?.external_evidence?.contracts ?? [];
   const body = <>
-    {search && <form onSubmit={async event => {
+    {search && <form className="pf-contract-search" onSubmit={async event => {
       event.preventDefault();
-      if (!value.trim()) return;
+      if (busy || !value.trim()) return;
       setBusy(true);
       setReference([]);
       setStatus('공시를 조회하고 있습니다.');
@@ -57,13 +57,17 @@ export function RetainedConstructionEvidence({ search, project, inline = false }
         setBusy(false);
       }
     }}>
-      <label>검색 기준 <select value={filter} onChange={event => setFilter(event.target.value)}>
-        <option value="project">사업명</option><option value="party">계약 참여자·공시 제출자</option>
-        <option value="receipt">공시 접수번호</option><option value="source">원천</option>
-      </select></label>
-      <label>검색어 <input maxLength={100} value={value} onChange={event => setValue(event.target.value)} /></label>
-      <button disabled={busy || !value.trim()}>검색</button>{' '}
-      {reference && project && <button type="button" disabled={busy} onClick={() => { setReference(undefined); setStatus(''); }}>사업지 연결 근거</button>}
+      <div className="pf-contract-search-bar">
+        <select aria-label="검색 기준" value={filter} onChange={event => setFilter(event.target.value)}>
+          <option value="project">사업명</option><option value="party">계약 참여자·공시 제출자</option>
+          <option value="receipt">공시 접수번호</option><option value="source">원천</option>
+        </select>
+        <input aria-label="검색어" placeholder="검색어를 입력하세요" maxLength={100} value={value} onChange={event => setValue(event.target.value)} />
+        <button type="submit" className="pf-contract-search-submit" aria-label="검색" title="검색" disabled={busy || !value.trim()}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+        </button>
+      </div>
+      {reference && project && <button type="button" className="pf-contract-reset cv-link-button" disabled={busy} onClick={() => { setReference(undefined); setStatus(''); }}>사업지 연결 근거로 돌아가기 →</button>}
     </form>}
     <p role="status">{status || (project?.external_evidence?.contract_state === 'unavailable' ? '도급 공시 연결 근거를 조회할 수 없습니다.'
       : items.length ? '선택 사업지 연결 근거' : project ? '연결된 도급 공시를 찾지 못했습니다.' : '도급 공시 미조회')}</p>

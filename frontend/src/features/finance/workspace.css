@@ -428,3 +428,17 @@
 .peak-app .pf-details .pf-period-range input:focus-visible { outline:1px solid #735b4d; }
 .peak-app .pf-details .pf-period-range>span { color:#8b8176; }
 .peak-app .pf-details .pf-period-options label { display:flex; align-items:center; gap:6px; font-size:12px; color:#77716a; }
+
+/* Contract disclosure search: one integrated search control. */
+.peak-app .pf-evidence-content>form.pf-contract-search,.peak-app form.pf-contract-search{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.peak-app .pf-contract-search .pf-contract-search-bar{display:grid;grid-template-columns:minmax(90px,26%) minmax(0,1fr) 42px;align-items:center;gap:0;border:1px solid #d8d6cf;border-radius:9px;background:var(--surface,#fff);padding:3px;min-width:0}
+.peak-app .pf-contract-search-bar:focus-within{border-color:var(--ink,#35342f);box-shadow:0 0 0 2px #543e3512}
+.peak-app .pf-contract-search-bar select,.peak-app .pf-contract-search-bar input{width:100%;min-width:0;height:40px;min-height:40px;box-sizing:border-box;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:14px;margin:0}
+.peak-app .pf-contract-search-bar select{padding:0 24px 0 10px;border-right:1px solid #e5e2dc;text-overflow:ellipsis}
+.peak-app .pf-contract-search-bar input{padding:0 12px;outline:none}
+.peak-app .pf-contract-search-bar select:focus-visible{outline:2px solid var(--focus,#543e35);outline-offset:-2px}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink,#35342f);box-shadow:none}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:hover:not(:disabled){background:var(--surface-alt,#f0efeb)}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:disabled{opacity:.4;background:transparent}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:focus-visible{outline:2px solid var(--focus,#543e35);outline-offset:-2px}
+.peak-app form.pf-contract-search button.pf-contract-reset{align-self:flex-start;border:0;background:transparent;box-shadow:none;padding:4px 0;font-size:12px;min-height:28px}

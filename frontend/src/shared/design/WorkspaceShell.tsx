@@ -66,7 +66,7 @@ export function WorkspaceShell({
       landing: '정비사업 개발 검토',
       home: '업무 홈',
       proposals: '받은 제안',
-      atlas: '후보 목록·지도',
+      atlas: '후보 목록',
       screening: '자료 확인',
       spatial: '물량 편집',
       finance: '사업수지·자금',
@@ -120,7 +120,7 @@ export function WorkspaceShell({
           <nav aria-label="peak 작업 흐름">
             {navLink('home', '업무 홈', 'home')}
             {navLink('proposals', '받은 제안', 'inbox')}
-            <NavGroup icon="pin" label="후보 탐색" active={page === 'atlas' || page === 'screening'}>{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
+            <NavGroup icon="pin" label="후보 탐색" active={page === 'atlas' || page === 'screening'}>{navLink('atlas', '후보 목록')}{navLink('screening', '자료 확인')}</NavGroup>
             <NavGroup icon="cube" label="개발안 검토" active={page === 'spatial' || page === 'finance' || page === 'reverse'}>{navLink('spatial', '물량 편집')}{navLink('finance', '사업수지·자금')}</NavGroup>
             <NavGroup icon="flag" label="판단 기록" active={page === 'decision'}>{navLink('decision', '판단 보고서')}</NavGroup>
             {management.projects.length ? <NavGroup icon="clipboard" label="사업관리" active={page === 'manage' || !!managementAtlasProjectId}>{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>

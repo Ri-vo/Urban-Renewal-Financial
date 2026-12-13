@@ -1,3 +1,5 @@
+import { RegulationTooltip } from '../screening/RegulationTooltip';
+import { scheduleContext, scheduleDraft } from './FinanceScheduleEditor';
 import { plainText } from '../screening/evidence-copy';
 import { appliedAssumptions, StressControls, stressModeLabels } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
@@ -394,7 +396,8 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput }: {
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel }: {
+  calculationBlockReason?: string; calculationLabel?: string;
   historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
@@ -444,6 +447,24 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   };
 
   if (mode === 'hidden') return null;
+  if (mode === 'summary' && !result && !scopedResult && !draftLines && !historicalSession) {
+    const failure = session?.view.calculation_error;
+    const safety = reviewState.financeSupport(session);
+    const remedy = calculationRemedies[safety?.reason ?? ''];
+    const label = calculationLabel ?? (failure ? '산정 실패' : '산정 전');
+    const blocked = !!calculationBlockReason;
+    const reasonKnown = !!safety?.reason && !['not_yet_calculated', 'recalculation_required'].includes(safety.reason);
+    return <section className="cv-surface pf-awaiting-results" aria-label="사업성 분석">
+      <h3>사업성 분석</h3>
+      <div className="pf-awaiting-body" role="status">
+        <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><rect x="5" y="21" width="8" height="11" rx="2" fill="#ab9180"/><rect x="18" y="13" width="8" height="22" rx="2" fill="#8e7160"/><rect x="31" y="5" width="8" height="27" rx="2" fill="#543e35"/></svg>
+        <strong>{label === '산정 중' ? '사업수지를 산정하고 있습니다' : blocked ? '산정 조건 확인이 필요합니다' : failure || label === '산정 실패' ? '산정하지 못했습니다' : label === '재산정 필요' ? '변경된 조건으로 다시 산정하세요' : label === '산정 가능' ? '사업수지를 산정할 수 있습니다' : '사업수지 산정 전'}</strong>
+        <p className="muted">{blocked ? calculationBlockReason : failure || label === '산정 실패' ? '아래 사유를 확인한 후 다시 산정하세요.' : '상단의 산정 버튼으로 현재 조건에서 가능한 지표를 계산합니다.'}</p>
+      </div>
+      <div className="pf-readiness-note"><strong>산정 조건 확인</strong><p>개발 물량과 공사비는 왼쪽에서 확인하세요. 분양가·사업기간·금융 일정은 상세 조건에서 확인할 수 있습니다.</p><p className="muted">산정 후 추가 입력이 필요한 지표와 사유를 표시합니다.</p></div>
+      {(failure || reasonKnown || !!safety?.warnings.length) && <div className="pf-readiness-note"><strong>참고사항</strong>{reasonKnown && <p>{remedy ?? reasons[safety!.reason] ?? '상세 조건에서 산정 기준을 확인하세요.'}</p>}<FinanceSafetyDisclosure session={session} current={false}/></div>}
+    </section>;
+  }
   if ((!result || !funding) && historicalSession && (mode === 'summary' || mode === 'cashflow')) {
     const previous = reviewState.currentResult(historicalSession);
     if (previous) return <section className="cv-stack pf-historical-results" aria-label="직전 산정 결과">
@@ -457,11 +478,44 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     month: row.month, receipts: row.receipts, payments: row.payments,
     closing_cash: row.cumulative_project_cf, cash_deficit: row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf),
   }));
+  if (mode === 'cashflow' && (!result || !funding) && preFlowPeriods.length === 0) {
+    const context = session ? scheduleContext(session.view.request) : null;
+    const inputs = context ? scheduleDraft(context) : null;
+    const months = inputs?.months ?? [];
+    const weightsReady = (weights: (string | null)[]) => weights.length === months.length && months.length > 0 &&
+      weights.every(value => value !== null && value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) &&
+      Math.abs(weights.reduce((sum, value) => sum + Number(value), 0) - 1) < 0.0000001;
+    const payments = inputs?.payments;
+    const saleReady = payments?.length ? payments.every(row => months.includes(row.month) && Number(row.bps) > 0) &&
+      payments.reduce((sum, row) => sum + Number(row.bps), 0) === 10000 : context ? weightsReady(context.scenario.receipt_weights) : false;
+    const scheduleReady = !!context && saleReady && weightsReady(context.scenario.payment_weights);
+    const financeReady = !!inputs && months.length > 0 && inputs.interestMode === 'explicit_schedule' &&
+      (inputs.costMode === 'monthly' || inputs.costMode === undefined) && inputs.values.opening_cash !== '' &&
+      months.every(month => !!inputs.values[month + '.fees_paid'] && !!inputs.values[month + '.interest_paid']);
+    const missing = [...new Set([...(scopedResult?.unavailable_metrics?.project_cash_flow?.missing_inputs ?? []), ...(scopedResult?.unavailable_metrics?.periods?.missing_inputs ?? [])].map(missingInputLabel))];
+    const failed = !!session?.view.calculation_error;
+    return <section className="cv-surface pf-awaiting-results" aria-label="월별 자금수지" style={{ padding: 20 }}>
+      <h3>월별 자금수지</h3>
+      <div className="pf-awaiting-body" style={{ textAlign: 'center', padding: '30px 12px' }}>
+        <svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true"><path d="M3 4V40H57" fill="none" stroke="#ddd9d2" strokeWidth="1.5"/><path d="M9 17L20 26L32 30L44 18L55 8" fill="none" stroke="#c5beb3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+        <strong>{failed ? '산정 실패' : '미산정'}</strong>
+        <p className="muted">{failed ? '입력 조건을 확인한 후 다시 산정하세요.' : scheduleReady ? '사업성 분석에서 산정을 실행하세요.' : '수납·지급 일정을 입력한 후 산정하세요.'}</p>
+      </div>
+      <div style={{ borderTop: '1px solid #ece9e3', paddingTop: 14 }}>
+        <strong>입력 조건</strong>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0 6px' }}><RegulationTooltip label="사업 기간 · 수납·지급 일정" description="금융비용 전 월별 현금흐름에는 사업 기간, 분양대금 수납 일정과 공사비 지급 일정이 필요합니다." footnote={null}/><span className="muted">{!context ? '확인 필요' : scheduleReady ? '입력 완료' : '입력 필요'}</span></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '6px 0 12px' }}><RegulationTooltip label="금융비용 일정" description="금융비용을 포함한 월별 자금수지에는 기초 현금과 월별 이자·수수료 일정이 추가로 필요합니다." footnote={null}/><span className="muted">{!context ? '확인 필요' : financeReady ? '입력 완료' : '입력 필요'}</span></div>
+        {missing.length > 0 && <details><summary>추가 확인 사항</summary><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul></details>}
+        {failed && <details><summary>산정 사유 확인</summary><FinanceSafetyDisclosure session={session} current={false}/></details>}
+        {onScheduleEdit && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}><button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정 입력 →</button></div>}
+      </div>
+    </section>;
+  }
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
-    <div className="cv-stack" hidden={mode === 'stress' && stressEnabled}>
+    <div className="cv-stack" hidden={mode === 'stress'}>
       <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} onOpenInput={onOpenInput} />
       <SemanticDisplayResults session={session} />
-      <FinanceSafetyDisclosure session={session} current={false} />
+      {(scopedResult || draftLines || mode !== 'summary') && <FinanceSafetyDisclosure session={session} current={false} />}
       {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
       {(session?.view.calculation_error || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
@@ -473,18 +527,10 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       </dl>}
       {(mode === 'summary' || mode === 'cashflow') && (preFlowPeriods.length > 0
         ? <>
-          {mode === 'cashflow' && <p className="cv-tech" role="status">금융 전 월별 사업 현금흐름은 산출되었습니다. 금융비용·기초 현금을 포함한 월별 자금수지 원장까지 보려면 기초 현금과 월별 이자·수수료를 입력하세요.{onScheduleEdit && <> <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정·금융비용 입력 열기 →</button></>}</p>}
+          {mode === 'cashflow' && <p className="cv-tech" role="status">금융비용 전 자금수지 · 금융비용 반영을 위해 추가 일정 입력 필요{onScheduleEdit && <> <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정 입력 →</button></>}</p>}
           <CashFlowChart periods={preFlowPeriods} title="금융 전 누적 사업현금흐름" label="금융 반영 전 (보유 현금·금융비용 제외)" />
         </>
-        : mode === 'cashflow'
-          ? <section className="cv-surface" aria-label="월별 자금수지 안내">
-            <h4>월별 자금수지 미산정 사유 및 구분</h4>
-            <p>경제 합계(총 분양수입·직접공사비)와 달리 월별 현금흐름은 기간과 월별 수납·지급 일정이 필요합니다. 금융 전 현금흐름은 분양 수납·공사 지급 일정만으로 산출되며, 금융 후 월별 자금수지 원장에는 기초 현금과 월별 이자·수수료 일정이 추가로 필요합니다.</p>
-            {scopedResult?.unavailable_metrics?.project_cash_flow && <p className={scopedResult.semantic_reason ? 'bad' : 'cv-tech'}>금융 전 월별 현금흐름 미산정: {[...new Set(scopedResult.unavailable_metrics.project_cash_flow.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
-            {scopedResult?.unavailable_metrics?.periods && <p className={scopedResult.semantic_reason ? 'bad' : 'cv-tech'}>금융 후 월별 원장 미산정: {[...new Set(scopedResult.unavailable_metrics.periods.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
-            {onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급·금융비용 일정 입력 →</button>}
-          </section>
-          : <CashFlowChart periods={[]} />)}
+        : null)}
       {mode === 'summary' && (calculatedStress || stressEnabled) && <section className="cv-surface pf-stress-summary">
         <header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
         <p>{calculatedStress ? `${stressSummaryText(calculatedStress)} · 부분 입력 기준 산정` : '가능한 항목으로 스트레스 조건을 설정해 산정할 수 있습니다.'}</p>

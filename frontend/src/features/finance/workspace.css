@@ -263,3 +263,39 @@
 .peak-app .pf-scenario-content .run-validity dl>div { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:14px; background:#f5f4f1; border-radius:6px; }
 .peak-app .pf-scenario-content .run-validity dd { margin:0; font-weight:600; font-size:14px; }
 .peak-app .pf-scenario-content .pf-compare-execute { width:100%; margin-top:10px; }
+
+/* Keep the input evidence and missing-item actions on separate rows. */
+.peak-app .cv-finance-inputs .pf-construction-provenance { display:block; float:none; width:100%; clear:both; margin:10px 0; }
+.peak-app .cv-finance-inputs .pf-provenance-compact { padding:6px 0 2px 12px; overflow-wrap:anywhere; font-size:12px; line-height:1.6; }
+.peak-app .cv-finance-inputs .pf-provenance-compact p { margin:2px 0; }
+.peak-app .cv-finance-inputs .pf-inline-confirm { clear:both; width:100%; box-sizing:border-box; }
+.peak-app .pf-awaiting-results { padding:16px; }
+.peak-app .pf-awaiting-results h3 { margin:0; font-size:16px; }
+.peak-app .pf-awaiting-body { display:grid; justify-items:center; gap:8px; padding:36px 12px; text-align:center; }
+.peak-app .pf-awaiting-body p { margin:0; font-size:12px; }
+
+/* Finance source groups: separate source metadata from equal-width fact columns. */
+.peak-app .pf-evidence-sources .pf-finance-reference-group { margin:16px 0 0; padding:14px 0 0; border-top:1px solid #e8e5df; }
+.peak-app .pf-finance-reference-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .pf-finance-reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px 20px; margin:12px 0 0; }
+.peak-app .pf-finance-reference-grid dt { color:#716d65; font-size:12px; }
+.peak-app .pf-finance-reference-grid dd { margin:4px 0 0; font-weight:600; }
+.peak-app .pf-finance-reference-group p.muted { margin:8px 0 0; font-size:12px; }
+.peak-app .pf-evidence-sources .pf-finance-reference-missing { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; grid-column:1/-1; }
+.peak-app .pf-evidence-sources .pf-finance-reference-missing dd { margin:0; color:#716d65; }
+
+/* Finance readiness: the action row owns the only calculation CTA. */
+.peak-app .pf-calc-state.pf-calc-ready { color:#356344; background:#edf4ec; border-radius:20px; padding:6px 11px; font-weight:600; white-space:nowrap; }
+.peak-app .pf-ready-description { color:#77716a; font-size:12px; }
+.peak-app .pf-development-conditions { border:1px solid #e8e5df; border-radius:9px; overflow:hidden; margin:0 0 12px; }
+.peak-app .pf-development-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:10px 12px; background:#f5f3ef; }
+.peak-app .pf-development-heading small { color:#77716a; }
+.peak-app .pf-development-conditions dl { margin:0; padding:0 12px; }
+.peak-app .pf-development-conditions dl > div { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; }
+.peak-app .pf-development-conditions dl > div + div { border-top:1px solid #eeece7; }
+.peak-app .pf-development-conditions dd { margin:0; font-weight:600; font-variant-numeric:tabular-nums; }
+.peak-app .pf-awaiting-results .pf-awaiting-body { background:#f8f5f1; border-radius:10px; margin:16px 0; padding:40px 18px; gap:12px; }
+.peak-app .pf-awaiting-body strong { font-size:19px; }
+.peak-app .pf-readiness-note { border-top:1px solid #e8e5df; padding:14px 4px 4px; }
+.peak-app .pf-readiness-note p { font-size:13px; margin:8px 0; line-height:1.6; }
+@media (max-width:1100px) { .peak-app .pf-ready-description { display:none; } }

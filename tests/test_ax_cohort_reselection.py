@@ -77,15 +77,14 @@ def test_empty_sparse_and_incompatible():
 ])
 def test_routing_contract(field, value, quote):
     intent = dict(path='comparables', purposes=['construction_cost'], cohort_filters={field: value})
-    raw = dict(query_id='q1', disposition='routable', intent_json=json.dumps(intent), clarification='')
-    result = query._validate_route(raw, {'id': 'q1'},
-                                   [dict(kind='explicit', field=field, quote=quote)], quote, set())
+    raw = dict(disposition='routable', intent=intent, clarification='')
+    result = query._validate_route(raw, {'id': 'q1'}, [quote], quote, set())
     assert result == dict(disposition='routable', intent=intent)
 
 
 def test_unsupported_routing_filter():
     intent = dict(path='comparables', purposes=['construction_cost'], cohort_filters={'contractor': 'A'})
-    raw = dict(query_id='q1', disposition='routable', intent_json=json.dumps(intent), clarification='')
+    raw = dict(disposition='routable', intent=intent, clarification='')
     result = query._validate_route(raw, {'id': 'q1'}, [], '', set())
     assert result['disposition'] == 'unsupported' and 'contractor' in result['reason']
 
@@ -142,10 +141,9 @@ def test_cohort_route_rejects_incorrect_range():
     quote = '10만~20만㎡'
     intent = dict(path='comparables', purposes=['construction_cost'],
                   cohort_filters={'gfa_min_m2': '150000', 'gfa_max_m2': '250000'})
-    raw = dict(query_id='q1', disposition='routable', intent_json=json.dumps(intent), clarification='')
+    raw = dict(disposition='routable', intent=intent, clarification='')
     with pytest.raises(SessionError):
-        query._validate_route(raw, {'id': 'q1'},
-                              [dict(kind='explicit', field='gfa_min_m2', quote=quote)], quote, set())
+        query._validate_route(raw, {'id': 'q1'}, [quote], quote, set())
 
 
 @pytest.mark.parametrize('state,reason,expected', [

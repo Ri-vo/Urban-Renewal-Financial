@@ -216,7 +216,7 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
     : undefined;
 
   return <>
-    {!hideTargetBanner && location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
+    {!hideTargetBanner && <p className="p32-target-banner"><strong>분석 대상</strong> · {data?.regions.join(' · ') || appliedQuery.get('region') || (active && located ? '선택 위치 주변 시장' : '지역을 선택하세요')}</p>}
     {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running || lockLocation}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
       <span>선택 위치를 기준으로 조회</span></label>}

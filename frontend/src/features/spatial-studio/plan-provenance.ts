@@ -1,5 +1,6 @@
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
+import { developmentDraft, farSubtotalAssumption } from './development-draft';
 
 const safeUrl = (raw: string | null | undefined): string | undefined => evidenceUrl(raw) ?? undefined;
 
@@ -147,6 +148,9 @@ export function resolveFieldProvenance(
     const officialSupply =
       findMatchingSpatialRow(project, ['total_units'], rawTotalUnits, plan) ??
       findMatchingApprovedObs(project, ['total_units'], ['총세대수', '전체 세대수'], rawTotalUnits, plan);
+    const regionalTotal = project?.regional_evidence?.assumptions.total_units;
+    const fromRegionalPlan = !project?.identity_conflict && !!regionalTotal && regionalTotal.value === rawTotalUnits &&
+      Array.isArray(plan.evidence_ids) && plan.evidence_ids.includes(regionalTotal.evidence_id);
     const fromCatalog =
       !officialSupply &&
       catalogUnits != null &&
@@ -158,12 +162,13 @@ export function resolveFieldProvenance(
         label: '공식 문서 기록',
         url: safeUrl('url' in officialSupply ? officialSupply.url : officialSupply.source_url),
       };
+    } else if (fromRegionalPlan) {
+      totalUnits = { kind: 'catalog', label: '공개 계획', url: safeUrl(project?.regional_evidence?.source.source_url) };
     } else if (fromCatalog) {
-      totalUnits = { kind: 'catalog', label: '카탈로그 참고' };
+      totalUnits = { kind: 'catalog', label: '공개 계획' };
     } else if (
-      products.length > 0 &&
-      allocations.member_including_reserved != null &&
-      allocations.rental != null &&
+      [allocations.general_sale, allocations.member_including_reserved, allocations.rental].every(v => typeof v === 'number') &&
+      Number(allocations.general_sale) + Number(allocations.member_including_reserved) + Number(allocations.rental) === rawTotalUnits &&
       plan.evidence_status === 'assumed'
     ) {
       totalUnits = { kind: 'derived', label: '주택형·배정 합계' };
@@ -189,6 +194,9 @@ export function resolveFieldProvenance(
   }
 
   // 3. Total GFA
+  const subtotal = farSubtotalAssumption(developmentDraft(request));
+  const lowerBoundGfa = areas.observed_total_gfa_m2 == null && subtotal !== null &&
+    areas.assumed_total_gfa_m2 != null && String(areas.assumed_total_gfa_m2) === subtotal;
   let totalGfa: FieldProvenance = { kind: 'unknown', label: '미확인' };
   if (areas.observed_total_gfa_m2 != null) {
     const match =
@@ -200,6 +208,8 @@ export function resolveFieldProvenance(
       shortLabel: '인가 문서',
       url: match ? safeUrl('url' in match ? match.url : match.source_url) : undefined,
     };
+  } else if (lowerBoundGfa) {
+    totalGfa = { kind: 'assumed', label: '면적 합계 기준', shortLabel: '자동 산정' };
   } else if (areas.assumed_far_percent != null || areas.assumed_far_gfa_m2 != null) {
     totalGfa = { kind: 'derived', label: '용적률 기반 산정', shortLabel: '자동 산정' };
   } else if (plan.area_partition === 'synthetic_assumed' || plan.area_partition === 'documented_partition') {
@@ -451,7 +461,7 @@ export function buildDevelopmentEvidenceModel(
   // 3. User-modified assumptions (field-level, never mislabeling untouched official values)
   const userAssumptions: DevelopmentEvidenceModel['userAssumptions'] = [];
   if (provenance.totalGfa.kind === 'assumed' && areas.assumed_total_gfa_m2 != null) {
-    userAssumptions.push({ label: '총연면적 (직접 가정)', value: `${formatAreaDisplay(String(areas.assumed_total_gfa_m2))} ㎡` });
+    userAssumptions.push({ label: provenance.totalGfa.label === '면적 합계 기준' ? '총연면적 (면적 합계)' : '총연면적 (직접 가정)', value: `${formatAreaDisplay(String(areas.assumed_total_gfa_m2))} ㎡` });
   } else if (provenance.totalGfa.kind === 'derived') {
     userAssumptions.push({
       label: '총연면적 산정 방식',

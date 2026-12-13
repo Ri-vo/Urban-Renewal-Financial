@@ -315,6 +315,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
           {project.regional_evidence?.assumptions.total_units && <label className="cv-atlas-confirm">
             <input type="checkbox" checked={adoptSupply} disabled={busy}
               onChange={event => setAdoptSupply(event.target.checked)} /> 공급 {project.regional_evidence.assumptions.total_units.value.toLocaleString('ko-KR')}세대를 분석 가정으로 사용
+            {adoptSupply && <span className="cv-tech"> · 동일 자료의 조합원 계획 또는 기존 세대수 기반 추정이 가능하면 함께 반영합니다.</span>}
           </label>}
           <div className="cv-review-actions">
             <button type="button" className="secondary" onClick={() => setConfirmOpen(false)}>취소</button>

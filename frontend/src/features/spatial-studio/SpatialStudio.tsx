@@ -8,6 +8,9 @@ import {
   areaFields,
   developmentDraft,
   developmentRequest,
+  farSubtotalAssumption,
+  withFarSubtotalAssumption,
+  hasIndependentTotal,
   type DevelopmentDraft,
   type GfaCalculationMethod,
 } from './development-draft';
@@ -65,9 +68,9 @@ function parseNonNegative(raw: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request: ReviewRequest): string | null {
+function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request: ReviewRequest, preserveTotal: boolean): string | null {
   try {
-    developmentRequest(request, base, draft);
+    developmentRequest(request, base, draft, preserveTotal);
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : '입력을 확인하세요.';
@@ -125,11 +128,28 @@ export function SpatialStudio({
     }
     return initial;
   });
+  // Atlas catalog type is a default, not an override of a saved development assumption.
+  const catalogType = project?.identity_conflict ? '' : (project?.catalog_context?.project_type ?? '').replace(/\s+/g, '');
+  const catalogScopeType = (() => {
+    if (['redevelopment', 'reconstruction', 'small_scale', 'urban_env_non_residential', 'residential_improvement', 'non_residential'].includes(catalogType)) return catalogType;
+    if (catalogType.includes('주거환경개선')) return 'residential_improvement';
+    if (catalogType.includes('도시정비') || catalogType.includes('도시환경') || catalogType === 'urban_env_residential') {
+      if (catalogType.includes('비주거') || catalogType.includes('상업') || catalogType.includes('업무')) return 'urban_env_non_residential';
+      return typeof request.plan.total_units === 'number' && request.plan.total_units >= 30 ? 'urban_env_residential' : '';
+    }
+    if (catalogType.includes('소규모') || catalogType.includes('가로주택') || catalogType.includes('자율주택')) return 'small_scale';
+    if (catalogType.includes('재건축') && !catalogType.includes('재개발')) return 'reconstruction';
+    if (catalogType.includes('재개발') && !catalogType.includes('재건축')) return 'redevelopment';
+    if (catalogType.includes('비주거')) return 'non_residential';
+    return '';
+  })();
   const [draft, setDraft] = useState<DevelopmentDraft>(() => {
     // Prefer FAR for an unfilled plan; preserve an existing calculation method and values.
-    if (locked || applying || financeDraftDirty || base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return base;
+    if (locked || applying || financeDraftDirty) return base;
+    const defaults = !base.scopeType && catalogScopeType ? { ...base, scopeType: catalogScopeType } : base;
+    if (base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return defaults;
     return {
-      ...base,
+      ...defaults,
       gfaMode: 'far',
       farMode: 'ratio',
       far: sourceFar,
@@ -142,12 +162,37 @@ export function SpatialStudio({
       references: { ...base.references, parcel: [], regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
     };
   });
+  const [initialDraft] = useState(draft);
+  const memberTouched = useRef(false);
+  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' }>();
+  useEffect(() => {
+    if (locked || applying || financeDraftDirty || base.member !== '' || draft.member !== '' ||
+        memberTouched.current || !screening.permitted || !project?.regional_evidence) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ session_id: session.session_id, event_version: String(session.event_version) });
+    const schema = z.object({ member: z.object({
+      value: z.number().int().nonnegative(), kind: z.enum(['existing', 'planned']),
+    }).nullable() });
+    void fetch('/api/review/member-preview?' + query, { signal: controller.signal })
+      .then(async response => response.ok ? schema.parse(await response.json()).member : null)
+      .then(member => {
+        if (!member || controller.signal.aborted || memberTouched.current) return;
+        memberTouched.current = true;
+        setMemberSuggestion(member);
+        setDraft(prev => prev.member !== '' ? prev : { ...prev, member: String(member.value) });
+      })
+      .catch(() => { /* An unavailable suggestion leaves the field unknown. */ });
+    return () => controller.abort();
+  }, [locked, applying, financeDraftDirty, base.member, draft.member, screening.permitted,
+    project?.regional_evidence, session.session_id, session.event_version]);
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
+  const [automaticSiteArea, setAutomaticSiteArea] = useState<string>();
   const siteAreaTouched = useRef(false);
   useEffect(() => {
     if (locked || applying || financeDraftDirty || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
         draft.area.legal_site_area_m2.trim() || siteAreaTouched.current || referenceSiteArea == null) return;
     siteAreaTouched.current = true;
+    setAutomaticSiteArea(formatDecimalInput(referenceSiteArea));
     setDraft(prev => prev.area.legal_site_area_m2.trim() ? prev : ({
       ...prev,
       area: { ...prev.area, legal_site_area_m2: formatDecimalInput(referenceSiteArea) },
@@ -156,20 +201,39 @@ export function SpatialStudio({
   }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2, referenceSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
-  const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
-  const [showCompareDetails, setShowCompareDetails] = useState(false);
   const [showEmptyRows, setShowEmptyRows] = useState(false);
 
-  const dirty = useMemo(() => JSON.stringify(base) !== JSON.stringify(draft), [base, draft]);
+  // An untouched, incomplete default FAR suggestion is not an area edit.
+  // Keep its UI available while allowing independent household inputs to be applied.
+  const deferredFar = base.gfaMode === 'direct' && !base.area.assumed_total_gfa_m2 &&
+    initialDraft.gfaMode === 'far' && draft.gfaMode === 'far' && draft.farMode === initialDraft.farMode &&
+    draft.far === initialDraft.far && (!draft.far || !(Number(draft.area.legal_site_area_m2) > 0)) &&
+    ['legal_site_area_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2', 'other_residential_far_m2', 'commercial_far_m2', 'assumed_total_gfa_m2'].every(key => {
+      const k = key as keyof DevelopmentDraft['area'];
+      return draft.area[k] === initialDraft.area[k] ||
+        (k === 'legal_site_area_m2' && automaticSiteArea !== undefined && draft.area[k] === automaticSiteArea);
+    }) && JSON.stringify(draft.references.parcel) === JSON.stringify(initialDraft.references.parcel);
+  const effectiveDraft: DevelopmentDraft = deferredFar ? {
+    ...draft, gfaMode: base.gfaMode, farMode: base.farMode, far: base.far,
+    area: { ...draft.area, legal_site_area_m2: base.area.legal_site_area_m2,
+      above_grade_excluded_m2: base.area.above_grade_excluded_m2, below_grade_gfa_m2: base.area.below_grade_gfa_m2 },
+    references: { ...draft.references, parcel: base.references.parcel, regionalFar: base.references.regionalFar },
+  } : draft;
+  const applyDraft = withFarSubtotalAssumption(base, effectiveDraft);
+  const subtotalAssumption = farSubtotalAssumption(applyDraft);
+  const usesSubtotal = subtotalAssumption !== null && applyDraft.area.assumed_total_gfa_m2 === subtotalAssumption;
+  const dirty = JSON.stringify(base) !== JSON.stringify(applyDraft);
+  const provenance = resolveFieldProvenance(request, project);
+  const preserveTotal = hasIndependentTotal(request, provenance.totalUnits.kind);
   useEffect(() => {
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
 
   const validationError = useMemo(
-    () => (dirty ? validateDraft(base, draft, request) : null),
-    [dirty, base, draft, request],
+    () => (dirty ? validateDraft(base, applyDraft, request, preserveTotal) : null),
+    [dirty, base, applyDraft, request, preserveTotal],
   );
   const valid = validationError === null;
 
@@ -179,7 +243,10 @@ export function SpatialStudio({
   };
 
   const patchArea = (key: typeof areaFields[number][0], val: string) => {
-    if (key === 'legal_site_area_m2') siteAreaTouched.current = true;
+    if (key === 'legal_site_area_m2') {
+      siteAreaTouched.current = true;
+      setAutomaticSiteArea(undefined);
+    }
     setSubmitError('');
     setDraft(prev => ({
       ...prev,
@@ -232,7 +299,6 @@ export function SpatialStudio({
   const committedQuantity = quantityForPlan(session);
   const parsedPlan = planDetailSchema.safeParse(request.plan).data;
   const rawProducts = parsedPlan?.products ?? [];
-  const provenance = resolveFieldProvenance(request, project);
   const conflicts = extractFieldConflicts(project);
   const hasContractTotal = Boolean(request.p33_construction_total);
 
@@ -314,12 +380,111 @@ export function SpatialStudio({
     if (draft.gfaMode === 'direct') {
       return parseNonNegative(draft.area.assumed_total_gfa_m2);
     }
+    if (usesSubtotal) return Number(subtotalAssumption);
     if (farPreviewCounted === null || draftExcluded === null || draftBelow === null) return null;
     return farPreviewCounted + draftExcluded + draftBelow;
-  }, [draft.gfaMode, draft.area.assumed_total_gfa_m2, farPreviewCounted, draftExcluded, draftBelow]);
+  }, [draft.gfaMode, draft.area.assumed_total_gfa_m2, farPreviewCounted, draftExcluded, draftBelow, usesSubtotal, subtotalAssumption]);
 
-  // Comparison rows (always computed from committed baseline and committed session quantities)
-  const quantities = appliedPlanQuantities(baseline, session, false);
+  // Reference-only subtotal: missing areas remain unknown in the persisted plan.
+  const partialGfa = draft.gfaMode === 'far' && previewTotalGfa === null && farPreviewCounted !== null &&
+    (!draft.area.above_grade_excluded_m2.trim() || draftExcluded !== null) &&
+    (!draft.area.below_grade_gfa_m2.trim() || draftBelow !== null)
+    ? farPreviewCounted + (draftExcluded ?? 0) + (draftBelow ?? 0) : null;
+  const partialCostRate = parseNonNegative(String(request.scenario.construction_rate_krw_m2 ?? ''));
+  const partialCost = partialGfa !== null && partialCostRate !== null && partialCostRate > 0 && !hasContractTotal
+    ? partialGfa * partialCostRate : null;
+
+  // Undo availability: prefer server `can_undo` when present, fallback to baseline comparison
+  const withoutVersions = (val: unknown) =>
+    JSON.stringify(val, (key, item) => (key === 'version' || key === 'plan_version' ? undefined : item));
+  const canUndo =
+    typeof session.view.can_undo === 'boolean'
+      ? session.view.can_undo
+      : !!baseline && withoutVersions(baseline.request) !== withoutVersions(session.view.request);
+
+  const generalSaleLiveCount = useMemo(() => {
+    if (draft.products.length > 0) {
+      if (!draft.products.every(r => /^\d+$/.test(r.units.trim()) && Number.isSafeInteger(Number(r.units)))) return null;
+      const sum = draft.products.reduce((s, r) => s + Number(r.units), 0);
+      return Number.isSafeInteger(sum) ? sum : null;
+    }
+    if (draft.productsMode === 'empty' && !draft.generalSale.trim()) return 0;
+    return /^\d+$/.test(draft.generalSale.trim()) && Number.isSafeInteger(Number(draft.generalSale)) ? Number(draft.generalSale) : null;
+  }, [draft.products, draft.generalSale, draft.productsMode]);
+  const liveCount = (raw: string) => /^\d+$/.test(raw.trim()) && Number.isSafeInteger(Number(raw)) ? Number(raw) : null;
+  const memberCount = liveCount(draft.member);
+  const rentalCount = liveCount(draft.rental);
+  const completeCount = generalSaleLiveCount !== null && memberCount !== null && rentalCount !== null
+    ? generalSaleLiveCount + memberCount + rentalCount : null;
+  const allocationEdited = draft.generalSale !== base.generalSale || draft.member !== base.member || draft.rental !== base.rental ||
+    draft.productsMode !== base.productsMode || JSON.stringify(draft.products.map(row => [row.sourceTypeId || row.id, row.units])) !==
+      JSON.stringify(base.products.map(row => [row.sourceTypeId || row.id, row.units]));
+  const retainedTotal = allocationEdited && !preserveTotal ? null : summaryTotalUnits;
+  const liveTotalUnits = completeCount !== null && Number.isSafeInteger(completeCount) ? completeCount : retainedTotal;
+  const areaEdited = applyDraft.gfaMode !== base.gfaMode || applyDraft.farMode !== base.farMode ||
+    applyDraft.far !== base.far || applyDraft.partition !== base.partition ||
+    (Object.keys(base.area) as (keyof DevelopmentDraft['area'])[]).some(key =>
+      key !== 'construction_basis_area_m2' && applyDraft.area[key] !== base.area[key]) ||
+    (applyDraft.gfaMode !== 'direct' && JSON.stringify(applyDraft.products) !== JSON.stringify(base.products));
+  const liveGfa = areaEdited ? previewTotalGfa : summaryTotalGfa;
+  const basisEdited = areaEdited || draft.basis !== base.basis ||
+    draft.area.construction_basis_area_m2 !== base.area.construction_basis_area_m2;
+  const liveBasis = hasContractTotal ? null : basisEdited
+    ? draft.basis === 'total_gfa_m2' ? liveGfa : draft.basis === 'explicit' ? parseNonNegative(draft.area.construction_basis_area_m2) : null
+    : summaryBasisArea;
+  const saleEdited = draft.generalSale !== base.generalSale || draft.productsMode !== base.productsMode ||
+    JSON.stringify(draft.products.map(row => row.units)) !== JSON.stringify(base.products.map(row => row.units));
+  const liveSale = saleEdited ? generalSaleLiveCount : summaryGeneralSale;
+  const totalEdited = allocationEdited && liveTotalUnits !== summaryTotalUnits;
+  const memberReference = memberSuggestion && draft.member === String(memberSuggestion.value) &&
+    !base.member
+    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정' : '공개 계획 참고 · 적용 시 사용자 가정'
+    : draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
+    ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
+      : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined
+    : undefined;
+
+  // Preview only: do not publish draft quantities or change the baseline binding.
+  const committedRows = appliedPlanQuantities(baseline, session, false);
+  const previewValues: Record<string, string | number | null> = {};
+  const preview = (key: string, value: unknown) => {
+    previewValues[key] = typeof value === 'number' && Number.isFinite(value) ? formatDecimalInput(value) :
+      typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) ? value : null;
+  };
+  const deferredSite = deferredFar && draft.area.legal_site_area_m2 !== applyDraft.area.legal_site_area_m2;
+  const siteEdited = applyDraft.area.legal_site_area_m2 !== base.area.legal_site_area_m2;
+  const footprintEdited = siteEdited || applyDraft.bcrMode !== base.bcrMode || applyDraft.bcr !== base.bcr;
+  const farEdited = siteEdited || areaEdited;
+  if (siteEdited || deferredSite) preview('legal_site_area_m2', draftSiteArea);
+  if (footprintEdited) {
+    preview('building_footprint_m2', draft.bcrMode === 'ratio' ? (deferredSite ? null : derivedFootprintFromBcr) : draftFootprint);
+    preview('bcr_percent', deferredSite ? null : draft.bcrMode === 'ratio' ? (derivedFootprintFromBcr !== null ? draftBcrInput : null) : derivedBcr);
+  }
+  if (farEdited) {
+    preview('far_counted_gfa_m2', farPreviewCounted);
+    preview('mathematical_far_percent', draftSiteArea && farPreviewCounted !== null ? farPreviewCounted / draftSiteArea * 100 : null);
+    // The server owns residual/conservation calculations; do not reuse a stale residual.
+    preview('unallocated_far_gfa_m2', null);
+    preview('total_gfa_m2', previewTotalGfa);
+  }
+  for (const key of ['other_residential_far_m2', 'commercial_far_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2'] as const) {
+    if (applyDraft.area[key] !== base.area[key] || applyDraft.gfaMode !== base.gfaMode) preview(key, parseNonNegative(applyDraft.area[key]));
+  }
+  if (allocationEdited) {
+    preview('total_units', liveTotalUnits);
+    preview('general_sale_units', liveSale);
+    preview('member_units', memberCount);
+    preview('rental_units', rentalCount);
+  }
+  if (!hasContractTotal && (basisEdited || farEdited)) preview('construction_basis_area_m2',
+    liveBasis);
+  const hasPreview = Object.keys(previewValues).length > 0;
+  const quantities = committedRows.map(row => {
+    if (!Object.prototype.hasOwnProperty.call(previewValues, row.key)) return row;
+    const value = previewValues[row.key];
+    return { ...row, b: value == null ? null : String(value), delta: null,
+      incompatibleBasis: row.incompatibleBasis || (row.key === 'construction_basis_area_m2' && draft.basis !== base.basis) };
+  });
   const mainRows = quantities
     .filter(row => (primaryQuantityKeys as readonly string[]).includes(row.key))
     .sort(
@@ -349,6 +514,8 @@ export function SpatialStudio({
       deltaNode = <span className="cv-spatial-missing">—</span>;
     } else if (row.incompatibleBasis) {
       deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
+    } else if (Object.prototype.hasOwnProperty.call(previewValues, row.key)) {
+      deltaNode = <span className="cv-spatial-missing">{deferredSite && row.key === 'legal_site_area_m2' ? '참고 가정' : '변경값'}</span>;
     } else if (row.delta === null) {
       deltaNode = <span className="cv-spatial-missing">미산정</span>;
     } else if (row.delta === '0') {
@@ -372,27 +539,11 @@ export function SpatialStudio({
     );
   };
 
-  // Undo availability: prefer server `can_undo` when present, fallback to baseline comparison
-  const withoutVersions = (val: unknown) =>
-    JSON.stringify(val, (key, item) => (key === 'version' || key === 'plan_version' ? undefined : item));
-  const canUndo =
-    typeof session.view.can_undo === 'boolean'
-      ? session.view.can_undo
-      : !!baseline && withoutVersions(baseline.request) !== withoutVersions(session.view.request);
-
-  const generalSaleLiveCount = useMemo(() => {
-    if (draft.products.length > 0) {
-      if (!draft.products.every(r => /^\d+$/.test(r.units.trim()))) return null;
-      return draft.products.reduce((s, r) => s + Number(r.units), 0);
-    }
-    return /^\d+$/.test(draft.generalSale.trim()) ? Number(draft.generalSale) : null;
-  }, [draft.products, draft.generalSale]);
-
   async function handleApply() {
     if (locked || financeDraftDirty || !dirty || !valid) return;
     try {
       setSubmitError('');
-      await onApplyRequest(developmentRequest(request, base, draft));
+      await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '입력을 확인하세요.');
     }
@@ -435,28 +586,31 @@ export function SpatialStudio({
                 <path d="M12 5v14M5 12h14" />
               </svg>
             </button>;
-        const items: { key: string; label: string; filled: boolean; value: ReactNode; action?: ReactNode }[] = [
-          { key: 'gfa', label: '총연면적', filled: summaryTotalGfa != null,
-            value: summaryTotalGfa != null ? <>{formatAreaDisplay(String(summaryTotalGfa), 2)}㎡{provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : '비어 있음',
-            action: inputAction('총연면적', summaryTotalGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
-          { key: 'sale', label: '일반분양 세대수', filled: summaryGeneralSale != null,
-            value: summaryGeneralSale != null ? <>{formatCountDisplay(summaryGeneralSale as number)}세대{provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
-            action: inputAction('일반분양 세대수', summaryGeneralSale != null, () => jumpTo(null, housingId)) },
-          { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || summaryBasisArea != null,
-            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : summaryBasisArea != null ? <>{formatAreaDisplay(String(summaryBasisArea), 2)}㎡{provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : '총연면적 입력 후 자동',
-            action: hasContractTotal || summaryBasisArea != null
-              ? inputAction('공사비 기준면적', true, () => { jumpTo(null, `${titleId}-basis`); })
+        const gfaPartial = liveGfa == null && partialGfa !== null;
+        const basisPartial = !hasContractTotal && liveBasis == null && draft.basis === 'total_gfa_m2' && gfaPartial;
+        const items: { key: string; label: string; filled: boolean; partial?: boolean; value: ReactNode; action?: ReactNode }[] = [
+          { key: 'gfa', label: '총연면적', filled: liveGfa != null, partial: gfaPartial,
+            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{!areaEdited && !usesSubtotal && provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
+            action: inputAction('총연면적', liveGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
+          { key: 'sale', label: '일반분양 세대수', filled: liveSale != null,
+            value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{!saleEdited && provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
+            action: inputAction('일반분양 세대수', liveSale != null, () => jumpTo(null, housingId)) },
+          { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null, partial: basisPartial,
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{!basisEdited && !(usesSubtotal && draft.basis === 'total_gfa_m2') && provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
+            action: hasContractTotal || liveBasis != null || basisPartial || draft.basis !== 'total_gfa_m2'
+              ? inputAction('공사비 기준면적', hasContractTotal || liveBasis != null, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
-          { key: 'units', label: '전체 세대수', filled: summaryTotalUnits != null,
-            value: summaryTotalUnits != null ? <>{formatCountDisplay(summaryTotalUnits as number)}세대{provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
-            action: inputAction('전체 세대수', summaryTotalUnits != null, () => jumpTo(null, housingId)) },
+          { key: 'units', label: '전체 세대수', filled: liveTotalUnits != null,
+            value: liveTotalUnits != null ? <>{formatCountDisplay(liveTotalUnits as number)}세대{!totalEdited && provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
+            action: inputAction('전체 세대수', liveTotalUnits != null, () => jumpTo(null, housingId)) },
         ];
         const filled = items.filter(item => item.filled).length;
+        const partial = items.filter(item => !item.filled && item.partial).length;
         return <section className="cv-surface cv-spatial-needs" aria-labelledby={`${titleId}-needs`}>
-          <div className="cv-spatial-needs-head"><h2 id={`${titleId}-needs`} className="cv-h2">계산에 필요한 값</h2><span>{items.length}개 중 {filled}개 입력</span></div>
-          <ul>{items.map(item => <li key={item.key} className={item.filled ? 'is-filled' : undefined}>
-            <span className="cv-spatial-needs-mark" aria-hidden="true">{item.filled ? '✓' : ''}</span>
-            <span className="cv-spatial-needs-text"><strong>{item.label}</strong><span>{item.filled ? '' : <span className="peak-sr-only">입력 필요 · </span>}{item.value}</span></span>
+          <div className="cv-spatial-needs-head"><h2 id={`${titleId}-needs`} className="cv-h2">계산에 필요한 값</h2><span>완료 {filled} · 부분 산정 {partial} · 미입력 {items.length - filled - partial}</span></div>
+          <ul>{items.map(item => <li key={item.key} className={item.filled ? 'is-filled' : item.partial ? 'is-partial' : undefined}>
+            <span className="cv-spatial-needs-mark" aria-hidden="true">{item.filled ? '✓' : item.partial ? '◐' : ''}</span>
+            <span className="cv-spatial-needs-text"><strong>{item.label}</strong><span>{item.filled ? '' : <span className="peak-sr-only">{item.partial ? '부분 산정 · ' : '입력 필요 · '}</span>}{item.value}</span></span>
             {item.action}
           </li>)}</ul>
         </section>;
@@ -480,6 +634,41 @@ export function SpatialStudio({
               사업수지에서 편집 중인 입력을 먼저 적용하거나 되돌린 뒤 물량을 수정하세요.
             </p>
           )}
+
+          <div className="cv-spatial-primary-field">
+            <label className="cv-label">
+              <span>사업 대지면적 가정 (㎡)</span>
+              <span className="cv-input">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={draft.area.legal_site_area_m2}
+                  disabled={primaryInputsDisabled}
+                  placeholder="미확인"
+                  onChange={e => patchArea('legal_site_area_m2', e.target.value)}
+                />
+              </span>
+            </label>
+            {automaticSiteArea !== undefined && draft.area.legal_site_area_m2 === automaticSiteArea && (
+              <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다.</p>
+            )}
+                {draft.gfaMode !== 'far' && !project?.regional_evidence && selectedParcelArea !== undefined && (
+                  <button
+                    type="button"
+                    className="cv-link-button cv-spatial-helper-link"
+                    disabled={primaryInputsDisabled}
+                    onClick={() =>
+                      setDraft(prev => ({
+                        ...prev,
+                        area: { ...prev.area, legal_site_area_m2: selectedParcelArea.area.toFixed(4) },
+                        references: { ...prev.references, parcel: selectedParcelArea.evidenceIds },
+                      }))
+                    }
+                  >
+                    선택 필지 합계 {selectedParcelArea.area.toLocaleString('ko-KR')} ㎡ 적용
+                  </button>
+                )}
+          </div>
 
           {draft.gfaMode !== 'far' && (
             <div className="cv-spatial-primary-field">
@@ -591,22 +780,6 @@ export function SpatialStudio({
                 </button>
               )}
 
-              {draft.farMode !== 'area' && (
-                <label className="cv-label">
-                  <span>사업 대지면적 가정 (㎡)</span>
-                  <span className="cv-input">
-                    <input
-                      type="text"
-                      inputMode="decimal"
-                      value={draft.area.legal_site_area_m2}
-                      disabled={primaryInputsDisabled}
-                      placeholder="미확인"
-                      onChange={e => patchArea('legal_site_area_m2', e.target.value)}
-                    />
-                  </span>
-                </label>
-              )}
-              {draft.farMode !== 'area' && <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 확인된 사업 대지면적과 계획 용적률이 있으면 수정하세요.</p>}
               <label className="cv-label">
                 <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '신축 계획 용적률 가정 (%)'}</span>
                 <span className="cv-input">
@@ -641,61 +814,94 @@ export function SpatialStudio({
                   </strong>
                 </div>
                 <div>
-                  <span className="cv-tech">총연면적 (제외·지하 포함)</span>
+                  <span className="cv-tech">{usesSubtotal ? '총연면적' : '총연면적 (제외·지하 포함)'}</span>
                   <strong className="cv-num">
                     {previewTotalGfa !== null ? `${formatAreaDisplay(previewTotalGfa, 2)} ㎡` : '미산정'}
                   </strong>
                 </div>
               </div>
-              {previewTotalGfa === null && (
-                <p className="cv-tech">지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
-              )}
-              <button type="button" className="cv-link-button" aria-expanded={farBreakdownOpen}
-                onClick={() => setFarBreakdownOpen(value => !value)}>
-                총연면적 상세 산정
-              </button>
-              {farBreakdownOpen && (
-                <div className="cv-spatial-two-inputs">
-                  <label className="cv-label">
-                    <span>지상 용적률 제외 면적 (㎡)</span>
-                    <span className="cv-input">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={draft.area.above_grade_excluded_m2}
-                        disabled={primaryInputsDisabled}
-                        placeholder="미확인"
-                        onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
-                      />
-                    </span>
-                  </label>
-                  <label className="cv-label">
-                    <span>지하 연면적 (㎡)</span>
-                    <span className="cv-input">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={draft.area.below_grade_gfa_m2}
-                        disabled={primaryInputsDisabled}
-                        placeholder="미확인"
-                        onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
-                      />
-                    </span>
-                  </label>
+              {partialGfa !== null && (
+                <div className="cv-spatial-preview-box">
+                  <div>
+                    <span className="cv-tech">확인된 입력 면적 합계 · 부분 산정</span>
+                    <strong className="cv-num">{formatAreaDisplay(partialGfa, 2)} ㎡</strong>
+                  </div>
+                  {partialCost !== null && <div>
+                    <span className="cv-tech">참고 부분 공사비</span>
+                    <strong className="cv-num">{(partialCost / 100000000).toLocaleString('ko-KR', { maximumFractionDigits: 2 })} 억원</strong>
+                  </div>}
                 </div>
               )}
+              {usesSubtotal ? (
+                <p className="cv-tech">입력된 면적 합계를 총연면적 가정으로 적용합니다. 미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다.</p>
+              ) : previewTotalGfa === null && (
+                <p className="cv-tech">미입력 면적은 미확인으로 유지합니다.</p>
+              )}
+              <span className="cv-spatial-field-label">총연면적 상세 산정</span>
+              <div className="cv-spatial-two-inputs">
+                <label className="cv-label">
+                  <span>지상 용적률 제외 면적 (㎡)</span>
+                  <span className="cv-input">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.above_grade_excluded_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
+                    />
+                  </span>
+                </label>
+                <label className="cv-label">
+                  <span>지하 연면적 (㎡)</span>
+                  <span className="cv-input">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.below_grade_gfa_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
+                    />
+                  </span>
+                </label>
+              </div>
             </div>
           )}
 
-          {/* Primary Input 2: General Sale Units */}
-          <div className="cv-spatial-primary-field cv-spatial-sale-row">
-            <div>
-              <span className="cv-spatial-field-label">일반분양 세대수</span>
-              <strong className="cv-spatial-sale-value cv-num">
-                {generalSaleLiveCount !== null ? `${formatCountDisplay(generalSaleLiveCount)} 세대` : '미확인'}
-              </strong>
-            </div>
-          </div>
+                {draft.gfaMode === 'direct' && (
+                  <div className="cv-spatial-sub-panel">
+                    <button
+                      type="button"
+                      className="cv-spatial-collapse-btn cv-spatial-collapse-sub"
+                      aria-expanded={farInfoOpen}
+                      onClick={() => setFarInfoOpen(v => !v)}
+                    >
+                      <span className="cv-spatial-chevron" aria-hidden="true">{farInfoOpen ? '▾' : '▸'}</span>
+                      <span>용적률 및 구성 면적 정보</span>
+                    </button>
+                    {farInfoOpen && (
+                      <div className="cv-spatial-info-grid">
+                        <div>
+                          <span className="cv-tech">용적률 산정 연면적</span>
+                          <strong className="cv-num">
+                            {committedValues.far_counted_gfa_m2 != null
+                              ? `${formatAreaDisplay(String(committedValues.far_counted_gfa_m2), 2)} ㎡`
+                              : '미확인'}
+                          </strong>
+                        </div>
+                        <div>
+                          <span className="cv-tech">용적률</span>
+                          <strong className="cv-num">
+                            {committedValues.mathematical_far_percent != null
+                              ? `${formatAreaDisplay(String(committedValues.mathematical_far_percent), 2)}%`
+                              : '미확인'}
+                          </strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
           <div className="cv-spatial-collapsible">
             <h3 className="cv-spatial-field-label">건축면적·건폐율</h3>
@@ -709,24 +915,7 @@ export function SpatialStudio({
                     }}>{label}</button>
                 ))}
               </div>
-                <div className="cv-spatial-two-inputs">
-                  {(draft.gfaMode !== 'far' || draft.farMode === 'area') && (
-                  <label className="cv-label">
-                    <span>사업 대지면적 가정 (㎡)</span>
-                    <span className="cv-input">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={draft.area.legal_site_area_m2}
-                        disabled={primaryInputsDisabled}
-                        placeholder="미확인"
-                        onChange={e => patchArea('legal_site_area_m2', e.target.value)}
-                      />
-                    </span>
-                  </label>
-
-                  )}
-
+                <div>
                   {draft.bcrMode === 'area' ? (
                     <label className="cv-label">
                       <span>건축면적 (㎡)</span>
@@ -769,23 +958,6 @@ export function SpatialStudio({
                   )}
                 </div>
 
-                {draft.gfaMode !== 'far' && !project?.regional_evidence && selectedParcelArea !== undefined && (
-                  <button
-                    type="button"
-                    className="cv-link-button cv-spatial-helper-link"
-                    disabled={primaryInputsDisabled}
-                    onClick={() =>
-                      setDraft(prev => ({
-                        ...prev,
-                        area: { ...prev.area, legal_site_area_m2: selectedParcelArea.area.toFixed(4) },
-                        references: { ...prev.references, parcel: selectedParcelArea.evidenceIds },
-                      }))
-                    }
-                  >
-                    선택 필지 합계 {selectedParcelArea.area.toLocaleString('ko-KR')} ㎡ 적용
-                  </button>
-                )}
-
                 <div className="cv-spatial-bcr-row">
                   <div className="cv-spatial-bcr-value">
                     <span className="cv-tech">{draft.bcrMode === 'area' ? '건폐율' : '산정 건축면적'}</span>
@@ -802,92 +974,7 @@ export function SpatialStudio({
                   <span className="cv-tech">자동 산정</span>
                 </div>
 
-                {draft.gfaMode === 'direct' && (
-                  <div className="cv-spatial-sub-panel">
-                    <button
-                      type="button"
-                      className="cv-spatial-collapse-btn cv-spatial-collapse-sub"
-                      aria-expanded={farInfoOpen}
-                      onClick={() => setFarInfoOpen(v => !v)}
-                    >
-                      <span className="cv-spatial-chevron" aria-hidden="true">{farInfoOpen ? '▾' : '▸'}</span>
-                      <span>용적률 및 구성 면적 정보</span>
-                    </button>
-                    {farInfoOpen && (
-                      <div className="cv-spatial-info-grid">
-                        <div>
-                          <span className="cv-tech">용적률 산정 연면적</span>
-                          <strong className="cv-num">
-                            {committedValues.far_counted_gfa_m2 != null
-                              ? `${formatAreaDisplay(String(committedValues.far_counted_gfa_m2), 2)} ㎡`
-                              : '미확인'}
-                          </strong>
-                        </div>
-                        <div>
-                          <span className="cv-tech">용적률</span>
-                          <strong className="cv-num">
-                            {committedValues.mathematical_far_percent != null
-                              ? `${formatAreaDisplay(String(committedValues.mathematical_far_percent), 2)}%`
-                              : '미확인'}
-                          </strong>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-
             </div>
-          </div>
-
-          <div className="cv-spatial-collapsible" id={`${titleId}-basis`}>
-            <h3 className="cv-spatial-field-label">공사비 기준면적</h3>
-              <div className="cv-spatial-detail-body">
-                {hasContractTotal ? (
-                  <p className="cv-tech">
-                    도급 총액이 직접 적용되어 있어 별도 공사비 기준면적 입력이 필요하지 않습니다.
-                  </p>
-                ) : (
-                  <>
-                    <label className="cv-label">
-                      <span className="peak-sr-only">공사비 기준면적 방식</span>
-                      <select
-                        className="cv-spatial-select"
-                        value={draft.basis}
-                        disabled={primaryInputsDisabled}
-                        onChange={e => patch({ basis: e.target.value })}
-                      >
-                        <option value="total_gfa_m2">총연면적 사용</option>
-                        <option value="explicit">별도 면적 지정</option>
-                        <option value="">미지정</option>
-                      </select>
-                    </label>
-                    {draft.basis === 'total_gfa_m2' && (
-                      <p className="cv-tech">
-                        {previewTotalGfa !== null
-                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡ · 적용 단가 기준과 호환되는 경우`
-                          : '총연면적 확인 후 자동 적용됩니다.'}
-                      </p>
-                    )}
-                    {draft.basis === 'explicit' && (
-                      <label className="cv-label">
-                        <span>별도 공사비 기준면적 (㎡)</span>
-                        <span className="cv-input">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            value={draft.area.construction_basis_area_m2}
-                            disabled={primaryInputsDisabled}
-                            placeholder="면적 입력"
-                            onChange={e => patchArea('construction_basis_area_m2', e.target.value)}
-                          />
-                          <span aria-hidden="true">㎡</span>
-                        </span>
-                      </label>
-                    )}
-                  </>
-                )}
-              </div>
           </div>
 
           <div className="cv-spatial-collapsible">
@@ -983,6 +1070,56 @@ export function SpatialStudio({
             )}
           </div>
 
+          <div className="cv-spatial-collapsible" id={`${titleId}-basis`}>
+            <h3 className="cv-spatial-field-label">공사비 기준면적</h3>
+              <div className="cv-spatial-detail-body">
+                {hasContractTotal ? (
+                  <p className="cv-tech">
+                    도급 총액이 직접 적용되어 있어 별도 공사비 기준면적 입력이 필요하지 않습니다.
+                  </p>
+                ) : (
+                  <>
+                    <label className="cv-label">
+                      <span className="peak-sr-only">공사비 기준면적 방식</span>
+                      <select
+                        className="cv-spatial-select"
+                        value={draft.basis}
+                        disabled={primaryInputsDisabled}
+                        onChange={e => patch({ basis: e.target.value })}
+                      >
+                        <option value="total_gfa_m2">총연면적 사용</option>
+                        <option value="explicit">별도 면적 지정</option>
+                        <option value="">미지정</option>
+                      </select>
+                    </label>
+                    {draft.basis === 'total_gfa_m2' && (
+                      <p className="cv-tech">
+                        {previewTotalGfa !== null
+                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡ · 적용 단가 기준과 호환되는 경우`
+                          : '총연면적 확인 후 자동 적용됩니다.'}
+                      </p>
+                    )}
+                    {draft.basis === 'explicit' && (
+                      <label className="cv-label">
+                        <span>별도 공사비 기준면적 (㎡)</span>
+                        <span className="cv-input">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            value={draft.area.construction_basis_area_m2}
+                            disabled={primaryInputsDisabled}
+                            placeholder="면적 입력"
+                            onChange={e => patchArea('construction_basis_area_m2', e.target.value)}
+                          />
+                          <span aria-hidden="true">㎡</span>
+                        </span>
+                      </label>
+                    )}
+                  </>
+                )}
+              </div>
+          </div>
+
         </section>
 
         {/* Right column: Quantity comparison */}
@@ -1001,8 +1138,8 @@ export function SpatialStudio({
                   <th scope="col">증감</th>
                 </tr>
               </thead>
-              <tbody>{mainRows.filter(row => !isEmptyRow(row)).map(renderCompareRow)}</tbody>
-              <tbody id={`${titleId}-details`} hidden={!showCompareDetails}>
+              <tbody>
+                {mainRows.filter(row => !isEmptyRow(row)).map(renderCompareRow)}
                 {detailRows.map(renderCompareRow)}
               </tbody>
               <tbody id={`${titleId}-empty`} hidden={!showEmptyRows} className="cv-spatial-empty-rows">
@@ -1017,16 +1154,6 @@ export function SpatialStudio({
             </p>
           )}
 
-          {detailRows.length > 0 && <button
-            type="button"
-            className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
-            aria-expanded={showCompareDetails}
-            aria-controls={`${titleId}-details`}
-            onClick={() => setShowCompareDetails(v => !v)}
-          >
-            <span className="cv-spatial-chevron" aria-hidden="true">{showCompareDetails ? '▾' : '▸'}</span>
-            <span>{showCompareDetails ? '세부 물량 접기' : `세부 물량 ${detailRows.length}개 보기`}</span>
-          </button>}
           {emptyRows.length > 0 && <button
             type="button"
             className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
@@ -1038,9 +1165,10 @@ export function SpatialStudio({
             <span>아직 값이 없는 항목 {emptyRows.length}개</span>
           </button>}
 
-          {dirty && (
+          {hasPreview && deferredSite && (
             <p className="cv-spatial-compare-status" role="status">
-              편집 중인 변경사항은 ‘수정안 적용’ 후 비교표에 반영됩니다.
+              
+              {deferredSite && <span> 참고 대지면적은 용적률 입력 전까지 적용되지 않습니다.</span>}
             </p>
           )}
           {!dirty && (!baseline?.quantity || !committedQuantity) && (
@@ -1057,7 +1185,8 @@ export function SpatialStudio({
         baseProducts={base.products}
         rawProducts={rawProducts}
         aggregateGeneralSale={draft.generalSale}
-        observedTotalUnits={parsedPlan?.total_units ?? null}
+        observedTotalUnits={retainedTotal != null && Number.isSafeInteger(Number(retainedTotal)) && Number(retainedTotal) >= 0 ? Number(retainedTotal) : null}
+        memberReference={memberReference}
         observedTotalProvenance={provenance.totalUnits.label}
         member={draft.member}
         rental={draft.rental}
@@ -1101,7 +1230,7 @@ export function SpatialStudio({
             generalSale: '0',
           })
         }
-        onMemberChange={member => patch({ member })}
+        onMemberChange={member => { memberTouched.current = true; setMemberSuggestion(undefined); patch({ member }); }}
         onRentalChange={rental => patch({ rental })}
       />
 
@@ -1125,7 +1254,11 @@ export function SpatialStudio({
               <option value="urban_env_non_residential">도시정비형 (비주거/복합)</option>
               <option value="residential_improvement">주거환경개선</option>
               <option value="non_residential">비주거</option>
+              <option value="unknown" hidden>미지정</option>
             </select>
+            {catalogScopeType && draft.scopeType === catalogScopeType && !base.scopeType && (
+              <span className="cv-tech">Atlas 사업 유형 기준</span>
+            )}
           </label>
           <label className="cv-label">
             <span>지상 최고 층수</span>
@@ -1165,7 +1298,7 @@ export function SpatialStudio({
           {submitError || validationError ? (
             <span className="bad">{submitError || validationError}</span>
           ) : dirty ? (
-            <span>미적용 변경사항 있음</span>
+            <span>적용할 변경사항이 있습니다.</span>
           ) : null}
         </div>
         <div className="cv-spatial-action-buttons">

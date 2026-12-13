@@ -5,6 +5,7 @@ import { FinanceEvidenceSurface } from '../finance/FinanceEvidenceSurface';
 import type { ProjectReview, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
+import { ProjectSpatialFacts } from '../spatial-studio/ProjectSpatialFacts';
 import { reasonLabel } from '../screening/evidence-copy';
 
 const assessmentLabels: Record<string, string> = {
@@ -20,7 +21,7 @@ const assessmentCoverage: Record<string, string> = {
   source_scoped_identity: '선택한 목록 행과 기관 사업 기록의 연결',
 };
 
-export function ProjectEvidenceStatus({ project, axes, compactSources = false }: { project: ProjectReview; axes?: string[]; compactSources?: boolean }) {
+export function ProjectEvidenceStatus({ project, axes, compactSources = false, compactMissing = false }: { project: ProjectReview; axes?: string[]; compactSources?: boolean; compactMissing?: boolean }) {
   if (!project.assessment) return null;
   const assessments = Object.entries(project.assessment).filter(([key]) => !axes || axes.includes(key));
   // 12/07 · 출처 없이 상태·사유·범위가 같은 항목(예: 공사비·금융·PF 모두 '연결 자료 없음')은 한 줄로 묶는다.
@@ -33,6 +34,7 @@ export function ProjectEvidenceStatus({ project, axes, compactSources = false }:
   return <dl className="cv-project-facts">{merged.map(({ keys, row }) => {
     const key = keys.join('-');
     const dates = [...new Set(row.sources.map(source => source.reference_date).filter(Boolean))].sort();
+    if (compactMissing && row.status === 'missing' && !row.sources.length) return <div key={key} className="pf-finance-reference-missing"><dt>{keys.map(item => assessmentLabels[item] ?? item).join(' · ')}</dt><dd>연결 자료 없음</dd></div>;
     return <div key={key} className={keys.length > 1 ? 'cv-project-facts-merged' : undefined}><dt>{keys.map(item => assessmentLabels[item] ?? item).join(' · ')}</dt>
       <dd><strong>{assessmentStatus[row.status]}</strong> · {reasonLabel(row.reason)}
         {row.count !== null && <> · {row.count.toLocaleString('ko-KR')}건</>}
@@ -264,8 +266,9 @@ export function ProjectReviewEvidence({ project, page, session }: {
   </section>;
   return <FinanceEvidenceSurface project={project} session={session}
     isApplied={row => isFinanceEvidenceApplied(row, session, project)} sources={<>
-      <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
+      <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} compactMissing />
       <RegionalEvidence project={project} session={session} compact />
+      {!project.identity_conflict && <section aria-label="참고 공간 근거" className="pf-finance-spatial-reference"><ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} hideLocationPnu areaOnly /></section>}
     </>} />;
 }
 

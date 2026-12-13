@@ -80,8 +80,10 @@ export function FilterForm({ draft, setDraft, submit, reset, loading, applied, a
           onChange={e => setDraft({ ...draft, area_m2: e.target.value })} /></label>
       </details>}
     </fieldset>
-    {conditions && <p className="p32-applied-conditions"><strong>현재 결과 기준</strong> · {conditions}</p>}
-    {appliedPeriod && <p className="p32-applied-conditions"><strong>실거래 기간</strong> · {appliedPeriod}</p>}
+    {(conditions || appliedPeriod) && <div className="p32-applied-summary" style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: '16px', rowGap: '4px' }}>
+      {conditions && <p className="p32-applied-conditions"><strong>현재 결과 기준</strong> · {conditions}</p>}
+      {appliedPeriod && <p className="p32-applied-conditions" style={{ marginInlineStart: 'auto', whiteSpace: 'nowrap' }}><strong>실거래 기간</strong> · {appliedPeriod}</p>}
+    </div>}
     {changed && <p className="p32-filter-pending" role="status">변경한 조건은 아직 적용되지 않았습니다.</p>}
   </form>;
 }

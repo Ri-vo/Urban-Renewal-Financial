@@ -28,6 +28,7 @@ export function HousingTypesTable({
   aggregateGeneralSale,
   observedTotalUnits,
   observedTotalProvenance,
+  memberReference,
   member,
   rental,
   locked,
@@ -44,6 +45,7 @@ export function HousingTypesTable({
   aggregateGeneralSale: string;
   observedTotalUnits: number | null;
   observedTotalProvenance: string;
+  memberReference?: string;
   member: string;
   rental: string;
   locked: boolean;
@@ -85,10 +87,10 @@ export function HousingTypesTable({
     generalSaleSum !== null && memberNum !== null && rentalNum !== null
       ? generalSaleSum + memberNum + rentalNum
       : null;
-  const displayedTotal = derivedTotal ?? (!hasProducts && member === '' && rental === '' ? observedTotalUnits : null);
+  const displayedTotal = derivedTotal !== null && Number.isSafeInteger(derivedTotal) ? derivedTotal : observedTotalUnits;
   const totalBadge = displayedTotal !== null && displayedTotal === observedTotalUnits
     ? observedTotalProvenance
-    : derivedTotal !== null ? '자동 산정' : '미확인';
+    : derivedTotal !== null && Number.isSafeInteger(derivedTotal) ? '자동 산정' : '미확인';
 
   // Duplicate / empty name validation
   const seenNames = new Map<string, number>();
@@ -273,7 +275,7 @@ export function HousingTypesTable({
             </label>
           )}
           <label className="cv-spatial-summary-input">
-            <span>조합원 세대수</span>
+            <span>조합원 세대수{memberReference && <> · {memberReference}</>}</span>
             <input
               type="text"
               inputMode="numeric"

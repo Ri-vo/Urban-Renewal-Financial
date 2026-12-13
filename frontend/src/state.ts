@@ -33,6 +33,7 @@ const reviewDraft = z.object({
   note: z.string().max(2000),
   decisionBasis: requestSchema.nullish(),
   quantityBaseline: requestSchema.nullish(),
+  initialCostReference: requestSchema.optional(),
   judgmentEvidence: judgmentEvidenceSchema.nullish().catch(null),
   sourceSelection: selectionSchema.nullish(),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
@@ -47,6 +48,7 @@ interface ReviewInputs {
   note: string;
   decisionBasis?: ReviewRequest | null;
   quantityBaseline?: ReviewRequest | null;
+  initialCostReference?: ReviewRequest;
   judgmentEvidence?: JudgmentEvidence | null;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
@@ -197,10 +199,10 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, initialCostReference, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
     version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
-    quantityBaseline: quantityBaseline ?? null, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
+    quantityBaseline: quantityBaseline ?? null, initialCostReference, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }
 

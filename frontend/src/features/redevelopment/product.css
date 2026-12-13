@@ -113,3 +113,14 @@
 .d11-sim-error{margin:0;font-size:13px;color:#ffb4b4}
 .d11-sim-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:760px){.d11-sim-outputs,.d11-sim-grid,.d11-sim-types{grid-template-columns:1fr}}
+
+/* Production redevelopment review: full-width review, no internal context rail. */
+.d11-studio .d11-workspace{grid-template-columns:minmax(0,1fr)}
+.d11-studio .d11-field__name h3{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.d11-studio .d11-field__name p,.d11-studio .d11-recalculate p{font-size:13px;color:var(--muted);line-height:1.5;margin:6px 0 0}
+.d11-studio .d11-estimate{font-size:12px;font-weight:500;background:var(--surface-alt);border-radius:10px;padding:2px 8px;color:var(--muted)}
+.d11-studio .d11-recalculate{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px;margin:0 0 18px;border:1px solid var(--line);border-radius:6px;background:var(--surface-alt)}
+.d11-studio .d11-field-actions{justify-items:end;gap:6px}
+.d11-studio .d11-legal-note{font-size:13px}
+@media(max-width:760px){.d11-studio .d11-field{grid-template-columns:minmax(0,1fr) auto;gap:10px}.d11-studio .d11-field__name{grid-column:1/-1}}
+

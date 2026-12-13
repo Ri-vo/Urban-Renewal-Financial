@@ -61,3 +61,14 @@
 .peak-app .pf-initial-sale .pf-sale-scroll :is(th,td) { line-height:20px; }
 .peak-app .pf-initial-sale .pf-sale-filter button { height:31px; line-height:20px; }
 .peak-app .pf-initial-sale .pf-sale-footer button { height:29px; line-height:20px; }
+
+/* Finance reference facts: scoped to their actual rendered container. */
+.pf-evidence-sources .pf-finance-reference-group { margin:14px 0 0; padding:14px 0 0; border-top:1px solid #e8e5df; }
+.pf-evidence-sources .pf-finance-reference-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+.pf-evidence-sources dl.pf-finance-reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px 20px; margin:12px 0 0; padding:0; }
+.pf-evidence-sources .pf-finance-reference-grid > div { min-width:0; }
+.pf-evidence-sources .pf-finance-reference-grid dt { color:#716d65; font-size:12px; }
+.pf-evidence-sources .pf-finance-reference-grid dd { margin:4px 0 0; font-weight:600; }
+.pf-evidence-sources .pf-finance-reference-group p.muted { margin:8px 0 0; font-size:12px; }
+.pf-evidence-sources .pf-finance-reference-missing { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; grid-column:1/-1; }
+.pf-evidence-sources .pf-finance-reference-missing dd { margin:0; color:#716d65; }

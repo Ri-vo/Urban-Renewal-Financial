@@ -363,18 +363,18 @@ export function ContributionSimulationCard({
       <div className="d11-sim-header">
         <StatusBadge label={badgeLabel} />
         <span className="d11-sim-tag">
-          {outputs ? '가정 기반 시뮬레이션 · 법적 확정 아님' : blockedBySession ? fallbackNote : isDirtySinceCalc ? '가정이 변경되었습니다. 다시 실행하세요.' : 'C1·Finance·시장 참고 연동'}
+          {outputs ? '가정 기반 추정 · 확정 권리 아님' : blockedBySession ? fallbackNote : isDirtySinceCalc ? '가정이 변경되었습니다. 다시 실행하세요.' : '개발 계획·사업 수지·시장 참고값 연동'}
         </span>
       </div>
 
       <div className="d11-sim-outputs" aria-label="F10 주요 시뮬레이션 결과">
         <div className="d11-sim-output">
           <span>추정 권리가액</span>
-          <strong>{blockedBySession ? (fallbackStatus === '원천 장애' || fallbackStatus === '이전 판본' ? '표시 보류' : '계산 대기') : outputs ? exactWon(outputs.estimated_rights_value_krw) : '산정 불가'}</strong>
+          <strong>{blockedBySession ? (fallbackStatus === '원천 장애' || fallbackStatus === '이전 판본' ? '—' : '계산 대기') : outputs ? exactWon(outputs.estimated_rights_value_krw) : '산정 불가'}</strong>
         </div>
         <div className="d11-sim-output">
           <span>추정 분담금</span>
-          <strong>{blockedBySession ? (fallbackStatus === '원천 장애' || fallbackStatus === '이전 판본' ? '표시 보류' : '계산 대기') : outputs ? exactWon(outputs.estimated_member_contribution_krw) : '산정 불가'}</strong>
+          <strong>{blockedBySession ? (fallbackStatus === '원천 장애' || fallbackStatus === '이전 판본' ? '—' : '계산 대기') : outputs ? exactWon(outputs.estimated_member_contribution_krw) : '산정 불가'}</strong>
           {outputs && <small>{outputs.contribution_direction === 'refund_direction' ? '환급 방향 추정 차액 · 확정 환급금 아님' : outputs.contribution_direction === 'zero' ? '추정 차액 없음 (0 원)' : '추가 납부 방향 추정'}</small>}
         </div>
       </div>

@@ -1,9 +1,11 @@
 import { useId, useState, type ReactNode } from 'react';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
 import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
+import { developmentDraft, farSubtotalAssumption } from '../spatial-studio/development-draft';
 import { applyConstructionRateInput } from './construction-input';
 import type { BenchmarkRecommendation } from './construction-benchmark-contract';
 import { priceAdoptionFor } from './price-adoption';
@@ -18,7 +20,7 @@ function ConditionRow({ label, baseline, value, children }: { label: string; bas
   return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(rawNumber(input.value)); }}>
     <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
     <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
-    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
 const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준안</span><span>대안</span><span>증감</span></div>;
@@ -89,7 +91,7 @@ function constructionProvenanceSummary(
   if (explicitCost) {
     const statusLabel = status === 'observed' ? '직접 관측 총액' : status === 'derived' ? '파생 합계 총액' : '사용자 총액 가정';
     return {
-      kindLabel: noteObj?.classification === 'direct_contract_evidence' ? `도급계약 공시 (${statusLabel})` : statusLabel,
+      kindLabel: (noteObj?.classification === 'direct_contract_evidence' || (noteObj?.confirmation === 'user' && noteObj?.document_id)) ? `도급계약 공시 (${statusLabel})` : statusLabel,
       sourceLabel: [noteObj?.document_id ? String(noteObj.document_id) : null, asOf || null, sourceRef || null].filter(Boolean).join(' · '),
     };
   }
@@ -97,15 +99,15 @@ function constructionProvenanceSummary(
     return {
       kindLabel: benchmarkCostLabel(benchCost.selected_key, benchCost.percentile, benchCost.classification),
       sourceLabel: '',
-      benchmark: { sample: typeof benchCost.sample_n === 'number' ? `${benchCost.sample_n.toLocaleString('ko-KR')}건` : '—', date: typeof benchCost.reference_month === 'string' && benchCost.reference_month ? benchCost.reference_month : '—' },
+      benchmark: { sample: typeof benchCost.sample_n === 'number' ? `${benchCost.sample_n.toLocaleString('ko-KR')}건` : '—', date: typeof benchCost.reference_month === 'string' && benchCost.reference_month ? benchCost.reference_month : '—', source: typeof benchCost.source_provenance === 'string' ? benchCost.source_provenance.replace(/\s*\(R1\/R3\)$/, '') : null, percentile: benchCost.percentile },
     };
   }
-  if (noteObj?.classification === 'direct_unit_rate_evidence') {
+  if (noteObj?.classification === 'direct_unit_rate_evidence' || (noteObj?.original_unit && noteObj?.converted_rate_krw_m2)) {
     const orig = noteObj.original_value && noteObj.original_unit
       ? `${groupNumber(String(noteObj.original_value))} ${String(noteObj.original_unit)} → ㎡ 환산`
       : null;
     return {
-      kindLabel: `계약 공시 단가 (${status === 'derived' ? '환산' : '관측'})`,
+      kindLabel: `계약 공시 단가 (${status === 'assumed' ? '가정' : status === 'derived' ? '환산' : status === 'observed' ? '관측' : '미확인'})`,
       sourceLabel: [orig, noteObj.document_id ? String(noteObj.document_id) : null, asOf || null].filter(Boolean).join(' · '),
     };
   }
@@ -113,6 +115,35 @@ function constructionProvenanceSummary(
     return { kindLabel: '사업지 근거 단가 가정', sourceLabel: [asOf || null, sourceRef].filter(Boolean).join(' · ') };
   }
   return { kindLabel: '직접 입력', sourceLabel: asOf || '직접 입력' };
+}
+
+function constructionEvidenceView(request: ReviewRequest) {
+  const appliedCost = projectFinance.safeParse(request).data?.scenario.construction_rate_krw_m2 ?? null;
+  const p33Total = request.p33_construction_total as { value?: string | number; status?: string } | null | undefined;
+  const explicitCost = !!p33Total;
+  const plan = request.plan as Record<string, any>;
+  const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
+  const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
+  const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
+  const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
+  return { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance };
+}
+
+function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
+  const { p33Total, explicitCost, provenance } = constructionEvidenceView(request);
+  return <section className="pf-construction-provenance" aria-label={label}>
+        <p className="muted" style={{ margin: 0 }}><strong>{label}</strong> · {provenance.kindLabel}</p>
+        <div className="pf-provenance-compact muted">
+          {provenance.benchmark && <>
+            <p>검증 표본 {provenance.benchmark.sample} · 기준시점 {provenance.benchmark.date}</p>
+            <p>{provenance.benchmark.percentile === 'p50' ? '표본 공사비 단가의 중앙값을 검토 기준으로 적용합니다.' : provenance.benchmark.percentile === 'p75' ? '표본 공사비 단가의 75백분위수를 검토 기준으로 적용합니다.' : '표본 공사비 단가를 검토 기준으로 적용합니다.'} 실제 계약 공사비와는 다를 수 있습니다.</p>
+            {provenance.benchmark.source && <p style={{ fontSize: '0.85em' }}>출처 · {provenance.benchmark.source}</p>}
+          </>}
+          {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}
+          {provenance.sourceLabel && <p style={{ fontSize: '0.85em' }}>{provenance.sourceLabel}</p>}
+        </div>
+  </section>;
+
 }
 
 export function ProjectFinanceInputs({ session, project, benchmark, busy, blocked, onDraftChange, onCalculate, onEdit, onApplyBenchmark, formId, baseline, externalSubmit }: {
@@ -135,11 +166,13 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
   const missingTotalGfaForBasis = !explicitCost && plan.construction_basis === 'total_gfa_m2' && !observedGfa;
+  const lowerBoundGfa = !explicitCost && plan.construction_basis === 'total_gfa_m2' &&
+    plan.areas?.observed_total_gfa_m2 == null && plan.areas?.assumed_total_gfa_m2 != null &&
+    farSubtotalAssumption(developmentDraft(request)) === String(plan.areas.assumed_total_gfa_m2);
   const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
-  const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
   const observedConstruction = (request as unknown as { construction_observed_evidence?: Record<string, unknown> }).construction_observed_evidence;
   const inlineBusy = busy || blocked;
   function read(form: HTMLFormElement) {
@@ -151,6 +184,13 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         Number(values.cost) !== Number(appliedCost) };
   }
   const base = projectFinance.safeParse(baseline).data;
+  const baseTotal = (baseline?.p33_construction_total as { value?: string | number } | null | undefined)?.value ?? null;
+  const baselineHasCost = baseTotal != null || base?.scenario.construction_rate_krw_m2 != null;
+  const evidenceSignature = (input: ReviewRequest) => {
+    const view = constructionEvidenceView(input);
+    return JSON.stringify([view.provenance, view.explicitCost, view.plan.construction_basis, view.plan.construction_basis_area_m2, view.baseConstruction?.vat_basis, view.existingFinanceScope]);
+  };
+  const differentCostEvidence = !!baseline && evidenceSignature(baseline) !== evidenceSignature(request);
   return <form id={formId} onInput={event => {
     const draft = read(event.currentTarget);
     onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid });
@@ -172,17 +212,10 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
       <div className="pf-condition-grid">
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
+        {(explicitCost || baseTotal != null) && <ConditionRow label="공사비 총액 (원)" baseline={baseTotal} value={p33Total?.value ?? null}><span className="pf-condition-base">{formatBaseline(p33Total?.value)}</span></ConditionRow>}
       </div>
-      <details className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
-        <summary className="muted">적용 근거 · {provenance.kindLabel}</summary>
-        <dl className="cv-project-facts">
-          {provenance.benchmark && <><div><dt>표본 수</dt><dd>{provenance.benchmark.sample}</dd></div><div><dt>기준일</dt><dd>{provenance.benchmark.date}</dd></div></>}
-          {explicitCost && p33Total?.value != null && <div><dt>적용 총액</dt><dd>{groupNumber(String(p33Total.value))}원</dd></div>}
-          {!explicitCost && appliedCost !== null && <div><dt>산정 기준</dt><dd>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적' : '총연면적 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '미지정'}</dd></div>}
-          {provenance.sourceLabel && <div><dt>출처</dt><dd>{provenance.sourceLabel}</dd></div>}
-          {(appliedCost !== null || explicitCost) && <><div><dt>부가세</dt><dd>{baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'}</dd></div><div><dt>금융비용</dt><dd>{existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</dd></div></>}
-        </dl>
-      </details>
+      {baseline && baselineHasCost ? <ConstructionProvenance request={baseline} label="기준안 근거" /> : null}
+      {(!baselineHasCost || differentCostEvidence) && <ConstructionProvenance request={request} label="대안 근거" />}
       {observedConstruction && <div className="pf-construction-provenance" aria-label="보존된 원천 공사비 관측 근거">
         <p className="muted"><strong>원천 관측 근거(계산 가정과 별도 보존)</strong> · 상태 {String(observedConstruction.status ?? '미확인')} · 출처 {String(observedConstruction.source_ref ?? '미확인')} · 기준일 {String(observedConstruction.as_of ?? '미확인')} · VAT {String(observedConstruction.vat_basis ?? 'unknown')}</p>
         <p className="muted">위 관측값의 확인 상태는 사용자 VAT·면적·금융비 가정 채택으로 확정되지 않습니다. 적용 가정과 원천은 서로 다른 정보입니다.</p>
@@ -195,8 +228,11 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
           </Button>
         )}
       </div>}
-      {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <strong>총연면적 미입력</strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>
+      {lowerBoundGfa && <div className="pf-inline-confirm" aria-label="총연면적 산정 안내">
+        <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다. <a className="cv-link-button" href="#/spatial">면적 확인 →</a></p>
+      </div>}
+      {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+        <strong><RegulationTooltip label="총연면적 미입력" description="총연면적은 각 층의 바닥면적 합계입니다. 현재 공사비 단가를 곱해 직접공사비를 산정하는 데 필요합니다." footnote={null} emphasis /></strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit', font: 'inherit', fontWeight: 600, padding: '8px 12px' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

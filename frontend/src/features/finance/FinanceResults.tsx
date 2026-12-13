@@ -1,5 +1,4 @@
-import { RegulationTooltip } from '../screening/RegulationTooltip';
-import { scheduleContext, scheduleDraft } from './FinanceScheduleEditor';
+import type { ScheduleDraft } from './FinanceScheduleEditor';
 import { plainText } from '../screening/evidence-copy';
 import { appliedAssumptions, StressControls, stressModeLabels } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
@@ -11,6 +10,8 @@ import { BudgetBreakdown, CashFlowHelp } from './finance-disclosure';
 import { useEffect, useRef, useState } from 'react';
 import { compactWon, displayWon, displayEok, exactWon, groupedDecimal } from './money-format';
 import { CashFlowChart, liquiditySummary, type CashFlowMetric, type BalancePeriod } from './CashFlowChart';
+import { CashFlowWorkspaceChart } from './CashFlowWorkspaceChart';
+import { buildCashFlowWorkspaceModel } from './cashflow-workspace-model';
 
 const reasons: Record<string, string> = {
   semantic_classification_required: '직접공사비의 VAT·금융비 포함 여부 선언 필요 (상세 조건 → 공사비 산정 기준)',
@@ -451,12 +452,14 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel, onOpenBaseline, onPfScheduleRisk }: {
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel, onOpenBaseline, onPfScheduleRisk, selectedMonth: externalSelectedMonth, onSelectMonth: onExternalSelectMonth, scheduleDraftPreview = null, scheduleDirty = false }: {
   calculationBlockReason?: string; calculationLabel?: string;
   historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void; onOpenBaseline?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
   onPfScheduleRisk?: (maturity: string, draw: string) => Promise<{ status: string }>;
+  selectedMonth?: string | null; onSelectMonth?: (month: string | null) => void;
+  scheduleDraftPreview?: ScheduleDraft | null; scheduleDirty?: boolean;
 }) {
   const result = reviewState.currentResult(session);
   const scopedResult = result ? null : reviewState.currentScopedResult(session);
@@ -468,7 +471,12 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   const [openMonth, setOpenMonth] = useState<string | null>(null);
   const [chartMetric,setChartMetric] = useState<CashFlowMetric>("balance");
   const [chartRange,setChartRange] = useState("all");
-  const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
+  const [internalSelectedMonth, setInternalSelectedMonth] = useState<string | null>(null);
+  const selectedMonth = onExternalSelectMonth ? (externalSelectedMonth ?? null) : internalSelectedMonth;
+  const setSelectedMonth = (month: string | null) => {
+    if (onExternalSelectMonth) onExternalSelectMonth(month);
+    else setInternalSelectedMonth(month);
+  };
   const ledgerScroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const box=ledgerScroll.current, row=box?.querySelector("tr.pf-selected");
@@ -521,7 +529,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       {(failure || reasonKnown || !!safety?.warnings.length) && <div className="pf-readiness-note"><strong>참고사항</strong>{reasonKnown && <p>{remedy ?? reasons[safety!.reason] ?? '상세 조건에서 산정 기준을 확인하세요.'}</p>}<FinanceSafetyDisclosure session={session} current={false}/></div>}
     </section>;
   }
-  if ((!result || !funding) && historicalSession && (mode === 'summary' || mode === 'cashflow')) {
+  if ((!result || !funding) && historicalSession && mode === 'summary') {
     const previous = reviewState.currentResult(historicalSession);
     if (previous) return <section className="cv-stack pf-historical-results" aria-label="직전 산정 결과">
       <p className="cv-note-sand" role="status"><strong>직전 산정 결과 · 참고용</strong> · 현재 입력과 일치하지 않습니다. 재산정이 필요합니다.</p>
@@ -534,37 +542,52 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     month: row.month, receipts: row.receipts, payments: row.payments,
     closing_cash: row.cumulative_project_cf, cash_deficit: row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf),
   }));
-  if (mode === 'cashflow' && (!result || !funding) && preFlowPeriods.length === 0) {
-    const context = session ? scheduleContext(session.view.request) : null;
-    const inputs = context ? scheduleDraft(context) : null;
-    const months = inputs?.months ?? [];
-    const weightsReady = (weights: (string | null)[]) => weights.length === months.length && months.length > 0 &&
-      weights.every(value => value !== null && value.trim() !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) &&
-      Math.abs(weights.reduce((sum, value) => sum + Number(value), 0) - 1) < 0.0000001;
-    const payments = inputs?.payments;
-    const saleReady = payments?.length ? payments.every(row => months.includes(row.month) && Number(row.bps) > 0) &&
-      payments.reduce((sum, row) => sum + Number(row.bps), 0) === 10000 : context ? weightsReady(context.scenario.receipt_weights) : false;
-    const scheduleReady = !!context && saleReady && weightsReady(context.scenario.payment_weights);
-    const financeReady = !!inputs && months.length > 0 && inputs.interestMode === 'explicit_schedule' &&
-      (inputs.costMode === 'monthly' || inputs.costMode === undefined) && inputs.values.opening_cash !== '' &&
-      months.every(month => !!inputs.values[month + '.fees_paid'] && !!inputs.values[month + '.interest_paid']);
-    const missing = [...new Set([...(scopedResult?.unavailable_metrics?.project_cash_flow?.missing_inputs ?? []), ...(scopedResult?.unavailable_metrics?.periods?.missing_inputs ?? [])].map(missingInputLabel))];
+  const cashFlowModel = mode === 'cashflow'
+    ? buildCashFlowWorkspaceModel({ session, historicalSession, draftPreview: scheduleDraftPreview, scheduleDirty })
+    : null;
+  if (mode === 'cashflow' && cashFlowModel && (!result || !funding)) {
+    const missing = [...new Set([
+      ...(scopedResult?.unavailable_metrics?.project_cash_flow?.missing_inputs ?? []),
+      ...(scopedResult?.unavailable_metrics?.periods?.missing_inputs ?? []),
+    ].map(missingInputLabel))];
     const failed = !!session?.view.calculation_error;
-    return <section className="cv-surface pf-awaiting-results" aria-label="월별 자금수지" style={{ padding: 20 }}>
-      <h3>월별 자금수지</h3>
-      <div className="pf-awaiting-body" style={{ textAlign: 'center', padding: '30px 12px' }}>
-        <svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true"><path d="M3 4V40H57" fill="none" stroke="#ddd9d2" strokeWidth="1.5"/><path d="M9 17L20 26L32 30L44 18L55 8" fill="none" stroke="#c5beb3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        <strong>{failed ? '산정 실패' : '미산정'}</strong>
-        <p className="muted">{failed ? '입력 조건을 확인한 후 다시 산정하세요.' : scheduleReady ? '상단의 자금수지 산정을 실행하세요.' : '수납·지급 일정을 입력한 후 산정하세요.'}</p>
-      </div>
-      <div style={{ borderTop: '1px solid #ece9e3', paddingTop: 14 }}>
-        <strong>입력 조건</strong>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0 6px' }}><RegulationTooltip label="사업 기간 · 수납·지급 일정" description="금융비용 전 월별 현금흐름에는 사업 기간, 분양대금 수납 일정과 공사비 지급 일정이 필요합니다." footnote={null}/><span className="muted">{!context ? '확인 필요' : scheduleReady ? '입력 완료' : '입력 필요'}</span></div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '6px 0 12px' }}><RegulationTooltip label="금융비용 일정" description="금융비용을 포함한 월별 자금수지에는 기초 현금과 월별 이자·수수료 일정이 추가로 필요합니다." footnote={null}/><span className="muted">{!context ? '확인 필요' : financeReady ? '입력 완료' : '입력 필요'}</span></div>
-        {missing.length > 0 && <details><summary>추가 확인 사항</summary><ul>{missing.map(item => <li key={item}>{item}</li>)}</ul></details>}
-        {failed && <details><summary>산정 사유 확인</summary><FinanceSafetyDisclosure session={session} current={false}/></details>}
-        {onScheduleEdit && <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}><button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정 입력 →</button></div>}
-      </div>
+    const preFlowRows = scopedResult?.project_cash_flow ?? [];
+    return <section aria-label="사업 일정 및 자금수지" className="cv-stack pf-cashflow">
+      <CashFlowWorkspaceChart
+        model={cashFlowModel}
+        selectedMonth={selectedMonth}
+        onSelectMonth={month => setSelectedMonth(month)}
+        missingLabels={missing}
+        onScheduleEdit={onScheduleEdit}
+      />
+      {cashFlowModel.state === 'partial_monetary' && preFlowRows.length > 0 && (
+        <details className="cv-surface cv-ledger-wrap pf-compact-ledger">
+          <summary>금융 전 월별 사업 현금흐름 원장 ({preFlowRows.length}개월)</summary>
+          <p className="cv-tech">일반분양 수납과 직접공사비 지급만의 월별 차액과 누적액입니다. 기초 현금 및 이자·수수료는 포함하지 않습니다.</p>
+          <div className="pf-ledger-scroll" ref={ledgerScroll}>
+            <table className="pf-ledger-table">
+              <thead><tr><th scope="col">월</th><th scope="col">수납</th><th scope="col">공사비 지급</th><th scope="col">월 순현금흐름</th><th scope="col">누적 현금흐름</th><th scope="col">누적 부족액</th></tr></thead>
+              <tbody>{preFlowRows.map(row => {
+                const shortfall = row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf);
+                return <tr key={row.month} className={`${row.month === selectedMonth ? 'pf-selected ' : ''}${shortfall > 0 ? 'is-short' : ''}`} onClick={() => setSelectedMonth(row.month === selectedMonth ? null : row.month)}>
+                  <th scope="row">{row.month}</th>
+                  <td title={exactWon(row.receipts)}>{displayEok(row.receipts)}</td>
+                  <td title={exactWon(row.payments)}>{displayEok(row.payments)}</td>
+                  <td title={exactWon(row.project_cf)} className={row.project_cf < 0 ? 'cv-negative' : undefined}>{displayEok(row.project_cf)}</td>
+                  <td title={exactWon(row.cumulative_project_cf)} className={row.cumulative_project_cf < 0 ? 'cv-negative' : undefined}>{displayEok(row.cumulative_project_cf)}</td>
+                  <td title={exactWon(shortfall)} className={shortfall > 0 ? 'cv-negative' : undefined}>{displayEok(shortfall)}</td>
+                </tr>;
+              })}</tbody>
+            </table>
+          </div>
+        </details>
+      )}
+      {(failed || cashFlowModel.state === 'partial_monetary') && (
+        <details className="pf-disclosure">
+          <summary>{failed ? '산정 사유 확인' : '계산 범위 및 유의사항'}</summary>
+          <FinanceSafetyDisclosure session={session} current={false} />
+        </details>
+      )}
     </section>;
   }
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
@@ -639,9 +662,21 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     </section>
     {(mode === 'summary' || mode === 'all') && session && <BudgetBreakdown session={session} />}
     <div hidden={mode !== 'cashflow' && mode !== 'all'} className="pf-cashflow">
-    <div className="pf-chart-controls"><label>기간 <select value={chartRange} onChange={e=>{setChartRange(e.target.value);setSelectedMonth(null)}}><option value="all">전체 사업기간</option><option value="first12">초기 12개월</option><option value="last12">종료 12개월</option></select></label><label>항목 <select value={chartMetric} onChange={e=>setChartMetric(e.target.value as CashFlowMetric)}><option value="balance">누적 자금수지</option><option value="receipts">월별 수납</option><option value="payments">월별 지급</option></select></label>{onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급 일정 편집 →</button>}</div>
-    <LiquidityOverview current={result.periods} baseline={baselineResult?.periods}/>
-    <CashFlowChart label={baselineResult?"대안":"현재 산정 결과"} reference={baselineResult?{label:"기준안",periods:chartRange==="first12"?baselineResult.periods.slice(0,12):chartRange==="last12"?baselineResult.periods.slice(-12):baselineResult.periods}:undefined} periods={chartRange==="first12"?result.periods.slice(0,12):chartRange==="last12"?result.periods.slice(-12):result.periods} metric={chartMetric} monthOffset={chartRange==="last12"?Math.max(0,result.periods.length-12):0} title={chartMetric==="balance"?"월별 누적 자금수지":chartMetric==="receipts"?"월별 수납":"월별 지급"} selectedMonth={selectedMonth} onSelect={month => { setSelectedMonth(month); if (result.periods.findIndex(period => period.month === month) >= 12) setAllMonths(true); }} />
+    {mode === 'cashflow' && cashFlowModel ? (
+      <CashFlowWorkspaceChart
+        model={cashFlowModel}
+        selectedMonth={selectedMonth}
+        onSelectMonth={month => {
+          setSelectedMonth(month);
+          if (month && result.periods.findIndex(period => period.month === month) >= 12) setAllMonths(true);
+        }}
+        onScheduleEdit={onScheduleEdit}
+      />
+    ) : <>
+      <div className="pf-chart-controls"><label>기간 <select value={chartRange} onChange={e=>{setChartRange(e.target.value);setSelectedMonth(null)}}><option value="all">전체 사업기간</option><option value="first12">초기 12개월</option><option value="last12">종료 12개월</option></select></label><label>항목 <select value={chartMetric} onChange={e=>setChartMetric(e.target.value as CashFlowMetric)}><option value="balance">누적 자금수지</option><option value="receipts">월별 수납</option><option value="payments">월별 지급</option></select></label>{onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급 일정 편집 →</button>}</div>
+      <LiquidityOverview current={result.periods} baseline={baselineResult?.periods}/>
+      <CashFlowChart label={baselineResult?"대안":"현재 산정 결과"} reference={baselineResult?{label:"기준안",periods:chartRange==="first12"?baselineResult.periods.slice(0,12):chartRange==="last12"?baselineResult.periods.slice(-12):baselineResult.periods}:undefined} periods={chartRange==="first12"?result.periods.slice(0,12):chartRange==="last12"?result.periods.slice(-12):result.periods} metric={chartMetric} monthOffset={chartRange==="last12"?Math.max(0,result.periods.length-12):0} title={chartMetric==="balance"?"월별 누적 자금수지":chartMetric==="receipts"?"월별 수납":"월별 지급"} selectedMonth={selectedMonth} onSelect={month => { setSelectedMonth(month); if (result.periods.findIndex(period => period.month === month) >= 12) setAllMonths(true); }} />
+    </>}
     <section className="cv-stack peak-finance-ledger" aria-labelledby="finance-ledger">
       <div className="cv-head-row" style={{ alignItems: 'flex-end' }}><div className="cv-head" style={{ gap: 4 }}><h3 id="finance-ledger" className="cv-h2">월별 원장</h3><span className="cv-sub">금액 단위: 억원 · 세부에서 원 단위 확인</span></div>
         {result.periods.length > 12 && <button className="peak-button" onClick={() => setAllMonths(!allMonths)}>{allMonths ? '처음 12개월만 보기' : `전체 ${result.periods.length}개월 보기`}</button>}</div>

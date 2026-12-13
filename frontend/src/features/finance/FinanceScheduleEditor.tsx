@@ -1,12 +1,14 @@
 import { GroupedNumberInput, numericValid } from './GroupedNumberInput';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { financeCostAssumptionSchema, type FinanceCostAssumption } from '../../contracts';
 import {
+  classificationLabels,
   formatBenchmarkWarning,
   type BenchmarkRecommendation,
 } from './construction-benchmark-contract';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
 
 const month = z.string().regex(/^(?!0000)\d{4}-(0[1-9]|1[0-2])$/);
 const paymentKinds = ['deposit', 'installment', 'balance'] as const;
@@ -453,24 +455,30 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, view = 'all' }: {
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
+  selectedMonth?: string | null;
+  onSelectMonth?: (month: string | null) => void;
+  onDraftPreview?: (draft: ScheduleDraft | null) => void;
   onApplyDurationBenchmark?: (params: {
     construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
 }) {
   const context = scheduleContext(session.view.request);
   return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow }: {
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, selectedMonth = null, onSelectMonth, onDraftPreview }: {
   context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
+  selectedMonth?: string | null;
+  onSelectMonth?: (month: string | null) => void;
+  onDraftPreview?: (draft: ScheduleDraft | null) => void;
   onApplyDurationBenchmark?: (params: {
     construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
@@ -481,6 +489,8 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
   const [separateHorizon, setSeparateHorizon] = useState(() => Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
+  const allocationTableRef = useRef<HTMLDivElement>(null);
+  const financeTableRef = useRef<HTMLDivElement>(null);
 
   const appliedDurationMeta = (request.construction_benchmark as { duration?: { adopted_months?: number; classification?: string; source_ref?: string } } | null | undefined)?.duration;
   const publishedSaleSchedule = project?.published_sale_schedule;
@@ -497,6 +507,23 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     });
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
+  useEffect(() => {
+    if (view === 'cashflow') onDraftPreview?.(draft);
+  }, [view, draft, onDraftPreview]);
+  useEffect(() => () => { if (view === 'cashflow') onDraftPreview?.(null); }, [view, onDraftPreview]);
+  useEffect(() => {
+    if (!selectedMonth) return;
+    for (const ref of [allocationTableRef, financeTableRef]) {
+      const box = ref.current;
+      const row = box?.querySelector<HTMLElement>(`tr[data-month-row="${selectedMonth}"]`);
+      if (!box || !row) continue;
+      const boxRect = box.getBoundingClientRect();
+      const rowRect = row.getBoundingClientRect();
+      if (rowRect.top < boxRect.top + 28 || rowRect.bottom > boxRect.bottom - 8) {
+        box.scrollTop += rowRect.top - boxRect.top - 40;
+      }
+    }
+  }, [selectedMonth]);
   const change = (key: string, value: string) => {
     setDraft(d => ({
       ...d,
@@ -564,10 +591,9 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy} className="pf-schedule-fields">
-      {view !== 'profit' && <><section className="pf-schedule-part"><h4>01 <span>사업 일정</span></h4>
-      <p className="muted">검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다.</p>
+      {view !== 'profit' && <><section className="pf-schedule-part"><h4 className="pf-section-heading"><span>사업 일정</span><RegulationTooltip label="안내" description="검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다." footnote={null} /></h4>
       <div className="pf-period-field">
-        <div className="pf-period-label"><strong>사업기간</strong><span className="muted">{start && end && start === draft.months[0] && end === draft.months.at(-1) ? draft.months.length + '개월' : '선택 입력'}</span></div>
+        <div className="pf-period-label"><strong>사업기간</strong>{start && end && start === draft.months[0] && end === draft.months.at(-1) && <span className="muted">{draft.months.length}개월</span>}</div>
         <div className="pf-period-range">
           <input type="month" aria-label="사업 시작 월" value={start} onChange={e => {
             const value = e.target.value; changeHorizon(value, end);
@@ -595,7 +621,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         <input type="month" aria-label="착공 월" value={draft.values.construction_start ?? ''} onChange={e => change('construction_start', e.target.value)} /><span aria-hidden="true">~</span>
         <input type="month" aria-label="공사 완료 월" value={draft.values.construction_end ?? ''} onChange={e => change('construction_end', e.target.value)} />
       </div></div>}
-      <div className="fields"><label>일반분양 시작 월<input type="month" value={draft.values.sale_start ?? ''} onChange={e => change('sale_start', e.target.value)} /></label></div>
+      <div className="fields"><label>분양 시작월<input type="month" value={draft.values.sale_start ?? ''} onChange={e => change('sale_start', e.target.value)} /></label></div>
       {retainedDurations(project).map(item => <p key={item.id}>
         공시 공사기간 참조 · {item.issuer} · {item.projectName} ({item.relationship})
         {item.startMonth && item.endMonth && <> · {item.startMonth} ~ {item.endMonth} <button type="button" className="secondary" onClick={() => {
@@ -614,23 +640,48 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           setNotice(`착공 월(${cs}) 기준 ${item.durationMonths}개월(포함 월 기준)로 공사 완료 월(${ce})을 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
         }}>공시 {item.durationMonths}개월로 완료 월 채우기</button></>}
       </p>)}
-      {benchmark?.duration && <section className="pf-duration-card" aria-label="참고 공사기간">
-        <div className="pf-duration-head"><strong>참고 공사기간</strong></div>
-        {benchmark.duration.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 약정 공사기간이 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
-        {benchmark.duration.classification === 'insufficient_data' && <p className="bad">공사기간 벤치마크 적용 차단: {benchmark.duration.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
-        {(benchmark.duration.classification === 'supported_benchmark' || benchmark.duration.classification === 'reference_only') && <>
-          <div className="pf-duration-value">{benchmark.duration.base_months_rounded ?? '—'}<small>개월</small></div>
-          {appliedDurationMeta?.adopted_months != null && appliedDurationMeta.adopted_months !== benchmark.duration.base_months_rounded && <p className="muted">기존 채택 공사기간 {appliedDurationMeta.adopted_months}개월</p>}
-          <div className="pf-duration-percentiles">{[['25%',benchmark.duration.p25_months],['50%',benchmark.duration.base_months_p50],['75%',benchmark.duration.p75_months]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value ?? '—'}개월</strong></div>)}</div>
-          <p className="muted">표본 {benchmark.duration.sample_n ?? '—'}건 · 착공~사용승인 (이주·철거 제외)</p>
-          <details><summary>상세 근거</summary><p>규칙: {benchmark.duration.rule_id} ({benchmark.duration.cell_key}) · 90% {benchmark.duration.p90_months ?? '—'}개월</p>
-          {benchmark.duration.recent_2020_2026_p50_months != null && <p>최근 코호트(2020–2026, n={benchmark.duration.recent_2020_2026_n ?? '—'}) 민감도: P50 {benchmark.duration.recent_2020_2026_p50_months}개월 · P75 {benchmark.duration.recent_2020_2026_p75_months ?? '—'}개월</p>}</details>
-        </>}
-        {benchmark.duration.warnings.length > 0 && <ul>{benchmark.duration.warnings.map(w => <li className={benchmark.duration.classification === 'reference_only' || benchmark.duration.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
-      </section>}
-      {!benchmark?.duration && appliedDurationMeta?.adopted_months != null && <section className="pf-duration-card"><strong>참고 공사기간</strong><div className="pf-duration-value">{appliedDurationMeta.adopted_months}<small>개월</small></div></section>}
+      {benchmark?.duration && (() => {
+        const d = benchmark.duration;
+        const median = d.base_months_p50 ?? d.base_months_rounded;
+        const low = d.p25_months;
+        const high = d.p75_months;
+        const rangePosition = low != null && median != null && high != null && high > low && median >= low && median <= high
+          ? (100 * (median - low)) / (high - low)
+          : null;
+        const sourceParts = [
+          d.rule_id ? `규칙 ${d.rule_id}${d.cell_key ? ` (${d.cell_key})` : ''}` : null,
+          d.p90_months != null ? `90% ${d.p90_months}개월` : null,
+          d.recent_2020_2026_p50_months != null
+            ? `최근(2020–2026, n=${d.recent_2020_2026_n ?? '—'}) P50 ${d.recent_2020_2026_p50_months}개월${d.recent_2020_2026_p75_months != null ? ` · P75 ${d.recent_2020_2026_p75_months}개월` : ''}`
+            : null,
+        ].filter(Boolean).join(' · ');
+        return <section className="pf-duration-card pf-cost-reference" aria-label="참고 공사기간">
+          <div className="pf-cost-reference-head">
+            <strong>참고 공사기간</strong>
+            <small>표본 {d.sample_n ?? '—'}건</small>
+          </div>
+          {d.classification !== 'supported_benchmark' && <p className="pf-cost-meta">{classificationLabels[d.classification]}</p>}
+          {d.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 약정 공사기간이 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
+          {d.classification === 'insufficient_data' && <p className="bad">공사기간 벤치마크 적용 차단: {d.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
+          {(d.classification === 'supported_benchmark' || d.classification === 'reference_only') && <>
+            <div className="pf-cost-hero">{median ?? '—'} <span>개월</span></div>
+            {appliedDurationMeta?.adopted_months != null && appliedDurationMeta.adopted_months !== median && <p className="pf-cost-meta">기존 채택 공사기간 {appliedDurationMeta.adopted_months}개월</p>}
+            {rangePosition !== null && <div className="pf-cost-range" aria-hidden="true"><span style={{ left: `${rangePosition}%` }} /></div>}
+            <div className="pf-duration-quartiles">
+              <div><small>25%</small><strong>{low != null ? `${low}개월` : '—'}</strong></div>
+              <div><small>75%</small><strong>{high != null ? `${high}개월` : '—'}</strong></div>
+            </div>
+            <p className="pf-cost-meta">
+              착공~사용승인 (이주·철거 제외)
+              {sourceParts && <> · <RegulationTooltip label="기준 정보" description={sourceParts} footnote={null} /></>}
+            </p>
+          </>}
+          {d.warnings.length > 0 && <ul>{d.warnings.map(w => <li className={d.classification === 'reference_only' || d.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
+        </section>;
+      })()}
+      {!benchmark?.duration && appliedDurationMeta?.adopted_months != null && <section className="pf-duration-card pf-cost-reference"><strong>참고 공사기간</strong><div className="pf-cost-hero">{appliedDurationMeta.adopted_months} <span>개월</span></div></section>}
       </section>
-      <section className="pf-schedule-part"><h4>02 <span>수납·지급 일정</span></h4>
+      <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>수납·지급 조건</span></h4>
       <div>
         {publishedSaleSchedule && <section aria-label="공고상 일반분양 납부 일정">
           <p><strong>공고상 일반분양 예정 납부 일정</strong> (입주자모집공고 {publishedSaleSchedule.reference_date ?? ''} · 실제 계약일·수납 실적 아님)</p>
@@ -649,11 +700,11 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
             setNotice('공고상 중도금 납부 일정과 미확정(계약금·잔금) 항목을 초안에 불러왔습니다. 계약일·잔금 월과 시뮬레이션 기간을 확인한 뒤 적용하세요.');
           }}>공고 납부 일정 초안 불러오기</button>
         </section>}
-        <label>일반분양 수납 배분 방식<select value={draft.payments === undefined ? 'monthly' : 'installments'} onChange={e => {
+        <label>분양대금 수납 방식<select value={draft.payments === undefined ? 'monthly' : 'installments'} onChange={e => {
           const installments = e.target.value === 'installments';
           setDraft(d => ({ ...d, payments: installments ? (initialDraft.payments ?? []) : undefined }));
           setError('');
-        }}><option value="monthly">일반분양·상가 공통 월별 비중</option><option value="installments">일반분양 계약금·중도금·잔금</option></select></label>
+        }}><option value="monthly">주택·상가 공통 배분</option><option value="installments">일반분양 계약금·중도금·잔금</option></select></label>
         {draft.payments !== undefined && <>
           <p>납부 월과 일반분양 예정 매출의 비율을 입력하세요. 1,000 bps는 10%입니다. 시작 월과 합계 10,000 bps를 갖추기 전에는 월별 현금흐름이 미산정 상태입니다. 상가 수납은 아래 월별 배분을 따릅니다.</p>
           {draft.payments.map((payment, index) => <div className="fields" key={index}>
@@ -675,18 +726,21 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           }}>{m} 빈칸 모두 0 입력</button>)}</div>
       </section>}
       <div className="pf-monthly-allocation">
-        <label>공사비 지급 방식<select value={draft.paymentPattern?.pattern ?? 'manual'} onChange={e => changePattern(e.target.value)}>
+        <div className="pf-field-with-help">
+          <label htmlFor="pf-payment-pattern-select">공사비 지급 방식</label>
+          <RegulationTooltip label="안내" description="검토용 지급 가정입니다. 실제 계약상 기성 조건과 다를 수 있습니다." footnote={null} />
+        </div>
+        <select id="pf-payment-pattern-select" aria-label="공사비 지급 방식" value={draft.paymentPattern?.pattern ?? 'manual'} onChange={e => changePattern(e.target.value)}>
           <option value="manual">직접 입력 / 미설정</option><option value="uniform">균등 배분</option><option value="mid_concentrated">중반 집중 배분</option>
-        </select></label>
-        <p className="muted">검토용 지급 가정입니다. 실제 계약상 기성 조건과 다를 수 있습니다.</p>
+        </select>
         <h4>월별 수납·지급 배분</h4>
-        <p className="muted">각 항목의 합계는 100%입니다. 미입력은 0으로 처리하지 않습니다.</p>
-        {!draft.months.length ? <p className="muted">사업기간을 입력하면 월별 배분을 설정할 수 있습니다.</p> : <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key}>{row.label} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody></table></div>}
+        <p className="muted">배분 합계 100% 필요 · 빈칸은 미확인</p>
+        {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key}>{row.label} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody></table></div>}
       </div>
       </section></>}
-      <section className="pf-schedule-part"><h4>{view === 'profit' ? '금융비용' : '03 자금 조건'}</h4>
+      <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>{view === 'profit' ? '금융비용' : '자금 조건'}</span></h4>
       <div className="fields">
-        {view !== 'profit' && <label>기초 현금 (원, 선택){input('opening_cash','기초 현금 (원)','number','1',false)}</label>}
+        {view !== 'profit' && <label>기초 현금 (원){input('opening_cash','기초 현금 (원)','number','1',false)}</label>}
         {view !== 'cashflow' && <label>금융비용 입력 방식
           <select value={costMode} onChange={e => setCostMode(e.target.value as FinanceCostAssumption['mode'])}>
             <option value="unknown">미확인</option>
@@ -721,15 +775,15 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요. 금융비용을 반영한 월별 자금수지는 월별 명시 일정이 필요합니다.</p>}
       {(costMode === 'unknown' || costMode === 'excluded') && <p>일반분양 수입과 직접공사비가 확보되면 금융비용 전 부분 수지를 산정합니다.</p>}
       {view === 'profit' && costMode === 'monthly' && <button type="button" className="pf-inline-action" onClick={() => { setDraft(initialDraft); onDirtyChange?.(false); onOpenCashflow?.(); }}>자금수지에서 월별 일정 설정 ↗</button>}
-      {view !== 'profit' && costMode !== 'monthly' && <label className="pf-monthly-enable"><input type="checkbox" checked={false} disabled={!draft.months.length} onChange={() => setCostMode('monthly')} /> 월별 이자·수수료 입력 사용 (기존 총액·범위 가정 대체)</label>}
+      {view !== 'profit' && costMode !== 'monthly' && <div className="pf-monthly-enable-row"><label className="pf-monthly-enable"><input type="checkbox" checked={false} disabled={!draft.months.length} onChange={() => setCostMode('monthly')} /> 월별 금융비용 직접 입력</label><RegulationTooltip label="안내" description="선택 시 기존 기간 전체 총액·범위 금융비용 가정을 대체하고 월별 이자·수수료를 직접 입력합니다." footnote={null} /></div>}
       {view !== 'profit' && <h4>월별 이자·수수료</h4>}
-      {view !== 'profit' && costMode !== 'monthly' && <p className="muted">{draft.months.length ? '월별 입력을 사용하려면 위 조건을 선택하세요.' : '사업기간을 먼저 입력하세요.'}</p>}
+      {view !== 'profit' && costMode !== 'monthly' && <p className="muted">{draft.months.length ? '월별 입력을 사용하려면 위 조건을 선택하세요.' : '사업기간 입력 필요'}</p>}
       {view !== 'profit' && costMode === 'monthly' && <><p>{activeMode === 'opening_balance_rate'
         ? '월초 차입잔액 기준 이자 모드는 제거된 차입·상환 일정에 의존하므로 이자와 차입 후 현금흐름을 산정하지 않습니다. 이자·수수료를 반영하려면 위에서 월별 명시 가정으로 전환해 월별 금액을 입력하세요.'
         : '명시된 월별 이자·수수료와 보유 현금 기준으로 현금흐름을 계산합니다.'}</p>
-      <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
+      <div ref={financeTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
         <thead><tr><th scope="col">계산 월</th>{activeFlowFields.map(([key,label]) => <th scope="col" key={key}>{label} (원)</th>)}</tr></thead>
-        <tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div></>}
+        <tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div></>}
       </section>
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">

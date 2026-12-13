@@ -148,7 +148,7 @@ export function resolveFieldProvenance(
       findMatchingSpatialRow(project, ['total_units'], rawTotalUnits, plan) ??
       findMatchingApprovedObs(project, ['total_units'], ['총세대수', '전체 세대수'], rawTotalUnits, plan);
     const regionalTotal = project?.regional_evidence?.assumptions.total_units;
-    const fromRegionalPlan = !project?.identity_conflict && regionalTotal?.value === rawTotalUnits &&
+    const fromRegionalPlan = !project?.identity_conflict && !!regionalTotal && regionalTotal.value === rawTotalUnits &&
       Array.isArray(plan.evidence_ids) && plan.evidence_ids.includes(regionalTotal.evidence_id);
     const fromCatalog =
       !officialSupply &&

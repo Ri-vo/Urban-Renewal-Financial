@@ -127,13 +127,14 @@ function runStatus(session: Session | null, previousRun?: Session | null) {
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  ready, onCompare, calculating, baselineConfigured = false }: {
+  ready, onCompare, onEstablishBaseline, calculating, baselineConfigured = false }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
   lastRun?: Session | null;
   ready: boolean;
   onCompare: () => void;
+  onEstablishBaseline?: () => void;
   onInputs?: () => void;
   calculating?: boolean;
   baselineConfigured?: boolean;
@@ -151,14 +152,15 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
   const basisMismatch = basisBlocked && basisA !== null && basisB !== null && basisA !== basisB;
   const includesPlanChange = comparable?.changed_input_paths.some(path => path !== 'plan.version' && (path === 'plan' || path.startsWith('plan.') || path.startsWith('/plan'))) ?? false;
 
-  const baselineEligible = reviewState.hasValidPreFinancingBaseline(alternative);
+  const baselineEligible = reviewState.hasComparableBaseline(alternative);
   return <section className="card" aria-labelledby="scenario-comparison-heading">
     <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '사업성 비교'}</h2>
     <section className="run-validity" aria-label="비교 준비 상태" id="run-validity-heading" tabIndex={-1}>
       <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '설정 완료' : '미설정'}</dd></div>
         <div><dt>대안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
     </section>
-    {!comparison && !ready && !calculating && <p className="muted">{!hasB ? '기준안과 대안을 산정한 후 비교할 수 있습니다.' : !baselineConfigured && baselineEligible ? '상단에서 현재 조건을 기준안으로 설정하세요.' : !baselineConfigured ? '기준안 설정에 필요한 분양 수입·직접공사비·금융 전 부분 수지를 산정하세요.' : '현재 산정 조건을 확인하세요.'}</p>}
+    {!comparison && !ready && !calculating && <p className="muted">{!hasB ? '기준안과 대안을 산정한 후 비교할 수 있습니다.' : !baselineConfigured && baselineEligible ? '현재 산정 조건을 기준안으로 저장하세요.' : !baselineConfigured ? '비교 가능한 지표가 하나 이상 필요합니다. 상세 조건에서 필요한 항목을 확인하세요.' : '현재 산정 조건을 확인하세요.'}</p>}
+    {!baselineConfigured && onEstablishBaseline && <button type="button" className="cv-link-button" onClick={onEstablishBaseline}>현재 조건을 기준안으로 설정</button>}
     <button className="pf-compare-execute" disabled={!ready} onClick={onCompare}>비교 실행</button>
     {blocked && !basisMismatch && <p className="bad" role="status">
       {blockedReasons[blocked] ?? '산정 기준, 기간 또는 필수 금융 입력이 맞지 않아 두 안을 비교할 수 없습니다.'}

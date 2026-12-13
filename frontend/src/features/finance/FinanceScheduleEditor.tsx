@@ -312,6 +312,44 @@ export function addMonthsToYearMonth(ym: string, delta: number): string {
   return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String(total % 12 + 1).padStart(2, '0')}`;
 }
 export type ConstructionPaymentPattern = 'uniform' | 'mid_concentrated';
+
+/** Allocate exactly 10,000 bps by largest remainder, preserving zero outside the active interval. */
+export function allocateBps(raw: number[]): number[] {
+  const total = raw.reduce((a, b) => a + b, 0);
+  if (!Number.isFinite(total) || total <= 0 || raw.some(v => !Number.isFinite(v) || v < 0)) throw Error('배분 조건을 확인하세요.');
+  const exact = raw.map(v => v / total * 10000);
+  const result = exact.map(Math.floor);
+  const order = exact.map((v, i) => ({ i, remainder: v - result[i] })).sort((a, b) => b.remainder - a.remainder || a.i - b.i);
+  const remaining = 10000 - result.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < remaining; i++) result[order[i].i]++;
+  return result;
+}
+
+export function betaPaymentWeights(periods: string[], start: string, end: string, peak: number, concentration: number): string[] {
+  const active = periodRange(start, end);
+  if (!active.every(m => periods.includes(m))) throw Error('공사기간 전체가 사업기간에 포함되어야 합니다.');
+  if (!Number.isFinite(peak) || peak < 0 || peak > 1 || !Number.isFinite(concentration) || concentration < 0 || concentration > 12) throw Error('지급 집중 조건을 확인하세요.');
+  // Midpoint discretization of Beta(1 + peak*k, 1 + (1-peak)*k).
+  const bps = allocateBps(active.map((_, i) => {
+    const x = (i + 0.5) / active.length;
+    return x ** (peak * concentration) * (1 - x) ** ((1 - peak) * concentration);
+  }));
+  return periods.map(m => String((bps[active.indexOf(m)] ?? 0) / 10000));
+}
+
+export function automaticSalePayments(periods: string[], sale: string, balance: string, depositPct: number, installmentPct: number, balancePct: number, count: number): PaymentDraft[] {
+  const span = periodRange(sale, balance);
+  if (!span.every(m => periods.includes(m))) throw Error('분양 시작월부터 잔금월까지 사업기간에 포함되어야 합니다.');
+  const shares = [depositPct, installmentPct, balancePct].map(v => v * 100);
+  if (shares.some(v => !Number.isSafeInteger(v) || v < 1) || shares.reduce((a, b) => a + b, 0) !== 10000) throw Error('계약금·중도금·잔금 비율은 양수이며 합계 100%여야 합니다.');
+  if (!Number.isInteger(count) || count < 1 || count > span.length - 2 || count > shares[1]) throw Error('중도금 횟수에 필요한 서로 다른 납부월을 확보하세요.');
+  const installments = Array.from({ length: count }, (_, i) => Math.floor(shares[1] / count) + (i < shares[1] % count ? 1 : 0));
+  return [
+    { kind: 'deposit', month: sale, bps: String(shares[0]) },
+    ...installments.map((bps, i): PaymentDraft => ({ kind: 'installment', month: span[Math.floor((i + 1) * (span.length - 1) / (count + 1))], bps: String(bps) })),
+    { kind: 'balance', month: balance, bps: String(shares[2]) },
+  ];
+}
 export function buildStandardConstructionPaymentWeights(
   periods: string[],
   constructionStart: string,
@@ -488,6 +526,12 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [start, setStart] = useState(draft.months[0] ?? ''); const [end, setEnd] = useState(draft.months.at(-1) ?? '');
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
+  const [betaMode, setBetaMode] = useState(false);
+  const [peak, setPeak] = useState(50);
+  const [concentration, setConcentration] = useState(4);
+  const [saleShares, setSaleShares] = useState(['10', '60', '30']);
+  const [installmentCount, setInstallmentCount] = useState('6');
+  const [balanceMonth, setBalanceMonth] = useState('');
   const [separateHorizon, setSeparateHorizon] = useState(() => Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
   const allocationTableRef = useRef<HTMLDivElement>(null);
   const financeTableRef = useRef<HTMLDivElement>(null);
@@ -544,6 +588,8 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     setConfirmed(false); setError('');
   };
   const changePattern = (pattern: string) => {
+    setBetaMode(pattern === 'beta');
+    if (pattern === 'beta') return;
     if (pattern !== 'uniform' && pattern !== 'mid_concentrated') { setDraft(d => ({ ...d, paymentPattern: undefined })); return; }
     try {
       const existing = hasExistingPaymentWeights(context, draft);
@@ -551,6 +597,29 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       setDraft(applyStandardConstructionPaymentPattern(context, draft, pattern, { approved: true, allowOverwrite: existing }));
       setError(''); setNotice('지급 비중 초안을 채웠습니다. 조건 적용 후 반영됩니다.');
     } catch (err) { setError(err instanceof Error ? err.message : '지급 조건을 확인하세요.'); }
+  };
+  const generateBeta = () => {
+    try {
+      const weights = betaPaymentWeights(draft.months, draft.values.construction_start ?? '', draft.values.construction_end ?? '', peak / 100, concentration);
+      if (!window.confirm('검토용 베타분포로 공사비 지급 비중을 채울까요? 기존 지급 비중은 대체됩니다.')) return;
+      const values = { ...draft.values };
+      draft.months.forEach((m, i) => { values[`payment.${m}`] = weights[i]; });
+      setDraft(d => ({ ...d, values, paymentPattern: undefined }));
+      setError(''); setNotice('베타분포 지급 가정 초안을 생성했습니다. 조건 적용 후 반영됩니다.');
+    } catch (err) { setError(err instanceof Error ? err.message : '지급 조건을 확인하세요.'); }
+  };
+  const generateSale = () => {
+    try {
+      const payments = automaticSalePayments(draft.months, draft.values.sale_start ?? '', balanceMonth || end, Number(saleShares[0]), Number(saleShares[1]), Number(saleShares[2]), Number(installmentCount));
+      if (!window.confirm('검토용 일반분양 납부 일정을 생성할까요? 기존 일반분양 납부 일정은 대체됩니다. 상가 배분은 유지됩니다.')) return;
+      setDraft(d => ({ ...d, payments }));
+      setError(''); setNotice('일반분양 납부 일정 초안을 생성했습니다. 상가 수납 배분은 별도로 확인하세요.');
+    } catch (err) { setError(err instanceof Error ? err.message : '수납 조건을 확인하세요.'); }
+  };
+  const allocationTotal = (key: string) => {
+    const raw = draft.months.map(m => draft.values[`${key}.${m}`] ?? '');
+    if (raw.some(v => !/^(0(\.\d{1,6})?|1(\.0{1,6})?)$/.test(v))) return '미완료';
+    return (raw.reduce((sum, v) => sum + Math.round(Number(v) * 1000000), 0) / 10000).toFixed(4).replace(/\.?0+$/, '') + '%';
   };
   const percentInput = (key: string, label: string) => {
     const raw = draft.values[key] ?? '';
@@ -720,7 +789,14 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           setError('');
         }}><option value="monthly">주택·상가 공통 배분</option><option value="installments">일반분양 계약금·중도금·잔금</option></select></label>
         {draft.payments !== undefined && <>
-          <p>납부 월과 일반분양 예정 매출의 비율을 입력하세요. 1,000 bps는 10%입니다. 시작 월과 합계 10,000 bps를 갖추기 전에는 월별 현금흐름이 미산정 상태입니다. 상가 수납은 아래 월별 배분을 따릅니다.</p>
+          <p className="muted">검토용 자동 일정 · 상가 수납은 아래 별도 배분</p>
+          <div className="fields">{(['계약금', '중도금', '잔금'] as const).map((label, i) =>
+            <label key={label}>{label} (%)<input type="number" min="0.01" max="100" step="0.01" value={saleShares[i]} onChange={e => setSaleShares(old => old.map((v, j) => j === i ? e.target.value : v))} /></label>)}
+            <label>중도금 횟수<input type="number" min="1" step="1" value={installmentCount} onChange={e => setInstallmentCount(e.target.value)} /></label>
+            <label>잔금 납부월<input type="month" value={balanceMonth || end} onChange={e => setBalanceMonth(e.target.value)} /></label>
+          </div>
+          <button type="button" className="secondary" onClick={generateSale}>납부 일정 생성</button>
+          <RegulationTooltip label="안내" description="분양 시작월 계약금, 잔금월까지 중도금 균등 간격·비중을 생성합니다. 실제 계약 조건이 아니며 상가 배분은 별도로 입력합니다. 아래 1,000 bps는 10%입니다." footnote={null} />
           {draft.payments.map((payment, index) => <div className="fields" key={index}>
             <label>납부 항목<select value={payment.kind} onChange={e => changePayment(index, { kind: paymentKinds[e.target.selectedIndex] })}>
               {paymentKinds.map(kind => <option key={kind} value={kind}>{paymentLabels[kind]}</option>)}</select></label>
@@ -736,12 +812,18 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           <label htmlFor="pf-payment-pattern-select">공사비 지급 방식</label>
           <RegulationTooltip label="안내" description="검토용 지급 가정입니다. 실제 계약상 기성 조건과 다를 수 있습니다." footnote={null} />
         </div>
-        <select id="pf-payment-pattern-select" aria-label="공사비 지급 방식" value={draft.paymentPattern?.pattern ?? 'manual'} onChange={e => changePattern(e.target.value)}>
-          <option value="manual">직접 입력</option><option value="uniform">균등 배분</option><option value="mid_concentrated">중반 집중 배분</option>
+        <select id="pf-payment-pattern-select" aria-label="공사비 지급 방식" value={betaMode ? 'beta' : draft.paymentPattern?.pattern ?? 'manual'} onChange={e => changePattern(e.target.value)}>
+          <option value="manual">직접 입력</option><option value="uniform">균등 배분</option><option value="mid_concentrated">중반 집중 배분</option><option value="beta">베타분포 기반 배분</option>
         </select>
+        {betaMode && <div className="pf-allocation-controls">
+          <p className="muted">검토용 분포 가정 · 실제 공정률·계약 지급조건 아님</p>
+          <label>지급 집중 시점 · {peak}%<input type="range" min="0" max="100" step="5" value={peak} onChange={e => setPeak(Number(e.target.value))} /></label>
+          <label>지급 집중도 · {concentration}<input type="range" min="0" max="12" step="1" value={concentration} onChange={e => setConcentration(Number(e.target.value))} /></label>
+          <button type="button" className="secondary" onClick={generateBeta}>공사비 배분 생성</button>
+        </div>}
         <h4>월별 수납·지급 배분</h4>
         <div className="pf-field-with-help">
-          <span className="muted">배분 합계 100% 필요 <RegulationTooltip label="안내" description="빈칸은 미확인입니다. 0으로 간주하지 않습니다." footnote={null} /></span>
+          <span className="muted">각 합계 100% <RegulationTooltip label="안내" description="빈칸은 미확인입니다. 0으로 간주하지 않습니다." footnote={null} /></span>
           {draft.months.some(m => !context.scenario.periods.includes(m)) && <button type="button" className="pf-inline-action" title="새로 추가한 월의 수납·지급 및 금융비용 빈칸만 0으로 입력합니다. 기존 입력값은 유지됩니다." onClick={() => {
             if (!window.confirm('신규 월의 수납·지급 및 금융비용 빈칸을 0으로 입력할까요? 기존 입력값은 유지됩니다.')) return;
             let next = draft, count = 0;
@@ -753,7 +835,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
             setNotice(`신규 월 빈칸 ${count}개에 0을 입력했습니다. 조건 적용 후 반영됩니다.`);
           }}>신규 월 빈칸 0 입력</button>}
         </div>
-        {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key}>{row.label} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody></table></div>}
+        {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table pf-allocation-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key} scope="col">{row.key === 'receipt' ? (draft.payments === undefined ? '분양대금 수납' : '상가 수납') : '공사비 지급'} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody><tfoot><tr><th scope="row">합계</th>{allocationRows(context).map(row => <td key={row.key}>{allocationTotal(row.key)}</td>)}</tr></tfoot></table></div>}
       </div>
       </section></>}
       <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>{view === 'profit' ? '금융비용' : '자금 조건'}</span></h4>

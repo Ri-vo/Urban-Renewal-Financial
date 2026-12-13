@@ -6,7 +6,7 @@ import { act, create } from 'react-test-renderer';
 import { webcrypto } from 'node:crypto';
 import { CorporatePolicy } from '../src/features/corporate-policy/CorporatePolicy';
 import { newProfile } from '../src/features/corporate-policy/policy-contract';
-import { ReverseUnderwriting } from '../src/features/risk/ReverseUnderwriting';
+import { ReverseUnderwriting, automaticReverseGrid } from '../src/features/risk/ReverseUnderwriting';
 import { reviewState } from '../src/state';
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }); if (!globalThis.crypto) Object.defineProperty(globalThis, 'crypto', { value: webcrypto });
 const data = new Map<string, string>(); const listeners = new Set<() => void>();
@@ -90,3 +90,11 @@ test('reverse navigation and unmount cancel the server operation as well as its 
   assert.equal(cancellations.length,2);
  } finally {(reviewState as any).currentResult=original}
 });
+
+ test('automatic reverse grid stays within requested bounds and existing uniform-grid contract',()=>{
+ assert.deepEqual(automaticReverseGrid({lower:'100',upper:'101'}),{lower:'100',upper:'101',step:'1'});
+ assert.deepEqual(automaticReverseGrid({lower:'0',upper:'0'}),{lower:'0',upper:'0',step:'1'});
+ assert.deepEqual(automaticReverseGrid({lower:'2133920',upper:'3200881'}),{lower:'2133920',upper:'3200820',step:'10669'});
+ assert.equal(automaticReverseGrid({lower:'200',upper:'100'}),null);
+ assert.equal(automaticReverseGrid({lower:'',upper:'100'}),null);
+ });

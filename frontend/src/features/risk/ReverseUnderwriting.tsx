@@ -88,7 +88,7 @@ function failure(e: unknown) {
   const code = e instanceof ApiError ? e.message : 'invalid_response';
   if (code === 'risk_baseline_changed' || code === 'binding_mismatch') return '기준 Run이 바뀌었습니다. 상단에서 현재 사업수지를 재산정하세요.';
   if (code.includes('capacity') || code.includes('busy')) return '다른 계산이 진행 중이거나 실행 한도를 넘었습니다. 범위를 줄이거나 잠시 후 다시 시도하세요.';
-  if (code === 'p33_budget_exhausted') return '계산 시간 한도에 도달했습니다. 평가 범위나 지점 수를 줄이세요.';
+  if (code === 'p33_budget_exhausted') return '계산 시간 한도에 도달했습니다. 잠시 후 다시 시도하거나 검토 조건을 확인하세요.';
   if (code === 'risk_baseline_not_calculable') return '현재 기준에서 역산 가능한 수입·공사비 또는 범위 선언이 확인되지 않았습니다. 상세 조건에서 입력을 확인하고 재산정하세요.';
   return failureMessages[code] ?? '역산 요청을 완료하지 못했습니다. 목표 지표·변수·범위를 확인하고 다시 시도하세요.';
 }
@@ -145,16 +145,22 @@ function axisText(value: unknown, axis: string): string {
   return compactDecimal(amountText(String(value), amountPlaces(axis))) + ' ' + amountUnit(axis);
 }
 function suggestedBounds(value: unknown) {
-  const empty = {lower:'', upper:'', step:'1'};
-  if (value == null || !/^\d{1,16}(?:\.\d+)?$/.test(String(value))) return empty;
+  if (value == null || !/^\d{1,16}(?:\.\d+)?$/.test(String(value))) return {lower:'',upper:''};
   const n = BigInt(String(value).split('.')[0]);
-  if (n === 0n) return empty;
-  const rough = n / 20n;
-  const step = rough > 0n ? 10n ** BigInt(rough.toString().length - 1) : 1n;
-  const lower = (n * 4n / 5n / step) * step;
-  const upper = ((n * 6n + 5n * step - 1n) / (5n * step)) * step;
-  if (upper.toString().length > 16) return empty;
-  return {lower:String(lower), upper:String(upper), step:String(step)};
+  if (n === 0n) return {lower:'',upper:''};
+  const upper = (n * 6n + 4n) / 5n;
+  return {lower:String(n * 4n / 5n),upper:String(upper > 9999999999999999n ? 9999999999999999n : upper)};
+}
+// The existing API requires an integer, uniform grid. At most 101 points;
+// the effective upper endpoint differs from the requested one by at most 99 won.
+export function automaticReverseGrid(bounds: {lower:string;upper:string}) {
+  if (![bounds.lower,bounds.upper].every(v=>/^(0|[1-9]\d{0,15})$/.test(v))) return null;
+  const lower=BigInt(bounds.lower), upper=BigInt(bounds.upper);
+  if (upper<lower) return null;
+  const span=upper-lower;
+  const step=span>=100n ? span/100n : 1n;
+  const effectiveUpper=span>=100n ? lower+100n*step : upper;
+  return {lower:String(lower),upper:String(effectiveUpper),step:String(step)};
 }
 function candidateChange(value: unknown, current: unknown): string {
   if (value == null || current == null || !/^\d+$/.test(String(value)) || !/^\d+(?:\.\d+)?$/.test(String(current))) return '—';
@@ -226,7 +232,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   const [rules,setRules] = useState<Rule[]>([]);
   const [axis,setAxis] = useState('sale_price_krw');
   const [row,setRow] = useState(0);
-  const [bounds,setBounds] = useState({lower:'',upper:'',step:'1'});
+  const [bounds,setBounds] = useState({lower:'',upper:''});
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
   const [confirm,setConfirm] = useState(false);
@@ -274,7 +280,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
         if (!restored.length) return;
         setRule(restored[0]); setRules(restored.slice(1));
         setAxis(presaved.variable); setRow(presaved.price_row);
-        setBounds({lower:presaved.lower,upper:presaved.upper,step:presaved.step});
+        setBounds({lower:presaved.lower,upper:presaved.upper});
         setResult(previous);
       }).catch(() => { /* Server refresh or run change invalidates the saved reference. */ });
     }).catch(error => { if (!controller.signal.aborted) setMessage(failure(error)); });
@@ -308,14 +314,12 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     touched.current = true;
     setResult(null); setConfirm(false); setMessage('');
   }
-  const gridValid = Object.values(bounds).every(v => /^\d{1,16}$/.test(v)) &&
-    BigInt(bounds.step || '0') > 0n && BigInt(bounds.upper || '0') >= BigInt(bounds.lower || '0') &&
-    (BigInt(bounds.upper)-BigInt(bounds.lower)) % BigInt(bounds.step) === 0n &&
-    (BigInt(bounds.upper)-BigInt(bounds.lower)) / BigInt(bounds.step) <= 256n;
+  const grid = automaticReverseGrid(bounds);
+  const gridValid = grid !== null;
   const allRules = [rule,...rules];
   const validRules = allRules.every(r => base?.current.metrics[r.metric] != null && isValidReverseRule(r));
   async function run() {
-    if (!base || active.current || !gridValid || !validRules) return;
+    if (!base || active.current || !grid || !validRules) return;
     const id = crypto.randomUUID();
     const controller = new AbortController();
     active.current = {id,controller,cancel: () => {
@@ -326,7 +330,7 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
     setBusy(true); configurationChanged();
     const targets = serializeReverseTargets(allRules);
     try {
-      const reply = await api.reverse(session,base.baseline,id,'run',{variable:axis,price_row:row,...bounds,targets},controller.signal);
+      const reply = await api.reverse(session,base.baseline,id,'run',{variable:axis,price_row:row,...grid,targets},controller.signal);
       if (active.current?.id === id && !controller.signal.aborted) {
         setResult(reply);
         if (reply.baseline) {
@@ -371,12 +375,14 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   const baselineMonths = result?.baseline_impact?.periods ?? [];
   const hasMonthly = monthly.some(p => hasMonthValue(p));
   const places = amountPlaces(axis);
-  const lower = Number(bounds.lower), upper = Number(bounds.upper), step = Number(bounds.step);
-  const sliderReady = gridValid && [lower, upper, step].every(Number.isSafeInteger);
-  // Anchor the track to the baseline; direct entry can extend beyond this domain.
-  const sliderMin = sliderReady ? lower % step : 0;
-  const domainEnd = Math.max(upper, Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(Number(currentValue ?? 0) * 1.5)));
-  const sliderMax = sliderReady ? upper + Math.floor((domainEnd - upper) / step) * step : 1;
+  const lower = Number(bounds.lower), upper = Number(bounds.upper);
+  const reference = Number(currentValue ?? 0);
+  const sliderReady = gridValid && [lower,upper].every(Number.isSafeInteger) && Number.isFinite(reference) && reference >= 0;
+  // Normal domain: 50–150% of the baseline. Explicitly entered values can extend it.
+  const nominalMin = Math.floor(reference * 0.5);
+  const nominalMax = Math.min(Number.MAX_SAFE_INTEGER, Math.ceil(reference * 1.5));
+  const sliderMin = sliderReady ? Math.min(lower,nominalMin) : 0;
+  const sliderMax = sliderReady ? Math.max(upper,nominalMax) : 1;
   const sliderPosition = (v: number) => sliderMax > sliderMin ? 100 * (v - sliderMin) / (sliderMax - sliderMin) : 0;
   const currentPosition = sliderReady && currentValue != null ? sliderPosition(Number(currentValue)) : -1;
   return <section aria-labelledby="p33-heading" className="cv-reverse">
@@ -418,16 +424,17 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
           {sliderReady && sliderMax > sliderMin ? <div className="cv-reverse-slider">
             <div className="cv-reverse-track"><span style={{left:sliderPosition(lower)+'%',width:(sliderPosition(upper)-sliderPosition(lower))+'%'}} />
               {currentPosition >= 0 && currentPosition <= 100 && <i style={{left:currentPosition+'%'}} title={'현재 '+axisText(currentValue,axis)} />}</div>
-            <input aria-label="탐색 최솟값 조절" type="range" min={sliderMin} max={sliderMax} step={step} value={lower}
-              onChange={e=>{const next=Math.min(upper,Math.max(upper-256*step,Number(e.target.value)));setBounds({...bounds,lower:String(next)});configurationChanged();}} />
-            <input aria-label="탐색 최댓값 조절" type="range" min={sliderMin} max={sliderMax} step={step} value={upper}
-              onChange={e=>{const next=Math.max(lower,Math.min(lower+256*step,Number(e.target.value)));setBounds({...bounds,upper:String(next)});configurationChanged();}} />
-          </div> : <p className="cv-small">유효한 범위와 간격을 입력하면 슬라이더를 사용할 수 있습니다.</p>}
-          <div className="cv-reverse-range-endpoints"><span>{axisText(bounds.lower || null,axis)}</span><span>{axisText(bounds.upper || null,axis)}</span></div>
+            <input aria-label="탐색 최솟값 조절" type="range" min={sliderMin} max={sliderMax} step={1} value={lower}
+              onChange={e=>{const next=Math.min(upper,Number(e.target.value));setBounds({...bounds,lower:String(next)});configurationChanged();}} />
+            <input aria-label="탐색 최댓값 조절" type="range" min={sliderMin} max={sliderMax} step={1} value={upper}
+              onChange={e=>{const next=Math.max(lower,Number(e.target.value));setBounds({...bounds,upper:String(next)});configurationChanged();}} />
+          </div> : <p className="cv-small">유효한 최솟값과 최댓값을 입력하면 슬라이더를 사용할 수 있습니다.</p>}
+          {sliderReady && <div className="cv-reverse-range-endpoints"><span>{sliderMin===nominalMin && reference>0 ? '50% · ' : ''}{axisText(sliderMin,axis)}</span><span>{sliderMax===nominalMax && reference>0 ? '150% · ' : ''}{axisText(sliderMax,axis)}</span></div>}
+          <p className="cv-small">기본 탐색 한계: 현재값의 50~150%{sliderReady && (sliderMin<nominalMin || sliderMax>nominalMax) ? ' · 직접 입력 범위로 확장됨' : ''}</p>
         </div>
         </div>
         <div className="cv-reverse-grid cv-reverse-bounds">
-          {([['lower','최솟값'],['upper','최댓값'],['step','간격']] as const).map(([k,label]) =>
+          {([['lower','최솟값'],['upper','최댓값']] as const).map(([k,label]) =>
             <label key={axis+k}>{label}<AmountInput name={"reverse-"+k} places={places} value={bounds[k]} onRawChange={value=>{setBounds({...bounds,[k]:value});configurationChanged();}}/></label>)}
           <span className="cv-small">{amountUnit(axis)}</span>
           <div className="cv-reverse-run">
@@ -435,7 +442,8 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
             {busy && <button type="button" onClick={() => void cancel()}>역산 취소</button>}
           </div>
         </div>
-        {!gridValid && <p className="cv-small">최솟값·최댓값·간격을 확인하세요. 최대 257개 지점을 균등 간격으로 평가합니다.</p>}
+        {!gridValid && <p className="cv-small">최솟값과 최댓값을 확인하세요.</p>}
+        {grid && grid.upper!==bounds.upper && <p className="cv-small">균등 평가를 위해 실제 최댓값은 입력값보다 {String(BigInt(bounds.upper)-BigInt(grid.upper))}원 낮게 적용됩니다.</p>}
         {!anyMetricSupported && <p className="bad" role="status">현재 기준 결과에 역산 가능한 지표가 없습니다. 사업수지 상세 조건에서 분양가 또는 공사비를 입력하고 재산정하세요.</p>}
         {axis && !axisSupported(axis) && <p className="bad" role="status">선택한 변수의 기준 입력이 비어 있어 역산할 수 없습니다. 상세 조건에서 입력하거나 다른 변수를 선택하세요.</p>}
       </fieldset>

@@ -31,6 +31,15 @@ export function ReverseGraphs({ result, variableLabel, metricNames, fallbackTarg
       : integerMin !== null && integerMax !== null && exact !== undefined
       ? 170 - 140 * integerGraphPosition(exact, String(integerMin), String(integerMax))
       : min === max ? 100 : 170 - 140 * (v - min) / (max - min);
+    const byValue = new Map(points.map(p=>[p.value,p]));
+    let connected = false;
+    const linePath = [...evaluated].sort((a,b)=>BigInt(a.value)<BigInt(b.value)?-1:BigInt(a.value)>BigInt(b.value)?1:0).map(p=>{
+      const point=byValue.get(p.value);
+      if (!point || p.state==='unknown') {connected=false;return '';}
+      const command=connected?'L':'M';
+      connected=true;
+      return command+x(point.value)+' '+y(point.y,point.exact);
+    }).join(' ');
     const label = (v: number) => ratio ? new Intl.NumberFormat('ko-KR', { maximumSignificantDigits: 4 }).format(v) + '%' : displayWon(v);
     return <figure className="cv-reverse-graph" key={target.metric + ':' + index}>
       <figcaption><strong>{metricNames[target.metric] ?? target.metric}</strong> · 목표 {target.op} {ratio ? label(threshold) : displayWon(target.value)} <span className="cv-small">({exactValue(target.value)}{ratio ? ' 비율' : '원'})</span></figcaption>
@@ -44,9 +53,10 @@ export function ReverseGraphs({ result, variableLabel, metricNames, fallbackTarg
         <text x={minX === maxX ? 300 : 92} y="196" fontSize="11" textAnchor={minX === maxX ? 'middle' : 'start'} fill="currentColor">{axisLabel(String(minX))}</text>
         {maxX !== minX && <text x="522" y="196" fontSize="11" textAnchor="end" fill="currentColor">{axisLabel(String(maxX))}</text>}
         <text x="300" y="212" fontSize="11" textAnchor="middle" fill="currentColor">{variableLabel}</text>
-        {points.map(p => <circle key={p.value} cx={x(p.value)} cy={y(p.y, p.exact)} r={result.candidate && p.value === result.best ? 6 : 3} fill={p.state === 'feasible' ? '#3C795E' : p.state === 'infeasible' ? '#985B46' : '#858585'} stroke={result.candidate && p.value === result.best ? '#25251E' : 'none'} strokeWidth="2"><title>{axisLabel(p.value)} · {p.exact} · {p.state === 'feasible' ? '전체 충족' : p.state === 'infeasible' ? '전체 미충족' : '미산정'}{result.candidate && p.value === result.best ? ' · 검증 후보' : ''}</title></circle>)}
+        <path d={linePath} fill="none" stroke="#776257" strokeWidth="1.7" strokeLinejoin="round" />
+        {points.map(p => <circle key={p.value} cx={x(p.value)} cy={y(p.y, p.exact)} r={result.candidate && p.value === result.best ? 6 : 2} fill={p.state === 'feasible' ? '#3C795E' : p.state === 'infeasible' ? '#985B46' : '#858585'} stroke={result.candidate && p.value === result.best ? '#25251E' : 'none'} strokeWidth="2"><title>{axisLabel(p.value)} · {p.exact} · {p.state === 'feasible' ? '전체 충족' : p.state === 'infeasible' ? '전체 미충족' : '미산정'}{result.candidate && p.value === result.best ? ' · 검증 후보' : ''}</title></circle>)}
       </svg>
-      <small>점: 실제 평가 · 녹색: 충족 · 갈색: 미충족 · 회색: 미산정 · 테두리: 후보 · 세로 점선: 현재 조건(범위 내) · 미표시 {evaluated.length - points.length}개</small>
+      <small>선: 실제 평가값 연결(중간값 미검증) · 녹색: 충족 · 갈색: 미충족 · 회색: 미산정 · 테두리: 후보 · 세로 점선: 현재 조건{evaluated.length > points.length ? ' · 수치 미표시 '+(evaluated.length-points.length)+'개' : ''}</small>
     </figure>;
   })}</>;
 }

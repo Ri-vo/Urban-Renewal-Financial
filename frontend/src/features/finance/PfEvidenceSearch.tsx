@@ -20,9 +20,9 @@ const validationLabels: Record<string, string> = {
 type Api = ReturnType<typeof createApiClient>;
 export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure'>;
 type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']> };
-type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean; inline?: boolean };
+type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean; inline?: boolean; showSearchExample?: boolean };
 
-export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inline = false }: Props) {
+export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inline = false, showSearchExample = false }: Props) {
   const [kind, setKind] = useState('project');
   const [term, setTerm] = useState('');
   const [from, setFrom] = useState('');
@@ -88,12 +88,17 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inlin
       {kind === 'field' ? <label>관측 항목 <select value={term} onChange={event => setTerm(event.target.value)}>
         <option value="">항목 선택</option>
         {Object.entries(pfLabels).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
-      </select></label> : <label>검색어 <input value={term} maxLength={100} onChange={event => setTerm(event.target.value)} /></label>}
+      </select></label> : <label>검색어 <input placeholder={showSearchExample && kind === 'project' ? '예: 고척4구역' : undefined} value={term} maxLength={100} onChange={event => setTerm(event.target.value)} /></label>}
+      {showSearchExample ? <details><summary>관측 기간</summary><div>
       <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
+      </div></details> : <>
+      <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+      <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
+      </>}
       <button disabled={working || (!term.trim() && !from && !to) || Boolean(from && to && from > to)}>검색</button>
     </form>
-    <p role="status">{working ? '공시 근거를 확인하고 있습니다.' : notice || lookup?.label || '공시 근거 미조회'}</p>
+    {(!showSearchExample || working || notice || lookup) && <p role="status">{working ? '공시 근거를 확인하고 있습니다.' : notice || lookup?.label || '공시 근거 미조회'}</p>}
     {items.map(item => {
       const row = item.observation;
       const url = evidenceUrl(item.metadata.source_url) ?? evidenceUrl(item.disclosure_url);

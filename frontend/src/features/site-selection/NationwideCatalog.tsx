@@ -6,6 +6,7 @@ import { locationLabels } from './catalog-contract';
 import { displayLabel } from '../../shared/display-label';
 import { classifyAtlasSearchQuery } from './parcel-data';
 import { normalizeStageGroup, STAGE_GROUPS, stageGroupLabel, type StageGroupId } from './stage-normalization';
+import { GeographicMarket } from '../market/GeographicMarket';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
 type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'>;
@@ -173,7 +174,7 @@ export function projectIndex(reply?: AtlasProjects, edition?: string) {
   return { projects, registered };
 }
 
-export function NationwideCatalog({ api, active, projects, projectFailed, registered, bindings, selected, selectedLabel, mapViewport, filter, onFilterChange, onUnifiedSearch, searchAccessory, onSelect, onCatalogEdition }: {
+export function NationwideCatalog({ api, active, projects, projectFailed, registered, bindings, selected, selectedLabel, mapViewport, filter, onFilterChange, onUnifiedSearch, searchAccessory, filterAccessory, onFilterOpen, marketApi, onSelect, onCatalogEdition }: {
   api: CatalogApi; active: boolean; projects?: AtlasProjects; projectFailed: boolean;
   registered: RegisteredDiscovery[]; bindings: Record<string, string>; selected?: string; selectedLabel?: string;
   mapViewport?: AtlasViewport | null;
@@ -181,6 +182,9 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
   onFilterChange?: (next: DiscoveryFilter) => void;
   onUnifiedSearch?: (rawQuery: string) => void;
   searchAccessory?: ReactNode;
+  filterAccessory?: ReactNode;
+  onFilterOpen?: () => void;
+  marketApi?: ReturnType<typeof createApiClient>;
   onSelect: (row: DiscoveryRow, opener: HTMLElement) => void;
   onCatalogEdition: (edition: string) => void;
 }) {
@@ -212,6 +216,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
   const [comparison, setComparison] = useState<DiscoveryRow[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
   useEffect(() => { if (comparison.length < 2) setCompareOpen(false); }, [comparison.length]);
+  const [marketOpen, setMarketOpen] = useState(false);
 
   useEffect(() => {
     if (query.q !== prevQueryQ.current) {
@@ -530,10 +535,10 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     </form>
     {searchAccessory}
     <div className="atlas-filter-bar">
-      <div className="atlas-filter-trigger-wrap">
+      <div className="atlas-filter-trigger-wrap atlas-filter-actions">
         <button ref={filterButtonRef} type="button" className="secondary atlas-filter-trigger"
           aria-expanded={filterOpen} aria-controls="atlas-filter-popover"
-          onClick={() => { setDraft(query); setFilterOpen(open => !open); }}>
+          onClick={() => { if (!filterOpen) onFilterOpen?.(); setDraft(query); setFilterOpen(open => !open); }}>
           필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
         </button>
         {filterOpen && <div id="atlas-filter-popover" ref={filterPopoverRef} className="atlas-filter-popover"
@@ -614,6 +619,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
             <button type="button" className="primary" onClick={applyDraftFilters}>조건 적용</button>
           </div>
         </div>}
+        {filterAccessory}
       </div>
       <div className="atlas-segment" role="group" aria-label="탐색 범위">
         <button type="button" aria-pressed={!viewportMode} onClick={() => changeScope(false)}>전국</button>
@@ -673,6 +679,24 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
             {comparedRows.map(row => <td key={row.id}>{value(row) || '미확인'}</td>)}</tr>)}</tbody>
         </table>
       </div>}
+      {compareOpen && comparedRows.length >= 2 && marketApi && <>
+        <button type="button" className="secondary" aria-expanded={marketOpen}
+          onClick={() => setMarketOpen(open => !open)}>시장 분석</button>
+        {marketOpen && <section className="p32-market-inline" aria-label="비교 사업지 시장 분석">
+          <GeographicMarket api={marketApi} session={null} lockLocation adoptionBlocked
+            onBusy={() => {}} onAdopted={() => {}} onAdoptionError={() => {}}
+            comparisonTargets={comparedRows.map(row => ({
+              id: row.id,
+              location: {
+                label: row.name,
+                region: [row.province, row.city].filter(Boolean).join(' ') || undefined,
+                point: row.marker?.position,
+                pnus: row.marker ? [row.marker.location.pnu] : undefined,
+              },
+            }))}
+          />
+        </section>}
+      </>}
       {!selectedInVisibleRows && selectedLabel && <p className="atlas-pinned-selection" role="status">
         선택 사업지: <strong>{selectedLabel}</strong>
       </p>}

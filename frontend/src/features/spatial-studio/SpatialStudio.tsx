@@ -396,13 +396,14 @@ export function SpatialStudio({
     previewValues[key] = typeof value === 'number' && Number.isFinite(value) ? formatDecimalInput(value) :
       typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) ? value : null;
   };
-  const siteEdited = draft.area.legal_site_area_m2 !== base.area.legal_site_area_m2;
-  const footprintEdited = siteEdited || draft.bcrMode !== base.bcrMode || draft.bcr !== base.bcr;
-  const farEdited = siteEdited || areaEdited || draft.gfaMode !== base.gfaMode || draft.far !== base.far;
-  if (siteEdited) preview('legal_site_area_m2', draftSiteArea);
+  const deferredSite = deferredFar && draft.area.legal_site_area_m2 !== applyDraft.area.legal_site_area_m2;
+  const siteEdited = applyDraft.area.legal_site_area_m2 !== base.area.legal_site_area_m2;
+  const footprintEdited = siteEdited || applyDraft.bcrMode !== base.bcrMode || applyDraft.bcr !== base.bcr;
+  const farEdited = siteEdited || areaEdited;
+  if (siteEdited || deferredSite) preview('legal_site_area_m2', draftSiteArea);
   if (footprintEdited) {
-    preview('building_footprint_m2', draft.bcrMode === 'ratio' ? derivedFootprintFromBcr : draftFootprint);
-    preview('bcr_percent', draft.bcrMode === 'ratio' ? (derivedFootprintFromBcr !== null ? draftBcrInput : null) : derivedBcr);
+    preview('building_footprint_m2', draft.bcrMode === 'ratio' ? (deferredSite ? null : derivedFootprintFromBcr) : draftFootprint);
+    preview('bcr_percent', deferredSite ? null : draft.bcrMode === 'ratio' ? (derivedFootprintFromBcr !== null ? draftBcrInput : null) : derivedBcr);
   }
   if (farEdited) {
     preview('far_counted_gfa_m2', farPreviewCounted);
@@ -412,7 +413,7 @@ export function SpatialStudio({
     preview('total_gfa_m2', previewTotalGfa);
   }
   for (const key of ['other_residential_far_m2', 'commercial_far_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2'] as const) {
-    if (draft.area[key] !== base.area[key] || draft.gfaMode !== base.gfaMode) preview(key, parseNonNegative(draft.area[key]));
+    if (applyDraft.area[key] !== base.area[key] || applyDraft.gfaMode !== base.gfaMode) preview(key, parseNonNegative(applyDraft.area[key]));
   }
   if (allocationEdited) {
     preview('total_units', liveTotalUnits);
@@ -421,8 +422,9 @@ export function SpatialStudio({
     preview('rental_units', rentalCount);
   }
   if (!hasContractTotal && (basisEdited || farEdited)) preview('construction_basis_area_m2',
-    draft.basis === 'total_gfa_m2' ? previewTotalGfa : draft.basis === 'explicit' ? parseNonNegative(draft.area.construction_basis_area_m2) : null);
+    liveBasis);
   const hasPreview = Object.keys(previewValues).length > 0;
+  const hasApplicablePreview = Object.keys(previewValues).some(key => !(deferredSite && key === 'legal_site_area_m2'));
   const quantities = committedRows.map(row => {
     if (!Object.prototype.hasOwnProperty.call(previewValues, row.key)) return row;
     const value = previewValues[row.key];
@@ -459,7 +461,7 @@ export function SpatialStudio({
     } else if (row.incompatibleBasis) {
       deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
     } else if (Object.prototype.hasOwnProperty.call(previewValues, row.key)) {
-      deltaNode = <span className="cv-spatial-missing">미적용</span>;
+      deltaNode = <span className="cv-spatial-missing">{deferredSite && row.key === 'legal_site_area_m2' ? '참고 가정' : '미적용'}</span>;
     } else if (row.delta === null) {
       deltaNode = <span className="cv-spatial-missing">미산정</span>;
     } else if (row.delta === '0') {
@@ -1092,7 +1094,7 @@ export function SpatialStudio({
                 <tr>
                   <th scope="col">항목</th>
                   <th scope="col">기준안</th>
-                  <th scope="col">{hasPreview ? '수정안 (미적용)' : '수정안'}</th>
+                  <th scope="col">{hasApplicablePreview ? '수정안 (미적용)' : deferredSite ? '수정안 (참고)' : '수정안'}</th>
                   <th scope="col">증감</th>
                 </tr>
               </thead>
@@ -1135,7 +1137,8 @@ export function SpatialStudio({
 
           {hasPreview && (
             <p className="cv-spatial-compare-status" role="status">
-              편집 중인 수치입니다. 증감은 수정안 적용 후 확정됩니다.
+              {hasApplicablePreview && '편집 중인 수치입니다. 증감은 수정안 적용 후 확정됩니다.'}
+              {deferredSite && <span> 참고 대지면적은 용적률 입력 전까지 적용되지 않습니다.</span>}
             </p>
           )}
           {!dirty && (!baseline?.quantity || !committedQuantity) && (

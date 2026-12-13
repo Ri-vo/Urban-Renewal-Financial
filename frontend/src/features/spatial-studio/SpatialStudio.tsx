@@ -126,11 +126,28 @@ export function SpatialStudio({
     }
     return initial;
   });
+  // Atlas catalog type is a default, not an override of a saved development assumption.
+  const catalogType = project?.identity_conflict ? '' : (project?.catalog_context?.project_type ?? '').replace(/\s+/g, '');
+  const catalogScopeType = (() => {
+    if (['redevelopment', 'reconstruction', 'small_scale', 'urban_env_non_residential', 'residential_improvement', 'non_residential'].includes(catalogType)) return catalogType;
+    if (catalogType.includes('주거환경개선')) return 'residential_improvement';
+    if (catalogType.includes('도시정비') || catalogType.includes('도시환경') || catalogType === 'urban_env_residential') {
+      if (catalogType.includes('비주거') || catalogType.includes('상업') || catalogType.includes('업무')) return 'urban_env_non_residential';
+      return typeof request.plan.total_units === 'number' && request.plan.total_units >= 30 ? 'urban_env_residential' : '';
+    }
+    if (catalogType.includes('소규모') || catalogType.includes('가로주택') || catalogType.includes('자율주택')) return 'small_scale';
+    if (catalogType.includes('재건축') && !catalogType.includes('재개발')) return 'reconstruction';
+    if (catalogType.includes('재개발') && !catalogType.includes('재건축')) return 'redevelopment';
+    if (catalogType.includes('비주거')) return 'non_residential';
+    return '';
+  })();
   const [draft, setDraft] = useState<DevelopmentDraft>(() => {
     // Prefer FAR for an unfilled plan; preserve an existing calculation method and values.
-    if (locked || applying || financeDraftDirty || base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return base;
+    if (locked || applying || financeDraftDirty) return base;
+    const defaults = !base.scopeType && catalogScopeType ? { ...base, scopeType: catalogScopeType } : base;
+    if (base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return defaults;
     return {
-      ...base,
+      ...defaults,
       gfaMode: 'far',
       farMode: 'ratio',
       far: sourceFar,
@@ -1206,7 +1223,11 @@ export function SpatialStudio({
               <option value="urban_env_non_residential">도시정비형 (비주거/복합)</option>
               <option value="residential_improvement">주거환경개선</option>
               <option value="non_residential">비주거</option>
+              <option value="unknown" hidden>미지정</option>
             </select>
+            {catalogScopeType && draft.scopeType === catalogScopeType && !base.scopeType && (
+              <span className="cv-tech">Atlas 사업 유형 기준</span>
+            )}
           </label>
           <label className="cv-label">
             <span>지상 최고 층수</span>

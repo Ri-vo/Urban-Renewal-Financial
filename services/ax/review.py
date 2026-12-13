@@ -827,23 +827,25 @@ def task_tables(task):
     result = task.get('result') or {}
     if result.get('report'):
         return []
+    referenced = bool(result.get('referenced_result') or result.get('reused_alternative'))
     if result.get('referenced_result'):
         result = result['referenced_result']
     path = result.get('path') or task.get('path')
     tables = []
 
-    def add(key, title, rows, note=None):
+    def add(key, title, rows, note=None, approval=None):
         rows = [display_row(row) for row in rows if isinstance(row, dict)]
         if rows:
             tables.append(dict(id=key, title=title, rows=rows, display_columns=display_columns(rows),
-                               **({'note': note} if note else {})))
+                               **({'note': note} if note else {}),
+                               **({'approval': approval} if approval and not referenced else {})))
 
     if path == 'preliminary':
         request = result.get('candidate_request') or {}
         add('development', '기준안과 미채택 대안 개발조건',
             development_rows(result.get('baseline_plan') or {}, result.get('baseline_quantity'), 'current_session') +
             (development_rows(request['plan'], result.get('quantity'), 'unadopted_preliminary_candidate')
-             if request.get('plan') else []))
+             if request.get('plan') else []), approval=result.get('approval') if request.get('plan') else None)
         if result.get('association_burden'):
             add('association', '조합 측 사업부담 변화', [result['association_burden']], LIMITATION)
         metrics = [('construction_cost_krw', '공사비'), ('public_sale_revenue_krw', '일반분양 수입')]
@@ -853,7 +855,8 @@ def task_tables(task):
     elif path in ('adjust', 'diagnose'):
         for index, (_, _, scenario) in enumerate(economic_scenarios(result), 1):
             title = finance_shock_label(scenario.get('terms')) or SCENARIO_LABELS.get(scenario.get('kind'), '조건 변동')
-            add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario))
+            add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario),
+                approval=scenario.get('approval'))
             if scenario.get('association_burden'):
                 add('association_' + str(index), '조합 측 사업부담 변화', [scenario['association_burden']], LIMITATION)
         add('economic_candidate', '미채택 대안의 개략 사업수지',

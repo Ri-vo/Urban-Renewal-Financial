@@ -1,6 +1,7 @@
 import { ApiError, createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { createDemoReviewState } from './demo-fixtures';
+import { matchesRiskBaseline } from '../risk/risk-contract';
 import type { AxExecution, AxQuery, AxTable, AxTask } from './live-contract';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
@@ -18,6 +19,7 @@ export interface LiveAxReview extends AxReviewState {
   approvalOperation?: { key: string; id: string };
   busy: boolean;
   problem?: string;
+  appliedContext?: boolean;
   stale?: boolean;
   pending?: { message: string };
   dismissed?: string[];
@@ -86,20 +88,37 @@ export function reviewProblem(error: unknown) {
   return '요청을 처리하지 못했습니다. 기존 결과를 유지했습니다.';
 }
 
-export async function executeAxTurn(id: string, message: string, answerTo?: string) {
+export async function executeAxTurn(id: string, message: string, answerTo?: string, recover = false) {
   const state = live.get(id);
-  if (!state || state.busy || state.stale || (answerTo && !state.execution)) return;
+  if (!state || state.busy || (state.stale && !recover) || (answerTo && !state.execution)) return;
   const turns = message.trim() ? [...state.turns, turn('user', message)] : state.turns;
   let next: LiveAxReview = { ...state, turns, pending: undefined, busy: true, problem: undefined };
   publish(next);
   try {
-    const session = next.session ?? await openAxSession(await next.loadTarget());
+    let session = next.session;
+    if (recover) {
+      const target = await state.loadTarget();
+      session = await openAxSession(session ? {
+        ...target,
+        siteVersion: session.view.mapping.site_version,
+        sourceVersion: session.view.source.source_version,
+        selection: session.source_selection ?? target.selection,
+        request: session.view.request,
+        existing: session,
+      } : target, true);
+    } else if (!session) {
+      session = await openAxSession(await state.loadTarget());
+    }
     next = { ...next, session };
-    const context_ref = next.execution?.context_ref;
+    const context_ref = recover ? undefined : next.execution?.context_ref;
     const query: AxQuery = message.trim()
       ? { message, ...(context_ref ? { context_ref } : {}), ...(answerTo ? { answer_to: answerTo } : {}) }
       : { tasks: [{ query: '사업지 통합 사전검토', depends_on: [], intent: { path: 'review' } }], ...(context_ref ? { context_ref } : {}) };
     const execution = await api.executeAx(session, query);
+    if (recover && !execution.review) {
+      publish({ ...next, stale: true, busy: false, problem: '새 보고서를 생성하지 못했습니다. 이전 결과를 유지했습니다.' });
+      return;
+    }
     const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
       task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
     const response: AxConversationTurn = {
@@ -108,18 +127,19 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
         status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
         note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),
     };
-    const currentTables = newTasks.filter(task => task.tables.length > 0);
+    const currentTables = execution.results.filter(task => task.tables.length > 0);
     const standalone = [
-      ...(execution.review && !state.execution?.review ? [] : (state.standalone ?? []))
+      ...(recover || (execution.review && !state.execution?.review) ? [] : (state.standalone ?? []))
         .filter(item => !currentTables.some(task => task.query === item.query))
         .map(item => ({ ...item, prior: true })),
       ...currentTables.map(task => ({ id: `${execution.operation_id}-${task.query_id}`,
         query: task.query, tables: task.tables, prior: false })),
     ].slice(-12);
-    publish({ ...next, execution, standalone, busy: false, turns: [...turns, response], approvalOperation: undefined, dismissed: undefined });
+    publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
+      approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });
   } catch (error) {
     const problem = reviewProblem(error);
-    const stale = error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch');
+    const stale = recover || isStaleReview(error);
     publish({ ...next, stale, busy: false, problem, turns: [...turns, turn('peak', problem)] });
   }
 }
@@ -129,18 +149,27 @@ export function dismissAxQuestion(id: string, queryId: string) {
   if (state && !state.busy) publish({ ...state, dismissed: [...(state.dismissed ?? []), queryId] });
 }
 
-export function restartAxReview(id: string) {
-  const state = live.get(id);
-  if (!state || state.busy) return;
-  publish({ ...state, session: undefined, execution: undefined, standalone: undefined, stale: false, alternative: undefined, dismissed: undefined });
-  void executeAxTurn(id, '');
+function isStaleReview(error: unknown) {
+  return error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch');
 }
 
-export async function applyAxAlternative(id: string, task: AxTask) {
+export function restartAxReview(id: string) {
+  void executeAxTurn(id, '', undefined, true);
+}
+
+export function eligibleAxApproval(state: LiveAxReview | undefined, task: AxTask, table: AxTable) {
+  const approval = table.approval;
+  if (!approval || !state?.session || state.stale || state.alternative || task.presentation_only ||
+      !['partial', 'supported', 'solved', 'all_feasible'].includes(task.status) ||
+      !state.execution?.results.includes(task) || !task.tables.includes(table)) return;
+  return ('preview_intent' in approval ? approval.event_version === state.session.event_version
+    : matchesRiskBaseline(approval.baseline, state.session)) ? approval : undefined;
+}
+
+export async function applyAxAlternative(id: string, task: AxTask, table: AxTable) {
   const state = live.get(id);
-  if (!state || !state.session || state.busy || state.stale || state.alternative ||
-      !state.execution?.results.includes(task)) return;
-  const approval = task.result?.approval;
+  if (!state?.session || state.busy) return;
+  const approval = eligibleAxApproval(state, task, table);
   if (!approval || !window.confirm('이 대안을 별도 검토 세션에 적용할까요?')) return;
   const key = approval.candidate_hash;
   const operation = state.approvalOperation?.key === key ? state.approvalOperation.id : crypto.randomUUID();
@@ -151,15 +180,15 @@ export async function applyAxAlternative(id: string, task: AxTask) {
     if ('preview_intent' in approval) {
       alternative = await api.applyAxDevelopment(state.session, approval, operation);
     } else {
-      const { baseline, operation_id } = approval.operation;
-      alternative = await api.reverseApply(state.session, baseline, operation_id, approval.candidate_hash);
+      const { baseline, operation_id } = approval;
+      alternative = await api.reverseApply(state.session, baseline, operation_id, approval.candidate_hash, { allowScopedResult: true });
     }
     publish({ ...next, busy: false, problem: undefined,
       alternative: { ...alternative, source_selection: state.session.source_selection },
       turns: [...state.turns, turn('peak', '별도 검토 세션에 대안을 적용했습니다.')] });
   } catch (error) {
     publish({ ...next, busy: false, problem: reviewProblem(error),
-      stale: error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch') });
+      stale: isStaleReview(error) });
   }
 }
 
@@ -167,6 +196,6 @@ export function continueAxAlternative(id: string) {
   const state = live.get(id);
   if (!state?.alternative || state.busy) return;
   publish({ ...state, session: state.alternative, alternative: undefined, execution: undefined, standalone: undefined,
-    approvalOperation: undefined, dismissed: undefined });
+    appliedContext: true, approvalOperation: undefined, dismissed: undefined });
   void executeAxTurn(id, '');
 }

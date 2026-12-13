@@ -81,6 +81,7 @@ def adjust(reverse, context, envelope, operation_id, intent):
     status = result['status']
     detail = envelope['view']['result'].get('unavailable_metrics', {}).get(METRIC, {})
     candidate_hash = result.get('candidate_hash')
+    approval = dict(operation, candidate_hash=candidate_hash) if candidate_hash else None
     comparison = (delta_rows(p33_timing(result.get('baseline_impact'))['metrics'],
                              p33_timing(result['candidate'])['metrics'])
                   if result.get('candidate') else [])
@@ -106,10 +107,10 @@ def adjust(reverse, context, envelope, operation_id, intent):
         reverse_results=[dict(kind='sale_price', row_id=row['id'], terms=search, status=status,
                               analysis_status='supported', assumption_origin='explicit_user_scenario',
                               scope='existing_p33_candidate_comparison', comparison=comparison,
-                              association_burden=burden)] if comparison and candidate_hash and
+                              association_burden=burden, approval=approval)] if comparison and candidate_hash and
                               status in ('solved', 'all_feasible') else [],
         association_burden=burden,
-        approval=dict(operation, candidate_hash=candidate_hash) if candidate_hash else None,
+        approval=approval,
     )
 
 

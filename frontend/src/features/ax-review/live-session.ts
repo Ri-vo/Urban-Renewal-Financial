@@ -1,6 +1,7 @@
 import { ApiError, createApiClient, loadProject } from '../../api';
-import { requestSchema, selectable, type ReviewRequest, type Session, type SourceSelection } from '../../contracts';
+import { requestSchema, selectable, selectionSchema, type ReviewRequest, type Session, type SourceSelection } from '../../contracts';
 import { read as readManagement } from '../project-management/live';
+import { sameJson } from '../project-management/finance-boundary';
 import { managementAtlasReference } from '../../shared/design/management-model';
 
 const api = createApiClient();
@@ -23,15 +24,19 @@ function matchesTarget(session: Session, target: AxSessionTarget) {
     (target.sourceVersion === undefined || target.sourceVersion === view.source.source_version);
 }
 
-export async function openAxSession(target: AxSessionTarget): Promise<Session> {
+export async function openAxSession(target: AxSessionTarget, recover = false): Promise<Session> {
   if (target.existing && matchesTarget(target.existing, target)) {
     try {
       const refreshed = await api.refresh(target.existing);
-      if (refreshed.event_version !== target.existing.event_version ||
-          refreshed.view.request_sequence !== target.existing.view.request_sequence) {
+      const changed = refreshed.event_version !== target.existing.event_version ||
+        refreshed.view.revision !== target.existing.view.revision ||
+        refreshed.view.request_sequence !== target.existing.view.request_sequence;
+      if ((!recover && changed) ||
+          (recover && !sameJson(refreshed.view.request, target.request ?? target.existing.view.request))) {
         throw new ApiError('binding_mismatch', 409);
       }
-      return { ...refreshed, source_selection: target.existing.source_selection };
+      if (!recover || changed) return { ...refreshed, source_selection: target.existing.source_selection };
+      // When the cached binding was rejected without a change, recreate it through source resolution.
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 404)) throw error;
     }
@@ -48,17 +53,17 @@ export async function openAxSession(target: AxSessionTarget): Promise<Session> {
       (target.sourceVersion && source.source_version !== target.sourceVersion)) {
     throw new ApiError('binding_mismatch', 409);
   }
-  const selection = target.selection ?? {
+  const selection = selectionSchema.parse(target.selection ?? {
     source_case: 'recorded', catalog_id: source.project_review?.catalog_id, site_id: target.siteId,
     source_snapshot: target.snapshot, use_fallback: false, confirm_assumptions: true,
-  };
+  });
   const created = await api.select(selection);
   try {
     if (!matchesTarget(created, target) || created.view.mapping.plan_site_id !== target.siteId ||
         created.view.mapping.site_version !== record.version || created.view.source.source_version !== source.source_version) {
       throw new ApiError('binding_mismatch', 409);
     }
-    if (!target.request) return created;
+    if (!target.request || sameJson(target.request, created.view.request)) return created;
     if (target.request.plan.site_id !== target.siteId || target.request.scenario.site_id !== target.siteId ||
         target.request.plan.plan_id !== created.view.request.plan.plan_id ||
         target.request.scenario.scenario_id !== created.view.request.scenario.scenario_id) {

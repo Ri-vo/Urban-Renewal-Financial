@@ -39,16 +39,23 @@ ROUTING_SCHEMA = obj({'routes': array(ROUTE_ITEM)})
 
 DECOMPOSITION_PROMPT = """Split the user's CURRENT project request into at most five independent
 business tasks. Do not select executors. Keep analyses of the same condition change together,
-including its economic, risk and association impacts. Keep unrelated and unsupported requests.
+including its economic, risk and association impacts. A single request to display several
+parts of the same retained report is one presentation task. Keep unrelated and unsupported requests.
 Never drop a task to fit the limit; if more than five tasks are required, output the full list
 so the server can reject it. Use q1, q2, ... and c1, c2, ... IDs. Every source_quotes item and
 condition quote must be copied verbatim from the original. Preserve explicit changes, fixed
 current values, explicit numeric fixed values, ranges, negations and conditional requirements.
+Use kind=fixed for unchanged current values (e.g. 일반분양가는 현재 그대로 두고).
+Use kind=fixed_value only when the user quotes a specific numerical value to keep fixed.
+Use kind=explicit for a change to a new value (e.g. 공사비를 ㎡당 260만원으로 바꿔),
+even though the new value is stated numerically. Keep contradictory constraints on the same
+condition change in the same task so the controller can detect the conflict.
 Use condition_refs on every affected task, not unrelated tasks. Field is a semantic name,
 not an executor: use sale_price, construction_cost, total_units, general_sale_units,
 construction_duration, interest_rate, finance_cost, schedule, development_scale, housing_units,
 or the explicit development/economic field name (including goal, search_bounds,
-allowed_variables and alternatives); use unknown if unsure. Ordinary requested analysis
+allowed_variables and alternatives); use unknown if unsure. Use total_units for
+총세대수 and assumed_total_gfa_m2 for a specified total gross floor area (연면적). Ordinary requested analysis
 purposes are not input conditions.
 The optional context identifies retained results. Only quote text from the current request.
 depends_on means the task needs a prior task's actual result, not simply a shared topic.
@@ -62,7 +69,10 @@ empty string otherwise), clarification (empty unless ambiguous). Use the origina
 and referenced conditions as well as the subquery. The intent object uses the existing
 single-intent keys and units. Do not add a path or input to simulate an unsupported function.
 out_of_scope is unrelated to URF; unsupported is related but outside implemented scope;
-ambiguous requires clarification. Never auto-apply or assert approval or member allocation.
+ambiguous requires clarification. An otherwise supported change with an unspecified
+amount or target is ambiguous (e.g. 공사비를 좀 낮춰 줘), rather than unsupported.
+Requests for actual financing approval or legal predictions are related but unsupported.
+Never auto-apply or assert approval or member allocation.
 evidence is additionally permitted for the selected project's retained evidence only:
 intent_json has path=evidence and required_fields, no catalog_id. Allowed fields are provided
 by the server. No arbitrary project/row IDs, new DB access, legal predictions, actual IRR,
@@ -80,7 +90,15 @@ an index to surface that unresolved state; an older alternative can be explicitl
 re-selected only when the user identifies it. Same-request new alternatives must use
 their dependency reference. Do not restate a retained alternative as a new scenario.
 For the complete median benchmark sample select contract_benchmark_population; for
-the three closest by total gross floor area select contract_benchmark_cohort. General-sale
+the three closest by total gross floor area select contract_benchmark_cohort using
+{"path":"review","result_scope":"previous_report","table_ids":["contract_benchmark_cohort"]}.
+Do not specify row_number for several rows or a whole table.
+For "이 보고서의 공사비 근거 표를 보여 줘" with a retained report, select
+table_ids ["contract_benchmark", "contract_cost_cases"] without a row_number.
+A request to create or examine a new development-plan option uses path=preliminary.
+Use result_scope=candidate only when a specific prior or dependent option is referenced. For a view of existing legal
+grounds select legal_evidence from a retained report; without a report use path=review.
+General-sale
 quantity evidence is development_quantity_evidence; observed FAR is legal_observations;
 conditional limits are legal_constraints; missing economic metrics are risk_metric_gaps.
 Use previous_report for these retained tables when available. For an individual retained
@@ -123,6 +141,7 @@ def validate_decomposition(raw, message):
             or len(conditions) > 32):
         raise _bad()
     cids, qids = set(), set()
+    normalized_conditions = []
     for c in conditions:
         if (not isinstance(c, dict) or set(c) != {'id', 'kind', 'field', 'quote'}
                 or not _string(c['id'], 16) or not re.fullmatch(r'c[1-9][0-9]*', c['id'])
@@ -130,6 +149,13 @@ def validate_decomposition(raw, message):
                 or not _string(c['field'], 80) or not _string(c['quote']) or c['quote'] not in message):
             raise _bad()
         cids.add(c['id'])
+        # Correct only an unambiguous quoted unit price followed by a change verb.
+        # The exact amount still has to pass the typed intent validation.
+        if (c['kind'] == 'fixed_value' and c['field'] in ('construction_cost', 'construction_rate_krw_m2')
+                and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:만\s*)?원(?:으로|로)\s*'
+                              r'(?:바꿔|바꿨을 때|변경해|변경할 때|변경했을 때)(?:\s|[.,?!]|$)', c['quote'])):
+            c = dict(c, kind='explicit')
+        normalized_conditions.append(c)
     used = set()
     for q in queries:
         if (not isinstance(q, dict) or set(q) != {'id', 'query', 'source_quotes', 'condition_refs', 'depends_on'}
@@ -152,7 +178,7 @@ def validate_decomposition(raw, message):
             raise _bad()
         ordered.extend(ready)
         done.update(q['id'] for q in ready)
-    return dict(raw, queries=ordered)
+    return dict(raw, conditions=normalized_conditions, queries=ordered)
 
 
 def decompose(message, context=None):
@@ -232,6 +258,10 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
         field = c['field']
         if path == 'preliminary':
             field = {'general_sale_units': 'general_sale'}.get(field, field)
+            if field == 'housing_units' and re.search(r'총\s*세대\s*수', c['quote']):
+                field = 'total_units'
+            if field == 'development_scale' and '연면적' in c['quote'] and '용적률' not in c['quote']:
+                field = 'assumed_total_gfa_m2'
         if c['kind'] == 'fixed_value':
             wire_field = 'general_sale_units' if field == 'general_sale' else field
             if (path not in ('preliminary', 'diagnose', 'adjust')
@@ -267,8 +297,17 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             if path in ('review', 'comparables', 'evidence'):
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
             if path == 'preliminary':
-                field = {'general_sale_units': 'general_sale'}.get(field, field)
                 represented = field in (intent.get('conditions') or {})
+                if represented and field == 'assumed_total_gfa_m2':
+                    area = re.search(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:㎡|m²|m2)', c['quote'], re.IGNORECASE)
+                    if area:
+                        requested = Decimal(area[1].replace(',', ''))
+                        try:
+                            supplied = Decimal(intent['conditions'][field])
+                        except ArithmeticError:
+                            raise _bad() from None
+                        if supplied != requested:
+                            raise _bad()
             else:
                 grid = intent.get('search_bounds', {})
                 scenarios = intent.get('alternatives', [])
@@ -290,13 +329,17 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
                     won = re.search(r'평당\s*([0-9][0-9,]*(?:[.][0-9]+)?)\s*만\s*원', quote)
                     million = re.search(r'([0-9]+(?:[.][0-9]+)?)\s*million\s*(?:KRW)?\s*(?:per|/)\s*pyeong',
                                         quote, re.IGNORECASE)
-                    match = won or million
+                    sqm = re.search(r'(?:㎡|m²|m2)\s*당\s*(?:공사비[를는가]?\s*)?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*)?원',
+                                    quote, re.IGNORECASE)
+                    match = won or million or sqm
                     if match:
                         value = match[1].replace(',', '')
                         if len(value) > 18:
                             raise _bad()
-                        amount = Decimal(value) * (10000 if won else 1000000)
-                        expected = int((amount * Decimal('0.3025')).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+                        factor = 10000 if won else 1000000 if million else 10000 if sqm[2] else 1
+                        amount = Decimal(value) * factor
+                        conversion = Decimal('0.3025') if won or million else Decimal(1)
+                        expected = int((amount * conversion).quantize(Decimal(1), rounding=ROUND_HALF_UP))
                         if intent.get('construction_rate_krw_m2') != str(expected):
                             raise _bad()
             if field == 'unknown':

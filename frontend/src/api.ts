@@ -11,7 +11,7 @@ import {
   comparisonSchema, deletionSchema, healthSchema, quantityResultSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, ReviewRequest, Session, SourceCase, SourceSelection } from './contracts';
-import { matchesComparison, matchesRegulatorySourceBinding } from './state';
+import { matchesComparison, matchesRegulatorySourceBinding, reviewState } from './state';
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
@@ -284,14 +284,17 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         response.baseline.run_id === baseline.run_id && response.operation_id === operation_id);
       return response;
     },
-    async reverseApply(session: Session, baseline: RiskBaseline, operation_id: string, candidate_hash: string) {
+    async reverseApply(session: Session, baseline: RiskBaseline, operation_id: string, candidate_hash: string,
+      { allowScopedResult = false } = {}) {
       checkBinding(matchesRiskBaseline(baseline, session));
       const alternative = await request(sessionSchema, sessionPath(session) + '/reverse/apply', undefined,
         'POST', { baseline, operation_id, candidate_hash, confirmed: true });
       checkBinding(alternative.session_id !== session.session_id &&
         alternative.view.snapshot_id === session.view.snapshot_id &&
         alternative.view.mapping.site_id === session.view.mapping.site_id &&
-        alternative.view.result?.status === 'calculated');
+        alternative.view.mapping.site_version === session.view.mapping.site_version &&
+        alternative.event_version === 0 &&
+        (alternative.view.result?.status === 'calculated' || (allowScopedResult && reviewState.currentScopedResult(alternative))));
       return alternative;
     },
     async diagnoseRatio(session: Session, evidence: RatioEvidenceInput, signal?: AbortSignal) {

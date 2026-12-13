@@ -105,3 +105,31 @@ def test_bound_structured_review_over_http(server):
     assert result['context_ref']
     assert len(result['review']['report']['sections']) == 8
     assert call(server, path, dict(body, expected_review=dict(binding, event_version=99)), status=409) == 'risk_baseline_changed'
+
+
+def test_explicit_sqm_price_is_not_a_fixed_value_and_rejects_another_amount():
+    from services.ax.query import structured_route, validate_decomposition
+
+    quote = '㎡당 공사비를 260만원으로 바꿨을 때'
+    task = dict(id='q1', query=quote, source_quotes=[quote], condition_refs=['c1'], depends_on=[])
+    condition = dict(id='c1', kind='fixed_value', field='construction_cost', quote=quote)
+    data = validate_decomposition(dict(objective=quote, conditions=[condition], queries=[task]), quote)
+    assert data['conditions'][0]['kind'] == 'explicit'
+    for rate, expected in [('2600000', 'routable'), ('260000', 'failed')]:
+        route = structured_route(dict(path='diagnose', construction_rate_krw_m2=rate), task,
+                                 data['conditions'], quote, set())
+        assert route['disposition'] == expected
+
+
+def test_preliminary_binds_total_units_and_stated_area_to_the_existing_fields():
+    from services.ax.query import structured_route
+
+    conditions = [
+        dict(kind='fixed', field='housing_units', quote='총세대수를 그대로 두고'),
+        dict(kind='explicit', field='development_scale', quote='연면적 145000㎡'),
+    ]
+    for area, expected in [('145000', 'routable'), ('140000', 'failed')]:
+        route = structured_route(dict(path='preliminary', fixed=['total_units'],
+                                     conditions=dict(assumed_total_gfa_m2=area)),
+                                 dict(id='q1'), conditions, '', set())
+        assert route['disposition'] == expected

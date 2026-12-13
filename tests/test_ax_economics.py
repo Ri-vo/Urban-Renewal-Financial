@@ -101,6 +101,16 @@ def test_confirmed_rate_preview_uses_existing_apply_and_preserves_baseline():
     result = calculate(candidate, binding(candidate))
     ref = store.reverse.baseline(sid)['baseline']
     approval = store.reverse.register_ax_preview(ref, 'ax-preview-test', candidate, result)
+    from services.ax.review import task_tables
+    scenario = dict(kind='interest_rate', status='supported', assumption_origin='explicit_user_scenario',
+                    comparison=delta_rows({'finance_cost': '100'}, {'finance_cost': '101'}),
+                    approval=approval)
+    diagnosis = dict(path='diagnose', binding=dict(run=ref), sensitivity_results=[
+        dict(scenario, approval=None), scenario, dict(scenario, stale=True)])
+    tables = task_tables(dict(result=diagnosis))
+    assert [(table['id'], table.get('approval')) for table in tables] == [
+        ('alternative_1', None), ('alternative_2', approval)]
+    assert all('approval' not in table for table in task_tables(dict(result=dict(referenced_result=diagnosis))))
     with pytest.raises(SessionError, match='application_not_available'):
         store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=False))
     applied = store.reverse.dispatch(sid, 'apply', dict(approval, confirmed=True))

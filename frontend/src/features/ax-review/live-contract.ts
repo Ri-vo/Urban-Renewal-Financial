@@ -11,36 +11,43 @@ export const axBinding = z.object({
   revision: z.number().int().nonnegative(), source_snapshot: hash,
 });
 const sectionUpdates = z.record(z.string(), z.object({ stale: z.boolean(), status: z.string() }));
+const developmentApproval = z.object({
+  path: z.literal('preliminary_apply'), preview_intent: z.looseObject({ path: z.literal('preliminary') }),
+  event_version: z.number().int().nonnegative(), scope: z.string(), candidate_hash: hash,
+});
+const reverseFields = { baseline: riskBaselineSchema, operation_id: z.string().regex(/^[a-zA-Z0-9_-]{1,96}$/) };
+const approvalSchema = z.union([
+  developmentApproval,
+  z.strictObject({ ...reverseFields, candidate_hash: hash }),
+]);
+export type AxApproval = z.infer<typeof approvalSchema>;
 export const tableSchema = z.object({
   id: z.string(), title: z.string(), rows: z.array(row),
   display_columns: z.array(z.object({ key: z.string(), label: z.string() })).optional(),
   note: z.string().optional(), display_status: z.string().optional(), display_reason: z.string().optional(),
+  approval: approvalSchema.optional(),
 });
 export const reportSchema = z.object({
   title: z.string(), tables: z.array(tableSchema),
   sections: z.array(z.object({ id: z.string(), title: z.string(), table_ids: z.array(z.string()) })),
   charts: z.array(z.object({
     id: z.string(), title: z.string(), table_id: z.string(), kind: z.enum(['line', 'scatter']),
-    x_unit: z.string(), y_unit: z.string(),
+    x_unit: z.string(), y_unit: z.string(), scope: z.string().optional(),
     points: z.array(z.object({x: z.union([z.string(), z.number()]), y: decimal})),
   })),
-  selection: z.object({ complete: z.boolean(), omitted_section_ids: z.array(z.string()) }).optional(),
+  selection: z.object({
+    complete: z.boolean(), row_number: z.number().int().positive().nullish(),
+    omitted_section_ids: z.array(z.string()),
+  }).optional(),
 });
 export const balancePeriodsSchema = z.array(z.object({
   month: z.union([z.string(), z.number()]).transform(String), closing_cash: decimal, cash_deficit: decimal,
 }));
-const developmentApproval = z.object({
-  path: z.literal('preliminary_apply'), preview_intent: z.looseObject({ path: z.literal('preliminary') }),
-  event_version: z.number().int(), scope: z.string(), candidate_hash: hash,
-});
-const reverseApproval = z.object({
-  operation: z.object({ baseline: riskBaselineSchema, operation_id: z.string() }), candidate_hash: hash,
-});
 const taskPayload = z.looseObject({
   status: z.string().optional(), operation_id: z.string().optional(),
   report: reportSchema.optional(), snapshot_hash: hash.optional(),
   section_updates: sectionUpdates.optional(),
-  approval: z.union([developmentApproval, reverseApproval]).nullish(),
+  approval: approvalSchema.nullish(),
 });
 export const axExecutionSchema = z.object({
   schema_version: z.literal('ax-composite-1'), operation_id: z.string(), context_ref: token,
@@ -64,6 +71,7 @@ export const axAppliedSchema = z.object({
 });
 export type AxExecution = z.infer<typeof axExecutionSchema>;
 export type AxReport = z.infer<typeof reportSchema>;
+export type AxChart = AxReport['charts'][number];
 export type AxTable = z.infer<typeof tableSchema>;
 export type AxTask = AxExecution['results'][number];
 export type DevelopmentApproval = z.infer<typeof developmentApproval>;

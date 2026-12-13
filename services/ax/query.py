@@ -393,6 +393,15 @@ _FIXED_FIELD_PATTERNS = (
     ('housing_units', r'주택형\s*배분|평형\s*배분|housing\s*units'),
 )
 _RANGE_RE = re.compile(r'부터|까지|~|간격|\bto\b|\bfrom\b', re.IGNORECASE)
+_GOAL_METRIC_PATTERNS = {
+    'construction_cost_coverage_ratio': re.compile(r'충당률|충당|coverage', re.IGNORECASE),
+    'construction_and_financing_cost_coverage_ratio': re.compile(r'충당률|충당|coverage', re.IGNORECASE),
+    'scoped_margin_before_finance': re.compile(r'차액|마진|margin', re.IGNORECASE),
+    'scoped_margin_after_finance': re.compile(r'차액|마진|margin', re.IGNORECASE),
+    'additional_funding_required': re.compile(r'추가\s*(?:조달|자금)|조달\s*필요|additional\s*funding', re.IGNORECASE),
+    'pre_financing_max_cash_shortfall': re.compile(r'자금\s*부족|부족액|shortfall', re.IGNORECASE),
+    'maximum_cash_deficit': re.compile(r'자금\s*부족|부족액|deficit', re.IGNORECASE),
+}
 
 
 def _extract_implied_fixed_fields(source_quotes):
@@ -647,11 +656,21 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 verified = True
         else:
             if 'construction_cost' in fields and not rate_match:
-                if not ({'construction_total_krw', 'construction_rate_krw_m2'} & (intent.keys() | grid.keys())):
+                total_cost = bool(re.search(
+                    r'총\s*(?:공사비|도급비)|전체\s*(?:공사비|도급비)|total\s*construction\s*cost',
+                    quote, re.IGNORECASE,
+                ))
+                required_keys = (
+                    {'construction_total_krw'} if total_cost
+                    else {'construction_total_krw', 'construction_rate_krw_m2'}
+                )
+                if not (required_keys & (intent.keys() | grid.keys())):
                     raise _bad()
                 expected_krw = _parse_krw_amount(quote)
-                if expected_krw is not None and 'construction_total_krw' in intent:
-                    if intent['construction_total_krw'] != str(expected_krw):
+                if expected_krw is not None:
+                    if total_cost and 'construction_total_krw' not in intent:
+                        raise _bad()
+                    if 'construction_total_krw' in intent and intent['construction_total_krw'] != str(expected_krw):
                         raise _bad()
                 verified = True
             if 'sale_price' in fields:
@@ -672,9 +691,13 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 verified = True
 
         if not verified:
-            # C2 safeguard: only allow legitimate goal, search-bound/allowed-variable, or selector quotes.
-            if (set(intent) & {'goal', 'goals'}
-                    and re.search(r'이상|이하|목표|달성|충당|마진|자금|부족|>=|<=|%', quote)):
+            # C2/R1 safeguard: only allow legitimate goal, search-bound/allowed-variable, or selector quotes.
+            goal_rules = intent.get('goals') or ([intent['goal']] if intent.get('goal') else [])
+            if (goal_rules
+                    and any(isinstance(rule, dict) and rule.get('metric') in _GOAL_METRIC_PATTERNS
+                            and _GOAL_METRIC_PATTERNS[rule['metric']].search(quote)
+                            for rule in goal_rules)
+                    and re.search(r'이상|이하|목표|달성|충족|>=|<=', quote)):
                 verified = True
             elif ((grid or intent.get('allowed_variables'))
                     and re.search(r'범위|간격|부터|까지|허용|조정\s*가능', quote)):

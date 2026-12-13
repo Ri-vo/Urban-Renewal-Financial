@@ -395,7 +395,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           : '초기 사업수지 산정을 완료하지 못했습니다. 필수 입력을 확인한 뒤 다시 산정하세요.';
       }
     }
-    const validBaseline = reviewState.hasValidPreFinancingBaseline(active);
+    const validBaseline = reviewState.hasComparableBaseline(active);
     baseline.current = validBaseline ? structuredClone(active.view.request) : null;
     initialCostReference.current = undefined;
     baselinePlan.current = capturePlan(active, structuredClone(active.view.request), quantityForPlan(active));
@@ -527,7 +527,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const current = retained ?? await calculateRun(await api.command(base, { operation: 'restore', request }), base.view);
       if (initialRequest) {
         const expected = constructionAmount(initialRequest), actual = constructionAmount(current.view.request);
-        if (!reviewState.hasValidPreFinancingBaseline(current) || !expected || !actual ||
+        if (!reviewState.hasComparableBaseline(current) || !expected || !actual ||
             expected.kind !== actual.kind || expected.amount !== actual.amount) throw new ApiError('binding_mismatch');
       }
       const reply = await api.compare(current, alternative);
@@ -633,7 +633,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       setCalculating(false);
     }
     const eligible = !baseline.current
-      && reviewState.hasValidPreFinancingBaseline(reply)
+      && reviewState.hasComparableBaseline(reply)
       && !reply.view.request.plan.plan_id.startsWith('rebound-plan-');
     const initial = initialCostReference.current ?? baselinePlan.current?.request;
     const initialAmount = constructionAmount(initial);
@@ -751,9 +751,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const canCalculate = reviewState.canCalculate(session, {
     busy, needsRefresh, footprintValid: !developmentDirty && !housingPricesDirty && (!pendingFootprint || validFootprint(footprint, project ? 4 : 1)),
   }, screeningTemplate.current);
-  const canCompare = !busy && !needsRefresh && !!baseline.current && !!(currentResult || scopedResult) &&
+  const canCompare = !busy && !needsRefresh && !!baseline.current && reviewState.hasComparableBaseline(displayedSession) && !draftBlocked &&
     !session?.view.request.plan.plan_id.startsWith('rebound-plan-');
-  const canEstablishBaseline = !draftBlocked && !needsRefresh && reviewState.hasValidPreFinancingBaseline(displayedSession);
+  const canEstablishBaseline = !draftBlocked && !needsRefresh && !busy && !session?.view.request.plan.plan_id.startsWith('rebound-plan-') && reviewState.hasComparableBaseline(displayedSession);
+  function establishComparisonBaseline() {
+    if (!canEstablishBaseline || !session) return;
+    if (pair) void release(pair.baseline);
+    baseline.current = structuredClone(session.view.request);
+    initialCostReference.current = undefined;
+    baselinePlan.current = capturePlan(session, baseline.current, quantityForPlan(session));
+    setPair(null); setReviewKey(key => key + 1);
+    setMessage('현재 산정 조건을 기준안으로 저장했습니다. 대안을 수정하고 비교하세요.');
+  }
   const historicalDecision = !!review.decision && (decisionInherited || !decisionBasis ||
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
@@ -1134,16 +1143,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <button type="button" className="cv-link-button" aria-haspopup="dialog" onClick={event => setConstructionDisclosureOpener(event.currentTarget)}>도급 공시 조회</button>
           <button type="button" className="cv-link-button" aria-haspopup="dialog" onClick={event => setPfEvidenceOpener(event.currentTarget)}>PF 공시 근거</button>
           {(currentResult || scopedResult) && !draftBlocked && <button type="button" className="cv-link-button" disabled={busy || needsRefresh || !canEstablishBaseline}
-            title={!canEstablishBaseline ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정된 후 기준안으로 설정할 수 있습니다.' : undefined}
-            onClick={() => {
-              if (!canEstablishBaseline) return;
-              if (pair) void release(pair.baseline);
-              baseline.current = structuredClone(session!.view.request);
-              initialCostReference.current = undefined;
-              baselinePlan.current = capturePlan(session!, baseline.current, quantityForPlan(session!));
-              setPair(null); setReviewKey(key => key + 1);
-              setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
-            }}>현재 조건을 기준안으로 설정</button>}
+            title={!canEstablishBaseline ? '비교 가능한 산정 지표가 하나 이상 필요합니다.' : undefined}
+            onClick={establishComparisonBaseline}>현재 조건을 기준안으로 설정</button>}
         </div>}
       </div>
       {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><div className="pf-scenario-cards" role="group" aria-label="분석 유형">{scenarioKinds.map(kind => <button key={kind.key} type="button" aria-pressed={activeScenarioTab === kind.key}
@@ -1157,7 +1158,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
 
       </div>
       {activeFinanceTab !== 'scenario' && session && (currentResult || scopedResult) && !baseline.current && !canEstablishBaseline && !busy && (
-        <p className="pf-entry-note">현재 일부 항목만 산정되었습니다. 일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정되어야 기준안이 확정되고 비교가 활성화됩니다.</p>
+        <p className="pf-entry-note">비교 가능한 산정 지표가 없습니다. 상세 조건에서 공사비 또는 분양 수입 등 필요한 항목을 확인하세요.</p>
       )}
       {!session && !saved && <div className="pf-entry-empty"><strong>아직 산정된 사업수지가 없습니다.</strong><span>사업지를 연결하거나 직접 조건을 입력한 뒤 산정하세요. 확인되지 않은 조건은 임의로 채우지 않습니다.</span></div>}
       {session && !currentResult && !scopedResult && !busy && entryMode==='assumed' && caseName==='manual' && <p className="pf-entry-note">공사비를 입력하고 상세 조건에서 분양가, 사업비, 수납·지급·금융비용 일정을 확인한 뒤 산정하세요.</p>}
@@ -1232,6 +1233,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         lastRun={lastRun} calculating={calculating}
         baselineConfigured={!!baseline.current}
         ready={canCompare}
+        onEstablishBaseline={canEstablishBaseline ? establishComparisonBaseline : undefined}
         onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />
 
     </div>

@@ -10,6 +10,8 @@ import {
   sourceName, spatialEvalStatusLabels, spatialLayerLabels, spatialRelationLabels,
 } from '../screening/evidence-copy';
 import { formatDotDate } from '../screening/screening-presentation';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
+import { regulationLayerDescription, regulationMatchDescription } from '../screening/regulation-glossary';
 import { evidenceProblem, sourceProblem } from '../site-selection/candidate-copy';
 import {
   isFinanceEvidenceApplied, isSpatialEvidenceApplied,
@@ -584,7 +586,7 @@ function SpatialCategory({
     <div className="peak-reader-section-stack">
       <div className="peak-reader-section-head">
         <h3>공간 규제 조회 근거</h3>
-        <p className="peak-reader-muted">조회 범위 기준의 도형 교차 기록이며 법적 적합성·사업 전역 확정 판정이 아닙니다.</p>
+        <p className="peak-reader-muted">법적 적합성·사업 전역 확정 판정이 아닙니다.</p>
       </div>
       {scopes.map(groups => {
         const group = groups[0];
@@ -600,7 +602,7 @@ function SpatialCategory({
                 <tbody>
                   {group.layers.map(layer => (
                     <tr key={layer.key}>
-                      <th scope="row">{spatialLayerLabels[layer.key]}</th>
+                      <th scope="row"><RegulationTooltip label={spatialLayerLabels[layer.key]} description={regulationLayerDescription(layer.key)} /></th>
                       <td>{spatialEvalStatusLabels[layer.status]}</td>
                       <td>{layer.reasons.map(regulatoryReasonLabel).join(' · ') || '근거 없음'}</td>
                     </tr>
@@ -639,9 +641,9 @@ function SpatialCategory({
                               const noticeUrl = evidenceUrl(m.notice?.url);
                               return (
                                 <li key={idx}>
-                                  <strong>{m.label || spatialLayerLabels[layer.key]}</strong>
+                                  <strong><RegulationTooltip label={m.label || spatialLayerLabels[layer.key]} description={m.label ? regulationMatchDescription(layer.key, m.label) : regulationLayerDescription(layer.key)} /></strong>
                                   {m.code && <span> ({m.code})</span>}
-                                  {m.relation && <span> · {spatialRelationLabels[m.relation] ?? m.relation}</span>}
+                                  {m.relation && m.relation !== 'overlap' && <span> · {spatialRelationLabels[m.relation] ?? m.relation}</span>}
                                   {layer.status === 'partial_coverage' && <span> · 부분 범위 관측</span>}
                                   {m.notice?.label && (
                                     <span> · {noticeUrl
@@ -673,7 +675,7 @@ function SpatialCategory({
 
                       return (
                         <tr key={idx}>
-                          <th scope="row">{spatialLayerLabels[layer.key]}</th>
+                          <th scope="row"><RegulationTooltip label={spatialLayerLabels[layer.key]} description={regulationLayerDescription(layer.key)} /></th>
                           <td>
                             {resultNode}
                           </td>
@@ -684,39 +686,26 @@ function SpatialCategory({
               ))}
             </table>
 
-            {groups.map(query => (
-              <details key={query.groupKey} className="peak-reader-details">
-                <summary>{[...new Set(query.layers.map(layer => spatialLayerLabels[layer.key]))].join(' · ')} 조회 근거</summary>
-                {query.partialReasons.length > 0 && (
-                  <p className="peak-reader-muted">조회 제한: {query.partialReasons.map(regulatoryReasonLabel).join(' · ')}</p>
-                )}
-                {query.truncated && (
-                  <p className="peak-reader-muted">일부 결과 생략{query.omittedFeatures != null && ' · ' + query.omittedFeatures + '건'}</p>
-                )}
-                <dl className="peak-reader-provenance">
-                  {query.parcelEdition && <div><dt>필지 판본</dt><dd>{query.parcelEdition}</dd></div>}
-                  {query.datasetEdition && <div><dt>자료 판본</dt><dd>{query.datasetEdition}</dd></div>}
-                  {query.referenceDate && <div><dt>기준일</dt><dd>{query.referenceDate}</dd></div>}
-                  {query.observedAt && <div><dt>조회 시각</dt><dd>{query.observedAt}</dd></div>}
-                  {query.sourceUrl && <div><dt>원문 출처</dt><dd><a href={query.sourceUrl} target="_blank" rel="noopener noreferrer">출처 열기 ↗</a></dd></div>}
-                </dl>
-                {query.references.length > 0 && (
-                  <ul className="peak-reader-clean-list">
-                    {query.references.map((ref, idx) => {
-                      const rUrl = evidenceUrl(ref.source_document_url ?? ref.source_url);
-                      return (
-                        <li key={idx}>
-                          {ref.scope ? (queryScopeLabels[ref.scope] ?? ref.scope) : '참조'}
-                          {[ref.reference_date, ref.source_edition, ref.source_record, ref.parcel_edition, ref.pnu]
-                            .filter(Boolean).map((value, index) => <span key={index}> · {value}</span>)}
-                          {rUrl && <> · <a href={rUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></>}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </details>
-            ))}
+            {groups.map(query => {
+              const urls = [...new Set([evidenceUrl(query.sourceUrl), ...query.references.map(ref =>
+                evidenceUrl(ref.source_document_url ?? ref.source_url))].filter((url): url is string => Boolean(url)))];
+              return (
+                <div key={query.groupKey} className="peak-reader-muted">
+                  {[...new Set(query.layers.map(layer => spatialLayerLabels[layer.key]))].join(' · ')}
+                  {urls.map((url, index) => (
+                    <span key={url}> · <a href={url} target="_blank" rel="noopener noreferrer"
+                      aria-label={`규제 자료 출처 ${index + 1} 열기 (새 탭)`}>출처{urls.length > 1 ? ` ${index + 1}` : ''} ↗</a></span>
+                  ))}
+                  {!urls.length && ' · 출처 미제공'}
+                  {query.partialReasons.length > 0 && (
+                    <p>조회 제한: {query.partialReasons.map(regulatoryReasonLabel).join(' · ')}</p>
+                  )}
+                  {query.truncated && (
+                    <p>일부 결과 생략{query.omittedFeatures != null && ' · ' + query.omittedFeatures + '건'}</p>
+                  )}
+                </div>
+              );
+            })}
           </section>
         );
       })}

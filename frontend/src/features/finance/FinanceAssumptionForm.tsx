@@ -89,7 +89,7 @@ function constructionProvenanceSummary(
   if (explicitCost) {
     const statusLabel = status === 'observed' ? '직접 관측 총액' : status === 'derived' ? '파생 합계 총액' : '사용자 총액 가정';
     return {
-      kindLabel: noteObj?.classification === 'direct_contract_evidence' ? `도급계약 공시 (${statusLabel})` : statusLabel,
+      kindLabel: (noteObj?.classification === 'direct_contract_evidence' || (noteObj?.confirmation === 'user' && noteObj?.document_id)) ? `도급계약 공시 (${statusLabel})` : statusLabel,
       sourceLabel: [noteObj?.document_id ? String(noteObj.document_id) : null, asOf || null, sourceRef || null].filter(Boolean).join(' · '),
     };
   }
@@ -100,7 +100,7 @@ function constructionProvenanceSummary(
       benchmark: { sample: typeof benchCost.sample_n === 'number' ? `${benchCost.sample_n.toLocaleString('ko-KR')}건` : '—', date: typeof benchCost.reference_month === 'string' && benchCost.reference_month ? benchCost.reference_month : '—' },
     };
   }
-  if (noteObj?.classification === 'direct_unit_rate_evidence') {
+  if (noteObj?.classification === 'direct_unit_rate_evidence' || (noteObj?.original_unit && noteObj?.converted_rate_krw_m2)) {
     const orig = noteObj.original_value && noteObj.original_unit
       ? `${groupNumber(String(noteObj.original_value))} ${String(noteObj.original_unit)} → ㎡ 환산`
       : null;
@@ -113,6 +113,35 @@ function constructionProvenanceSummary(
     return { kindLabel: '사업지 근거 단가 가정', sourceLabel: [asOf || null, sourceRef].filter(Boolean).join(' · ') };
   }
   return { kindLabel: '직접 입력', sourceLabel: asOf || '직접 입력' };
+}
+
+function constructionEvidenceView(request: ReviewRequest) {
+  const appliedCost = projectFinance.safeParse(request).data?.scenario.construction_rate_krw_m2 ?? null;
+  const p33Total = request.p33_construction_total as { value?: string | number; status?: string } | null | undefined;
+  const explicitCost = !!p33Total;
+  const plan = request.plan as Record<string, any>;
+  const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
+  const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
+  const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
+  const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
+  return { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance };
+}
+
+function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
+  const { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance } = constructionEvidenceView(request);
+  return <details className="pf-construction-provenance" aria-label={label}>
+        <summary className="muted">{label} · {provenance.kindLabel}</summary>
+        <div className="pf-provenance-compact muted">
+          {provenance.benchmark && <p>{provenance.benchmark.sample} · {provenance.benchmark.date}</p>}
+          {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}
+          {provenance.sourceLabel && <p>{provenance.sourceLabel}</p>}
+          {(appliedCost !== null || explicitCost) && <p>
+            {!explicitCost && <>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적 기준' : '총연면적 기준 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'} · </>}
+            {baseConstruction?.vat_basis === 'excluded' && existingFinanceScope === false ? '부가세 및 금융비용 별도' : `부가세 ${baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비용 ${existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}`}
+          </p>}
+        </div>
+  </details>;
+
 }
 
 export function ProjectFinanceInputs({ session, project, benchmark, busy, blocked, onDraftChange, onCalculate, onEdit, onApplyBenchmark, formId, baseline, externalSubmit }: {
@@ -139,7 +168,6 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
   const constructionFinanceUnknown = typeof existingFinanceScope !== 'boolean';
-  const provenance = constructionProvenanceSummary(request, baseConstruction, explicitCost, appliedCost);
   const observedConstruction = (request as unknown as { construction_observed_evidence?: Record<string, unknown> }).construction_observed_evidence;
   const inlineBusy = busy || blocked;
   function read(form: HTMLFormElement) {
@@ -152,6 +180,12 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   }
   const base = projectFinance.safeParse(baseline).data;
   const baseTotal = (baseline?.p33_construction_total as { value?: string | number } | null | undefined)?.value ?? null;
+  const baselineHasCost = baseTotal != null || base?.scenario.construction_rate_krw_m2 != null;
+  const evidenceSignature = (input: ReviewRequest) => {
+    const view = constructionEvidenceView(input);
+    return JSON.stringify([view.provenance, view.explicitCost, view.plan.construction_basis, view.plan.construction_basis_area_m2, view.baseConstruction?.vat_basis, view.existingFinanceScope]);
+  };
+  const differentCostEvidence = !!baseline && evidenceSignature(baseline) !== evidenceSignature(request);
   return <form id={formId} onInput={event => {
     const draft = read(event.currentTarget);
     onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid });
@@ -175,18 +209,8 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
         {(explicitCost || baseTotal != null) && <ConditionRow label="공사비 총액 (원)" baseline={baseTotal} value={p33Total?.value ?? null}><span className="pf-condition-base">{formatBaseline(p33Total?.value)}</span></ConditionRow>}
       </div>
-      <details className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
-        <summary className="muted">적용 근거 · {provenance.kindLabel}</summary>
-        <div className="pf-provenance-compact muted">
-          {provenance.benchmark && <p>{provenance.benchmark.sample} · {provenance.benchmark.date}</p>}
-          {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}
-          {provenance.sourceLabel && <p>{provenance.sourceLabel}</p>}
-          {(appliedCost !== null || explicitCost) && <p>
-            {!explicitCost && <>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적 기준' : '총연면적 기준 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'} · </>}
-            {baseConstruction?.vat_basis === 'excluded' && existingFinanceScope === false ? '부가세 및 금융비용 별도' : `부가세 ${baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비용 ${existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}`}
-          </p>}
-        </div>
-      </details>
+      {baseline && baselineHasCost ? <ConstructionProvenance request={baseline} label="기준안 근거" /> : null}
+      {(!baselineHasCost || differentCostEvidence) && <ConstructionProvenance request={request} label="대안 근거" />}
       {observedConstruction && <div className="pf-construction-provenance" aria-label="보존된 원천 공사비 관측 근거">
         <p className="muted"><strong>원천 관측 근거(계산 가정과 별도 보존)</strong> · 상태 {String(observedConstruction.status ?? '미확인')} · 출처 {String(observedConstruction.source_ref ?? '미확인')} · 기준일 {String(observedConstruction.as_of ?? '미확인')} · VAT {String(observedConstruction.vat_basis ?? 'unknown')}</p>
         <p className="muted">위 관측값의 확인 상태는 사용자 VAT·면적·금융비 가정 채택으로 확정되지 않습니다. 적용 가정과 원천은 서로 다른 정보입니다.</p>

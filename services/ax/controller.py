@@ -307,7 +307,8 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     routes.update(routed)
     selected = {q['id'] for q in todo}
     comparison_tasks = [q for q in todo if not q['depends_on'] and not q['condition_refs']
-                        and routes[q['id']].get('intent', {}).get('path') == 'comparables']
+                        and routes[q['id']].get('intent', {}).get('path') == 'comparables'
+                        and 'cohort_filters' not in routes[q['id']]['intent']]
     comparison_ids = {q['id'] for q in comparison_tasks}
     # A failed combined call gets the same per-task budget as normal execution.
     comparison_batch = None
@@ -359,6 +360,9 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 item['presentation_only'] = True
             if item['path'] == 'comparables':
                 item['purposes'] = intent['purposes']
+                if 'cohort_filters' in intent:
+                    item['presentation_only'] = True
+                    item['cohort_reselection'] = True
             if item['path'] == 'evidence':
                 item['required_fields'] = intent['required_fields']
             child_id = 'axq-' + sha256((operation_id + ':' + qid).encode()).hexdigest()

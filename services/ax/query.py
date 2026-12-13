@@ -6,6 +6,7 @@ from time import monotonic
 
 from services.x1_consumer.sessions import SessionError
 
+from .cohort_reselection import validate_filters
 from .gemini import (PROMPT, SCHEMA, generate_json, normalize_intent,
                      unique_object, invalid_constant)
 
@@ -56,7 +57,7 @@ construction_duration, interest_rate, finance_cost, schedule, development_scale,
 or the explicit development/economic field name (including goal, search_bounds,
 allowed_variables and alternatives); use unknown if unsure. Use total_units for
 총세대수 and assumed_total_gfa_m2 for a specified total gross floor area (연면적). Ordinary requested analysis
-purposes are not input conditions.
+purposes are not input conditions. For cohort re-selection preserve each filter as kind=explicit\nwith its field name from cohort_filters (recent_years, date_from, date_to, province, district,\nproject_type, contract_regime, gfa_min_m2, gfa_max_m2, gfa_deviation_percent, exclude_samples,\npercentile_min, percentile_max); keep all filters for one cohort in one task. Unsupported\nfilter dimensions must be retained, not silently dropped.
 The optional context identifies retained results. Only quote text from the current request.
 depends_on means the task needs a prior task's actual result, not simply a shared topic.
 Do not split one preview into several tasks merely because it returns several metrics.
@@ -248,6 +249,13 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
         if not _schema_value(intent, obj(props) | {'required': ['path']}):
             raise _bad()
         intent = normalize_intent(intent)
+    if 'cohort_filters' in intent:
+        if path != 'comparables':
+            raise _bad()
+        try:
+            validate_filters(intent['cohort_filters'])
+        except ValueError as error:
+            return dict(disposition='unsupported', reason=str(error))
     if 'price_row_id' in intent and intent['price_row_id'] not in message:
         raise _bad()
     # Existing validators own actual field/engine eligibility. Check the common
@@ -294,6 +302,10 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
         elif c['kind'] == 'explicit':
             # Do not silently run a default calculation or unfiltered query when a
             # decomposed input condition has no corresponding typed field.
+            if path == 'comparables' and 'cohort_filters' in intent:
+                if field not in intent['cohort_filters']:
+                    return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
+                continue
             if path in ('review', 'comparables', 'evidence'):
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
             if path == 'preliminary':
@@ -368,10 +380,13 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
     elif set(intent) & {'section_ids', 'table_ids', 'reference_query_id'}:
         raise _bad()
     if path == 'comparables':
-        if (set(intent) != {'path', 'purposes'} or not intent['purposes']
+        if (set(intent) - {'path', 'purposes', 'cohort_filters'} or not intent.get('purposes')
                 or 'public_sale_revenue' in intent['purposes']
                 or len(intent['purposes']) != len(set(intent['purposes']))):
             raise _bad()
+        if 'cohort_filters' in intent and (len(intent['purposes']) != 1 or
+                intent['purposes'][0] not in ('construction_cost', 'construction_duration')):
+            return dict(disposition='unsupported', reason='cohort_purpose_not_supported')
     if path == 'preliminary':
         from .preliminary import CONDITIONS, _purposes
         _purposes(intent)

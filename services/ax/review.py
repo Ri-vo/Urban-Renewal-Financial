@@ -863,6 +863,18 @@ def task_tables(task):
             (result.get('candidate_economics') or {}).get('rows') or [])
     elif path == 'comparables':
         purposes = result.get('purposes') or {}
+        if result.get('operation') == 'cohort_reselection':
+            for purpose, product in purposes.items():
+                selection = product['cohort_reselection']
+                add('cohort_statistics', '비교 모집단 재선정 · 미채택 참고 통계', [
+                    dict(label=key, original=(selection.get('original_statistics') or {}).get(key),
+                         recalculated=(selection.get('recalculated_statistics') or {}).get(key),
+                         unit=selection.get('unit'))
+                    for key in ('minimum', 'p25', 'median', 'p75', 'maximum')],
+                    selection.get('reason') or '기존 단가 및 Finance 기준안은 변경하지 않습니다.')
+                add('cohort_retained', '재선정 비교 사례', selection.get('observations', []))
+                add('cohort_excluded', '제외 사례 및 사유', selection.get('exclusions', []))
+            return tables
         add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
         market = purposes.get('market') or {}
         observed = ((market.get('observations') or {}).get('analysis') or {}).get('observations') or []
@@ -1455,6 +1467,8 @@ COMPOSITE_SECTIONS = {
 
 def update_composite_review(view, previous, tasks):
     """Apply compatible producer outputs to the existing live snapshot and renderer."""
+    tasks = [task for task in tasks if not task.get('cohort_reselection')
+             and task.get('result', {}).get('operation') != 'cohort_reselection']
     latest = next((index for index in range(len(tasks) - 1, -1, -1)
                    if tasks[index].get('result', {}).get('snapshot')
                    and (tasks[index]['status'] in ('supported', 'partial') or previous is None)), None)

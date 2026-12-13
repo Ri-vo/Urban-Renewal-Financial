@@ -3,6 +3,8 @@ import { StageStepper } from '../site-selection/RedevelopmentStage';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { reviewState } from '../../state';
 import { ClaimBoundary } from './ClaimBoundary';
+import { RegulationTooltip } from './RegulationTooltip';
+import { regulationLayerDescription, regulationMatchDescription } from './regulation-glossary';
 import { buildScreeningModel, formatDotDate, summarizeScreeningDocuments, type ScreeningRatioSummaryItem } from './screening-presentation';
 
 function RatioCard({ item }: { item: ScreeningRatioSummaryItem }) {
@@ -139,10 +141,16 @@ export function CandidateSummary({ session }: { session: Session | null }) {
                   <tbody>
                     {regulations.rows.map(row => (
                       <tr key={row.key}>
-                        <th scope="row">{row.label}</th>
+                        <th scope="row"><RegulationTooltip label={row.label} description={regulationLayerDescription(row.key)} /></th>
                         <td>
                           <span className="cv-screening-reg-result" data-tone={row.tone}>
-                            {row.resultText}
+                            {row.matchLabels?.length ? <>
+                              {row.matchLabels.map((label, index) => <span key={`${index}:${label}`}>
+                                {index > 0 && ' · '}
+                                <RegulationTooltip label={label} description={regulationMatchDescription(row.key, label)} />
+                              </span>)}
+                              {row.partialMatch && ' (일부 범위만 확인됨)'}
+                            </> : row.resultText}
                           </span>
                           {row.qualifier && <span className="cv-screening-reg-qualifier">{row.qualifier}</span>}
                         </td>

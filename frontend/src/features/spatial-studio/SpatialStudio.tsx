@@ -486,9 +486,9 @@ export function SpatialStudio({
             value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{saleEdited ? ' · 미적용' : provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
             action: inputAction('일반분양 세대수', liveSale != null, () => jumpTo(null, housingId)) },
           { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null,
-            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : '총연면적 입력 후 자동',
-            action: hasContractTotal || liveBasis != null
-              ? inputAction('공사비 기준면적', true, () => { jumpTo(null, `${titleId}-basis`); })
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
+            action: hasContractTotal || liveBasis != null || draft.basis !== 'total_gfa_m2'
+              ? inputAction('공사비 기준면적', hasContractTotal || liveBasis != null, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
           { key: 'units', label: '전체 세대수', filled: liveTotalUnits != null,
             value: liveTotalUnits != null ? <>{formatCountDisplay(liveTotalUnits as number)}세대{totalEdited ? ' · 미적용' : provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',

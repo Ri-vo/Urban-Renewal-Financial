@@ -540,14 +540,14 @@ export function ScenarioComparison({
               </details>
             )}
 
-            <details className="pf-cmp-disclosure">
-              <summary>계산 범위 및 유의사항</summary>
+            <section className="pf-cmp-disclosure" aria-label="계산 범위 및 유의사항">
+              <h3 style={{ margin: 0, fontSize: "inherit", fontWeight: 600, color: "#26251e" }}>계산 범위 및 유의사항</h3>
               <ul className="pf-cmp-notes-list">
                 <li>동일 사업지·원천 기준일·단위·회계 범위 조건에서만 비교합니다.</li>
                 <li>부분 수지는 일반분양 수입·직접공사비·금융비용 범위 기준이며 전체 사업이익이나 수익률을 의미하지 않습니다.</li>
                 <li>가정에 따른 비교 결과이며 법적 적합성·실제 PF 적격성·IRR·DSCR은 지원하지 않습니다.</li>
               </ul>
-            </details>
+            </section>
           </div>
 
           <footer className="pf-cmp-footer">

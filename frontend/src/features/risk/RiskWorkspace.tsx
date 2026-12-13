@@ -5,11 +5,11 @@ import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import {
   baselineRiskValue,
-  canonicalPctText,
-  GRID_MAX_AXIS_POINTS,
   GRID_MAX_CELLS,
-  gridAxisPcts,
+  GRID_STEP_OPTIONS,
   priceRowOptions,
+  resolveGridAxes,
+  RISK_REASON_LABELS,
   riskCapabilities,
   riskRunRequest,
   riskTargetScope,
@@ -33,7 +33,6 @@ import { reviewState } from '../../state';
 import {
   formatCompactKrw,
   formatConstructionValue,
-  formatKrwAmount,
   Heatmap,
   supportedGridMetrics,
 } from './Heatmap';
@@ -62,30 +61,9 @@ export function isRiskGoalSupported(
   return result.status === 'calculated' && typeof result.maximum_cash_deficit === 'number';
 }
 
-const reasonLabels: Record<string, string> = {
-  partial_coverage: '부분 비용 범위',
-  pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
-  financing_cost_requires_debt_schedule: '월초 잔액 기준 금리는 제거된 차입 일정에 의존해 계산에 반영되지 않습니다.',
-  interest_rate_not_used_by_current_mode: '이자를 직접 입력한 일정에는 금리 변화를 적용할 수 없습니다.',
-  duplicate_point: '같은 절대값의 앞선 조건을 확인하세요.',
-  risk_target_row_unavailable: '대상 가격 행이 없거나 세대수가 확정되지 않았습니다. 가격 행을 다시 선택하세요.',
-  invalid_or_missing_point_input: '입력 단위와 허용 범위를 확인하세요.',
-  calculation_timeout: '계산 시간이 초과되었습니다. 새 계산으로 다시 시도하세요.',
-  calculation_failed: '계산 중 오류가 발생했습니다. 다시 시도하세요.',
-  invalid_run_binding: '이 조건을 기준 계산에 연결할 수 없습니다.',
-  risk_baseline_changed: '기준 조건이 바뀌었습니다. 상단에서 현재 조건을 재산정한 뒤 다시 실행하세요.',
-  risk_baseline_not_calculable: '기준 산정 결과에 유효한 수입 또는 직접공사비 입력이 없거나 VAT·금융비 범위가 미확인입니다. 상세 조건에서 확인 후 재산정하세요.',
-  binding_mismatch: '기준 또는 결과의 연결이 최신 상태와 다릅니다. 상단에서 현재 조건을 다시 계산하세요.',
-  session_not_found: '세션을 사용할 수 없습니다. 검토 대상 또는 직접 조건 입력을 다시 선택하세요.',
-  risk_operation_not_found: '이 계산을 조회할 수 없습니다. 새 계산으로 다시 시도하세요.',
-  missing_or_invalid_numeric_value: '기초 현금 또는 금융·수납 일정이 없어 이 범위에서 미산정',
-  timeout: '응답 시간이 초과되었습니다. 동일 작업을 다시 요청할 수 있습니다.',
-  network: '연결을 확인한 뒤 다시 시도하세요.',
-};
-
 function errorMessage(error: unknown) {
   const code = error instanceof ApiError ? error.message : 'invalid_response';
-  return { code, message: reasonLabels[code] ?? '민감도 분석을 완료할 수 없습니다. 기준 입력을 확인하고 다시 산정하세요.' };
+  return { code, message: RISK_REASON_LABELS[code] ?? '민감도 분석을 완료할 수 없습니다. 기준 입력을 확인하고 다시 산정하세요.' };
 }
 
 type Finished = Extract<RiskGroup, { state: 'finished' }>;
@@ -93,17 +71,12 @@ type MetricName = keyof typeof goalLabels;
 type Attempt = { request: RiskRequest; raw: string; modeLabel: string };
 type GridAttempt = { request: RiskGridRequest; baselineKey: string };
 
-function shownMonth(month: string | null) {
-  return month ?? '부족 없음';
-}
-
-function shownShortfall(month: string | null, status: ShortfallStatus | undefined) {
-  return status === 'not_calculated' ? '미산정' : shownMonth(month);
-}
-
-function meetsGoal(amount: number | null, goal: NonNullable<RiskRequest['goal']>) {
-  return amount === null ? null : goal.metric === 'scoped_margin_after_finance' ? amount >= goal.target : amount <= goal.target;
-}
+const formatAmount = (value: number | null) => value === null ? '미산정' : value.toLocaleString('ko-KR');
+const shownMonth = (month: string | null) => month ?? '부족 없음';
+const shownShortfall = (month: string | null, status: ShortfallStatus | undefined) =>
+  status === 'not_calculated' ? '미산정' : shownMonth(month);
+const meetsGoal = (amount: number | null, goal: NonNullable<RiskRequest['goal']>) =>
+  amount === null ? null : goal.metric === 'scoped_margin_after_finance' ? amount >= goal.target : amount <= goal.target;
 
 function boundaryText(group: Finished) {
   const goal = group.goal;
@@ -125,8 +98,8 @@ function boundaryText(group: Finished) {
 }
 
 function metricText(metric: NonNullable<Finished['points'][number]['metrics']>[MetricName] | undefined) {
-  if (!metric || metric.reason) return metric?.reason ? `미산정 (${reasonLabels[metric.reason] ?? '일부 입력 미확인'})` : '미산정';
-  return [metric.baseline, metric.alternative, metric.delta].map(formatKrwAmount).join(' / ');
+  if (!metric || metric.reason) return metric?.reason ? `미산정 (${RISK_REASON_LABELS[metric.reason] ?? '일부 입력 미확인'})` : '미산정';
+  return [metric.baseline, metric.alternative, metric.delta].map(formatAmount).join(' / ');
 }
 
 function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attempt }) {
@@ -138,7 +111,7 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
     <h4>조건별 결과</h4>
     {group.variable === 'sale_price' && <p className="muted">{riskTargetScope(group)} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
     <p className="muted">가정에 따른 계산 · {group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}</p>
-    {goal && <p>목표 · {goalLabels[goal.metric]} {formatKrwAmount(goal.target)}원</p>}
+    {goal && <p>목표 · {goalLabels[goal.metric]} {formatAmount(goal.target)}원</p>}
     <div className="risk-table" role="region" aria-label="스크롤 가능한 민감도 결과 표" tabIndex={0}>
       <table><caption>{label} · 입력 순서</caption>
         <thead><tr>{['조건', '기준 → 실험 · 변화량', '상태', '사업이익 (원)', '최대 부족액 (원)',
@@ -151,7 +124,7 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
             <th scope="row">{index + 1} · {conditions[index]?.trim() ?? String(point.value)} {attempt.modeLabel}</th>
             <td>{point.baseline_value ?? '미산정'} → {point.value} {unit}<br />Δ {change ?? '미산정'}</td>
             <td>{point.state === 'calculated' ? '계산 완료' : '계산 불가'}
-              {point.reason && <span className="bad">{reasonLabels[point.reason] ?? '입력 범위나 기준 조건을 확인하세요.'}</span>}</td>
+              {point.reason && <span className="bad">{RISK_REASON_LABELS[point.reason] ?? '입력 범위나 기준 조건을 확인하세요.'}</span>}</td>
             <td>{metricText(metrics?.scoped_margin_after_finance)}</td>
             <td>{metricText(metrics?.maximum_cash_deficit)}</td>
             <td>{metrics?.first_shortfall_status
@@ -178,33 +151,9 @@ function baselineIdentityKey(
 ): string {
   if (!session || !result) return '';
   return JSON.stringify([
-    session.session_id,
-    session.event_version,
-    session.view.revision,
-    session.view.request_sequence,
-    session.view.snapshot_id,
-    result.binding?.input_hash ?? '',
+    session.session_id, session.event_version, session.view.revision,
+    session.view.request_sequence, session.view.snapshot_id, result.binding?.input_hash ?? '',
   ]);
-}
-
-export function clampGridRanges(
-  saleRange: number,
-  costRange: number,
-  step: number,
-): { saleRange: number; costRange: number; salePcts: number[]; costPcts: number[]; count: number } {
-  const maxAxisSteps = Math.floor((GRID_MAX_AXIS_POINTS - 1) / 2);
-  let sSteps = Math.min(maxAxisSteps, Math.max(1, Math.round(saleRange / step)));
-  let cSteps = Math.min(maxAxisSteps, Math.max(1, Math.round(costRange / step)));
-  while ((2 * sSteps + 1) * (2 * cSteps + 1) > GRID_MAX_CELLS) {
-    if (sSteps >= cSteps && sSteps > 1) sSteps -= 1;
-    else if (cSteps > 1) cSteps -= 1;
-    else break;
-  }
-  const sRange = Math.round(sSteps * step * 100) / 100;
-  const cRange = Math.round(cSteps * step * 100) / 100;
-  const salePcts = gridAxisPcts(sRange, step, true);
-  const costPcts = gridAxisPcts(cRange, step, false);
-  return { saleRange: sRange, costRange: cRange, salePcts, costPcts, count: salePcts.length * costPcts.length };
 }
 
 export function RiskWorkspace({
@@ -245,14 +194,16 @@ export function RiskWorkspace({
   const [gridAttempt, setGridAttempt] = useState<GridAttempt | null>(null);
   const [gridCalculating, setGridCalculating] = useState(false);
   const [gridError, setGridError] = useState<ReturnType<typeof errorMessage> | null>(null);
-  const gridLock = useRef(false);
+  const gridSeq = useRef(0);
+  const gridActiveToken = useRef<number | null>(null);
 
   // Secondary 1D single-variable state
   const [runError, setRunError] = useState<ReturnType<typeof errorMessage> | null>(null);
   const [group, setGroup] = useState<RiskGroup | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [calculating, setCalculating] = useState(false);
-  const lock = useRef(false);
+  const singleSeq = useRef(0);
+  const singleActiveToken = useRef<number | null>(null);
   const [variable, setVariable] = useState<RiskVariable>('sale_price');
   const [rowId, setRowId] = useState<string | null>(null);
   const [mode, setMode] = useState<InputMode>('absolute');
@@ -261,6 +212,11 @@ export function RiskWorkspace({
   const [goalTarget, setGoalTarget] = useState('');
 
   useEffect(() => {
+    // Explicitly release any invalidated in-flight execution locks and calculating flags.
+    gridActiveToken.current = null;
+    singleActiveToken.current = null;
+    setGridCalculating(false);
+    setCalculating(false);
     setBaseline(null);
     setLoadError(null);
     if (session && result && !draftBlocked && !needsRefresh) {
@@ -273,6 +229,8 @@ export function RiskWorkspace({
       loader.invalidate();
       gridRunner.invalidate();
       runner.invalidate();
+      gridActiveToken.current = null;
+      singleActiveToken.current = null;
     };
   }, [api, loader, gridRunner, runner, reload, currentKey, draftBlocked, needsRefresh]);
 
@@ -281,47 +239,36 @@ export function RiskWorkspace({
     const saleAvailable = baselineRiskValue(session, 'sale_price', priceRowOptions(session)[0]?.row_id ?? null) !== null;
     const costAvailable = baselineRiskValue(session, 'construction_cost') !== null;
     if (variable === 'sale_price' && !saleAvailable && costAvailable) {
-      setVariable('construction_cost');
-      setMode('percent');
-      setRaw('');
+      setVariable('construction_cost'); setMode('percent'); setRaw('');
     } else if (variable === 'construction_cost' && !costAvailable && saleAvailable) {
-      setVariable('sale_price');
-      setMode('percent');
-      setRaw('');
+      setVariable('sale_price'); setMode('percent'); setRaw('');
     }
     if (goalMetric && !isRiskGoalSupported(result, goalMetric)) {
-      setGoalMetric('');
-      setGoalTarget('');
+      setGoalMetric(''); setGoalTarget('');
     }
   }, [currentKey]);
 
-  const clamped = clampGridRanges(saleRangePct, costRangePct, stepPct);
-  const salePctStrings = clamped.salePcts.map(canonicalPctText);
-  const costPctStrings = clamped.costPcts.map(canonicalPctText);
-  const maxSliderRange = stepPct === 2.5 ? 10 : stepPct === 5 ? 20 : 30;
-
+  const gridAxes = resolveGridAxes(saleRangePct, costRangePct, stepPct);
   const finishedGrid: FinishedRiskGrid | null = gridState?.grid.state === 'finished' ? gridState.grid : null;
   const gridIsStale = Boolean(
     finishedGrid && (
-      !currentKey
-      || gridState?.key !== currentKey
-      || draftBlocked
-      || needsRefresh
+      !currentKey || gridState?.key !== currentKey || draftBlocked || needsRefresh
       || (gridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(gridError.code))
     ),
   );
   const visibleGrid = gridIsStale ? null : finishedGrid;
   const gridRangeChanged = Boolean(
     visibleGrid && (
-      visibleGrid.sale_price_pcts.join(',') !== salePctStrings.join(',')
-      || visibleGrid.construction_cost_pcts.join(',') !== costPctStrings.join(',')
+      visibleGrid.sale_price_pcts.join(',') !== gridAxes.salePctStrings.join(',')
+      || visibleGrid.construction_cost_pcts.join(',') !== gridAxes.costPctStrings.join(',')
     ),
   );
   const gridRetry = Boolean(gridError && ['timeout', 'network', 'risk_operation_failed'].includes(gridError.code));
 
   function executeGrid(next: GridAttempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun2D || gridLock.current) return;
-    gridLock.current = true;
+    if (!session || !baseline || !caps.canRun2D || gridActiveToken.current !== null) return;
+    const token = ++gridSeq.current;
+    gridActiveToken.current = token;
     setGridAttempt(next);
     setGridError(null);
     setGridCalculating(true);
@@ -330,7 +277,8 @@ export function RiskWorkspace({
         ? api.riskGridResult(session, baseline, next.request, signal)
         : api.runRiskGrid(session, baseline, next.request, signal),
       outcome => {
-        gridLock.current = false;
+        if (gridActiveToken.current !== token) return;
+        gridActiveToken.current = null;
         setGridCalculating(false);
         if ('value' in outcome) {
           const val = outcome.value;
@@ -354,8 +302,8 @@ export function RiskWorkspace({
       baselineKey: currentKey,
       request: {
         operation_id: crypto.randomUUID(),
-        sale_price_pcts: clamped.salePcts,
-        construction_cost_pcts: clamped.costPcts,
+        sale_price_pcts: gridAxes.salePcts,
+        construction_cost_pcts: gridAxes.costPcts,
       },
     });
   }
@@ -365,7 +313,6 @@ export function RiskWorkspace({
     else onOpenInput?.(place);
   }
 
-  // Baseline indicators (only show actually calculated values; never a wall of 미산정)
   const preMargin = result
     ? (result.economics?.scoped_margin_before_finance
       ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_before_finance === 'number'
@@ -395,8 +342,9 @@ export function RiskWorkspace({
   const retry1D = Boolean(runError && ['timeout', 'network', 'risk_operation_failed'].includes(runError.code));
 
   function execute1D(next: Attempt, lookup = false) {
-    if (!session || !baseline || lock.current) return;
-    lock.current = true;
+    if (!session || !baseline || singleActiveToken.current !== null) return;
+    const token = ++singleSeq.current;
+    singleActiveToken.current = token;
     setAttempt(next);
     setRunError(null);
     setGroup(null);
@@ -405,7 +353,8 @@ export function RiskWorkspace({
       signal => lookup ? api.riskResult(session, baseline, next.request, signal) :
         api.runRisk(session, baseline, next.request, signal),
       outcome => {
-        lock.current = false;
+        if (singleActiveToken.current !== token) return;
+        singleActiveToken.current = null;
         setCalculating(false);
         if ('value' in outcome) setGroup(outcome.value);
         else setRunError(errorMessage(outcome.error));
@@ -431,7 +380,7 @@ export function RiskWorkspace({
             disabled={!caps.canRun2D || !baseline || gridCalculating}
             onClick={runDefaultGrid}
           >
-            {gridCalculating ? `분석 중 (${clamped.count}개)...` : '분석 실행'}
+            {gridCalculating ? `분석 중 (${gridAxes.count}개)...` : '분석 실행'}
           </button>
         </div>
       </div>
@@ -502,58 +451,55 @@ export function RiskWorkspace({
           <label className="risk-slider-field">
             <span className="risk-slider-head">
               <span>분양가 범위</span>
-              <strong>±{clamped.saleRange}%</strong>
+              <strong>±{gridAxes.saleRange}%</strong>
             </span>
             <input
               type="range"
               aria-label="분양가 분석 범위 (%)"
-              min={stepPct}
-              max={maxSliderRange}
-              step={stepPct}
-              value={clamped.saleRange}
+              min={gridAxes.step}
+              max={gridAxes.saleMaxRange}
+              step={gridAxes.step}
+              value={gridAxes.saleRange}
               disabled={gridCalculating}
-              onChange={event => setSaleRangePct(Number(event.target.value))}
+              onChange={event => setSaleRangePct(Math.min(gridAxes.saleMaxRange, Number(event.target.value)))}
             />
           </label>
           <label className="risk-slider-field">
             <span className="risk-slider-head">
               <span>공사비 범위</span>
-              <strong>±{clamped.costRange}%</strong>
+              <strong>±{gridAxes.costRange}%</strong>
             </span>
             <input
               type="range"
               aria-label="공사비 분석 범위 (%)"
-              min={stepPct}
-              max={maxSliderRange}
-              step={stepPct}
-              value={clamped.costRange}
+              min={gridAxes.step}
+              max={gridAxes.costMaxRange}
+              step={gridAxes.step}
+              value={gridAxes.costRange}
               disabled={gridCalculating}
-              onChange={event => setCostRangePct(Number(event.target.value))}
+              onChange={event => setCostRangePct(Math.min(gridAxes.costMaxRange, Number(event.target.value)))}
             />
           </label>
           <label className="risk-step-field">
             <span>분석 간격</span>
             <select
               aria-label="분석 간격"
-              value={String(stepPct)}
+              value={String(gridAxes.step)}
               disabled={gridCalculating}
               onChange={event => {
-                const nextStep = Number(event.target.value);
-                setStepPct(nextStep);
-                const nextMax = nextStep === 2.5 ? 10 : nextStep === 5 ? 20 : 30;
-                setSaleRangePct(prev => Math.min(nextMax, Math.max(nextStep, Math.round(prev / nextStep) * nextStep)));
-                setCostRangePct(prev => Math.min(nextMax, Math.max(nextStep, Math.round(prev / nextStep) * nextStep)));
+                const next = resolveGridAxes(gridAxes.saleRange, gridAxes.costRange, Number(event.target.value));
+                setStepPct(next.step);
+                setSaleRangePct(next.saleRange);
+                setCostRangePct(next.costRange);
               }}
             >
-              <option value="2.5">2.5%</option>
-              <option value="5">5%</option>
-              <option value="10">10%</option>
+              {GRID_STEP_OPTIONS.map(opt => <option key={opt} value={String(opt)}>{opt}%</option>)}
             </select>
           </label>
         </div>
         <div className="risk-range-summary" role="status">
           <span>
-            {clamped.salePcts.length} × {clamped.costPcts.length} = <strong>{clamped.count}개 조합</strong> (기준 0% 포함 · 최대 {GRID_MAX_CELLS}개)
+            {gridAxes.salePcts.length} × {gridAxes.costPcts.length} = <strong>{gridAxes.count}개 조합</strong> (기준 0% 포함 · 최대 {GRID_MAX_CELLS}개)
           </span>
           {visibleGrid && (
             <span className="risk-run-status">
@@ -589,8 +535,8 @@ export function RiskWorkspace({
 
       <Heatmap
         grid={visibleGrid}
-        salePcts={salePctStrings}
-        costPcts={costPctStrings}
+        salePcts={gridAxes.salePctStrings}
+        costPcts={gridAxes.costPctStrings}
         metric={metric}
         onMetricChange={setMetric}
         stale={gridIsStale}
@@ -639,9 +585,7 @@ export function RiskWorkspace({
                     </select>
                   </label>
                 </div>
-                <p>현재 기준값 · {original === null
-                  ? '미산정'
-                  : `${original} ${unit}`}</p>
+                <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
                 {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
                 <label>실험 조건 ({modeLabel})
                   <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}

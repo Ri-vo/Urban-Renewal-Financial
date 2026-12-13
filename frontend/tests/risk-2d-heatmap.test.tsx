@@ -3,7 +3,7 @@ import test from 'node:test';
 import React from 'react';
 import { act, create } from 'react-test-renderer';
 import { webcrypto } from 'node:crypto';
-import { RiskWorkspace, clampGridRanges } from '../src/features/risk/RiskWorkspace';
+import { RiskWorkspace } from '../src/features/risk/RiskWorkspace';
 import {
   computeCellTone,
   detectBreakEvenEdges,
@@ -12,7 +12,7 @@ import {
 } from '../src/features/risk/Heatmap';
 import {
   GRID_MAX_CELLS,
-  gridAxisPcts,
+  resolveGridAxes,
   riskCapabilities,
   riskGridRunRequest,
 } from '../src/features/risk/risk-contract';
@@ -99,14 +99,28 @@ function makeCell(
   };
 }
 
-test('grid axis generation preserves orientation, includes zero, and enforces max cell bound', () => {
-  assert.deepEqual(gridAxisPcts(10, 5, true), [10, 5, 0, -5, -10]);
-  assert.deepEqual(gridAxisPcts(10, 5, false), [-10, -5, 0, 5, 10]);
+test('resolveGridAxes preserves orientation, includes zero, and constrains capacity without silently shrinking the other axis', () => {
+  const def = resolveGridAxes(10, 10, 5);
+  assert.deepEqual(def.salePcts, [10, 5, 0, -5, -10]);
+  assert.deepEqual(def.costPcts, [-10, -5, 0, 5, 10]);
+  assert.equal(def.count, 25);
+  assert.equal(def.saleMaxRange, 20);
+  assert.equal(def.costMaxRange, 20);
 
-  const clamped = clampGridRanges(20, 20, 5);
-  assert.ok(clamped.count <= GRID_MAX_CELLS);
-  assert.ok(clamped.salePcts.includes(0));
-  assert.ok(clamped.costPcts.includes(0));
+  // Expanding sale range to 20% (9 points) keeps costRange at 10% (5 points -> 45 <= 49) and caps costMaxRange at 10%.
+  const wideSale = resolveGridAxes(20, 10, 5);
+  assert.equal(wideSale.saleRange, 20);
+  assert.equal(wideSale.costRange, 10);
+  assert.equal(wideSale.costMaxRange, 10);
+  assert.equal(wideSale.count, 45);
+  assert.ok(wideSale.count <= GRID_MAX_CELLS);
+
+  for (const step of [2.5, 5, 10]) {
+    const resolved = resolveGridAxes(30, 30, step);
+    assert.ok(resolved.salePcts.length <= 9 && resolved.costPcts.length <= 9);
+    assert.ok(resolved.count <= GRID_MAX_CELLS);
+    assert.ok(resolved.salePcts.includes(0) && resolved.costPcts.includes(0));
+  }
 
   assert.equal(riskGridRunRequest.safeParse({
     operation_id: 'op1',
@@ -321,6 +335,114 @@ test('RiskWorkspace runs 2D grid, switches metrics without re-fetching, selects 
     assert.match(staleJson, /이전 히트맵 결과를 최신 결과로 사용할 수 없습니다/);
     const disabledRun = renderer.root.findAllByType('button').find((b: any) => b.props.children === '분석 실행');
     assert.equal(disabledRun.props.disabled, true);
+
+    await act(async () => renderer.unmount());
+  } finally {
+    (reviewState as any).currentResult = origFull;
+    (reviewState as any).currentScopedResult = origScoped;
+  }
+});
+
+test('C2: invalidating an active calculation releases the execution lock and allows execution on the next valid baseline', async () => {
+  const origFull = reviewState.currentResult;
+  const origScoped = reviewState.currentScopedResult;
+  const hash2 = 'b'.repeat(64);
+  (reviewState as any).currentResult = (s: any) => s ? ({
+    status: 'calculated',
+    binding: { input_hash: s.event_version === 1 ? HASH : hash2 },
+    economics: { scoped_margin_before_finance: 20_000_000_000, scoped_margin_after_finance: 15_000_000_000 },
+    maximum_cash_deficit: 5_000_000_000,
+    periods: [{ month: '2026-11', cash_deficit: 5_000_000_000 }],
+  }) : null;
+  (reviewState as any).currentScopedResult = () => null;
+
+  const makeSession = (eventVersion: number) => ({
+    session_id: 's1', event_version: eventVersion,
+    view: {
+      revision: eventVersion, request_sequence: eventVersion, snapshot_id: HASH, calculation_status: 'calculated',
+      mapping: { site_id: 's1' },
+      request: {
+        scenario: {
+          price_rows: [{ row_id: 'R1', type_id: '84A', floor: '기준', units: 100, price_krw: 1_000_000_000 }],
+          construction_rate_krw_m2: '2667000',
+        },
+        finance: { loan: {} },
+      },
+    },
+  } as any);
+
+  let resolveFirst!: (value: FinishedRiskGrid) => void;
+  let calls = 0;
+  const salePcts = ['10', '5', '0', '-5', '-10'];
+  const costPcts = ['-10', '-5', '0', '5', '10'];
+  const buildReply = (opId: string, margin: number): FinishedRiskGrid => ({
+    baseline: BASELINE as any,
+    operation_id: opId,
+    scope: 'scenario_only',
+    sale_price_pcts: salePcts,
+    construction_cost_pcts: costPcts,
+    axes: {
+      sale_price: { total_rows: 1, eligible_rows: 1, unavailable_rows: 0, eligible_units: 100, available: true },
+      construction_cost: { mode: 'rate', unit: 'KRW/m2', baseline_value: '2667000', available: true },
+    },
+    state: 'finished',
+    elapsed_ms: 12,
+    cells: salePcts.flatMap(s => costPcts.map(c => makeCell(s, c, margin, margin - 1_000_000_000, 0))),
+  });
+
+  const api = new Proxy({
+    riskBaseline: async (s: any) => ({ ...BASELINE, event_version: s.event_version }),
+    runRiskGrid: (_s: unknown, _b: unknown, req: any) => {
+      calls += 1;
+      if (calls === 1) {
+        return new Promise<FinishedRiskGrid>(resolve => { resolveFirst = resolve; });
+      }
+      return Promise.resolve(buildReply(req.operation_id, 99_000_000_000));
+    },
+  }, { get: (target: any, key) => target[key] ?? (async () => ({ items: [], total: 0 })) });
+
+  try {
+    let renderer: any;
+    await act(async () => {
+      renderer = create(<RiskWorkspace api={api} session={makeSession(1)} />);
+    });
+
+    // Start first request; stays pending.
+    const runBtn1 = renderer.root.findAllByType('button').find((b: any) => b.props.children === '분석 실행');
+    await act(async () => { runBtn1.props.onClick(); });
+    assert.equal(calls, 1);
+
+    // Duplicate click while active is blocked.
+    const busyBtn = renderer.root.findAllByType('button').find((b: any) =>
+      typeof b.props.children === 'string' && b.props.children.startsWith('분석 중'),
+    );
+    assert.ok(busyBtn && busyBtn.props.disabled);
+
+    // Baseline changes while first request is in flight -> invalidates first request and unlocks workspace.
+    await act(async () => {
+      renderer.update(<RiskWorkspace api={api} session={makeSession(2)} />);
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Late resolution of invalidated first request must not publish stale result.
+    await act(async () => {
+      resolveFirst(buildReply('stale-op', 11_000_000_000));
+      await Promise.resolve();
+    });
+    assert.equal(renderer.root.findAllByProps({ 'aria-label': '선택 조건 상세' }).length, 0);
+
+    // New execution against the updated valid baseline succeeds (lock was properly released).
+    const runBtn2 = renderer.root.findAllByType('button').find((b: any) => b.props.children === '분석 실행');
+    assert.ok(runBtn2 && !runBtn2.props.disabled);
+    await act(async () => {
+      runBtn2.props.onClick();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    assert.equal(calls, 2);
+    assert.equal(renderer.root.findAllByProps({ 'aria-label': '선택 조건 상세' }).length, 1);
+    assert.match(JSON.stringify(renderer.toJSON()), /990억/);
 
     await act(async () => renderer.unmount());
   } finally {

@@ -280,6 +280,32 @@ export function baselineRiskValue(session: Session, variable: RiskVariable, rowI
 
 export const GRID_MAX_AXIS_POINTS = 9;
 export const GRID_MAX_CELLS = 49;
+export const GRID_STEP_OPTIONS = [2.5, 5, 10] as const;
+
+export const RISK_REASON_LABELS: Record<string, string> = {
+  partial_coverage: '부분 비용 범위',
+  pf_evidence_changed_or_unavailable: '공시 근거가 변경되었거나 현재 확인할 수 없습니다. Finance에서 다시 확인하세요.',
+  financing_cost_requires_debt_schedule: '월초 잔액 기준 금리는 제거된 차입 일정에 의존해 계산에 반영되지 않습니다.',
+  interest_rate_not_used_by_current_mode: '이자를 직접 입력한 일정에는 금리 변화를 적용할 수 없습니다.',
+  duplicate_point: '같은 절대값의 앞선 조건을 확인하세요.',
+  risk_target_row_unavailable: '대상 가격 행이 없거나 세대수가 확정되지 않았습니다. 가격 행을 다시 선택하세요.',
+  invalid_or_missing_point_input: '입력 단위와 허용 범위를 확인하세요.',
+  sale_price_baseline_unavailable: '기준 분양가가 없어 이 조합을 계산할 수 없습니다.',
+  construction_cost_baseline_unavailable: '기준 공사비가 없어 이 조합을 계산할 수 없습니다.',
+  rate_precision_unrepresentable: '공사비 단가의 허용 정밀도를 초과해 계산하지 않았습니다.',
+  missing_financial_inputs: '이 조합에 필요한 기본 입력이 부족합니다.',
+  calculation_timeout: '계산 시간이 초과되었습니다. 새 계산으로 다시 시도하세요.',
+  calculation_failed: '계산 중 오류가 발생했습니다. 다시 시도하세요.',
+  invalid_run_binding: '이 조건을 기준 계산에 연결할 수 없습니다.',
+  risk_baseline_changed: '기준 조건이 바뀌었습니다. 상단에서 현재 조건을 재산정한 뒤 다시 실행하세요.',
+  risk_baseline_not_calculable: '기준 산정 결과에 유효한 수입 또는 직접공사비 입력이 없거나 VAT·금융비 범위가 미확인입니다. 상세 조건에서 확인 후 재산정하세요.',
+  binding_mismatch: '기준 또는 결과의 연결이 최신 상태와 다릅니다. 상단에서 현재 조건을 다시 계산하세요.',
+  session_not_found: '세션을 사용할 수 없습니다. 검토 대상 또는 직접 조건 입력을 다시 선택하세요.',
+  risk_operation_not_found: '이 계산을 조회할 수 없습니다. 새 계산으로 다시 시도하세요.',
+  missing_or_invalid_numeric_value: '기초 현금 또는 금융·수납 일정이 없어 이 범위에서 미산정',
+  timeout: '응답 시간이 초과되었습니다. 동일 작업을 다시 요청할 수 있습니다.',
+  network: '연결을 확인한 뒤 다시 시도하세요.',
+};
 
 const pctString = z.string().regex(/^-?\d+(?:\.\d{1,2})?$/);
 const pctInput = z.union([z.number().finite().min(-90).max(200), pctString]);
@@ -369,15 +395,54 @@ export function canonicalPctText(value: number | string): string {
   return String(Math.round(num * 100) / 100);
 }
 
-export function gridAxisPcts(rangePct: number, stepPct: number, descending = false): number[] {
-  const step = Math.max(0.5, stepPct);
-  const maxStepsEachSide = Math.floor((GRID_MAX_AXIS_POINTS - 1) / 2);
-  const steps = Math.min(maxStepsEachSide, Math.max(1, Math.round(rangePct / step)));
+const MAX_AXIS_STEPS = Math.floor((GRID_MAX_AXIS_POINTS - 1) / 2);
+const MAX_RANGE_PCT = 30;
+
+function maxStepsForCapacity(otherPoints: number, step: number): number {
+  const byCells = Math.floor((Math.min(GRID_MAX_AXIS_POINTS, Math.floor(GRID_MAX_CELLS / otherPoints)) - 1) / 2);
+  const byRange = Math.floor(MAX_RANGE_PCT / step);
+  return Math.max(1, Math.min(MAX_AXIS_STEPS, byCells, byRange));
+}
+
+function buildSymmetricAxis(steps: number, step: number, descending: boolean): number[] {
   const values: number[] = [];
   for (let i = -steps; i <= steps; i += 1) {
     values.push(Math.round(i * step * 100) / 100);
   }
   return descending ? values.reverse() : values;
+}
+
+/**
+ * Authoritative 2D grid range rule:
+ * - Both axes are symmetric around 0% in multiples of `step`.
+ * - Each axis is bounded by <= 9 points, <= 30% range, and remaining capacity (<= 49 cells)
+ *   given the other axis, so adjusting one axis never silently shrinks the other.
+ */
+export function resolveGridAxes(saleRangeInput: number, costRangeInput: number, stepInput: number) {
+  const step = Math.max(0.5, stepInput);
+  const absMaxSteps = Math.max(1, Math.min(MAX_AXIS_STEPS, Math.floor(MAX_RANGE_PCT / step)));
+  let sSteps = Math.min(absMaxSteps, Math.max(1, Math.round(saleRangeInput / step)));
+  let cSteps = Math.min(absMaxSteps, Math.max(1, Math.round(costRangeInput / step)));
+  while ((2 * sSteps + 1) * (2 * cSteps + 1) > GRID_MAX_CELLS) {
+    if (sSteps >= cSteps && sSteps > 1) sSteps -= 1;
+    else if (cSteps > 1) cSteps -= 1;
+    else break;
+  }
+  const salePcts = buildSymmetricAxis(sSteps, step, true);
+  const costPcts = buildSymmetricAxis(cSteps, step, false);
+  const roundPct = (steps: number) => Math.round(steps * step * 100) / 100;
+  return {
+    step,
+    saleRange: roundPct(sSteps),
+    costRange: roundPct(cSteps),
+    saleMaxRange: roundPct(maxStepsForCapacity(costPcts.length, step)),
+    costMaxRange: roundPct(maxStepsForCapacity(salePcts.length, step)),
+    salePcts,
+    costPcts,
+    salePctStrings: salePcts.map(canonicalPctText),
+    costPctStrings: costPcts.map(canonicalPctText),
+    count: salePcts.length * costPcts.length,
+  };
 }
 
 export function matchesRiskGrid(

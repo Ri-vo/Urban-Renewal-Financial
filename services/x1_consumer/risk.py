@@ -123,9 +123,69 @@ def _replace_path(container, path, value):
     return updated
 
 
+def _extract_sensitivity_metrics(baseline, alternative, baseline_values, baseline_shortfall):
+    """Extract common financial deltas and cash shortfall status from a validated view."""
+    result = alternative['result']
+    metrics = _summary_deltas(SENSITIVITY_METRICS, baseline_values, summary_values(alternative))
+    scoped = baseline['result']['periods'] is None or result['periods'] is None
+    if scoped:
+        if not any(metrics[key]['reason'] is None for key in SCOPED_CANDIDATES):
+            return None, 'missing_financial_inputs'
+    elif (metrics['scoped_margin_after_finance']['reason'] is not None
+          or metrics['maximum_cash_deficit']['reason'] is not None):
+        return None, 'invalid_run_result'
+    alternative_shortfall = first_shortfall(alternative)
+    metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall, alternative=alternative_shortfall)
+    metrics['first_shortfall_status'] = dict(
+        baseline=shortfall_status(baseline, baseline_shortfall),
+        alternative=shortfall_status(alternative, alternative_shortfall),
+    )
+    return metrics, None
+
+
+def _execute_sensitivity_run(entry, baseline, screening_service, request, *,
+                             baseline_context, expected_changed, allowed_changed,
+                             include_monthly_deficits=False):
+    """Run one detached Pipeline alternative, validate binding/basis/changes, and extract metrics."""
+    baseline_basis, baseline_values, baseline_shortfall = baseline_context
+    try:
+        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service, trusted_pf=True)
+        fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
+                              baseline['screening_mapping'])
+        ticket = fork.begin()
+        if not fork.accept(Pipeline.execute(ticket, screening_service)):
+            return dict(entry, reason='invalid_run_binding')
+        alternative = fork.view()
+        if alternative['request'] != request or alternative['mapping'] != baseline['mapping']:
+            return dict(entry, reason='invalid_run_binding')
+        entry = dict(entry, run=run_context(alternative))
+        if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
+            return dict(entry, reason=reason)
+        if not _periods_match(alternative):
+            return dict(entry, reason='incompatible_periods')
+        changed = set(_changed_paths(baseline['request'], alternative['request']))
+        if not expected_changed.issubset(changed) or not changed.issubset(allowed_changed):
+            return dict(entry, reason='unexpected_changed_inputs')
+        metrics, err = _extract_sensitivity_metrics(baseline, alternative, baseline_values, baseline_shortfall)
+        if err:
+            return dict(entry, reason=err)
+        out = dict(entry, state='calculated', metrics=metrics)
+        if include_monthly_deficits:
+            out['monthly_deficits'] = [
+                {k: row[k] for k in ('month', 'cash_deficit')}
+                for row in (alternative['result']['periods'] or [])
+            ]
+        return out
+    except TimeoutError:
+        return dict(entry, state='error', reason='calculation_timeout')
+    except (KeyError, IndexError, TypeError, ValueError):
+        return dict(entry, reason='invalid_or_incomplete_run')
+    except Exception:
+        return dict(entry, state='error', reason='calculation_failed')
+
+
 def run_point(baseline, screening_service, variable, value, run_id, *, baseline_context, row_id=None):
     """Evaluate a point using a baseline validated by the session store."""
-    baseline_basis, baseline_values, baseline_shortfall = baseline_context
     request = baseline['request']
     path, unit = axis(variable, request)
     point = dict(run_id=run_id, value=value, baseline_value=None, unit=unit,
@@ -154,6 +214,8 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
         validate_calculation_bound(baseline)
     except Exception:
         return dict(point, reason='pf_evidence_changed_or_unavailable')
+    expected = set() if original == adjusted else {_dotted(path)}
+    allowed = set(expected)
     # Preserve byte-level input identity for the zero-change control.
     if original != adjusted:
         request = _replace_path(request, path, value)
@@ -162,6 +224,11 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
             evidence.pop('source_ref', None)
             evidence.update(status='assumed', note='Risk scenario value; baseline evidence remains unchanged.')
             request = _replace_path(request, ('p33_construction_total',), evidence)
+            allowed |= {
+                'p33_construction_total.status',
+                'p33_construction_total.note',
+                'p33_construction_total.source_ref',
+            }
         if variable == 'sale_price':
             # The baseline notice remains the evidence for the *original* unit price.
             # The changed price and resulting receipts are a scenario assumption,
@@ -179,67 +246,15 @@ def run_point(baseline, screening_service, variable, value, run_id, *, baseline_
                 'not an observed price for this alternative; other rows are unchanged.'
             )
             request = _replace_path(request, ('budget', 'base_evidence', 'general_sale'), evidence)
-    try:
-        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service, trusted_pf=True)
-        fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
-                              baseline['screening_mapping'])
-        ticket = fork.begin()
-        if not fork.accept(Pipeline.execute(ticket, screening_service)):
-            return dict(point, reason='invalid_run_binding')
-        alternative = fork.view()
-        if alternative['request'] != request or alternative['mapping'] != baseline['mapping']:
-            return dict(point, reason='invalid_run_binding')
-        point['run'] = run_context(alternative)
-        result = alternative['result']
-        if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
-            return dict(point, reason=reason)
-        if not _periods_match(alternative):
-            return dict(point, reason='incompatible_periods')
-        changed_path = _dotted(path)
-        changed = set(_changed_paths(baseline['request'], alternative['request']))
-        expected = set() if original == adjusted else {changed_path}
-        if original != adjusted and variable == 'sale_price':
-            # Only the evidence classification/note may accompany this one
-            # financial input change. Keep every other field immutable.
-            allowed = expected | {
+            allowed |= {
                 'budget.base_evidence.general_sale.status',
                 'budget.base_evidence.general_sale.note',
             }
-            if not expected.issubset(changed) or not changed.issubset(allowed):
-                return dict(point, reason='unexpected_changed_inputs')
-        elif original != adjusted and path == CONSTRUCTION_TOTAL[0]:
-            prefix = 'p33_construction_total'
-            allowed = expected | {prefix + '.status', prefix + '.note', prefix + '.source_ref'}
-            if not expected.issubset(changed) or not changed.issubset(allowed):
-                return dict(point, reason='unexpected_changed_inputs')
-        elif changed != expected:
-            return dict(point, reason='unexpected_changed_inputs')
-        metrics = _summary_deltas(sorted(GOALS), baseline_values, summary_values(alternative))
-        scoped = baseline['result']['periods'] is None or result['periods'] is None
-        candidates = (
-            'revenue', 'cost_before_finance', 'scoped_margin_before_finance',
-            'pre_financing_max_cash_shortfall', 'finance_cost',
-        )
-        extra = _summary_deltas(candidates, baseline_values, summary_values(alternative))
-        if scoped and not any(item['reason'] is None for item in extra.values()):
-            return dict(point, reason='missing_financial_inputs')
-        metrics.update(extra)
-        if not scoped and (metrics['scoped_margin_after_finance']['reason'] is not None
-                or metrics['maximum_cash_deficit']['reason'] is not None):
-            return dict(point, reason='invalid_run_result')
-        alternative_shortfall = first_shortfall(alternative)
-        metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall,
-                                               alternative=alternative_shortfall)
-        metrics['first_shortfall_status'] = dict(baseline=shortfall_status(baseline, baseline_shortfall),
-                                                alternative=shortfall_status(alternative, alternative_shortfall))
-        monthly_deficits = [{k: row[k] for k in ('month', 'cash_deficit')} for row in (result['periods'] or [])]
-        return dict(point, state='calculated', metrics=metrics, monthly_deficits=monthly_deficits)
-    except TimeoutError:
-        return dict(point, state='error', reason='calculation_timeout')
-    except (KeyError, IndexError, TypeError, ValueError):
-        return dict(point, reason='invalid_or_incomplete_run')
-    except Exception:
-        return dict(point, state='error', reason='calculation_failed')
+    return _execute_sensitivity_run(
+        point, baseline, screening_service, request,
+        baseline_context=baseline_context, expected_changed=expected, allowed_changed=allowed,
+        include_monthly_deficits=True,
+    )
 
 
 def boundary_candidate(variable, points, goal):
@@ -294,15 +309,14 @@ GRID_MAX_AXIS_POINTS = 9
 GRID_MAX_CELLS = 49
 GRID_MIN_PCT = Decimal('-90')
 GRID_MAX_PCT = Decimal('200')
-GRID_METRICS = (
-    'scoped_margin_after_finance',
-    'maximum_cash_deficit',
+SCOPED_CANDIDATES = (
     'revenue',
     'cost_before_finance',
     'scoped_margin_before_finance',
     'pre_financing_max_cash_shortfall',
     'finance_cost',
 )
+SENSITIVITY_METRICS = tuple(sorted(GOALS)) + SCOPED_CANDIDATES
 
 
 def parse_grid_pct(value):
@@ -371,29 +385,10 @@ def inspect_grid_axes(request):
     return dict(sale_price=sale_scope, construction_cost=cost_scope, _eligible_indices=eligible_indices)
 
 
-def _cell_metrics_from_view(baseline, alternative, baseline_values, baseline_shortfall):
-    result = alternative['result']
-    metrics = _summary_deltas(GRID_METRICS, baseline_values, summary_values(alternative))
-    scoped = baseline['result']['periods'] is None or result['periods'] is None
-    if scoped:
-        if not any(metrics[key]['reason'] is None for key in GRID_METRICS):
-            return None, 'missing_financial_inputs'
-    elif (metrics['scoped_margin_after_finance']['reason'] is not None
-          or metrics['maximum_cash_deficit']['reason'] is not None):
-        return None, 'invalid_run_result'
-    alternative_shortfall = first_shortfall(alternative)
-    metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall, alternative=alternative_shortfall)
-    metrics['first_shortfall_status'] = dict(
-        baseline=shortfall_status(baseline, baseline_shortfall),
-        alternative=shortfall_status(alternative, alternative_shortfall),
-    )
-    return metrics, None
-
-
 def run_grid_cell(baseline, screening_service, sale_pct, cost_pct, run_id, *,
-                  baseline_context, axes_info, pf_valid=True):
+                  baseline_context, axes_info):
     """Evaluate one 2D sensitivity cell with simultaneous sale-price and construction-cost changes."""
-    baseline_basis, baseline_values, baseline_shortfall = baseline_context
+    _, baseline_values, baseline_shortfall = baseline_context
     sale_dec, sale_text = parse_grid_pct(sale_pct)
     cost_dec, cost_text = parse_grid_pct(cost_pct)
     cost_info = axes_info['construction_cost']
@@ -413,21 +408,13 @@ def run_grid_cell(baseline, screening_service, sale_pct, cost_pct, run_id, *,
         run=None,
         metrics=None,
     )
-    if not pf_valid:
-        return dict(cell, reason='pf_evidence_changed_or_unavailable')
 
     if is_baseline:
         try:
-            metrics, err = _cell_metrics_from_view(baseline, baseline, baseline_values, baseline_shortfall)
+            metrics, err = _extract_sensitivity_metrics(baseline, baseline, baseline_values, baseline_shortfall)
             if err:
                 return dict(cell, reason=err)
-            return dict(
-                cell,
-                reused_baseline=True,
-                state='calculated',
-                run=run_context(baseline),
-                metrics=metrics,
-            )
+            return dict(cell, reused_baseline=True, state='calculated', run=run_context(baseline), metrics=metrics)
         except (KeyError, IndexError, TypeError, ValueError):
             return dict(cell, reason='invalid_or_incomplete_run')
 
@@ -437,8 +424,7 @@ def run_grid_cell(baseline, screening_service, sale_pct, cost_pct, run_id, *,
         return dict(cell, reason='construction_cost_baseline_unavailable')
 
     request = deepcopy(baseline['request'])
-    allowed = set()
-    expected = set()
+    allowed, expected = set(), set()
     applied_cost_value = cost_info['baseline_value']
 
     if sale_dec != 0:
@@ -503,32 +489,8 @@ def run_grid_cell(baseline, screening_service, sale_pct, cost_pct, run_id, *,
                 expected.add('scenario.construction_rate_krw_m2')
 
     cell['applied_construction_value'] = applied_cost_value
-
-    try:
-        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service, trusted_pf=True)
-        fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
-                              baseline['screening_mapping'])
-        ticket = fork.begin()
-        if not fork.accept(Pipeline.execute(ticket, screening_service)):
-            return dict(cell, reason='invalid_run_binding')
-        alternative = fork.view()
-        if alternative['request'] != request or alternative['mapping'] != baseline['mapping']:
-            return dict(cell, reason='invalid_run_binding')
-        cell['run'] = run_context(alternative)
-        if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
-            return dict(cell, reason=reason)
-        if not _periods_match(alternative):
-            return dict(cell, reason='incompatible_periods')
-        changed = set(_changed_paths(baseline['request'], alternative['request']))
-        if not expected.issubset(changed) or not changed.issubset(allowed):
-            return dict(cell, reason='unexpected_changed_inputs')
-        metrics, err = _cell_metrics_from_view(baseline, alternative, baseline_values, baseline_shortfall)
-        if err:
-            return dict(cell, reason=err)
-        return dict(cell, state='calculated', metrics=metrics)
-    except TimeoutError:
-        return dict(cell, state='error', reason='calculation_timeout')
-    except (KeyError, IndexError, TypeError, ValueError):
-        return dict(cell, reason='invalid_or_incomplete_run')
-    except Exception:
-        return dict(cell, state='error', reason='calculation_failed')
+    return _execute_sensitivity_run(
+        cell, baseline, screening_service, request,
+        baseline_context=baseline_context, expected_changed=expected, allowed_changed=allowed,
+        include_monthly_deficits=False,
+    )

@@ -282,8 +282,14 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk_grid[session_id][operation_id][1])
 
-    def run_risk_grid(self, baseline, operation_id, sale_price_pcts, construction_cost_pcts, *, timeout_seconds=30.0):
-        """Run a bounded 2D sensitivity grid (sale price % x construction cost %) off a current baseline."""
+    def run_risk_grid(self, baseline, operation_id, sale_price_pcts, construction_cost_pcts, *, deadline_seconds=30.0):
+        """Run a bounded 2D sensitivity grid (sale price % x construction cost %) off a current baseline.
+
+        ``deadline_seconds`` is a cooperative batch deadline checked before starting each cell;
+        it prevents additional cells from starting after the budget elapses without forcibly
+        interrupting an already-running synchronous calculation.
+        PF evidence integrity is validated at both batch entry and completion via ``_check_risk_baseline``.
+        """
         from .risk import (
             GRID_MAX_AXIS_POINTS, GRID_MAX_CELLS, inspect_grid_axes, parse_grid_pct,
             prepare_baseline, run_grid_cell,
@@ -330,17 +336,13 @@ class SessionStore:
             baseline_context = prepare_baseline(view)
             axes_info = inspect_grid_axes(view['request'])
             screening_service = self._get(session_id).screening_service
-            axes_summary = dict(
-                sale_price=axes_info['sale_price'],
-                construction_cost=axes_info['construction_cost'],
-            )
             reply = dict(
                 baseline=baseline,
                 operation_id=operation_id,
                 scope='scenario_only',
                 sale_price_pcts=sale_texts,
                 construction_cost_pcts=cost_texts,
-                axes=axes_summary,
+                axes=dict(sale_price=axes_info['sale_price'], construction_cost=axes_info['construction_cost']),
                 state='calculating',
                 cells=None,
                 elapsed_ms=None,
@@ -348,49 +350,49 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
 
         started = monotonic()
-        from services.review_ui.pf_adoption import validate_calculation_bound
-        try:
-            validate_calculation_bound(view)
-            pf_valid = True
-        except Exception:
-            pf_valid = False
-
         cells = []
-        for row_idx, (sale_dec, sale_text) in enumerate(parsed_sale):
-            for col_idx, (cost_dec, cost_text) in enumerate(parsed_cost):
-                run_id = digest(dict(
-                    baseline_run_id=baseline['run_id'],
-                    operation_id=operation_id,
-                    row=row_idx,
-                    col=col_idx,
-                ))
-                if monotonic() - started > timeout_seconds:
-                    cells.append(dict(
-                        sale_price_pct=sale_text,
-                        construction_cost_pct=cost_text,
-                        applied_construction_value=axes_info['construction_cost']['baseline_value'],
-                        applied_construction_unit=axes_info['construction_cost']['unit'],
-                        is_baseline=(sale_dec == 0 and cost_dec == 0),
-                        reused_baseline=False,
-                        run_id=run_id,
-                        state='error',
-                        reason='calculation_timeout',
-                        run=None,
-                        metrics=None,
+        cost_meta = axes_info['construction_cost']
+        try:
+            for row_idx, (sale_dec, sale_text) in enumerate(parsed_sale):
+                for col_idx, (cost_dec, cost_text) in enumerate(parsed_cost):
+                    run_id = digest(dict(
+                        baseline_run_id=baseline['run_id'],
+                        operation_id=operation_id,
+                        row=row_idx,
+                        col=col_idx,
                     ))
-                    continue
-                cell = run_grid_cell(
-                    view, screening_service, sale_dec, cost_dec, run_id,
-                    baseline_context=baseline_context, axes_info=axes_info, pf_valid=pf_valid,
-                )
-                cells.append(cell)
+                    def _error_cell(reason):
+                        return dict(
+                            sale_price_pct=sale_text, construction_cost_pct=cost_text,
+                            applied_construction_value=cost_meta['baseline_value'],
+                            applied_construction_unit=cost_meta['unit'],
+                            is_baseline=(sale_dec == 0 and cost_dec == 0), reused_baseline=False,
+                            run_id=run_id, state='error', reason=reason, run=None, metrics=None,
+                        )
+                    if monotonic() - started > deadline_seconds:
+                        cells.append(_error_cell('calculation_timeout'))
+                        continue
+                    try:
+                        cell = run_grid_cell(
+                            view, screening_service, sale_dec, cost_dec, run_id,
+                            baseline_context=baseline_context, axes_info=axes_info,
+                        )
+                    except Exception:
+                        cell = _error_cell('calculation_failed')
+                    cells.append(cell)
 
-        elapsed_ms = int((monotonic() - started) * 1000)
-        with self._lock:
-            self._check_risk_baseline(baseline)
-            reply = dict(reply, state='finished', cells=cells, elapsed_ms=elapsed_ms)
-            groups[operation_id] = (fingerprint, reply)
-            return deepcopy(reply)
+            elapsed_ms = int((monotonic() - started) * 1000)
+            with self._lock:
+                self._check_risk_baseline(baseline)
+                reply = dict(reply, state='finished', cells=cells, elapsed_ms=elapsed_ms)
+                groups[operation_id] = (fingerprint, reply)
+                return deepcopy(reply)
+        except Exception:
+            with self._lock:
+                current = self._risk_grid.get(session_id, {}).get(operation_id)
+                if current is not None and current[1].get('state') == 'calculating':
+                    self._risk_grid[session_id].pop(operation_id, None)
+            raise
 
     def run_report_risk(self, session_id, view, reference, variable, value, *, row_id=None):
         """Evaluate a single detached report point without publishing a Risk operation."""

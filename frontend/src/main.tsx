@@ -639,7 +639,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     JSON.stringify(decisionBasis) !== JSON.stringify(session?.view.request));
 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
-    atlas: ['후보 목록·지도', undefined],
+    atlas: ['후보 목록', undefined],
     screening: ['자료 확인', undefined],
     spatial: ['물량 편집', session ? `${reviewLabel} · 현재 개발안` : undefined],
     finance: ['사업수지·자금', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],

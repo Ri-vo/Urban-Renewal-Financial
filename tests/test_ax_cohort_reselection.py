@@ -103,4 +103,7 @@ def test_structured_comparison_preserves_view_and_report(monkeypatch):
     task = dict(path='comparables', status=result['status'], result=result)
     previous = {'snapshot': {'sections': {'comparisons': {'construction_cost': {'original': True}}}}}
     assert review.update_composite_review(envelope['view'], previous, [task]) is previous
-    assert {t['id'] for t in review.task_tables(task)} >= {'cohort_statistics', 'cohort_retained'}
+    tables = {t['id']: t for t in review.task_tables(task)}
+    assert tables.keys() >= {'cohort_statistics', 'cohort_retained', 'cohort_excluded'}
+    assert {c['key'] for c in tables['cohort_statistics']['display_columns']} >= {'original', 'recalculated'}
+    assert {c['key'] for c in tables['cohort_retained']['display_columns']} >= {'sample_id', e1.RATE}

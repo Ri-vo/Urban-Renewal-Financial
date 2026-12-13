@@ -833,10 +833,11 @@ def task_tables(task):
     path = result.get('path') or task.get('path')
     tables = []
 
-    def add(key, title, rows, note=None, approval=None):
+    def add(key, title, rows, note=None, approval=None, columns=None):
         rows = [display_row(row) for row in rows if isinstance(row, dict)]
         if rows:
-            tables.append(dict(id=key, title=title, rows=rows, display_columns=display_columns(rows),
+            tables.append(dict(id=key, title=title, rows=rows,
+                               display_columns=columns or display_columns(rows),
                                **({'note': note} if note else {}),
                                **({'approval': approval} if approval and not referenced else {})))
 
@@ -866,14 +867,36 @@ def task_tables(task):
         if result.get('operation') == 'cohort_reselection':
             for purpose, product in purposes.items():
                 selection = product['cohort_reselection']
-                add('cohort_statistics', '비교 모집단 재선정 · 미채택 참고 통계', [
-                    dict(label=key, original=(selection.get('original_statistics') or {}).get(key),
-                         recalculated=(selection.get('recalculated_statistics') or {}).get(key),
-                         unit=selection.get('unit'))
-                    for key in ('minimum', 'p25', 'median', 'p75', 'maximum')],
-                    selection.get('reason') or '기존 단가 및 Finance 기준안은 변경하지 않습니다.')
-                add('cohort_retained', '재선정 비교 사례', selection.get('observations', []))
-                add('cohort_excluded', '제외 사례 및 사유', selection.get('exclusions', []))
+                def columns(**labels):
+                    return [dict(key=key, label=label) for key, label in labels.items()]
+
+                reason = selection.get('reason')
+                note = {
+                    'filtered_cohort_empty': '조건에 맞는 표본이 없습니다.',
+                    'filtered_cohort_sparse': '표본이 부족합니다. 권장 단가로 사용할 수 없습니다.',
+                    'duration_population_not_linked': '기존 공사기간 벤치마크의 적격 표본 연결이 확인되지 않았습니다.',
+                    'direct_contract_not_benchmark': '개별 도급 관측치는 비교 모집단이 아닙니다.',
+                    'target_total_gfa_missing': '대상 사업의 총연면적을 확인해야 합니다.',
+                }.get(reason, reason)
+                stats = [dict(label='표본 수', original=selection.get('original_sample_count'),
+                              recalculated=selection.get('filtered_sample_count'), unit='건')]
+                stats.extend(dict(label=label, original=(selection.get('original_statistics') or {}).get(key),
+                                  recalculated=(selection.get('recalculated_statistics') or {}).get(key),
+                                  unit=selection.get('unit'))
+                             for key, label in (('minimum', '최솟값'), ('p25', '하위 25% (P25)'),
+                                                ('median', '중앙값 (P50)'), ('p75', '상위 25% 경계 (P75)'),
+                                                ('maximum', '최댓값')))
+                add('cohort_statistics', '비교 모집단 재선정 · 미채택 참고 통계', stats,
+                    note or '기존 단가 및 Finance 기준안은 변경하지 않습니다.',
+                    columns=columns(display_label='항목', original='기존 모집단',
+                                    recalculated='재선정 모집단', unit='단위'))
+                add('cohort_retained', '재선정 비교 사례', selection.get('observations', []),
+                    columns=columns(sample_id='표본 ID', project_name='사업명', province='시도',
+                                    district='시군구', price_reference_date='가격 기준일',
+                                    total_gfa_m2='총연면적(㎡)', adj_2026_10_krw_m2='보정 공사비(원/㎡)',
+                                    source_url='출처'))
+                add('cohort_excluded', '제외 사례 및 사유', selection.get('exclusions', []),
+                    columns=columns(sample_id='표본 ID', reasons='제외 사유'))
             return tables
         add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
         market = purposes.get('market') or {}

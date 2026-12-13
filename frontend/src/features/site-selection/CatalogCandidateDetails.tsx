@@ -394,13 +394,9 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     {catalogId && <details className="atlas-detail-spatial" onToggle={event => {
       if (event.currentTarget.open) setSpatialCatalogId(catalogId);
     }}><summary>공간 정보</summary>
-      {spatialCatalogId === catalogId && <ProjectSpatialFacts key={catalogId} catalogId={catalogId} hasMarker={!!marker} />}
-      {marker && <dl className="cv-project-facts atlas-detail-facts">
-        <div><dt>위치 기준 필지 (PNU)</dt><dd>{marker.location.pnu}</dd></div>
-      </dl>}
-      {marker && <p className="atlas-detail-muted">지도 위치를 찾는 데 사용한 필지이며, 전체 사업구역을 의미하지 않습니다.</p>}
-      <p role="status">{failed ? '기록된 사업지·필지 관계 조회 실패' : !membership ? '기록된 사업지·필지 관계 확인 중'
-        : referenceCount > 0 ? `기록된 참고 경계 교차 필지 ${referenceCount}건 · 공식 소속과 별개` : '기록된 참고 경계 교차 관계 없음'}</p>
+      {spatialCatalogId === catalogId && <ProjectSpatialFacts key={catalogId} catalogId={catalogId} hasMarker={!!marker} hideLocationPnu />}
+      {(failed || !membership || referenceCount > 0) && <p role="status">{failed ? '기록된 사업지·필지 관계 조회 실패' : !membership ? '기록된 사업지·필지 관계 확인 중'
+        : `기록된 참고 경계 교차 필지 ${referenceCount}건 · 공식 소속과 별개`}</p>}
       {failed && <button type="button" className="cv-link-button" onClick={() => {
         setFailed(false); setMembershipRetry(value => value + 1);
       }}>다시 조회</button>}

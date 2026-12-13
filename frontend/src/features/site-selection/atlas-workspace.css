@@ -542,11 +542,11 @@
   inset-block-start: calc(100% + 6px);
   inset-inline-start: 0;
   z-index: 20;
-  width: min(340px, calc(100vw - 114px));
+  width: min(360px, calc(100vw - 114px));
   max-height: min(44dvh, 360px);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 10px;
+  padding: 12px;
   border: 1px solid var(--control-line);
   border-radius: var(--radius-control);
   background: var(--surface);
@@ -563,16 +563,31 @@
   padding: 0 8px;
   font-size: 18px;
 }
-.atlas-evidence-search .pf-evidence-content > form:not(.pf-contract-search) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  align-items: end;
-  gap: 6px;
-}
-.atlas-evidence-search .pf-evidence-content > form > details {
-  grid-column: 1 / -1;
-  grid-row: 2;
+.atlas-evidence-search .atlas-disclosure-period {
   font-size: 12px;
+}
+.atlas-evidence-search .atlas-disclosure-period > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+.atlas-evidence-search .atlas-disclosure-period > summary::after {
+  content: '▾';
+}
+.atlas-evidence-search .atlas-disclosure-period[open] > summary::after {
+  content: '▴';
+}
+.atlas-evidence-search .atlas-disclosure-period > summary > span:nth-child(2) {
+  margin-inline-start: auto;
+  color: var(--muted, #666);
+}
+.atlas-evidence-search .atlas-disclosure-period > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 .atlas-evidence-search .pf-evidence-content :is(input, select) {
   min-width: 0;

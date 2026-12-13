@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { axisTicks } from './CashFlowChart';
 import { displayEok, exactWon } from './money-format';
 import {
@@ -9,9 +9,8 @@ import {
   type CashFlowWorkspaceModel,
 } from './cashflow-workspace-model';
 
-const W = 920;
-const L = 74;
-const R = 22;
+const L = 76;
+const R = 18;
 
 const financingOutflow = (p: CashFlowPoint) => (p.interestPaid ?? 0) + (p.feesPaid ?? 0);
 const hasFinancing = (p: CashFlowPoint) => p.interestPaid != null || p.feesPaid != null;
@@ -40,6 +39,15 @@ export function CashFlowWorkspaceChart({
   onScheduleEdit?: () => void;
 }) {
   const [hoveredMonth, setHoveredMonth] = useState<string | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const [W, setWidth] = useState(560);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(280, Math.round(entry.contentRect.width))));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
   const badge = stateBadge(model);
   const { months, series, schedule } = model;
   const count = months.length;
@@ -60,11 +68,11 @@ export function CashFlowWorkspaceChart({
   // Compact schedule timeline band above the chart sharing the exact L..W-R coordinate system
   const hasConstruction = !!schedule.constructionDuration;
   const projectBarY = 14;
-  const constructionBarY = 34;
-  const timelineBottom = 10 + (hasConstruction ? 46 : 26) + (schedule.saleStart ? 12 : 0);
+  const constructionBarY = 44;
+  const timelineBottom = (hasConstruction ? 74 : 44) + (schedule.saleStart ? 24 : 0);
 
   const chartTop = timelineBottom + 18;
-  const chartHeight = isMonetary ? 236 : isAllocation ? 190 : 0;
+  const chartHeight = showChart ? 300 : 0;
   const chartBottom = chartTop + chartHeight;
   const totalHeight = showChart ? chartBottom + 28 : timelineBottom + 34;
 
@@ -84,8 +92,8 @@ export function CashFlowWorkspaceChart({
   const yPos = (v: number) => chartTop + ((yHi - v) / (yHi - yLo || 1)) * chartHeight;
   const zeroY = yPos(0);
 
-  const labelIndices = new Set(selectAxisLabelIndices(count, count > 48 ? 7 : 9));
-  const compactLabel = count > 18;
+  const labelIndices = new Set(selectAxisLabelIndices(count, Math.max(2, Math.min(9, Math.floor((W - L - R) / 58)))));
+  const compactLabel = count > 18 || W < 600;
   const toggleMonth = (ym: string) => onSelectMonth?.(selectedMonth === ym ? null : ym);
 
   return (
@@ -104,11 +112,11 @@ export function CashFlowWorkspaceChart({
         </section>
       )}
 
-      <figure className="cv-surface pf-cf-panel" aria-label="사업 일정 및 자금수지">
+      <figure ref={panelRef} className="cv-surface pf-cf-panel" aria-label="사업 일정 및 자금수지">
         <div className="pf-cf-panel-head">
           <div className="pf-cf-panel-title">
             <figcaption className="cv-h2">사업 일정 및 자금수지</figcaption>
-            <span className={`pf-cf-badge is-${badge.tone}`}>{badge.label}</span>
+            {!(model.isStale && model.staleReason) && <span className={`pf-cf-badge is-${badge.tone}`}>{badge.label}</span>}
           </div>
           <span className="pf-chart-unit">
             {isMonetary ? '단위: 억원' : isAllocation ? '단위: 배분 비중 (%)' : count > 0 ? `사업기간 ${count}개월` : ''}
@@ -166,10 +174,10 @@ export function CashFlowWorkspaceChart({
                   const rangeText = `${interval.start} ~ ${interval.end} (${interval.monthsCount}개월)`;
                   return (
                     <g key={key} data-timeline-bar={key}>
-                      <text x={L - 10} y={barY + 10} textAnchor="end" className="pf-cf-tl-label">{label}</text>
-                      <rect x={sGeo.x0} y={barY} width={barW} height={12} rx={3} fill={fill} stroke={stroke} strokeWidth={1} />
-                      {(key === 'project' || barW >= 96) && (
-                        <text x={sGeo.x0 + 6} y={barY + 9.5} className="pf-cf-tl-bar-text">{rangeText}</text>
+                      <text x={L - 10} y={barY + 14} textAnchor="end" className="pf-cf-tl-label">{label}</text>
+                      <rect x={sGeo.x0} y={barY} width={barW} height={20} rx={3} fill={fill} stroke={stroke} strokeWidth={1} />
+                      {(barW >= 190) && (
+                        <text x={sGeo.x0 + 6} y={barY + 14} className="pf-cf-tl-bar-text">{rangeText}</text>
                       )}
                       <title>{`${label} ${rangeText}`}</title>
                     </g>
@@ -179,7 +187,7 @@ export function CashFlowWorkspaceChart({
                 {schedule.saleStart && (() => {
                   const s = schedule.saleStart;
                   const geo = monthBandGeometry(s.idx, count, L, R, W);
-                  const cy = (hasConstruction ? constructionBarY : projectBarY) + 18;
+                  const cy = (hasConstruction ? constructionBarY : projectBarY) + 30;
                   const anchor = geo.center > W - R - 86 ? 'end' : 'start';
                   return (
                     <g data-timeline-milestone="sale_start" data-month={s.month}>
@@ -312,7 +320,7 @@ export function CashFlowWorkspaceChart({
             {model.state === 'schedule_only' && (
               <div className="pf-cf-schedule-only-note">
                 <p className="muted">
-                  사업기간({months[0]} ~ {months[count - 1]})이 설정되었습니다. 왼쪽에서 월별 수납·지급 배분을 입력하면 배분 미리보기가 표시되고, 산정 후 월별 자금수지를 확인할 수 있습니다.
+                  배분 조건 입력 후 자금 흐름을 확인할 수 있습니다.
                 </p>
               </div>
             )}

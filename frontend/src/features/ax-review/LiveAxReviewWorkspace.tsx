@@ -3,7 +3,7 @@ import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
 import { ArtifactBlock } from './AxWorkspacePane';
-import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, liveAxReview,
+import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
 import { AxReportChart, chartValue, chartScope, unitLabel } from './AxReportChart';
 import { balancePeriodsSchema, type AxReport, type AxTable } from './live-contract';
@@ -41,7 +41,7 @@ function safeLink(value: unknown) {
   } catch { /* Plain source references are displayed as text. */ }
 }
 
-function ReportTable({ table }: { table: AxTable }) {
+function ReportTable({ table, selectRow }: { table: AxTable; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
   const columns = table.display_columns ?? [];
   return <div className="ax-inset-box">
     <h4>{table.title}</h4>
@@ -51,8 +51,9 @@ function ReportTable({ table }: { table: AxTable }) {
     {table.note && <p className="cv-small">{table.note}</p>}
     {table.rows.length > 0 && columns.length > 0 ? <div className="ax-live-table">
       <table className="cv-table">
-        <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
+        <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
+          {selectRow && <td>{selectRow(row)}</td>}
           {columns.map(({ key }) => {
             const link = key === 'source_url' ? safeLink(row[key]) : undefined;
             return <td key={key}>{link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatValue(row[key])}</td>;
@@ -61,6 +62,54 @@ function ReportTable({ table }: { table: AxTable }) {
       </table>
     </div> : <p className="cv-small">{table.rows.length ? '표시할 수 있는 항목이 없습니다.' : '현재 조회 결과가 없습니다.'}</p>}
   </div>;
+}
+
+export function DiscoveryTable({ table, busy, onCompare }: {
+  table: AxTable; busy: boolean; onCompare: (ids: string[]) => void;
+}) {
+  const [selected, setSelected] = useState<string[]>([]);
+  return <>
+    <ReportTable table={table} selectRow={row => {
+      const id = row.catalog_id;
+      if (typeof id !== 'string' || !id) return null;
+      const checked = selected.includes(id);
+      return <input type="checkbox" checked={checked}
+        aria-label={`${formatValue(row.project_name)} 비교 선택 (${id})`}
+        disabled={busy || (!checked && selected.length >= 5)}
+        onChange={() => setSelected(current => checked ? current.filter(item => item !== id) : [...current, id])} />;
+    }} />
+    <button type="button" className="peak-button" disabled={busy || selected.length < 2}
+      onClick={() => onCompare(selected)}>선택한 사업지 비교 (2~5개)</button>
+  </>;
+}
+
+function tableText(table: AxTable) {
+  const lines = [table.title, ...[table.note, table.display_status, table.display_reason].filter((v): v is string => !!v)];
+  if (!table.rows.length) return [...lines, '현재 조회 결과가 없습니다.'];
+  const columns = table.display_columns ?? [];
+  return [...lines, columns.map(column => column.label).join('\t'),
+    ...table.rows.map(row => columns.map(column => formatValue(row[column.key])).join('\t'))];
+}
+
+export function WorkingDocument({ document, tables }: {
+  document: { title: string; project_name?: string | null; reference_date?: string | null; note: string };
+  tables: AxTable[];
+}) {
+  const [copyStatus, setCopyStatus] = useState('');
+  const heading = [document.title, '초안', document.project_name, document.reference_date, document.note]
+    .filter(Boolean).join(' · ');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText([heading, ...tables.flatMap(tableText)].join('\n'));
+      setCopyStatus('문서를 복사했습니다.');
+    } catch { setCopyStatus('문서를 복사할 수 없습니다.'); }
+  }
+  return <>
+    <p className="cv-small">{heading}</p>
+    <button type="button" className="peak-button ax-chip-btn" onClick={() => void copy()}>문서 복사</button>
+    {copyStatus && <span role="status" className="cv-small">{copyStatus}</span>}
+    {tables.map(table => <ReportTable key={table.id} table={table} />)}
+  </>;
 }
 
 export function combineAxSelections(full: AxReport, selections: AxReport[]): AxReport | undefined {
@@ -94,7 +143,10 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const scroll = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (state?.pending && !state.busy) void executeAxTurn(id, state.pending.message);
+    if (!state?.pending || state.busy) return;
+    const { message, global } = state.pending;
+    if (global) void executeGlobalAxTurn(id, message, global);
+    else void executeAxTurn(id, message);
   }, [id, state?.pending, state?.busy]);
 
   const execution = state?.execution;
@@ -105,8 +157,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const report = selected ?? review?.report;
   const updates = review?.section_updates;
   const standalone = state?.standalone ?? [];
-  const questions = execution?.results.filter(task => task.status === 'needs_clarification' &&
-    !state?.dismissed?.includes(task.query_id) && task.clarification) ?? [];
+  const questions = execution?.context_ref ? execution.results.filter(task => task.status === 'needs_clarification' &&
+    !state?.dismissed?.includes(task.query_id) && task.clarification) : [];
   const question = questions[0];
   const baseline = balancePeriodsSchema.safeParse(review?.snapshot.sections.economics?.periods);
   const candidate = balancePeriodsSchema.safeParse(review?.snapshot.sections.candidate_economics?.periods);
@@ -146,11 +198,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
         for (const point of chart.points) lines.push([point.x, chartValue(point.y)].join('\t'));
       }
       for (const table of report.tables.filter(item => section.table_ids.includes(item.id))) {
-        lines.push(table.title, ...[table.note, table.display_status, table.display_reason].filter((v): v is string => !!v));
-        if (!table.rows.length) { lines.push('현재 조회 결과가 없습니다.'); continue; }
-        const columns = table.display_columns ?? [];
-        lines.push(columns.map(column => column.label).join('\t'));
-        for (const row of table.rows) lines.push(columns.map(column => formatValue(row[column.key])).join('\t'));
+        lines.push(...tableText(table));
       }
     }
     try {
@@ -167,7 +215,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
           <button type="button" className="ax-breadcrumb-link" onClick={() => navigate('home')}>← 업무 홈</button>
           <span aria-hidden="true">/</span><span>사업 검토</span>
         </div>
-        <div className="ax-context-title-row"><h1 tabIndex={-1}>{state.site?.name}</h1>
+        <div className="ax-context-title-row"><h1 tabIndex={-1}>{state.site?.name ?? '사업지 탐색'}</h1>
           {state.appliedContext && <span className="cv-small">적용한 대안 검토</span>}
         </div>
       </div>
@@ -181,7 +229,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     <div className="ax-layout" data-mode={layout}>
       <AxConversationPane state={state} workspaceMode={layout} activeArtifact={null}
         onSendMessage={message => void executeAxTurn(id, message, question?.query_id)}
-        busy={state.busy} inputBlocked={state.stale}
+        busy={state.busy} inputBlocked={state.stale} discovery={!state.loadTarget}
         clarification={question?.clarification ? {
           question: question.clarification, onDismiss: () => dismissAxQuestion(id, question.query_id),
         } : undefined}
@@ -225,8 +273,11 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
               badge={state.stale || item.prior ? '이전 검토 결과' : undefined}
               highlighted={highlight === item.id} collapsed={!!collapsed[item.id]}
               onToggle={() => setCollapsed(previous => ({ ...previous, [item.id]: !previous[item.id] }))}>
-              {item.tables.map(table => <div key={table.id}>
-                <ReportTable table={table} />
+              {item.document ? <WorkingDocument document={item.document} tables={item.tables} /> : item.tables.map(table => <div key={table.id}>
+                {table.id === 'discovery_candidates' ? <DiscoveryTable table={table} busy={state.busy}
+                  onCompare={ids => void executeGlobalAxTurn(id, '선택한 사업지 비교', {
+                    intent: { path: 'compare_projects', projects: ids.map(catalog_id => ({ catalog_id })) },
+                  })} /> : <ReportTable table={table} />}
                 {task && !item.prior && eligibleAxApproval(state, task, table) &&
                   <button type="button" className="peak-button" disabled={state.busy}
                     aria-label={table.title + ' · 별도 검토안에 적용'}

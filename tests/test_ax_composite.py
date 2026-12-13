@@ -552,6 +552,74 @@ def test_f1_precedent_catches_inventory_unavailable_without_crashing(monkeypatch
     assert out['precedent_kind'] == 'catalog_project_lookup_failed'
 
 
+def test_global_extension_http_delivers_display_tables_without_session(monkeypatch, server):
+    from services.ax import discovery
+    from services.ax import project_comparison
+
+    catalog_id = 'molit:15160169:' + '0' * 64 + ':1'
+    monkeypatch.setattr(discovery, 'interpret_discovery_message', lambda _: dict(province='서울특별시'))
+    monkeypatch.setattr(discovery, 'database_mode', lambda: True)
+    monkeypatch.setattr(discovery, 'pg_catalog', lambda _: dict(
+        records=[dict(catalog_id=catalog_id, project_name='테스트 구역', households=340)], total=1))
+    profiles = [dict(project=dict(project_name=name), status='supported', binding=dict(catalog_id=cid),
+                     development_rows=[dict(field='total_units', label='총세대', unit='units', value=value,
+                                            status='available', evidence_status='observed')])
+                for name, cid, value in [('테스트 구역', catalog_id, 340), ('비교 구역', catalog_id[:-1] + '2', 510)]]
+    monkeypatch.setattr(project_comparison, 'load_project_profile', lambda target, **_: next(
+        p for p in profiles if p['binding']['catalog_id'] == target['catalog_id']))
+    reply = call(server, '/api/ax/execute', dict(operation_id='discover-test', message='서울 사업지 찾아 줘'))
+    tables = {table['id']: table for table in reply['tables']}
+    assert 'context_ref' not in reply
+    assert tables['discovery_candidates']['rows'][0]['catalog_id'] == catalog_id
+    assert tables['discovery_candidates']['rows'][0]['households'] == 340
+    assert 'households' in [c['key'] for c in tables['discovery_candidates']['display_columns']]
+    comparison = call(server, '/api/ax/execute', dict(operation_id='compare-test', intent=dict(
+        path='compare_projects', projects=[p['binding'] for p in profiles])))
+    overview, indicators = comparison['tables']
+    assert overview['display_columns'][0]['key'] == 'project_name'
+    assert [row['project_name'] for row in overview['rows']] == ['테스트 구역', '비교 구역']
+    assert [row['value'] for row in indicators['rows']] == [340, 510]
+    reassess = call(server, '/api/ax/execute', dict(operation_id='reassess-test', intent=dict(
+        path='reassess', project_id='a' * 32)))
+    assert reassess['status'] == 'blocked'
+    assert '저장소' in reassess['tables'][0]['note']
+
+
+def test_extension_composite_tables_preserve_boundaries_and_before_after_values():
+    from services.ax.review import task_tables
+
+    law = dict(status='partial', evidence=[dict(title='서울특별시 도시계획 조례', locator='제45조',
+                                               source_url='https://www.law.go.kr/', version_id='1')])
+    regulatory = dict(ratios={'FAR': dict(status='observed', observations=[
+        dict(published_percent=245, evidence=dict(reference_date='2025-01-01'))
+    ], registry_observations=[])})
+    precedent = dict(path='precedents', precedent_count=0, precedents=[],
+                     target_project=dict(regulatory_evaluation=regulatory),
+                     general_legal_evidence=law)
+    rows = task_tables(dict(result=precedent))
+    assert rows[1]['rows'][0]['published_percent'] == 245
+    assert rows[-1]['rows'][0]['locator'] == '제45조'
+    assert 'title' in [c['key'] for c in rows[-1]['display_columns']]
+    alternative = dict(path='exception_alternative', legal_evidence=law,
+                       requested_assumptions=dict(conditions={'assumed_far_percent': '300'}, exception_basis='가정'),
+                       quantity_comparison=[dict(label='용적률 산입 연면적', baseline='2000', hypothetical='3000')],
+                       economic_comparison=[], ordinary_limit_conflicts=[], missing_inputs=[],
+                       saleable_inference_guard='일반분양 세대수 미산정',
+                       uncalculated_obligations=[dict(label='공공기여', status='uncalculated')])
+    tables = {table['id']: table for table in task_tables(dict(result=alternative))}
+    assert tables['exception_quantity']['rows'][0]['hypothetical'] == '3000'
+    assert 'OFF/HOLD' in tables['exception_assumptions']['note']
+    assert not any(table.get('approval') for table in tables.values())
+    comparison = dict(path='reassess', field_changes=[
+        dict(field='price_rows', previous=[dict(value=10)], current=[dict(value=15)], change_state='VALUE_CHANGED')
+    ], indicator_comparisons=[
+        dict(field='net_profit', previous='100', current='90', absolute_change='-10', change_state='VALUE_CHANGED')
+    ])
+    tables = {table['id']: table for table in task_tables(dict(result=comparison))}
+    assert tables['reassessment_inputs']['rows'][0]['previous'] == '[{"value": 10}]'
+    assert tables['reassessment_indicators']['rows'][0]['absolute_change'] == '-10'
+
+
 def test_f2_f3_discovery_type_groups_and_contractor_particles():
     from services.ax import discovery
     from services.review_ui import atlas_catalog

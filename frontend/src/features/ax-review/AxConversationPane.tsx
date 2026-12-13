@@ -15,6 +15,7 @@ interface Props {
   busy?: boolean;
   inputBlocked?: boolean;
   promptLabel?: string;
+  discovery?: boolean;
   clarification?: { question: string; onDismiss: () => void };
 
 }
@@ -28,7 +29,7 @@ export function AxConversationPane({
   onResetDemo,
   onOpenArtifact,
   onOpenWorkspace,
-  onOpenDemo, busy, inputBlocked, promptLabel, clarification,
+  onOpenDemo, busy, inputBlocked, promptLabel, clarification, discovery,
 }: Props) {
   const [draft, setDraft] = useState('');
   const streamRef = useRef<HTMLDivElement>(null);
@@ -129,8 +130,9 @@ export function AxConversationPane({
             id={inputId}
             rows={2}
             value={draft}
-            placeholder={state.kind === 'demo' ? '시연용 입력' : clarification ? '추가 조건을 입력하세요' : '추가 검토 요청을 입력하세요'}
-            maxLength={4000} disabled={busy || inputBlocked}
+            placeholder={state.kind === 'demo' ? '시연용 입력' : clarification ? '추가 조건을 입력하세요'
+              : discovery ? '탐색할 사업지 조건을 입력하세요' : '추가 검토 요청을 입력하세요'}
+            maxLength={discovery ? 2000 : 4000} disabled={busy || inputBlocked}
             onChange={e => setDraft(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

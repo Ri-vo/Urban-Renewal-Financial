@@ -2,9 +2,16 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
 import { axExecutionSchema } from '../src/features/ax-review/live-contract';
+
+const originalFetch = globalThis.fetch;
+let axFetch = originalFetch;
+globalThis.fetch = (...args) => axFetch(...args);
+const { DiscoveryTable, WorkingDocument } = await import('../src/features/ax-review/LiveAxReviewWorkspace');
+globalThis.fetch = originalFetch;
 
 const program = `
 import json
@@ -44,12 +51,11 @@ test('AX parses a concrete P33 root and table approval, and rejects invalid oper
 });
 
 test('continuation preserves dismissal and applies the exact table candidate only after confirmation', async () => {
-  const previousFetch = globalThis.fetch;
   let applyCalls = 0;
   let continuation = false;
   let serverSession = session;
   try {
-    globalThis.fetch = async (path, options) => {
+    axFetch = async (path, options) => {
       if (String(path).endsWith('/reverse/apply')) {
         applyCalls += 1;
         assert.deepEqual(JSON.parse(String(options?.body)), { ...approval, confirmed: true });
@@ -103,7 +109,7 @@ test('continuation preserves dismissal and applies the exact table candidate onl
     } } };
     await assert.rejects(openAxSession(target, true), { kind: 'binding_mismatch', status: 409 });
   } finally {
-    globalThis.fetch = previousFetch;
+    axFetch = originalFetch;
     Reflect.deleteProperty(globalThis, 'window');
   }
 });
@@ -115,4 +121,127 @@ test('the structured cash-deficit series plots calendar months and returned valu
   }} />);
   assert.match(html, /산정 월/);
   assert.match(html, /2027-04 · 123456789 원/);
+});
+
+test('session Extension results keep the Standard report and accept an unbound blocked document', async () => {
+  const store = await import('../src/features/ax-review/ax-session-store');
+  const { view } = session;
+  const id = store.startAxReview({ id: 'extension', name: '사업지', subtitle: '', isDemo: false }, '', 'extension', async () => ({
+    siteId: view.mapping.site_id, snapshot: view.snapshot_id, existing: session,
+  }));
+  const report = { title: '통합 검토', tables: [], sections: [], charts: [] };
+  const review = { report, snapshot: { snapshot_hash: hash, binding: { ...binding, site_id: view.mapping.plan_site_id }, sections: {} } };
+  const draft = { schema_version: 'ax-working-document-1', title: '조합 면담 자료', draft: true, reference_date: '2026-12-14', note: '검토용' };
+  const table = (name: string) => ({ id: name, title: name, rows: [{ value: 1 }], display_columns: [{ key: 'value', label: '값' }] });
+  const returned = ['cohort_statistics', 'economic_search_candidates', 'precedent_cases', 'exception_obligations', 'document_design'];
+  try {
+    axFetch = async (path, options) => {
+      if (!String(path).endsWith('/execute')) return Response.json(session);
+      assert.equal(String(path), `/api/ax/sessions/${session.session_id}/execute`);
+      const request = JSON.parse(String(options?.body));
+      assert.equal(request.query_mode, 'composite');
+      const base = { ...result(request.operation_id), review, status: 'supported', results: [] };
+      if (request.message === '문서 먼저') return Response.json({ ...base, review: null, context_ref: null,
+        status: 'blocked', results: [question('q1', 'blocked')] });
+      if (request.message === '통합 검토') return Response.json(base);
+      assert.equal(request.context_ref, context);
+      return Response.json({ ...base, status: 'partial', results: [
+        ...returned.map((key, i) => ({ query_id: `q${i + 1}`, query: key, status: 'partial',
+          result: key.startsWith('document_') ? { document: draft } : {}, tables: [table(key)] })),
+        { query_id: 'q6', query: '미지원 요청', status: 'unsupported' },
+        { query_id: 'q7', query: '실패한 요청', status: 'failed' },
+      ] });
+    };
+    await store.executeAxTurn(id, '문서 먼저');
+    assert.equal(store.liveAxReview(id)?.execution?.context_ref, null);
+    assert.equal(store.liveAxReview(id)?.problem, undefined);
+    await store.executeAxTurn(id, '통합 검토');
+    await store.executeAxTurn(id, '추가 검토');
+    const state = store.liveAxReview(id)!;
+    assert.deepEqual(state.execution?.review?.report, report);
+    assert.deepEqual(state.standalone?.flatMap(item => item.tables.map(t => t.id)), returned);
+    assert.deepEqual(state.standalone?.at(-1)?.document, draft);
+    assert.deepEqual(state.turns.at(-1)?.progress?.slice(-2).map(item => item.note), ['지원 범위 외', '실행 실패']);
+    axFetch = async (path, options) => {
+      assert.equal(String(path), '/api/ax/execute');
+      const { operation_id } = JSON.parse(String(options?.body));
+      return Response.json({ operation_id, path: 'compare_projects', status: 'partial', tables: [table('comparison')] });
+    };
+    await store.executeGlobalAxTurn(id, '선택한 사업지 비교', {
+      intent: { path: 'compare_projects', projects: [{ catalog_id: 'catalog:1' }, { catalog_id: 'catalog:2' }] },
+    });
+    assert.equal(store.liveAxReview(id)?.execution, state.execution);
+    assert.equal(store.liveAxReview(id)?.standalone?.at(-1)?.tables[0].id, 'comparison');
+  } finally {
+    axFetch = originalFetch;
+  }
+});
+
+test('global AX discovery, explicit candidate selection and reassessment send only global requests', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const store = await import('../src/features/ax-review/ax-session-store');
+  const selectedIds = ['catalog:1', 'catalog:2'];
+  const table = { id: 'discovery_candidates', title: '탐색 후보', rows:
+    selectedIds.map((catalog_id, i) => ({ catalog_id, project_name: `사업지 ${i + 1}` })),
+    display_columns: [{ key: 'project_name', label: '사업명' }] };
+  const calls: unknown[] = [];
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    axFetch = async (path, options) => {
+      assert.equal(String(path), '/api/ax/execute');
+      const { operation_id, ...query } = JSON.parse(String(options?.body));
+      calls.push(query);
+      return Response.json({ operation_id, path: query.intent?.path ?? 'discover', status: 'partial', tables: [table] });
+    };
+    const message = '서울 재건축 탐색';
+    const id = store.startGlobalAxReview(null, message, { message });
+    await store.executeAxTurn(id, message);
+    assert.equal(store.liveAxReview(id)?.session, undefined);
+    assert.equal(store.liveAxReview(id)?.execution, undefined);
+    assert.deepEqual(store.liveAxReview(id)?.standalone?.[0].tables, [table]);
+    let comparison: Promise<void> | undefined;
+    await act(async () => {
+      renderer = create(<DiscoveryTable table={table} busy={false} onCompare={ids => {
+        comparison = store.executeGlobalAxTurn(id, '후보 비교', {
+          intent: { path: 'compare_projects', projects: ids.map(catalog_id => ({ catalog_id })) },
+        });
+      }} />);
+    });
+    const compare = renderer!.root.findByType('button');
+    assert.equal(compare.props.disabled, true);
+    for (const checkbox of renderer!.root.findAllByType('input')) await act(async () => checkbox.props.onChange());
+    assert.equal(compare.props.disabled, false);
+    await act(async () => { compare.props.onClick(); await comparison; });
+    const intent = { path: 'reassess', project_id: '5'.repeat(32) } as const;
+    await store.executeGlobalAxTurn(id, '등록 사업 재검토', { intent });
+    assert.deepEqual(calls, [{ message }, { intent: { path: 'compare_projects', projects: selectedIds.map(catalog_id => ({ catalog_id })) } }, { intent }]);
+  } finally {
+    axFetch = originalFetch;
+    if (renderer) await act(async () => renderer!.unmount());
+  }
+});
+
+test('document workspace renders and copies draft metadata, evidence and values', async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const navigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+  let copied = '';
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: {
+      clipboard: { writeText: async (value: string) => { copied = value; } },
+    } });
+    const props = { document: { title: '수주 검토서', project_name: '사업지', reference_date: '2026-12-14', note: '검토용' },
+      tables: [{ id: 'evidence', title: '확인 자료', rows: [{ value: 700, source_url: 'https://example.com/evidence' }],
+        display_columns: [{ key: 'value', label: '관측값' }, { key: 'source_url', label: '근거' }] }] };
+    const markup = renderToStaticMarkup(<WorkingDocument {...props} />);
+    assert.match(markup, /수주 검토서 · 초안 · 사업지 · 2026-12-14/);
+    assert.match(markup, /href="https:\/\/example.com\/evidence"/);
+    await act(async () => { renderer = create(<WorkingDocument {...props} />); });
+    await act(async () => renderer!.root.findByType('button').props.onClick());
+    assert.match(copied, /관측값\t근거\n700\thttps:\/\/example.com\/evidence/);
+  } finally {
+    if (navigator) Object.defineProperty(globalThis, 'navigator', navigator);
+    else Reflect.deleteProperty(globalThis, 'navigator');
+    if (renderer) await act(async () => renderer!.unmount());
+  }
 });

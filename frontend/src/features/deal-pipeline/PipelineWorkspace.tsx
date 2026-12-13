@@ -16,7 +16,7 @@ import type { BaselinePlan } from '../spatial-studio/studio-model';
 import { selectionSchema } from '../../contracts';
 import { managementAxTarget } from '../ax-review/live-session';
 import { NlHomeComposer } from './NlHomeComposer';
-import { startAxReview, startDemoAxReview } from '../ax-review/ax-session-store';
+import { startAxReview, startDemoAxReview, startGlobalAxReview } from '../ax-review/ax-session-store';
 import type { AxSiteSelection } from '../ax-review/types';
 
 export interface LiveReview {
@@ -366,6 +366,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         busy={busy}
         realSites={realHomeSites}
         onStartReview={startNaturalReview}
+        onDiscover={message => navigateAxReview(startGlobalAxReview(null, message, { message }))}
+        onReassess={site => {
+          const project = management.projects.find(item => site.id === `mgmt-${item.id}`);
+          if (project) navigateAxReview(startGlobalAxReview(site, '등록 기준선(v1)과 예측안 비교',
+            { intent: { path: 'reassess', project_id: project.id } }));
+        }}
         onOpenDemo={() => navigateAxReview(startDemoAxReview())}
       /> : <div className="peak-home-heading peak-proposal-heading">
         <div>

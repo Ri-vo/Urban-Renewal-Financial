@@ -396,7 +396,8 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput }: {
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel }: {
+  calculationBlockReason?: string; calculationLabel?: string;
   historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
@@ -450,7 +451,19 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     const failure = session?.view.calculation_error;
     const safety = reviewState.financeSupport(session);
     const remedy = calculationRemedies[safety?.reason ?? ''];
-    return <section className="cv-surface pf-awaiting-results" aria-label="사업성 분석"><h3>사업성 분석</h3><div className="pf-awaiting-body"><svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><rect x="5" y="21" width="8" height="11" rx="2" fill="#e5e1da"/><rect x="18" y="13" width="8" height="22" rx="2" fill="#e5e1da"/><rect x="31" y="5" width="8" height="27" rx="2" fill="#e5e1da"/></svg><strong>{failure ? '산정 실패' : '미산정'}</strong><p className="muted">{failure ? '상세 조건을 확인한 후 다시 산정하세요.' : '분석 조건을 확인한 후 산정하세요.'}</p></div>{(failure || (safety && (safety.warnings.length > 0 || (remedy && !['not_yet_calculated', 'recalculation_required'].includes(safety.reason ?? ''))))) && <details><summary>산정 사유 확인</summary>{remedy && <p>{remedy}</p>}<FinanceSafetyDisclosure session={session} current={false}/></details>}</section>;
+    const label = calculationLabel ?? (failure ? '산정 실패' : '산정 전');
+    const blocked = !!calculationBlockReason;
+    const reasonKnown = !!safety?.reason && !['not_yet_calculated', 'recalculation_required'].includes(safety.reason);
+    return <section className="cv-surface pf-awaiting-results" aria-label="사업성 분석">
+      <h3>사업성 분석</h3>
+      <div className="pf-awaiting-body" role="status">
+        <svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><rect x="5" y="21" width="8" height="11" rx="2" fill="#ab9180"/><rect x="18" y="13" width="8" height="22" rx="2" fill="#8e7160"/><rect x="31" y="5" width="8" height="27" rx="2" fill="#543e35"/></svg>
+        <strong>{label === '산정 중' ? '사업수지를 산정하고 있습니다' : blocked ? '산정 조건 확인이 필요합니다' : failure || label === '산정 실패' ? '산정하지 못했습니다' : label === '재산정 필요' ? '변경된 조건으로 다시 산정하세요' : label === '산정 가능' ? '사업수지를 산정할 수 있습니다' : '사업수지 산정 전'}</strong>
+        <p className="muted">{blocked ? calculationBlockReason : failure || label === '산정 실패' ? '아래 사유를 확인한 후 다시 산정하세요.' : '상단의 산정 버튼으로 현재 조건에서 가능한 지표를 계산합니다.'}</p>
+      </div>
+      <div className="pf-readiness-note"><strong>산정 조건 확인</strong><p>개발 물량과 공사비는 왼쪽에서 확인하세요. 분양가·사업기간·금융 일정은 상세 조건에서 확인할 수 있습니다.</p><p className="muted">산정 후 추가 입력이 필요한 지표와 사유를 표시합니다.</p></div>
+      {(failure || reasonKnown || !!safety?.warnings.length) && <div className="pf-readiness-note"><strong>참고사항</strong>{reasonKnown && <p>{remedy ?? reasons[safety!.reason] ?? '상세 조건에서 산정 기준을 확인하세요.'}</p>}<FinanceSafetyDisclosure session={session} current={false}/></div>}
+    </section>;
   }
   if ((!result || !funding) && historicalSession && (mode === 'summary' || mode === 'cashflow')) {
     const previous = reviewState.currentResult(historicalSession);

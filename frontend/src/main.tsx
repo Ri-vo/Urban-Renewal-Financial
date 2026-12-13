@@ -11,7 +11,7 @@ import type { Source } from './features/site-selection/CandidateSelection';
 import { compositionInputs } from './features/finance/FinanceAssumptionForm';
 import type { CompositionDraft } from './features/finance/FinanceAssumptionForm';
 import { FinanceScheduleEditor } from './features/finance/FinanceScheduleEditor';
-import { Finance } from './features/finance/FinanceResults';
+import { Finance, profitInputStatus } from './features/finance/FinanceResults';
 import { InvestmentExport } from './features/investment-export/InvestmentExport';
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
@@ -1158,6 +1158,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <div><dt>일반분양 물량</dt><dd>{typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? Number(appliedUnits).toLocaleString('ko-KR') + '세대' : '미확인'}</dd></div></dl>
         </div>}
         {benchmark?.cost && <ConstructionCostReference benchmark={benchmark} />}
+        {profitInputStatus(displayedSession, '공사비 산정 기준') && <div className="pf-input-status-row"><span>공사비 조건</span><small>{profitInputStatus(displayedSession, '공사비 산정 기준')}</small></div>}
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
           disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || financeCostDirty}
           onOpenDevelopment={() => {  navigate('spatial'); }}
@@ -1177,8 +1178,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               setMessage('공사비 참고 단가를 적용했습니다. 산정하면 반영됩니다.');
             }) : undefined,
           }} />
-        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}><HousingPrices key={'housing-prices:' + editKey} request={session.view.request} locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || financeCostDirty} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyValidatedEdit(session, request)} /></div>
-        <div hidden={activeFinanceTab !== 'summary'}><FinanceScheduleEditor key={'finance-cost:' + editKey} view="profit" session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void task(() => mutate(session, { operation:'edit', request }))} /></div>
+        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '일반분양 주택형별 가격') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '일반분양 주택형별 가격')}</small></div>}<HousingPrices key={'housing-prices:' + editKey} request={session.view.request} locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || financeCostDirty} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyValidatedEdit(session, request)} /></div>
+        <div hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '금융비용') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '금융비용')}</small></div>}<FinanceScheduleEditor key={'finance-cost:' + editKey} view="profit" session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void task(() => mutate(session, { operation:'edit', request }))} /></div>
         {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} onClick={()=>navigate("spatial")}>개발안 확인 <span aria-hidden="true">→</span></button> : housingPricesDirty || scheduleDirty || pricingDirty || financeCostDirty ? <button type="button" className="pf-inline-action" onClick={()=>openFinanceInput(scheduleDirty ? '기간·수납·지급·금융비용 가정 수정' : housingPricesDirty ? '일반분양 주택형별 가격' : pricingDirty ? '공사비 산정 기준' : '금융비용')}>입력 확인 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
         {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),

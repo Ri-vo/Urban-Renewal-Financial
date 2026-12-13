@@ -60,6 +60,7 @@ import { ProjectManagement } from './features/project-management/ProjectManageme
 import { AxReviewWorkspace } from './features/ax-review/AxReviewWorkspace';
 import './features/finance/finance-evidence.css';
 import './features/ax-review/ax-review.css';
+import './features/redevelopment/studio.css';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };

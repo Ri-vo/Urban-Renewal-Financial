@@ -1061,6 +1061,45 @@ def adopt_regional_assumptions(source, request, selection):
     request['plan']['evidence_status'] = 'assumed'
     request['plan']['evidence_ids'].append(option['evidence_id'])
 
+    # Reuse the exact-row, pinned-edition AX allocation producer. The user
+    # selected the public plan total; member allocation is a separate estimate.
+    plan = request['plan']
+    allocations = plan.get('allocations') or dict.fromkeys(
+        ('general_sale', 'member_including_reserved', 'rental'))
+    if allocations.get('member_including_reserved') is not None:
+        return
+    data = regional_planned_allocations(source)
+    if (not data or data['total_units'] != option['value']
+            or data['source']['reference_date'] != plan['reference_date']):
+        return
+    member = data['planned_member_units']
+    ref = None
+    if type(member) is int:
+        ref = 'regional-planned-member:' + digest(dict(source=data['source'], value=member))
+    elif type(data['rental']) is int and type(data['existing_households']) is int:
+        member = data['existing_households']
+        ref = data['existing_households_evidence_id']
+    if ref is None or type(member) is not int:
+        return
+    rental = allocations.get('rental')
+    if rental is not None and data['rental'] is not None and rental != data['rental']:
+        return
+    known_rental = rental if rental is not None else data['rental']
+    known_sale = allocations.get('general_sale')
+    if member + (known_rental or 0) + (known_sale or 0) > option['value']:
+        return
+    if known_sale is not None and rental is not None and member + known_sale + rental != option['value']:
+        return
+    trial = deepcopy(plan)
+    trial['allocations'] = {**allocations, 'member_including_reserved': member}
+    trial['evidence_ids'].append(ref)
+    from domain.quantity.c1_engine import calculate
+    try:
+        calculate(trial)
+    except (ValueError, TypeError):
+        return
+    request['plan'] = trial
+
 
 def build_project(source, request):
     site, = source['records']

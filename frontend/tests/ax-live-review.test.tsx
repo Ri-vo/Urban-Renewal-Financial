@@ -191,7 +191,7 @@ test('global AX discovery, explicit candidate selection and reassessment send on
       assert.equal(String(path), '/api/ax/execute');
       const { operation_id, ...query } = JSON.parse(String(options?.body));
       calls.push(query);
-      return Response.json({ operation_id, path: query.intent?.path ?? 'discover', status: 'partial', tables: [table] });
+      return Response.json({ operation_id, path: query.intent?.path ?? 'discover', status: 'partial', reason: 'partial_test_evidence', tables: [table] });
     };
     const message = '서울 재건축 탐색';
     const id = store.startGlobalAxReview(null, message, { message });
@@ -199,6 +199,7 @@ test('global AX discovery, explicit candidate selection and reassessment send on
     assert.equal(store.liveAxReview(id)?.session, undefined);
     assert.equal(store.liveAxReview(id)?.execution, undefined);
     assert.deepEqual(store.liveAxReview(id)?.standalone?.[0].tables, [table]);
+    assert.match(store.liveAxReview(id)?.turns.at(-1)?.boundaryNote ?? '', /partial_test_evidence/);
     let comparison: Promise<void> | undefined;
     await act(async () => {
       renderer = create(<DiscoveryTable table={table} busy={false} onCompare={ids => {
@@ -213,7 +214,10 @@ test('global AX discovery, explicit candidate selection and reassessment send on
     assert.equal(compare.props.disabled, false);
     await act(async () => { compare.props.onClick(); await comparison; });
     const intent = { path: 'reassess', project_id: '5'.repeat(32) } as const;
-    await store.executeGlobalAxTurn(id, '등록 사업 재검토', { intent });
+    const reassessId = store.startGlobalAxReview(null, '등록 사업 재검토', { intent });
+    await store.executeGlobalAxTurn(reassessId, '등록 사업 재검토', { intent });
+    await store.executeAxTurn(reassessId, '공사비 변경 근거를 알려줘');
+    assert.equal(store.liveAxReview(reassessId)?.globalMode, 'reassess');
     assert.deepEqual(calls, [{ message }, { intent: { path: 'compare_projects', projects: selectedIds.map(catalog_id => ({ catalog_id })) } }, { intent }]);
   } finally {
     axFetch = originalFetch;

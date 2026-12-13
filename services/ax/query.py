@@ -8,6 +8,7 @@ from services.x1_consumer.sessions import SessionError
 
 from .cohort_reselection import validate_filters
 from .documents import validate_intent as validate_document_intent
+from .economic_search import ECONOMIC_SEARCH_SCHEMA, VARIABLE_FIXED_BLOCKERS
 from .gemini import SCHEMA, generate_json, normalize_intent
 
 MAX_QUERIES = 5
@@ -131,6 +132,7 @@ _EXECUTOR_SCHEMAS = {
             'allowed_variables': _BASE_PROPS['allowed_variables'],
             'alternatives': _BASE_PROPS['alternatives'],
             'alternative_index': {'type': 'integer'},
+            'economic_search': ECONOMIC_SEARCH_SCHEMA,
         },
     },
     'adjust': {
@@ -161,6 +163,7 @@ _INTENT_PROPS.update({
     'alternative_index': dict(type='integer'),
     'row_number': dict(type='integer'),
     'required_fields': array(STRING),
+    'economic_search': ECONOMIC_SEARCH_SCHEMA,
 })
 INTENT_SCHEMA = {
     'type': 'object',
@@ -195,6 +198,7 @@ Do not select executors or internal field names. Use IDs "q1", "q2", ... in orde
 Rules:
 1. Keep every requested task, including unrelated or unsupported ones; never drop a task.
 2. Keep multiple analyses of the SAME condition change in ONE task (e.g., economic viability, risk, and association burden for one construction cost change = 1 task).
+   Also keep a multi-variable economic search under shared constraints in ONE task (e.g., finding feasible construction-cost and sale-price combinations, or maximizing construction cost without increasing association burden = 1 task; do NOT split into separate single-variable tasks).
 3. Keep all filter conditions for one comparable-cohort re-selection in ONE task.
 4. Keep a request to view several sections or tables from the same retained report in ONE task.
 5. Separate sequential steps when a later task explicitly needs the result of an earlier task, and list the earlier task ID in depends_on.
@@ -226,7 +230,7 @@ Supported paths:
 - evidence: retained site evidence lookup using provided evidence_fields -> result_scope=null.
 - preliminary: create/examine a NEW development-plan candidate (세대수·연면적·용적률·건폐율 변경) -> result_scope=null.
 - diagnose:
-  * Current risk/sensitivity review, association burden (조합 부담), explicit cost/price/schedule/rate changes, goal checks -> result_scope=null.
+  * Current risk/sensitivity review, association burden (조합 부담), explicit cost/price/schedule/rate changes, goal checks, or bounded multi-variable economic search (조합 부담 유지 최대 공사비, 공사비·일반분양가 가능 조합 탐색, 공사비 인상 보전 분양가 산정, 일정 변경 자금부족 최소화, 금융비용 한도 내 조합 탐색) -> result_scope=null.
   * Economics of a prior preliminary task (task.depends_on non-empty) or retained candidate (context.candidate_available=true) -> result_scope="candidate".
   * Re-check risk/impact/association burden of a retained economic alternative (context.economic_alternatives non-empty or context.alternative_failure present) -> result_scope="alternative".
 - adjust: legacy minimum unit sale price reverse calculation for one housing type/floor so revenue covers direct construction cost -> result_scope=null.
@@ -268,7 +272,11 @@ Omit unused optional fields.""",
 - goal / goals: explicit metric threshold (metric, op ">=" or "<=", value).
 - search_bounds: explicit search grid (lower, upper, step as KRW strings).
 - alternatives: explicit schedule or interest_rate scenarios.
-- alternative_index: ONLY when result_scope="alternative" and the user identifies a specific alternative index from context.economic_alternatives; omit for the active/current alternative.""",
+- alternative_index: ONLY when result_scope="alternative" and the user identifies a specific alternative index from context.economic_alternatives; omit for the active/current alternative.
+- economic_search: use for bounded multi-variable search, trade-off combinations, cost-offset proportional sale-price compensation, or constrained optimization (max 2 variables):
+  * variables: map of 1-2 keys from construction_rate_krw_m2, construction_total_krw, sale_price_change_bps (proportional all-row general-sale price change in bps, 1% = 100 bps), sale_shift_months, construction_payment_pattern (uniform/mid_concentrated), construction_duration_shift_months, finance_cost_change_bps, finance_cost_total_krw. Use {"lower","upper","step"} or {"values"} when explicit bounds are given; use {} when the user does not specify a technical grid so the server applies its default policy.
+  * objective (optional): {"field", "direction"} e.g. construction_cost max, sale_price_change_bps min, maximum_cash_deficit min, association_burden_change min, finance_cost min.
+  * constraints (optional): list of {"metric", "op" ("<="|">="), "value", optional "finance_scope" ("included"|"excluded_not_zero")}. Supported metrics include association_burden_change, finance_cost, construction_cost_coverage_ratio, construction_and_financing_cost_coverage_ratio, scoped_margin_before_finance, scoped_margin_after_finance, maximum_cash_deficit, pre_financing_max_cash_shortfall, additional_funding_required. Do not use search_bounds together with economic_search.""",
 
     'adjust': """Extract legacy price reverse-calculation inputs for this single adjust task. Omit unused optional fields.
 - housing_type: literal type label or area (e.g. "59A", "84㎡").
@@ -506,6 +514,9 @@ def _has_conflict_for_fixed(intent, field):
         return True
     if field in ('schedule', 'construction_duration') and any(x.get('kind') != 'interest_rate' for x in scenarios):
         return True
+    es_vars = (intent.get('economic_search') or {}).get('variables') or {}
+    if any(field in VARIABLE_FIXED_BLOCKERS.get(v, set()) for v in es_vars):
+        return True
     return False
 
 
@@ -567,6 +578,10 @@ def _verify_conditions(intent, conditions, source_quotes=()):
     dev_conditions = intent.get('conditions') or {}
     grid = intent.get('search_bounds') or {}
     scenarios = intent.get('alternatives') or []
+    es = intent.get('economic_search') or {}
+    es_vars = es.get('variables') or {}
+    es_constraints = es.get('constraints') or []
+    es_objective = es.get('objective') or {}
 
     # C1 safeguard: explicit fixed-current-value clauses in source_quotes must not be silently dropped.
     if implied_fixed:
@@ -630,7 +645,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
         million = re.search(r'([0-9]+(?:\.[0-9]+)?)\s*million\s*(?:KRW)?\s*(?:per|/)\s*pyeong', quote, re.IGNORECASE)
         sqm = re.search(r'(?:㎡|m²|m2)\s*당\s*(?:공사비[를는가]?\s*)?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*)?원', quote, re.IGNORECASE)
         rate_match = won or million or sqm
-        if rate_match:
+        if rate_match and not _RANGE_RE.search(quote):
             value = rate_match[1].replace(',', '')
             if len(value) > 18:
                 raise _bad()
@@ -638,7 +653,13 @@ def _verify_conditions(intent, conditions, source_quotes=()):
             amount = Decimal(value) * factor
             conversion = Decimal('0.3025') if won or million else Decimal(1)
             expected = int((amount * conversion).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-            if intent.get('construction_rate_krw_m2') != str(expected):
+            in_es = (
+                'construction_rate_krw_m2' in es_vars
+                and (es_vars['construction_rate_krw_m2'].get('values') == [str(expected)]
+                     or (es_vars['construction_rate_krw_m2'].get('lower') == str(expected)
+                         and es_vars['construction_rate_krw_m2'].get('upper') == str(expected)))
+            )
+            if intent.get('construction_rate_krw_m2') != str(expected) and not in_es:
                 raise _bad()
             verified = True
 
@@ -693,7 +714,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         raise _bad()
                 verified = True
         else:
-            if 'construction_cost' in fields and not rate_match:
+            if 'construction_cost' in fields and not (rate_match and not _RANGE_RE.search(quote)):
                 total_cost = bool(re.search(
                     r'총\s*(?:공사비|도급비)|전체\s*(?:공사비|도급비)|total\s*construction\s*cost',
                     quote, re.IGNORECASE,
@@ -702,17 +723,22 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                     {'construction_total_krw'} if total_cost
                     else {'construction_total_krw', 'construction_rate_krw_m2'}
                 )
-                if not (required_keys & (intent.keys() | grid.keys())):
+                if not (required_keys & (intent.keys() | grid.keys() | es_vars.keys())):
                     raise _bad()
                 expected_krw = _parse_krw_amount(quote)
                 if expected_krw is not None:
-                    if total_cost and 'construction_total_krw' not in intent:
+                    if total_cost and 'construction_total_krw' not in intent and 'construction_total_krw' not in es_vars:
                         raise _bad()
                     if 'construction_total_krw' in intent and intent['construction_total_krw'] != str(expected_krw):
                         raise _bad()
+                    if ('construction_total_krw' in es_vars
+                            and es_vars['construction_total_krw'].get('values')
+                            and str(expected_krw) not in es_vars['construction_total_krw']['values']):
+                        raise _bad()
                 verified = True
             if 'sale_price' in fields:
-                if not ('sale_price_krw' in intent or 'sale_price_krw' in grid or 'lower' in intent):
+                if not ('sale_price_krw' in intent or 'sale_price_krw' in grid
+                        or 'lower' in intent or 'sale_price_change_bps' in es_vars):
                     raise _bad()
                 expected_krw = _parse_krw_amount(quote)
                 if expected_krw is not None and 'sale_price_krw' in intent:
@@ -720,25 +746,41 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         raise _bad()
                 verified = True
             if 'interest_rate' in fields:
-                if not any(x.get('kind') == 'interest_rate' for x in scenarios):
+                if not (any(x.get('kind') == 'interest_rate' for x in scenarios)
+                        or {'finance_cost_change_bps', 'finance_cost_total_krw'} & es_vars.keys()):
                     raise _bad()
                 verified = True
             if 'schedule' in fields or 'construction_duration' in fields:
-                if not any(x.get('kind') != 'interest_rate' for x in scenarios):
+                if not (any(x.get('kind') != 'interest_rate' for x in scenarios)
+                        or {'sale_shift_months', 'construction_payment_pattern',
+                            'construction_duration_shift_months'} & es_vars.keys()):
                     raise _bad()
                 verified = True
 
         if not verified:
-            # C2/R1 safeguard: only allow legitimate goal, search-bound/allowed-variable, or selector quotes.
-            goal_rules = intent.get('goals') or ([intent['goal']] if intent.get('goal') else [])
+            # C2/R1 safeguard: only allow legitimate goal, economic_search constraint/objective, search-bound/allowed-variable, or selector quotes.
+            goal_rules = (intent.get('goals') or ([intent['goal']] if intent.get('goal') else [])) + list(es_constraints)
             if (goal_rules
                     and any(isinstance(rule, dict) and rule.get('metric') in _GOAL_METRIC_PATTERNS
                             and _GOAL_METRIC_PATTERNS[rule['metric']].search(quote)
                             for rule in goal_rules)
-                    and re.search(r'이상|이하|목표|달성|충족|>=|<=', quote)):
+                    and re.search(r'이상|이하|유지|목표|달성|충족|한도|이내|>=|<=', quote)):
                 verified = True
-            elif ((grid or intent.get('allowed_variables'))
-                    and re.search(r'범위|간격|부터|까지|허용|조정\s*가능', quote)):
+            elif (es and re.search(r'조합\s*(?:측\s*)?(?:사업)?부담|분담금|association\s*burden', quote, re.IGNORECASE)
+                  and (any(c.get('metric') == 'association_burden_change' for c in es_constraints)
+                       or es_objective.get('field') == 'association_burden_change')):
+                verified = True
+            elif (es and re.search(r'금융\s*비용|이자\s*비용|finance\s*cost', quote, re.IGNORECASE)
+                  and (any(c.get('metric') == 'finance_cost' for c in es_constraints)
+                       or es_objective.get('field') == 'finance_cost'
+                       or {'finance_cost_change_bps', 'finance_cost_total_krw'} & es_vars.keys())):
+                expected_fc = _parse_krw_amount(quote)
+                fc_constraints = [c for c in es_constraints if c.get('metric') == 'finance_cost']
+                if expected_fc is not None and fc_constraints and all(c.get('value') != str(expected_fc) for c in fc_constraints):
+                    raise _bad()
+                verified = True
+            elif ((grid or intent.get('allowed_variables') or es_vars)
+                    and re.search(r'범위|간격|부터|까지|허용|조정\s*가능|최대|최소|보전|조합', quote)):
                 verified = True
             elif (set(intent) & {'housing_type', 'price_row_id'}
                     and (re.search(r'주택형|타입|층|평형', quote)
@@ -1037,7 +1079,7 @@ def _extract_inputs(path, scope, task, evidence_fields, *, context=None, clarifi
     if path == 'diagnose' and not scope and not task.get('conditions') and not answer:
         # Check if task itself mentions numbers/goals/prices; if not, plain diagnosis needs no extra call.
         text = ' '.join([task.get('query', ''), *task.get('source_quotes', [])])
-        if not re.search(r'[0-9]|분양가|공사비|금리|일정|목표|달성|고정|유지|그대로', text):
+        if not re.search(r'[0-9]|분양가|공사비|금리|금융|일정|목표|달성|고정|유지|그대로|조합|부담|최대|최소|보전|탐색', text):
             return {}
     if path == 'diagnose' and scope in ('candidate', 'alternative') and not task.get('conditions') and not answer:
         text = ' '.join([task.get('query', ''), *task.get('source_quotes', [])])

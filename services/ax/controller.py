@@ -79,6 +79,8 @@ def alternative_state(prior, changed, *, resuming=False):
             current_options = alternative_options([result]) if resuming else options
             active = current_options[0][3] if len(current_options) == 1 else None
             failure = None
+        elif eligible and result.get('operation') == 'economic_search':
+            active, failure = None, None
         elif item.get('economic_change_requested'):
             # Retain prior evidence for an explicit re-selection, but never
             # interpret it as the result of the failed or pending new request.
@@ -89,7 +91,7 @@ def alternative_state(prior, changed, *, resuming=False):
 
 
 def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent,
-                 report_candidates, report_baselines, changed, *, resuming=False):
+                 report_candidates, report_baselines, changed, *, resuming=False, deadline=None):
     previous_review = (prior or {}).get('review')
     current_review = next((task['result'] for task in reversed(changed)
                            if task['status'] in ('supported', 'partial')
@@ -213,6 +215,16 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
         return execute_intent(store, envelope, child_id, intent, from_message=True,
                               report_candidates=report_candidates, report_baselines=report_baselines)
     baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    if path in ('adjust', 'diagnose') and 'economic_search' in intent:
+        from .economic_search import run_economic_search
+        use_baseline = baseline if current_review else None
+        if use_baseline is not None and use_baseline.view is None:
+            return dict(status='blocked', reason=use_baseline.provenance['reason'] or 'eligible_current_run_required')
+        result = run_economic_search(
+            store.reverse, envelope, child_id, dict(intent, path='diagnose'),
+            deadline=deadline, standard_baseline=use_baseline,
+        )
+        return dict(result, path=path)
     if current_review and path in ('adjust', 'diagnose'):
         sections = current_review['snapshot']['sections']
         # Preserve the registered legacy inverse workflow when its dedicated input is used.
@@ -364,7 +376,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 and routed_intent.get('result_scope') != 'alternative'
                 and (routed_intent['path'] == 'adjust' or set(routed_intent) & {
                     'goal', 'goals', 'search_bounds', 'alternatives', 'sale_price_krw',
-                    'construction_total_krw', 'construction_rate_krw_m2'})):
+                    'construction_total_krw', 'construction_rate_krw_m2', 'economic_search'})):
             item['economic_change_requested'] = True
             # Preserve the requested path even if its execution budget is exhausted.
             item['path'] = routed_intent['path']
@@ -416,11 +428,11 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                     else:
                         result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                               execute_intent, report_candidates, report_baselines, changed,
-                                              resuming=answer_to is not None)
+                                              resuming=answer_to is not None, deadline=deadline)
                 else:
                     result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                           execute_intent, report_candidates, report_baselines, changed,
-                                          resuming=answer_to is not None)
+                                          resuming=answer_to is not None, deadline=deadline)
                 status = result.get('status', 'failed')
                 if item['path'] == 'adjust' and status in ('solved', 'all_feasible') and economic_scenarios(result):
                     status = 'supported'

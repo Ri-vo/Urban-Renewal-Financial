@@ -856,6 +856,37 @@ def task_tables(task):
             dict(label=label, value=result[key], unit='KRW', scope='unadopted_preliminary_candidate')
             for key, label in metrics if result.get(key) is not None])
     elif path in ('adjust', 'diagnose'):
+        if result.get('operation') == 'economic_search':
+            counts = result.get('counts') or {}
+            add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
+                dict(label='탐색 방식', value=result.get('search_method')),
+                dict(label='탐색 완결성', value=result.get('search_completeness')),
+                dict(label='종료 사유', value=result.get('termination_reason')),
+                dict(label='요청 후보 수', value=counts.get('requested')),
+                dict(label='평가 후보 수', value=counts.get('evaluated')),
+                dict(label='충족 후보 수', value=counts.get('feasible')),
+                dict(label='미충족 후보 수', value=counts.get('infeasible')),
+                dict(label='산정 불가 후보 수', value=counts.get('unavailable')),
+                dict(label='계산 실패 후보 수', value=counts.get('failed')),
+            ], note='유한 격자 기반 조건부 참고 탐색 결과이며 자동 승인·채택 또는 전역 최적해를 의미하지 않습니다.')
+            selected = result.get('selected_candidate')
+            if selected:
+                add('economic_search_comparison', '선정 후보 경제성 비교 · 미채택 대안',
+                    selected.get('comparison') or [])
+                if selected.get('association_burden'):
+                    add('economic_search_association', '선정 후보 조합 측 사업부담 변화',
+                        [selected['association_burden']], LIMITATION)
+            candidates = result.get('feasible_candidates') or []
+            if candidates:
+                add('economic_search_candidates', '대표 충족 후보 조합 (최대 5건)', [
+                    dict(candidate_id=c['candidate_id'],
+                         variables=', '.join(f'{k}={v}' for k, v in (c.get('variable_values') or {}).items()),
+                         objective_value=c.get('objective_value'),
+                         association_burden_delta=(c.get('association_burden') or {}).get('delta'),
+                         finance_scope=(c.get('association_burden') or {}).get('finance_scope'),
+                         provisional=c.get('provisional'))
+                    for c in candidates
+                ])
         for index, (_, _, scenario) in enumerate(economic_scenarios(result), 1):
             title = finance_shock_label(scenario.get('terms')) or SCENARIO_LABELS.get(scenario.get('kind'), '조건 변동')
             add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario),

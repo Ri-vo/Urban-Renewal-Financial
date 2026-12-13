@@ -89,7 +89,8 @@ def attempt(fn):
 def validate_intent(intent):
     if set(intent) - {'path', 'goal', 'goals', 'price_row_id', 'sale_price_krw',
                       'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
-                      'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values', 'housing_type', 'floor', 'association_assumptions'}:
+                      'construction_total_krw', 'construction_rate_krw_m2', 'fixed_values',
+                      'housing_type', 'floor', 'association_assumptions', 'economic_search'}:
         raise SessionError('ax_invalid_diagnose_input')
     if 'association_assumptions' in intent and not valid_assumptions(intent['association_assumptions']):
         raise SessionError('ax_invalid_association_assumptions', 422)
@@ -145,6 +146,9 @@ def validate_intent(intent):
             not isinstance(a, dict) or not isinstance(a.get('kind'), str) or a['kind'] not in SCENARIOS
             for a in alternatives):
         raise SessionError('ax_invalid_economic_alternatives')
+    if 'economic_search' in intent:
+        from .economic_search import validate_economic_search
+        validate_economic_search(intent)
     return rules
 
 

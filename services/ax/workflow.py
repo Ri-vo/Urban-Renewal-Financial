@@ -12,7 +12,7 @@ METRIC = 'construction_cost_coverage_ratio'
 GRID = ('lower', 'upper', 'step')
 ECONOMIC_INPUTS = {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
                    'price_row_id', 'sale_price_krw', 'construction_total_krw',
-                   'construction_rate_krw_m2', 'fixed_values'}
+                   'construction_rate_krw_m2', 'fixed_values', 'economic_search'}
 
 
 def adjust(reverse, context, envelope, operation_id, intent):
@@ -223,7 +223,7 @@ def execute(store, session_id, body):
     return execute_intent(store, envelope, operation_id, intent, from_message='message' in body)
 
 
-def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None, report_baselines=None):
+def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None, report_baselines=None, deadline=None):
     session_id = envelope['session_id']
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
@@ -248,6 +248,12 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
     if path == 'review':
         return review(store.reverse, None, envelope, operation_id, intent, candidate_sink=report_candidates,
                       baseline_sink=report_baselines)
+    if path == 'diagnose' and 'economic_search' in intent:
+        from .economic_search import run_economic_search
+        result = run_economic_search(store.reverse, envelope, operation_id, intent, deadline=deadline)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
             path == 'adjust' and set(intent) & ECONOMIC_INPUTS):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)

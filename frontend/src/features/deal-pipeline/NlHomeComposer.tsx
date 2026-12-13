@@ -174,7 +174,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
             {item.label}
           </button>
         ))}
-        <button type="button" className="cv-link-button peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
+        <button type="button" className="peak-button ax-chip-btn peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
           시연 예시 보기 ↗
         </button>
       </div>

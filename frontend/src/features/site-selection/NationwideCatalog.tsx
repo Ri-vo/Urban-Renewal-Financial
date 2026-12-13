@@ -211,6 +211,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
   const [retry, setRetry] = useState(0);
   const [comparison, setComparison] = useState<DiscoveryRow[]>([]);
   const [compareOpen, setCompareOpen] = useState(false);
+  useEffect(() => { if (comparison.length < 2) setCompareOpen(false); }, [comparison.length]);
 
   useEffect(() => {
     if (query.q !== prevQueryQ.current) {
@@ -652,10 +653,11 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
       {membershipIncomplete && <p className="cv-small" role="status">등록 사업지 수가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 일부 등록·카탈로그 중복 여부를 완전히 판별하지 못했습니다.</p>}
       {eligibleIds.overflow && <p className="cv-note-sand" role="status">검토 자료 연결 사업지가 조회 한도({MAX_CATALOG_ID_LIST}건)를 초과하여 검토 연결 필터를 적용하지 못했습니다.</p>}
       {comparison.length > 0 && <div className="atlas-compare-bar">
-        <button type="button" className="secondary" aria-expanded={compareOpen} onClick={() => setCompareOpen(value => !value)}>사업지 비교 ({comparison.length})</button>
-        <button type="button" className="cv-link-button" onClick={() => { setComparison([]); setCompareOpen(false); }}>비교 해제</button>
+        <span className="atlas-compare-count">{comparison.length}개 선택</span>
+        <button type="button" className="cv-link-button atlas-compare-clear" aria-label="선택 전체 해제" title="선택 전체 해제" onClick={() => { setComparison([]); setCompareOpen(false); }}>×</button>
+        <button type="button" className="secondary atlas-compare-action" disabled={comparison.length < 2} aria-expanded={compareOpen && comparison.length >= 2} onClick={() => setCompareOpen(value => !value)}>{compareOpen && comparison.length >= 2 ? '비교 닫기' : '비교하기'}</button>
       </div>}
-      {compareOpen && comparison.length > 0 && <div className="atlas-table-scroll">
+      {compareOpen && comparison.length >= 2 && <div className="atlas-table-scroll">
         <table className="cv-catalog-table" aria-label="선택 사업지 비교">
           <thead><tr><th scope="col">항목</th>{comparedRows.map(row => <th scope="col" key={row.id}>{row.name}<br />
             <button type="button" className="cv-link-button" aria-label={row.name + ' 비교 제거'} onClick={() => toggleCompare(row)}>제거</button></th>)}</tr></thead>

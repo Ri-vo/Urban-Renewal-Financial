@@ -96,6 +96,57 @@ function sameInputContext(saved: ReviewRequest, current: ReviewRequest) {
     saved.scenario.plan_version === saved.plan.version;
 }
 
+// Initial input reference and a validated comparison run are separate.
+function constructionAmount(request: ReviewRequest | null | undefined) {
+  const total = (request?.p33_construction_total as { value?: unknown } | null | undefined)?.value;
+  const raw = total ?? request?.scenario.construction_rate_krw_m2;
+  if ((typeof raw !== 'number' && typeof raw !== 'string') || !String(raw).trim() || !Number.isFinite(Number(raw)) || Number(raw) <= 0) return null;
+  return { kind: total != null ? 'total' : 'rate', amount: Number(raw) };
+}
+
+function firstCostBaseline(initial: ReviewRequest, current: ReviewRequest): ReviewRequest | null {
+  const a = constructionAmount(initial), b = constructionAmount(current);
+  if (!a || !b || !sameInputContext(initial, current)) return null;
+  // Fill the newly supplied development, revenue and schedule conditions from the first valid run.
+  // Do not convert between incompatible cost definitions or silently replace confirmed scope.
+  const initialEv = (initial.budget.base_evidence as Record<string, any> | undefined)?.construction;
+  const currentEv = (current.budget.base_evidence as Record<string, any> | undefined)?.construction;
+  const initialScope = (initial.semantic_scope as Record<string, any> | undefined)?.cost_finance?.construction;
+  const currentScope = (current.semantic_scope as Record<string, any> | undefined)?.cost_finance?.construction;
+  if (!initialEv || !currentEv || a.kind !== b.kind ||
+      (a.kind === 'rate' && initial.plan.construction_basis !== current.plan.construction_basis) ||
+      (a.kind === 'rate' && initial.plan.construction_basis === 'explicit' &&
+        initial.plan.construction_basis_area_m2 != null &&
+        Number(initial.plan.construction_basis_area_m2) !== Number(current.plan.construction_basis_area_m2)) ||
+      (initialEv.vat_basis !== 'unknown' && initialEv.vat_basis != null && initialEv.vat_basis !== currentEv.vat_basis) ||
+      (typeof initialScope?.includes_finance === 'boolean' && initialScope.includes_finance !== currentScope?.includes_finance)) return null;
+  if (a.amount === b.amount) return structuredClone(current);
+  const next = structuredClone(current);
+  next.scenario.construction_rate_krw_m2 = initial.scenario.construction_rate_krw_m2;
+  if (a.kind === 'total') next.p33_construction_total = structuredClone(initial.p33_construction_total);
+  else delete next.p33_construction_total;
+  // The existing server restore path remains authoritative for source and benchmark retention.
+  (next.budget.base_evidence as Record<string, unknown>).construction = {
+    ...structuredClone(initialEv), vat_basis: currentEv.vat_basis,
+  };
+  const meta = next.construction_benchmark as Record<string, unknown> | undefined;
+  const initialMeta = initial.construction_benchmark as Record<string, unknown> | undefined;
+  if (meta || initialMeta?.cost) {
+    const merged = { ...(meta ?? initialMeta ?? {}) };
+    if (initialMeta?.cost) merged.cost = structuredClone(initialMeta.cost);
+    else delete merged.cost;
+    if (!meta) { delete merged.duration; delete merged.payment_assumption; }
+    if (Object.keys(merged).some(key => key !== 'benchmark_version')) next.construction_benchmark = merged;
+    else delete next.construction_benchmark;
+  }
+  if (currentScope && next.semantic_scope) {
+    const scope = next.semantic_scope as Record<string, any>;
+    scope.cost_finance.construction = { ...scope.cost_finance.construction,
+      evidence_ref: initialEv.source_ref, vat_basis: currentEv.vat_basis };
+  }
+  return next;
+}
+
 const drawerPlaces = ['기간·수납·지급·금융비용 가정 수정', '일반분양 주택형별 가격', '공사비 산정 기준'];
 function drawerStatus(session: Session, place: string) {
   const missing = missingInputPlaces(session);
@@ -383,7 +434,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       };
       const restoredA = inputs.restoreA ? prepareSavedRequest(inputs.restoreA, true) : null;
       const restoredB = prepareSavedRequest(inputs.restoreB, false);
-      const savedQtyBase = inputs.quantityBaseline ?? inputs.restoreA;
+      const savedQtyBase = inputs.quantityBaseline ?? inputs.restoreA ?? next.view.request;
       const restoredQtyBaseline = savedQtyBase ? prepareSavedRequest(savedQtyBase, true) : null;
       if ((restoredA && !sameInputContext(restoredA, next.view.request)) ||
           (restoredQtyBaseline && !sameInputContext(restoredQtyBaseline, next.view.request)) ||
@@ -430,11 +481,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     return api.create(example);
   }
 
-  async function compare(alternative: Session) {
-    const request = baseline.current;
+  async function compare(alternative: Session, initialRequest?: ReviewRequest) {
+    const request = initialRequest ?? baseline.current;
     if (!request || !(reviewState.currentResult(alternative) ?? reviewState.currentScopedResult(alternative))) throw new ApiError('binding_mismatch');
     const selection = alternative.source_selection ? selectionSchema.parse(alternative.source_selection) : null;
-    const retained = pair?.baseline;
+    const retained = initialRequest ? undefined : pair?.baseline;
     const base = retained ?? await createBoundSession(caseName, selection);
     try {
       if (base.view.snapshot_id !== alternative.view.snapshot_id ||
@@ -444,7 +495,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         throw new ApiError('binding_mismatch');
       }
       const current = retained ?? await calculateRun(await api.command(base, { operation: 'restore', request }), base.view);
+      if (initialRequest) {
+        const expected = constructionAmount(initialRequest), actual = constructionAmount(current.view.request);
+        if (!reviewState.hasValidPreFinancingBaseline(current) || !expected || !actual ||
+            expected.kind !== actual.kind || expected.amount !== actual.amount) throw new ApiError('binding_mismatch');
+      }
       const reply = await api.compare(current, alternative);
+      if (initialRequest) {
+        baseline.current = structuredClone(current.view.request);
+        setReviewKey(key => key + 1);
+      }
       setPair({ reply, baseline: current });
       const unverified = unverifiedRestoreItems(current.view.restore_verification).length;
       setMessage('기준안과 대안의 비교 결과를 확인하세요.' + (unverified ? ` 기준안의 저장 근거 ${unverified}건은 다시 확인하지 못해 미확인 가정으로 계산했습니다.` : ''));
@@ -534,9 +594,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     } finally {
       setCalculating(false);
     }
-    const autoEstablished = !baseline.current
+    const eligible = !baseline.current
       && reviewState.hasValidPreFinancingBaseline(reply)
       && !reply.view.request.plan.plan_id.startsWith('rebound-plan-');
+    const initial = baselinePlan.current?.request;
+    const initialAmount = constructionAmount(initial);
+    const firstReference = eligible && initial && initialAmount ? firstCostBaseline(initial, reply.view.request) : null;
+    const needsReferenceRun = !!firstReference &&
+      JSON.stringify(firstReference) !== JSON.stringify(reply.view.request);
+    const autoEstablished = eligible && (!initialAmount || (!!firstReference && !needsReferenceRun));
     if (autoEstablished) {
       baseline.current = structuredClone(reply.view.request);
       if (!baselinePlan.current) {
@@ -547,6 +613,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setMessage(reviewState.currentResult(reply) ? '현재 자금조달 조건으로 산정했습니다.'
       : reviewState.currentScopedResult(reply) ? '현재 가정에서 산출 가능한 항목을 표시했습니다.'
       : '현재 가정으로 계산 결과를 표시할 수 없습니다. 결과 영역의 확인 항목을 확인하세요.');
+    if (eligible && needsReferenceRun && firstReference) {
+      try {
+        await compare({ ...reply, source_selection: base.source_selection }, firstReference);
+      } catch {
+        setMessage('초기 공사비 기준안 산정에 실패했습니다. 현재 조건으로 기준안을 다시 설정할 수 있습니다.');
+      }
+      return;
+    }
+    if (eligible && initialAmount && !firstReference) {
+      setMessage('초기 공사비와 현재 산정 기준이 다릅니다. 비교하려면 기준안을 확인하거나 다시 설정하세요.');
+      return;
+    }
     if (!autoEstablished && (pair || (baseline.current && JSON.stringify(baseline.current) !== JSON.stringify(reply.view.request))) &&
         (reviewState.currentResult(reply) ?? reviewState.currentScopedResult(reply)) &&
         !reply.view.request.plan.plan_id.startsWith('rebound-plan-')) {
@@ -1032,7 +1110,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </div>
         {activeFinanceTab !== "scenario" && (displayedTotalGfa != null || displayedFootprint != null || appliedUnits != null) && <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 총연면적 {displayedTotalGfa == null ? (displayedFootprint == null ? '미확인' : `건축면적 ${Number(displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : `${Number(displayedTotalGfa).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '미확인'}</p>}
-        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
           blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
           onApplyBenchmark={percentile => void task(async () => {
@@ -1043,7 +1121,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
           : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
-          formId={compositionFormId} baseline={baseline.current} externalSubmit footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
+          formId={compositionFormId} baseline={baseline.current ?? baselinePlan.current?.request ?? null} externalSubmit footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onOpenPriceRows={() => { setDetailsOpen(true); window.setTimeout(() => { const rows = document.getElementById('housing-prices'); rows?.setAttribute('open', ''); rows?.scrollIntoView({ block: 'center' }); }, 0); }}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}

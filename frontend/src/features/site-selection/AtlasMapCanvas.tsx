@@ -51,6 +51,10 @@ type Props = {
   onParcel: (pnu: string) => void;
   /** Initial and settled camera bounds, including container resizes. WGS84 west/south/east/north. */
   onViewportChange?: (viewport: AtlasViewport) => void;
+  onRefresh?: () => void;
+  refreshLoading?: boolean;
+  refreshFailed?: boolean;
+  refreshStatus?: string;
   empty?: ReactNode;
   administrative?: AtlasPolygons;
   administrativeLabels?: { id: string; name: string; position: [number, number]; level: string }[];
@@ -66,7 +70,7 @@ type Props = {
 
 export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
   onParcel, onViewportChange, reference, official, search, empty, buildings, planning, redevelopment, administrative, administrativeLabels,
-  projects, selectedProjectId, onProject, referenceTiles }: Props) {
+  projects, selectedProjectId, onProject, referenceTiles, onRefresh, refreshLoading, refreshFailed, refreshStatus }: Props) {
   const map = useRef<MapRef>(null);
   const left = panelPadding?.left ?? 36;
   const right = panelPadding?.right ?? 36;
@@ -319,6 +323,12 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
           const target = resetFocus ?? candidateBounds;
           if (target) map.current?.fitBounds(target, cameraFit);
         }}><span className="atlas-reset-compass" aria-hidden="true" /></button>}
+      {onRefresh && <button type="button" className="peak-button atlas-map-refresh" data-failed={refreshFailed || undefined}
+        disabled={!ready || refreshLoading} aria-label="현재 범위 필지 재조회" aria-busy={refreshLoading}
+        title={refreshLoading ? '필지 조회 중' : refreshStatus || '현재 범위 필지 재조회'} onClick={onRefresh}>
+        <span className="atlas-refresh-icon" data-loading={refreshLoading || undefined} aria-hidden="true">↻</span>
+      </button>}
+      {refreshStatus && <span className="atlas-map-inline-status" role="status">{refreshStatus}</span>
     </div>
   </>;
 }

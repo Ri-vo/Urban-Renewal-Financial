@@ -23,7 +23,7 @@ const projectSpatialSchema = z.object({
   }).optional(),
 });
 
-export function ProjectSpatialFacts({ catalogId, hasMarker, onReferenceArea }: { catalogId: string; hasMarker: boolean; onReferenceArea?: (area: number) => void }) {
+export function ProjectSpatialFacts({ catalogId, hasMarker, onReferenceArea, hideLocationPnu = false }: { catalogId: string; hasMarker: boolean; onReferenceArea?: (area: number) => void; hideLocationPnu?: boolean }) {
   const [result, setResult] = useState<z.infer<typeof projectSpatialSchema>>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -53,7 +53,7 @@ export function ProjectSpatialFacts({ catalogId, hasMarker, onReferenceArea }: {
   if (!result) return <p role="status">참고 공간 정보 조회 중</p>;
   if (result.state === 'location_unavailable') return <p role="status">참고 공간 조회에 사용할 대표 위치가 없습니다.</p>;
   const { boundary, parcels, zoning } = result;
-  const pnu = hasMarker || onReferenceArea ? null : result.location?.pnu;
+  const pnu = hideLocationPnu || hasMarker || onReferenceArea ? null : result.location?.pnu;
   const scope = zoning?.scope === 'reference_parcel' ? '위치 기준 필지' : '대표 위치';
   const zoningLabels = zoning?.classifications?.join(' · ');
   const zoningSource = zoning && ['ok', 'no_result', 'partial'].includes(zoning.state);
@@ -79,7 +79,7 @@ export function ProjectSpatialFacts({ catalogId, hasMarker, onReferenceArea }: {
     {['unavailable', 'invalid_boundary', 'boundary_limit'].includes(result.boundary_state ?? '') &&
       <p role="status">참고 경계를 확인할 수 없어 {scope} 기준으로 조회했습니다.</p>}
     {!onReferenceArea && parcels && parcels.state !== 'ok' && <p role="status">{parcels.state === 'partial'
-      ? '교차 필지 집계는 조회된 자료 기준이며 전체 범위는 확인되지 않았습니다.'
+      ? '교차 필지 일부 집계 · 전체 범위 미확인'
       : '참고 경계의 교차 필지를 집계할 수 없습니다.'}</p>}
     {zoning?.state === 'partial' && <p role="status">용도지역 자료의 일부 범위가 확인되지 않았습니다.</p>}
     {sources.length > 0 && <p className="atlas-detail-muted">출처 {sources.map((source, index) =>

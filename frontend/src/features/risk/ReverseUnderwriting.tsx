@@ -1,5 +1,5 @@
 import { GroupedNumberInput } from '../finance/GroupedNumberInput';
-import { displayWon, groupedDecimal } from '../finance/money-format';
+import { groupedDecimal } from '../finance/money-format';
 import { ReverseGraphs } from './ReverseGraphs';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type createApiClient } from '../../api';
@@ -44,18 +44,35 @@ function formatted(v: ReverseValue | undefined): string {
   return `약 ${percent}% (${v.numerator}/${v.denominator})`;
 }
 
-function summaryValue(v: ReverseValue | undefined) {
-  if (typeof v === 'string') return displayWon(v);
-  if (v && typeof v === 'object') {
-    const numerator = BigInt(v.numerator);
-    const scaled = (numerator < 0n ? -numerator : numerator) * 10000n / BigInt(v.denominator);
-    if (scaled === 0n && numerator !== 0n) return numerator < 0n ? '−0.01% 초과(음수)' : '0.01% 미만';
-    const fraction = String(scaled % 100n).padStart(2, '0').replace(/0+$/, '');
-    return (numerator < 0n ? '−' : '') + groupedDecimal(String(scaled / 100n)) + (fraction ? '.' + fraction : '') + '%';
-  }
-  return formatted(v);
+function compactDecimal(value: string): string {
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) return '—';
+  const [whole, fraction = ''] = value.replace(/^-/, '').split('.');
+  const rounded = BigInt(whole + fraction.padEnd(2,'0').slice(0,2)) + (Number(fraction[2] ?? 0) >= 5 ? 1n : 0n);
+  if (rounded === 0n && /[1-9]/.test(whole + fraction)) return value.startsWith('-') ? '−0.01 초과' : '0.01 미만';
+  return (value.startsWith('-') && rounded !== 0n ? '−' : '') + groupedDecimal(String(rounded / 100n)) + (rounded % 100n ? '.' + String(rounded % 100n).padStart(2,'0').replace(/0$/, '') : '');
 }
-
+function summaryValue(v: ReverseValue | undefined) {
+  if (v == null) return '—';
+  if (typeof v === 'string') return compactDecimal(amountText(v,8));
+  if (typeof v === 'boolean') return v ? '예' : '아니요';
+  const numerator = BigInt(v.numerator), denominator = BigInt(v.denominator);
+  const absolute = numerator < 0n ? -numerator : numerator;
+  const scaled = (absolute * 10000n + denominator / 2n) / denominator;
+  if (scaled === 0n && numerator !== 0n) return numerator < 0n ? '−0.01% 초과' : '0.01% 미만';
+  return (numerator < 0n ? '−' : '') + groupedDecimal(String(scaled / 100n)) + (scaled % 100n ? '.' + String(scaled % 100n).padStart(2,'0').replace(/0$/, '') : '') + '%';
+}
+const metricGroups = [
+  {label:'사업수지', keys:['revenue','cost_before_finance','finance_cost','scoped_margin_before_finance','scoped_margin_after_finance']},
+  {label:'비용 충당률', keys:['construction_cost_coverage_ratio','construction_and_financing_cost_coverage_ratio']},
+  {label:'자금수지', keys:['additional_funding_required','pre_financing_max_cash_shortfall','maximum_cash_deficit','closing_cash','remaining_funds','no_modeled_cash_shortfall']},
+];
+const tableMetricName = (key: string) => key === 'no_modeled_cash_shortfall' ? '모형상 월말 자금 부족 없음' : (metricNames[key] ?? key).replace(' (원)','').replace('커버리지 비율','충당률');
+function monthValue(value: unknown) {
+  return typeof value === 'string' && /^-?\d+$/.test(value) ? summaryValue(value) : '—';
+}
+function hasMonthValue(row: Record<string,string|boolean> | undefined) {
+  return !!row && [row.closing_cash,row.cash_deficit].some(v => typeof v === 'string' && /^-?\d+$/.test(v));
+}
 const failureMessages: Record<string, string> = {
   p33_invalid_integer: '목표값과 범위는 정수 원 단위로 입력하세요.',
   p33_invalid_target: '지원되는 목표 지표와 비교 조건(>= 또는 <=)을 확인하세요.',
@@ -125,7 +142,7 @@ function AmountInput({value, places, name, compact = false, onRawChange}: {value
 }
 function axisText(value: unknown, axis: string): string {
   if (value == null) return '미산정';
-  return groupedDecimal(amountText(String(value), amountPlaces(axis))) + ' ' + amountUnit(axis);
+  return compactDecimal(amountText(String(value), amountPlaces(axis))) + ' ' + amountUnit(axis);
 }
 function suggestedBounds(value: unknown) {
   const empty = {lower:'', upper:'', step:'1'};
@@ -173,11 +190,7 @@ export function percentageText(value: string): { text: string; approximate: bool
     approximate: absolute % denominator !== 0n };
 }
 
-function ruleDisplay(rule: Rule): string {
-  if (!ratioMetric(rule.metric)) return boolMetric(rule.metric) ? (rule.value === 'true' ? '예' : '아니요') : groupedDecimal(amountText(rule.value, 8)) + ' 억 원';
-  const value = percentageText(rule.value);
-  return (value.approximate ? '약 ' : '') + (rule.percentDraft ?? value.text) + '%';
-}
+
 
 export function isValidReverseRule(rule: Rule): boolean {
   if (boolMetric(rule.metric)) return ['true', 'false'].includes(rule.value);
@@ -354,6 +367,9 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
   }
   if (!current) return <p className="cv-reverse-empty">목표 충족 조건을 찾으려면 먼저 기준안의 사업수지를 계산해 주세요.</p>;
   const evaluations = result?.evaluations ?? [];
+  const monthly = result?.candidate?.periods ?? [];
+  const baselineMonths = result?.baseline_impact?.periods ?? [];
+  const hasMonthly = monthly.some(p => hasMonthValue(p));
   const places = amountPlaces(axis);
   const lower = Number(bounds.lower), upper = Number(bounds.upper), step = Number(bounds.step);
   const sliderReady = gridValid && [lower, upper, step].every(Number.isSafeInteger);
@@ -438,43 +454,48 @@ export function ReverseUnderwriting({api, session, onAlternative, initialTarget}
         <span className="cv-small">목표 충족 검증 후보</span><strong>{axisText(result.best,axis)}</strong>
         <span className="cv-small">현재 대비 조정</span><strong>{candidateChange(result.best,currentValue)}</strong>
         <span className="cv-small">현재 {axisText(currentValue,axis)}</span>
-        <span className="cv-small">평가 지점 {evaluations.length}개 · 나머지 입력 고정</span></div>}
+        <span className="cv-small">나머지 입력 고정</span></div>}
       <div className="cv-reverse-plots">
       <p className={`cv-reverse-status is-${result.status}`}>{statusLabel[result.status]}</p>
+      {evaluations.length > 0 && <p className="cv-small">{evaluations.length}개 조건 평가</p>}
       {evaluations.length > 1 && <div className="cv-reverse-strip" role="img" aria-label={`평가 지점 ${evaluations.length}개 · 충족 ${evaluations.filter(p=>p.state==='feasible').length}개`}>
         {evaluations.map(p => <span key={p.value} className={`is-${p.state}${String(p.value) === String(result.best) ? ' is-best' : ''}`} title={`${p.value} · ${{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}`} />)}
         <span className="cv-reverse-strip-legend"><i className="is-feasible" />충족 <i className="is-infeasible" />미충족 <i className="is-unknown" />미산정</span></div>}
-      <ReverseGraphs result={result} variableLabel={variables[axis]?.replace(/ \(.*\)$/, '') + ' (' + amountUnit(axis) + ')'} metricNames={metricNames} fallbackTargets={allRules} currentValue={currentValue == null ? undefined : String(currentValue)} axisLabel={v=>groupedDecimal(amountText(v,places))} />
+      <ReverseGraphs result={result} variableLabel={variables[axis]?.replace(/ \(.*\)$/, '') + ' (' + amountUnit(axis) + ')'} metricNames={metricNames} fallbackTargets={allRules} currentValue={currentValue == null ? undefined : String(currentValue)} axisLabel={v=>compactDecimal(amountText(v,places))} />
       </div></div>
-      {!!result.regions?.length && <p>{result.regions.length>1?'분리된 충족 지점 묶음':'충족 지점 묶음'} {result.regions.map(([a,b])=>a===b?axisText(a,axis):axisText(a,axis)+' ~ '+axisText(b,axis)).join(', ')} · 설정한 간격 적용</p>}
-      {result.candidate && <><p>현재 {axisText(currentValue,axis)} · 검증 후보 {axisText(result.best,axis)}</p>
-        <table className="cv-reverse-table"><caption>목표 충족과 금융 영향</caption><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>차이</th></tr></thead>
-          <tbody>{Object.entries(result.candidate.metrics).map(([k,v]) => {
-            const baselineValue=result.baseline_impact?.metrics[k];
-            const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
-            return <tr key={k}><th>{metricNames[k]}</th>
-              <td title={formatted(baselineValue)}>{summaryValue(baselineValue)}</td><td>{allRules.filter(r=>r.metric===k).map(r=>r.op+' '+ruleDisplay(r)).join(' · ') || '—'}</td>
-              <td title={formatted(v)}>{summaryValue(v)}</td><td title={delta === null ? undefined : formatted(delta)}>{delta===null?'—':displayWon(delta)}</td></tr>;
-          })}</tbody></table>
-        <details><summary>월별 현금·부족액</summary><table><thead><tr><th>월</th><th>종료 현금 A → B</th><th>미충당 부족 A → B</th></tr></thead>
-          <tbody>{result.candidate.periods.map((p,i)=><tr key={String(p.month)}><th>{p.month}</th>
-            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.closing_cash)} → {groupedDecimal(p.closing_cash)}</td>
-            <td>{groupedDecimal(result.baseline_impact?.periods[i]?.cash_deficit)} → {groupedDecimal(p.cash_deficit)}</td></tr>)}</tbody></table></details>
+      {!!result.regions?.length && <p>목표 충족 범위 {result.regions.map(([a,b])=>a===b?axisText(a,axis):axisText(a,axis)+' ~ '+axisText(b,axis)).join(', ')} <span className="cv-small">· 평가한 지점 기준</span></p>}
+      {result.candidate && <>
+        <div className="cv-reverse-financial-heading"><strong>목표 충족과 금융 영향</strong><span className="cv-small">금액: 억 원 · — 미산정 또는 해당 없음</span></div>
+        <table className="cv-reverse-table cv-reverse-grouped-table"><thead><tr><th>지표</th><th>현재</th><th>목표</th><th>후보</th><th>증감</th></tr></thead>
+          {metricGroups.map(group => <tbody key={group.label}>
+            <tr className="cv-reverse-group-heading"><th colSpan={5}>{group.label}</th></tr>
+            {group.keys.map(k => {
+              const v=result.candidate?.metrics[k], baselineValue=result.baseline_impact?.metrics[k];
+              const targets=allRules.filter(r=>r.metric===k);
+              const delta=typeof v==='string' && typeof baselineValue==='string' ? (BigInt(v)-BigInt(baselineValue)).toString() : null;
+              return <tr key={k} className={targets.length ? 'is-target' : undefined}><th scope="row">{tableMetricName(k)}</th>
+                <td>{summaryValue(baselineValue)}</td><td>{targets.map(r=>(r.op==='>='?'≥ ':r.op==='<='?'≤ ':r.op+' ')+(boolMetric(k)?(r.value==='true'?'예':'아니요'):ratioMetric(k)?summaryValue({numerator:r.value.split('/')[0],denominator:r.value.split('/')[1]}):summaryValue(r.value))).join(' · ') || '—'}</td>
+                <td>{summaryValue(v)}</td><td>{delta===null?'—':(BigInt(delta)>0n?'+':'')+summaryValue(delta)}</td></tr>;
+            })}
+          </tbody>)}
+        </table>
+        {hasMonthly && <section className="cv-reverse-monthly"><div className="cv-reverse-financial-heading"><strong>월별 현금·부족액</strong><span className="cv-small">단위: 억 원</span></div>
+          <table className="cv-reverse-table"><thead><tr><th rowSpan={2}>월</th><th colSpan={2}>종료 현금</th><th colSpan={2}>미충당 부족액</th></tr><tr><th>현재</th><th>후보</th><th>현재</th><th>후보</th></tr></thead>
+          <tbody>{monthly.map((p,i)=>{
+            const previous=p.month == null ? baselineMonths[i] : baselineMonths.find(m=>m.month===p.month);
+            return <tr key={String(p.month ?? i)}><th scope="row">{p.month}</th><td>{monthValue(previous?.closing_cash)}</td><td>{monthValue(p.closing_cash)}</td><td>{monthValue(previous?.cash_deficit)}</td><td>{monthValue(p.cash_deficit)}</td></tr>;
+          })}</tbody></table></section>}
         {!confirm ? <button type="button" onClick={()=>setConfirm(true)}>대안 적용 검토</button> : <div className="cv-reverse-confirm">
-          <p>{axisText(currentValue,axis)}에서 {axisText(result.best,axis)}(으)로 변경한 새 수정안을 만들어 비교 화면에 추가합니다.</p>
-          <button type="button" onClick={()=>setConfirm(false)}>적용 취소</button>{' '}
-          <button type="button" onClick={() => {
+          <div className="cv-reverse-apply-value"><strong>대안 적용</strong><span>{variables[axis]?.replace(/ \(.*\)$/, '')}</span><b>{axisText(currentValue,axis)} → {axisText(result.best,axis)}</b><small>새 대안을 비교 화면에 추가합니다.</small></div>
+          <button type="button" onClick={()=>setConfirm(false)}>취소</button>
+          <button type="button" className="primary" onClick={() => {
             if (base && result.operation_id && result.candidate_hash) {
               const {operation_id,candidate_hash}=result;
               setConfirm(false);
               void onAlternative(session,()=>api.reverseApply(session,base.baseline,operation_id,candidate_hash));
             }
-          }}>대안 생성 확인</button></div>}
+          }}>대안 생성</button></div>}
       </>}
-      {!!result.evaluations?.length && <details><summary>평가 지점 {result.evaluations.length}개</summary>
-        <table><thead><tr><th>값</th><th>상태</th><th>검증 지표</th></tr></thead><tbody>{result.evaluations.map(p=>
-          <tr key={p.value}><th>{p.value}</th><td>{{feasible:'충족',infeasible:'미충족',unknown:'미산정'}[p.state]}</td>
-            <td>{Object.entries(p.metrics ?? {}).map(([k,v])=>metricNames[k]+' '+formatted(v)).join(' · ') || '이 조건의 계산 결과 없음'}</td></tr>)}</tbody></table></details>}
     </div>}
     {base && <p className="cv-reverse-lead">{base.coverage === 'partial' ? '확인된 일부 수입·비용 범위 내에서 산정합니다.' : '입력한 수입·비용 범위 내에서 산정합니다.'} 실제 사업 손익 및 대출 승인은 별도 확인이 필요합니다.</p>}
     </div>

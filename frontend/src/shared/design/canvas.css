@@ -1311,3 +1311,13 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-topbar .peak-nav-group > summary { list-style: none; }
 .peak-topbar .peak-nav-group > summary::-webkit-details-marker { display: none; }
 .peak-app .peak-main { margin-inline: auto; padding-inline: 40px; }
+
+/* P33 result presentation */
+.peak-app .cv-reverse-financial-heading { display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin:16px 0 4px; }
+.peak-app .cv-reverse-grouped-table tbody + tbody .cv-reverse-group-heading th { padding-top:24px; }
+.peak-app .cv-reverse-grouped-table .cv-reverse-group-heading th { color:#776257; font-size:13px; font-weight:700; border-bottom:0; padding-bottom:5px; }
+.peak-app .cv-reverse-grouped-table tr.is-target > * { background:#F8F4EF; }
+.peak-app .cv-reverse-table td, .peak-app .cv-reverse-table thead th:not(:first-child) { text-align:right; font-variant-numeric:tabular-nums; }
+.peak-app .cv-reverse-monthly { min-width:0; margin:8px 0; overflow-x:auto; }
+.peak-app .cv-reverse-apply-value { flex:1; display:grid; gap:5px; }
+.peak-app .cv-reverse-apply-value span,.peak-app .cv-reverse-apply-value small { color:#776F66; font-size:13px; }

@@ -7,6 +7,7 @@ import { classifyAtlasSearchQuery } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 import type { Bounds } from './parcel-projection';
 import { CatalogCandidateDetails } from './CatalogCandidateDetails';
+import { useAtlasPopoverPosition } from './useAtlasPopoverPosition';
 import { AtlasDisclosureSearch } from './AtlasDisclosureSearch';
 import { atlasProjectsSchema, type AtlasProject, type AtlasProjects } from './catalog-contract';
 import type { createApiClient } from '../../api';
@@ -151,6 +152,8 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [disclosureOpen, setDisclosureOpen] = useState(false);
   const disclosureAnchor = useRef<HTMLDivElement>(null);
   const disclosureTrigger = useRef<HTMLButtonElement>(null);
+  const disclosurePopover = useRef<HTMLDivElement>(null);
+  const disclosurePosition = useAtlasPopoverPosition(disclosureOpen, disclosureTrigger, disclosurePopover);
   const closeDisclosure = useCallback(() => {
     setDisclosureOpen(false);
     disclosureTrigger.current?.focus({ preventScroll: true });
@@ -499,7 +502,8 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
                 <button ref={disclosureTrigger} type="button" className="secondary atlas-filter-trigger"
                   aria-expanded={disclosureOpen} aria-controls={disclosureOpen ? 'atlas-disclosure-search' : undefined}
                   onClick={() => setDisclosureOpen(open => !open)}>공시 검색</button>
-                {disclosureOpen && <div id="atlas-disclosure-search" className="atlas-evidence-search">
+                {disclosureOpen && <div ref={disclosurePopover} id="atlas-disclosure-search" className="atlas-evidence-search"
+                    style={disclosurePosition}>
                   <AtlasDisclosureSearch api={api} onClose={closeDisclosure} />
                 </div>}
               </div>}

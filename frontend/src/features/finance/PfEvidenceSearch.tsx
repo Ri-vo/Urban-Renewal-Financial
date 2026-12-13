@@ -20,9 +20,9 @@ const validationLabels: Record<string, string> = {
 type Api = ReturnType<typeof createApiClient>;
 export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure'>;
 type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']> };
-type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean; inline?: boolean; showSearchExample?: boolean };
+type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean; inline?: boolean; showSearchExample?: boolean; showObservationPeriod?: boolean };
 
-export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inline = false, showSearchExample = false }: Props) {
+export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inline = false, showSearchExample = false, showObservationPeriod = true }: Props) {
   const [kind, setKind] = useState('project');
   const [term, setTerm] = useState('');
   const [from, setFrom] = useState('');
@@ -74,8 +74,8 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inlin
       if (!term.trim() && !from && !to) return;
       const params = new URLSearchParams({ limit: '30' });
       if (term.trim()) params.set(kind, term.trim());
-      if (from) params.set('observed_from', from);
-      if (to) params.set('observed_to', to);
+      if (showObservationPeriod && from) params.set('observed_from', from);
+      if (showObservationPeriod && to) params.set('observed_to', to);
       void run({ label: '독립 검색 · 참조 관측', load: page =>
         api.pfSearch(new URLSearchParams([...params, ['offset', String(page)]])) });
     }}>
@@ -89,12 +89,9 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inlin
         <option value="">항목 선택</option>
         {Object.entries(pfLabels).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
       </select></label> : <label>검색어 <input placeholder={showSearchExample && kind === 'project' ? '예: 고척4구역' : undefined} value={term} maxLength={100} onChange={event => setTerm(event.target.value)} /></label>}
-      {showSearchExample ? <details><summary>관측 기간</summary><div>
-      <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-      <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
-      </div></details> : <>
-      <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
-      <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
+      {showObservationPeriod && <>
+        <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
+        <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
       </>}
       <button disabled={working || (!term.trim() && !from && !to) || Boolean(from && to && from > to)}>검색</button>
     </form>

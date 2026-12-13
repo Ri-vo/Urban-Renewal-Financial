@@ -1,5 +1,5 @@
 import { observedStage, StageBadge, StagePosition } from './RedevelopmentStage';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { LatestRequest, type createApiClient } from '../../api';
 import type { AtlasProject, AtlasProjects, CatalogQuery, CatalogRecord } from './catalog-contract';
 import { locationLabels } from './catalog-contract';
@@ -7,6 +7,7 @@ import { displayLabel } from '../../shared/display-label';
 import { classifyAtlasSearchQuery } from './parcel-data';
 import { normalizeStageGroup, STAGE_GROUPS, stageGroupLabel, type StageGroupId } from './stage-normalization';
 import { GeographicMarket } from '../market/GeographicMarket';
+import { useAtlasPopoverPosition } from './useAtlasPopoverPosition';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
 type CatalogApi = Pick<ReturnType<typeof createApiClient>, 'catalog'>;
@@ -201,9 +202,9 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
   const prevQueryQ = useRef(query.q);
   const [draft, setDraft] = useState<DiscoveryFilter>(query);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number }>();
   const filterButtonRef = useRef<HTMLButtonElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
+  const popoverStyle = useAtlasPopoverPosition(filterOpen, filterButtonRef, filterPopoverRef);
   const listRef = useRef<HTMLUListElement>(null);
   const [pagination, setPagination] = useState<{ page: number; pinnedEdition?: string }>({ page: 1 });
   const { page, pinnedEdition } = pagination;
@@ -251,63 +252,6 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     };
   }, [filterOpen]);
 
-  useLayoutEffect(() => {
-    if (!filterOpen) {
-      setPopoverStyle(undefined);
-      return;
-    }
-    function updatePopoverPosition() {
-      const button = filterButtonRef.current;
-      const popover = filterPopoverRef.current;
-      if (!button || !popover || typeof button.getBoundingClientRect !== 'function' || typeof popover.getBoundingClientRect !== 'function') {
-        return;
-      }
-      if (typeof window === 'undefined' || typeof window.innerWidth !== 'number' || typeof window.innerHeight !== 'number') {
-        return;
-      }
-      const margin = 12;
-      const gap = 8;
-      const btnRect = button.getBoundingClientRect();
-      const popRect = popover.getBoundingClientRect();
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const popWidth = popRect.width || Math.min(460, vw - margin * 2);
-      const popHeight = popRect.height || 0;
-      const rightSpace = vw - margin - (btnRect.right + gap);
-
-      let left: number;
-      let top: number;
-      if (rightSpace >= popWidth) {
-        left = btnRect.right + gap;
-        top = Math.max(margin, Math.min(btnRect.top, vh - popHeight - margin));
-      } else {
-        left = Math.max(margin, Math.min(btnRect.left, vw - popWidth - margin));
-        const belowTop = btnRect.bottom + gap;
-        const aboveTop = btnRect.top - gap - popHeight;
-        if (belowTop + popHeight <= vh - margin || aboveTop < margin) {
-          top = Math.max(margin, Math.min(belowTop, vh - popHeight - margin));
-        } else {
-          top = aboveTop;
-        }
-      }
-      setPopoverStyle(current =>
-        current && current.top === top && current.left === left ? current : { top, left },
-      );
-    }
-    updatePopoverPosition();
-    function onScroll(event: Event) {
-      if (event.target === filterPopoverRef.current) return;
-      updatePopoverPosition();
-    }
-    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
-      window.addEventListener('resize', updatePopoverPosition);
-      window.addEventListener('scroll', onScroll, true);
-      return () => {
-        window.removeEventListener('resize', updatePopoverPosition);
-        window.removeEventListener('scroll', onScroll, true);
-      };
-    }
-  }, [filterOpen]);
 
   const { review, location } = query;
   const { bindingCounts, registeredById, eligibleIds, effectiveReview } = useMemo(

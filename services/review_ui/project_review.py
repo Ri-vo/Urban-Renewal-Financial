@@ -1077,14 +1077,19 @@ def adopt_regional_assumptions(source, request, selection):
     request['plan']['evidence_status'] = 'assumed'
     request['plan']['evidence_ids'].append(option['evidence_id'])
 
-    # Reuse the exact-row, pinned-edition producer; no residual allocation inference.
-    plan = request['plan']
+    request['plan'] = regional_allocation_preview(source, request['plan'])
+
+
+def regional_allocation_preview(source, plan):
+    """Return a detached plan with eligible blank allocations filled."""
     data = regional_planned_allocations(source)
-    if (not data or data['total_units'] != option['value']
-            or data['source']['reference_date'] != plan['reference_date']):
-        return
+    if (not data or data['total_units'] != plan.get('total_units')
+            or data['source']['reference_date'] != plan.get('reference_date')):
+        return plan
+    option = {'value': data['total_units']}
     from domain.quantity.c1_engine import calculate
     trial = deepcopy(plan)
+    trial['evidence_status'] = 'assumed'
     allocations = trial.get('allocations') or dict.fromkeys(
         ('general_sale', 'member_including_reserved', 'rental'))
     trial['allocations'] = allocations
@@ -1128,7 +1133,7 @@ def adopt_regional_assumptions(source, request, selection):
                           or member + known_sale + current_rental == option['value'])
         if compatible_rental and within_total and complete_match:
             trial = adopt_allocation(trial, 'member_including_reserved', member, ref)
-    request['plan'] = trial
+    return trial if trial['allocations'] != plan.get('allocations') else plan
 
 
 def build_project(source, request):

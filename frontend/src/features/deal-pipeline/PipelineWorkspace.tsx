@@ -26,6 +26,7 @@ export interface LiveReview {
   lastRun: Session | null;
   baseline: ReviewRequest | null;
   quantityBaseline?: BaselinePlan | null;
+  initialCostReference?: ReviewRequest;
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
   decisionInherited: boolean;

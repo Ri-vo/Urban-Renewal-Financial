@@ -411,11 +411,12 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel, onOpenBaseline }: {
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel, onOpenBaseline, onPfScheduleRisk }: {
   calculationBlockReason?: string; calculationLabel?: string;
   historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void; onOpenBaseline?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
+  onPfScheduleRisk?: (maturity: string, draw: string) => Promise<{ status: string }>;
 }) {
   const result = reviewState.currentResult(session);
   const scopedResult = result ? null : reviewState.currentScopedResult(session);
@@ -444,7 +445,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     <div className="pf-stress-heading"><h3 id="finance-scenario-title">스트레스 테스트</h3>
       <p>공사비 상승과 분양대금 수납 지연에 따른 사업수지 변화를 분석합니다.</p></div>
     <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
-      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} onOpenBaseline={onOpenBaseline} onOpenInput={onOpenInput} />
+      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} onOpenBaseline={onOpenBaseline} onOpenInput={onOpenInput} onPfScheduleRisk={onPfScheduleRisk} />
   </section>;
 
   const partialStressRows = (['direct_construction', 'revenue', 'scoped_margin_before_finance', 'pre_financing_max_cash_shortfall', 'maximum_cash_deficit'] as const)

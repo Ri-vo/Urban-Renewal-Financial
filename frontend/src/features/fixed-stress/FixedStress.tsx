@@ -128,9 +128,10 @@ function Ledger({ result }: { result: CalculatedStress }) {
   </div>;
 }
 
-export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId, onOpenBaseline, onOpenInput }: {
+export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId, onOpenBaseline, onOpenInput, onPfScheduleRisk }: {
   session: Session | null; value: StressState; execute: (terms: StressTerms) => void;
   check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null; onOpenBaseline?: () => void; onOpenInput?: (place: string) => void;
+  onPfScheduleRisk?: (maturity: string, draw: string) => Promise<{ status: string }>;
 }) {
   const { eligible, hasCost, hasDelay, hasFinancing } = stressCapabilities(session);
   const blockReason = !enabled ? stressBlockReason(session) : null;
@@ -146,6 +147,9 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   const selected: Stream[] = ['general_sale'];
   const [starts, setStarts] = useState<Record<Stream, string>>({ general_sale: defaultSaleStart });
   const [financing, setFinancing] = useState(false);
+  const [pfDates, setPfDates] = useState({ maturity: '', draw: '', alternativeMaturity: '', alternativeDraw: '' });
+  const [pfResult, setPfResult] = useState<{ base: string; alternative: string } | null>(null);
+  const [pfError, setPfError] = useState('');
 
   const needsCost = mode === 'cost_only' || mode === 'combined';
   const needsDelay = mode === 'delay_only' || mode === 'combined';
@@ -229,6 +233,46 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
         {canCheck && (value.state === 'calculating' || value.state === 'error') &&
           <button type="button" className="peak-button" onClick={check}>진행 중인 계산 확인</button>}
       </div>
+      {onPfScheduleRisk && (
+        <details className="pf-stress-schedule-risk">
+          <summary>브릿지 만기와 본PF 인출 지연 비교</summary>
+          <p className="cv-tech">직접 입력한 예정일의 선후 관계를 비교합니다. 차환 실행이나 현금흐름 계산은 포함하지 않습니다.</p>
+          <form onSubmit={event => {
+            event.preventDefault();
+            setPfError('');
+            setPfResult(null);
+            void Promise.all([
+              onPfScheduleRisk(pfDates.maturity, pfDates.draw),
+              onPfScheduleRisk(pfDates.alternativeMaturity, pfDates.alternativeDraw),
+            ])
+              .then(([a, b]) => setPfResult({ base: a.status, alternative: b.status }))
+              .catch(() => setPfError('일정 조건을 확인하지 못했습니다.'));
+          }}>
+            <div className="pf-stress-date-grid">
+              {([
+                ['maturity', '기준 브릿지 만기'],
+                ['draw', '기준 본PF 예정 인출일'],
+                ['alternativeMaturity', '변경 브릿지 만기'],
+                ['alternativeDraw', '변경 본PF 예정 인출일'],
+              ] as const).map(([key, label]) => (
+                <label key={key} className="pf-stress-field">
+                  {label}
+                  <input type="date" value={pfDates[key]} onChange={e => { setPfResult(null); setPfDates({ ...pfDates, [key]: e.target.value }); }} />
+                </label>
+              ))}
+            </div>
+            <button type="submit" className="peak-button">일정 위험 비교</button>
+          </form>
+          {pfResult && (
+            <p className="cv-tech" role="status">
+              기준: {pfResult.base === 'undetermined' ? '일정 미확정' : pfResult.base === 'review_required' ? '만기 후 인출 · 검토 필요' : '만기 이후 지연 없음'}
+              {' · '}
+              변경: {pfResult.alternative === 'undetermined' ? '일정 미확정' : pfResult.alternative === 'review_required' ? '만기 후 인출 · 검토 필요' : '만기 이후 지연 없음'}
+            </p>
+          )}
+          {pfError && <p role="alert" className="bad">{pfError}</p>}
+        </details>
+      )}
     </section>
     <section className="cv-surface pf-stress-results" aria-label="분석 결과">
       <h3>분석 결과</h3>

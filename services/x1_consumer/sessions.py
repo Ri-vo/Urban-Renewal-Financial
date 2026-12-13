@@ -1,6 +1,7 @@
 """Bounded in-memory command store for offline X1/B2 sessions."""
 from copy import deepcopy
 from threading import Event, RLock
+from time import monotonic
 from uuid import uuid4
 from services.data_adapter.service import digest
 from .pipeline import Pipeline, ScreeningSnapshotChanged
@@ -18,6 +19,7 @@ class SessionStore:
         self.factory = factory
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
+        self._risk_grid = {}
         self._rebinds = {}
         self._ax_review = {}
         self._stress = {}
@@ -43,6 +45,7 @@ class SessionStore:
         self._commands[session_id], self._jobs[session_id] = {}, {}
         self._events[session_id] = 0
         self._risk[session_id], self._stress[session_id] = {}, {}
+        self._risk_grid[session_id] = {}
         if rebindable:
             self._rebinds[session_id] = {}
         return dict(session_id=session_id, event_version=0, view=view)
@@ -141,7 +144,7 @@ class SessionStore:
     def delete(self, session_id):
         with self._lock:
             self._get(session_id)
-            for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._stress):
+            for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._risk_grid,self._stress):
                 del storage[session_id]
             self._ax_review.pop(session_id, None)
             self._rebinds.pop(session_id, None)
@@ -269,6 +272,123 @@ class SessionStore:
             self._check_risk_baseline(baseline)
             reply = dict(reply, state='finished', points=points,
                          boundary_candidate=boundary_candidate(variable, points, goal))
+            groups[operation_id] = (fingerprint, reply)
+            return deepcopy(reply)
+
+    def get_risk_grid(self, baseline, operation_id):
+        with self._lock:
+            session_id = self._check_risk_baseline(baseline)['session_id']
+            if not isinstance(operation_id, str) or operation_id not in self._risk_grid[session_id]:
+                raise SessionError('risk_operation_not_found', 404)
+            return deepcopy(self._risk_grid[session_id][operation_id][1])
+
+    def run_risk_grid(self, baseline, operation_id, sale_price_pcts, construction_cost_pcts, *, timeout_seconds=30.0):
+        """Run a bounded 2D sensitivity grid (sale price % x construction cost %) off a current baseline."""
+        from .risk import (
+            GRID_MAX_AXIS_POINTS, GRID_MAX_CELLS, inspect_grid_axes, parse_grid_pct,
+            prepare_baseline, run_grid_cell,
+        )
+        if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
+                or not isinstance(sale_price_pcts, list) or not isinstance(construction_cost_pcts, list)
+                or not 0 < len(sale_price_pcts) <= GRID_MAX_AXIS_POINTS
+                or not 0 < len(construction_cost_pcts) <= GRID_MAX_AXIS_POINTS
+                or len(sale_price_pcts) * len(construction_cost_pcts) > min(GRID_MAX_CELLS, self.max_jobs)):
+            raise SessionError('invalid_risk_request')
+        try:
+            parsed_sale = [parse_grid_pct(value) for value in sale_price_pcts]
+            parsed_cost = [parse_grid_pct(value) for value in construction_cost_pcts]
+        except ValueError:
+            raise SessionError('invalid_risk_request') from None
+        if (len({dec for dec, _ in parsed_sale}) != len(parsed_sale)
+                or len({dec for dec, _ in parsed_cost}) != len(parsed_cost)):
+            raise SessionError('invalid_risk_request')
+
+        sale_texts = [text for _, text in parsed_sale]
+        cost_texts = [text for _, text in parsed_cost]
+        baseline = deepcopy(baseline)
+        try:
+            fingerprint = digest(dict(
+                kind='grid_2d',
+                sale_price_pcts=sale_texts,
+                construction_cost_pcts=cost_texts,
+            ))
+        except (ValueError, TypeError):
+            raise SessionError('invalid_risk_request') from None
+
+        with self._lock:
+            envelope = self._check_risk_baseline(baseline)
+            session_id = envelope['session_id']
+            groups = self._risk_grid[session_id]
+            if operation_id in groups:
+                previous, reply = groups[operation_id]
+                if previous != fingerprint:
+                    raise SessionError('operation_id_conflict', 409)
+                return deepcopy(reply)
+            if len(groups) >= self.max_commands:
+                raise SessionError('command_capacity', 503)
+            view = envelope['view']
+            baseline_context = prepare_baseline(view)
+            axes_info = inspect_grid_axes(view['request'])
+            screening_service = self._get(session_id).screening_service
+            axes_summary = dict(
+                sale_price=axes_info['sale_price'],
+                construction_cost=axes_info['construction_cost'],
+            )
+            reply = dict(
+                baseline=baseline,
+                operation_id=operation_id,
+                scope='scenario_only',
+                sale_price_pcts=sale_texts,
+                construction_cost_pcts=cost_texts,
+                axes=axes_summary,
+                state='calculating',
+                cells=None,
+                elapsed_ms=None,
+            )
+            groups[operation_id] = (fingerprint, reply)
+
+        started = monotonic()
+        from services.review_ui.pf_adoption import validate_calculation_bound
+        try:
+            validate_calculation_bound(view)
+            pf_valid = True
+        except Exception:
+            pf_valid = False
+
+        cells = []
+        for row_idx, (sale_dec, sale_text) in enumerate(parsed_sale):
+            for col_idx, (cost_dec, cost_text) in enumerate(parsed_cost):
+                run_id = digest(dict(
+                    baseline_run_id=baseline['run_id'],
+                    operation_id=operation_id,
+                    row=row_idx,
+                    col=col_idx,
+                ))
+                if monotonic() - started > timeout_seconds:
+                    cells.append(dict(
+                        sale_price_pct=sale_text,
+                        construction_cost_pct=cost_text,
+                        applied_construction_value=axes_info['construction_cost']['baseline_value'],
+                        applied_construction_unit=axes_info['construction_cost']['unit'],
+                        is_baseline=(sale_dec == 0 and cost_dec == 0),
+                        reused_baseline=False,
+                        run_id=run_id,
+                        state='error',
+                        reason='calculation_timeout',
+                        run=None,
+                        metrics=None,
+                    ))
+                    continue
+                cell = run_grid_cell(
+                    view, screening_service, sale_dec, cost_dec, run_id,
+                    baseline_context=baseline_context, axes_info=axes_info, pf_valid=pf_valid,
+                )
+                cells.append(cell)
+
+        elapsed_ms = int((monotonic() - started) * 1000)
+        with self._lock:
+            self._check_risk_baseline(baseline)
+            reply = dict(reply, state='finished', cells=cells, elapsed_ms=elapsed_ms)
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 

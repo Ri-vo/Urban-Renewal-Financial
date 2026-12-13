@@ -54,7 +54,7 @@ export const riskMetricsSchema = z.strictObject({
   first_shortfall_status: z.strictObject({ baseline: shortfallStatus, alternative: shortfallStatus }).optional(),
 });
 const pointInput = {
-  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'bps_per_year']),
+  value, baseline_value: value.nullable(), unit: z.enum(['KRW/unit', 'KRW/m2', 'KRW', 'bps_per_year']),
 };
 const point = z.discriminatedUnion('state', [
   z.strictObject({
@@ -276,4 +276,247 @@ export function baselineRiskValue(session: Session, variable: RiskVariable, rowI
       : costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
     case 'interest_rate': return rateInput.safeParse(finance).data?.loan.annual_rate_bps.value ?? null;
   }
+}
+
+export const GRID_MAX_AXIS_POINTS = 9;
+export const GRID_MAX_CELLS = 49;
+
+const pctString = z.string().regex(/^-?\d+(?:\.\d{1,2})?$/);
+const pctInput = z.union([z.number().finite().min(-90).max(200), pctString]);
+
+export const riskGridRunRequest = z.strictObject({
+  operation_id: operation,
+  sale_price_pcts: z.array(pctInput).min(1).max(GRID_MAX_AXIS_POINTS),
+  construction_cost_pcts: z.array(pctInput).min(1).max(GRID_MAX_AXIS_POINTS),
+}).refine(req => req.sale_price_pcts.length * req.construction_cost_pcts.length <= GRID_MAX_CELLS);
+
+const gridAxesSchema = z.strictObject({
+  sale_price: z.strictObject({
+    total_rows: counter,
+    eligible_rows: counter,
+    unavailable_rows: counter,
+    eligible_units: counter,
+    available: z.boolean(),
+  }),
+  construction_cost: z.strictObject({
+    mode: z.enum(['rate', 'total']),
+    unit: z.enum(['KRW/m2', 'KRW']),
+    baseline_value: value.nullable(),
+    available: z.boolean(),
+  }),
+});
+
+const gridCellBase = {
+  sale_price_pct: pctString,
+  construction_cost_pct: pctString,
+  applied_construction_value: value.nullable(),
+  applied_construction_unit: z.enum(['KRW/m2', 'KRW']),
+  is_baseline: z.boolean(),
+  reused_baseline: z.boolean(),
+  run_id: hash.nullable(),
+};
+
+export const riskGridCellSchema = z.discriminatedUnion('state', [
+  z.strictObject({
+    ...gridCellBase,
+    state: z.literal('calculated'),
+    reason: z.null(),
+    run,
+    metrics: riskMetricsSchema,
+  }),
+  z.strictObject({
+    ...gridCellBase,
+    state: z.enum(['not_calculable', 'error']),
+    reason: id,
+    run: run.nullable(),
+    metrics: z.null(),
+  }),
+]);
+
+const gridFields = {
+  baseline: riskBaselineSchema,
+  operation_id: operation,
+  scope: z.literal('scenario_only'),
+  sale_price_pcts: z.array(pctString).min(1).max(GRID_MAX_AXIS_POINTS),
+  construction_cost_pcts: z.array(pctString).min(1).max(GRID_MAX_AXIS_POINTS),
+  axes: gridAxesSchema,
+};
+
+export const riskGridSchema = z.discriminatedUnion('state', [
+  z.strictObject({ ...gridFields, state: z.literal('calculating'), cells: z.null(), elapsed_ms: z.null() }),
+  z.strictObject({
+    ...gridFields,
+    state: z.literal('finished'),
+    cells: z.array(riskGridCellSchema).min(1).max(GRID_MAX_CELLS),
+    elapsed_ms: counter.nullable(),
+  }),
+]);
+
+export type RiskGridRequest = z.infer<typeof riskGridRunRequest>;
+export type RiskGridCell = z.infer<typeof riskGridCellSchema>;
+export type RiskGrid = z.infer<typeof riskGridSchema>;
+export type FinishedRiskGrid = Extract<RiskGrid, { state: 'finished' }>;
+export type GridMetricKey =
+  | 'scoped_margin_before_finance'
+  | 'scoped_margin_after_finance'
+  | 'maximum_cash_deficit'
+  | 'revenue'
+  | 'cost_before_finance';
+
+export function canonicalPctText(value: number | string): string {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num === 0) return '0';
+  return String(Math.round(num * 100) / 100);
+}
+
+export function gridAxisPcts(rangePct: number, stepPct: number, descending = false): number[] {
+  const step = Math.max(0.5, stepPct);
+  const maxStepsEachSide = Math.floor((GRID_MAX_AXIS_POINTS - 1) / 2);
+  const steps = Math.min(maxStepsEachSide, Math.max(1, Math.round(rangePct / step)));
+  const values: number[] = [];
+  for (let i = -steps; i <= steps; i += 1) {
+    values.push(Math.round(i * step * 100) / 100);
+  }
+  return descending ? values.reverse() : values;
+}
+
+export function matchesRiskGrid(
+  grid: RiskGrid,
+  baseline: RiskBaseline,
+  session: Session,
+  request: RiskGridRequest,
+): boolean {
+  if (!matchesRiskBaseline(baseline, session) || !same(grid.baseline, baseline) ||
+      grid.operation_id !== request.operation_id) return false;
+  const expectedSale = request.sale_price_pcts.map(canonicalPctText);
+  const expectedCost = request.construction_cost_pcts.map(canonicalPctText);
+  if (!same(grid.sale_price_pcts, expectedSale) || !same(grid.construction_cost_pcts, expectedCost)) return false;
+  if (grid.state === 'calculating') return true;
+
+  const expectedCount = expectedSale.length * expectedCost.length;
+  if (grid.cells.length !== expectedCount) return false;
+  const fixedBinding = comparisonBindingFields.filter(key => !['quantity_hash', 'scenario_hash', 'input_hash'].includes(key));
+  const runIds = new Set([baseline.run_id]);
+  let idx = 0;
+  for (const salePct of expectedSale) {
+    for (const costPct of expectedCost) {
+      const cell = grid.cells[idx++];
+      if (cell.sale_price_pct !== salePct || cell.construction_cost_pct !== costPct) return false;
+      if (cell.run_id !== null) {
+        if (runIds.has(cell.run_id)) return false;
+        runIds.add(cell.run_id);
+      }
+      if (cell.state === 'calculated') {
+        if (!fixedBinding.every(key => cell.run.binding[key] === baseline.run.binding[key]) ||
+            !same(cell.run.mapping, baseline.run.mapping) ||
+            cell.run.source_mode !== baseline.run.source_mode ||
+            cell.run.source_snapshot !== baseline.run.source_snapshot ||
+            !same(cell.run.comparison_basis, baseline.run.comparison_basis)) {
+          return false;
+        }
+      }
+    }
+  }
+  return true;
+}
+
+export type RiskAvailabilityState = 'ready' | 'partial' | 'baseline_required' | 'recalculation_required';
+
+export interface RiskCapabilities {
+  state: RiskAvailabilityState;
+  badge: '기준값 필요' | '부분 분석 가능' | '재산정 필요' | null;
+  canRun2D: boolean;
+  canRun1D: boolean;
+  hasResult: boolean;
+  isFullResult: boolean;
+  salePrice: {
+    available: boolean;
+    totalRows: number;
+    eligibleRows: number;
+    unavailableRows: number;
+    eligibleUnits: number;
+  };
+  constructionCost: {
+    available: boolean;
+    mode: 'rate' | 'total';
+    unit: 'KRW/m2' | 'KRW';
+    baselineValue: number | string | null;
+  };
+  blockers: { label: string; actionLabel: string; place: string }[];
+}
+
+export function riskCapabilities(
+  session: Session | null,
+  { busy = false, needsRefresh = false, draftBlocked = false }: {
+    busy?: boolean; needsRefresh?: boolean; draftBlocked?: boolean;
+  } = {},
+): RiskCapabilities {
+  const rows = session ? (priceRows(session) ?? []) : [];
+  const eligible = rows.filter(
+    (row): row is NonNullable<typeof row> & { price_krw: number; units: number } =>
+      !!row && typeof row.price_krw === 'number' && row.price_krw >= 0 && typeof row.units === 'number' && row.units > 0,
+  );
+  const salePrice = {
+    available: eligible.length > 0,
+    totalRows: rows.length,
+    eligibleRows: eligible.length,
+    unavailableRows: rows.length - eligible.length,
+    eligibleUnits: eligible.reduce((sum, row) => sum + row.units, 0),
+  };
+
+  const costUnit = session ? (riskUnit(session, 'construction_cost') as 'KRW/m2' | 'KRW') : 'KRW/m2';
+  const costVal = session ? baselineRiskValue(session, 'construction_cost') : null;
+  const constructionCost = {
+    available: costVal !== null,
+    mode: costUnit === 'KRW' ? 'total' as const : 'rate' as const,
+    unit: costUnit,
+    baselineValue: costVal,
+  };
+
+  const full = session ? reviewState.currentResult(session) : null;
+  const scoped = full || !session ? null : reviewState.currentScopedResult(session);
+  const active = full ?? scoped;
+  const hasResult = !!active;
+  const isFullResult = !!full;
+  const recalcNeeded = Boolean(
+    session && (draftBlocked || needsRefresh || session.view.calculation_status === 'recalculation_required'),
+  );
+
+  const blockers: { label: string; actionLabel: string; place: string }[] = [];
+  if (!session) {
+    blockers.push({ label: '검토할 사업지를 선택하거나 직접 조건을 입력한 뒤 산정하세요.', actionLabel: '사업성 분석으로 이동', place: '__summary__' });
+  } else if (recalcNeeded) {
+    blockers.push({ label: '입력이 변경되었거나 재산정이 필요합니다. 상단에서 재산정한 뒤 분석을 실행하세요.', actionLabel: '사업성 분석으로 이동', place: '__summary__' });
+  } else {
+    if (!hasResult) {
+      blockers.push({ label: '먼저 기준 사업수지를 산정해야 민감도 분석을 실행할 수 있습니다.', actionLabel: '사업성 분석으로 이동', place: '__summary__' });
+    }
+    if (!salePrice.available) {
+      blockers.push({ label: '일반분양 주택형별 분양가와 세대수가 필요합니다.', actionLabel: '분양가 입력 확인', place: '일반분양 주택형별 가격' });
+    }
+    if (!constructionCost.available) {
+      blockers.push({ label: '직접 공사비 기준(단가 또는 총액)이 필요합니다.', actionLabel: '공사비 입력 확인', place: '공사비 산정 기준' });
+    }
+  }
+
+  const canRun2D = !busy && !recalcNeeded && hasResult && salePrice.available && constructionCost.available;
+  const canRun1D = !busy && !recalcNeeded && hasResult && (salePrice.available || constructionCost.available);
+
+  let state: RiskAvailabilityState;
+  let badge: RiskCapabilities['badge'];
+  if (recalcNeeded) {
+    state = 'recalculation_required';
+    badge = '재산정 필요';
+  } else if (!hasResult || !salePrice.available || !constructionCost.available) {
+    state = 'baseline_required';
+    badge = '기준값 필요';
+  } else if (!isFullResult) {
+    state = 'partial';
+    badge = '부분 분석 가능';
+  } else {
+    state = 'ready';
+    badge = null;
+  }
+
+  return { state, badge, canRun2D, canRun1D, hasResult, isFullResult, salePrice, constructionCost, blockers };
 }

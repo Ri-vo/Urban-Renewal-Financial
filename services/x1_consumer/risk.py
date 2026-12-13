@@ -1,5 +1,7 @@
-"""P23 univariate runs using the X1 session and comparison contracts."""
-from domain.quantity.c1_engine import number
+"""P23 univariate and 2D sensitivity runs using the X1 session and comparison contracts."""
+from copy import deepcopy
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
+from domain.quantity.c1_engine import ContractError, number
 from services.data_adapter.service import digest
 
 from .comparison import (
@@ -286,3 +288,247 @@ def baseline_reference(envelope):
     identity = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                     run=run_context(view))
     return dict(identity, run_id=digest(identity))
+
+
+GRID_MAX_AXIS_POINTS = 9
+GRID_MAX_CELLS = 49
+GRID_MIN_PCT = Decimal('-90')
+GRID_MAX_PCT = Decimal('200')
+GRID_METRICS = (
+    'scoped_margin_after_finance',
+    'maximum_cash_deficit',
+    'revenue',
+    'cost_before_finance',
+    'scoped_margin_before_finance',
+    'pre_financing_max_cash_shortfall',
+    'finance_cost',
+)
+
+
+def parse_grid_pct(value):
+    """Parse and canonicalize a percentage change for a 2D sensitivity axis."""
+    if isinstance(value, bool) or type(value) not in (int, float, str, Decimal):
+        raise ValueError('invalid_grid_pct')
+    if isinstance(value, str) and (not value.strip() or len(value) > 16):
+        raise ValueError('invalid_grid_pct')
+    try:
+        dec = Decimal(str(value).strip())
+    except InvalidOperation:
+        raise ValueError('invalid_grid_pct') from None
+    if not dec.is_finite() or dec < GRID_MIN_PCT or dec > GRID_MAX_PCT or dec.as_tuple().exponent < -2:
+        raise ValueError('invalid_grid_pct')
+    if dec == 0:
+        dec = Decimal('0')
+    text = format(dec.normalize(), 'f')
+    return dec, text
+
+
+def inspect_grid_axes(request):
+    """Inspect baseline eligibility for general sale price rows and direct construction cost."""
+    scenario = request.get('scenario') or {}
+    raw_rows = scenario.get('price_rows')
+    rows = raw_rows if isinstance(raw_rows, list) else []
+    eligible_indices = [
+        idx for idx, row in enumerate(rows)
+        if isinstance(row, dict)
+        and type(row.get('price_krw')) is int and row['price_krw'] >= 0
+        and type(row.get('units')) is int and row['units'] > 0
+    ]
+    eligible_units = sum(rows[idx]['units'] for idx in eligible_indices)
+    sale_scope = dict(
+        total_rows=len(rows),
+        eligible_rows=len(eligible_indices),
+        unavailable_rows=len(rows) - len(eligible_indices),
+        eligible_units=eligible_units,
+        available=len(eligible_indices) > 0,
+    )
+
+    total_entry = request.get('p33_construction_total')
+    if total_entry is not None:
+        raw_total = total_entry.get('value') if isinstance(total_entry, dict) else None
+        valid_total = type(raw_total) is int and raw_total >= 0
+        cost_scope = dict(
+            mode='total',
+            unit='KRW',
+            baseline_value=raw_total if valid_total else None,
+            available=valid_total,
+        )
+    else:
+        raw_rate = scenario.get('construction_rate_krw_m2')
+        valid_rate = False
+        if type(raw_rate) in (int, str) and not (isinstance(raw_rate, str) and len(raw_rate) > 32):
+            try:
+                number(raw_rate, 'construction_rate_krw_m2')
+                valid_rate = True
+            except (ContractError, ValueError, TypeError):
+                valid_rate = False
+        cost_scope = dict(
+            mode='rate',
+            unit='KRW/m2',
+            baseline_value=raw_rate if valid_rate else None,
+            available=valid_rate,
+        )
+    return dict(sale_price=sale_scope, construction_cost=cost_scope, _eligible_indices=eligible_indices)
+
+
+def _cell_metrics_from_view(baseline, alternative, baseline_values, baseline_shortfall):
+    result = alternative['result']
+    metrics = _summary_deltas(GRID_METRICS, baseline_values, summary_values(alternative))
+    scoped = baseline['result']['periods'] is None or result['periods'] is None
+    if scoped:
+        if not any(metrics[key]['reason'] is None for key in GRID_METRICS):
+            return None, 'missing_financial_inputs'
+    elif (metrics['scoped_margin_after_finance']['reason'] is not None
+          or metrics['maximum_cash_deficit']['reason'] is not None):
+        return None, 'invalid_run_result'
+    alternative_shortfall = first_shortfall(alternative)
+    metrics['first_shortfall_month'] = dict(baseline=baseline_shortfall, alternative=alternative_shortfall)
+    metrics['first_shortfall_status'] = dict(
+        baseline=shortfall_status(baseline, baseline_shortfall),
+        alternative=shortfall_status(alternative, alternative_shortfall),
+    )
+    return metrics, None
+
+
+def run_grid_cell(baseline, screening_service, sale_pct, cost_pct, run_id, *,
+                  baseline_context, axes_info, pf_valid=True):
+    """Evaluate one 2D sensitivity cell with simultaneous sale-price and construction-cost changes."""
+    baseline_basis, baseline_values, baseline_shortfall = baseline_context
+    sale_dec, sale_text = parse_grid_pct(sale_pct)
+    cost_dec, cost_text = parse_grid_pct(cost_pct)
+    cost_info = axes_info['construction_cost']
+    sale_info = axes_info['sale_price']
+    is_baseline = (sale_dec == 0 and cost_dec == 0)
+
+    cell = dict(
+        sale_price_pct=sale_text,
+        construction_cost_pct=cost_text,
+        applied_construction_value=cost_info['baseline_value'],
+        applied_construction_unit=cost_info['unit'],
+        is_baseline=is_baseline,
+        reused_baseline=False,
+        run_id=run_id,
+        state='not_calculable',
+        reason=None,
+        run=None,
+        metrics=None,
+    )
+    if not pf_valid:
+        return dict(cell, reason='pf_evidence_changed_or_unavailable')
+
+    if is_baseline:
+        try:
+            metrics, err = _cell_metrics_from_view(baseline, baseline, baseline_values, baseline_shortfall)
+            if err:
+                return dict(cell, reason=err)
+            return dict(
+                cell,
+                reused_baseline=True,
+                state='calculated',
+                run=run_context(baseline),
+                metrics=metrics,
+            )
+        except (KeyError, IndexError, TypeError, ValueError):
+            return dict(cell, reason='invalid_or_incomplete_run')
+
+    if sale_dec != 0 and not sale_info['available']:
+        return dict(cell, reason='sale_price_baseline_unavailable')
+    if cost_dec != 0 and not cost_info['available']:
+        return dict(cell, reason='construction_cost_baseline_unavailable')
+
+    request = deepcopy(baseline['request'])
+    allowed = set()
+    expected = set()
+    applied_cost_value = cost_info['baseline_value']
+
+    if sale_dec != 0:
+        sale_factor = (Decimal('100') + sale_dec) / Decimal('100')
+        rows = request['scenario']['price_rows']
+        for idx in axes_info['_eligible_indices']:
+            old_price = rows[idx]['price_krw']
+            new_price = int((Decimal(old_price) * sale_factor).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+            if new_price < 0:
+                return dict(cell, reason='invalid_or_missing_point_input')
+            rows[idx]['price_krw'] = new_price
+            path_str = _dotted(('scenario', 'price_rows', idx, 'price_krw'))
+            allowed.add(path_str)
+            if new_price != old_price:
+                expected.add(path_str)
+        evidence = {**request['budget']['base_evidence']['general_sale'], 'status': 'assumed'}
+        evidence['note'] = (
+            f'scenario_only 2D sensitivity assumption: {sale_info["eligible_rows"]}/{sale_info["total_rows"]} '
+            f'eligible general sale price rows scaled by {sale_text}%; '
+            'the source_ref and as_of identify baseline evidence only.'
+        )
+        request['budget']['base_evidence']['general_sale'] = evidence
+        allowed |= {'budget.base_evidence.general_sale.status', 'budget.base_evidence.general_sale.note'}
+
+    if cost_dec != 0:
+        cost_factor = (Decimal('100') + cost_dec) / Decimal('100')
+        if cost_info['mode'] == 'total':
+            total = dict(request['p33_construction_total'])
+            old_total = total['value']
+            new_total = int((Decimal(old_total) * cost_factor).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+            if new_total < 0:
+                return dict(cell, reason='invalid_or_missing_point_input')
+            total.pop('source_ref', None)
+            total.update(
+                value=new_total,
+                status='assumed',
+                note=f'2D sensitivity assumption: direct construction total scaled by {cost_text}%; baseline evidence remains unchanged.',
+            )
+            request['p33_construction_total'] = total
+            applied_cost_value = new_total
+            allowed |= {
+                'p33_construction_total.value',
+                'p33_construction_total.status',
+                'p33_construction_total.note',
+                'p33_construction_total.source_ref',
+            }
+            if new_total != old_total:
+                expected.add('p33_construction_total.value')
+        else:
+            old_rate = request['scenario']['construction_rate_krw_m2']
+            with localcontext() as ctx:
+                ctx.prec = 80
+                new_rate = format((Decimal(str(old_rate)) * cost_factor).normalize(), 'f')
+            try:
+                number(new_rate, 'construction_rate_krw_m2')
+            except (ContractError, ValueError, TypeError):
+                return dict(cell, reason='rate_precision_unrepresentable')
+            request['scenario']['construction_rate_krw_m2'] = new_rate
+            applied_cost_value = new_rate
+            allowed.add('scenario.construction_rate_krw_m2')
+            if new_rate != old_rate:
+                expected.add('scenario.construction_rate_krw_m2')
+
+    cell['applied_construction_value'] = applied_cost_value
+
+    try:
+        fork = Pipeline(baseline['source'], request, baseline['mapping'], screening_service, trusted_pf=True)
+        fork.attach_screening(fork.revision, baseline['screening_input'], baseline['rule_id'],
+                              baseline['screening_mapping'])
+        ticket = fork.begin()
+        if not fork.accept(Pipeline.execute(ticket, screening_service)):
+            return dict(cell, reason='invalid_run_binding')
+        alternative = fork.view()
+        if alternative['request'] != request or alternative['mapping'] != baseline['mapping']:
+            return dict(cell, reason='invalid_run_binding')
+        cell['run'] = run_context(alternative)
+        if reason := _view_blocker(alternative) or _pair_blocker(baseline, alternative, baseline_basis=baseline_basis):
+            return dict(cell, reason=reason)
+        if not _periods_match(alternative):
+            return dict(cell, reason='incompatible_periods')
+        changed = set(_changed_paths(baseline['request'], alternative['request']))
+        if not expected.issubset(changed) or not changed.issubset(allowed):
+            return dict(cell, reason='unexpected_changed_inputs')
+        metrics, err = _cell_metrics_from_view(baseline, alternative, baseline_values, baseline_shortfall)
+        if err:
+            return dict(cell, reason=err)
+        return dict(cell, state='calculated', metrics=metrics)
+    except TimeoutError:
+        return dict(cell, state='error', reason='calculation_timeout')
+    except (KeyError, IndexError, TypeError, ValueError):
+        return dict(cell, reason='invalid_or_incomplete_run')
+    except Exception:
+        return dict(cell, state='error', reason='calculation_failed')

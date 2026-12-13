@@ -15,8 +15,11 @@ import { matchesComparison, matchesRegulatorySourceBinding, reviewState } from '
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
-import { matchesRiskBaseline, matchesRiskGroup, riskBaselineSchema, riskGroupSchema, riskRunRequest } from './features/risk/risk-contract';
-import type { RiskBaseline, RiskRequest } from './features/risk/risk-contract';
+import {
+  matchesRiskBaseline, matchesRiskGrid, matchesRiskGroup,
+  riskBaselineSchema, riskGridRunRequest, riskGridSchema, riskGroupSchema, riskRunRequest,
+} from './features/risk/risk-contract';
+import type { RiskBaseline, RiskGridRequest, RiskRequest } from './features/risk/risk-contract';
 import { benchmarkRecommendationSchema } from './features/finance/construction-benchmark-contract';
 import { reverseBaselineSchema, reverseResultSchema } from './features/risk/reverse-contract';
 import type { ReverseQuery } from './features/risk/reverse-contract';
@@ -135,6 +138,24 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     const group = await request(riskGroupSchema, sessionPath(session) + '/risk/' + action, signal, 'POST', body);
     checkBinding(matchesRiskGroup(group, baseline, session, input));
     return group;
+  }
+
+  async function riskGridOperation(session: Session, baseline: RiskBaseline, input: RiskGridRequest,
+    action: 'run' | 'result', signal?: AbortSignal) {
+    checkBinding(matchesRiskBaseline(baseline, session));
+    const parsed = riskGridRunRequest.safeParse(input);
+    if (!parsed.success) throw new ApiError('binding_mismatch', undefined, 'invalid_risk_request');
+    const body = action === 'run' ? { baseline, ...parsed.data } : { baseline, operation_id: input.operation_id };
+    const grid = await request(
+      riskGridSchema,
+      sessionPath(session) + '/risk/grid/' + action,
+      signal,
+      'POST',
+      body,
+      configuredTimeout ?? 30_000,
+    );
+    checkBinding(matchesRiskGrid(grid, baseline, session, input));
+    return grid;
   }
 
   const projectTimeoutMs = configuredTimeout ?? 25_000;
@@ -406,6 +427,12 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     },
     riskResult: (session: Session, baseline: RiskBaseline, input: RiskRequest, signal?: AbortSignal) =>
       riskOperation(session, baseline, input, 'result', signal),
+    async runRiskGrid(session: Session, baseline: RiskBaseline, input: RiskGridRequest, signal?: AbortSignal) {
+      await riskGridOperation(session, baseline, input, 'run', signal);
+      return riskGridOperation(session, baseline, input, 'result', signal);
+    },
+    riskGridResult: (session: Session, baseline: RiskBaseline, input: RiskGridRequest, signal?: AbortSignal) =>
+      riskGridOperation(session, baseline, input, 'result', signal),
     catalog: (query: CatalogQuery, signal?: AbortSignal) => {
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params.set(key, String(value));

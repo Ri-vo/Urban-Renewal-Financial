@@ -24,6 +24,7 @@ import { GatedFinanceEvidence } from './features/finance/GatedFinanceEvidence';
 import { capturePlan, planFootprint, quantityForPlan, validFootprint, type BaselinePlan } from './features/spatial-studio/studio-model';
 import { FinanceAssumptionNotice } from './features/finance/finance-disclosure';
 import { RiskWorkspace } from './features/risk/RiskWorkspace';
+import { riskCapabilities } from './features/risk/risk-contract';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
@@ -849,13 +850,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const regionalMarket = projectMarketLocation(project);
   // 12/10 · 시나리오 분석 5가지를 카드로 펼치고 지금 계산할 수 있는지 함께 보인다.
   const anyResult = !!(currentResult || scopedResult);
+  const riskCaps = riskCapabilities(displayedSession, { busy, needsRefresh, draftBlocked });
   const scenarioKinds: { key: typeof scenarioTab; label: string; description: string; ready: boolean; state: string }[] = [
     { key: 'comparison', label: '기준·대안 비교', description: '사업성 비교', ready: canCompare,
       state: canCompare ? '비교 가능' : anyResult ? '기준안 설정 필요' : '산정 필요' },
     { key: 'stress', label: '스트레스 테스트', description: '공사비 상승·분양 지연', ready: stressEnabled,
       state: stressEnabled ? '계산 가능' : '입력 필요' },
-    { key: 'risk', label: '민감도 분석', description: '가정 변화 분석', ready: !!currentResult,
-      state: currentResult ? '계산 가능' : '산정 필요' },
+    { key: 'risk', label: '민감도 분석', description: '분양가·공사비 조합 분석', ready: riskCaps.state === 'ready',
+      state: riskCaps.badge ?? '' },
     { key: 'reverse', label: '투자조건 역산', description: '목표 달성 조건', ready: !!currentResult,
       state: currentResult ? '계산 가능' : '산정 필요' },
     { key: 'redevelopment', label: '정비사업 검토', description: '조합원 분담금 및 사업 조건', ready: true, state: '바로 확인' },
@@ -1147,7 +1149,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>}
       </div>
       {activeFinanceTab === 'scenario' && <div className="pf-scenario-select"><div className="pf-scenario-cards" role="group" aria-label="분석 유형">{scenarioKinds.map(kind => <button key={kind.key} type="button" aria-pressed={activeScenarioTab === kind.key}
-        onClick={() => selectScenarioTab(kind.key)}><strong>{kind.label}</strong><span>{kind.description}</span>{!kind.ready && <span className="cv-badge cv-b-sand">{kind.state}</span>}</button>)}</div></div>}
+        onClick={() => selectScenarioTab(kind.key)}><strong>{kind.label}</strong><span>{kind.description}</span>{!kind.ready && kind.state && <span className={`cv-badge ${kind.state === '부분 분석 가능' ? 'cv-b-stone' : 'cv-b-sand'}`}>{kind.state}</span>}</button>)}</div></div>}
       <div className="pf-summary-controls">
       {!session && <p className="pf-entry-note">검토할 사업지를 선택하세요. 확인된 사업지 조건으로 기준안과 대안을 시작합니다.</p>}
       <div className="cv-finance-toolbar">
@@ -1199,7 +1201,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
-      {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
+      {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} onPfScheduleRisk={api.pfScheduleRisk} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
       </div>
       {session && <section hidden={!detailsOpen} id="finance-detailed-inputs" className="cv-stack cv-finance-inputs pf-details" aria-label="상세 사업비 및 자금조달 조건">
         <div className="cv-head-row"><h3 className="cv-h2">사업비·자금수지 계획</h3><button type="button" className="cv-modal-close" aria-label="닫기" onClick={() => setDetailsOpen(false)}>×</button></div>
@@ -1226,7 +1228,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       </section>}
       {analysisSession && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} onOpenCalculation={() => selectFinanceTab("summary")} />}
-      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><h3 id="risk-heading">민감도 분석</h3><p>현재 기준 계산에서 한 변수씩 독립 적용합니다.</p><RiskWorkspace key={`${session?.session_id}:${session?.event_version}:${busy || needsRefresh}`} api={api} session={busy || needsRefresh ? null : displayedSession} />{analysisSession && <button type="button" onClick={() => openPolicy('risk')}>기업 심사 기준 열기</button>}</section>}
+      {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><RiskWorkspace key={session.session_id} api={api} session={busy || needsRefresh ? null : displayedSession} draftBlocked={draftBlocked} needsRefresh={needsRefresh} busy={busy} onOpenInput={openFinanceInput} onOpenBaseline={() => selectFinanceTab('summary')} /></section>}
       <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
       <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
         lastRun={lastRun} calculating={calculating}

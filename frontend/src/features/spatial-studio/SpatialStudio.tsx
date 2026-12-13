@@ -1144,7 +1144,7 @@ export function SpatialStudio({
         baseProducts={base.products}
         rawProducts={rawProducts}
         aggregateGeneralSale={draft.generalSale}
-        observedTotalUnits={typeof retainedTotal === 'number' ? retainedTotal : null}
+        observedTotalUnits={retainedTotal != null && Number.isSafeInteger(Number(retainedTotal)) && Number(retainedTotal) >= 0 ? Number(retainedTotal) : null}
         memberReference={memberReference}
         observedTotalProvenance={provenance.totalUnits.label}
         member={draft.member}

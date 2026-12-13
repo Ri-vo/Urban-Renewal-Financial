@@ -478,6 +478,10 @@
 .peak-app .atlas-project-detail .atlas-document-list small,.peak-app .atlas-project-detail .atlas-related-item summary > span { color: var(--muted); }
 .peak-app .atlas-project-detail .atlas-detail-support { margin-top: 12px; }
 .peak-app .atlas-project-detail .atlas-detail-support > p { margin: 4px 0 8px; }
+.peak-app .atlas-project-detail .atlas-evidence-section { margin: 10px 0 0; padding: 0; }
+.peak-app .atlas-project-detail .atlas-evidence-section > h5 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.peak-app .atlas-project-detail .atlas-evidence-section > ul { margin: 4px 0 0; padding-inline-start: 17px; }
+.peak-app .atlas-project-detail .atlas-evidence-section > p { margin: 4px 0 0; }
 
 .atlas-results-heading {
   display: flex;

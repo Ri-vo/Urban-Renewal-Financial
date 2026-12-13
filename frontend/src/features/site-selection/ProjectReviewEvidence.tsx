@@ -5,6 +5,7 @@ import { FinanceEvidenceSurface } from '../finance/FinanceEvidenceSurface';
 import type { ProjectReview, Session } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
 import { RegionalEvidence } from '../evidence/RegionalEvidence';
+import { ProjectSpatialFacts } from '../spatial-studio/ProjectSpatialFacts';
 import { reasonLabel } from '../screening/evidence-copy';
 
 const assessmentLabels: Record<string, string> = {
@@ -266,6 +267,7 @@ export function ProjectReviewEvidence({ project, page, session }: {
     isApplied={row => isFinanceEvidenceApplied(row, session, project)} sources={<>
       <ProjectEvidenceStatus project={project} axes={['finance', 'construction', 'pf']} />
       <RegionalEvidence project={project} session={session} compact />
+      {!project.identity_conflict && <section aria-label="참고 공간 근거" className="pf-finance-spatial-reference"><ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} hideLocationPnu areaOnly /></section>}
     </>} />;
 }
 

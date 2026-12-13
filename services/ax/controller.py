@@ -296,8 +296,20 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     if answer_to and pending.get('path') and routed[answer_to]['disposition'] == 'routable':
         old_intent = routes[answer_to]['intent']
         new_intent = routed[answer_to]['intent']
+        # For E1 only the unresolved single exclusion may change; all other filters stay bound.
+        if pending.get('reason') == 'cohort_sample_not_unique':
+            old_filters = old_intent.get('cohort_filters') or {}
+            new_filters = new_intent.get('cohort_filters') or {}
+            if (len(old_filters.get('exclude_samples', [])) != 1
+                    or len(new_filters.get('exclude_samples', [])) != 1
+                    or {k: v for k, v in old_filters.items() if k != 'exclude_samples'} !=
+                       {k: v for k, v in new_filters.items() if k != 'exclude_samples'}):
+                raise SessionError('ax_clarification_changes_task', 422)
+            cohort_selector = {'cohort_filters'}
+        else:
+            cohort_selector = set()
         # An answer can fill or disambiguate the selector only.
-        selectors = ({'alternative_index'} if pending.get('reason') == 'economic_alternative_ambiguous'
+        selectors = cohort_selector or ({'alternative_index'} if pending.get('reason') == 'economic_alternative_ambiguous'
                      else {'housing_type', 'floor', 'price_row_id'})
         if ({key: value for key, value in old_intent.items() if key not in selectors} !=
                 {key: value for key, value in new_intent.items() if key not in selectors}):

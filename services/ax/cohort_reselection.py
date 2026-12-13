@@ -3,9 +3,6 @@ from copy import deepcopy
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
-from .comparables import benchmark_cohort, reference
-from services.review_ui.construction_benchmarks import recommend_for_session
-
 STRING = {'type': 'string'}
 FILTER_PROPERTIES = {
     **{key: STRING for key in ('date_from', 'date_to', 'province', 'district',
@@ -62,6 +59,12 @@ def validate_filters(filters):
                 raise ValueError('invalid_percent_range')
         elif not isinstance(value, str) or not value.strip() or len(value) > 100:
             raise ValueError('invalid_cohort_filter')
+    if 'project_type' in filters and filters['project_type'] not in (
+            'redevelopment', 'reconstruction', 'small_scale', 'urban_env_residential'):
+        raise ValueError('unsupported_cohort_project_type')
+    if 'contract_regime' in filters and filters['contract_regime'] not in (
+            'new_2024_2026', 'amended_legacy_2024_2026'):
+        raise ValueError('unsupported_cohort_contract_regime')
     if 'recent_years' in filters and ('date_from' in filters or 'date_to' in filters):
         raise ValueError('conflicting_date_filters')
     for lo, hi, parse in [('date_from', 'date_to', day), ('gfa_min_m2', 'gfa_max_m2', number),
@@ -184,6 +187,9 @@ def reselect(cohort, filters, *, as_of, target_gfa=None):
 
 
 def select_for_view(view, purpose, filters):
+    from .comparables import benchmark_cohort, reference
+    from services.review_ui.construction_benchmarks import recommend_for_session
+
     filters = validate_filters(filters)
     if ((view.get('source') or {}).get('project_review') or {}).get('identity_conflict'):
         return dict(status='unavailable', reason='project_identity_conflict', applied_filters=filters)
@@ -195,4 +201,6 @@ def select_for_view(view, purpose, filters):
     cohort = benchmark_cohort(recommendation['cost'], inputs, as_of, reference())
     result = reselect(cohort, filters, as_of=as_of, target_gfa=inputs.get('total_gfa_m2'))
     result['original_benchmark'] = deepcopy(recommendation['cost'])
+    result['adjustment_basis'] = 'KICT residential CCI, adjusted to retained reference month'
+    result['reference_index_series'] = recommendation['cost'].get('reference_index_series')
     return result

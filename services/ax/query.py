@@ -231,6 +231,13 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             or intent['path'] not in PATHS or raw['clarification']):
         raise _bad()
     path = intent['path']
+    if 'cohort_filters' in intent:
+        if path != 'comparables':
+            raise _bad()
+        try:
+            validate_filters(intent['cohort_filters'])
+        except ValueError as error:
+            return dict(disposition='unsupported', reason=str(error))
     if path == 'evidence':
         fields = intent.get('required_fields')
         if (set(intent) != {'path', 'required_fields'} or not isinstance(fields, list)
@@ -250,12 +257,9 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             raise _bad()
         intent = normalize_intent(intent)
     if 'cohort_filters' in intent:
-        if path != 'comparables':
-            raise _bad()
-        try:
-            validate_filters(intent['cohort_filters'])
-        except ValueError as error:
-            return dict(disposition='unsupported', reason=str(error))
+        exclusions = intent['cohort_filters'].get('exclude_samples', [])
+        if any(selector not in message for selector in exclusions):
+            return dict(disposition='ambiguous', clarification='제외할 비교 사례의 정확한 이름 또는 표본 ID를 지정해 주세요.')
     if 'price_row_id' in intent and intent['price_row_id'] not in message:
         raise _bad()
     # Existing validators own actual field/engine eligibility. Check the common
@@ -303,8 +307,18 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             # Do not silently run a default calculation or unfiltered query when a
             # decomposed input condition has no corresponding typed field.
             if path == 'comparables' and 'cohort_filters' in intent:
-                if field not in intent['cohort_filters']:
+                filters = intent['cohort_filters']
+                if field not in filters:
                     return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
+                quote = c['quote']
+                if field in ('recent_years', 'gfa_deviation_percent', 'percentile_min', 'percentile_max'):
+                    numbers = re.findall(r'[0-9]+(?:\.[0-9]+)?', quote)
+                    if len(numbers) == 1:
+                        expected = Decimal(numbers[0])
+                        if field == 'percentile_min' and re.search(r'상위|top', quote, re.IGNORECASE):
+                            expected = 100 - expected
+                        if Decimal(filters[field]) != expected:
+                            raise _bad()
                 continue
             if path in ('review', 'comparables', 'evidence'):
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')

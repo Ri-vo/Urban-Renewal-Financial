@@ -250,7 +250,7 @@ function buildContext(session: Session, permitted: boolean): ScreeningProjectCon
 }
 
 const SCOPE_SENTENCES: Record<string, string> = {
-  reference_boundary: '참고 정비구역 기준으로 조회한 결과입니다. 공식 사업구역은 아직 확인되지 않았습니다.',
+  reference_boundary: '참고 정비구역 기준으로 조회한 결과입니다.',
   reference_parcel: '대표 필지 기준으로 조회한 결과입니다. 사업지 전체 경계는 아직 확인되지 않았습니다.',
   reference_point: '대표 지점 기준으로 조회한 결과입니다. 사업지 전체 경계는 아직 확인되지 않았습니다.',
   partial_schedule_parcel: '일부 필지 조서 기준으로 조회한 결과입니다. 사업지 전체 경계는 아직 확인되지 않았습니다.',

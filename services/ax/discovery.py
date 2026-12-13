@@ -270,14 +270,14 @@ def _candidate(record):
         gaps.append(dict(field='location', status=record['location_state']))
     if record.get('verification') == 'unverified':
         gaps.append(dict(field='identity_verification', status='unverified'))
-    stage = record.get('stage') or raw.get('진행단계')
+    stage = record.get('stage') or raw.get('현 사업추진단계')
     return dict(
         catalog_id=record.get('catalog_id'),
         canonical_catalog_id=record.get('canonical_catalog_id') or record.get('catalog_id'),
         regional_catalog_ids=record.get('regional_catalog_ids') or (
             [record['regional_catalog_id']] if record.get('regional_catalog_id') else []
         ),
-        project_name=record.get('project_name') or raw.get('정비구역명칭'),
+        project_name=record.get('project_name') or raw.get('구역명칭'),
         province=record.get('province') or raw.get('시도'),
         district=record.get('district') or raw.get('시군구'),
         project_type=record.get('project_type') or raw.get('사업유형'),

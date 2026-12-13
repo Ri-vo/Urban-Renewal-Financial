@@ -80,7 +80,9 @@ def alternative_state(prior, changed, *, resuming=False):
             active = current_options[0][3] if len(current_options) == 1 else None
             failure = None
         elif eligible and result.get('operation') == 'economic_search':
-            active, failure = None, None
+            # Standalone search candidates are not legacy sensitivity/reverse alternatives.
+            # Do not let a later implicit reference select an earlier alternative.
+            alternatives, active, failure, fresh = [], None, None, False
         elif item.get('economic_change_requested'):
             # Retain prior evidence for an explicit re-selection, but never
             # interpret it as the result of the failed or pending new request.

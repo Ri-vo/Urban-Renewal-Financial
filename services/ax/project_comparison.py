@@ -98,14 +98,16 @@ def _project_meta(view):
     source = view.get('source') or {}
     pr = source.get('project_review') or {}
     ctx = pr.get('catalog_context') or {}
+    basic = (pr.get('basic_information') or {}).get('fields') or {}
     site = (source.get('records') or [{}])[0]
     fields = site.get('fields') or {}
     fval = lambda k: fields[k].get('value') if isinstance(fields.get(k), dict) else None
     stage = ctx.get('stage') or fval('stage')
     return dict(
         catalog_id=pr.get('catalog_id'), official_project_id=pr.get('official_project_id'),
-        site_id=site.get('site_id'), project_name=fval('project_name') or site.get('name') or pr.get('catalog_id'),
-        province=fval('province'), district=fval('district'),
+        site_id=site.get('site_id'),
+        project_name=fval('project_name') or fval('site_name') or basic.get('구역명칭') or site.get('name') or pr.get('catalog_id'),
+        province=fval('province') or basic.get('시도'), district=fval('district') or basic.get('시군구'),
         project_type=ctx.get('project_type') or fval('project_type'),
         stage=stage, stage_group=normalize_stage_group(stage) if stage else 'other',
         catalog_date=pr.get('catalog_date'), source_snapshot=source.get('snapshot_id'),
@@ -365,10 +367,10 @@ def _compare_market_bands(profiles):
             mkt = p.get('market') or {}
             row = next((r for r in mkt.get('rows', []) if r.get('area_min_m2') == band), None)
             tx = (row or {}).get('all_transactions') or {}
-            med = tx.get('median_krw_per_m2') or tx.get('median_price_per_m2_krw')
+            med = (tx.get('krw_per_exclusive_m2') or {}).get('median')
             entries.append(dict(
                 project_index=idx, project_name=(p.get('project') or {}).get('project_name') or f'사업지 {idx}',
-                median_krw_per_m2=med, transaction_count=tx.get('count'),
+                median_krw_per_m2=med, transaction_count=tx.get('transaction_count'),
                 period=mkt.get('period'), scope=(mkt.get('cohort_basis') or {}).get('scope'),
             ))
             if med is not None:

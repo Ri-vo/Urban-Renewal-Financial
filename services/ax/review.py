@@ -1530,7 +1530,10 @@ COMPOSITE_SECTIONS = {
 def update_composite_review(view, previous, tasks):
     """Apply compatible producer outputs to the existing live snapshot and renderer."""
     tasks = [task for task in tasks if not task.get('cohort_reselection')
-             and task.get('result', {}).get('operation') != 'cohort_reselection']
+             and task.get('result', {}).get('operation') != 'cohort_reselection'
+             # Successful standalone E2 output is not a Standard report replacement.
+             and not (task.get('result', {}).get('operation') == 'economic_search'
+                      and task.get('status') in ('supported', 'partial'))]
     latest = next((index for index in range(len(tasks) - 1, -1, -1)
                    if tasks[index].get('result', {}).get('snapshot')
                    and (tasks[index]['status'] in ('supported', 'partial') or previous is None)), None)

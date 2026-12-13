@@ -103,7 +103,7 @@ def _applied_inputs(finance_input):
     }
     return dict(
         construction_rate_krw_m2=scenario.get('construction_rate_krw_m2'),
-        construction_total_krw=(finance_input.get('p33_construction_total') or {}).get('total_krw')
+        construction_total_krw=(finance_input.get('p33_construction_total') or {}).get('value')
             if isinstance(finance_input.get('p33_construction_total'), dict) else None,
         construction_vat_basis=(base_ev.get('construction') or {}).get('vat_basis'),
         price_rows=scenario.get('price_rows'),

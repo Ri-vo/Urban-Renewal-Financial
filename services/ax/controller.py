@@ -91,7 +91,8 @@ def alternative_state(prior, changed, *, resuming=False):
 
 
 def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent,
-                 report_candidates, report_baselines, changed, *, resuming=False, deadline=None):
+                 report_candidates, report_baselines, changed, *, resuming=False, deadline=None,
+                 management_service=None):
     previous_review = (prior or {}).get('review')
     current_review = next((task['result'] for task in reversed(changed)
                            if task['status'] in ('supported', 'partial')
@@ -99,6 +100,9 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     path = intent['path']
     if 'association_assumptions' in intent:
         raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
+    if path in ('discover', 'compare_projects', 'reassess', 'precedents', 'exception_alternative'):
+        return execute_intent(store, envelope, child_id, intent, from_message=True,
+                              deadline=deadline, management_service=management_service)
     if path == 'document':
         if item['depends_on'] and any(
                 results[qid]['status'] not in ('supported', 'partial')
@@ -271,7 +275,8 @@ def route_context(prior):
 
 
 def execute_composite(store, envelope, operation_id, message, execute_intent, *,
-                      context_ref=None, answer_to=None, tasks=None, answer_intent=None, structured=False):
+                      context_ref=None, answer_to=None, tasks=None, answer_intent=None, structured=False,
+                      management_service=None):
     deadline = monotonic() + TIME_BUDGET
     original = store.ax_review_context(envelope, context_ref)
     previous = original if context_ref else None
@@ -428,11 +433,13 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                     else:
                         result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                               execute_intent, report_candidates, report_baselines, changed,
-                                              resuming=answer_to is not None, deadline=deadline)
+                                              resuming=answer_to is not None, deadline=deadline,
+                                              management_service=management_service)
                 else:
                     result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                           execute_intent, report_candidates, report_baselines, changed,
-                                          resuming=answer_to is not None, deadline=deadline)
+                                          resuming=answer_to is not None, deadline=deadline,
+                                          management_service=management_service)
                 status = result.get('status', 'failed')
                 if item['path'] == 'adjust' and status in ('solved', 'all_feasible') and economic_scenarios(result):
                     status = 'supported'

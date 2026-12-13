@@ -827,6 +827,8 @@ def task_tables(task):
     result = task.get('result') or {}
     if result.get('document'):
         return result['document']['tables']
+    if result.get('path') == 'compare_projects' and isinstance(result.get('tables'), list):
+        return result['tables']
     if result.get('report'):
         return []
     referenced = bool(result.get('referenced_result') or result.get('reused_alternative'))

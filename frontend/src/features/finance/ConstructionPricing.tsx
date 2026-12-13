@@ -246,12 +246,13 @@ export function adoptConstructionUnitRate(
   });
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark }: {
+export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark, onAdoptReference }: {
   request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   onApplyBenchmark?: (percentile: 'p50' | 'p75') => void;
+  onAdoptReference?: (request: ReviewRequest) => void;
 }) {
   const record = request.p33_construction_total;
   const explicit = !!record && typeof record === 'object' && 'value' in record;
@@ -303,12 +304,12 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       return <section key={item.document_id + i}><ConstructionObservation item={item} />
         {eligible && <button type="button" disabled={disabled || dirty} onClick={() => {
           if (!window.confirm('이 공시 범위의 과거 계약 총액을 현재 공사비 총액 가정으로 사용합니다. 후속 변경과 실제 공사비는 확인되지 않았습니다. 기존 공사비를 대체할까요?')) return;
-          onEdit(adoptConstructionReference(request, item));
+          (onAdoptReference ?? onEdit)(adoptConstructionReference(request, item));
         }}>이 총액을 가정으로 채택</button>}
         {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
-          onEdit(adoptConstructionUnitRate(request, item));
+          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
         }}>이 단가를 가정으로 채택</button>}
       </section>;
     })}
@@ -320,7 +321,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         <button type="button" disabled={disabled || dirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
-          onEdit(adoptConstructionUnitRate(request, item));
+          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
         }}>이 단가를 가정으로 채택</button>
       </section>;
     })}

@@ -175,13 +175,15 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
       </div>
       <details className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
         <summary className="muted">적용 근거 · {provenance.kindLabel}</summary>
-        <dl className="cv-project-facts">
-          {provenance.benchmark && <><div><dt>표본 수</dt><dd>{provenance.benchmark.sample}</dd></div><div><dt>기준일</dt><dd>{provenance.benchmark.date}</dd></div></>}
-          {explicitCost && p33Total?.value != null && <div><dt>적용 총액</dt><dd>{groupNumber(String(p33Total.value))}원</dd></div>}
-          {!explicitCost && appliedCost !== null && <div><dt>산정 기준</dt><dd>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적' : '총연면적 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '미지정'}</dd></div>}
-          {provenance.sourceLabel && <div><dt>출처</dt><dd>{provenance.sourceLabel}</dd></div>}
-          {(appliedCost !== null || explicitCost) && <><div><dt>부가세</dt><dd>{baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'}</dd></div><div><dt>금융비용</dt><dd>{existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}</dd></div></>}
-        </dl>
+        <div className="pf-provenance-compact muted">
+          {provenance.benchmark && <p>{provenance.benchmark.sample} · {provenance.benchmark.date}</p>}
+          {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}
+          {provenance.sourceLabel && <p>{provenance.sourceLabel}</p>}
+          {(appliedCost !== null || explicitCost) && <p>
+            {!explicitCost && <>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적 기준' : '총연면적 기준 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'} · </>}
+            {baseConstruction?.vat_basis === 'excluded' && existingFinanceScope === false ? '부가세 및 금융비용 별도' : `부가세 ${baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비용 ${existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}`}
+          </p>}
+        </div>
       </details>
       {observedConstruction && <div className="pf-construction-provenance" aria-label="보존된 원천 공사비 관측 근거">
         <p className="muted"><strong>원천 관측 근거(계산 가정과 별도 보존)</strong> · 상태 {String(observedConstruction.status ?? '미확인')} · 출처 {String(observedConstruction.source_ref ?? '미확인')} · 기준일 {String(observedConstruction.as_of ?? '미확인')} · VAT {String(observedConstruction.vat_basis ?? 'unknown')}</p>

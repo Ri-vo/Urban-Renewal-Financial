@@ -4,9 +4,9 @@ import type {
   ProjectReview, RatioEvaluation, RatioMetricKey, RegulatoryEvaluations, Session, SiteSource,
 } from '../../contracts';
 import {
-  arithmeticStatusLabels, limitRelationLabels, modeLabel, observationLabel, plainText,
+  arithmeticStatusLabels, limitRelationLabels,
   projectCoverageLabels, queryScopeLabels, ratioDefinitionLabels,
-  ratioFieldLabels, ratioMetricLabels, reasonLabel, regulatoryReasonLabel, rightsLabel,
+  ratioFieldLabels, ratioMetricLabels, regulatoryReasonLabel,
   sourceName, spatialEvalStatusLabels, spatialLayerLabels, spatialRelationLabels,
 } from '../screening/evidence-copy';
 import { formatDotDate } from '../screening/screening-presentation';
@@ -975,13 +975,11 @@ function RecordsCategory({
   groupedFields,
   notices,
   project,
-  session,
   regionalPermitted,
 }: {
   groupedFields: ReturnType<typeof groupObservedFields>;
   notices?: NoticeEvidence | null;
   project?: ProjectReview;
-  session?: Session;
   regionalPermitted: boolean;
 }) {
   const officialId = !project?.identity_conflict
@@ -995,44 +993,21 @@ function RecordsCategory({
     <div className="peak-reader-section-stack">
       <div className="peak-reader-section-head">
         <h3>사업지 기록 및 출처</h3>
-        <p className="peak-reader-muted">동일한 출처·판본에서 확인된 항목을 묶어 표시합니다.</p>
       </div>
 
-      {(officialId || project?.identity_conflict || project?.catalog_date) && (
-        <section className="peak-reader-group" aria-label="공식 사업 식별">
-          <strong>공식 사업 식별</strong>
-          <p>
-            {project?.identity_conflict ? '공식 사업 식별 자료 충돌'
-              : officialId ? (identityUrl
-                ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">공식 사업 번호 {officialId} ↗</a>
-                : `공식 사업 번호 ${officialId}`)
-              : '공식 사업 번호 미확인'}
-            {project?.catalog_date && <> · 목록 기준일 {formatDotDate(project.catalog_date)}</>}
-          </p>
-        </section>
-      )}
-
-      {groupedFields.groups.map(group => {
-        const accessInfo = originalAccess[group.originalAccess];
+      {groupedFields.groups.map((group, index) => {
         const hasConflicts = group.items.some(i => i.original.conflicts.length > 0);
         return (
           <section key={group.groupKey} className="peak-reader-group" data-testid="source-observation-group">
             <div className="peak-reader-group-head">
-              <div>
-                <strong>{sourceName(group.source.id)}</strong>
-                <p className="peak-reader-muted">
-                  기준일 {group.source.referenceDate ?? '미확인'}
-                  {group.source.version && <> · 판본 {group.source.version}</>}
-                </p>
-              </div>
-              {group.source.url && (
-                <a href={group.source.url} target="_blank" rel="noopener noreferrer">출처 참고 주소 열기 ↗</a>
-              )}
+              <strong>사업 기본 정보</strong>
+              <span className="peak-reader-muted">
+                {group.source.url && <a href={group.source.url} target="_blank" rel="noopener noreferrer">원천 자료 ↗</a>}
+                {group.source.url && group.source.referenceDate && ' · '}
+                {formatDotDate(group.source.referenceDate ?? null)}
+              </span>
             </div>
-            <p className="peak-reader-muted">
-              {plainText(group.source.scope, '자료의 적용 범위는 미확인입니다. 자세한 내용은 원문에서 확인해 주세요.')}
-              {' · '}<strong>{accessInfo[0]}</strong>
-            </p>
+            {group.originalAccess !== 'not_verified' && <p className="peak-reader-muted">{originalAccess[group.originalAccess][0]}</p>}
             {hasConflicts && (
               <>
                 <p className="peak-reader-warning">상충 판본이 있습니다. 발행 기관의 변경 고시와 효력일을 대조해 적용 판본을 확인하세요.</p>
@@ -1071,34 +1046,42 @@ function RecordsCategory({
               </>
             )}
             <table className="cv-table peak-reader-compact-table" aria-label={`${sourceName(group.source.id)} 기록 항목`}>
-              <thead><tr><th scope="col">항목</th><th scope="col">기록 값</th><th scope="col">구분</th></tr></thead>
+              <thead><tr><th scope="col">항목</th><th scope="col">기록 값</th></tr></thead>
               <tbody>
                 {group.items.map(item => (
                   <tr key={item.field}>
                     <th scope="row">{item.label}</th>
                     <td data-testid="reader-observation">
-                      <strong>{item.observation.value == null ? '미확인' : String(item.observation.value)}</strong>
+                      <strong>{item.observation.value == null ? '—' : String(item.observation.value)}</strong>
                       {item.observation.value != null && item.observation.unit ? ` ${item.observation.unit}` : ''}
-                      {item.original.locator && <span className="peak-reader-muted"> ({item.original.locator})</span>}
                     </td>
-                    <td>{observationLabel(item.observation.status)}</td>
+
                   </tr>
                 ))}
+                {index === 0 && (<>       <tr>
+        <th scope="row">공식 사업번호</th>
+        <td>{project?.identity_conflict ? '공식 사업 정보 불일치'
+          : officialId ? (identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">{officialId} ↗</a> : officialId)
+          : '—'}</td>
+      </tr> </>)}
               </tbody>
             </table>
-            <details className="peak-reader-metadata">
-              <summary>자료 상세 정보</summary>
-              <dl className="peak-reader-provenance">
-                <div><dt>자료 조회일</dt><dd>{group.source.retrievedAt ?? '미확인'}</dd></div>
-                <div><dt>자료 수집 방식 / 상태</dt><dd>{modeLabel(group.source.mode)} / {reasonLabel(group.source.state)}</dd></div>
-                <div><dt>자료 이용권</dt><dd>{rightsLabel(group.rightsStatus)} · 문서 열람·복제 권한 미확인</dd></div>
-                <div><dt>원문 접근 안내</dt><dd>{accessInfo[1]}</dd></div>
-              </dl>
-            </details>
+
           </section>
         );
       })}
 
+      {!groupedFields.groups.length && (officialId || project?.identity_conflict || project?.catalog_date) && (
+        <section className="peak-reader-group">
+          <div className="peak-reader-group-head"><strong>사업 기본 정보</strong><span className="peak-reader-muted">{formatDotDate(project?.catalog_date ?? null)}</span></div>
+          <table className="cv-table peak-reader-compact-table"><tbody>      <tr>
+        <th scope="row">공식 사업번호</th>
+        <td>{project?.identity_conflict ? '공식 사업 정보 불일치'
+          : officialId ? (identityUrl ? <a href={identityUrl} target="_blank" rel="noopener noreferrer">{officialId} ↗</a> : officialId)
+          : '—'}</td>
+      </tr></tbody></table>
+        </section>
+      )}
       {groupedFields.restrictedFields.length > 0 && (
         <section className="peak-reader-group" role="status">
           <strong>이용 제한 항목</strong>
@@ -1109,7 +1092,9 @@ function RecordsCategory({
       )}
 
       {regionalPermitted && project?.regional_evidence && (
-        <RegionalEvidence project={project} session={session} />
+        <RegionalEvidence project={project} records hideSource={groupedFields.groups.some(group =>
+          group.source.url === evidenceUrl(project.regional_evidence?.source.source_url) &&
+          group.source.referenceDate === project.regional_evidence?.source.reference_date)} />
       )}
     </div>
   );
@@ -1365,7 +1350,6 @@ export function EvidenceReader(props: ReaderProps) {
                     groupedFields={groupedFields}
                     notices={notices}
                     project={source?.project_review}
-                    session={'session' in props ? props.session : undefined}
                     regionalPermitted={regionalPermitted}
                   />
                 )}

@@ -1244,8 +1244,10 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-topbar a.peak-logo:hover { background: transparent; }
 .peak-topbar .peak-nav-children {
   position: absolute;
-  inset: 100% auto auto 0;
-  width: max-content;
+  inset: 100% auto auto 50%;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: 160px;
   max-width: 340px;
   max-height: calc(100dvh - 72px);
   overflow: auto;
@@ -1257,7 +1259,17 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
   box-shadow: 0 8px 24px rgb(38 37 30 / 14%);
   white-space: normal;
 }
-.peak-topbar .peak-nav-group:last-child .peak-nav-children { left: auto; right: 0; }
+.peak-topbar .peak-nav-children .peak-nav-link {
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+.peak-topbar .peak-nav-group:last-child .peak-nav-children {
+  left: auto; right: 0; transform: none; width: max-content; min-width: 160px;
+}
 .peak-topbar .peak-nav-group > summary { list-style: none; }
 .peak-topbar .peak-nav-group > summary::-webkit-details-marker { display: none; }
 .peak-app .peak-main { margin-inline: auto; padding-inline: 40px; }

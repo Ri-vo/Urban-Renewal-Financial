@@ -788,7 +788,7 @@ function buildRequirements(
     items.push({
       id: 'official-identity',
       title: '공식 사업 정보',
-      detail: '사업번호와 인허가 기관 확인 필요',
+      detail: '사업번호 및 인허가 기관',
       severity: 'action',
       category: 'records',
     });
@@ -816,7 +816,7 @@ function buildRequirements(
     items.push({
       id: 'spatial-boundary',
       title: '사업 구역 경계',
-      detail: '참고 위치·일부 범위 기준 조회. 공식 전체 경계 확인 필요',
+      detail: '공식 사업구역 및 편입 필지',
       severity: 'action',
       category: 'spatial',
     });
@@ -824,7 +824,7 @@ function buildRequirements(
     items.push({
       id: 'spatial-boundary',
       title: '사업 구역 경계',
-      detail: '전체 사업 구역 및 편입 필지 확인 필요',
+      detail: '공식 사업구역 및 편입 필지',
       severity: 'action',
       category: 'spatial',
     });
@@ -865,7 +865,7 @@ function buildRequirements(
       items.push({
         id: 'valid-approval-edition',
         title: '최신 인가·고시',
-        detail: '현재 적용되는 인가·변경 고시와 효력일 확인 필요',
+        detail: '유효한 인가·고시 및 효력일',
         severity: 'action',
         category: 'notices',
       });
@@ -884,7 +884,7 @@ function buildRequirements(
       items.push({
         id: 'legal-limit',
         title: '건폐율·용적률 기준',
-        detail: '조례·지구단위계획 등에 따른 허용 기준 확인 필요',
+        detail: '조례·지구단위계획상 허용 기준',
         severity: 'action',
         category: 'notices',
       });
@@ -893,7 +893,7 @@ function buildRequirements(
     items.push({
       id: 'valid-approval-edition',
       title: '최신 인가·고시',
-      detail: '현재 적용되는 인가·고시 및 법적 상한 확인 필요',
+      detail: '유효한 인가·고시 및 법적 상한',
       severity: 'action',
       category: 'notices',
     });

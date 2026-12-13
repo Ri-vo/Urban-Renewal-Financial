@@ -825,6 +825,8 @@ def display_columns(rows):
 def task_tables(task):
     """Render standalone executor results without constructing a new review or running producers."""
     result = task.get('result') or {}
+    if result.get('document'):
+        return result['document']['tables']
     if result.get('report'):
         return []
     referenced = bool(result.get('referenced_result') or result.get('reused_alternative'))

@@ -237,6 +237,12 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
         return apply_preliminary(store, envelope, operation_id, intent)
     if path == 'ambiguous':
         raise SessionError('ax_ambiguous_request', 422)
+    if path == 'document':
+        from .documents import document
+        retained = store.ax_review_context(envelope, None)
+        result = document(envelope, (retained or {}).get('review'), operation_id, intent)
+        store.check_review_binding(envelope)
+        return result
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
     if path == 'review':

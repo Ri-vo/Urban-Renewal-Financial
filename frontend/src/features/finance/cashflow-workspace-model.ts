@@ -199,7 +199,9 @@ function buildSummaryMetrics(
       key: 'max_shortfall',
       label: '최대 자금 부족액',
       value: maxShortfall,
-      sublabel: (maxShortfall ?? 0) > 0 && peakMonth ? `${peakMonth} 발생${suffix}` : `부족 없음${suffix}`,
+      sublabel: maxShortfall == null ? `미확인${suffix}`
+        : maxShortfall === 0 ? `부족 없음${suffix}`
+        : peakMonth ? `${peakMonth} 발생${suffix}` : `발생월 미확인${suffix}`,
       isDeficit: (maxShortfall ?? 0) > 0,
     },
   ];

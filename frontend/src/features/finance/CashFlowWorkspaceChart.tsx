@@ -43,7 +43,8 @@ export function CashFlowWorkspaceChart({
   const badge = stateBadge(model);
   const { months, series, schedule } = model;
   const count = months.length;
-  const isMonetary = model.state === 'calculated_monetary' || model.state === 'partial_monetary';
+  const isPartial = model.state === 'partial_monetary';
+  const isMonetary = model.state === 'calculated_monetary' || isPartial;
   const isAllocation = model.state === 'allocation_preview';
   const showChart = isMonetary || isAllocation;
   const isInstallments = model.allocationMeta?.receiptSource === 'installments';
@@ -321,7 +322,7 @@ export function CashFlowWorkspaceChart({
                 <span><i className="sw-receipt" />{isMonetary ? '월별 수납 (+)' : isInstallments ? '일반분양 납부 비중 (%)' : '수납 배분 (%)'}</span>
                 <span><i className="sw-payment" />{isMonetary ? '공사비 지급 (−)' : '공사비 지급 배분 (%)'}</span>
                 {hasFinancingBars && <span><i className="sw-finance" />이자·수수료 (−)</span>}
-                {isMonetary && <span><i className="sw-line" />누적 자금잔액</span>}
+                {isMonetary && <span><i className="sw-line" />{isPartial ? '금융비용 전 누적 사업현금흐름' : '월말 자금잔액'}</span>}
                 {hasDeficit && <span><i className="sw-shortage" />자금부족 구간</span>}
                 {isAllocation && model.allocationMeta && (
                   <span className="pf-cf-legend-note">
@@ -333,7 +334,9 @@ export function CashFlowWorkspaceChart({
 
             {isMonetary && (
               <p className="pf-chart-note">
-                0원 기준선 · 막대는 월별 현금유출입, 실선은 월말 누적 자금잔액(미충당 부족액은 음수)입니다.
+                {isPartial
+                  ? '0원 기준선 · 실선은 금융비용 전 누적 사업현금흐름입니다.'
+                  : '0원 기준선 · 막대는 월별 현금유출입, 실선은 월말 자금잔액(미충당 부족액은 음수)입니다.'}
               </p>
             )}
             {model.limitations.map(note => <p key={note} className="pf-cf-limitation" role="status">{note}</p>)}
@@ -370,7 +373,7 @@ export function CashFlowWorkspaceChart({
                   )}
                   {isMonetary && (
                     <div>
-                      <dt>{(activePoint.cumulativeBalance ?? 0) < 0 ? '누적 자금부족액' : '누적 자금잔액'}</dt>
+                      <dt>{isPartial ? '금융비용 전 누적 사업현금흐름' : (activePoint.cumulativeBalance ?? 0) < 0 ? '미충당 자금부족액' : '월말 자금잔액'}</dt>
                       <dd className={(activePoint.cumulativeBalance ?? 0) < 0 ? 'cv-negative' : undefined} title={exactWon(activePoint.cumulativeBalance)}>
                         {displayEok(activePoint.cumulativeBalance)}억원
                       </dd>

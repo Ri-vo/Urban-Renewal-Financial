@@ -7,7 +7,13 @@ from time import monotonic
 from services.x1_consumer.sessions import SessionError
 
 from .cohort_reselection import validate_filters
-from .discovery import DISCOVERY_SCHEMA, validate_discovery_intent
+from .discovery import (
+    CONTRACTOR_RE as _DISCOVERY_CONTRACTOR_RE,
+    DEFERRED_ECON_RE as _DISCOVERY_DEFERRED_RE,
+    DISCOVERY_PROMPT,
+    DISCOVERY_SCHEMA,
+    validate_discovery_intent,
+)
 from .documents import validate_intent as validate_document_intent
 from .economic_search import ECONOMIC_SEARCH_SCHEMA, VARIABLE_FIXED_BLOCKERS
 from .exception_alternatives import validate_exception_intent
@@ -358,7 +364,7 @@ Omit unused optional fields.""",
 - floor: plain number like "2" for 2층, or exact quoted floor label.
 - lower, upper, step: exact KRW integer strings only if a search grid was explicitly stated.""",
 
-    'discover': """Extract structured Atlas catalog discovery conditions (province, city, project_name, project_type, stage, stage_groups, location, min_households, max_households, sort). Put unverified conditions (e.g. 시공사 선정 여부) in unsupported_conditions and market/economic conditions in deferred_analysis_conditions.""",
+    'discover': DISCOVERY_PROMPT,
 
     'compare_projects': """Extract 2 to 5 explicitly selected projects (using catalog_id, session_id, or use_current_session=true) and any explicitly stated qualitative priorities. Never invent IDs.""",
 
@@ -581,7 +587,7 @@ def _parse_krw_amount(quote):
 
 def _has_conflict_for_fixed(intent, field):
     path = intent['path']
-    if path == 'preliminary':
+    if path in ('preliminary', 'exception_alternative'):
         dev = intent.get('conditions') or {}
         fixed_vals = intent.get('fixed_values') or {}
         if field in dev or field in fixed_vals or (field == 'general_sale' and 'general_sale_units' in fixed_vals):
@@ -612,7 +618,7 @@ def _has_conflict_for_fixed(intent, field):
 def _bind_simple_fixed(intent, conditions, source_quotes):
     """Deterministically bind unambiguous, supported, non-conflicting fixed-current-value conditions."""
     path = intent['path']
-    if path not in ('preliminary', 'diagnose', 'adjust'):
+    if path not in ('preliminary', 'exception_alternative', 'diagnose', 'adjust'):
         return intent
     candidates = []
     for quote in conditions or ():
@@ -625,7 +631,7 @@ def _bind_simple_fixed(intent, conditions, source_quotes):
             candidates.append(field)
     if not candidates:
         return intent
-    if path == 'preliminary':
+    if path in ('preliminary', 'exception_alternative'):
         from .preliminary import CONDITIONS as supported
         mapped = [{'general_sale_units': 'general_sale'}.get(f, f) for f in candidates]
     else:
@@ -836,7 +842,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
 
     # C1 safeguard: explicit fixed-current-value clauses in source_quotes must not be silently dropped.
     if implied_fixed:
-        if path == 'preliminary':
+        if path in ('preliminary', 'exception_alternative'):
             from .preliminary import CONDITIONS as supported_fixed
             mapped_implied = [{'general_sale_units': 'general_sale'}.get(f, f) for f in implied_fixed]
         else:
@@ -866,7 +872,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 if len(numbers) != 1 or not re.fullmatch(r'[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+', numbers[0]):
                     return dict(disposition='unsupported', reason='fixed_value_quote_not_verifiable')
                 wire_field = next((f for f in fields if f in ('construction_duration', 'total_units', 'general_sale_units')), None)
-                if not wire_field or (path == 'preliminary' and wire_field == 'construction_duration'):
+                if not wire_field or (path in ('preliminary', 'exception_alternative') and wire_field == 'construction_duration'):
                     return dict(disposition='unsupported', reason='fixed_value_binding_not_supported')
                 units = r'개월|\bmonths?\b' if wire_field == 'construction_duration' else r'세대|\b(?:dwellings?|units?)\b'
                 if not re.search(units, quote, re.IGNORECASE):
@@ -874,7 +880,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 if fixed_values.get(wire_field) != int(numbers[0].replace(',', '')):
                     raise _bad()
             else:
-                if path == 'preliminary':
+                if path in ('preliminary', 'exception_alternative'):
                     from .preliminary import CONDITIONS
                     supported = CONDITIONS
                     mapped = [{'general_sale_units': 'general_sale'}.get(f, f) for f in fields]
@@ -911,7 +917,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
             verified = True
 
         if 'assumed_total_gfa_m2' in fields:
-            if path != 'preliminary' or 'assumed_total_gfa_m2' not in dev_conditions:
+            if path not in ('preliminary', 'exception_alternative') or 'assumed_total_gfa_m2' not in dev_conditions:
                 raise _bad()
             area = re.search(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*)?(?:㎡|m²|m2)', quote, re.IGNORECASE)
             if area:
@@ -925,7 +931,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
             verified = True
 
         if 'assumed_far_percent' in fields:
-            if path != 'preliminary' or 'assumed_far_percent' not in dev_conditions:
+            if path not in ('preliminary', 'exception_alternative') or 'assumed_far_percent' not in dev_conditions:
                 raise _bad()
             pcts = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
             if len(pcts) == 1:
@@ -937,7 +943,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
             verified = True
 
         if 'assumed_bcr_percent' in fields:
-            if path != 'preliminary' or 'assumed_bcr_percent' not in dev_conditions:
+            if path not in ('preliminary', 'exception_alternative') or 'assumed_bcr_percent' not in dev_conditions:
                 raise _bad()
             pcts = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
             if len(pcts) == 1:
@@ -948,7 +954,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                     raise _bad() from None
             verified = True
 
-        if path == 'preliminary':
+        if path in ('preliminary', 'exception_alternative'):
             unit_pairs = [('total_units', 'total_units'), ('general_sale_units', 'general_sale'),
                           ('member_including_reserved', 'member_including_reserved'), ('rental', 'rental')]
             matched_units = [(f, k) for f, k in unit_pairs if f in fields]
@@ -1325,19 +1331,34 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
             return dict(disposition='unsupported', reason='document_condition_change_not_supported')
         return dict(disposition='routable', intent=intent)
     if path == 'discover':
-        validate_discovery_intent(intent)
+        norm = validate_discovery_intent(intent)
+        # C10: verify explicit household bounds and unsupported/deferred discovery conditions against quotes.
+        for quote in conditions:
+            if _DISCOVERY_CONTRACTOR_RE.search(quote) and not norm['unsupported_conditions']:
+                return dict(disposition='ambiguous', reason='discovery_unsupported_condition_not_captured',
+                            clarification='시공사 선정 여부는 카탈로그로 필터링할 수 없습니다. 제외하고 탐색할까요?')
+            if _DISCOVERY_DEFERRED_RE.search(quote) and not norm['deferred_analysis_conditions']:
+                return dict(disposition='ambiguous', reason='discovery_deferred_condition_not_captured',
+                            clarification='분양가·공사비·수익성 조건은 후보 선정 후 검토됩니다. 카탈로그 조건만으로 탐색할까요?')
+            hh_nums = [int(n.replace(',', '')) for n in re.findall(r'([0-9][0-9,]*)\s*세대', quote)]
+            if hh_nums:
+                bounds = {v for v in (norm['min_households'], norm['max_households']) if v is not None}
+                if not bounds or not set(hh_nums) <= bounds:
+                    raise _bad()
         return dict(disposition='routable', intent=intent)
-    if path == 'compare_projects':
-        validate_comparison_intent(intent)
-        return dict(disposition='routable', intent=intent)
-    if path == 'reassess':
-        validate_reassessment_intent(intent)
-        return dict(disposition='routable', intent=intent)
-    if path == 'precedents':
-        validate_precedent_intent(intent)
+    if path in ('compare_projects', 'reassess', 'precedents'):
+        validator = {'compare_projects': validate_comparison_intent,
+                     'reassess': validate_reassessment_intent,
+                     'precedents': validate_precedent_intent}[path]
+        validator(intent)
+        if conditions or _extract_implied_fixed_fields((q or {}).get('source_quotes', ())):
+            return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
         return dict(disposition='routable', intent=intent)
     if path == 'exception_alternative':
         validate_exception_intent(intent)
+        condition_outcome = _verify_conditions(intent, conditions, (q or {}).get('source_quotes', ()))
+        if condition_outcome is not None:
+            return condition_outcome
         return dict(disposition='routable', intent=intent)
     if 'cohort_filters' in intent:
         if path != 'comparables':

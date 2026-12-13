@@ -661,7 +661,7 @@ export function SpatialStudio({
                   </span>
                 </label>
               )}
-              {draft.farMode !== 'area' && <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 확인된 사업 대지면적과 계획 용적률이 있으면 수정하세요.</p>}
+              {draft.farMode !== 'area' && <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다.</p>}
               <label className="cv-label">
                 <span>{draft.farMode === 'area' ? '용적률 산정 연면적 (㎡)' : '신축 계획 용적률 가정 (%)'}</span>
                 <span className="cv-input">

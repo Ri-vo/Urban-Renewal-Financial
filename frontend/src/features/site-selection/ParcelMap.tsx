@@ -510,9 +510,9 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       </div>
     </div>
     <div className="cv-surface cv-parcel-map">
-      {status && <p className="cv-parcel-message" role="status">{status}
-        {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button"
-          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>현재 범위 재조회</button>}</p>}
+      {status && <div className="cv-parcel-message" role="status"><span>{status}</span>
+        {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button" aria-label="현재 범위 재조회"
+          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>재조회</button>}</div>
       <div ref={layers.frame} className="cv-atlas-map-frame">
         <div className="cv-atlas-map-dialog" role="region" aria-label="필지 지도">
           <div className="cv-parcel-canvas cv-atlas-map-canvas">

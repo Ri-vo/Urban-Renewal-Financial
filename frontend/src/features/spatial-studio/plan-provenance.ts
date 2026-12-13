@@ -147,6 +147,9 @@ export function resolveFieldProvenance(
     const officialSupply =
       findMatchingSpatialRow(project, ['total_units'], rawTotalUnits, plan) ??
       findMatchingApprovedObs(project, ['total_units'], ['총세대수', '전체 세대수'], rawTotalUnits, plan);
+    const regionalTotal = project?.regional_evidence?.assumptions.total_units;
+    const fromRegionalPlan = !project?.identity_conflict && regionalTotal?.value === rawTotalUnits &&
+      Array.isArray(plan.evidence_ids) && plan.evidence_ids.includes(regionalTotal.evidence_id);
     const fromCatalog =
       !officialSupply &&
       catalogUnits != null &&
@@ -158,10 +161,12 @@ export function resolveFieldProvenance(
         label: '공식 문서 기록',
         url: safeUrl('url' in officialSupply ? officialSupply.url : officialSupply.source_url),
       };
+    } else if (fromRegionalPlan) {
+      totalUnits = { kind: 'catalog', label: '공개 계획', url: safeUrl(project?.regional_evidence?.source.source_url) };
     } else if (fromCatalog) {
-      totalUnits = { kind: 'catalog', label: '카탈로그 참고' };
+      totalUnits = { kind: 'catalog', label: '공개 계획' };
     } else if (
-      products.length > 0 &&
+      allocations.general_sale != null &&
       allocations.member_including_reserved != null &&
       allocations.rental != null &&
       plan.evidence_status === 'assumed'

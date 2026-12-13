@@ -104,8 +104,7 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
         isCatalogSupplySource(item, record.source_snapshot, sourceUrl));
     }) })).filter(entry => entry.sources.length > 0);
   return <>
-    {available.length > 0 && <details className="atlas-related-item"><summary>자료 유형별 출처</summary>
-    {available.map(({ key, row, sources }) => {
+    {available.map(({ key, sources }) => {
       const label = evidenceLabels[key] ?? '기타 자료';
       const seen = new Set<string>();
       const unique = sources.filter(source => {
@@ -123,11 +122,8 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
         const status = relationshipLabel(source.relationship);
         counts.set(status, (counts.get(status) ?? 0) + 1);
       }
-      return <details key={key} className="atlas-related-item">
-        <summary>{label}{key === 'spatial' ? ' 출처' : ''}
-          {row.status === 'reference' && <span> · 참고 자료</span>}
-          {row.status === 'observed' && <span> · 기록 자료</span>}
-        </summary>
+      return <section key={key} className="atlas-evidence-section">
+        <h5>{label}</h5>
         {visible.length > 0 && <ul>{visible.map((source, index) => <li key={index}>
           {sourceLink(source.source_url, readableAtlasSource(source.source_record_id) ?? `${label} 원문`)}
           {source.reference_date && <> · {source.reference_date}</>}
@@ -136,9 +132,8 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
           {source.relationship === 'conflicting' && <> · 연결 충돌</>}
         </li>)}</ul>}
         {counts.size > 0 && <p className="atlas-detail-muted">원문 링크 없는 근거 기록: {Array.from(counts, ([status, count]) => `${status} ${count.toLocaleString('ko-KR')}건`).join(' · ')}</p>}
-      </details>;
+      </section>;
     })}
-    </details>}
     {unavailable.length > 0 && <p role="status">{[...new Set(unavailable)].join(' · ')} 자료 조회 불가</p>}
   </>;
 }
@@ -364,13 +359,9 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <details className="atlas-related-item atlas-detail-support"><summary>출처 및 상세 근거</summary>
     {record?.households === 0 && <p>카탈로그의 공급 예정 세대수 원천값은 0이며 실제 공급량은 확인되지 않았습니다.</p>}
     {lookup.error === 'unavailable' && <p>검토에 연결된 자료를 조회할 수 없습니다.</p>}
-    {project && <p role={project.identity_conflict ? 'status' : undefined}>
-      {project.identity_conflict ? '공식 사업지 식별 자료가 일치하지 않습니다.'
-        : project.registry_identity || (project.official_project_id && project.assessment?.identity?.status === 'verified')
-          ? '공식 사업지 연결 확인' : '공식 사업지 연결 미확인'}
-      {!project.identity_conflict && evidenceUrl(project.registry_identity?.source_url ?? project.identity_url) &&
-        <> · {sourceLink(project.registry_identity?.source_url ?? project.identity_url, '공식 연결 출처 ↗')}</>}
-    </p>}
+    {project?.identity_conflict && <p role="status">공식 사업지 식별 자료가 일치하지 않습니다.</p>}
+    {project && !project.identity_conflict && evidenceUrl(project.registry_identity?.source_url ?? project.identity_url) &&
+      <p>{sourceLink(project.registry_identity?.source_url ?? project.identity_url, '사업지 연결 근거 ↗')}</p>}
     {extraRegional.loading && <p role="status">연결된 추가 지역 근거를 불러오는 중입니다.</p>}
     {extraRegional.failedCount > 0 && <p role="status" className="cv-note-sand">
       연결된 지역 근거 {extraRegional.failedCount}건을 불러오지 못했습니다.{' '}
@@ -385,11 +376,11 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       <p role="status">도급 공시 조회 불가</p>}
     {project?.external_evidence?.approval_state === 'unavailable' && project.assessment?.approval?.status !== 'unavailable' &&
       <p role="status">인허가 자료 조회 불가</p>}
-    {registered && (registered.provenance || children) && <details className="atlas-related-item">
-      <summary>등록 자료 출처 및 상세 근거</summary>
+    {registered && (registered.provenance || children) && <section className="atlas-evidence-section">
+      <h5>등록 자료</h5>
       {registered.provenance}
       {children}
-    </details>}
+    </section>}
     </details>}
     {catalogId && <details className="atlas-detail-spatial" onToggle={event => {
       if (event.currentTarget.open) setSpatialCatalogId(catalogId);

@@ -4,7 +4,6 @@ import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { financeCostAssumptionSchema, type FinanceCostAssumption } from '../../contracts';
 import {
-  classificationLabels,
   formatBenchmarkWarning,
   type BenchmarkRecommendation,
 } from './construction-benchmark-contract';
@@ -514,6 +513,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const activeFlowFields = flowFieldsFor(activeMode);
   const changeHorizon = (nextStart: string, nextEnd: string) => {
     setStart(nextStart); setEnd(nextEnd); setError('');
+    if (!nextStart && !nextEnd) { setDraft(d => ({ ...d, months: [], paymentPattern: undefined })); return; }
     if (!month.safeParse(nextStart).success || !month.safeParse(nextEnd).success || nextStart > nextEnd) return;
     try {
       const nextMonths = periodRange(nextStart, nextEnd);
@@ -523,29 +523,41 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   };
   return <form noValidate onSubmit={e => { e.preventDefault(); try {
     if (start !== (draft.months[0] ?? '') || end !== (draft.months.at(-1) ?? '')) throw Error('사업 시작 월과 종료 월을 확인하세요.');
-    const edited = applySchedule(request, costMode === 'monthly' ? draft : { ...draft, costMode }, confirmed); setError(''); onEdit(edited);
+    const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy} className="pf-schedule-fields">
       <section className="pf-schedule-part"><h4>01 <span>사업 일정</span></h4>
       <p className="muted">검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다.</p>
-      <div className="fields">
-        <label>{separateHorizon ? '착공 월' : '사업 시작·착공 월'}<input type="month" value={draft.values.construction_start ?? ''} onChange={e => {
-          const value = e.target.value; change('construction_start', value);
-          if (!separateHorizon) changeHorizon(value, draft.values.construction_end ?? '');
-        }} /></label>
-        <label>{separateHorizon ? '공사 완료 월' : '사업 종료·공사 완료 월'}<input type="month" value={draft.values.construction_end ?? ''} onChange={e => {
-          const value = e.target.value; change('construction_end', value);
-          if (!separateHorizon) changeHorizon(draft.values.construction_start ?? '', value);
-        }} /></label>
-        <label>일반분양 시작 월<input type="month" value={draft.values.sale_start ?? ''} onChange={e => change('sale_start', e.target.value)} /></label>
+      <div className="pf-period-field">
+        <div className="pf-period-label"><strong>사업기간</strong><span className="muted">{start && end && start === draft.months[0] && end === draft.months.at(-1) ? draft.months.length + '개월' : '선택 입력'}</span></div>
+        <div className="pf-period-range">
+          <input type="month" aria-label="사업 시작 월" value={start} onChange={e => {
+            const value = e.target.value; changeHorizon(value, end);
+            if (!separateHorizon) change('construction_start', value);
+          }} />
+          <span aria-hidden="true">~</span>
+          <input type="month" aria-label="사업 종료 월" value={end} onChange={e => {
+            const value = e.target.value; changeHorizon(start, value);
+            if (!separateHorizon) change('construction_end', value);
+          }} />
+        </div>
+        <div className="pf-period-options">
+          <label><input type="checkbox" checked={separateHorizon} onChange={e => {
+            const separate = e.target.checked; setSeparateHorizon(separate);
+            if (!separate) setDraft(d => ({ ...d, values: { ...d.values, construction_start: start, construction_end: end }, paymentPattern: undefined }));
+          }} /> 공사기간 별도 설정</label>
+          {(start || end) && <button type="button" className="pf-inline-action" onClick={() => {
+            if (draft.months.length && !window.confirm('사업기간을 미설정으로 변경하면 적용 시 월별 일정이 제외됩니다. 계속할까요?')) return;
+            changeHorizon('', '');
+            setDraft(d => ({ ...d, values: { ...d.values, construction_start: '', construction_end: '', sale_start: '' }, payments: undefined, paymentPattern: undefined }));
+          }}>미설정</button>}
+        </div>
       </div>
-      <label className="pf-separate-horizon"><input type="checkbox" checked={separateHorizon} onChange={e => {
-        const separate = e.target.checked;
-        setSeparateHorizon(separate);
-        if (!separate) changeHorizon(draft.values.construction_start ?? '', draft.values.construction_end ?? '');
-      }} /> 사업기간과 공사기간이 다른 경우</label>
-      {separateHorizon && <div className="fields"><label>사업 시작 월<input type="month" value={start} onChange={e => changeHorizon(e.target.value, end)} /></label>
-        <label>사업 종료 월<input type="month" value={end} onChange={e => changeHorizon(start, e.target.value)} /></label></div>}
+      {separateHorizon && <div className="pf-period-field"><strong>공사기간</strong><div className="pf-period-range">
+        <input type="month" aria-label="착공 월" value={draft.values.construction_start ?? ''} onChange={e => change('construction_start', e.target.value)} /><span aria-hidden="true">~</span>
+        <input type="month" aria-label="공사 완료 월" value={draft.values.construction_end ?? ''} onChange={e => change('construction_end', e.target.value)} />
+      </div></div>}
+      <div className="fields"><label>일반분양 시작 월<input type="month" value={draft.values.sale_start ?? ''} onChange={e => change('sale_start', e.target.value)} /></label></div>
       {retainedDurations(project).map(item => <p key={item.id}>
         공시 공사기간 참조 · {item.issuer} · {item.projectName} ({item.relationship})
         {item.startMonth && item.endMonth && <> · {item.startMonth} ~ {item.endMonth} <button type="button" className="secondary" onClick={() => {
@@ -564,28 +576,13 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           setNotice(`착공 월(${cs}) 기준 ${item.durationMonths}개월(포함 월 기준)로 공사 완료 월(${ce})을 채웠습니다. 적용 버튼을 눌러야 반영됩니다.`);
         }}>공시 {item.durationMonths}개월로 완료 월 채우기</button></>}
       </p>)}
-      {appliedDurationMeta?.adopted_months != null && <p>
-        적용된 초기 공사기간 · <strong>{appliedDurationMeta.adopted_months}개월</strong> ({classificationLabels[(appliedDurationMeta.classification as keyof typeof classificationLabels) ?? 'supported_benchmark'] ?? appliedDurationMeta.classification ?? '초기 연결'})
-        {' '}<button type="button" className="secondary" onClick={() => {
-          const cs = draft.values.construction_start ?? '';
-          if (!month.safeParse(cs).success) { setError('공사 완료 월을 계산하려면 먼저 착공 월(YYYY-MM)을 입력하세요.'); return; }
-          const ce = addMonthsToYearMonth(cs, appliedDurationMeta.adopted_months! - 1);
-          const nextStart = !separateHorizon || !start || start > cs ? cs : start;
-          const nextEnd = !separateHorizon || !end || end < ce ? ce : end;
-          const nextMonths = periodRange(nextStart, nextEnd);
-          setStart(nextStart);
-          setEnd(nextEnd);
-          setDraft(d => ({ ...d, months: nextMonths, values: { ...d.values, construction_end: ce }, paymentPattern: undefined }));
-          setError('');
-          setNotice(`착공 월(${cs}) 기준 ${appliedDurationMeta.adopted_months}개월로 공사 완료 월(${ce})과 시뮬레이션 기간(${nextStart}~${nextEnd})을 채웠습니다.`);
-        }}>기간 채우기 ↗</button>
-      </p>}
       {benchmark?.duration && <section className="pf-duration-card" aria-label="참고 공사기간">
-        <div className="pf-duration-head"><strong>참고 공사기간</strong><small>{classificationLabels[benchmark.duration.classification]}</small></div>
+        <div className="pf-duration-head"><strong>참고 공사기간</strong></div>
         {benchmark.duration.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 약정 공사기간이 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
         {benchmark.duration.classification === 'insufficient_data' && <p className="bad">공사기간 벤치마크 적용 차단: {benchmark.duration.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
         {(benchmark.duration.classification === 'supported_benchmark' || benchmark.duration.classification === 'reference_only') && <>
           <div className="pf-duration-value">{benchmark.duration.base_months_rounded ?? '—'}<small>개월</small></div>
+          {appliedDurationMeta?.adopted_months != null && appliedDurationMeta.adopted_months !== benchmark.duration.base_months_rounded && <p className="muted">기존 채택 공사기간 {appliedDurationMeta.adopted_months}개월</p>}
           <div className="pf-duration-percentiles">{[['25%',benchmark.duration.p25_months],['50%',benchmark.duration.base_months_p50],['75%',benchmark.duration.p75_months]].map(([label,value])=><div key={label}><small>{label}</small><strong>{value ?? '—'}개월</strong></div>)}</div>
           <p className="muted">표본 {benchmark.duration.sample_n ?? '—'}건 · 착공~사용승인 (이주·철거 제외)</p>
           <details><summary>상세 근거</summary><p>규칙: {benchmark.duration.rule_id} ({benchmark.duration.cell_key}) · 90% {benchmark.duration.p90_months ?? '—'}개월</p>
@@ -593,6 +590,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         </>}
         {benchmark.duration.warnings.length > 0 && <ul>{benchmark.duration.warnings.map(w => <li className={benchmark.duration.classification === 'reference_only' || benchmark.duration.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
       </section>}
+      {!benchmark?.duration && appliedDurationMeta?.adopted_months != null && <section className="pf-duration-card"><strong>참고 공사기간</strong><div className="pf-duration-value">{appliedDurationMeta.adopted_months}<small>개월</small></div></section>}
       </section>
       <details className="pf-schedule-part pf-schedule-fold" open={draft.payments !== undefined || !!publishedSaleSchedule || undefined}><summary>02 <span>수납·지급 일정</span></summary>
       <details open={draft.payments !== undefined || !!publishedSaleSchedule || undefined}><summary>일반분양 납부 조건</summary>

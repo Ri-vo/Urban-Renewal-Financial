@@ -670,7 +670,7 @@ test('manual FAR review saves the known-area subtotal without filling unknown co
   assert.equal(saved.plan.areas.above_grade_excluded_m2, null);
   assert.equal(saved.plan.areas.below_grade_gfa_m2, null);
   assert.equal(saved.plan.construction_basis, 'total_gfa_m2');
-  assert.equal(resolveFieldProvenance(saved).totalGfa.label, '하한 가정');
+  assert.equal(resolveFieldProvenance(saved).totalGfa.label, '면적 합계 기준');
 
   const reopened = developmentDraft(saved);
   assert.deepEqual(withFarSubtotalAssumption(reopened, reopened), reopened);

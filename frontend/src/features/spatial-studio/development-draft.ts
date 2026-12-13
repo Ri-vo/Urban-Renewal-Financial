@@ -472,6 +472,9 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
       plan.evidence_ids = (plan.evidence_ids as string[]).filter(id =>
         !id.startsWith('regional-existing-households:') && !id.startsWith('regional-planned-member:'));
     }
+    if (base.rental !== draft.rental) {
+      plan.evidence_ids = (plan.evidence_ids as string[]).filter(id => !id.startsWith('regional-planned-rental:'));
+    }
   }
 
   let budget = request.budget;

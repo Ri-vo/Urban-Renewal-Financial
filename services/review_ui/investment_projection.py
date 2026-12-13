@@ -94,6 +94,7 @@ UNAVAILABLE_REASONS = {
     'finance_cost_unknown': '금융비용이 아직 확인되지 않았습니다.',
     'finance_cost_range_only': '하한·상한의 조건부 결과를 각각 표시합니다.',
     'finance_monthly_cost_allocation_required': '월별 이자·수수료 일정이 필요합니다.',
+    'finance_deficit_allocation_unavailable': '누적 자금 부족액이 0원이므로 부족액 연동 배분을 적용할 수 없습니다. 균등 배분 또는 직접 입력을 선택하세요.',
     'missing_required_inputs': '필수 입력이 확인되지 않아 산정하지 않았습니다.',
     'financing_cost_requires_debt_schedule': '월별 명시 이자·수수료 일정이 없어 금융비용을 산정하지 않았습니다.',
     'general_sale_payment_schedule_incomplete': '분양 수납 일정이 완성되지 않아 월별 현금흐름을 산정하지 않았습니다.',
@@ -106,6 +107,7 @@ MISSING_INPUTS = {
     'finance.cost_excluded': '금융비용 범위 제외',
     'finance.cost_range': '하한·상한 가정',
     'finance.monthly_cost_allocation_required': '월별 명시 이자·수수료 일정',
+    'finance.deficit_allocation_unavailable': '금융비용 배분 방식 (균등 배분 또는 직접 입력)',
     'finance.cost_assumption.total': '금융비용 총액 가정',
     'finance.cost_assumption.lower': '금융비용 하한 가정',
     'finance.cost_assumption.upper': '금융비용 상한 가정',
@@ -736,7 +738,10 @@ def project(view, export, comparison, baseline, comparison_reason, limitations):
     scoped_metrics = result.get('scoped_metrics') or {}
     summary = summary_values(view)
     financial = {**(result['economics'] if calculated else scoped_metrics), **summary}
-    financial['interest_paid'] = sum(row['interest_paid'] for row in rows) if rows else None
+    financial['interest_paid'] = (
+        sum(row['interest_paid'] for row in rows)
+        if rows and all(row.get('interest_paid') is not None for row in rows) else None
+    )
     unavailable = result.get('unavailable_metrics') or {}
     metrics = [
         (caption, financial.get(key), '원',

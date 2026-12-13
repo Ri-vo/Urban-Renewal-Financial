@@ -225,18 +225,93 @@ test('month click toggles selection and FinanceScheduleEditor reflects copy, dur
     duration: { classification: 'supported_benchmark' as const, evidence_status: 'observed', sample_n: 42, p25_months: 30, base_months_p50: 36, base_months_rounded: 36, p75_months: 42, p90_months: 48, rule_id: 'R-DUR-1', cell_key: 'seoul_apt', warnings: [], limitations: [] },
   };
   const editorHtml = renderToStaticMarkup(createElement(FinanceScheduleEditor, {
-    session, busy: false, onEdit: () => {}, benchmark, view: 'cashflow', selectedMonth: '2026-12',
+    session, busy: false, onEdit: () => {}, onOpenProfitFinanceCost: () => {}, benchmark, view: 'cashflow', selectedMonth: '2026-12',
   }));
-  assert.match(editorHtml, /사업 일정/);
+  assert.match(editorHtml, /사업기간/);
   assert.match(editorHtml, /수납·지급 조건/);
-  assert.match(editorHtml, /자금 조건/);
+  assert.match(editorHtml, /금융비용/);
+  assert.match(editorHtml, /금융비용 총액/);
+  assert.match(editorHtml, /사업성 분석에서 설정/);
+  assert.match(editorHtml, /금융비용 배분 방식/);
+  assert.match(editorHtml, /누적 자금 부족액 연동/);
+  assert.match(editorHtml, /균등 배분/);
+  assert.match(editorHtml, /직접 입력/);
   assert.match(editorHtml, /분양 시작월/);
   assert.match(editorHtml, /분양대금 수납 방식/);
   assert.match(editorHtml, /주택·상가 공통 배분/);
-  assert.match(editorHtml, /배분 합계 100% 필요 · 빈칸은 미확인/);
-  assert.match(editorHtml, /기초 현금 \(원\)/);
+  assert.doesNotMatch(editorHtml, /기초 현금 \(원\)/);
   assert.match(editorHtml, /표본 42건/);
   assert.match(editorHtml, /pf-cost-range/);
   assert.doesNotMatch(editorHtml, /상세 근거/);
   assert.match(editorHtml, /data-month-row="2026-12" class="pf-selected"/);
+});
+
+test('total financing allocation hides manual table, renders common-denominator percentage preview, and stacks aggregate financing cost', async () => {
+  const { buildCashFlowWorkspaceModel } = await import('../src/features/finance/cashflow-workspace-model');
+  const { CashFlowWorkspaceChart } = await import('../src/features/finance/CashFlowWorkspaceChart');
+  const { FinanceScheduleEditor, scheduleContext, scheduleDraft } = await import('../src/features/finance/FinanceScheduleEditor');
+
+  const req = loadRequest();
+  req.scenario.receipt_weights = ['0', '0', '1'];
+  req.scenario.payment_weights = ['0.5', '0.5', '0'];
+  req.finance.cost_assumption = {
+    mode: 'total',
+    total: { value: 100_000_000_000, unit: 'KRW', status: 'assumed', note: '사업성 분석 총액 가정', as_of: '2026-12-14' },
+    allocation_method: 'cumulative_deficit',
+  };
+
+  // Manual monthly table is hidden when deficit-linked allocation is selected.
+  const editorHtml = renderToStaticMarkup(createElement(FinanceScheduleEditor, {
+    session: makeSession(req), busy: false, onEdit: () => {}, onOpenProfitFinanceCost: () => {}, view: 'cashflow',
+  }));
+  assert.match(editorHtml, /1,000억원/);
+  assert.doesNotMatch(editorHtml, /월별 금융비용 일정 가정 입력/);
+
+  // Percentage preview uses common expenditure denominator when monetary totals are available.
+  const scopedSession = makeSession(req, {
+    calcStatus: 'partially_calculated', support: 'partial',
+    result: {
+      status: 'blocked_missing_inputs', binding: bindingFor(req), economics: null, periods: null,
+      scoped_metrics: { revenue: 500_000_000_000, cost_before_finance: 400_000_000_000, finance_cost: 100_000_000_000 },
+    },
+  });
+  const draft = scheduleDraft(scheduleContext(req)!);
+  const mCommon = buildCashFlowWorkspaceModel({ session: scopedSession, draftPreview: draft, scheduleDirty: true });
+  assert.equal(mCommon.state, 'allocation_preview');
+  assert.equal(mCommon.allocationMeta?.expenditureDenominator, 'total_expenditure');
+  assert.equal(mCommon.allocationMeta?.financingIncluded, true);
+  assert.equal(mCommon.series[0].financingCost, 0);
+  // Sum of negative + financingCost across all months equals 100% of total expenditure (400B + 100B = 500B).
+  const totalNegPct = mCommon.series.reduce((sum, p) => sum + (p.negative ?? 0) + (p.financingCost ?? 0), 0);
+  assert.ok(Math.abs(totalNegPct - 100) < 0.01);
+  const htmlCommon = renderToStaticMarkup(createElement(CashFlowWorkspaceChart, { model: mCommon, selectedMonth: '2026-12' }));
+  assert.match(htmlCommon, /지출 합계 기준 비중 \(%\)/);
+  assert.match(htmlCommon, /data-bar="financing-pct"/);
+
+  // Without monetary totals, preview keeps construction allocation and discloses financing exclusion.
+  const mNoTotals = buildCashFlowWorkspaceModel({ session: makeSession(req), draftPreview: draft, scheduleDirty: true });
+  assert.equal(mNoTotals.allocationMeta?.expenditureDenominator, 'construction_only');
+  assert.equal(mNoTotals.allocationMeta?.financingIncluded, false);
+  assert.doesNotMatch(renderToStaticMarkup(createElement(CashFlowWorkspaceChart, { model: mNoTotals })), /data-bar="financing-pct"/);
+  assert.ok(mNoTotals.limitations.some(note => note.includes('금융비용 미리보기는 포함하지 않았습니다')));
+
+  // Calculated monetary result with aggregate financing cost (null interest_paid/fees_paid) stacks financing bar cleanly.
+  const aggResult = {
+    ...fullCalcResult(req),
+    finance_cost_assumption: req.finance.cost_assumption,
+    periods: [
+      { month: '2026-11', receipts: 0, payments: 200_000_000_000, interest_paid: null, fees_paid: null, financing_cost: 0, financing_cf: 0, closing_cash: -200_000_000_000, cash_deficit: 200_000_000_000 },
+      { month: '2026-12', receipts: 0, payments: 200_000_000_000, interest_paid: null, fees_paid: null, financing_cost: 33_333_333_333, financing_cf: -33_333_333_333, closing_cash: -433_333_333_333, cash_deficit: 433_333_333_333 },
+      { month: '2027-01', receipts: 500_000_000_000, payments: 0, interest_paid: null, fees_paid: null, financing_cost: 66_666_666_667, financing_cf: -66_666_666_667, closing_cash: 0, cash_deficit: 0 },
+    ],
+  };
+  const mAgg = buildCashFlowWorkspaceModel({ session: makeSession(req, { calcStatus: 'calculated', support: 'limited', result: aggResult }) });
+  assert.equal(mAgg.state, 'calculated_monetary');
+  assert.equal(mAgg.series[1].financingCost, 33_333_333_333);
+  assert.equal(mAgg.series[1].interestPaid, null);
+  const htmlAgg = renderToStaticMarkup(createElement(CashFlowWorkspaceChart, { model: mAgg, selectedMonth: '2026-12' }));
+  assert.match(htmlAgg, /data-bar="financing"/);
+  assert.match(htmlAgg, /누적 사업현금흐름/);
+  assert.match(htmlAgg, /<dt>금융비용<\/dt>/);
+  assert.doesNotMatch(htmlAgg, /<dt>이자<\/dt>/);
 });

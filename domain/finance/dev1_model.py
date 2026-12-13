@@ -86,7 +86,12 @@ def _finance_cost_assumption(assumption, missing):
     if mode not in ('total', 'range'):
         raise ContractError('invalid_finance_cost_mode')
     keys = ('total',) if mode == 'total' else ('lower', 'upper')
-    shape(assumption, ('mode', *keys), 'finance.cost_assumption')
+    optional = ('allocation_method',) if mode == 'total' else ()
+    shape(assumption, ('mode', *keys), 'finance.cost_assumption', optional=optional)
+    if mode == 'total':
+        alloc_method = assumption.get('allocation_method')
+        if alloc_method is not None and alloc_method not in ('cumulative_deficit', 'uniform'):
+            raise ContractError('invalid_finance_cost_allocation_method')
     for key in keys:
         path = 'finance.cost_assumption.' + key
         item = assumption[key]
@@ -98,6 +103,39 @@ def _finance_cost_assumption(assumption, missing):
     if mode == 'range' and all(assumption[key] and assumption[key].get('value') is not None for key in keys):
         if assumption['lower']['value'] > assumption['upper']['value']:
             raise ContractError('finance_cost_range_order')
+
+
+def _allocate_total_financing(total_cost, receipts, payments, method):
+    """Allocate integer KRW total financing cost deterministically across months."""
+    count = len(receipts)
+    if count == 0:
+        return None
+    if total_cost == 0:
+        return [0] * count
+    if method == 'uniform':
+        base, rem = divmod(total_cost, count)
+        return [base + (1 if idx < rem else 0) for idx in range(count)]
+    if method == 'cumulative_deficit':
+        weights = []
+        cum_net_outflow = 0
+        for receipt, payment in zip(receipts, payments):
+            weights.append(max(0, cum_net_outflow))  # D_{t-1}, with D_0 = 0
+            cum_net_outflow += payment - receipt
+        denom = sum(weights)
+        if denom == 0:
+            return None
+        quotients = []
+        remainders = []
+        for idx, weight in enumerate(weights):
+            q, r = divmod(total_cost * weight, denom)
+            quotients.append(q)
+            remainders.append((r, idx))
+        leftover = total_cost - sum(quotients)
+        remainders.sort(key=lambda pair: (-pair[0], pair[1]))
+        for idx in range(leftover):
+            quotients[remainders[idx][1]] += 1
+        return quotients
+    raise ContractError('invalid_finance_cost_allocation_method')
 
 
 def _independent(scenario, lines, periods):
@@ -188,6 +226,8 @@ def _unavailable_metrics(scoped, missing, project_cash_flow):
                 reason = 'finance_cost_range_only'
             elif 'finance.cost_unknown' in items:
                 reason = 'finance_cost_unknown'
+            elif 'finance.deficit_allocation_unavailable' in items:
+                reason = 'finance_deficit_allocation_unavailable'
             elif 'finance.monthly_cost_allocation_required' in items:
                 reason = 'finance_monthly_cost_allocation_required'
             elif metric == 'project_cash_flow' and 'general_sale.weights' in items and not rev and not cost:
@@ -417,7 +457,8 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         )
     if mode in ('unknown', 'excluded', 'range'):
         missing.append('finance.cost_' + mode)
-    if mode != 'monthly':
+    alloc_method = assumption.get('allocation_method') if mode == 'total' else None
+    if mode != 'monthly' and alloc_method is None:
         missing.append('finance.monthly_cost_allocation_required')
     if finance['opening_balance_date'] is None:
         missing.append('finance.opening_balance_date')
@@ -462,6 +503,22 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                 continue
             amounts[field] = evidence(row[field], 'KRW', row['month'] + '.' + field, missing)
         parsed.append(amounts)
+    allocated_total_financing = None
+    if mode == 'total' and alloc_method is not None and periods and assumption.get('total') is not None:
+        total_val = assumption['total'].get('value')
+        gs_line = next((row for row in lines if row['id'] == 'general_sale'), None)
+        con_line = next((row for row in lines if row['id'] == 'construction'), None)
+        if total_val is not None:
+            if alloc_method == 'uniform':
+                allocated_total_financing = _allocate_total_financing(total_val, [0] * len(periods), [0] * len(periods), 'uniform')
+            elif total_val == 0:
+                allocated_total_financing = [0] * len(periods)
+            elif gs_line and con_line and gs_line['allocations'] is not None and con_line['allocations'] is not None:
+                allocated_total_financing = _allocate_total_financing(
+                    total_val, gs_line['allocations'], con_line['allocations'], 'cumulative_deficit',
+                )
+                if allocated_total_financing is None:
+                    missing.append('finance.deficit_allocation_unavailable')
     common.update(quantity=q, lines=lines, input_snapshot=request)
 
     if missing:
@@ -495,25 +552,35 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
                     economics=None, periods=None)
     rows = []
     cumulative = 0
-    for index, (period, f) in enumerate(zip(periods, parsed)):
+    for index, period in enumerate(periods):
         receipts = sum(x['allocations'][index] for x in lines if x['side'] == 'revenue')
         payments = sum(x['allocations'][index] for x in lines if x['side'] == 'cost')
         project_cf = receipts - payments
         cumulative += project_cf
-        financing_cf = -f['interest_paid'] - f['fees_paid']
+        if allocated_total_financing is not None:
+            fin_cost = allocated_total_financing[index]
+            flow_fields = dict(interest_paid=None, fees_paid=None, financing_cost=fin_cost)
+            provenance = dict(mode='total_allocation', allocation_method=alloc_method,
+                              source_ref=token['input_hash'] + ':finance.cost_assumption')
+        else:
+            f = parsed[index]
+            fin_cost = f['interest_paid'] + f['fees_paid']
+            flow_fields = dict(**f, financing_cost=fin_cost)
+            provenance = dict(mode=loan['interest_mode'],
+                              source_ref=token['input_hash'] + ':finance.loan')
+        financing_cf = -fin_cost
         closing = cash + project_cf + financing_cf
-        rows.append(dict(month=period, opening_cash=cash, **f,
+        rows.append(dict(month=period, opening_cash=cash, **flow_fields,
                          receipts=receipts, payments=payments, project_cf=project_cf,
                          cumulative_project_cf=cumulative,
                          financing_cf=financing_cf,
                          closing_cash=closing, cash_deficit=max(0, -closing),
-                         interest_provenance=dict(mode=loan['interest_mode'],
-                             source_ref=token['input_hash'] + ':finance.loan')))
+                         interest_provenance=provenance))
         cash = closing
     _, _, _, pre_financing_summary = _independent(s, lines, periods)
     revenue = sum(x['economic_total'] for x in lines if x['side'] == 'revenue')
     cost = sum(x['economic_total'] for x in lines if x['side'] == 'cost')
-    finance_cost = sum(r['interest_paid'] + r['fees_paid'] for r in rows)
+    finance_cost = sum(r['financing_cost'] for r in rows)
     economics = dict(scope=budget['coverage'], revenue=revenue, cost_before_finance=cost,
                      scoped_margin_before_finance=revenue-cost,
                      construction_cost_coverage_ratio=_ratio(revenue, cost),

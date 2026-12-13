@@ -67,6 +67,98 @@ class X1Tests(unittest.TestCase):
             self.assertEqual({k: v for k, v in current.items() if k != 'interest_provenance'},
                              {k: v for k, v in original.items() if k != 'interest_provenance'})
 
+    def test_total_financing_cost_allocation_methods_and_invariants(self):
+        from .session import binding, calculate
+
+        def assumed(value):
+            return dict(value=value, unit='KRW', status='assumed', note='사업성 분석 총액 가정', as_of='2026-12-14')
+
+        base = deepcopy(self.request)
+        # C1: Zero opening cash project-level simulation assumption with mirrored scenario field.
+        base['finance']['opening_cash'] = dict(value=0, unit='KRW', status='assumed',
+                                               note='사업단위 시뮬레이션 가정(기초 현금 0원).', as_of='2026-12-14')
+        base['scenario']['opening_cash_krw'] = 0
+        # Keep non-zero legacy schedule entries to verify zero double counting and preservation.
+        original_schedule = deepcopy(base['finance']['schedule'])
+        # Make construction outflows precede revenue receipts so deficit exists in months 1-2.
+        base['scenario']['receipt_weights'] = ['0', '0', '1']
+        base['scenario']['payment_weights'] = ['0.5', '0.5', '0']
+        base['finance']['cost_assumption'] = dict(mode='total', total=assumed(100), allocation_method='cumulative_deficit')
+
+        b1 = binding(base)
+        out = calculate(base, b1)
+        self.assertEqual(out['status'], 'calculated')
+        self.assertEqual(out['economics']['finance_cost'], 100)
+        # Stored monthly schedule is preserved without double counting.
+        self.assertEqual(out['input_snapshot']['finance']['schedule'], original_schedule)
+        rows = out['periods']
+        # D_0 = 0 -> month 1 financing cost must be 0; total is conserved exactly in integer KRW.
+        self.assertEqual(rows[0]['financing_cost'], 0)
+        self.assertEqual(sum(r['financing_cost'] for r in rows), 100)
+        # Aggregate financing cost is never arbitrarily classified as interest or fees.
+        for r in rows:
+            self.assertIsNone(r['interest_paid'])
+            self.assertIsNone(r['fees_paid'])
+            self.assertEqual(r['financing_cf'], -r['financing_cost'])
+        # Verify CF_t = R_t - C_t - F_t and maximum_cash_deficit from zero opening cash.
+        running = 0
+        for r in rows:
+            running += r['receipts'] - r['payments'] - r['financing_cost']
+            self.assertEqual(r['closing_cash'], running)
+            self.assertEqual(r['cash_deficit'], max(0, -running))
+        self.assertEqual(out['maximum_cash_deficit'], max(r['cash_deficit'] for r in rows))
+
+        # Earlier revenue receipt shifts deficit weights and invalidates prior binding.
+        early_rev = deepcopy(base)
+        early_rev['scenario']['receipt_weights'] = ['0.5', '0', '0.5']
+        self.assertNotEqual(binding(early_rev), b1)
+        self.assertEqual(calculate(early_rev, b1)['status'], 'stale')
+        out_early = calculate(early_rev, binding(early_rev))
+        self.assertEqual(out_early['status'], 'calculated')
+        self.assertEqual(sum(r['financing_cost'] for r in out_early['periods']), 100)
+        self.assertNotEqual([r['financing_cost'] for r in out_early['periods']],
+                            [r['financing_cost'] for r in rows])
+
+        # Construction payment concentration change shifts deficit-based allocation.
+        front_loaded = deepcopy(base)
+        front_loaded['scenario']['payment_weights'] = ['0.9', '0.1', '0']
+        out_front = calculate(front_loaded, binding(front_loaded))
+        self.assertEqual(out_front['status'], 'calculated')
+        self.assertEqual(sum(r['financing_cost'] for r in out_front['periods']), 100)
+        self.assertGreater(out_front['periods'][1]['financing_cost'], rows[1]['financing_cost'])
+
+        # Uniform allocation conserves total exactly across months (100 across 3 months -> 34, 33, 33).
+        uni = deepcopy(base)
+        uni['finance']['cost_assumption'] = dict(mode='total', total=assumed(100), allocation_method='uniform')
+        out_uni = calculate(uni, binding(uni))
+        self.assertEqual(out_uni['status'], 'calculated')
+        self.assertEqual([r['financing_cost'] for r in out_uni['periods']], [34, 33, 33])
+
+        # Zero funding deficit with positive financing cost explicitly blocks deficit allocation.
+        no_deficit = deepcopy(base)
+        no_deficit['scenario']['receipt_weights'] = ['1', '0', '0']
+        no_deficit['scenario']['payment_weights'] = ['0', '0.5', '0.5']
+        out_nd = calculate(no_deficit, binding(no_deficit))
+        self.assertEqual(out_nd['status'], 'blocked_missing_inputs')
+        self.assertIn('finance.deficit_allocation_unavailable', out_nd['missing_inputs'])
+        self.assertEqual(out_nd['unavailable_metrics']['periods']['reason'], 'finance_deficit_allocation_unavailable')
+        self.assertEqual(out_nd['scoped_metrics']['finance_cost'], 100)
+        self.assertIsNotNone(out_nd['project_cash_flow'])
+
+        # Explicit zero financing cost generates a zero-cost schedule even with zero deficit.
+        zero_cost = deepcopy(no_deficit)
+        zero_cost['finance']['cost_assumption'] = dict(mode='total', total=assumed(0), allocation_method='cumulative_deficit')
+        out_zero = calculate(zero_cost, binding(zero_cost))
+        self.assertEqual(out_zero['status'], 'calculated')
+        self.assertEqual([r['financing_cost'] for r in out_zero['periods']], [0, 0, 0])
+
+        # Missing monetary inputs remain missing rather than being treated as zero.
+        missing_rev = deepcopy(base)
+        missing_rev['scenario']['price_rows'][0]['price_krw'] = None
+        out_miss = calculate(missing_rev, binding(missing_rev))
+        self.assertEqual(out_miss['status'], 'blocked_missing_inputs')
+        self.assertIsNone(out_miss['periods'])
+
     def test_actual_B1_to_DEV1_consumer(self):
         ticket = self.session.begin()
         self.assertTrue(self.session.accept(Session.execute(ticket)))

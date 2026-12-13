@@ -644,6 +644,9 @@
 .peak-app .pf-schedule-editor .pf-field-with-help .regulation-tooltip-trigger { font-size:12px; color:#77716a; }
 .peak-app .pf-schedule-editor .pf-monthly-enable-row { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
 .peak-app .pf-schedule-editor .pf-monthly-enable-row .regulation-tooltip-trigger { font-size:12px; color:#77716a; }
+.peak-app .pf-schedule-editor .pf-fin-summary { display:grid; gap:6px; padding:10px 12px; border:1px solid #e8e5df; border-radius:8px; background:#faf8f5; }
+.peak-app .pf-schedule-editor .pf-fin-summary-row { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+.peak-app .pf-schedule-editor .pf-fin-summary-row strong { font-size:16px; color:#302a25; font-variant-numeric:tabular-nums; }
 .peak-app .pf-schedule-editor .pf-duration-card.pf-cost-reference { background:var(--surface-alt,#f2f1ed); border:1px solid var(--line,#e8e5df); border-radius:8px; padding:12px 14px; margin:8px 0 0; }
 .peak-app .pf-schedule-editor .pf-duration-card .pf-cost-reference-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .peak-app .pf-schedule-editor .pf-duration-card .pf-cost-reference-head small { font-size:12px; color:var(--muted,#77716a); }

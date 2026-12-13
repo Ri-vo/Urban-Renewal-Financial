@@ -30,6 +30,7 @@ const reasons: Record<string, string> = {
   finance_cost_unknown: '금융비용이 아직 확인되지 않았습니다.',
   finance_cost_range_only: '하한·상한의 조건부 결과를 각각 표시합니다.',
   finance_monthly_cost_allocation_required: '월별 이자·수수료 일정이 필요합니다.',
+  finance_deficit_allocation_unavailable: '누적 자금 부족액이 0원이므로 부족액 연동 배분을 적용할 수 없습니다. 균등 배분 또는 직접 입력을 선택하세요.',
   financing_cost_requires_debt_schedule: '월별 명시 이자·수수료 일정(explicit_schedule) 입력 필요 (상세 조건 → 기간·수납·지급·금융비용 가정 수정)',
   general_sale_payment_schedule_incomplete: '분양 수납 시작월과 월별 납부 비율(합계 10,000 bps) 입력 필요 (상세 조건 → 기간·수납·지급·금융비용 가정 수정)',
 };
@@ -45,6 +46,7 @@ function missingInputLabel(key: string): string {
   if (key === 'finance.cost_excluded') return '검토 범위에서 제외한 금융비용';
   if (key === 'finance.cost_range') return '하한·상한 가정';
   if (key === 'finance.monthly_cost_allocation_required') return '월별 명시 이자·수수료 일정';
+  if (key === 'finance.deficit_allocation_unavailable') return '금융비용 배분 방식 (균등 배분 또는 직접 입력) (상세 조건 → 기간·수납·지급·금융비용 가정 수정)';
   if (key === 'general_sale' || key === 'general_sale.vat_basis') {
     return '일반분양 단가·세대수 및 VAT 기준 (상세 조건 → 일반분양 주택형별 가격)';
   }
@@ -134,10 +136,14 @@ type CashFlowPeriods = NonNullable<ReturnType<typeof reviewState.currentResult>>
 
 export function fundingSummary(periods: CashFlowPeriods) {
   let paidInterest = 0;
+  let hasExplicitInterest = false;
   for (const row of periods) {
-    paidInterest += row.interest_paid;
+    if (row.interest_paid != null) {
+      paidInterest += row.interest_paid;
+      hasExplicitInterest = true;
+    }
   }
-  return { paidInterest };
+  return { paidInterest: hasExplicitInterest ? paidInterest : null };
 }
 
 export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
@@ -148,7 +154,7 @@ export function CashFlowTable({ periods }: { periods: CashFlowPeriods }) {
     </tr></thead>
     <tbody>{periods.map(period => <tr key={period.month}>
       <th scope="row">{period.month}</th>
-      {periodFields.map(([key]) => <td key={key}>{money.format(period[key])}</td>)}
+      {periodFields.map(([key]) => <td key={key}>{period[key] == null ? '—' : money.format(period[key])}</td>)}
     </tr>)}</tbody>
   </table></div>;
 }
@@ -357,7 +363,7 @@ function metricInputPlaces(item: {reason:string;missing_inputs:string[]} | undef
     else if (key.startsWith('finance.') || key === 'opening_cash') places.add(schedulePlace);
   }
   if (['finance_cost_unknown','finance_cost_excluded','finance_cost_range_only'].includes(item.reason)) places.add('금융비용');
-  if (['finance_monthly_cost_allocation_required','financing_cost_requires_debt_schedule'].includes(item.reason)) places.add(schedulePlace);
+  if (['finance_monthly_cost_allocation_required','finance_deficit_allocation_unavailable','financing_cost_requires_debt_schedule'].includes(item.reason)) places.add(schedulePlace);
   if (['semantic_classification_required','finance_inclusive_cost_unsupported','finance_cost_scope_unresolved','nonpositive_construction_cost'].includes(item.reason)) places.add('공사비 산정 기준');
   return places;
 }
@@ -680,14 +686,24 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <div className="cv-surface cv-ledger-wrap pf-compact-ledger">
         {selectedMonth && <p className="pf-month-selection">{selectedMonth} 선택 · 해당 행에서 원 단위 상세 조회</p>}
         <div className="pf-ledger-scroll" ref={ledgerScroll}><table className="pf-ledger-table"><caption className="peak-sr-only">월별 원장 (원)</caption>
-          <thead><tr><th scope="col">사업기간</th><th scope="col">수납</th><th scope="col">지급</th><th scope="col">지급 이자</th><th scope="col">월말 자금잔액</th><th scope="col">세부</th></tr></thead>
+          <thead><tr><th scope="col">사업기간</th><th scope="col">수납</th><th scope="col">지급</th><th scope="col">금융비용</th><th scope="col">누적 사업현금흐름</th><th scope="col">세부</th></tr></thead>
           <tbody>{rows.flatMap((period,index)=>{
             const open=openMonth===period.month;
             const detailId=`ledger-detail-${index}`;
+            const finCost = period.financing_cost ?? (period.financing_cf != null ? Math.max(0, -period.financing_cf) : (Number(period.interest_paid ?? 0) + Number(period.fees_paid ?? 0)));
             const row=<tr key={period.month} className={`${period.month===selectedMonth?'pf-selected ':''}${period.cash_deficit>0?'is-short':''}`}><th scope="row"><strong>{period.month}</strong><small>{index+1}개월차</small></th>
-              {([period.receipts,period.payments,period.interest_paid,period.cash_deficit>0?-period.cash_deficit:period.closing_cash]).map((v,i)=><td key={i} title={exactWon(v)} className={v<0?'cv-negative':undefined}>{displayEok(v)}</td>)}
+              {([period.receipts,period.payments,finCost,period.cash_deficit>0?-period.cash_deficit:period.closing_cash]).map((v,i)=><td key={i} title={exactWon(v)} className={v<0?'cv-negative':undefined}>{displayEok(v)}</td>)}
               <td><button type="button" className="peak-button" aria-expanded={open} aria-controls={open?detailId:undefined} onClick={()=>{setSelectedMonth(period.month);setOpenMonth(open?null:period.month)}}>{open?'접기':'세부'}</button></td></tr>;
-            return open?[row,<tr key={period.month+':detail'} id={detailId} className="cv-ledger-detail"><td colSpan={6}><dl>{periodFields.map(([key,label])=><div key={key}><dt>{label}</dt><dd>{money.format(period[key])}원</dd></div>)}</dl></td></tr>]:[row];
+            const detailEntries: Array<[string, number]> = [
+              ['수납', period.receipts],
+              ['지급', period.payments],
+              ...(period.interest_paid != null ? [['이자', period.interest_paid] as [string, number]] : []),
+              ...(period.fees_paid != null ? [['수수료', period.fees_paid] as [string, number]] : []),
+              ...(period.interest_paid == null && period.fees_paid == null ? [['금융비용', finCost] as [string, number]] : []),
+              ['누적 사업현금흐름', period.cash_deficit > 0 ? -period.cash_deficit : period.closing_cash],
+              ['월말 부족액', period.cash_deficit],
+            ];
+            return open?[row,<tr key={period.month+':detail'} id={detailId} className="cv-ledger-detail"><td colSpan={6}><dl>{detailEntries.map(([label,val])=><div key={label}><dt>{label}</dt><dd>{money.format(val)}원</dd></div>)}</dl></td></tr>]:[row];
           })}</tbody>
         </table></div>
       </div>
@@ -698,7 +714,8 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <div className="cv-ledger-legend"><span><i className="in" />자금 유입 · 수납</span><span><i className="out" />자금 유출 · 지급+이자+수수료</span></div>
       <table className="cv-ledger2"><caption>월별 자금 흐름 요약 (정확한 금액은 원 단위 원장 참조)</caption><thead><tr><th scope="col">월</th><th scope="col">들어온 돈</th><th scope="col">나간 돈</th><th scope="col">월 순현금흐름</th><th scope="col">월말 현금</th></tr></thead><tbody>{rows.map(period => {
         const inflow = period.receipts;
-        const outflow = period.payments + period.interest_paid + Number(period.fees_paid ?? 0);
+        const finOut = period.financing_cost ?? (period.financing_cf != null ? Math.max(0, -period.financing_cf) : (Number(period.interest_paid ?? 0) + Number(period.fees_paid ?? 0)));
+        const outflow = period.payments + finOut;
         const net = inflow - outflow;
         return <tr key={period.month} className={period.cash_deficit > 0 ? 'is-short' : ''}><th scope="row">{period.month}</th><td title={won(inflow)}>{compactWon(inflow)}</td><td title={won(outflow)}>{compactWon(outflow)}</td><td title={won(net)} className={net < 0 ? 'cv-ledger-net is-neg' : 'cv-ledger-net'}>{compactWon(net)}</td><td>{period.cash_deficit > 0 ? <span className="cv-negative">부족 {compactWon(period.cash_deficit)}</span> : compactWon(period.closing_cash)}</td></tr>;
       })}</tbody></table>

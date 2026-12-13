@@ -591,7 +591,11 @@ export const comparisonBindingFields = Object.keys(bindingSchema.shape) as (keyo
 const period = z.looseObject({
   month: z.string().regex(/^\d{4}-\d{2}$/),
   receipts: z.int(), payments: z.int(),
-  interest_paid: z.int(), closing_cash: z.int(), cash_deficit: z.int(),
+  interest_paid: z.int().nullable(),
+  fees_paid: z.int().nullable().optional(),
+  financing_cost: z.int().optional(),
+  financing_cf: z.int().optional(),
+  closing_cash: z.int(), cash_deficit: z.int(),
 });
 const preFinancingSummarySchema = z.object({
   maximum_cash_shortfall: z.int(),
@@ -609,9 +613,11 @@ const financeCostEvidence = z.object({
   value: z.int().nonnegative(), unit: z.literal('KRW'), status: z.literal('assumed'),
   note: z.string().trim().min(1), as_of: z.string(),
 });
+export const financeCostAllocationMethodSchema = z.enum(['cumulative_deficit', 'uniform']);
+export type FinanceCostAllocationMethod = z.infer<typeof financeCostAllocationMethodSchema>;
 export const financeCostAssumptionSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.enum(['unknown', 'excluded', 'monthly']) }),
-  z.object({ mode: z.literal('total'), total: financeCostEvidence.nullable() }),
+  z.object({ mode: z.literal('total'), total: financeCostEvidence.nullable(), allocation_method: financeCostAllocationMethodSchema.optional() }),
   z.object({ mode: z.literal('range'), lower: financeCostEvidence.nullable(), upper: financeCostEvidence.nullable() }),
 ]);
 export type FinanceCostAssumption = z.infer<typeof financeCostAssumptionSchema>;

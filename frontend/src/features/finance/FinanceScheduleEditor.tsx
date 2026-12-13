@@ -2,7 +2,8 @@ import { GroupedNumberInput, numericValid } from './GroupedNumberInput';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
-import { financeCostAssumptionSchema, type FinanceCostAssumption } from '../../contracts';
+import { financeCostAssumptionSchema, type FinanceCostAllocationMethod, type FinanceCostAssumption } from '../../contracts';
+import { displayEok, exactWon } from './money-format';
 import {
   classificationLabels,
   formatBenchmarkWarning,
@@ -56,6 +57,7 @@ export type ScheduleDraft = {
   payments?: PaymentDraft[];
   interestMode?: 'opening_balance_rate' | 'explicit_schedule';
   costMode?: FinanceCostAssumption['mode'];
+  allocationMethod?: FinanceCostAllocationMethod;
   paymentPattern?: SchedulePaymentPatternMeta;
 };
 function allocationRows(c: Context) {
@@ -122,7 +124,15 @@ export function scheduleDraft(c: Context): ScheduleDraft {
           totalBps: pa.total_bps ?? 10000,
         }
       : undefined;
-  return { months: [...c.scenario.periods], values, payments, interestMode: c.finance.loan.interest_mode, costMode: costAssumption?.mode, paymentPattern };
+  return {
+    months: [...c.scenario.periods],
+    values,
+    payments,
+    interestMode: c.finance.loan.interest_mode,
+    costMode: costAssumption?.mode,
+    allocationMethod: costAssumption?.mode === 'total' ? costAssumption.allocation_method : undefined,
+    paymentPattern,
+  };
 }
 // Explicit user action only: never infer zero for an existing or unknown month.
 export function fillNewMonthBlanks(context: Context, draft: ScheduleDraft, target: string) {
@@ -224,9 +234,19 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
     if (row.key === 'receipt') result.scenario.receipt_weights = w;
     else result.scenario.payment_weights = w;
   }
-  const openingEvidence = (e: z.infer<typeof evidence>) => draft.months[0] === c.scenario.periods[0] ? e : { ...e, value: null, status: 'unknown' };
-  result.finance.opening_cash = assumedOrUnknown(openingEvidence(c.finance.opening_cash), optionalWon(v.opening_cash, '시작 현금'));
-  result.scenario.opening_cash_krw = result.finance.opening_cash.value;
+  const prevOpening = c.finance.opening_cash;
+  const keepZeroOpening = draft.months[0] === c.scenario.periods[0] &&
+    prevOpening.status === 'assumed' && prevOpening.value === 0 && Boolean(prevOpening.note);
+  result.finance.opening_cash = keepZeroOpening
+    ? prevOpening
+    : {
+        value: 0,
+        status: 'assumed',
+        unit: 'KRW',
+        as_of: new Date().toISOString().slice(0, 10),
+        note: '사업단위 시뮬레이션 가정(기초 현금 0원 · 실제 계좌 잔액 아님).',
+      };
+  result.scenario.opening_cash_krw = 0;
   result.finance.opening_balance_date = draft.months.length ? `${draft.months[0]}-01` : null;
   const nextMode = draft.interestMode ?? c.finance.loan.interest_mode;
   if (nextMode === 'opening_balance_rate' && c.finance.loan.interest_mode !== 'opening_balance_rate') {
@@ -242,7 +262,14 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   }
   const previous = c.finance.cost_assumption;
   if (costMode === 'total') {
-    result.finance.cost_assumption = { mode: costMode, total: costEvidence('cost_total', '금융비용 총액', previous?.mode === 'total' ? previous.total : null) };
+    const allocMethod = draft.months.length
+      ? (draft.allocationMethod ?? (previous?.mode === 'total' ? previous.allocation_method : undefined))
+      : undefined;
+    result.finance.cost_assumption = {
+      mode: costMode,
+      total: costEvidence('cost_total', '금융비용 총액', previous?.mode === 'total' ? previous.total : null),
+      ...(allocMethod ? { allocation_method: allocMethod } : {}),
+    };
   } else if (costMode === 'range') {
     const lower = costEvidence('cost_lower', '금융비용 하한', previous?.mode === 'range' ? previous.lower : null);
     const upper = costEvidence('cost_upper', '금융비용 상한', previous?.mode === 'range' ? previous.upper : null);
@@ -493,10 +520,10 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
-  view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
+  view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
   onSelectMonth?: (month: string | null) => void;
   onDraftPreview?: (draft: ScheduleDraft | null) => void;
@@ -506,14 +533,14 @@ export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, pr
 }) {
   const context = scheduleContext(session.view.request);
   return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, selectedMonth = null, onSelectMonth, onDraftPreview }: {
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: {
   context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
-  view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
+  view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
   onSelectMonth?: (month: string | null) => void;
   onDraftPreview?: (draft: ScheduleDraft | null) => void;
@@ -522,7 +549,11 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   }) => void;
 }) {
   const [initialDraft] = useState(() => scheduleDraft(context));
-  const [draft, setDraft] = useState(initialDraft);
+  const [draft, setDraft] = useState<ScheduleDraft>(() => (
+    view !== 'profit' && initialDraft.costMode === 'total' && !initialDraft.allocationMethod
+      ? { ...initialDraft, allocationMethod: 'cumulative_deficit' }
+      : initialDraft
+  ));
   const [start, setStart] = useState(draft.months[0] ?? ''); const [end, setEnd] = useState(draft.months.at(-1) ?? '');
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
@@ -555,6 +586,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const costMode = draft.costMode ?? (context.finance.schedule.length ? 'monthly' : 'unknown');
   const dirty = start !== (initialDraft.months[0] ?? '') || end !== (initialDraft.months.at(-1) ?? '') ||
     draft.costMode !== initialDraft.costMode ||
+    draft.allocationMethod !== initialDraft.allocationMethod ||
     activeMode !== (initialDraft.interestMode ?? context.finance.loan.interest_mode) ||
     draft.months.join() !== initialDraft.months.join() ||
     JSON.stringify(draft.payments) !== JSON.stringify(initialDraft.payments) ||
@@ -598,9 +630,35 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const input = (key: string, label: string, type = 'number', step = '1', required = true) => type==='number' ? <GroupedNumberInput aria-label={label} decimals={step.includes('.')?step.split('.')[1].length:0} required={required} value={draft.values[key] ?? ''} onRawChange={value=>change(key,value)}/> : <input aria-label={label} type={type} required={required} value={draft.values[key] ?? ''} onChange={e=>change(key,e.target.value)}/>;
   const activeFlowFields = flowFieldsFor(activeMode);
   const setCostMode = (mode: FinanceCostAssumption['mode']) => {
-    setDraft(d => ({ ...d, costMode: mode, ...(mode === 'monthly' ? { interestMode: 'explicit_schedule' as const } : {}) }));
+    setDraft(d => ({ ...d, costMode: mode, ...(mode === 'monthly' ? { interestMode: 'explicit_schedule' as const, allocationMethod: undefined } : {}) }));
     setConfirmed(false); setError('');
   };
+  const savedCostAssumption = context.finance.cost_assumption;
+  const hasSavedTotalCost = savedCostAssumption?.mode === 'total' && savedCostAssumption.total !== null;
+  const allocationChoice: 'cumulative_deficit' | 'uniform' | 'manual' =
+    costMode === 'monthly'
+      ? 'manual'
+      : (draft.allocationMethod ?? 'cumulative_deficit');
+  const changeAllocationChoice = (choice: 'cumulative_deficit' | 'uniform' | 'manual') => {
+    if (choice === 'manual') {
+      setDraft(d => ({ ...d, costMode: 'monthly', interestMode: 'explicit_schedule', allocationMethod: undefined }));
+    } else if (hasSavedTotalCost) {
+      setDraft(d => ({ ...d, costMode: 'total', allocationMethod: choice }));
+    } else {
+      setDraft(d => ({ ...d, costMode: initialDraft.costMode, allocationMethod: choice }));
+    }
+    setError('');
+  };
+  const savedTotalAmount = savedCostAssumption?.mode === 'total' ? savedCostAssumption.total?.value ?? null : null;
+  const totalCostSummary = savedCostAssumption?.mode === 'total' && savedTotalAmount != null
+    ? `${displayEok(savedTotalAmount)}억원`
+    : savedCostAssumption?.mode === 'range' && savedCostAssumption.lower && savedCostAssumption.upper
+      ? `${displayEok(savedCostAssumption.lower.value)}~${displayEok(savedCostAssumption.upper.value)}억원 (범위)`
+      : savedCostAssumption?.mode === 'excluded'
+        ? '검토 제외'
+        : costMode === 'monthly'
+          ? '직접 입력'
+          : '미확인';
   const changePattern = (pattern: string) => {
     if (pattern === 'beta') {
       if (!betaMode && draft.months.some(m => (draft.values[`payment.${m}`] ?? '') !== '') &&
@@ -673,7 +731,11 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         return {value, note, unit:'KRW' as const, status:'assumed' as const, as_of:old?.value === value && old.note === note ? old.as_of : new Date().toISOString().slice(0,10)};
       };
       let assumption: FinanceCostAssumption;
-      if (mode === 'total') assumption = {mode,total:amount('cost_total','금융비용 총액',previous?.mode === 'total' ? previous.total : null)};
+      if (mode === 'total') assumption = {
+        mode,
+        total: amount('cost_total','금융비용 총액',previous?.mode === 'total' ? previous.total : null),
+        ...(previous?.mode === 'total' && previous.allocation_method ? { allocation_method: previous.allocation_method } : {}),
+      };
       else if (mode === 'range') {
         const lower = amount('cost_lower','금융비용 하한',previous?.mode === 'range' ? previous.lower : null), upper = amount('cost_upper','금융비용 상한',previous?.mode === 'range' ? previous.upper : null);
         if (lower.value > upper.value) throw Error('금융비용 상한은 하한 이상이어야 합니다.');
@@ -856,10 +918,10 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table pf-allocation-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key} scope="col">{row.key === 'receipt' ? (draft.payments === undefined ? '분양대금 수납' : '상가 수납') : '공사비 지급'} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody><tfoot><tr><th scope="row">합계</th>{allocationRows(context).map(row => <td key={row.key}>{allocationTotal(row.key)}</td>)}</tr></tfoot></table></div>}</>}
       </div>
       </section></>}
-      <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>{view === 'profit' ? '금융비용' : '자금 조건'}</span></h4>
+      <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>금융비용</span></h4>
+      {view === 'profit' ? <>
       <div className="fields">
-        {view !== 'profit' && <label>기초 현금 (원){input('opening_cash','기초 현금 (원)','number','1',false)}</label>}
-        {view !== 'cashflow' && <label>금융비용 입력 방식
+        <label>금융비용 입력 방식
           <select value={costMode} onChange={e => setCostMode(e.target.value as FinanceCostAssumption['mode'])}>
             <option value="unknown">미확인</option>
             <option value="excluded">검토 범위에서 제외</option>
@@ -867,41 +929,50 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
             <option value="range">하한·상한 가정</option>
             <option value="monthly">월별 명시 일정</option>
           </select>
-        </label>}
-        {view !== 'cashflow' && costMode === 'total' && <>
+        </label>
+        {costMode === 'total' && <>
           <label>금융비용 총액 (원){input('cost_total', '금융비용 총액 (원)')}</label>
           <label>총액 가정 출처{input('cost_total_source', '총액 가정 출처', 'text')}</label>
         </>}
-        {view !== 'cashflow' && costMode === 'range' && <>
+        {costMode === 'range' && <>
           <label>금융비용 하한 (원){input('cost_lower', '금융비용 하한 (원)')}</label>
           <label>하한 가정 출처{input('cost_lower_source', '하한 가정 출처', 'text')}</label>
           <label>금융비용 상한 (원){input('cost_upper', '금융비용 상한 (원)')}</label>
           <label>상한 가정 출처{input('cost_upper_source', '상한 가정 출처', 'text')}</label>
         </>}
-        {view !== 'profit' && costMode === 'monthly' && <label>이자 산정 방식
-          <select aria-label="이자 산정 방식" value={activeMode} onChange={e => {
-            const nextMode = e.target.value as 'opening_balance_rate' | 'explicit_schedule';
-            if (nextMode === 'opening_balance_rate') return;
-            setDraft(d => ({ ...d, interestMode: nextMode }));
-            setError('');
-          }}>
-            <option value="explicit_schedule">월별 명시 가정 (지급 이자 직접 입력)</option>
-            <option value="opening_balance_rate" disabled>월초 잔액 기준 (차입 일정 제거로 이자 미산정)</option>
-          </select>
-        </label>}
       </div>
-      {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요. 금융비용을 반영한 월별 자금수지는 월별 명시 일정이 필요합니다.</p>}
+      {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요.</p>}
       {(costMode === 'unknown' || costMode === 'excluded') && <p>일반분양 수입과 직접공사비가 확보되면 금융비용 전 부분 수지를 산정합니다.</p>}
-      {view === 'profit' && costMode === 'monthly' && <button type="button" className="pf-inline-action" onClick={() => { setDraft(initialDraft); onDirtyChange?.(false); onOpenCashflow?.(); }}>자금수지에서 월별 일정 설정 ↗</button>}
-      {view !== 'profit' && costMode !== 'monthly' && <div className="pf-monthly-enable-row"><label className="pf-monthly-enable"><input type="checkbox" checked={false} disabled={!draft.months.length} onChange={() => setCostMode('monthly')} /> 월별 금융비용 직접 입력</label><RegulationTooltip label="안내" description="선택 시 기존 기간 전체 총액·범위 금융비용 가정을 대체하고 월별 이자·수수료를 직접 입력합니다." footnote={null} /></div>}
-      {view !== 'profit' && <h4>월별 이자·수수료</h4>}
-      {view !== 'profit' && costMode !== 'monthly' && <p className="muted">{draft.months.length ? '월별 입력을 사용하려면 위 조건을 선택하세요.' : '사업기간 입력 필요'}</p>}
-      {view !== 'profit' && costMode === 'monthly' && <><p>{activeMode === 'opening_balance_rate'
-        ? '월초 차입잔액 기준 이자 모드는 제거된 차입·상환 일정에 의존하므로 이자와 차입 후 현금흐름을 산정하지 않습니다. 이자·수수료를 반영하려면 위에서 월별 명시 가정으로 전환해 월별 금액을 입력하세요.'
-        : '명시된 월별 이자·수수료와 보유 현금 기준으로 현금흐름을 계산합니다.'}</p>
-      <div ref={financeTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
+      {costMode === 'monthly' && <button type="button" className="pf-inline-action" onClick={() => { setDraft(initialDraft); onDirtyChange?.(false); onOpenCashflow?.(); }}>자금수지에서 월별 일정 설정 ↗</button>}
+      </> : <>
+      <div className="pf-fin-summary">
+        <div className="pf-fin-summary-row">
+          <span>금융비용 총액</span>
+          <strong title={savedTotalAmount != null ? exactWon(savedTotalAmount) : undefined}>{totalCostSummary}</strong>
+        </div>
+        {onOpenProfitFinanceCost && <button type="button" className="pf-inline-action" onClick={onOpenProfitFinanceCost}>사업성 분석에서 설정 ↗</button>}
+      </div>
+      <div className="fields">
+        <label>금융비용 배분 방식
+          <select aria-label="금융비용 배분 방식" value={allocationChoice} onChange={e => changeAllocationChoice(e.target.value as 'cumulative_deficit' | 'uniform' | 'manual')}>
+            <option value="cumulative_deficit">누적 자금 부족액 연동</option>
+            <option value="uniform">균등 배분</option>
+            <option value="manual">직접 입력</option>
+          </select>
+        </label>
+      </div>
+      {allocationChoice !== 'manual' && !hasSavedTotalCost && <p className="muted">
+        {savedCostAssumption?.mode === 'range'
+          ? '범위 가정은 단일 총액으로 자동 배분하지 않습니다. 사업성 분석에서 총액을 설정하거나 직접 입력을 선택하세요.'
+          : savedCostAssumption?.mode === 'excluded'
+            ? '금융비용이 검토 범위에서 제외되어 있습니다. 사업성 분석에서 총액을 설정하거나 직접 입력을 선택하세요.'
+            : '사업성 분석에서 금융비용 총액을 설정하면 자동 배분됩니다. 직접 입력으로 월별 입력도 가능합니다.'}
+      </p>}
+      <p className="muted">기초 현금 0원 · 사업단위 시뮬레이션 배분 가정입니다. 실제 대출 약정·이자 산정과 다릅니다.</p>
+      {allocationChoice === 'manual' && (draft.months.length ? <div ref={financeTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
         <thead><tr><th scope="col">계산 월</th>{activeFlowFields.map(([key,label]) => <th scope="col" key={key}>{label} (원)</th>)}</tr></thead>
-        <tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div></>}
+        <tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div> : <p className="muted">사업기간 입력 필요</p>)}
+      </>}
       </section>
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">

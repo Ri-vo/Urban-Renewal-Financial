@@ -12,8 +12,8 @@ import {
 const L = 76;
 const R = 18;
 
-const financingOutflow = (p: CashFlowPoint) => (p.interestPaid ?? 0) + (p.feesPaid ?? 0);
-const hasFinancing = (p: CashFlowPoint) => p.interestPaid != null || p.feesPaid != null;
+const financingOutflow = (p: CashFlowPoint) => p.financingCost ?? ((p.interestPaid ?? 0) + (p.feesPaid ?? 0));
+const hasFinancing = (p: CashFlowPoint) => p.financingCost != null || p.interestPaid != null || p.feesPaid != null;
 const formatPct = (v: number | null) => (v === null ? '미확인' : `${Number(v.toFixed(2)).toLocaleString('ko-KR')}%`);
 
 function stateBadge(model: CashFlowWorkspaceModel): { label: string; tone: 'ready' | 'partial' | 'stale' | 'muted' } {
@@ -62,7 +62,8 @@ export function CashFlowWorkspaceChart({
   const selectedIdx = selectedMonth ? months.indexOf(selectedMonth) : -1;
   const activePoint = showChart && activeIdx >= 0 ? series[activeIdx] ?? null : null;
 
-  const hasFinancingBars = isMonetary && series.some(hasFinancing);
+  const isCommonExpenditure = isAllocation && model.allocationMeta?.expenditureDenominator === 'total_expenditure';
+  const hasFinancingBars = (isMonetary || isCommonExpenditure) && series.some(hasFinancing);
   const hasDeficit = isMonetary && series.some(p => (p.cashDeficit ?? 0) > 0);
 
   // Compact schedule timeline band above the chart sharing the exact L..W-R coordinate system
@@ -82,7 +83,7 @@ export function CashFlowWorkspaceChart({
     const posMax = Math.max(0, ...series.map(p => Math.max(p.positive ?? 0, isMonetary ? (p.cumulativeBalance ?? 0) : 0)));
     const negMin = Math.min(
       0,
-      ...series.map(p => Math.min(-((p.negative ?? 0) + (isMonetary ? financingOutflow(p) : 0)), isMonetary ? (p.cumulativeBalance ?? 0) : 0)),
+      ...series.map(p => Math.min(-((p.negative ?? 0) + ((isMonetary || isCommonExpenditure) ? financingOutflow(p) : 0)), isMonetary ? (p.cumulativeBalance ?? 0) : 0)),
     );
     const fallbackHi = isMonetary ? 1e8 : 10;
     yGrid = axisTicks(negMin, posMax === 0 && negMin === 0 ? fallbackHi : Math.max(posMax, isMonetary ? 0 : 1));
@@ -119,7 +120,7 @@ export function CashFlowWorkspaceChart({
             {!(model.isStale && model.staleReason) && <span className={`pf-cf-badge is-${badge.tone}`}>{badge.label}</span>}
           </div>
           <span className="pf-chart-unit">
-            {isMonetary ? '단위: 억원' : isAllocation ? '단위: 배분 비중 (%)' : count > 0 ? `사업기간 ${count}개월` : ''}
+            {isMonetary ? '단위: 억원' : isCommonExpenditure ? '단위: 지출 합계 기준 비중 (%)' : isAllocation ? '단위: 배분 비중 (%)' : count > 0 ? `사업기간 ${count}개월` : ''}
           </span>
         </div>
 
@@ -231,7 +232,7 @@ export function CashFlowWorkspaceChart({
                     const geo = monthBandGeometry(i, count, L, R, W);
                     const bx = geo.center - geo.barWidth / 2;
                     const dim = activeIdx >= 0 && activeIdx !== i;
-                    const finOut = isMonetary && hasFinancing(p) ? financingOutflow(p) : 0;
+                    const finOut = (isMonetary || isCommonExpenditure) && hasFinancing(p) ? financingOutflow(p) : 0;
                     const negVal = p.negative ?? 0;
                     const payBottom = yPos(-negVal);
                     return (
@@ -243,7 +244,7 @@ export function CashFlowWorkspaceChart({
                           <rect x={bx} y={zeroY} width={geo.barWidth} height={Math.max(1, payBottom - zeroY)} rx={1.5} fill="#9e7b66" opacity={dim ? 0.6 : 0.88} data-bar={isMonetary ? 'payments' : 'payment-pct'} data-month={p.month} />
                         )}
                         {finOut > 0 && (
-                          <rect x={bx} y={payBottom} width={geo.barWidth} height={Math.max(1, yPos(-(negVal + finOut)) - payBottom)} rx={1.5} fill="#c96f4b" opacity={dim ? 0.6 : 0.95} data-bar="financing" data-month={p.month} />
+                          <rect x={bx} y={payBottom} width={geo.barWidth} height={Math.max(1, yPos(-(negVal + finOut)) - payBottom)} rx={1.5} fill="#c96f4b" opacity={dim ? 0.6 : 0.95} data-bar={isMonetary ? 'financing' : 'financing-pct'} data-month={p.month} />
                         )}
                       </g>
                     );
@@ -328,9 +329,9 @@ export function CashFlowWorkspaceChart({
             {showChart && (
               <div className="pf-cf-legend">
                 <span><i className="sw-receipt" />{isMonetary ? '월별 수납 (+)' : isInstallments ? '일반분양 납부 비중 (%)' : '수납 배분 (%)'}</span>
-                <span><i className="sw-payment" />{isMonetary ? '공사비 지급 (−)' : '공사비 지급 배분 (%)'}</span>
-                {hasFinancingBars && <span><i className="sw-finance" />이자·수수료 (−)</span>}
-                {isMonetary && <span><i className="sw-line" />{isPartial ? '금융비용 전 누적 사업현금흐름' : '월말 자금잔액'}</span>}
+                <span><i className="sw-payment" />{isMonetary ? '공사비 지급 (−)' : isCommonExpenditure ? '직접공사비 비중 (−, 지출 합계 기준)' : '공사비 지급 배분 (%)'}</span>
+                {hasFinancingBars && <span><i className="sw-finance" />{isMonetary ? '금융비용 (−)' : '금융비용 비중 (−, 지출 합계 기준)'}</span>}
+                {isMonetary && <span><i className="sw-line" />{isPartial ? '금융비용 전 누적 사업현금흐름' : '누적 사업현금흐름'}</span>}
                 {hasDeficit && <span><i className="sw-shortage" />자금부족 구간</span>}
                 {isAllocation && model.allocationMeta && (
                   <span className="pf-cf-legend-note">
@@ -344,7 +345,7 @@ export function CashFlowWorkspaceChart({
               <p className="pf-chart-note">
                 {isPartial
                   ? '0원 기준선 · 실선은 금융비용 전 누적 사업현금흐름입니다.'
-                  : '0원 기준선 · 막대는 월별 현금유출입, 실선은 월말 자금잔액(미충당 부족액은 음수)입니다.'}
+                  : '0원 기준선 · 기초 현금 0원 가정 · 막대는 월별 현금유출입, 실선은 누적 사업현금흐름(실제 계좌 잔액 아님, 부족액은 음수)입니다.'}
               </p>
             )}
             {model.limitations.map(note => <p key={note} className="pf-cf-limitation" role="status">{note}</p>)}
@@ -368,11 +369,14 @@ export function CashFlowWorkspaceChart({
                     </dd>
                   </div>
                   <div>
-                    <dt>{isMonetary ? '공사비 지급' : '공사비 지급 배분'}</dt>
+                    <dt>{isMonetary ? '공사비 지급' : isCommonExpenditure ? '직접공사비 비중 (지출 합계 기준)' : '공사비 지급 배분'}</dt>
                     <dd title={isMonetary && activePoint.negative != null ? exactWon(activePoint.negative) : undefined}>
                       {isMonetary ? `${displayEok(activePoint.negative)}억원` : formatPct(activePoint.negative)}
                     </dd>
                   </div>
+                  {isMonetary && activePoint.interestPaid == null && activePoint.feesPaid == null && activePoint.financingCost != null && (
+                    <div><dt>금융비용</dt><dd title={exactWon(activePoint.financingCost)}>{displayEok(activePoint.financingCost)}억원</dd></div>
+                  )}
                   {isMonetary && activePoint.interestPaid != null && (
                     <div><dt>이자</dt><dd title={exactWon(activePoint.interestPaid)}>{displayEok(activePoint.interestPaid)}억원</dd></div>
                   )}
@@ -381,11 +385,14 @@ export function CashFlowWorkspaceChart({
                   )}
                   {isMonetary && (
                     <div>
-                      <dt>{isPartial ? '금융비용 전 누적 사업현금흐름' : (activePoint.cumulativeBalance ?? 0) < 0 ? '미충당 자금부족액' : '월말 자금잔액'}</dt>
+                      <dt>{isPartial ? '금융비용 전 누적 사업현금흐름' : (activePoint.cumulativeBalance ?? 0) < 0 ? '누적 자금부족액' : '누적 사업현금흐름'}</dt>
                       <dd className={(activePoint.cumulativeBalance ?? 0) < 0 ? 'cv-negative' : undefined} title={exactWon(activePoint.cumulativeBalance)}>
                         {displayEok(activePoint.cumulativeBalance)}억원
                       </dd>
                     </div>
+                  )}
+                  {isCommonExpenditure && activePoint.financingCost != null && (
+                    <div><dt>금융비용 비중 (지출 합계 기준)</dt><dd>{formatPct(activePoint.financingCost)}</dd></div>
                   )}
                   {isAllocation && activePoint.interestInput != null && (
                     <div><dt>이자 (입력 가정)</dt><dd title={exactWon(activePoint.interestInput)}>{exactWon(activePoint.interestInput)}</dd></div>

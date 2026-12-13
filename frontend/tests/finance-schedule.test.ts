@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { register } from 'node:module';
 import { readFileSync } from 'node:fs';
 import type { ReviewRequest } from '../src/contracts';
-import { applyManagementFinance } from '../src/features/project-management/ManagementEditors';
-import { compositionInputs } from '../src/features/finance/FinanceAssumptionForm';
-import { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks, addMonthsToYearMonth, retainedDurations } from '../src/features/finance/FinanceScheduleEditor';
+
+register('data:text/javascript,' + encodeURIComponent(
+  'export async function load(u, c, n) { if (u.endsWith(".css")) return { format: "module", source: "export default {};", shortCircuit: true }; return n(u, c); }',
+));
+const { applyManagementFinance } = await import('../src/features/project-management/ManagementEditors');
+const { compositionInputs } = await import('../src/features/finance/FinanceAssumptionForm');
+const { applySchedule, periodRange, scheduleContext, scheduleDraft, flowFields, fillNewMonthBlanks, addMonthsToYearMonth, retainedDurations } = await import('../src/features/finance/FinanceScheduleEditor');
 function fixture(): ReviewRequest {
   const r = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
   r.budget.coverage = 'partial';
@@ -25,6 +30,7 @@ test('whole-period assumptions preserve stored monthly evidence across mode chan
   const original = scheduleContext(request)!.finance.schedule;
   const draft = scheduleDraft(scheduleContext(request)!);
   draft.costMode = 'total';
+  draft.allocationMethod = 'cumulative_deficit';
   draft.values.cost_total = '0';
   draft.values.cost_total_source = '초기 수주 가정';
   assert.throws(() => applySchedule(request, draft, false), /확인/);
@@ -32,9 +38,11 @@ test('whole-period assumptions preserve stored monthly evidence across mode chan
   assert.deepEqual(total.finance.schedule, original);
   assert.equal(total.finance.cost_assumption?.mode, 'total');
   assert.equal(total.finance.cost_assumption?.mode === 'total' && total.finance.cost_assumption.total?.value, 0);
+  assert.equal(total.finance.cost_assumption?.mode === 'total' && total.finance.cost_assumption.allocation_method, 'cumulative_deficit');
   const restored = scheduleDraft(total);
   assert.equal(restored.values.cost_total, '0');
   assert.equal(restored.values.cost_total_source, '초기 수주 가정');
+  assert.equal(restored.allocationMethod, 'cumulative_deficit');
   restored.costMode = 'range';
   Object.assign(restored.values, { cost_lower: '10', cost_upper: '9', cost_lower_source: '하한 근거', cost_upper_source: '상한 근거' });
   assert.throws(() => applySchedule(request, restored, true), /상한은 하한 이상/);
@@ -66,19 +74,20 @@ test('month expansion preserves existing amounts and independent allocations; ne
   assert.throws(()=>applySchedule(r,d,true),/배분 비중/);
   assert.deepEqual(r.scenario.periods,['2026-11','2026-12','2027-01']);
 });
-test('extended period explicitly updates all allocations, matching schedule, opening date and every cost scope',()=>{
+test('extended period updates allocations, schedule, opening date, and mirrors zero assumed opening cash',()=>{
   const r=fixture(); const c=scheduleContext(r)!; const d=scheduleDraft(c); d.months=periodRange('2026-11','2027-02');
   const allocationKeys=Object.keys(d.values).filter(k=>k.endsWith('.2026-11')).map(k=>k.slice(0,-8));
   for(const key of allocationKeys) d.values[`${key}.2027-02`]='0';
   for(const [key] of flowFields) d.values[`2027-02.${key}`]='0';
-  d.values.opening_cash='1000000000';
   const changed=applySchedule(r,d,true); const after=scheduleContext(changed)!;
   assert.equal(after.finance.schedule.length,4);
   assert.equal(after.finance.schedule[3].fees_paid.value,0);
   assert.equal(after.finance.schedule[3].fees_paid.status,'assumed');
   assert.equal(after.finance.schedule[3].interest_paid?.value,0);
-  assert.equal(after.finance.opening_cash.value,1000000000);
-  assert.equal(after.scenario.opening_cash_krw,1000000000);
+  assert.equal(after.finance.opening_cash.value,0);
+  assert.equal(after.finance.opening_cash.status,'assumed');
+  assert.equal(after.finance.opening_cash.source_ref,undefined);
+  assert.equal(after.scenario.opening_cash_krw,0);
   assert.equal(after.finance.opening_balance_date,'2026-11-01');
   for(const entry of Object.values(after.semantic_scope.cost_finance)) assert.deepEqual(entry.periods,d.months);
   assert.throws(()=>applySchedule(r,d,false),/확인/);
@@ -86,12 +95,12 @@ test('extended period explicitly updates all allocations, matching schedule, ope
 test('exact decimal weights, blanks kept unknown and unsafe won inputs fail instead of becoming zero or silently normalized',()=>{
   const r=fixture(); const d=scheduleDraft(scheduleContext(r)!);
   d.values['receipt.2026-11']='0.100001'; assert.throws(()=>applySchedule(r,d,true),/합은 1/);
-  d.values['receipt.2026-11']='0.1'; d.values.opening_cash='9007199254740992'; assert.throws(()=>applySchedule(r,d,true),/정수 금액/);
-  d.values.opening_cash='';
+  d.values['receipt.2026-11']='0.1'; d.values['2026-12.fees_paid']='9007199254740992'; assert.throws(()=>applySchedule(r,d,true),/정수 금액/);
   d.values['2026-12.fees_paid']='';
-  const updated=applySchedule(r,d,true) as unknown as { finance: { opening_cash: { value: unknown; status: string }; schedule: Array<{ fees_paid: { value: unknown; status: string } }> } };
-  assert.equal(updated.finance.opening_cash.value,null);
-  assert.equal(updated.finance.opening_cash.status,'unknown');
+  const updated=applySchedule(r,d,true) as unknown as { finance: { opening_cash: { value: unknown; status: string }; schedule: Array<{ fees_paid: { value: unknown; status: string } }> }; scenario: { opening_cash_krw: unknown } };
+  assert.equal(updated.finance.opening_cash.value,0);
+  assert.equal(updated.finance.opening_cash.status,'assumed');
+  assert.equal(updated.scenario.opening_cash_krw,0);
   assert.equal(updated.finance.schedule[1].fees_paid.value,null);
   assert.equal(updated.finance.schedule[1].fees_paid.status,'unknown');
 });

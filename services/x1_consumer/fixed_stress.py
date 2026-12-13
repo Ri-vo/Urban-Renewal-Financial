@@ -137,7 +137,7 @@ def metrics(result):
                 additional_funding_required=economics['additional_funding_required'],
                 remaining_funds=economics['remaining_funds'],
                 finance_cost=economics['finance_cost'],
-                interest_paid=sum(r['interest_paid'] for r in rows),
+                interest_paid=sum(r['interest_paid'] for r in rows) if all(r.get('interest_paid') is not None for r in rows) else None,
                 first_shortfall_month=first['month'] if first else None,
                 first_shortfall_amount=first['cash_deficit'] if first else 0,
                 maximum_cash_deficit=result['maximum_cash_deficit'],

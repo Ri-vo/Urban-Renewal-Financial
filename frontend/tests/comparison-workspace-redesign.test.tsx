@@ -213,10 +213,39 @@ test('buildAssumptionDiff distinguishes unverified, identical, calculation input
   const unverified = buildAssumptionDiff({ baselineRequest: null, alternativeRequest: baseReq });
   assert.equal(unverified.state, 'unverified');
 
-  // Identical requests report empty rows.
-  const identical = buildAssumptionDiff({ baselineRequest: baseReq, alternativeRequest: structuredClone(baseReq) });
-  assert.equal(identical.state, 'verified');
-  assert.equal(identical.rows.length, 0);
+  // Preview before server comparison never claims all conditions are identical.
+  const previewSame = buildAssumptionDiff({ baselineRequest: baseReq, alternativeRequest: structuredClone(baseReq) });
+  assert.equal(previewSame.state, 'preview');
+  assert.equal(previewSame.rows.length, 0);
+
+  // Verified identical comparison returns state='verified' with empty rows.
+  const verifiedSame = buildAssumptionDiff({ baselineRequest: baseReq, alternativeRequest: structuredClone(baseReq), changedInputPaths: [] });
+  assert.equal(verifiedSame.state, 'verified');
+  assert.equal(verifiedSame.rows.length, 0);
+
+  // C2: Assumed total GFA changes are detected canonically.
+  const assumedGfaBase = makeRequest(req => {
+    req.plan.areas.observed_total_gfa_m2 = null;
+    req.plan.areas.assumed_total_gfa_m2 = '95000';
+  });
+  const assumedGfaAlt = makeRequest(req => {
+    req.plan.areas.observed_total_gfa_m2 = null;
+    req.plan.areas.assumed_total_gfa_m2 = '104500';
+  });
+  const gfaDiff = buildAssumptionDiff({ baselineRequest: assumedGfaBase, alternativeRequest: assumedGfaAlt });
+  const gfaRow = gfaDiff.rows.find(r => r.key === 'total_gfa');
+  assert.ok(gfaRow);
+  assert.equal(gfaRow.baseline, '95,000㎡');
+  assert.equal(gfaRow.alternative, '104,500㎡');
+  assert.equal(gfaRow.delta, '+9,500㎡ (+10.0%)');
+
+  // C3: finance.schedule change is classified separately from finance.cost_assumption.
+  const schedAlt = makeRequest(req => {
+    req.finance.schedule = [{ month: '2026-01', interest_paid: { value: 100000000 }, fees_paid: { value: 0 } }];
+  });
+  const schedDiff = buildAssumptionDiff({ baselineRequest: baseReq, alternativeRequest: schedAlt });
+  assert.ok(schedDiff.rows.some(r => r.key === 'finance_schedule' && r.label === '월별 이자·수수료 일정' && r.delta === '일정 변경'));
+  assert.ok(!schedDiff.rows.some(r => r.key === 'finance_cost_assumption'));
 
   // Changed rate, price, reference rate, and missing -> present (must not treat missing as 0 or divide by 0).
   const altReq = makeRequest(req => {
@@ -238,7 +267,6 @@ test('buildAssumptionDiff distinguishes unverified, identical, calculation input
     ],
   });
   assert.equal(diff.state, 'verified');
-  assert.equal(diff.source, 'comparison');
 
   const rateRow = diff.rows.find(r => r.key === 'construction_rate');
   assert.ok(rateRow);
@@ -253,7 +281,7 @@ test('buildAssumptionDiff distinguishes unverified, identical, calculation input
   assert.equal(totalRow.alternative, '2,200억 원');
   assert.equal(totalRow.delta, '—');
 
-  const priceRow = diff.rows.find(r => r.key === 'price_row:r1');
+  const priceRow = diff.rows.find(r => r.key.startsWith('price:r1'));
   assert.ok(priceRow);
   assert.equal(priceRow.label, '일반분양가 · 59A');
   assert.equal(priceRow.baseline, '8억 원');
@@ -371,11 +399,12 @@ test('ScenarioComparison renders redesigned full-width layout with targets, diff
     onOpenDecision() {},
   }));
 
-  // 1. Target identity distinguishes same plan version via scenario version & run hash.
+  // 1. Target identity uses version info without internal run hashes or misleading baseline navigation (C4).
   assert.match(html, /시나리오 v1/);
   assert.match(html, /시나리오 v2/);
-  assert.match(html, /Run #111111/);
-  assert.match(html, /Run #222222/);
+  assert.doesNotMatch(html, /Run #111111/);
+  assert.doesNotMatch(html, /조건 확인 →/);
+  assert.match(html, /현재 조건으로 기준안 갱신/);
   assert.match(html, /사업성 조건 →/);
   assert.match(html, /자금 일정 →/);
   assert.match(html, /물량 편집 →/);
@@ -387,13 +416,13 @@ test('ScenarioComparison renders redesigned full-width layout with targets, diff
   assert.match(html, /2,200,000원\/㎡/);
   assert.match(html, /\+200,000원\/㎡ \(\+10\.0%\)/);
 
-  // 3. Key metrics & labels in 억 원 with exact KRW tooltips.
+  // 3. No standalone KPI cards (C5); labels in 억 원 with exact KRW tooltips.
+  assert.doesNotMatch(html, /pf-cmp-kpi/);
   assert.match(html, /단위: 억 원/);
   assert.match(html, /비교 결과 · 억 원/);
   assert.match(html, /<th scope="col">증감<\/th>/);
   assert.doesNotMatch(html, /차이 \(대안 − 기준안\)/);
   assert.doesNotMatch(html, /기준안과 대안 비교 \(원\)/);
-  assert.match(html, /2,200억 원/);
   assert.match(html, /title="220,000,000,000원"/);
 
   // 4. Visual comparisons & collapsible monthly detail.
@@ -432,6 +461,8 @@ test('ScenarioComparison hides stale results when draftBlocked or comparison is 
     onCompare() {},
   }));
   assert.match(staleHtml, /적용되지 않은 입력 변경이 있습니다/);
-  assert.match(staleHtml, /변경된 조건 없음/);
+  assert.match(staleHtml, /주요 변경 조건 미리보기/);
+  assert.match(staleHtml, /확인된 주요 변경 조건 없음/);
+  assert.doesNotMatch(staleHtml, /변경된 조건 없음/);
   assert.doesNotMatch(staleHtml, /비교 결과 · 억 원/);
 });

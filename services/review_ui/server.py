@@ -624,7 +624,8 @@ class Handler(ApiHandler):
             if has_regional_assumptions and ('catalog_id' not in body or has_rebinding):
                 raise SessionError('invalid_regional_assumption_selection')
             if 'catalog_id' in body:
-                from .project_review import adopt_regional_assumptions, build_project, inspect_project
+                from .project_review import (adopt_regional_assumptions, build_project, inspect_project,
+                                             initialize_development_plan)
                 from .selection import FIELDS
                 if (set(body) != FIELDS | {'catalog_id'}
                         or body['source_case'] != 'recorded' or body['use_fallback'] is not False
@@ -640,6 +641,8 @@ class Handler(ApiHandler):
                 context = dict(body, selected_mode='recorded', original_state=source['state'], mapping_verified=False)
                 if has_regional_assumptions:
                     adopt_regional_assumptions(source, request, regional_assumptions)
+                    # Fill newly eligible blank official fields in the new session only.
+                    request = initialize_development_plan(source, request)
                     context['regional_assumptions'] = regional_assumptions
                 if has_rebinding:
                     result = self.store().rebind(rebinding['origin_session_id'], rebinding['origin_event_version'],

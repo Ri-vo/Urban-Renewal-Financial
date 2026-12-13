@@ -538,10 +538,6 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <FinanceSafetyDisclosure session={historicalSession} current={false}/>
     </section>;
   }
-  const preFlowPeriods: BalancePeriod[] = (scopedResult?.project_cash_flow ?? []).map(row => ({
-    month: row.month, receipts: row.receipts, payments: row.payments,
-    closing_cash: row.cumulative_project_cf, cash_deficit: row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf),
-  }));
   const cashFlowModel = mode === 'cashflow'
     ? buildCashFlowWorkspaceModel({ session, historicalSession, draftPreview: scheduleDraftPreview, scheduleDirty })
     : null;
@@ -604,12 +600,6 @@ export function Finance({ session, historicalSession = null, stress = { state: '
         {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
           <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}
       </dl>}
-      {(mode === 'cashflow') && (preFlowPeriods.length > 0
-        ? <>
-          {mode === 'cashflow' && <p className="cv-tech" role="status">금융비용 전 자금수지 · 금융비용 반영을 위해 추가 일정 입력 필요{onScheduleEdit && <> <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정 입력 →</button></>}</p>}
-          <CashFlowChart periods={preFlowPeriods} title="금융 전 누적 사업현금흐름" label="금융 반영 전 (보유 현금·금융비용 제외)" />
-        </>
-        : null)}
       {mode === 'summary' && (calculatedStress || stressEnabled) && <section className="cv-surface pf-stress-summary">
         <header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
         <p>{calculatedStress ? `${stressSummaryText(calculatedStress)} · 부분 입력 기준 산정` : '가능한 항목으로 스트레스 조건을 설정해 산정할 수 있습니다.'}</p>
@@ -662,7 +652,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     </section>
     {(mode === 'summary' || mode === 'all') && session && <BudgetBreakdown session={session} />}
     <div hidden={mode !== 'cashflow' && mode !== 'all'} className="pf-cashflow">
-    {mode === 'cashflow' && cashFlowModel ? (
+    {mode === 'cashflow' && cashFlowModel ? <>
       <CashFlowWorkspaceChart
         model={cashFlowModel}
         selectedMonth={selectedMonth}
@@ -672,7 +662,14 @@ export function Finance({ session, historicalSession = null, stress = { state: '
         }}
         onScheduleEdit={onScheduleEdit}
       />
-    ) : <>
+      <LiquidityOverview current={result.periods} baseline={baselineResult?.periods} />
+      {baselineResult && onComparisonView && (
+        <div className="pf-cf-comparison-link">
+          <span>기준안 대비 월별 자금수지·잔액 비교는 시나리오 비교 화면에서 확인할 수 있습니다.</span>
+          <button type="button" className="pf-inline-action" onClick={onComparisonView}>기준·대안 자금수지 비교 →</button>
+        </div>
+      )}
+    </> : <>
       <div className="pf-chart-controls"><label>기간 <select value={chartRange} onChange={e=>{setChartRange(e.target.value);setSelectedMonth(null)}}><option value="all">전체 사업기간</option><option value="first12">초기 12개월</option><option value="last12">종료 12개월</option></select></label><label>항목 <select value={chartMetric} onChange={e=>setChartMetric(e.target.value as CashFlowMetric)}><option value="balance">누적 자금수지</option><option value="receipts">월별 수납</option><option value="payments">월별 지급</option></select></label>{onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급 일정 편집 →</button>}</div>
       <LiquidityOverview current={result.periods} baseline={baselineResult?.periods}/>
       <CashFlowChart label={baselineResult?"대안":"현재 산정 결과"} reference={baselineResult?{label:"기준안",periods:chartRange==="first12"?baselineResult.periods.slice(0,12):chartRange==="last12"?baselineResult.periods.slice(-12):baselineResult.periods}:undefined} periods={chartRange==="first12"?result.periods.slice(0,12):chartRange==="last12"?result.periods.slice(-12):result.periods} metric={chartMetric} monthOffset={chartRange==="last12"?Math.max(0,result.periods.length-12):0} title={chartMetric==="balance"?"월별 누적 자금수지":chartMetric==="receipts"?"월별 수납":"월별 지급"} selectedMonth={selectedMonth} onSelect={month => { setSelectedMonth(month); if (result.periods.findIndex(period => period.month === month) >= 12) setAllMonths(true); }} />

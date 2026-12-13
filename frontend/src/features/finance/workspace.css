@@ -637,11 +637,10 @@
 .peak-app .pf-cf-empty-head { display:grid; gap:4px; padding:16px; border-radius:8px; background:#f8f5f1; }
 .peak-app .pf-cf-empty-head strong { font-size:15px; color:#26251e; }
 .peak-app .pf-cf-empty-head p { margin:0; font-size:13px; }
-.peak-app .pf-cf-readiness-list { display:grid; gap:6px; border-top:1px solid #ece9e3; padding-top:10px; font-size:13px; }
-.peak-app .pf-cf-readiness-list > div { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .peak-app .pf-cf-missing-details { font-size:12px; color:#5f5e56; }
 .peak-app .pf-cf-missing-details ul { margin:6px 0 0; padding-left:18px; display:grid; gap:3px; }
 .peak-app .pf-cf-empty-actions { display:flex; justify-content:flex-end; }
+.peak-app .pf-cf-comparison-link { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:8px 12px; border-radius:8px; background:#f5f3ef; font-size:12px; color:#5f5e56; }
 
 .peak-app .pf-cf-svg { width:100%; height:auto; display:block; overflow:visible; }
 .peak-app .pf-cf-svg [role="button"] { cursor:pointer; }

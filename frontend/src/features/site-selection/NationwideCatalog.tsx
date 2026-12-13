@@ -521,7 +521,7 @@ export function NationwideCatalog({ api, active, projects, projectFailed, regist
     }}>
       <div className="atlas-search-line">
         <input type="search" aria-label="사업명, 지역, 주소 또는 PNU 검색"
-          placeholder="사업명, 지역, 주소 또는 PNU"
+          placeholder="사업명·주소"
           value={searchText} maxLength={120}
           onChange={event => setSearchText(event.target.value)} />
         <button type="submit" className="primary">검색</button>

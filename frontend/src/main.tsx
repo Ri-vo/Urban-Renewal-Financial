@@ -251,6 +251,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
+  const initialCostReference = useRef<ReviewRequest | undefined>(liveReview?.initialCostReference);
   const baselinePlan = useRef<BaselinePlan | null>(
     liveReview?.quantityBaseline ??
       (liveReview?.baseline ? capturePlan(liveReview.session, liveReview.baseline) : null),
@@ -265,7 +266,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      quantityBaseline: baselinePlan.current, screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
+      quantityBaseline: baselinePlan.current, initialCostReference: initialCostReference.current, screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
   }
   useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited]);
   useEffect(() => () => {
@@ -283,10 +284,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const restoreA = session ? baseline.current : (saved?.restoreA ?? null);
     const restoreB = session ? persistedRestoreRequest(session, carry.current) : saved?.restoreB;
     const quantityBaseline = session ? (baselinePlan.current?.request ?? null) : (saved?.quantityBaseline ?? null);
+    const initialCost = session ? initialCostReference.current : saved?.initialCostReference;
     if (!restoreB) return;
     try {
       saveReview({
-        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB, quantityBaseline,
+        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB, quantityBaseline, initialCostReference: initialCost,
         sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
           : saved?.sourceSelection,
       }, session?.view.snapshot_id ?? saved?.sourceSnapshot, draftStorageKey);
@@ -371,6 +373,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
     const validBaseline = reviewState.hasValidPreFinancingBaseline(active);
     baseline.current = validBaseline ? structuredClone(active.view.request) : null;
+    initialCostReference.current = undefined;
     baselinePlan.current = capturePlan(active, structuredClone(active.view.request), quantityForPlan(active));
     if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
     setCaseName(example);
@@ -436,8 +439,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const restoredB = prepareSavedRequest(inputs.restoreB, false);
       const savedQtyBase = inputs.quantityBaseline ?? inputs.restoreA ?? next.view.request;
       const restoredQtyBaseline = savedQtyBase ? prepareSavedRequest(savedQtyBase, true) : null;
+      const restoredInitialCost = inputs.initialCostReference ? prepareSavedRequest(inputs.initialCostReference, true) : undefined;
       if ((restoredA && !sameInputContext(restoredA, next.view.request)) ||
           (restoredQtyBaseline && !sameInputContext(restoredQtyBaseline, next.view.request)) ||
+          (restoredInitialCost && !sameInputContext(restoredInitialCost, next.view.request)) ||
           !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
@@ -447,6 +452,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (pair) void release(pair.baseline);
       setPair(null);
       baseline.current = restoredA;
+      initialCostReference.current = restoredInitialCost;
       let restoredBaselineQty = restoredQtyBaseline ? quantityForPlan(next) : null;
       if (restoredQtyBaseline) {
         // Reuse only a quantity bound to the same complete plan, including its version.
@@ -503,6 +509,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       const reply = await api.compare(current, alternative);
       if (initialRequest) {
         baseline.current = structuredClone(current.view.request);
+        initialCostReference.current = undefined;
         setReviewKey(key => key + 1);
       }
       setPair({ reply, baseline: current });
@@ -529,11 +536,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
-  async function mutate(base: Session, command: Command, recalculate = false) {
+  function rememberInitialCost(reply: Session) {
+    if (baseline.current || constructionAmount(initialCostReference.current ?? baselinePlan.current?.request) ||
+        !constructionAmount(reply.view.request)) return;
+    initialCostReference.current = structuredClone(reply.view.request);
+  }
+
+  async function mutate(base: Session, command: Command, recalculate = false, adoptCostReference = false) {
     setSession(hideResult(base));
     setDecisionInherited(true);
     setNeedsRefresh(true);
     const reply = await api.command(base, command);
+    if (adoptCostReference) rememberInitialCost(reply);
     publish(reply, base);
     if (recalculate) {
       await calculate({ ...reply, source_selection: base.source_selection });
@@ -597,7 +611,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const eligible = !baseline.current
       && reviewState.hasValidPreFinancingBaseline(reply)
       && !reply.view.request.plan.plan_id.startsWith('rebound-plan-');
-    const initial = baselinePlan.current?.request;
+    const initial = initialCostReference.current ?? baselinePlan.current?.request;
     const initialAmount = constructionAmount(initial);
     const firstReference = eligible && initial && initialAmount ? firstCostBaseline(initial, reply.view.request) : null;
     const needsReferenceRun = !!firstReference &&
@@ -605,6 +619,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const autoEstablished = eligible && (!initialAmount || (!!firstReference && !needsReferenceRun));
     if (autoEstablished) {
       baseline.current = structuredClone(reply.view.request);
+      initialCostReference.current = undefined;
       if (!baselinePlan.current) {
         baselinePlan.current = capturePlan(reply, baseline.current, quantityForPlan(reply));
       }
@@ -776,7 +791,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     try {
       const restoreA = baseline.current; const quantityBaseline = baselinePlan.current?.request ?? null; const live = currentLiveReview();
       if (live) transferred.current = onCapture(live,
-        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA, quantityBaseline,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA, quantityBaseline, initialCostReference: initialCostReference.current,
           restoreB: persistedRestoreRequest(session, carry.current), sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
     } catch { transferred.current = false; }
     if (!transferred.current) {
@@ -1079,6 +1094,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               if (!canEstablishBaseline) return;
               if (pair) void release(pair.baseline);
               baseline.current = structuredClone(session!.view.request);
+              initialCostReference.current = undefined;
               baselinePlan.current = capturePlan(session!, baseline.current, quantityForPlan(session!));
               setPair(null); setReviewKey(key => key + 1);
               setMessage('현재 계산 입력을 기준안으로 저장했습니다. 입력을 수정하고 재계산한 뒤 비교하세요.');
@@ -1110,18 +1126,19 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </div>
         {activeFinanceTab !== "scenario" && (displayedTotalGfa != null || displayedFootprint != null || appliedUnits != null) && <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 총연면적 {displayedTotalGfa == null ? (displayedFootprint == null ? '미확인' : `건축면적 ${Number(displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : `${Number(displayedTotalGfa).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '미확인'}</p>}
-        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
           blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
           onApplyBenchmark={percentile => void task(async () => {
             const reply = await api.applyConstructionCostBenchmark(session, percentile);
+            rememberInitialCost(reply);
             publish(reply, session);
             setMessage('R1–R3 공사비 단가 벤치마크를 가정으로 적용했습니다. 재계산하면 반영됩니다.');
           })}
           onDraftChange={setDraft} onCalculate={(request, changed) => void task(() => changed
             ? mutate(session, { operation: 'edit', request }, true) : calculate(session))} />
           : <Composition key={'composition:' + editKey} session={session} busy={busy || needsRefresh || developmentDirty || housingPricesDirty} recalculate recalculateDisabled={scheduleDirty || pricingDirty || !canCalculate}
-          formId={compositionFormId} baseline={baseline.current ?? baselinePlan.current?.request ?? null} externalSubmit footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
+          formId={compositionFormId} baseline={baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null} externalSubmit footprint={footprint} onFootprint={setFootprintDraft} onDraftChange={setDraft}
           onOpenPriceRows={() => { setDetailsOpen(true); window.setTimeout(() => { const rows = document.getElementById('housing-prices'); rows?.setAttribute('open', ''); rows?.scrollIntoView({ block: 'center' }); }, 0); }}
           onEdit={(request, recalculate) => void task(() => recalculate && !draftBlocked
             ? calculate(session) : mutate(session, { operation: 'edit', request }, recalculate))} onUndo={() => void task(() => mutate(session, { operation: 'undo' }))} />}
@@ -1157,8 +1174,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} /></div>
         <div className="pf-drawer-section">{drawerStatus(session, '공사비 산정 기준')}
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project} benchmark={benchmark}
+          onAdoptReference={request => void task(() => mutate(session, { operation: 'edit', request }, false, true))}
           onApplyBenchmark={percentile => void task(async () => {
             const reply = await api.applyConstructionCostBenchmark(session, percentile);
+            rememberInitialCost(reply);
             publish(reply, session);
             setMessage('R1–R3 공사비 단가 벤치마크를 가정으로 적용했습니다. 재계산하면 반영됩니다.');
           })}
@@ -1203,6 +1222,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 transferAlternative(pendingReverse.current, origin, alternative);
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
+                initialCostReference.current = undefined;
                 baselinePlan.current = capturePlan(origin, origin.view.request);
                 setPair({ reply, baseline: origin });
                 publish(alternative, origin);

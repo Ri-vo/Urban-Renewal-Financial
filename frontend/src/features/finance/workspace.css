@@ -299,3 +299,33 @@
 .peak-app .pf-readiness-note { border-top:1px solid #e8e5df; padding:14px 4px 4px; }
 .peak-app .pf-readiness-note p { font-size:13px; margin:8px 0; line-height:1.6; }
 @media (max-width:1100px) { .peak-app .pf-ready-description { display:none; } }
+
+/* Construction pricing drawer: scoped, unlayered presentation. */
+.peak-app .pf-construction-pricing .pf-cost-body{display:grid;gap:12px;margin-top:12px}
+.peak-app .pf-construction-pricing .pf-cost-inputs{border:0;padding:0;margin:0;min-width:0;display:block}
+.peak-app .pf-construction-pricing .pf-cost-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.peak-app .pf-construction-pricing .pf-cost-grid label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:13px;color:var(--muted)}
+.peak-app .pf-construction-pricing .pf-cost-grid :is(input,select){width:100%;min-width:0;box-sizing:border-box}
+.peak-app .pf-construction-pricing .pf-cost-reference{background:var(--surface-alt,#f2f1ed);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.peak-app .pf-construction-pricing .pf-cost-reference-head,.peak-app .pf-construction-pricing .pf-cost-total,.peak-app .pf-construction-pricing .pf-cost-missing{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.peak-app .pf-construction-pricing .pf-cost-reference-head small,.peak-app .pf-construction-pricing .pf-cost-meta,.peak-app .pf-construction-pricing .pf-cost-percentiles small{font-size:12px;color:var(--muted);margin:4px 0}
+.peak-app .pf-construction-pricing .pf-cost-hero{font-size:26px;font-weight:700;line-height:1.3;margin-top:10px}
+.peak-app .pf-construction-pricing .pf-cost-hero span{font-size:14px;font-weight:500}
+.peak-app .pf-construction-pricing .pf-cost-range{height:4px;background:#c6c3bb;border-radius:3px;position:relative;margin:17px 6px 8px}
+.peak-app .pf-construction-pricing .pf-cost-range span{position:absolute;top:50%;transform:translate(-50%,-50%);width:11px;height:11px;background:var(--ink);border-radius:50%}
+.peak-app .pf-construction-pricing .pf-cost-percentiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
+.peak-app .pf-construction-pricing .pf-cost-percentiles div{display:grid;gap:2px;font-size:12px}
+.peak-app .pf-construction-pricing .pf-cost-percentiles div:nth-child(2){text-align:center}
+.peak-app .pf-construction-pricing .pf-cost-percentiles div:last-child{text-align:right}
+.peak-app .pf-construction-pricing .pf-cost-reference .actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
+.peak-app .pf-construction-pricing .pf-cost-reference button{height:auto;min-height:32px;padding:5px 10px;font-size:12px}
+.peak-app .pf-construction-pricing .pf-cost-reference ul{padding-left:18px;margin:8px 0 0;font-size:12px}
+.peak-app .pf-construction-pricing .pf-cost-total{padding:8px 0;font-size:14px}
+.peak-app .pf-construction-pricing .pf-cost-total small{display:block;color:var(--muted);font-size:11px}
+.peak-app .pf-construction-pricing .pf-cost-total strong{font-size:18px;overflow-wrap:anywhere}
+.peak-app .pf-construction-pricing .pf-cost-missing{padding:8px 10px;background:var(--surface-alt,#f2f1ed);border-radius:6px;font-size:12px}
+.peak-app .pf-construction-pricing .pf-cost-advanced{border-top:1px solid var(--line);padding:8px 0;background:transparent}
+.peak-app .pf-construction-pricing .pf-cost-advanced>summary{font-size:13px;padding:6px 0;margin:0;background:transparent;cursor:pointer}
+.peak-app .pf-construction-pricing .pf-cost-save{display:flex;justify-content:flex-end;margin-top:10px}
+.peak-app .pf-construction-pricing .pf-cost-save button{background:var(--ink);color:var(--canvas);border-color:var(--ink);font-size:13px;min-height:34px}
+@media(max-width:420px){.peak-app .pf-construction-pricing .pf-cost-grid{grid-template-columns:1fr}}

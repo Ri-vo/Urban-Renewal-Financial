@@ -1207,6 +1207,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} /></div>
         <div className="pf-drawer-section">{drawerStatus(session, '공사비 산정 기준')}
         <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project} benchmark={benchmark}
+          onOpenDevelopment={() => { setDetailsOpen(false); navigate('spatial'); }}
           onAdoptReference={request => void task(() => mutate(session, { operation: 'edit', request }, false, true))}
           onApplyBenchmark={percentile => void task(async () => {
             const reply = await api.applyConstructionCostBenchmark(session, percentile);

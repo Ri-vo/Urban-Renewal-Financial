@@ -246,13 +246,14 @@ export function adoptConstructionUnitRate(
   });
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark, onAdoptReference }: {
+export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, benchmark, onApplyBenchmark, onAdoptReference, onOpenDevelopment }: {
   request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   onApplyBenchmark?: (percentile: 'p50' | 'p75') => void;
   onAdoptReference?: (request: ReviewRequest) => void;
+  onOpenDevelopment?: () => void;
 }) {
   const record = request.p33_construction_total;
   const explicit = !!record && typeof record === 'object' && 'value' in record;
@@ -293,84 +294,87 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const canSave = basisAreaValid && (mode === 'total'
     ? /^(0|[1-9]\d{0,14})$/.test(value) && (Boolean(note.trim()) || !amountChanged)
     : (!amountChanged || value === '' || /^\d{1,12}(\.\d{1,6})?$/.test(value)) && (amountChanged ? (explicit || value !== original) : dirty));
-  return <details>
+  const cost = benchmark?.cost;
+  const regionLabel = ({ seoul: '서울 지역', non_seoul: '비서울 지역', nationwide: '전국' } as Record<string, string>)[cost?.selected_key ?? ''] ?? (cost?.selected_key ? cost.selected_key : '지역');
+  const formatRate = (rate: number | null | undefined) => rate == null ? '—' : rate.toLocaleString('ko-KR');
+  const low = cost?.unit_rate_p25_krw_m2, mid = cost?.unit_rate_p50_krw_m2, high = cost?.unit_rate_p75_krw_m2;
+  const rangePosition = low != null && mid != null && high != null && high > low && mid >= low && mid <= high ? 100 * (mid - low) / (high - low) : null;
+  const currentArea = basisMode === 'total_gfa_m2' ? availableTotalGfa : basisArea;
+  const rateNumber = value.trim() ? Number(value) : NaN;
+  const areaNumber = currentArea == null || String(currentArea).trim() === '' ? NaN : Number(currentArea);
+  const preview = Number.isFinite(rateNumber) && rateNumber >= 0 && (mode === 'total' || (Number.isFinite(areaNumber) && areaNumber > 0))
+    ? Math.round(mode === 'total' ? rateNumber : rateNumber * areaNumber) : null;
+  const hasReferences = (project?.observations ?? []).some(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')) || retainedTotals(project).length > 0 || financeUnitRates(project).length > 0;
+  return <details className="pf-construction-pricing">
     <summary>공사비 산정 기준</summary>
-    <p>현재 {explicit ? '입력한 공사비 총액' : '면적 × 단가'} 방식을 사용합니다. 저장 후 재계산하면 새 기준 Run에서 역산할 수 있습니다.</p>
-    {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')),
-      ...retainedTotals(project)].map((item, i) => {
-      const eligible = explicitConstructionAmount(item) != null;
-      const eligibleRate = eligibleConstructionUnitRate(item);
-      const convertedPreview = eligibleRate && item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
-      return <section key={item.document_id + i}><ConstructionObservation item={item} />
-        {eligible && <button type="button" disabled={disabled || dirty} onClick={() => {
-          if (!window.confirm('이 공시 범위의 과거 계약 총액을 현재 공사비 총액 가정으로 사용합니다. 후속 변경과 실제 공사비는 확인되지 않았습니다. 기존 공사비를 대체할까요?')) return;
-          (onAdoptReference ?? onEdit)(adoptConstructionReference(request, item));
-        }}>이 총액을 가정으로 채택</button>}
-        {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
-          const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
-          if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
-          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
-        }}>이 단가를 가정으로 채택</button>}
-      </section>;
-    })}
-    {financeUnitRates(project).map((item, i) => {
-      const convertedPreview = item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
-      const url = evidenceUrl(item.sourceUrl);
-      return <section key={item.version + item.referenceDate + i}>
-        <p>{item.label}: {item.value} {item.unit} · {financeStatusLabels[item.status]} · 기준일 {item.referenceDate} · {item.version} · VAT·금융비 미확인{url && <> · <a href={url} target="_blank" rel="noreferrer">출처</a></>}</p>
-        <button type="button" disabled={disabled || dirty} onClick={() => {
-          const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
-          if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
-          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
-        }}>이 단가를 가정으로 채택</button>
-      </section>;
-    })}
-    {benchmark?.cost && <section aria-label="R1-R3 공사비 단가 벤치마크">
-      <p><strong>R1–R3 지역 공사비 단가 권고</strong> · <span>{classificationLabels[benchmark.cost.classification]}</span></p>
+    <div className="pf-cost-body">
+    <fieldset disabled={disabled} className="pf-cost-inputs">
+      <div className="pf-cost-grid">
+        <label>산정 방식<select value={mode} onChange={e=>{setMode(e.target.value);setValue('');}}>
+          <option value="rate">면적 × 단가</option><option value="total">공사비 총액 가정</option></select></label>
+        <label>{mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'}<GroupedNumberInput decimals={mode==='total'?0:6}
+          value={value} onRawChange={setValue}/></label>
+      </div>
+    </fieldset>
+    {benchmark?.cost && <section className="pf-cost-reference" aria-label="지역 참고 단가">
+      <div className="pf-cost-reference-head"><strong>{regionLabel} 참고 단가</strong><small>표본 {benchmark.cost.sample_n ?? '—'}건</small></div>
+      {benchmark.cost.classification !== 'supported_benchmark' && <p className="pf-cost-meta">{classificationLabels[benchmark.cost.classification]}</p>}
       {benchmark.cost.classification === 'direct_contract_evidence' && <p>검증된 직접 도급계약 공시 근거가 존재하므로 벤치마크보다 우선 적용됩니다.</p>}
       {benchmark.cost.classification === 'insufficient_data' && <p className="bad">벤치마크 적용 차단: {benchmark.cost.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
       {(benchmark.cost.classification === 'supported_benchmark' || benchmark.cost.classification === 'reference_only') && <>
-        <p>구분: {benchmark.cost.selected_key} · 표본 n={benchmark.cost.sample_n ?? '—'} · 기준시점 {benchmark.cost.reference_month ?? '2026-10'} (KICT {benchmark.cost.reference_index_value ?? '136.31'}) · 총연면적(total_gfa_m2)·부가세 별도(excluded) 기준</p>
-        <p>P50: <strong>{benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR') ?? '—'}원/㎡</strong> ({benchmark.cost.p50_man_pyeong ?? '—'}만원/평) · P25–P75: {benchmark.cost.unit_rate_p25_krw_m2?.toLocaleString('ko-KR') ?? '—'}–{benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR') ?? '—'}원/㎡</p>
-        {benchmark.cost.total_construction_cost_krw != null && <p>총연면적 기준 환산 직접공사비(P50): {benchmark.cost.total_construction_cost_krw.toLocaleString('ko-KR')}원</p>}
+        <div className="pf-cost-hero">{benchmark.cost.p50_man_pyeong ?? '—'} <span>만원/평</span></div>
+        <p className="pf-cost-meta">중앙값 · {formatRate(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡</p>
+        {rangePosition !== null && <div className="pf-cost-range" aria-hidden="true"><span style={{left: rangePosition + '%'}}/></div>}
+        <div className="pf-cost-percentiles">
+          {([['P25', benchmark.cost.unit_rate_p25_krw_m2], ['P50', benchmark.cost.unit_rate_p50_krw_m2], ['P75', benchmark.cost.unit_rate_p75_krw_m2]] as const).map(([label, rate]) => <div key={label}><small>{label}</small><strong>{formatRate(rate)}</strong></div>)}
+        </div>
+        <p className="pf-cost-meta">단위: 원/㎡ · 기준 {benchmark.cost.reference_month ?? '미확인'} · 공사비지수 {benchmark.cost.reference_index_value ?? '미확인'}</p>
+        <p className="pf-cost-meta">총연면적 기준 · 부가세 별도 · 참고 단가(가정)</p>
+        {benchmark.cost.total_construction_cost_krw != null && <p className="pf-cost-meta">중앙값 적용 시 직접공사비: {benchmark.cost.total_construction_cost_krw.toLocaleString('ko-KR')}원</p>}
         {onApplyBenchmark && <div className="actions">
           <button type="button" disabled={disabled || dirty} onClick={() => {
             const refWarn = benchmark.cost.classification === 'reference_only' ? ' [참고용: 표본 제한 또는 지역 미상 경고 확인 필수]' : '';
             if (!window.confirm(`R1–R3 공사비 단가 벤치마크(P50 ${benchmark.cost.unit_rate_p50_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도, 총연면적 기준)를 가정으로 채택할까요?${refWarn}`)) return;
             onApplyBenchmark('p50');
-          }}>벤치마크 P50 단가 채택</button>
+          }}>중앙값 적용</button>
           {benchmark.cost.unit_rate_p75_krw_m2 != null && <button type="button" className="secondary" disabled={disabled || dirty} onClick={() => {
             if (!window.confirm(`고난도·보수적 검토용 P75 단가(${benchmark.cost.unit_rate_p75_krw_m2?.toLocaleString('ko-KR')}원/㎡, 부가세 별도)를 가정으로 채택할까요?`)) return;
             onApplyBenchmark('p75');
-          }}>P75 스트레스 단가 채택</button>}
+          }}>상위 25% 단가 적용</button>}
         </div>}
       </>}
-      {benchmark.cost.warnings.length > 0 && <ul>{benchmark.cost.warnings.map(w => <li className={benchmark.cost.classification === 'reference_only' || benchmark.cost.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
+      {benchmark.cost.warnings.length > 0 && <ul>{benchmark.cost.warnings.map(w => <li className={benchmark.cost.classification === 'reference_only' || benchmark.cost.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{w === 'total_gfa_m2_required_for_direct_construction_cost_krw' ? '참고 단가의 총공사비 환산에는 총연면적이 필요합니다.' : formatBenchmarkWarning(w)}</li>)}</ul>}
     </section>}
-    <fieldset disabled={disabled}>
-      <legend>시나리오 공사비</legend><div className="p33-form">
-        <label>산정 기준<select value={mode} onChange={e=>{setMode(e.target.value);setValue('');}}>
-          <option value="rate">면적 × 단가</option><option value="total">공사비 총액 가정</option></select></label>
-        <label>{mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'}<GroupedNumberInput decimals={mode==='total'?0:6}
-          value={value} onRawChange={setValue}/></label>
-        {mode==='rate' && <label>공사비 기준면적 기준<select value={basisMode} onChange={e=>setBasisMode(e.target.value as 'total_gfa_m2' | 'explicit')}>
+    <div className="pf-cost-total"><span>예상 직접공사비 <small>입력 조건 기준 · 추정</small></span><strong>{preview != null && Number.isSafeInteger(preview) ? preview.toLocaleString('ko-KR') + '원' : '—'}</strong></div>
+    {mode === 'rate' && !(Number.isFinite(areaNumber) && areaNumber > 0) && <div className="pf-cost-missing">
+      <span>{basisMode === 'total_gfa_m2' ? '총연면적 입력이 필요합니다.' : '별도 기준면적 입력이 필요합니다.'}</span>
+      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled || dirty} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
+    </div>}
+    <fieldset disabled={disabled} className="pf-cost-inputs">
+      <details className="pf-cost-advanced" open={mode === 'total' || basisMode === 'explicit' ? true : undefined}>
+        <summary>상세 산정 조건</summary>
+        <div className="pf-cost-grid">
+        {mode==='rate' && <label>기준면적<select value={basisMode} onChange={e=>setBasisMode(e.target.value as 'total_gfa_m2' | 'explicit')}>
           <option value="explicit">별도 공사비 기준면적 (㎡)</option>
           <option value="total_gfa_m2">총연면적 기준{availableTotalGfa ? ` (${Number(availableTotalGfa).toLocaleString('ko-KR', {maximumFractionDigits: 4})}㎡ 가정)` : ''}</option>
         </select></label>}
         {mode==='rate' && basisMode==='explicit' && <label>별도 공사비 기준면적 (㎡)<GroupedNumberInput decimals={8}
           value={basisArea} onRawChange={setBasisArea}/></label>}
         {mode==='total' && <label>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
-        <label>직접공사비 VAT 기준<select value={vatBasis} onChange={e=>setVatBasis(e.target.value)}>
+        <label>부가세<select value={vatBasis} onChange={e=>setVatBasis(e.target.value)}>
           <option value="unknown">미확인</option>
           <option value="not_applicable">해당 없음</option>
           <option value="included">VAT 포함</option>
           <option value="excluded">VAT 별도</option>
         </select></label>
-        <label>직접공사비 금융비 포함 여부<select value={includesFinance} onChange={e=>setIncludesFinance(e.target.value)}>
+        <label>금융비용<select value={includesFinance} onChange={e=>setIncludesFinance(e.target.value)}>
           <option value="unknown">미확인</option>
           <option value="false">금융비 제외</option>
           <option value="true">금융비 포함</option>
         </select></label>
+        </div>
+      </details>
+      <div className="pf-cost-save">
         <button type="button" disabled={!canSave} onClick={()=>{
           const parsedFinance = includesFinance === 'unknown' ? null : includesFinance === 'true';
           const prevEv = baseConstruction ?? {};
@@ -408,8 +412,40 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
             ...preservedSource,
           });
           onEdit(next);
-        }}>공사비 기준 저장</button>
+        }}>산정 기준 저장</button>
       </div>
     </fieldset>
+    {hasReferences && <details className="pf-cost-advanced"><summary>사업지 공사비 근거</summary>
+    {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')),
+      ...retainedTotals(project)].map((item, i) => {
+      const eligible = explicitConstructionAmount(item) != null;
+      const eligibleRate = eligibleConstructionUnitRate(item);
+      const convertedPreview = eligibleRate && item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
+      return <section key={item.document_id + i}><ConstructionObservation item={item} />
+        {eligible && <button type="button" disabled={disabled || dirty} onClick={() => {
+          if (!window.confirm('이 공시 범위의 과거 계약 총액을 현재 공사비 총액 가정으로 사용합니다. 후속 변경과 실제 공사비는 확인되지 않았습니다. 기존 공사비를 대체할까요?')) return;
+          (onAdoptReference ?? onEdit)(adoptConstructionReference(request, item));
+        }}>이 총액을 가정으로 채택</button>}
+        {eligibleRate && <button type="button" disabled={disabled || dirty} onClick={() => {
+          const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
+          if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
+          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
+        }}>이 단가를 가정으로 채택</button>}
+      </section>;
+    })}
+    {financeUnitRates(project).map((item, i) => {
+      const convertedPreview = item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
+      const url = evidenceUrl(item.sourceUrl);
+      return <section key={item.version + item.referenceDate + i}>
+        <p>{item.label}: {item.value} {item.unit} · {financeStatusLabels[item.status]} · 기준일 {item.referenceDate} · {item.version} · VAT·금융비 미확인{url && <> · <a href={url} target="_blank" rel="noreferrer">출처</a></>}</p>
+        <button type="button" disabled={disabled || dirty} onClick={() => {
+          const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
+          if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
+          (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
+        }}>이 단가를 가정으로 채택</button>
+      </section>;
+    })}
+    </details>}
+    </div>
   </details>;
 }

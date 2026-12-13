@@ -637,14 +637,23 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-reverse-form { display:flex; flex-direction:column; gap:18px; min-width:0; }
 .peak-app .cv-reverse h2, .peak-app .cv-reverse h3 { margin:0; color:#302C28; font-size:21px; line-height:1.4; }
 .peak-app .cv-reverse-form fieldset + fieldset { border-top:1px solid #E6E2DD; padding-top:18px; }
-.peak-app .cv-reverse-grid.cv-reverse-target { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
-.peak-app .cv-reverse-target > label:first-child { flex:0 1 290px; }
-.peak-app .cv-reverse-target > label:nth-of-type(2) { flex:0 1 190px; }
-.peak-app .cv-reverse-target > label:nth-of-type(3) { flex:0 0 96px; }
+.peak-app .cv-reverse-condition-head { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#3D3C35; font-size:14px; }
+.peak-app .cv-reverse-condition-head > span { font-size:13px; font-weight:400; color:#776F66; }
+.peak-app .cv-reverse-condition-list { position:relative; display:grid; gap:12px; }
+.peak-app .cv-reverse-condition-list::before { content:""; position:absolute; left:8px; top:20px; bottom:16px; width:1px; background:#D8D2CB; pointer-events:none; }
+.peak-app .cv-reverse-condition-row { position:relative; display:grid; grid-template-columns:18px minmax(180px,1.5fr) minmax(160px,1fr) 100px 32px; gap:12px; align-items:start; max-width:860px; }
+.peak-app .cv-reverse-condition-row label { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.peak-app .cv-reverse-condition-row label input,.peak-app .cv-reverse-condition-row label select { width:100%; min-width:0; }
+.peak-app .cv-reverse-condition-node { position:relative; width:9px; height:9px; margin:16px 0 0 4px; border-radius:50%; background:#776257; }
 .peak-app .cv-reverse-amount { display:flex; align-items:center; gap:8px; white-space:nowrap; }
 .peak-app .cv-reverse-amount > span { font-size:13px; color:#776F66; }
-.peak-app .cv-reverse-question { font-size:17px; font-weight:600; }
-.peak-app .cv-reverse-add { margin-left:auto; white-space:nowrap; }
+.peak-app .cv-reverse-condition-list button.cv-reverse-condition-remove,.peak-app .cv-reverse-condition-list button.cv-reverse-condition-add { background:transparent; border:0; box-shadow:none; color:#776257; cursor:pointer; }
+.peak-app .cv-reverse-condition-list button.cv-reverse-condition-remove { padding:0; min-width:0; font-size:22px; height:40px; }
+.peak-app .cv-reverse-condition-list button.cv-reverse-condition-add { position:relative; justify-self:start; display:inline-flex; align-items:center; gap:12px; padding:0 6px 0 0; min-height:30px; font-size:14px; }
+.peak-app .cv-reverse-condition-add > span { position:relative; display:grid; place-items:center; width:18px; height:18px; background:#FFF; font-size:20px; line-height:1; }
+.peak-app .cv-reverse-condition-list button:disabled { opacity:.45; cursor:not-allowed; }
+.peak-app .cv-reverse-condition-list button:not(:disabled):hover { color:#302C28; }
+@media(max-width:760px) { .peak-app .cv-reverse-condition-row { grid-template-columns:18px minmax(0,1fr) 85px 25px; gap:8px; } .peak-app .cv-reverse-condition-row > label:first-of-type { grid-column:2/-1; } .peak-app .cv-reverse-condition-row > label:nth-of-type(2) { grid-column:2; } }
 .peak-app .cv-reverse-controls { display:grid; grid-template-columns:minmax(190px, 1fr) minmax(0, 2.5fr); gap:26px; align-items:start; }
 .peak-app .cv-reverse-variable { display:grid; gap:8px; }
 .peak-app .cv-reverse-variable label { display:grid; gap:6px; min-width:0; font-size:13px; color:#776F66; }

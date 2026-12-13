@@ -396,7 +396,11 @@ def _infer_condition_fields(quote):
     fields = []
     if re.search(r'분양가|매각가|sale\s*price', quote, re.IGNORECASE):
         fields.append('sale_price')
-    if re.search(r'공사비|도급비|평당|㎡\s*당|m²\s*당|m2\s*당|construction\s*(?:cost|rate)', quote, re.IGNORECASE):
+    if re.search(
+        r'(?:공사비|도급비)(?!\s*(?:및\s*금융\s*비용\s*)?충당)|평당|㎡\s*당|m²\s*당|m2\s*당|'
+        r'construction\s*(?:cost(?!\s*(?:and\s*financing\s*cost\s*)?coverage)|rate)',
+        quote, re.IGNORECASE,
+    ):
         fields.append('construction_cost')
     if re.search(r'공사\s*기간|공기|construction\s*duration', quote, re.IGNORECASE):
         fields.append('construction_duration')
@@ -581,33 +585,101 @@ def _es_spec_bounds(spec):
     return None
 
 
+_PCT_INC_RE = re.compile(
+    r'인상|상승|증가|올리|올려|올린|높이|높여|증액|\bincreas(?:e|ed|es|ing)\b|\brais(?:e|ed|es|ing)\b|\bhigher\b',
+    re.IGNORECASE,
+)
+_PCT_DEC_RE = re.compile(
+    r'인하|하락|감소|절감|낮추|낮춰|감액|할인|줄이|줄여|삭감|'
+    r'\bdecreas(?:e|ed|es|ing)\b|\breduc(?:e|ed|es|ing|tion)\b|\bcut(?:s|ting)?\b|\blower(?:ed|ing)?\b|\bdiscount\b',
+    re.IGNORECASE,
+)
+_SCHED_ADV_RE = re.compile(
+    r'앞당|단축|조기|당기|이전|\badvanc(?:e|ed|ing)\b|\bearlier\b|\bshorten(?:ed|ing)?\b|\bbring\s+forward\b',
+    re.IGNORECASE,
+)
+_SCHED_DELAY_RE = re.compile(
+    r'지연|연기|연장|늦추|늦춰|미루|미뤄|이후|\bdelay(?:ed|ing)?\b|\blater\b|\bextend(?:ed|ing)?\b|\bpush\s+back\b|\bpostpon(?:e|ed|ing)\b',
+    re.IGNORECASE,
+)
+_BOUND_UPPER_RE = re.compile(r'이내|이하|최대|까지|넘지|at\s*most|no\s*more\s*than|up\s*to|within|<=', re.IGNORECASE)
+_BOUND_LOWER_RE = re.compile(r'이상|최소|부터|at\s*least|>=', re.IGNORECASE)
+_SMALL_WORD_INTS = {
+    'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6,
+    'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11, 'twelve': 12,
+}
+
+
+def _parse_month_values(quote):
+    matches = re.findall(
+        r'(?<![\w.])([+-]?[0-9]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:개월|months?\b)',
+        quote, re.IGNORECASE,
+    )
+    return [_SMALL_WORD_INTS.get(m.lower()) if m.lower() in _SMALL_WORD_INTS else int(m) for m in matches]
+
+
 def _verify_percent_bound(quote, spec):
-    """Verify explicit percent limits/ranges in quote against a bps economic_search variable spec."""
+    """Verify explicit percent limits/ranges/values in quote against a bps economic_search variable spec."""
     pcts = re.findall(r'([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
     if not pcts:
-        return
+        return None
     bounds = _es_spec_bounds(spec)
     if bounds is None:
         raise _bad()
     lo, hi = bounds
     bps_vals = [int((Decimal(p) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for p in pcts]
+    inc = bool(_PCT_INC_RE.search(quote))
+    dec = bool(_PCT_DEC_RE.search(quote))
     if len(bps_vals) == 2 and _RANGE_RE.search(quote):
+        if dec and not inc:
+            bps_vals = [-abs(v) for v in bps_vals]
         if lo != min(bps_vals) or hi != max(bps_vals):
             raise _bad()
-    elif len(bps_vals) == 1:
-        b = bps_vals[0]
-        is_upper = bool(re.search(r'이내|이하|최대|까지|넘지|at\s*most|no\s*more\s*than|<=', quote, re.IGNORECASE))
-        is_lower = bool(re.search(r'이상|최소|부터|at\s*least|>=', quote, re.IGNORECASE))
-        if is_upper and not is_lower:
-            if hi != b:
-                raise _bad()
-        elif is_lower and not is_upper:
-            if lo != b:
-                raise _bad()
-        elif not (lo <= b <= hi):
-            raise _bad()
-    else:
+        return None
+    if len(bps_vals) != 1:
         raise _bad()
+    b = bps_vals[0]
+    if b < 0 and inc:
+        raise _bad()
+    if b < 0:
+        dec = True
+    mag = abs(b)
+    is_upper = bool(_BOUND_UPPER_RE.search(quote))
+    is_lower = bool(_BOUND_LOWER_RE.search(quote))
+    if is_upper and not is_lower:
+        if inc and dec:
+            if lo < -mag or hi > mag or (lo != -mag and hi != mag):
+                raise _bad()
+        elif inc:
+            if lo < 0 or hi != mag:
+                raise _bad()
+        elif dec:
+            if lo != -mag or hi > 0:
+                raise _bad()
+        else:
+            if lo < -mag or hi > mag or (lo != -mag and hi != mag):
+                raise _bad()
+        return None
+    if is_lower and not is_upper:
+        if inc and dec:
+            return dict(disposition='ambiguous', clarification='조정 방향(인상 또는 인하)을 명확히 지정해 주세요.')
+        if dec:
+            if hi != -mag:
+                raise _bad()
+        elif lo != (b if b < 0 else mag):
+            raise _bad()
+        return None
+    if is_upper and is_lower:
+        raise _bad()
+    # Explicit single percentage adjustment without range/limit: require exact match and clear direction.
+    if inc and dec:
+        return dict(disposition='ambiguous', clarification='조정 방향(인상 또는 인하)을 명확히 지정해 주세요.')
+    if not inc and not dec and b >= 0:
+        return dict(disposition='ambiguous', clarification='조정 방향(인상 또는 인하)이나 허용 범위를 구체적으로 지정해 주세요.')
+    target_b = -mag if dec else mag
+    if lo != target_b or hi != target_b:
+        raise _bad()
+    return None
 
 
 def _parse_cost_rate_values(quote):
@@ -646,15 +718,15 @@ def _verify_es_numeric_bound(quote, spec, vals):
             raise _bad()
     elif len(vals) == 1:
         v = vals[0]
-        is_upper = bool(re.search(r'이내|이하|최대|까지|넘지|<=', quote))
-        is_lower = bool(re.search(r'이상|최소|부터|>=', quote))
+        is_upper = bool(_BOUND_UPPER_RE.search(quote))
+        is_lower = bool(_BOUND_LOWER_RE.search(quote))
         if is_upper and not is_lower:
             if hi != v:
                 raise _bad()
         elif is_lower and not is_upper:
             if lo != v:
                 raise _bad()
-        elif not (lo <= v <= hi):
+        elif lo != v or hi != v:
             raise _bad()
     else:
         raise _bad()
@@ -739,7 +811,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
         million = re.search(r'([0-9]+(?:\.[0-9]+)?)\s*million\s*(?:KRW)?\s*(?:per|/)\s*pyeong', quote, re.IGNORECASE)
         sqm = re.search(r'(?:㎡|m²|m2)\s*당\s*(?:공사비[를는가]?\s*)?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만\s*)?원', quote, re.IGNORECASE)
         rate_match = won or million or sqm
-        if rate_match and not _RANGE_RE.search(quote):
+        if rate_match and not _RANGE_RE.search(quote) and not (_BOUND_UPPER_RE.search(quote) or _BOUND_LOWER_RE.search(quote)):
             value = rate_match[1].replace(',', '')
             if len(value) > 18:
                 raise _bad()
@@ -747,13 +819,9 @@ def _verify_conditions(intent, conditions, source_quotes=()):
             amount = Decimal(value) * factor
             conversion = Decimal('0.3025') if won or million else Decimal(1)
             expected = int((amount * conversion).quantize(Decimal(1), rounding=ROUND_HALF_UP))
-            in_es = (
-                'construction_rate_krw_m2' in es_vars
-                and (es_vars['construction_rate_krw_m2'].get('values') == [str(expected)]
-                     or (es_vars['construction_rate_krw_m2'].get('lower') == str(expected)
-                         and es_vars['construction_rate_krw_m2'].get('upper') == str(expected)))
-            )
-            if intent.get('construction_rate_krw_m2') != str(expected) and not in_es:
+            if 'construction_rate_krw_m2' in es_vars:
+                _verify_es_numeric_bound(quote, es_vars['construction_rate_krw_m2'], [expected])
+            elif intent.get('construction_rate_krw_m2') != str(expected):
                 raise _bad()
             verified = True
 
@@ -808,7 +876,9 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         raise _bad()
                 verified = True
         else:
-            if 'construction_cost' in fields and not (rate_match and not _RANGE_RE.search(quote)):
+            if 'construction_cost' in fields and not (
+                    rate_match and not _RANGE_RE.search(quote)
+                    and not (_BOUND_UPPER_RE.search(quote) or _BOUND_LOWER_RE.search(quote))):
                 total_cost = bool(re.search(
                     r'총\s*(?:공사비|도급비)|전체\s*(?:공사비|도급비)|total\s*construction\s*cost',
                     quote, re.IGNORECASE,
@@ -846,7 +916,9 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                     if intent['sale_price_krw'] != str(expected_krw):
                         raise _bad()
                 if 'sale_price_change_bps' in es_vars:
-                    _verify_percent_bound(quote, es_vars['sale_price_change_bps'])
+                    outcome = _verify_percent_bound(quote, es_vars['sale_price_change_bps'])
+                    if outcome is not None:
+                        return outcome
                 verified = True
             if 'interest_rate' in fields:
                 # C6: never interpret an explicit interest-rate condition as a financing-cost amount adjustment.
@@ -858,37 +930,78 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         or {'sale_shift_months', 'construction_payment_pattern',
                             'construction_duration_shift_months'} & es_vars.keys()):
                     raise _bad()
-                month_nums = [int(m) for m in re.findall(r'([+-]?[0-9]+)\s*개월', quote)]
+                month_nums = _parse_month_values(quote)
                 if month_nums:
-                    shift_var = (
-                        'construction_duration_shift_months'
-                        if 'construction_duration' in fields and 'construction_duration_shift_months' in es_vars
-                        else 'sale_shift_months' if 'sale_shift_months' in es_vars
-                        else 'construction_duration_shift_months' if 'construction_duration_shift_months' in es_vars
-                        else None
-                    )
+                    if 'construction_duration' in fields and not re.search(r'분양|\bsale\b', quote, re.IGNORECASE):
+                        shift_var = ('construction_duration_shift_months'
+                                     if 'construction_duration_shift_months' in es_vars else None)
+                    elif re.search(r'분양|\bsale\b', quote, re.IGNORECASE):
+                        shift_var = 'sale_shift_months' if 'sale_shift_months' in es_vars else None
+                    else:
+                        shift_var = ('sale_shift_months' if 'sale_shift_months' in es_vars
+                                     else 'construction_duration_shift_months'
+                                     if 'construction_duration_shift_months' in es_vars else None)
+                    if es and shift_var is None:
+                        raise _bad()
                     if shift_var is not None:
                         bounds = _es_spec_bounds(es_vars[shift_var])
                         if bounds is None:
                             raise _bad()
                         lo, hi = bounds
+                        adv = bool(_SCHED_ADV_RE.search(quote))
+                        delay = bool(_SCHED_DELAY_RE.search(quote))
+                        is_upper = bool(_BOUND_UPPER_RE.search(quote))
+                        is_lower = bool(_BOUND_LOWER_RE.search(quote))
                         if len(month_nums) == 2 and _RANGE_RE.search(quote):
-                            a, b = min(month_nums), max(month_nums)
-                            if re.search(r'앞당|단축|조기', quote) and not re.search(r'지연|연기|연장', quote):
-                                a, b = -b, -a
-                            if lo < a or hi > b:
+                            a, b = month_nums[0], month_nums[1]
+                            if adv and not delay:
+                                a, b = -abs(a), -abs(b)
+                            if lo != min(a, b) or hi != max(a, b):
                                 raise _bad()
                         elif len(month_nums) == 1:
-                            m = abs(month_nums[0])
-                            if re.search(r'이내|이하|최대|까지|넘지', quote):
-                                if abs(lo) > m or abs(hi) > m:
+                            raw_m = month_nums[0]
+                            m = abs(raw_m)
+                            if raw_m < 0 and delay:
+                                raise _bad()
+                            if raw_m < 0:
+                                adv = True
+                            if adv and delay:
+                                if is_upper and not is_lower:
+                                    if abs(lo) > m or abs(hi) > m or (lo != -m and hi != m):
+                                        raise _bad()
+                                else:
+                                    return dict(disposition='ambiguous',
+                                                clarification='일정 조정 방향(앞당김 또는 지연)을 명확히 지정해 주세요.')
+                            elif is_upper and not is_lower:
+                                if adv:
+                                    if lo != -m or hi > 0:
+                                        raise _bad()
+                                elif delay:
+                                    if lo < 0 or hi != m:
+                                        raise _bad()
+                                elif abs(lo) > m or abs(hi) > m or (lo != -m and hi != m):
                                     raise _bad()
-                            elif re.search(r'앞당|단축|조기', quote) and not re.search(r'지연|연기|연장', quote):
-                                if lo < -m or hi > 0:
+                            elif is_lower and not is_upper:
+                                if adv:
+                                    if hi != -m:
+                                        raise _bad()
+                                elif delay:
+                                    if lo != m:
+                                        raise _bad()
+                                else:
+                                    return dict(disposition='ambiguous',
+                                                clarification='일정 조정 방향(앞당김 또는 지연)을 명확히 지정해 주세요.')
+                            elif is_upper and is_lower:
+                                raise _bad()
+                            else:
+                                if not adv and not delay:
+                                    return dict(disposition='ambiguous',
+                                                clarification='일정 조정 방향(앞당김 또는 지연)이나 허용 범위를 구체적으로 지정해 주세요.')
+                                target_m = -m if adv else m
+                                if lo != target_m or hi != target_m:
                                     raise _bad()
-                            elif re.search(r'지연|연기|연장', quote) and not re.search(r'앞당|단축|조기', quote):
-                                if lo < 0 or hi > m:
-                                    raise _bad()
+                        else:
+                            raise _bad()
                 verified = True
 
         if not verified:
@@ -912,7 +1025,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                                                               'construction_and_financing_cost_coverage_ratio')
                                          for r in matched_goals):
                     from fractions import Fraction
-                    want_ratio = Fraction(Decimal(pcts[0]), Decimal(100))
+                    want_ratio = Fraction(Decimal(pcts[0])) / 100
                     ratio_ok = any(
                         isinstance(r.get('value'), dict)
                         and int(r['value'].get('denominator', 0)) > 0
@@ -940,7 +1053,7 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                                for c in ab_constraints):
                         raise _bad()
                 verified = True
-            elif (es and re.search(r'금융\s*비용|이자\s*비용|finance\s*cost', quote, re.IGNORECASE)
+            elif (es and re.search(r'금융\s*비용|이자\s*비용|financ(?:e|ing)\s*cost', quote, re.IGNORECASE)
                   and (any(c.get('metric') == 'finance_cost' for c in es_constraints)
                        or es_objective.get('field') == 'finance_cost'
                        or {'finance_cost_change_bps', 'finance_cost_total_krw'} & es_vars.keys())):
@@ -958,8 +1071,12 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         _verify_es_numeric_bound(quote, es_vars['finance_cost_total_krw'], [expected_fc])
                     else:
                         raise _bad()
-                elif 'finance_cost_change_bps' in es_vars:
-                    _verify_percent_bound(quote, es_vars['finance_cost_change_bps'])
+                elif re.search(r'([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote):
+                    if 'finance_cost_change_bps' not in es_vars:
+                        raise _bad()
+                    outcome = _verify_percent_bound(quote, es_vars['finance_cost_change_bps'])
+                    if outcome is not None:
+                        return outcome
                 verified = True
             elif ((grid or intent.get('allowed_variables') or es_vars)
                     and re.search(r'범위|간격|부터|까지|허용|조정\s*가능|최대|최소|보전|조합', quote)):

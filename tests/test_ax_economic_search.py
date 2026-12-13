@@ -434,6 +434,100 @@ def test_c6_explicit_e2_condition_bounds_and_boundaries():
                               q_ab, q_ab['conditions'], q_ab['conditions'][0], set())
 
 
+def test_c9_coverage_ratio_goal_verification_handles_110_percent():
+    q_cov = dict(id='q1', conditions=['공사비 충당률 110% 이상', '분양가와 공사비 조합'])
+    ok_cov = dict(path='diagnose', economic_search=dict(
+        variables=dict(construction_rate_krw_m2={}, sale_price_change_bps={}),
+        constraints=[dict(metric='construction_cost_coverage_ratio', op='>=',
+                          value=dict(numerator='11', denominator='10'))],
+    ))
+    assert query._validate_route(dict(disposition='routable', intent=ok_cov, clarification=''),
+                                 q_cov, q_cov['conditions'], q_cov['conditions'][0], set())['disposition'] == 'routable'
+
+    bad_cov = dict(path='diagnose', economic_search=dict(
+        variables=dict(construction_rate_krw_m2={}, sale_price_change_bps={}),
+        constraints=[dict(metric='construction_cost_coverage_ratio', op='>=',
+                          value=dict(numerator='1', denominator='1'))],
+    ))
+    with pytest.raises(SessionError):
+        query._validate_route(dict(disposition='routable', intent=bad_cov, clarification=''),
+                              q_cov, q_cov['conditions'], q_cov['conditions'][0], set())
+
+
+def test_c10_explicit_direction_exact_value_vs_permitted_range():
+    def _route_es(quote, variables):
+        intent = dict(path='diagnose', economic_search=dict(variables=variables))
+        return query._validate_route(dict(disposition='routable', intent=intent, clarification=''),
+                                     dict(id='q1', conditions=[quote]), [quote], quote, set())
+
+    # 1. Sale-price percentages: exact +500 / -500 vs ranges 0..+500 / -500..0
+    assert _route_es('Increase sale prices by 5%',
+                     dict(sale_price_change_bps=dict(values=['500'])))['disposition'] == 'routable'
+    for bad in (dict(lower='0', upper='500', step='100'), dict(lower='-500', upper='500', step='500'),
+                dict(values=['-500']), {}):
+        with pytest.raises(SessionError):
+            _route_es('Increase sale prices by 5%', dict(sale_price_change_bps=bad))
+
+    assert _route_es('Decrease sale prices by 5%',
+                     dict(sale_price_change_bps=dict(values=['-500'])))['disposition'] == 'routable'
+    for bad in (dict(values=['500']), dict(lower='-500', upper='0', step='100')):
+        with pytest.raises(SessionError):
+            _route_es('Decrease sale prices by 5%', dict(sale_price_change_bps=bad))
+
+    assert _route_es('Increase sale prices by up to 5%',
+                     dict(sale_price_change_bps=dict(lower='0', upper='500', step='100')))['disposition'] == 'routable'
+    for bad in (dict(lower='-500', upper='500', step='100'), dict(lower='0', upper='1000', step='100')):
+        with pytest.raises(SessionError):
+            _route_es('Increase sale prices by up to 5%', dict(sale_price_change_bps=bad))
+
+    assert _route_es('Decrease sale prices by up to 5%',
+                     dict(sale_price_change_bps=dict(lower='-500', upper='0', step='100')))['disposition'] == 'routable'
+    for bad in (dict(lower='-500', upper='500', step='100'), dict(lower='0', upper='500', step='100')):
+        with pytest.raises(SessionError):
+            _route_es('Decrease sale prices by up to 5%', dict(sale_price_change_bps=bad))
+
+    # Financing-cost percentage follows the exact same semantics.
+    assert _route_es('Decrease financing cost by 5%',
+                     dict(finance_cost_change_bps=dict(values=['-500'])))['disposition'] == 'routable'
+    with pytest.raises(SessionError):
+        _route_es('Decrease financing cost by 5%',
+                  dict(finance_cost_change_bps=dict(lower='-500', upper='0', step='100')))
+
+    # 2. Schedule shifts: exact -2 / +2 vs ranges -2..0 / -2..+2
+    assert _route_es('Advance the sale schedule by two months',
+                     dict(sale_shift_months=dict(values=['-2'])))['disposition'] == 'routable'
+    for bad in (dict(values=['-2', '-1', '0']), dict(values=['2']), dict(values=['-2', '2']), {}):
+        with pytest.raises(SessionError):
+            _route_es('Advance the sale schedule by two months', dict(sale_shift_months=bad))
+
+    assert _route_es('Delay the sale schedule by two months',
+                     dict(sale_shift_months=dict(values=['2'])))['disposition'] == 'routable'
+    for bad in (dict(values=['0', '1', '2']), dict(values=['-2'])):
+        with pytest.raises(SessionError):
+            _route_es('Delay the sale schedule by two months', dict(sale_shift_months=bad))
+
+    assert _route_es('Advance the sale schedule by up to two months',
+                     dict(sale_shift_months=dict(values=['-2', '-1', '0'])))['disposition'] == 'routable'
+    for bad in (dict(values=['-2', '0', '2']), dict(values=['0', '1', '2']), dict(values=['-3', '0'])):
+        with pytest.raises(SessionError):
+            _route_es('Advance the sale schedule by up to two months', dict(sale_shift_months=bad))
+
+    assert _route_es('Adjust the schedule within two months',
+                     dict(sale_shift_months=dict(values=['-2', '0', '2'])))['disposition'] == 'routable'
+    with pytest.raises(SessionError):
+        _route_es('Adjust the schedule within two months', dict(sale_shift_months=dict(values=['-3', '0', '3'])))
+
+    # Construction duration shifts behave equivalently and reject mismatched variable.
+    assert _route_es('공사기간 2개월 단축',
+                     dict(construction_duration_shift_months=dict(values=['-2'])))['disposition'] == 'routable'
+    with pytest.raises(SessionError):
+        _route_es('공사기간 2개월 단축', dict(sale_shift_months=dict(values=['-2'])))
+
+    # Unclear direction for single adjustment requests clarification via ambiguous disposition.
+    amb = _route_es('일반분양가 5% 조정', dict(sale_price_change_bps=dict(values=['500'])))
+    assert amb['disposition'] == 'ambiguous'
+
+
 def test_schedule_and_finance_cost_search_and_table_rendering():
     store, envelope = _gocheok_session()
     base_fin = int(envelope['view']['result']['economics']['finance_cost'])

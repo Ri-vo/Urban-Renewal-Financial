@@ -501,7 +501,7 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
     session: zeroSales, value: { state: 'idle', reply: null }, execute() {}, check() {},
     canCheck: false, enabled: true, baselineRunId: null,
   }));
-  assert.match(zeroSalesHtml, /option value="cost_only" selected=""/);
+  assert.match(zeroSalesHtml, /aria-pressed="true"[^>]*>공사비 상승<\/button>/);
   assert.doesNotMatch(zeroSalesHtml, /일반분양 수납 지연 \(개월\)/);
 
   // Compatibility field contract matches backend: true or omitted accepted, false rejected.
@@ -576,7 +576,7 @@ test('partial baseline supports independent stress UI, removes obsolete confirma
   const financeStressTab = renderToStaticMarkup(createElement(Finance, {
     session: partialSession, stress: partialStressState, stressEnabled: true, mode: 'stress',
   }));
-  assert.match(financeStressTab, /기본 조건과 스트레스 조건 비교하기/);
+  assert.match(financeStressTab, /스트레스 테스트/);
   assert.match(financeStressTab, /638원/);
 
   // Full baseline still renders financing confirmation checkbox.

@@ -5,9 +5,10 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
 import { priceAdoptionNote } from './price-adoption';
 
-export function HousingPrices({ request, locked, onDirty, onApply }: {
+export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
+  onOpenDevelopment?: () => void;
 }) {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
@@ -41,7 +42,7 @@ export function HousingPrices({ request, locked, onDirty, onApply }: {
               setError(reason instanceof Error ? reason.message : '가격 행을 만들지 못했습니다.');
             }
           }}>주택형으로 가격 행 만들기</Button></div>
-        : <p role="status">일반분양 주택형이 아직 없습니다. 물량 편집에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다.</p>}
+        : <div className="pf-housing-empty"><p role="status">등록된 일반분양 주택형이 없습니다.</p>{onOpenDevelopment && <button type="button" className="pf-inline-action" disabled={locked} onClick={onOpenDevelopment}>물량 편집 ↗</button>}</div>}
       {error && <p role="alert">{error}</p>}
     </details>;
   }

@@ -128,9 +128,9 @@ function Ledger({ result }: { result: CalculatedStress }) {
   </div>;
 }
 
-export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId }: {
+export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId, onOpenBaseline }: {
   session: Session | null; value: StressState; execute: (terms: StressTerms) => void;
-  check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null;
+  check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null; onOpenBaseline?: () => void;
 }) {
   const { eligible, hasCost, hasDelay, hasFinancing } = stressCapabilities(session);
   const blockReason = !enabled ? stressBlockReason(session) : null;
@@ -193,45 +193,52 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
     });
   }
 
-  return <div className="cv-stack">
-    <p>가정 조건 · 공사비 상승과 일반분양 수납 지연을 단독 또는 복합으로 설정합니다 (기본 복합 가정: +10% · 3개월).</p>
-    {blockReason && <p className="cv-note-sand" role="status">{blockReason}</p>}
-    <fieldset disabled={!enabled || value.state === 'calculating'}><legend>충격 조건 설정</legend>
-      <div className="fields">
-        <label>분석 모드
-          <select aria-label="분석 모드" value={mode} onChange={event => setMode(event.target.value as StressMode)}>
-            {(Object.keys(stressModeLabels) as StressMode[]).map(key => <option key={key} value={key}>{stressModeLabels[key]}</option>)}
-          </select>
-        </label>
-        {needsCost && <label>직접 공사비 증가율 (%)
-          <input type="number" min="0.01" max="200" step="0.01" aria-label="직접 공사비 증가율 (%)"
-            value={costPercent} onChange={event => setCostPercent(event.target.value)} />
+  return <div className="pf-stress-layout">
+    <section className="cv-surface pf-stress-settings" aria-label="스트레스 조건">
+      <h3>스트레스 조건</h3>
+      <fieldset disabled={!enabled || value.state === 'calculating'}>
+        <div className="pf-stress-mode-label">분석 유형</div>
+        <div className="pf-stress-modes" role="group" aria-label="분석 유형">
+          {([['cost_only', '공사비 상승'], ['delay_only', '수납 지연'], ['combined', '복합 조건']] as const).map(([key, label]) =>
+            <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>)}
+        </div>
+        {needsCost && <label className="pf-stress-field">공사비 증가율
+          <span className="pf-stress-number"><input type="number" min="0.01" max="200" step="0.01" aria-label="직접 공사비 증가율 (%)"
+            value={costPercent} onChange={event => setCostPercent(event.target.value)} /><span>%</span></span>
         </label>}
-        {needsDelay && <label>일반분양 수납 지연 (개월)
-          <input type="number" min="1" max="60" step="1" aria-label="일반분양 수납 지연 (개월)"
-            value={delayMonths} onChange={event => setDelayMonths(event.target.value)} />
+        {needsDelay && <label className="pf-stress-field">분양대금 수납 지연
+          <span className="pf-stress-number"><input type="number" min="1" max="60" step="1" aria-label="일반분양 수납 지연 (개월)"
+            value={delayMonths} onChange={event => setDelayMonths(event.target.value)} /><span>개월</span></span>
         </label>}
+        {unavailableReason && <p className="cv-note-sand" role="status">{unavailableReason}</p>}
+        {needsDelay && (['general_sale'] as Stream[]).map(stream => <div key={stream} className="pf-stress-schedule">
+          <label className="pf-stress-check"><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
+            setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]} 수납 지연</label>
+          {selected.includes(stream) && <>
+            <label className="pf-stress-field">{usingAssumedStart ? '가정 시작월 (기존 시작월 미확인)' : '기준 수납 시작월'}<input type="month" value={starts[stream]}
+              onChange={event => setStarts({ ...starts, [stream]: event.target.value })} /></label>
+            {usingAssumedStart && <p className="cv-tech">{starts[stream] === fallbackSaleStart
+              ? `분양 시작일 미확인 · 첫 분석 기간(${fallbackSaleStart})을 가정 시작월로 사용합니다.`
+              : '분양 시작일 미확인 · 입력한 가정 시작월을 사용합니다.'}</p>}
+          </>}
+        </div>)}
+        {hasFinancing && <label className="pf-stress-check"><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다.</label>}
+      </fieldset>
+      <div className="pf-stress-actions">
+        <button type="button" className="peak-button pf-primary" disabled={!ready || value.state === 'calculating' || (value.state === 'error' && canCheck)} onClick={submit}>스트레스 테스트 실행</button>
+        {canCheck && (value.state === 'calculating' || value.state === 'error') &&
+          <button type="button" className="peak-button" onClick={check}>진행 중인 계산 확인</button>}
       </div>
-      {unavailableReason && <p className="cv-note-sand" role="status">{unavailableReason}</p>}
-      {needsDelay && (['general_sale'] as Stream[]).map(stream => <div key={stream}>
-        <label><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
-          setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]} 수납 지연</label>
-        {selected.includes(stream) && <>
-          <label> {usingAssumedStart ? '가정 시작월 (기존 시작월 미확인)' : '기존 시작월'} <input type="month" value={starts[stream]}
-            onChange={event => setStarts({ ...starts, [stream]: event.target.value })} /></label>
-          {usingAssumedStart && <p className="cv-tech" style={{ margin: '4px 0 0' }}>{starts[stream] === fallbackSaleStart
-            ? `일정의 분양 시작일이 확인되지 않아 첫 분석 기간(${fallbackSaleStart})을 가정 시작월로 자동 입력했습니다. 확인된 실제 분양 개시일이 아닙니다.`
-            : '일정의 분양 시작일이 확인되지 않아 입력한 가정 시작월을 사용합니다. 확인된 실제 분양 개시일이 아닙니다.'}</p>}
-        </>}
-      </div>)}
-      {hasFinancing && <label><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다.</label>}
-    </fieldset>
-    <div>
-      <button type="button" className="peak-button" disabled={!ready || value.state === 'calculating' || (value.state === 'error' && canCheck)} onClick={submit}>스트레스 계산</button>
-      {canCheck && (value.state === 'calculating' || value.state === 'error') &&
-        <button type="button" className="peak-button" onClick={check}>진행 중인 계산 확인</button>}
-    </div>
-    {changed && <p role="status">입력 중인 가정이 마지막 계산과 다릅니다. 아래 결과는 마지막으로 확인한 가정의 결과입니다.</p>}
-    <StressResult value={value} blockReason={blockReason} />
+    </section>
+    <section className="cv-surface pf-stress-results" aria-label="분석 결과">
+      <h3>분석 결과</h3>
+      {changed && <p role="status">입력 중인 가정이 마지막 계산과 다릅니다. 아래 결과는 마지막으로 확인한 가정의 결과입니다.</p>}
+      {value.state === 'idle' ? <div className="pf-stress-empty" role="status">
+        <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 33V7M5 33h30M9 14l9 5 7-4 10 12"/><path strokeDasharray="3 3" d="M9 13h26"/></svg>
+        <strong>{blockReason ? '기준 조건 확인이 필요합니다' : '스트레스 조건을 설정하세요'}</strong>
+        <p>{blockReason ?? '스트레스 테스트를 실행하면 기준과 변경 조건의 비교 결과가 표시됩니다.'}</p>
+        {blockReason && onOpenBaseline && <button type="button" className="cv-link-button" onClick={onOpenBaseline}>사업성 분석으로 이동 →</button>}
+      </div> : <StressResult value={value} blockReason={blockReason}/>}
+    </section>
   </div>;
 }

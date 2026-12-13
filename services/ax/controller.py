@@ -8,6 +8,7 @@ from services.x1_consumer.sessions import SessionError
 from .association import scenario_rows
 from .candidate_economics import analyze_candidate
 from .diagnose import diagnose
+from .documents import document
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .preliminary import comparison_result
@@ -95,6 +96,14 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     path = intent['path']
     if 'association_assumptions' in intent:
         raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
+    if path == 'document':
+        if item['depends_on'] and any(
+                results[qid]['status'] not in ('supported', 'partial')
+                or not results[qid].get('result', {}).get('snapshot') for qid in item['depends_on']):
+            return dict(status='blocked', reason='dependency_unavailable')
+        # Consume only existing eligible review and compatible explicit task outputs.
+        retained = update_composite_review(envelope['view'], previous_review, changed)
+        return document(envelope, retained, child_id, intent)
     scope = intent.pop('result_scope', None)
     if scope == 'alternative':
         dependencies = item['depends_on']
@@ -305,6 +314,12 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         if not set(new_intent) & selectors:
             raise SessionError('ax_clarification_selector_required', 422)
     routes.update(routed)
+    document_only = not answer_to and all(
+        routes[q['id']].get('intent', {}).get('path') == 'document' for q in todo)
+    if document_only:
+        # A fresh document request may use the eligible live review without a
+        # token. It does not replace the retained task/candidate/review context.
+        prior = original
     selected = {q['id'] for q in todo}
     comparison_tasks = [q for q in todo if not q['depends_on'] and not q['condition_refs']
                         and routes[q['id']].get('intent', {}).get('path') == 'comparables']
@@ -423,12 +438,19 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     alternatives, active_alternative, alternative_failure = alternative_state(
         prior, changed, resuming=answer_to is not None)
     report_baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
-    token = uuid4().hex
-    store.save_ax_review_context(envelope, original, dict(
-        token=token, decomposition=decomposition, message=message, results=results,
-        candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
-        alternative_failure=alternative_failure, report_baseline=report_baseline,
-        routes=routes, review=review))
+    if document_only:
+        token = (original or {}).get('token')
+    else:
+        token = uuid4().hex
+        # Drafts are response-only, not retained for previous-task lookup.
+        retained_results = {key: ({k: v for k, v in value.items() if k != 'result'}
+                            if value.get('path') == 'document' else value)
+                            for key, value in results.items()}
+        store.save_ax_review_context(envelope, original, dict(
+            token=token, decomposition=decomposition, message=message, results=retained_results,
+            candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
+            alternative_failure=alternative_failure, report_baseline=report_baseline,
+            routes=routes, review=review))
     view = envelope['view']
     return dict(schema_version='ax-composite-1', operation_id=operation_id, context_ref=token,
                 status=('blocked' if not any(x['status'] in ('supported', 'partial') or x.get('result', {}).get('status') == 'partial'

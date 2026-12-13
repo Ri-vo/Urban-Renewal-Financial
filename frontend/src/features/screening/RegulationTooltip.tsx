@@ -29,7 +29,7 @@ export function RegulationTooltip({ label, description }: { label: string; descr
     <span id={id} ref={panel} popover="manual" role="tooltip" className="regulation-tooltip-panel">
       <strong>{label}</strong>
       <span>{description}</span>
-      <small>일반 개념 안내 · 개별 적용 기준은 별도 확인</small>
+      <small>개별 적용 기준 별도 확인</small>
     </span>
   </>;
 }

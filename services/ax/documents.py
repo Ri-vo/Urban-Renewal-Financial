@@ -10,7 +10,7 @@ from services.data_adapter.service import digest
 from services.x1_consumer.sessions import SessionError
 
 from .gemini import generate_json
-from .review import METRICS, field_label, reason_label
+from .review import METRICS, SCOPE_LABELS, UNIT_LABELS, field_label, reason_label
 
 TITLES = {
     'association_meeting': '조합 면담 준비서',
@@ -99,7 +99,8 @@ def evidence_catalog(snapshot, updates):
         row = row or {}
         if len(groups[group]) >= MAX_PER_GROUP:
             return
-        if globally_stale or section in stale or row.get('stale'):
+        if (globally_stale or section in stale or row.get('stale')
+                or section == 'risk' and 'economics' in stale):
             kind, value, reason = 'missing', None, 'retained_section_requires_confirmation'
         if kind != 'missing' and not scalar(value):
             kind, value = 'missing', None
@@ -153,7 +154,8 @@ def evidence_catalog(snapshot, updates):
         allowed = evidence.get('classification') in ('direct_contract_evidence', 'supported_benchmark', 'reference_only')
         for key, label, unit in fields:
             add('cost', f'comparisons/{purpose}/evidence/{key}', label,
-                'observed' if allowed else 'missing', evidence.get(key),
+                ('calculated' if key in ('unit_rate_p50_krw_m2', 'base_months_p50') else 'observed')
+                if allowed else 'missing', evidence.get(key),
                 row=dict(evidence, unit=unit, status=evidence.get('classification')),
                 scope='reference_not_adopted', section='contracts')
     cohort = (comparisons.get('construction_cost') or {}).get('benchmark_cohort') or {}
@@ -179,6 +181,17 @@ def evidence_catalog(snapshot, updates):
     else:
         add('legal', 'profile/identity_status', '사업지 동일성', 'missing',
             reason='project_identity_conflict')
+
+    # Market aggregates remain regional references, not a forecast or adopted
+    # sale price. Limit to a few existing typed observations.
+    market = sections.get('standard_evidence') or {}
+    for i, row in enumerate((market.get('market_area_rows') or [])[:2]):
+        for key, label in (('old_median_krw', '주변 노후주택 거래가 중앙값'),
+                           ('new_median_krw', '주변 신축주택 거래가 중앙값')):
+            add('finance', f'standard_evidence/market_area_rows/{i}/{key}', label,
+                'calculated' if row.get('status') == 'reference_only' else 'missing',
+                row.get(key), row=dict(row, unit='KRW'), scope='reference_not_adopted',
+                section='market')
 
     primary_metrics = ('revenue', 'cost_before_finance', 'finance_cost',
                        'scoped_margin_after_finance', 'maximum_cash_deficit',
@@ -274,9 +287,10 @@ def evidence_catalog(snapshot, updates):
 
 def select_references(document_type, groups):
     # Only local aliases and minimal review values are shared with the model.
-    data = {group: [{key: item.get(key) for key in
-                    ('ref', 'label', 'kind', 'value', 'scope', 'unit', 'reason')}
-                    for item in items] for group, items in groups.items()}
+    data = {group: [dict(
+        {key: item.get(key) for key in ('ref', 'label', 'kind', 'value', 'scope', 'unit')},
+        reason=reason_label(item.get('reason')) if item.get('reason') else None)
+        for item in items] for group, items in groups.items()}
     schema = dict(type='object', properties={'sections': dict(type='array', items=dict(
         type='object', properties={'group': dict(type='string', enum=list(groups)),
                                    'refs': dict(type='array', items=dict(type='string'))},
@@ -325,6 +339,20 @@ def render_document(document_type, selected, snapshot):
         'legal': ('인용 조문·공표 자료의 적용 범위와 시행 시점이 확인되었는가?',
                   '법령·고시 원문과 사업지 적용 전제·예외 여부를 대조'),
     }
+    specific_checks = {
+        '총세대수': ('인가안·변경안의 총세대수와 주택형별 합계가 일치하는가?', '최신 사업시행계획 및 세대수 산출표 대조'),
+        '일반분양 세대수': ('조합원·임대·보류지 배정 이후 일반분양 물량의 근거가 충분한가?', '주택형별 공급·배정 계획 확인'),
+        '조합원·보류지 세대수': ('조합원과 보류지 배정의 기준이 확인되었는가?', '조합원 및 보류지 배정 자료 확인'),
+        '총연면적': ('지상·지하 면적과 공사비 산정 대상 면적이 구분되었는가?', '지상·지하 면적표와 공사범위 대조'),
+        '대표 공사비 단가': ('비교 표본의 대표성 및 계약 시점 보정이 충분한가?', '비교 표본 구성·물가 기준시점·면적·부가세 기준 검토'),
+        '공사비 중앙값 집계 표본 수': ('표본의 규모·용도·계약 시점이 이 사업에 비교 가능한가?', '기존 모집단의 포함 기준과 사례별 공사범위 검토'),
+        '공사비 총액': ('도급 총액에 포함된 공사와 별도 비용의 범위가 같은가?', '도급계약 원문·변경 계약 및 별도 공사 범위 대조'),
+        '대표 공사기간': ('비교 공사기간의 착공·준공 정의와 이 사업 일정이 같은가?', '계약 일정 및 공사기간 정의 대조'),
+        '일반분양 수입': ('분양 물량·가격·수입 시점의 전제가 확인되었는가?', '공급 계획·주택형별 분양가·수납 일정 검토'),
+        '금융비용': ('실제 금융 조건과 현재 비용 산정 조건의 차이는 무엇인가?', '자금계획·금리·대출 실행 및 상환 조건 확인'),
+        '최대 자금부족액': ('자금부족 산정에 포함된 현금 유출입의 범위가 충분한가?', '월별 자금계획·누락 비용 및 조달 전제 검토'),
+        '공표 용적률 관측': ('공표 용적률과 실제 적용 가능 용적률을 구분했는가?', '고시·사업시행계획·적용 범위 검토'),
+    }
     for group, items in selected.items():
         name, objective, materials = DEPARTMENTS[group]
         rows = []
@@ -336,8 +364,8 @@ def render_document(document_type, selected, snapshot):
                 '기존 검토 범위·기준시점·산정 전제를 확인해야 합니다.')
             if item.get('reason'):
                 basis += ' ' + reason_label(item['reason'])
-            objection, check = prompts[group]
-            question = f'{label}: {check}해 검토 의견을 회신해 주세요.'
+            objection, check = specific_checks.get(label, prompts[group])
+            question = f'{label}: {check} 후 검토 의견을 회신해 주세요.'
             if document_type == 'association_meeting':
                 action = f'{label} 관련 최신 확인 자료와 적용 조건을 공유할 수 있습니까? ({check})'
                 response = basis
@@ -349,16 +377,20 @@ def render_document(document_type, selected, snapshot):
                 response = ('현재 자료로 단정하지 않고 추가 확인 후 답변합니다.' if missing else
                             '첨부된 기존 검토값의 범위 내에서 설명하고 실제 적용 여부는 별도 확인합니다.') + ' ' + basis
             row = dict(item, display_label=label, display_status=KINDS[kind], objective=objective,
+                       display_scope=SCOPE_LABELS.get(item.get('scope'), item.get('scope')),
+                       display_unit=UNIT_LABELS.get(item.get('unit'), item.get('unit')),
+                       source_evidence_refs=item.get('evidence_refs'),
                        display_action=action, response=response, requested_documents=materials,
                        evidence_refs=[item['ref']], interpretation='검토 제안 (실제 이해관계자 의견 아님)')
             if missing:
                 row['display_reason'] = basis
             rows.append(row)
         columns = [('display_label', '검토 항목'), ('display_status', '근거 구분'),
-                   ('value', '기존 값'), ('unit', '단위'), ('scope', '적용 범위'),
+                   ('value', '기존 값'), ('display_unit', '단위'), ('display_scope', '적용 범위'),
                    ('sample_n', '비교 표본 수'), ('reference_date', '기준일'),
                    ('as_of', '자료 기준일'), ('area_basis', '비교 면적 기준'), ('vat_basis', '부가세 기준'),
-                   ('source_ref', '원천 참조'), ('source_url', '원천 링크'), ('source_path', 'Snapshot 근거 위치'),
+                   ('source_ref', '원천 참조'), ('source_url', '원천 링크'), ('source_evidence_refs', '원천 근거 식별자'),
+                   ('source_path', 'Snapshot 근거 위치'),
                    ('objective', '검토 목적'),
                    ('display_action', '예상 반론' if document_type == 'management_bid' else '확인·요청 사항'),
                    ('response', '답변 초안·한계' if document_type == 'management_bid' else '질문·요청 이유'),
@@ -367,7 +399,14 @@ def render_document(document_type, selected, snapshot):
         tables.append(dict(id='document_' + group, title=name + ' · ' + objective,
                            rows=rows, display_columns=[dict(key=k, label=v) for k, v in columns
                                                       if any(k in row for row in rows)], note=NOTE))
+    profile = snapshot['sections'].get('profile') or {}
+    project_name = next((row.get('value') for row in profile.get('rows', [])
+                         if row.get('field') in ('project_name', 'name')
+                         and row.get('status') == 'available' and scalar(row.get('value'))), None)
+    if profile.get('identity_status') == 'conflicting':
+        project_name = None
     return dict(schema_version='ax-working-document-1', document_type=document_type,
+                project_name=project_name,
                 title=TITLES[document_type], draft=True, snapshot_hash=snapshot['snapshot_hash'],
                 reference_date=snapshot['binding'].get('reference_date'), note=NOTE, tables=tables)
 

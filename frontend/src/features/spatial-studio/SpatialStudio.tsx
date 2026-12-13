@@ -432,7 +432,7 @@ export function SpatialStudio({
   const totalEdited = allocationEdited && liveTotalUnits !== summaryTotalUnits;
   const memberReference = memberSuggestion && draft.member === String(memberSuggestion.value) &&
     !base.member
-    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정 · 적용 시 사용자 가정' : '공개 계획 참고 · 적용 시 사용자 가정'
+    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정' : '공개 계획 참고 · 적용 시 사용자 가정'
     : draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
     ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
       : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined

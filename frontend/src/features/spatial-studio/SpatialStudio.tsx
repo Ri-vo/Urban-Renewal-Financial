@@ -8,6 +8,7 @@ import {
   areaFields,
   developmentDraft,
   developmentRequest,
+  hasIndependentTotal,
   type DevelopmentDraft,
   type GfaCalculationMethod,
 } from './development-draft';
@@ -65,9 +66,9 @@ function parseNonNegative(raw: string): number | null {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request: ReviewRequest): string | null {
+function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request: ReviewRequest, preserveTotal: boolean): string | null {
   try {
-    developmentRequest(request, base, draft);
+    developmentRequest(request, base, draft, preserveTotal);
     return null;
   } catch (err) {
     return err instanceof Error ? err.message : '입력을 확인하세요.';
@@ -144,11 +145,13 @@ export function SpatialStudio({
   });
   const [initialDraft] = useState(draft);
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
+  const [automaticSiteArea, setAutomaticSiteArea] = useState<string>();
   const siteAreaTouched = useRef(false);
   useEffect(() => {
     if (locked || applying || financeDraftDirty || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
         draft.area.legal_site_area_m2.trim() || siteAreaTouched.current || referenceSiteArea == null) return;
     siteAreaTouched.current = true;
+    setAutomaticSiteArea(formatDecimalInput(referenceSiteArea));
     setDraft(prev => prev.area.legal_site_area_m2.trim() ? prev : ({
       ...prev,
       area: { ...prev.area, legal_site_area_m2: formatDecimalInput(referenceSiteArea) },
@@ -169,7 +172,8 @@ export function SpatialStudio({
     draft.far === initialDraft.far && (!draft.far || !(Number(draft.area.legal_site_area_m2) > 0)) &&
     ['legal_site_area_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2', 'other_residential_far_m2', 'commercial_far_m2', 'assumed_total_gfa_m2'].every(key => {
       const k = key as keyof DevelopmentDraft['area'];
-      return draft.area[k] === initialDraft.area[k];
+      return draft.area[k] === initialDraft.area[k] ||
+        (k === 'legal_site_area_m2' && automaticSiteArea !== undefined && draft.area[k] === automaticSiteArea);
     }) && JSON.stringify(draft.references.parcel) === JSON.stringify(initialDraft.references.parcel);
   const applyDraft: DevelopmentDraft = deferredFar ? {
     ...draft, gfaMode: base.gfaMode, farMode: base.farMode, far: base.far,
@@ -178,14 +182,16 @@ export function SpatialStudio({
     references: { ...draft.references, parcel: base.references.parcel, regionalFar: base.references.regionalFar },
   } : draft;
   const dirty = JSON.stringify(base) !== JSON.stringify(applyDraft);
+  const provenance = resolveFieldProvenance(request, project);
+  const preserveTotal = hasIndependentTotal(request, provenance.totalUnits.kind);
   useEffect(() => {
     onDirtyChange(dirty);
     return () => onDirtyChange(false);
   }, [dirty, onDirtyChange]);
 
   const validationError = useMemo(
-    () => (dirty ? validateDraft(base, applyDraft, request) : null),
-    [dirty, base, applyDraft, request],
+    () => (dirty ? validateDraft(base, applyDraft, request, preserveTotal) : null),
+    [dirty, base, applyDraft, request, preserveTotal],
   );
   const valid = validationError === null;
 
@@ -195,7 +201,10 @@ export function SpatialStudio({
   };
 
   const patchArea = (key: typeof areaFields[number][0], val: string) => {
-    if (key === 'legal_site_area_m2') siteAreaTouched.current = true;
+    if (key === 'legal_site_area_m2') {
+      siteAreaTouched.current = true;
+      setAutomaticSiteArea(undefined);
+    }
     setSubmitError('');
     setDraft(prev => ({
       ...prev,
@@ -248,7 +257,6 @@ export function SpatialStudio({
   const committedQuantity = quantityForPlan(session);
   const parsedPlan = planDetailSchema.safeParse(request.plan).data;
   const rawProducts = parsedPlan?.products ?? [];
-  const provenance = resolveFieldProvenance(request, project);
   const conflicts = extractFieldConflicts(project);
   const hasContractTotal = Boolean(request.p33_construction_total);
 
@@ -410,7 +418,11 @@ export function SpatialStudio({
   const rentalCount = liveCount(draft.rental);
   const completeCount = generalSaleLiveCount !== null && memberCount !== null && rentalCount !== null
     ? generalSaleLiveCount + memberCount + rentalCount : null;
-  const liveTotalUnits = completeCount !== null && Number.isSafeInteger(completeCount) ? completeCount : summaryTotalUnits;
+  const allocationEdited = draft.generalSale !== base.generalSale || draft.member !== base.member || draft.rental !== base.rental ||
+    draft.productsMode !== base.productsMode || JSON.stringify(draft.products.map(row => [row.sourceTypeId || row.id, row.units])) !==
+      JSON.stringify(base.products.map(row => [row.sourceTypeId || row.id, row.units]));
+  const retainedTotal = allocationEdited && !preserveTotal ? null : summaryTotalUnits;
+  const liveTotalUnits = completeCount !== null && Number.isSafeInteger(completeCount) ? completeCount : retainedTotal;
   const areaEdited = applyDraft.gfaMode !== base.gfaMode || applyDraft.farMode !== base.farMode ||
     applyDraft.far !== base.far || applyDraft.partition !== base.partition ||
     (Object.keys(base.area) as (keyof DevelopmentDraft['area'])[]).some(key =>
@@ -425,7 +437,7 @@ export function SpatialStudio({
   const saleEdited = draft.generalSale !== base.generalSale || draft.productsMode !== base.productsMode ||
     JSON.stringify(draft.products.map(row => row.units)) !== JSON.stringify(base.products.map(row => row.units));
   const liveSale = saleEdited ? generalSaleLiveCount : summaryGeneralSale;
-  const totalEdited = completeCount !== null && liveTotalUnits !== summaryTotalUnits;
+  const totalEdited = allocationEdited && liveTotalUnits !== summaryTotalUnits;
   const memberReference = draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
     ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
       : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined
@@ -435,7 +447,7 @@ export function SpatialStudio({
     if (locked || financeDraftDirty || !dirty || !valid) return;
     try {
       setSubmitError('');
-      await onApplyRequest(developmentRequest(request, base, applyDraft));
+      await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '입력을 확인하세요.');
     }
@@ -1100,7 +1112,7 @@ export function SpatialStudio({
         baseProducts={base.products}
         rawProducts={rawProducts}
         aggregateGeneralSale={draft.generalSale}
-        observedTotalUnits={parsedPlan?.total_units ?? null}
+        observedTotalUnits={typeof retainedTotal === 'number' ? retainedTotal : null}
         memberReference={memberReference}
         observedTotalProvenance={provenance.totalUnits.label}
         member={draft.member}

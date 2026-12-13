@@ -144,7 +144,7 @@ def _platform_request(model):
         with requests.Session() as session:
             transport = Request(session)
             credentials.before_request(
-                lambda **kwargs: transport(timeout=10, **kwargs), 'POST', endpoint, headers,
+                lambda **kwargs: transport(**{**kwargs, "timeout": 10}), 'POST', endpoint, headers,
             )
     except (GoogleAuthError, requests.RequestException):
         raise SessionError('ax_gemini_failed', 502) from None

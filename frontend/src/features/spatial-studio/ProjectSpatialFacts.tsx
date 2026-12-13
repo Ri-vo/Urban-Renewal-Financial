@@ -64,16 +64,15 @@ export function ProjectSpatialFacts({ catalogId, hasMarker, onReferenceArea, hid
     zoningSource ? (zoningUrl ? <a href={zoningUrl} target="_blank" rel="noopener noreferrer">용도지역도</a> : '용도지역도') : null,
   ].filter(Boolean);
   const area = (value: number) => value.toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + ' ㎡';
-  if (areaOnly) return <>
-    <dl className="cv-project-facts">
+  if (areaOnly) return <section className="pf-finance-reference-group" aria-label="참고 공간 자료">
+    <div className="pf-finance-reference-head"><strong>참고 공간 자료</strong><span className="muted">{[boundary?.source_id === 'vworld-ned:targeted' ? 'VWorld NED' : null, parcels?.parcel_sources?.length ? '연속지적도' : null].filter(Boolean).join(' · ')}</span></div>
+    <dl className="pf-finance-reference-grid">
       <div><dt>참고 구역 면적</dt><dd>{boundary ? area(boundary.area_m2) : '—'}</dd></div>
-      {parcels?.observed_count != null && <div><dt>교차 필지</dt><dd>{parcels.observed_count.toLocaleString('ko-KR')}개</dd></div>}
-      {parcels?.intersection_area_sum_m2 != null && <div><dt>필지 교차 면적 합계</dt><dd>{area(parcels.intersection_area_sum_m2)}</dd></div>}
+      {parcels?.observed_count != null && <div><dt>조회된 교차 필지</dt><dd>{parcels.observed_count.toLocaleString('ko-KR')}개</dd></div>}
+      {parcels?.intersection_area_sum_m2 != null && <div><dt>필지 교차 면적 합계{parcels.state === 'partial' ? ' (참고)' : ''}</dt><dd>{area(parcels.intersection_area_sum_m2)}</dd></div>}
     </dl>
-    {boundary && <p className="muted">참고 경계 · 공식 사업구역 미확인</p>}
-    {parcels?.state === 'partial' && <p className="muted">교차 필지 일부 집계</p>}
-    {(boundary || parcels?.parcel_sources?.length) && <p className="muted">출처 {[boundary?.source_id === 'vworld-ned:targeted' ? 'VWorld NED' : null, parcels?.parcel_sources?.length ? '연속지적도' : null].filter(Boolean).join(' · ') || '참고 공간 자료'}</p>}
-  </>;
+    {boundary && <p className="muted">공식 사업구역 미확인</p>}
+  </section>;
   return <>
     {(pnu || boundary || zoningLabels || parcels?.intersection_area_sum_m2 != null) && <dl className="cv-project-facts atlas-detail-facts">
       {pnu && <div><dt>위치 기준 필지 (PNU)</dt><dd>{pnu}</dd></div>}

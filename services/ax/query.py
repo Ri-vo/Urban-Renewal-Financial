@@ -1,5 +1,6 @@
 """Simplified query decomposition, executor classification, per-executor extraction, and deterministic checks."""
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from fractions import Fraction
 import json
 import re
 from time import monotonic
@@ -859,6 +860,30 @@ def _verify_es_numeric_bound(quote, spec, vals, *, expected_step=None):
 
 def _verify_conditions(intent, conditions, source_quotes=()):
     path = intent['path']
+    # Check explicit E2 coverage thresholds independently of other clauses. A valid
+    # search variable or objective must not substitute for a required constraint.
+    search = intent.get('economic_search') or {}
+    if search:
+        for quote in (*conditions, *source_quotes):
+            for match in re.finditer(
+                    r'(?P<cost>공사비(?:\s*(?:및|와|과|·|\+)\s*금융\s*비용)?\s*충당률)'
+                    r'\s*(?:이|은|을|는)?\s*(?P<pct>[0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)\s*(?P<op>이상|이하|이내)',
+                    quote):
+                metric = ('construction_and_financing_cost_coverage_ratio' if '금융' in match['cost']
+                          else 'construction_cost_coverage_ratio')
+                op = '>=' if match['op'] == '이상' else '<='
+                threshold = Fraction(Decimal(match['pct'])) / 100
+                def matches(rule):
+                    if not isinstance(rule, dict) or rule.get('metric') != metric or rule.get('op') != op:
+                        return False
+                    value = rule.get('value')
+                    try:
+                        return (isinstance(value, dict) and int(value['denominator']) > 0
+                                and Fraction(int(value['numerator']), int(value['denominator'])) == threshold)
+                    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+                        return False
+                if not any(matches(rule) for rule in search.get('constraints', [])):
+                    return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
     implied_fixed = _extract_implied_fixed_fields(source_quotes)
     if not conditions and not implied_fixed:
         return None
@@ -1019,6 +1044,17 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 )
                 if not (required_keys & (intent.keys() | grid.keys() | es_vars.keys())):
                     raise _bad()
+                # A monetary amount without a rate unit must not bypass clarification
+                # merely because the general KRW parser recognizes a single value.
+                rate_requested = ('construction_rate_krw_m2' in (intent.keys() | grid.keys() | es_vars.keys())
+                                  or bool(re.search(r'단가|construction\s*rate', quote, re.IGNORECASE)))
+                if (not total_cost and rate_requested
+                        and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:만\s*원|원|억|KRW)', quote, re.IGNORECASE)
+                        and not re.search(r'평당|per\s*pyeong|(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE)):
+                    return dict(
+                        disposition='ambiguous', reason='construction_rate_unit_ambiguous',
+                        clarification='공사비 단가의 기준 단위(㎡당 또는 평당)를 포함해 범위·간격·제약조건 등 원래 요청 전체를 새 요청으로 다시 입력해 주세요.',
+                    )
                 expected_krw = _parse_krw_amount(quote)
                 if expected_krw is not None:
                     if total_cost and 'construction_total_krw' not in intent and 'construction_total_krw' not in es_vars:
@@ -1032,21 +1068,6 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                     if rate_vals:
                         _verify_es_numeric_bound(quote, es_vars['construction_rate_krw_m2'], rate_vals,
                                                  expected_step=step_val)
-                    elif (not total_cost and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*만\s*원', quote)
-                          and not re.search(r'평당|per\s*pyeong|(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE)):
-                        return dict(
-                            disposition='ambiguous',
-                            reason='construction_rate_unit_ambiguous',
-                            clarification='공사비 단가의 기준 단위(㎡당 또는 평당)를 명확히 지정해 주세요.',
-                        )
-                elif ('construction_rate_krw_m2' in intent and not total_cost
-                      and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*만\s*원', quote)
-                      and not re.search(r'평당|per\s*pyeong|(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE)):
-                    return dict(
-                        disposition='ambiguous',
-                        reason='construction_rate_unit_ambiguous',
-                        clarification='공사비 단가의 기준 단위(㎡당 또는 평당)를 명확히 지정해 주세요.',
-                    )
                 elif 'construction_total_krw' in es_vars and _RANGE_RE.search(quote):
                     eok_vals = [int(Decimal(n.replace(',', '')) * Decimal(100_000_000))
                                 for n in re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*억', quote)]
@@ -1170,7 +1191,6 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                 if len(pcts) == 1 and any(r.get('metric') in ('construction_cost_coverage_ratio',
                                                               'construction_and_financing_cost_coverage_ratio')
                                          for r in matched_goals):
-                    from fractions import Fraction
                     want_ratio = Fraction(Decimal(pcts[0])) / 100
                     ratio_ok = any(
                         isinstance(r.get('value'), dict)

@@ -670,3 +670,54 @@ def test_f5_economic_search_step_coverage_and_unit_ambiguity():
     ambig = query._validate_route(route_resp('routable', explicit_intent), ambig_q, ambig_conds, ' '.join(ambig_conds), set())
     assert ambig['disposition'] == 'ambiguous'
     assert ambig['reason'] == 'construction_rate_unit_ambiguous'
+
+
+def test_e2_single_rate_without_unit_requires_new_complete_request():
+    intent = {
+        'path': 'diagnose',
+        'construction_rate_krw_m2': '3000000',
+        'economic_search': {'variables': {'sale_price_change_bps': {'values': ['0', '500']}}},
+    }
+    quote = '공사비 단가는 300만원으로 설정해줘.'
+    out = query._verify_conditions(intent, [quote], [quote])
+    assert out['disposition'] == 'ambiguous'
+    assert out['reason'] == 'construction_rate_unit_ambiguous'
+    assert '원래 요청 전체를 새 요청' in out['clarification']
+    explicit = '공사비 단가는 ㎡당 300만원으로 설정해줘.'
+    assert query._verify_conditions(intent, [explicit], [explicit]) is None
+    total_intent = {'path': 'diagnose', 'construction_total_krw': '3000000'}
+    total = '총공사비는 300만원으로 설정해줘.'
+    assert query._verify_conditions(total_intent, [total], [total]) is None
+
+
+def test_e2_compound_coverage_requires_exact_constraint():
+    quote = '공사비 충당률이 100% 이상인 조건 중 공사비가 최대인 대안을 찾아줘.'
+    search = {
+        'variables': {'construction_rate_krw_m2': {'lower': '3000000', 'upper': '3200000', 'step': '100000'}},
+        'objective': {'field': 'construction_cost', 'direction': 'max'},
+    }
+    intent = {'path': 'diagnose', 'economic_search': search}
+    assert query._verify_conditions(intent, [quote], [quote])['disposition'] == 'unsupported'
+    # Source quotation still binds the threshold if decomposition omits the condition.
+    assert query._verify_conditions(intent, [], [quote])['disposition'] == 'unsupported'
+    for metric, op, numerator in (
+        ('construction_and_financing_cost_coverage_ratio', '>=', '1'),
+        ('construction_cost_coverage_ratio', '<=', '1'),
+        ('construction_cost_coverage_ratio', '>=', '2'),
+    ):
+        search['constraints'] = [{'metric': metric, 'op': op, 'value': {'numerator': numerator, 'denominator': '1'}}]
+        assert query._verify_conditions(intent, [quote], [quote])['disposition'] == 'unsupported'
+    search['constraints'] = [{'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                              'value': {'numerator': '1', 'denominator': '1'}}]
+    assert query._verify_conditions(intent, [quote], [quote]) is None
+
+
+def test_discovery_specific_subtypes_are_not_broadened():
+    from services.ax.discovery import validate_discovery_intent
+    for label in ('소규모재건축', '소규모재개발', '가로주택정비', '가로주택정비사업', '주거환경관리'):
+        result = validate_discovery_intent({'path': 'discover', 'project_type': label})
+        assert result['type'] == label
+        assert result['type_groups'] == []
+    broad = validate_discovery_intent({'path': 'discover', 'project_type': '소규모정비'})
+    assert broad['type'] is None
+    assert broad['type_groups'] == ['small_scale']

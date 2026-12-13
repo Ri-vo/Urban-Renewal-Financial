@@ -44,7 +44,7 @@ DISCOVERY_SCHEMA = {
 DISCOVERY_PROMPT = """Translate the urban-renewal discovery request into structured catalog conditions.
 Populate only explicitly requested fields; use null or [] when unspecified.
 - province / city: exact Korean administrative name (e.g. "서울특별시", "강남구").
-- project_name / project_type / stage: explicit keyword, redevelopment type, or raw stage string.
+- project_name / project_type / stage: explicit keyword, redevelopment type, or raw stage string. Preserve explicit subtypes (e.g. 소규모재건축, 소규모재개발, 가로주택정비); use a verified exact raw type label when known, otherwise preserve the requested label. Never replace a subtype with a broader type.
 - stage_groups: lifecycle group IDs (before_designation, zone_designated, committee, association,
   trustee_or_public, project_approval, management_disposal, under_construction, completed, other).
 - location: located | unlocated | unknown | null.

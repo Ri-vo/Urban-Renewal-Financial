@@ -506,3 +506,16 @@
   height: 6px;
   background: var(--atlas-stage-color);
 }
+
+/* Atlas comparison selection and action */
+.peak-app .atlas-compare-bar { flex-wrap: nowrap; gap: 6px; }
+.peak-app .atlas-compare-count { color: var(--muted); font-size: 13px; }
+.peak-app .atlas-compare-bar .atlas-compare-clear {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; min-width: 28px; min-height: 28px;
+  padding: 0; border: 0; background: transparent; box-shadow: none;
+  color: var(--muted); font-size: 18px; line-height: 1;
+}
+.peak-app .atlas-compare-bar .atlas-compare-clear:hover { background: var(--hover); color: var(--ink); }
+.peak-app .atlas-compare-bar .atlas-compare-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.peak-app .atlas-compare-bar .atlas-compare-action { margin-inline-start: auto; }

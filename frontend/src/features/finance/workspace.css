@@ -786,3 +786,13 @@
   .peak-app .pf-cmp-targets,.peak-app .pf-cmp-visual-grid { grid-template-columns:1fr; }
   .peak-app .pf-cmp-kpi-grid { grid-template-columns:1fr; }
 }
+
+/* Keep allocation context visible while inspecting long schedules. */
+.peak-app .pf-schedule-editor .pf-allocation-table { max-height:360px; }
+.peak-app .pf-schedule-editor .pf-allocation-table table { border-collapse:separate; border-spacing:0; }
+.peak-app .pf-schedule-editor .pf-allocation-table thead th { position:sticky; top:0; z-index:2; background:#f2f1ed; white-space:normal; }
+.peak-app .pf-schedule-editor .pf-allocation-table tfoot th,.peak-app .pf-schedule-editor .pf-allocation-table tfoot td { position:sticky; bottom:0; z-index:2; background:#f2f1ed; font-weight:600; }
+.peak-app .pf-schedule-editor .pf-allocation-table input { min-height:30px; height:30px; padding:4px 6px; text-align:right; }
+.peak-app .pf-schedule-editor .pf-allocation-controls { display:grid; gap:8px; }
+.peak-app .pf-schedule-editor .pf-allocation-controls label { display:grid; gap:4px; }
+.peak-app .pf-schedule-editor .pf-allocation-controls input[type="range"] { width:100%; min-height:24px; padding:0; }

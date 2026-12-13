@@ -1088,32 +1088,46 @@ def adopt_regional_assumptions(source, request, selection):
     allocations = trial.get('allocations') or dict.fromkeys(
         ('general_sale', 'member_including_reserved', 'rental'))
     trial['allocations'] = allocations
-    candidates = []
     rental = data['rental']
+
+    def adopt_allocation(current, key, value, ref):
+        candidate = deepcopy(current)
+        candidate['allocations'][key] = value
+        if sum(v for v in candidate['allocations'].values() if type(v) is int) > option['value']:
+            return current
+        candidate['evidence_ids'].append(ref)
+        try:
+            calculate(candidate)
+        except (ValueError, TypeError):
+            return current
+        return candidate
+
     if type(rental) is int and allocations.get('rental') is None:
-        candidates.append(('rental', rental, 'regional-planned-rental:' + digest(dict(source=data['source'], value=rental))))
+        trial = adopt_allocation(
+            trial, 'rental', rental,
+            'regional-planned-rental:' + digest(dict(source=data['source'], value=rental)))
+
+    # Keep rental adoption independent, but never weaken the original
+    # same-stage joint consistency checks for member allocation.
+    allocations = trial['allocations']
     member = data['planned_member_units']
     ref = None
     if type(member) is int:
         ref = 'regional-planned-member:' + digest(dict(source=data['source'], value=member))
     elif type(rental) is int and type(data['existing_households']) is int:
-        if allocations.get('rental') in (None, rental):
+        if allocations.get('rental') == rental:
             member = data['existing_households']
             ref = data['existing_households_evidence_id']
     if ref is not None and type(member) is int and allocations.get('member_including_reserved') is None:
-        candidates.append(('member_including_reserved', member, ref))
-
-    for key, value, ref in candidates:
-        candidate = deepcopy(trial)
-        candidate['allocations'][key] = value
-        if sum(v for v in candidate['allocations'].values() if type(v) is int) > option['value']:
-            continue
-        candidate['evidence_ids'].append(ref)
-        try:
-            calculate(candidate)
-        except (ValueError, TypeError):
-            continue
-        trial = candidate
+        current_rental = allocations.get('rental')
+        known_sale = allocations.get('general_sale')
+        known_rental = current_rental if current_rental is not None else rental
+        compatible_rental = current_rental is None or rental is None or current_rental == rental
+        within_total = member + (known_rental or 0) + (known_sale or 0) <= option['value']
+        complete_match = (known_sale is None or current_rental is None
+                          or member + known_sale + current_rental == option['value'])
+        if compatible_rental and within_total and complete_match:
+            trial = adopt_allocation(trial, 'member_including_reserved', member, ref)
     request['plan'] = trial
 
 

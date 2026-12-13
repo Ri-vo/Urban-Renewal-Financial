@@ -442,3 +442,6 @@
 .peak-app .pf-contract-search-bar button.pf-contract-search-submit:disabled{opacity:.4;background:transparent}
 .peak-app .pf-contract-search-bar button.pf-contract-search-submit:focus-visible{outline:2px solid var(--focus,#543e35);outline-offset:-2px}
 .peak-app form.pf-contract-search button.pf-contract-reset{align-self:flex-start;border:0;background:transparent;box-shadow:none;padding:4px 0;font-size:12px;min-height:28px}
+
+/* Separate the cost basis from the rate comparison table. */
+.peak-app .pf-construction-pricing .pf-basis-row { margin-top:12px; padding:10px 4px 6px; }

@@ -432,7 +432,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         <button type="button" disabled={!canSave} onClick={()=>onEdit(buildRequest())}>산정 기준 저장</button>
       </div>
     </fieldset>}
-    {inline && inlineBaseline && baseHasCost && <ConstructionProvenance request={inlineBaseline} label="기준안 근거" />}
+    {inline && inlineBaseline && baseHasCost && <ConstructionProvenance request={inlineBaseline} label="기준안 근거" compactBenchmark={constructionEvidenceView(inlineBaseline).provenance.benchmark?.percentile === "p50" && signature(inlineBaseline) === signature(request)} />}
     {inline && (!baseHasCost || (inlineBaseline && signature(inlineBaseline) !== signature(request))) && <ConstructionProvenance request={request} label="대안 근거" />}
     {hasReferences && <details className="pf-cost-advanced"><summary>사업지 공사비 근거</summary>
     {[...(project?.observations ?? []).filter(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')),

@@ -129,14 +129,13 @@ export function constructionEvidenceView(request: ReviewRequest) {
   return { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance };
 }
 
-export function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
+export function ConstructionProvenance({ request, label, compactBenchmark = false }: { request: ReviewRequest; label: string; compactBenchmark?: boolean }) {
   const { p33Total, explicitCost, provenance } = constructionEvidenceView(request);
   return <section className="pf-construction-provenance" aria-label={label}>
-        <p className="muted" style={{ margin: 0 }}><strong>{label}</strong> · {provenance.kindLabel}</p>
+        {!(compactBenchmark && provenance.benchmark) && <p className="muted" style={{ margin: 0 }}><strong>{label}</strong> · {provenance.kindLabel}</p>}
         <div className="pf-provenance-compact muted">
           {provenance.benchmark && <>
             <p>검증 표본 {provenance.benchmark.sample} · 기준시점 {provenance.benchmark.date}</p>
-            <p>{provenance.benchmark.percentile === 'p50' ? '표본 공사비 단가의 중앙값을 검토 기준으로 적용합니다.' : provenance.benchmark.percentile === 'p75' ? '표본 공사비 단가의 75백분위수를 검토 기준으로 적용합니다.' : '표본 공사비 단가를 검토 기준으로 적용합니다.'} 실제 계약 공사비와는 다를 수 있습니다.</p>
             {provenance.benchmark.source && <p style={{ fontSize: '0.85em' }}>출처 · {provenance.benchmark.source}</p>}
           </>}
           {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}

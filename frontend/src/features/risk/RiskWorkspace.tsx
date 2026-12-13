@@ -199,7 +199,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   const [variable, setVariable] = useState<RiskVariable>('sale_price');
   // #299: the chosen sale-price row; null keeps the first row, as with a single row.
   const [rowId, setRowId] = useState<string | null>(null);
-  const [mode, setMode] = useState<InputMode>('absolute');
+  const [mode, setMode] = useState<InputMode>('percent');
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
   const [goalTarget, setGoalTarget] = useState('');
@@ -213,11 +213,11 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     const costAvailable = baselineRiskValue(session, 'construction_cost') !== null;
     if (variable === 'sale_price' && !saleAvailable && costAvailable) {
       setVariable('construction_cost');
-      setMode('absolute');
+      setMode('percent');
       setRaw('');
     } else if (variable === 'construction_cost' && !costAvailable && saleAvailable) {
       setVariable('sale_price');
-      setMode('absolute');
+      setMode('percent');
       setRaw('');
     }
     if (goalMetric && !isRiskGoalSupported(result, goalMetric)) {
@@ -279,29 +279,17 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
   }
 
   return <>
-    <p>가정에 따른 계산 · 명시한 가정으로 계산합니다. 실사업 수지, 법적 적합성 및 PF 승인은 미판정입니다.</p>
-    <details><summary>기준 금융 가정과 근거</summary>
-      <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly
-        siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
-    </details>
-    <details><summary>브릿지 만기와 본PF 인출 지연 확인</summary>
-      <p>직접 입력한 예정일의 선후 관계를 비교합니다. 차환 실행이나 현금흐름 계산은 포함하지 않습니다.</p>
-      <form onSubmit={event=>{event.preventDefault(); setPfError(''); setPfResult(null);
-        void Promise.all([api.pfScheduleRisk(pfDates.maturity,pfDates.draw),api.pfScheduleRisk(pfDates.alternativeMaturity,pfDates.alternativeDraw)])
-          .then(([a,b])=>setPfResult({base:a.status,alternative:b.status})).catch(()=>setPfError('일정 조건을 확인하지 못했습니다.'));}}>
-        {([['maturity','기준 브릿지 만기'],['draw','기준 본PF 예정 인출일'],['alternativeMaturity','변경 브릿지 만기'],['alternativeDraw','변경 본PF 예정 인출일']] as const).map(([key,label])=><label key={key}>{label}<input type="date" value={pfDates[key]} onChange={e=>{setPfResult(null);setPfDates({...pfDates,[key]:e.target.value});}} /></label>)}
-        <button type="submit">일정 위험 비교</button>
-      </form>
-      {pfResult && <p>기준: {pfResult.base==='undetermined'?'일정 미확정':pfResult.base==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'} · 변경: {pfResult.alternative==='undetermined'?'일정 미확정':pfResult.alternative==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'}</p>}
-      {pfError && <p role="alert">{pfError}</p>}
-    </details>
-    <dl aria-label="민감도 기준 지표">
+    <div className="risk-baseline-card" style={{background:'white',border:'1px solid #e5e2de',borderRadius:12,padding:16,marginBottom:18}}>
+    <h4 style={{margin:'0 0 12px'}}>기준 사업수지</h4>
+    <dl aria-label="민감도 기준 지표" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:16,margin:"0"}}>
       <div><dt>기준 금융 전 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_before_finance ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_before_finance === 'number' ? result.scoped_metrics.scoped_margin_before_finance : null))}</dd></div>
       <div><dt>기준 금융 전 최대 누적 부족액 (원)</dt><dd>{comparisonAmount(result.pre_financing_summary?.maximum_cash_shortfall ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.pre_financing_max_cash_shortfall === 'number' ? result.scoped_metrics.pre_financing_max_cash_shortfall : null))}</dd></div>
       <div><dt>기준 금융 후 부분 수지 (원)</dt><dd>{comparisonAmount(result.economics?.scoped_margin_after_finance ?? (result.status !== 'calculated' && typeof result.scoped_metrics?.scoped_margin_after_finance === 'number' ? result.scoped_metrics.scoped_margin_after_finance : null))}</dd></div>
       <div><dt>기준 최대 부족액 (원)</dt><dd>{comparisonAmount(result.status === 'calculated' ? result.maximum_cash_deficit : null)}</dd></div>
       <div><dt>기준 최초 부족 월</dt><dd>{result.periods ? shownMonth(result.periods.find(row => row.cash_deficit > 0)?.month ?? null) : '미산정'}</dd></div>
     </dl>
+    <p className="muted" style={{marginBottom:0}}>미산정 지표는 상세 조건에서 기준 입력을 확인하세요.</p>
+    </div>
     <FinanceCostDisclosure assumption={result.finance_cost_assumption}
       scenarios={result.status === 'calculated' ? undefined : result.finance_cost_scenarios} />
     <form onSubmit={event => {
@@ -309,10 +297,10 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
       if (form?.success) execute({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel });
     }}>
       <fieldset disabled={calculating}>
-        <legend>독립 실행 조건</legend>
+        <legend>분석 조건</legend>
         <div className="fields">
-          <label><span id="risk-variable-label">변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
-            setVariable(event.target.value as RiskVariable); setMode('absolute'); setRaw('');
+          <label><span id="risk-variable-label">분석 변수</span><select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
+            setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
           }}>{(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
             const hasBaseline = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
             return <option key={value} value={value} disabled={!hasBaseline}>{axisCopy(value, riskUnit(session, value)).label}{hasBaseline ? '' : ' · 기준 입력 미확인'}</option>;
@@ -331,14 +319,21 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
           ? (variable === 'sale_price'
             ? '미산정 · 상세 조건 → 일반분양 주택형별 가격에서 분양가·세대수를 입력하세요.'
             : '미산정 · 요약 또는 상세 조건 → 공사비 산정 기준에서 공사비 단가·총액을 입력하세요.')
-          : `${original} ${unit}`}</p>
+          : `${Number(original).toLocaleString('ko-KR', { maximumFractionDigits: 12 })} ${unit}`}</p>
         {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)} 실험 가격은 원 공고의 관측값이 아닌 가정입니다.</p>}
-        <p className="muted">현재 모형에서는 대출 잔액 일정이 제거되고 월별 명시 이자 일정을 사용하므로 연 대출 금리는 민감도 변수에서 제외됩니다.</p>
-        <label>실험 조건 ({modeLabel})
-          <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
-            aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
-        </label>
-        <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요. 분양가와 공사비의 적용값은 정수여야 합니다.</p>
+        <div id="risk-input-help" style={{margin:'12px 0'}}>
+          <span>변화 조건 ({modeLabel})</span>
+          <div style={{display:'flex',flexWrap:'wrap',gap:8,margin:'8px 0'}}>
+            {raw.split(/[,\n]/).map((condition, index, items) => <div key={index} style={{display:'flex',alignItems:'center',gap:4}}>
+              <input aria-label={`변화 조건 ${index+1}`} inputMode="decimal" maxLength={32}
+                style={{width:120}} value={condition} onChange={event => setRaw(items.map((item,i)=>i===index?event.target.value.replace(/[,\n]/g,''):item).join(','))} />
+              {items.length>1 && <button type="button" aria-label={`조건 ${index+1} 삭제`} onClick={()=>setRaw(items.filter((_,i)=>i!==index).join(','))}>×</button>}
+            </div>)}
+            <button type="button" disabled={raw.split(/[,\n]/).length>=64} onClick={()=>setRaw(raw+',')}>+ 조건 추가</button>
+            {mode==='percent' && <button type="button" onClick={()=>setRaw('-10,-5,5,10')}>±5·10% 입력</button>}
+          </div>
+          <p className="muted">최대 64개 조건 · 금액은 허용 단위에 맞게 입력하세요.</p>
+        </div>
         <p role="status" className="risk-preview">{values ? `실행 순서 (${unit}) · ${values.join(' → ')}` :
           raw ? '적용값을 만들 수 없습니다. 입력 단위, 자릿수, 음수 여부를 확인하세요.' : '실험 조건을 입력하세요.'}</p>
         <div className="fields">
@@ -354,7 +349,7 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
         </div>
         {goalMetric && goalTarget && goal && !riskRunRequest.shape.goal.safeParse(goal).success &&
           <p className="bad">목표 금액은 정수 원으로 입력하세요. 부족액 목표는 0 이상이어야 합니다.</p>}
-        <button type="submit" disabled={!form?.success}>민감도 계산</button>
+        <button type="submit" disabled={!form?.success}>민감도 분석</button>
       </fieldset>
     </form>
     <p role="status">{calculating ? '민감도 계산 중' : group?.state === 'calculating' ? '서버에서 계산 중입니다. 결과를 다시 조회하세요.' :
@@ -363,5 +358,23 @@ export function RiskWorkspace({ api, session }: { api: ReturnType<typeof createA
     {attempt && (retry || group?.state === 'calculating') && <button type="button" disabled={calculating}
       onClick={() => execute(attempt, !retry)}>{retry ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}</button>}
     {group?.state === 'finished' && attempt && <Results group={group} attempt={attempt} />}
+    <p className="muted">가정에 따른 분석이며 실사업 수지, 법적 적합성 및 PF 승인을 확정하지 않습니다.</p>
+    <details><summary>금융 근거 및 일정 위험</summary>
+    <details><summary>기준 금융 가정과 근거</summary>
+      <PfEvidenceSearch key={session.session_id} api={api} session={session} readOnly
+        siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
+    </details>
+    <details><summary>브릿지 만기와 본PF 인출 지연 확인</summary>
+      <p>직접 입력한 예정일의 선후 관계를 비교합니다. 차환 실행이나 현금흐름 계산은 포함하지 않습니다.</p>
+      <form onSubmit={event=>{event.preventDefault(); setPfError(''); setPfResult(null);
+        void Promise.all([api.pfScheduleRisk(pfDates.maturity,pfDates.draw),api.pfScheduleRisk(pfDates.alternativeMaturity,pfDates.alternativeDraw)])
+          .then(([a,b])=>setPfResult({base:a.status,alternative:b.status})).catch(()=>setPfError('일정 조건을 확인하지 못했습니다.'));}}>
+        {([['maturity','기준 브릿지 만기'],['draw','기준 본PF 예정 인출일'],['alternativeMaturity','변경 브릿지 만기'],['alternativeDraw','변경 본PF 예정 인출일']] as const).map(([key,label])=><label key={key}>{label}<input type="date" value={pfDates[key]} onChange={e=>{setPfResult(null);setPfDates({...pfDates,[key]:e.target.value});}} /></label>)}
+        <button type="submit">일정 위험 비교</button>
+      </form>
+      {pfResult && <p>기준: {pfResult.base==='undetermined'?'일정 미확정':pfResult.base==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'} · 변경: {pfResult.alternative==='undetermined'?'일정 미확정':pfResult.alternative==='review_required'?'만기 후 인출 · 검토 필요':'만기 이후 지연 없음'}</p>}
+      {pfError && <p role="alert">{pfError}</p>}
+    </details>
+    </details>
   </>;
 }

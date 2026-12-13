@@ -7,8 +7,7 @@ import { classifyAtlasSearchQuery } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 import type { Bounds } from './parcel-projection';
 import { CatalogCandidateDetails } from './CatalogCandidateDetails';
-import { PfEvidenceSearch } from '../finance/PfEvidenceSearch';
-import { RetainedConstructionEvidence } from '../finance/RetainedConstructionEvidence';
+import { AtlasDisclosureSearch } from './AtlasDisclosureSearch';
 import { atlasProjectsSchema, type AtlasProject, type AtlasProjects } from './catalog-contract';
 import type { createApiClient } from '../../api';
 import { selectable } from '../../contracts';
@@ -18,7 +17,6 @@ import { EvidenceReader } from '../evidence/EvidenceReader';
 import { candidateEvidenceContext, evidenceRightsRestricted, evidenceSourceIssue, evidenceUrl } from '../evidence/evidence-reader';
 import type { MarketLocation } from '../market/geographic-contract';
 import { ParcelMap } from './ParcelMap';
-import { SiteSourceMatrix } from './SiteSourceMatrix';
 import type { SiteSource } from '../../contracts';
 import { loadProject } from '../../api';
 import { managementAtlasReference } from '../../shared/design/management-model';
@@ -150,7 +148,30 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [clearAddressTrigger, setClearAddressTrigger] = useState(0);
   const [addressPromptQuery, setAddressPromptQuery] = useState('');
   const [discoveryCollapsed, setDiscoveryCollapsed] = useState(false);
-  const [section, setSection] = useState<'discovery' | 'evidence' | 'sources'>('discovery');
+  const [disclosureOpen, setDisclosureOpen] = useState(false);
+  const disclosureAnchor = useRef<HTMLDivElement>(null);
+  const disclosureTrigger = useRef<HTMLButtonElement>(null);
+  const closeDisclosure = useCallback(() => {
+    setDisclosureOpen(false);
+    disclosureTrigger.current?.focus({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    if (!disclosureOpen) return;
+    function outside(event: PointerEvent) {
+      if (event.target instanceof Node && !disclosureAnchor.current?.contains(event.target)) {
+        setDisclosureOpen(false);
+      }
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.defaultPrevented) closeDisclosure();
+    }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [closeDisclosure, disclosureOpen]);
   const [projectFocus, setProjectFocus] = useState<AtlasProject>();
   const [projectFocusRequest, setProjectFocusRequest] = useState(0);
   const [projectReply, setProjectReply] = useState<AtlasProjects>();
@@ -158,7 +179,6 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
   const [catalogEdition, setCatalogEdition] = useState<string>();
   const [locationRetry, setLocationRetry] = useState(0);
   const [bindings, setBindings] = useState<Record<string, string>>({});
-  const [projectEvidence, setProjectEvidence] = useState<{ snapshot: string; rows: Record<string, SiteSource> }>();
   const [eligibilities, setEligibilities] = useState<Record<string, ReviewEligibility>>({});
   const projectLoad = useRef<{ edition?: string; controller: AbortController; promise: Promise<AtlasProjects> } | undefined>(undefined);
   // The request belongs to the active workspace and explicit retry generation,
@@ -231,7 +251,6 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
     const controller = new AbortController();
     const rows = source.records ?? [];
     setBindings({});
-    setProjectEvidence({ snapshot: source.snapshot_id, rows: {} });
     void (async () => {
       for (const row of rows) {
         if (controller.signal.aborted) return;
@@ -240,8 +259,6 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           if (response.records?.some(item => item.site_id === row.site_id && item.version === row.version) && response.project_review?.catalog_id) {
             if (controller.signal.aborted) return;
             setBindings(current => ({ ...current, [row.site_id]: response.project_review!.catalog_id }));
-            setProjectEvidence(current => current?.snapshot === source.snapshot_id
-              ? { snapshot: current.snapshot, rows: { ...current.rows, [row.site_id]: response } } : current);
             setEligibilities(current => ({ ...current, [row.site_id]: response.project_review!.status === 'catalog_only' ? 'catalog' : 'eligible' }));
           }
         } catch { /* Unresolved bindings stay independent. */ }
@@ -429,12 +446,13 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         <div className="atlas-discovery-heading">
           <div className="atlas-results-heading">
             <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록</h1>
-            {!discoveryCollapsed && section === 'discovery' && !managementProjectId && <StageHelp />}
+            {!discoveryCollapsed && !managementProjectId && <StageHelp />}
           </div>
           <button type="button" className="cv-link-button atlas-discovery-toggle" aria-expanded={!discoveryCollapsed}
             aria-label={discoveryCollapsed ? '펼치기' : '접기'} title={discoveryCollapsed ? '펼치기' : '접기'}
             aria-controls="atlas-discovery-body" onClick={() => {
               if (!discoveryCollapsed && sessionPopover.current) sessionPopover.current.open = false;
+              setDisclosureOpen(false);
               setDiscoveryCollapsed(value => !value);
             }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -446,10 +464,6 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
         </div>
         <div id="atlas-discovery-body" hidden={discoveryCollapsed}>
           <div className="atlas-workspace-toolbar">
-            {!managementProjectId && <button type="button" className="cv-link-button" aria-pressed={section === 'evidence'}
-              onClick={() => { setDetail(undefined); setSection(section === 'evidence' ? 'discovery' : 'evidence'); }}>공시 검색</button>}
-            {choices.length > 0 && <button type="button" className="cv-link-button" aria-pressed={section === 'sources'}
-              onClick={() => { setDetail(undefined); setSection(section === 'sources' ? 'discovery' : 'sources'); }}>출처 비교</button>}
             {(!managementProjectId || sessionControls) && <details className="atlas-session" ref={sessionPopover}>
               <summary>검토 세션 <strong>{currentReview ?? (sessionControls ? '저장된 입력' : '연결된 사업지 없음')}</strong>{sessionAlert && <span className="cv-badge cv-b-sand">확인 필요</span>}</summary>
               <div>{currentReview && <button type="button" className="secondary" onClick={onResume}>현재 검토 계속</button>}
@@ -457,7 +471,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
               </div>
             </details>}
           </div>
-          <div className="atlas-discovery-content" hidden={section !== 'discovery'}>
+          <div className="atlas-discovery-content">
             {status && <p role="status" className="cv-atlas-source-status">{status}{!inspection && retryInspection &&
               <button type="button" className="cv-link-button" disabled={busy} onClick={inspect}>등록 후보 다시 조회</button>}</p>}
             {source && !selectable(source) && <p role="status" className="peak-notice">{sourceProblem(source.state)}
@@ -481,6 +495,14 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
                 if (!next.q) setAddressPromptQuery('');
               }}
               onUnifiedSearch={handleUnifiedSearch}
+              filterAccessory={<div ref={disclosureAnchor} className="atlas-evidence-anchor">
+                <button ref={disclosureTrigger} type="button" className="secondary atlas-filter-trigger"
+                  aria-expanded={disclosureOpen} aria-controls={disclosureOpen ? 'atlas-disclosure-search' : undefined}
+                  onClick={() => setDisclosureOpen(open => !open)}>공시 검색</button>
+                {disclosureOpen && <div id="atlas-disclosure-search" className="atlas-evidence-search">
+                  <AtlasDisclosureSearch api={api} onClose={closeDisclosure} />
+                </div>}
+              </div>}
               searchAccessory={<>
                 {addressPromptQuery && <div className="atlas-address-hint">
                   <button type="button" className="cv-link-button" onClick={() => {
@@ -494,13 +516,6 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
               </>}
               onSelect={chooseProject} onCatalogEdition={setCatalogEdition} />}
           </div>
-          {section === 'evidence' && <div className="atlas-evidence-search">
-            <PfEvidenceSearch api={api} readOnly />
-            <RetainedConstructionEvidence search={api.retainedContracts} />
-          </div>}
-          {section === 'sources' && source && <SiteSourceMatrix key={source.snapshot_id}
-            projectEvidence={projectEvidence?.snapshot === source.snapshot_id ? projectEvidence.rows : undefined}
-            source={source} busy={busy || !!managementProjectId} inspectableIds={matchingIds} onInspect={chooseSite} />}
         </div>
       </section>
       <div className="atlas-map-pane">

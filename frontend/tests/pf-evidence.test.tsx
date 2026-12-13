@@ -78,3 +78,22 @@ test('#305 empty PF pages explain no evidence, no match and page exhaustion with
  assert.equal(renderer!.root.findAllByType('button').some(x=>x.children.includes('더 보기')),false);
  await act(async()=>renderer!.unmount());
 });
+
+test('Atlas opens disclosure search with a visible example for each tab', async () => {
+  const { AtlasDisclosureSearch } = await import('../src/features/site-selection/AtlasDisclosureSearch');
+  const api = { retainedContracts: async () => ({ items: [] }) } as never;
+  let renderer!: ReactTestRenderer;
+  await act(async () => { renderer = create(<AtlasDisclosureSearch api={api} onClose={() => {}} />); });
+  const visible = (example: string) => {
+    for (let node = renderer.root.findByProps({ placeholder: example }); node.parent; node = node.parent) {
+      if (node.props.hidden) return false;
+    }
+    return true;
+  };
+  assert.equal(visible('예: 고척4구역'), true);
+  const contract = renderer.root.findAllByType('button').find(button => button.children.includes('시공·도급'))!;
+  await act(async () => { contract.props.onClick(); });
+  assert.equal(contract.props['aria-pressed'], true);
+  assert.equal(visible('예: 신당10구역'), true);
+  await act(async () => renderer.unmount());
+});

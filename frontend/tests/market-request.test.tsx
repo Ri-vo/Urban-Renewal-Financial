@@ -104,3 +104,40 @@ test('an adoption that succeeds after the dialog binding moved on still forces a
   assert.equal(errors, 1, 'an unconsumed server change must mark the review for refresh');
   await act(async () => renderer.unmount());
 });
+
+test('Atlas comparison switches geographic targets while retaining applied lookup filters', async () => {
+  const { GeographicMarket } = await import('../src/features/market/GeographicMarket');
+  const calls: { query: URLSearchParams; signal: AbortSignal }[] = [];
+  const client = { geographicMarket: (query: URLSearchParams, signal: AbortSignal) => {
+    calls.push({ query, signal });
+    return new Promise(() => {});
+  } };
+  let renderer!: ReturnType<typeof create>;
+  await act(async () => {
+    renderer = create(<GeographicMarket
+      api={client as never} session={null} lockLocation adoptionBlocked
+      onBusy={() => {}} onAdopted={() => {}} onAdoptionError={() => {}}
+      comparisonTargets={[
+        { id: 'b', location: { label: '신당10구역', region: '서울특별시 중구', point: [127.01, 37.56] } },
+        { id: 'a', location: { label: '고척4구역', region: '서울특별시 구로구', point: [126.86, 37.50] } },
+      ]}
+    />);
+  });
+  assert.equal(calls[0].query.get('region'), '서울특별시 구로구');
+  await act(async () => {
+    renderer.root.findAllByType('select').find(select =>
+      select.findAllByType('option').some(option => option.props.value === 'direct'))!
+      .props.onChange({ target: { value: 'direct' } });
+  });
+  await act(async () => { renderer.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+  assert.equal(calls[1].query.get('deal'), 'direct');
+  await act(async () => {
+    renderer.root.findByProps({ 'aria-label': '비교 사업지 시장 분석' }).findAllByType('button')[0].props.onClick();
+  });
+  assert.equal(calls[1].signal.aborted, true);
+  assert.equal(calls[2].query.get('region'), '서울특별시 중구');
+  assert.equal(calls[2].query.get('point'), '127.01,37.56');
+  const filters = (query: URLSearchParams) => Array.from(query).filter(([key]) => !['point', 'region'].includes(key));
+  assert.deepEqual(filters(calls[2].query), filters(calls[1].query));
+  await act(async () => renderer.unmount());
+});

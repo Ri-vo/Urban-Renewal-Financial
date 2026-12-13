@@ -138,7 +138,9 @@
   flex-direction: column;
   min-height: 0;
 }
-#atlas-discovery-body > :is(.atlas-evidence-search, .cv-atlas-comparison) { overflow: auto; }
+#atlas-discovery-body, .atlas-discovery-content, .atlas-discovery, .atlas-results-scroll { flex: 1 1 auto; }
+.atlas-discovery-heading, .atlas-workspace-toolbar,
+.atlas-discovery > :not(.atlas-results-scroll) { flex: none; }
 .atlas-inspector-pane { right: var(--atlas-inset); width: var(--atlas-inspector-width); overflow: auto; }
 .atlas-map-pane { position: absolute; inset: 0; }
 .peak-app .atlas-layout [hidden] { display: none; }
@@ -159,6 +161,7 @@
 .atlas-address-hint { font-size: 12px; }
 .atlas-filter-bar { justify-content: space-between; gap: 6px 10px; }
 .atlas-filter-trigger-wrap { position: static; }
+.atlas-filter-actions { display: flex; flex: none; align-items: center; gap: 6px; }
 .peak-app .atlas-filter-trigger { min-height: 32px; height: 32px; padding: 4px 10px; font-size: 13px; }
 .atlas-result-count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 .atlas-filter-popover {
@@ -532,3 +535,48 @@
 .peak-app .atlas-compare-bar .atlas-compare-clear:hover { background: var(--hover); color: var(--ink); }
 .peak-app .atlas-compare-bar .atlas-compare-clear:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .peak-app .atlas-compare-bar .atlas-compare-action { margin-inline-start: auto; }
+
+.atlas-evidence-anchor { position: relative; }
+.atlas-evidence-search {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  z-index: 20;
+  width: min(340px, calc(100vw - 114px));
+  max-height: min(44dvh, 360px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px;
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 12px 28px rgb(38 37 30 / 18%);
+}
+.atlas-evidence-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.peak-app .atlas-evidence-close {
+  min-height: 30px;
+  padding: 0 8px;
+  font-size: 18px;
+}
+.atlas-evidence-search .pf-evidence-content > form:not(.pf-contract-search) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: end;
+  gap: 6px;
+}
+.atlas-evidence-search .pf-evidence-content > form > details {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  font-size: 12px;
+}
+.atlas-evidence-search .pf-evidence-content :is(input, select) {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+}
+.atlas-evidence-search .pf-evidence-content > p { margin-block: 4px 0; }

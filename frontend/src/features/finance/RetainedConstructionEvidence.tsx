@@ -32,7 +32,7 @@ export function ConstructionObservation({ item }: { item: RedevelopmentObservati
   </p>;
 }
 
-export function RetainedConstructionEvidence({ search, project, inline = false }: { search?: Search; project?: ProjectReview; inline?: boolean }) {
+export function RetainedConstructionEvidence({ search, project, inline = false, showSearchExample = false }: { search?: Search; project?: ProjectReview; inline?: boolean; showSearchExample?: boolean }) {
   const [filter, setFilter] = useState('project');
   const [value, setValue] = useState('');
   const [reference, setReference] = useState<Contract[]>();
@@ -62,7 +62,7 @@ export function RetainedConstructionEvidence({ search, project, inline = false }
           <option value="project">사업명</option><option value="party">계약 참여자·공시 제출자</option>
           <option value="receipt">공시 접수번호</option><option value="source">원천</option>
         </select>
-        <input aria-label="검색어" placeholder="검색어를 입력하세요" maxLength={100} value={value} onChange={event => setValue(event.target.value)} />
+        <input aria-label="검색어" placeholder={showSearchExample ? (filter === "project" ? "예: 신당10구역" : filter === "party" ? "예: 현대건설" : "검색어를 입력하세요") : "검색어를 입력하세요"} maxLength={100} value={value} onChange={event => setValue(event.target.value)} />
         <button type="submit" className="pf-contract-search-submit" aria-label="검색" title="검색" disabled={busy || !value.trim()}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
         </button>

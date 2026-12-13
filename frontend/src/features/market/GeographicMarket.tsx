@@ -6,7 +6,10 @@ import { displayWon, exactWon } from '../finance/money-format';
 import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
+export type MarketComparisonTarget = { id: string; location: MarketLocation };
+
 type Props = {
+  comparisonTargets?: MarketComparisonTarget[];
   api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation; hideTargetBanner?: boolean; lockLocation?: boolean;
   adoptionBlocked: boolean; onBusy: (busy: boolean) => void;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
@@ -120,7 +123,11 @@ function paging(key: string, count: number | null | undefined, size: number, pag
   </div>;
 }
 
-export function GeographicMarket({ api, session, location, hideTargetBanner = false, lockLocation = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
+export function GeographicMarket({ api, session, location: initialLocation, comparisonTargets, hideTargetBanner = false, lockLocation = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
+  const [targetId, setTargetId] = useState(() =>
+    comparisonTargets?.find(target => target.location.label?.includes('고척4'))?.id ?? comparisonTargets?.[0]?.id);
+  const target = comparisonTargets?.find(item => item.id === targetId) ?? comparisonTargets?.[0];
+  const location = target?.location ?? initialLocation;
   const located = !!(location?.point || location?.pnus?.length);
   const initialFilters = { ...defaultFilters, scope: located ? 'primary' : 'district' };
   const [useLocation, setUseLocation] = useState(located);
@@ -142,13 +149,25 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
   const [tab, setTab] = useState<'trades' | 'complexes' | 'notices' | 'occupancy'>('trades');
   const [allComplexes, setAllComplexes] = useState(false);
   const epoch = useRef(0);
-  const current = packet?.request === active ? packet : undefined;
+  const requestQuery = new URLSearchParams(active);
+  if (target) {
+    for (const key of ['region', 'pnus', 'point']) requestQuery.delete(key);
+    if (location?.region) requestQuery.set('region', location.region);
+    if (location?.pnus?.length) requestQuery.set('pnus', location.pnus.join(','));
+    else if (location?.point) requestQuery.set('point', location.point.join(','));
+    if (!located) {
+      requestQuery.set('scope', 'district');
+      requestQuery.delete('radius_m');
+    }
+  }
+  const request = target && !located && !location?.region ? '' : active ? requestQuery.toString() : '';
+  const current = packet?.request === request ? packet : undefined;
   const data = current?.reply;
   const market = data?.analysis;
-  const pending = !!active && !current;
+  const pending = !!request && !current;
   const draftQuery = parameters(lockLocation ? (location ?? {}) : { ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
   for (const [key, date] of Object.entries(periodDates(periods))) if (date) draftQuery.set(key, date);
-  const appliedQuery = new URLSearchParams(active);
+  const appliedQuery = new URLSearchParams(request);
   for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
   const observation = market?.observations.find(row => row.id === selected);
   const rows = Array.isArray(session?.view.request.scenario.price_rows)
@@ -156,14 +175,14 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
   const products = Array.isArray(session?.view.request.plan.products) ? session.view.request.plan.products.map(obj) : [];
 
   useEffect(() => {
-    if (!active) return;
+    if (!request) return;
     const controller = new AbortController();
-    void api.geographicMarket(new URLSearchParams(active), controller.signal).then(
-      reply => { if (!controller.signal.aborted) setPacket({ request: active, reply }); },
-      () => { if (!controller.signal.aborted) setPacket({ request: active, error: '시장 자료 조회에 실패했습니다. 다시 조회하세요.' }); },
+    void api.geographicMarket(new URLSearchParams(request), controller.signal).then(
+      reply => { if (!controller.signal.aborted) setPacket({ request, reply }); },
+      () => { if (!controller.signal.aborted) setPacket({ request, error: '시장 자료 조회에 실패했습니다. 다시 조회하세요.' }); },
     );
     return () => controller.abort();
-  }, [api, active, attempt]);
+  }, [api, request, attempt]);
 
   function start(query: URLSearchParams) {
     epoch.current++;
@@ -216,13 +235,24 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
     : undefined;
 
   return <>
+    {comparisonTargets && <div className="atlas-segment" role="group" aria-label="비교 사업지 시장 분석">
+      {comparisonTargets.map(item => <button type="button" key={item.id} aria-pressed={item.id === target?.id}
+        onClick={() => {
+          if (item.id === target?.id) return;
+          setTargetId(item.id);
+          setRegion(item.location.region ?? '');
+          const next = new URLSearchParams(active || draftQuery);
+          for (const key of ['page', 'supply_page', 'occupancy_page']) next.delete(key);
+          start(next);
+        }}>{item.location.label}</button>)}
+    </div>}
     {!hideTargetBanner && <p className="p32-target-banner"><strong>분석 대상</strong> · {data?.regions.join(' · ') || appliedQuery.get('region') || (active && located ? '선택 위치 주변 시장' : '지역을 선택하세요')}</p>}
-    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running || lockLocation}
+    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={target ? located : useLocation} disabled={running || lockLocation}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
       <span>선택 위치를 기준으로 조회</span></label>}
     <div className="p32-region-inputs">
       <label>분석 지역 (시·도 시군구)
-        <input value={useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}
+        <input value={target ? (data?.regions.join(' · ') || location?.region || (located ? '선택 좌표 기준 자동 판별' : '')) : useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}
           maxLength={50} disabled={running || useLocation || lockLocation}
           onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" />
       </label>
@@ -240,16 +270,17 @@ export function GeographicMarket({ api, session, location, hideTargetBanner = fa
         </select></label>)}
       </div>
     </details>
-    <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
+    <FilterForm draft={target && !located ? { ...draft, scope: "district" } : draft}
+      setDraft={next => setDraft(target && !located ? { ...next, scope: draft.scope } : next)} loading={pending || running} districtOnly={target ? !located : !useLocation} geographic applied={data?.filters}
       appliedSummary={appliedSummary} appliedPeriod={appliedPeriod} submitted={Object.fromEntries(appliedQuery)}
       changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();
-        if (!useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
-        if (useLocation && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
+        if (target ? !located && !location?.region : !useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
+        if ((target ? located : useLocation) && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
         start(draftQuery);
       }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setPeriods(defaultPeriods); }} />
-    {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
+    {!request && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
     {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}
     {current?.error && <p className="p32-status p32-status-error" role="alert">{current.error}</p>}
     {message && <p role="status">{message}</p>}

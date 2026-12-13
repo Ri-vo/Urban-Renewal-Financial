@@ -377,3 +377,11 @@
 .peak-app .pf-stress-empty button.cv-link-button{height:auto;min-height:28px;padding:2px 4px;font-size:13px;border:0;background:transparent}
 .peak-app .pf-stress-results .cv-surface{max-width:100%;min-width:0}
 @media(max-width:900px){.peak-app .pf-stress-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Secondary navigation within construction pricing, not a primary action. */
+.peak-app .pf-construction-pricing .pf-basis-row { display:flex; align-items:center; gap:12px; padding:6px 4px; }
+.peak-app .pf-construction-pricing .pf-basis-row strong { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.peak-app .pf-construction-pricing button.pf-basis-edit { border:0; background:transparent; box-shadow:none; border-radius:0; padding:2px 0; height:auto; min-height:24px; min-width:0; color:#735b4d; font-size:12px; font-weight:600; white-space:nowrap; }
+.peak-app .pf-construction-pricing button.pf-basis-edit:hover:not(:disabled) { background:transparent; box-shadow:none; text-decoration:underline; }
+.peak-app .pf-construction-pricing button.pf-basis-edit:focus-visible { outline:2px solid #735b4d; outline-offset:3px; }
+.peak-app .pf-construction-pricing button.pf-basis-edit:disabled { opacity:.45; cursor:not-allowed; }

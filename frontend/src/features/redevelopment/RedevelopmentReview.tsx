@@ -168,7 +168,12 @@ export function Redevelopment({
     <dialog ref={dialog} className="d11-dialog" aria-labelledby={evidenceTitle}
       onCancel={event => { event.preventDefault(); close(); }}>
       {selected && evidence && <>
-        <h2 id={evidenceTitle}>{item?.related ? '도급 계약금액 / 공사비' : (rowLabels[selected.id] ?? selected.label)}</h2>
+        <div className="d11-dialog-heading">
+          <h2 id={evidenceTitle}>{item?.related ? '도급 계약금액 / 공사비' : (rowLabels[selected.id] ?? selected.label)}</h2>
+          <button type="button" className="d11-dialog-close" aria-label="닫기" onClick={close}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
         <StatusBadge label={evidence.status}/><p>{evidence.note}</p>
         <p>{evidence.text}</p>
         {(evidence.asOf || evidence.coverage) && <dl>
@@ -197,7 +202,6 @@ export function Redevelopment({
             <div><dt>추정 분담금</dt><dd><strong>{exactWon(simReply.simulation.outputs.estimated_member_contribution_krw)}</strong></dd></div>
           </dl>
         )}
-        <button type="button" className="d11-secondary" onClick={close}>닫고 검토로 돌아가기</button>
       </>}
     </dialog>
   </section>;

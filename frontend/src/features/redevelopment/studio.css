@@ -43,3 +43,10 @@
 .d13-app.d13-product.d11-app.d11-studio .d11-sim-output>strong{font-size:20px;line-height:28px}
 .d13-app.d13-product.d11-app.d11-studio .d11-recalculate .d11-primary:hover:not(:disabled){background:var(--ink);color:var(--canvas);opacity:.86}
 @media(max-width:760px){.d13-app.d13-product.d11-app.d11-studio .d11-field__value{text-align:left}}
+
+/* Shared evidence dialog: compact close control in the title row. */
+.d13-app.d13-product.d11-app.d11-studio .d11-dialog-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.d13-app.d13-product.d11-app.d11-studio .d11-dialog-heading h2{margin:0;min-width:0}
+.d13-app.d13-product.d11-app.d11-studio button.d11-dialog-close{display:inline-flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;min-height:36px;padding:0;margin:0;border:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none}
+.d13-app.d13-product.d11-app.d11-studio button.d11-dialog-close:hover:not(:disabled){background:var(--surface-alt);color:var(--ink)}
+.d13-app.d13-product.d11-app.d11-studio button.d11-dialog-close:focus-visible{outline:2px solid var(--focus,var(--ink));outline-offset:2px}

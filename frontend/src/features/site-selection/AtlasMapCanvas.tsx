@@ -328,7 +328,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         title={refreshLoading ? '필지 조회 중' : refreshStatus || '현재 범위 필지 재조회'} onClick={onRefresh}>
         <span className="atlas-refresh-icon" data-loading={refreshLoading || undefined} aria-hidden="true">↻</span>
       </button>}
-      {refreshStatus && <span className="atlas-map-inline-status" role="status">{refreshStatus}</span>
+      {refreshStatus && <span className="atlas-map-inline-status" role="status">{refreshStatus}</span>}
     </div>
   </>;
 }

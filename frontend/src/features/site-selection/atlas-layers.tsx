@@ -507,8 +507,7 @@ export function useAtlasLayers(
 
   const legendItems: ReactNode[] = [
     ...(projectsEnabled && showProjects && legendContext?.hasProjects ? [
-      <span key="proj-verified"><i className="cv-legend-dot" style={{ background: '#274f3f' }} />확인 위치 사업지</span>,
-      <span key="proj-ref"><i className="cv-legend-dot" style={{ background: '#783b28' }} />대표·참조 위치 사업지</span>,
+      <span key="proj-location"><i className="cv-legend-dot" style={{ background: '#783b28' }} />사업지 위치</span>,
     ] : []),
     ...(displayedReference?.geometry.features.length ? [<span key="redevelopment-reference"><i style={{ background: '#287d63' }} />참고 정비구역</span>] : []),
     ...(legendContext?.hasOfficial ? [<span key="parcel-official"><i className="cv-atlas-map-official" />공식 편입 필지</span>] : []),

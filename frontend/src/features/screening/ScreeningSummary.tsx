@@ -259,19 +259,8 @@ export function CandidateSummary({ session }: { session: Session | null }) {
         </section>
       </section>
 
-      {/* 6. Proceeding to development plan assessment */}
-      <section className="cv-surface cv-screening-card cv-screening-proceed" aria-labelledby="screening-next">
-        <div>
-          <h3 id="screening-next">개발안 검토 진행</h3>
-          <p className="cv-small">확인된 근거와 미확인 범위의 한계를 고려해 가정 기반 물량·사업성 검토를 진행합니다.</p>
-        </div>
-        <a className="peak-button primary" href="#/spatial">
-          개발안 물량 확인 <span aria-hidden="true">→</span>
-        </a>
-      </section>
-
       <p className="cv-tech">
-        공개 자료에 기록된 수치이며, 현재 법적 적용 여부는 별도 확인이 필요합니다. 자료 부족만으로 사업 적격성을 판단할 수 없으며, 금융 분석은 별도 가정에 따릅니다.
+        공개 자료 기반의 참고 정보이며, 법적 적용 여부는 별도 확인이 필요합니다.
       </p>
     </div>
   );

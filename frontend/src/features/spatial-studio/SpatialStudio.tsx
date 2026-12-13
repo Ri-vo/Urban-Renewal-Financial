@@ -182,7 +182,6 @@ export function SpatialStudio({
   }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2, referenceSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
-  const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
   const [showEmptyRows, setShowEmptyRows] = useState(false);
 
@@ -790,40 +789,35 @@ export function SpatialStudio({
               {previewTotalGfa === null && (
                 <p className="cv-tech">지상 제외·지하 면적을 모두 입력하면 총연면적 기준 공사비를 검토할 수 있습니다.</p>
               )}
-              <button type="button" className="cv-link-button" aria-expanded={farBreakdownOpen}
-                onClick={() => setFarBreakdownOpen(value => !value)}>
-                총연면적 상세 산정
-              </button>
-              {farBreakdownOpen && (
-                <div className="cv-spatial-two-inputs">
-                  <label className="cv-label">
-                    <span>지상 용적률 제외 면적 (㎡)</span>
-                    <span className="cv-input">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={draft.area.above_grade_excluded_m2}
-                        disabled={primaryInputsDisabled}
-                        placeholder="미확인"
-                        onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
-                      />
-                    </span>
-                  </label>
-                  <label className="cv-label">
-                    <span>지하 연면적 (㎡)</span>
-                    <span className="cv-input">
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={draft.area.below_grade_gfa_m2}
-                        disabled={primaryInputsDisabled}
-                        placeholder="미확인"
-                        onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
-                      />
-                    </span>
-                  </label>
-                </div>
-              )}
+              <span className="cv-spatial-field-label">총연면적 상세 산정</span>
+              <div className="cv-spatial-two-inputs">
+                <label className="cv-label">
+                  <span>지상 용적률 제외 면적 (㎡)</span>
+                  <span className="cv-input">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.above_grade_excluded_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('above_grade_excluded_m2', e.target.value)}
+                    />
+                  </span>
+                </label>
+                <label className="cv-label">
+                  <span>지하 연면적 (㎡)</span>
+                  <span className="cv-input">
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={draft.area.below_grade_gfa_m2}
+                      disabled={primaryInputsDisabled}
+                      placeholder="미확인"
+                      onChange={e => patchArea('below_grade_gfa_m2', e.target.value)}
+                    />
+                  </span>
+                </label>
+              </div>
             </div>
           )}
 

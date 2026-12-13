@@ -14,7 +14,9 @@ interface Props {
   onOpenDemo?: () => void;
   busy?: boolean;
   inputBlocked?: boolean;
+  inputBlockedNote?: string;
   promptLabel?: string;
+  discovery?: boolean;
   clarification?: { question: string; onDismiss: () => void };
 
 }
@@ -28,7 +30,7 @@ export function AxConversationPane({
   onResetDemo,
   onOpenArtifact,
   onOpenWorkspace,
-  onOpenDemo, busy, inputBlocked, promptLabel, clarification,
+  onOpenDemo, busy, inputBlocked, inputBlockedNote, promptLabel, clarification, discovery,
 }: Props) {
   const [draft, setDraft] = useState('');
   const streamRef = useRef<HTMLDivElement>(null);
@@ -123,14 +125,16 @@ export function AxConversationPane({
           <button className="cv-link-button" type="button" disabled={busy} onClick={clarification.onDismiss}>이 질문 건너뛰기</button>
         </div>}
 
+        {inputBlockedNote && <p className="cv-small">{inputBlockedNote}</p>}
         <form className="ax-conv-composer" onSubmit={e => { e.preventDefault(); submitDraft(); }}>
           <label htmlFor={inputId} className="peak-sr-only">추가 검토 요청</label>
           <textarea
             id={inputId}
             rows={2}
             value={draft}
-            placeholder={state.kind === 'demo' ? '시연용 입력' : clarification ? '추가 조건을 입력하세요' : '추가 검토 요청을 입력하세요'}
-            maxLength={4000} disabled={busy || inputBlocked}
+            placeholder={state.kind === 'demo' ? '시연용 입력' : clarification ? '추가 조건을 입력하세요'
+              : inputBlockedNote ? '추가 검토 미지원' : discovery ? '새 사업지 탐색 조건을 입력하세요' : '추가 검토 요청을 입력하세요'}
+            maxLength={discovery ? 2000 : 4000} disabled={busy || inputBlocked}
             onChange={e => setDraft(e.target.value)}
             onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

@@ -36,17 +36,16 @@ def dispatch(handler, session_id):
 
 
 def dispatch_global(handler):
+    from .review import task_tables
     from .workflow import execute_global
 
     try:
         handler.check_origin()
         if urlsplit(handler.path).query:
             raise SessionError('invalid_query')
-        return handler.respond(
-            200,
-            execute_global(handler.store(), handler.read_body(),
-                           management_service=_management_service(handler)),
-        )
+        result = execute_global(handler.store(), handler.read_body(),
+                                management_service=_management_service(handler))
+        return handler.respond(200, dict(result, tables=task_tables({'result': result})))
     except ConnectionError:
         return
     except SessionError as error:

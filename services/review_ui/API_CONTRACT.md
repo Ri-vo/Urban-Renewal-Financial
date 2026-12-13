@@ -839,3 +839,9 @@ X1 요청/입력 해시/계산 스냅샷/저장·복원에서 보존하고 DEV1 
 응답의 `review.report` 및 `section_updates`가 통합 보고서와 갱신 상태를 제공한다. 선택 보고서는 해당 요청의 `result.report`와 스냅샷 해시를 사용한다. 개별 작업의 선택적 `tables`는 기존 결과에서 뽑은 표시용 표이며, 보고서 생성이나 별도 산정을 수행하지 않는다.
 
 대안은 기존 서버 승인 정보가 있는 경우 명시적으로 별도 Review 세션에 적용할 수 있다. 원본 세션과 사업관리 기준계획에는 AX 화면에서 직접 쓰지 않는다.
+
+### Extension AX 작업공간
+
+세션의 복합 실행은 기존 `results[].tables`에 Extension 표시용 표를 전달한다. 문서의 제목·초안 여부·기준일·근거 문구는 `results[].result.document`에 있다. 보존된 컨텍스트 없이 문서만 요청해 차단된 경우 응답의 `context_ref`는 `null`이다.
+
+`POST /api/ax/execute`는 세션과 무관하다. `operation_id`와 탐색용 `message` 또는 구조화 `intent` 하나를 보낸다. 기존 응답에 작업공간 표시용 `tables`가 추가되며, 세션 컨텍스트와 Standard 보고서는 이 응답에 포함되지 않는다. 화면의 다사업지 비교는 선택한 카탈로그 ID 2~5개를 `compare_projects`에 전달한다. 등록 사업 재검토는 `reassess`로 등록 기준선(v1)과 현재 예측안을 읽기 전용으로 비교한다. E8-B의 장기 이력 보존 및 전수 변화 추적은 유보한다.

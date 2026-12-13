@@ -725,6 +725,8 @@ function PlanningCategory({
   const spatialRows = project?.spatial ?? [];
   const obsRows = project?.observations?.filter(o => o.field === 'development_plan' || o.field === 'post_development_buildings') ?? [];
   const regionalAssumptions = regionalPermitted ? project?.regional_evidence?.assumptions : undefined;
+  const regionalSourceUrl = regionalPermitted ? evidenceUrl(project?.regional_evidence?.source.source_url) : null;
+  const regionalReferenceDate = regionalPermitted ? project?.regional_evidence?.source.reference_date : null;
 
   if (!spatialRows.length && !obsRows.length && !regionalAssumptions?.total_units && !regionalAssumptions?.assumed_far_percent) {
     return (
@@ -783,7 +785,14 @@ function PlanningCategory({
       )}
       {(regionalAssumptions?.total_units || regionalAssumptions?.assumed_far_percent) && (
         <div className="peak-reader-group">
-          <strong>지역 카탈로그 계획 참고치</strong>
+          <div className="peak-reader-group-head">
+            <strong>사업 계획 참고 자료</strong>
+            <span className="peak-reader-muted">
+              {regionalSourceUrl && <a href={regionalSourceUrl} target="_blank" rel="noopener noreferrer">원천 자료 ↗</a>}
+              {regionalSourceUrl && regionalReferenceDate && ' · '}
+              {regionalReferenceDate && formatDotDate(regionalReferenceDate)}
+            </span>
+          </div>
           <ul className="peak-reader-clean-list">
             {regionalAssumptions.total_units && <li>공급 예정 세대수: {regionalAssumptions.total_units.value.toLocaleString('ko-KR')}세대</li>}
             {regionalAssumptions.assumed_far_percent && <li>신축 용적률 참고치: {regionalAssumptions.assumed_far_percent.value}%</li>}

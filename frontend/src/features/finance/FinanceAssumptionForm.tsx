@@ -151,6 +151,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         Number(values.cost) !== Number(appliedCost) };
   }
   const base = projectFinance.safeParse(baseline).data;
+  const baseTotal = (baseline?.p33_construction_total as { value?: string | number } | null | undefined)?.value ?? null;
   return <form id={formId} onInput={event => {
     const draft = read(event.currentTarget);
     onDraftChange({ dirty: draft.dirty || !draft.valid, valid: draft.valid });
@@ -172,6 +173,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
       <div className="pf-condition-grid">
         <ConditionHead/>
         <ConditionRow label="공사비 단가 (원/㎡)" baseline={base?.scenario.construction_rate_krw_m2} value={appliedCost}><GroupedNumberInput aria-label="공사비 단가 (원/㎡)" name="cost" min={0} decimals={3} disabled={explicitCost} defaultValue={appliedCost ?? ''}/></ConditionRow>
+        {(explicitCost || baseTotal != null) && <ConditionRow label="공사비 총액 (원)" baseline={baseTotal} value={p33Total?.value ?? null}><span className="pf-condition-base">{formatBaseline(p33Total?.value)}</span></ConditionRow>}
       </div>
       <details className="pf-construction-provenance" aria-label="공사비 출처 및 적용 상태">
         <summary className="muted">적용 근거 · {provenance.kindLabel}</summary>

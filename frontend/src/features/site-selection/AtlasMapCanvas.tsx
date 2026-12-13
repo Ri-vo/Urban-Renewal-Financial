@@ -318,10 +318,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
         onClick={() => {
           const target = resetFocus ?? candidateBounds;
           if (target) map.current?.fitBounds(target, cameraFit);
-        }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-          <circle cx="12" cy="12" r="9" />
-          <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
-        </svg></button>}
+        }}><span className="atlas-reset-compass" aria-hidden="true" /></button>}
     </div>
   </>;
 }

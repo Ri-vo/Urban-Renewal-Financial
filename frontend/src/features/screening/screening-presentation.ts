@@ -43,6 +43,8 @@ export interface ScreeningSpatialRow {
   key: SpatialLayerKey;
   label: string;
   resultText: string;
+  matchLabels?: string[];
+  partialMatch?: boolean;
   qualifier: string | null;
   tone: ScreeningTone;
 }
@@ -385,6 +387,8 @@ function buildRegulations(session: Session, permitted: boolean): ScreeningRegula
       key,
       label,
       resultText,
+      matchLabels: layer.status === 'confirmed_observation' || layer.status === 'partial_coverage' ? distinctMatches : undefined,
+      partialMatch: layer.status === 'partial_coverage',
       qualifier: qualifierParts.length > 0 ? qualifierParts.join(' · ') : null,
       tone,
     };

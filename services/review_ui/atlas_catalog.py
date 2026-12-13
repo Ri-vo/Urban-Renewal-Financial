@@ -70,6 +70,79 @@ def parse_stage_groups(raw_value):
             groups.append(token)
     return groups
 
+
+PROJECT_TYPE_GROUPS = (
+    ('redevelopment', '재개발'),
+    ('reconstruction', '재건축'),
+    ('residential_env', '주거환경개선'),
+    ('small_scale', '소규모정비'),
+    ('urban_env', '도시환경정비'),
+)
+PROJECT_TYPE_GROUP_IDS = frozenset(group_id for group_id, _ in PROJECT_TYPE_GROUPS)
+PROJECT_TYPE_GROUP_ALIASES = {
+    '재개발': 'redevelopment',
+    '재개발사업': 'redevelopment',
+    '주택재개발': 'redevelopment',
+    '주택재개발사업': 'redevelopment',
+    'redevelopment': 'redevelopment',
+    '재건축': 'reconstruction',
+    '재건축사업': 'reconstruction',
+    '주택재건축': 'reconstruction',
+    '주택재건축사업': 'reconstruction',
+    'reconstruction': 'reconstruction',
+    '주거환경개선': 'residential_env',
+    '주거환경개선사업': 'residential_env',
+    '주거환경관리': 'residential_env',
+    'residential_env': 'residential_env',
+    '소규모재건축': 'small_scale',
+    '소규모재개발': 'small_scale',
+    '소규모정비': 'small_scale',
+    '소규모주택정비': 'small_scale',
+    '가로주택정비': 'small_scale',
+    '가로주택정비사업': 'small_scale',
+    'small_scale': 'small_scale',
+    '도시환경정비': 'urban_env',
+    '도시환경정비사업': 'urban_env',
+    'urban_env': 'urban_env',
+}
+
+
+def normalize_project_type_group(value):
+    """Map raw national/regional project-type strings into canonical redevelopment groups."""
+    raw = (value or '').strip()
+    if not raw or raw in _MISSING_STAGE_TOKENS:
+        return None
+    cleaned = re.sub(r'^\s*\d+\s*[).:\-]?\s*', '', raw)
+    compact = re.sub(r'\s+', '', cleaned)
+    if not compact:
+        return None
+    if any(token in compact for token in ('소규모', '가로주택', '자율주택')):
+        return 'small_scale'
+    if '도시환경' in compact:
+        return 'urban_env'
+    if '주거환경' in compact:
+        return 'residential_env'
+    if '재건축' in compact:
+        return 'reconstruction'
+    if '재개발' in compact:
+        return 'redevelopment'
+    return None
+
+
+def parse_project_type_groups(raw_value):
+    if not raw_value:
+        return []
+    groups = []
+    for item in raw_value.split(','):
+        token = item.strip()
+        if not token:
+            continue
+        if token not in PROJECT_TYPE_GROUP_IDS:
+            raise ValueError('invalid_catalog_query')
+        if token not in groups:
+            groups.append(token)
+    return groups
+
 ROOT = Path(__file__).resolve().parents[2] / 'experiments' / 'r6-nationwide-catalog'
 SPEC = importlib.util.spec_from_file_location('r6_catalog_validate', ROOT / 'validate.py')
 R6 = importlib.util.module_from_spec(SPEC)
@@ -236,9 +309,10 @@ def search(query, *, today=None):
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
-               'location', 'review', 'eligible_ids', 'check_ids', 'min_households', 'max_households', 'sort'}
-    limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
+    allowed = {'q', 'province', 'city', 'type', 'type_groups', 'stage', 'stage_groups', 'page', 'page_size',
+               'include_filters', 'edition', 'location', 'review', 'eligible_ids', 'check_ids',
+               'min_households', 'max_households', 'sort'}
+    limits = {'edition': 200, 'stage_groups': 300, 'type_groups': 200, 'eligible_ids': 10000, 'check_ids': 10000}
     if set(params) - allowed or any(len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
@@ -254,6 +328,7 @@ def search(query, *, today=None):
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
         stage_groups = set(parse_stage_groups(values.get('stage_groups')))
+        type_groups = set(parse_project_type_groups(values.get('type_groups')))
         min_households, max_households, sort_mode = parse_household_query(values)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
@@ -277,6 +352,8 @@ def search(query, *, today=None):
                    [('province', fields[0]), ('city', fields[1]), ('type', fields[4]), ('stage', fields[3])]):
             return False
         if stage_groups and normalize_stage_group(row[fields[3]]) not in stage_groups:
+            return False
+        if type_groups and normalize_project_type_group(row[fields[4]]) not in type_groups:
             return False
         if location_filter in ('located', 'unlocated'):
             return False
@@ -319,11 +396,13 @@ def search(query, *, today=None):
         item = R6.catalog_row(record, source)
         item['raw_fields'] = item['raw_fields'].copy()
         review = reviews.get(record['source_row'])
+        raw_hh = record['raw'][fields[6]].strip()
+        nat_hh = None if raw_hh in R6.MISSING else int(raw_hh)
         item['source_row'] = record['source_row']
         item['verification'] = review['status'] if review else 'unverified'
         item['review_basis'] = review['review_basis'] if review else None
         item['review_evidence'] = review['evidence'] if review else None
-        item['households'] = hh_ev['value'] if hh_ev['status'] == 'observed' else None
+        item['households'] = nat_hh
         item['household_evidence'] = hh_ev
         item['coordinates'] = None
         item['legal_site_area'] = None

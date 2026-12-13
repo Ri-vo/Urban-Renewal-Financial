@@ -89,15 +89,33 @@ _RATIO_SCHEMA = {
 }
 
 _VAR_SPEC_SCHEMA = {
-    'type': 'object',
-    'additionalProperties': False,
-    'properties': {
-        'lower': {'type': 'string'},
-        'upper': {'type': 'string'},
-        'step': {'type': 'string'},
-        'values': {'type': 'array', 'items': {'type': 'string'}},
-        'policy': {'type': 'string', 'enum': ['default']},
-    },
+    'anyOf': [
+        {
+            'type': 'object',
+            'additionalProperties': False,
+            'required': ['lower', 'upper', 'step'],
+            'properties': {
+                'lower': {'type': 'string'},
+                'upper': {'type': 'string'},
+                'step': {'type': 'string'},
+            },
+        },
+        {
+            'type': 'object',
+            'additionalProperties': False,
+            'required': ['values'],
+            'properties': {
+                'values': {'type': 'array', 'items': {'type': 'string'}},
+            },
+        },
+        {
+            'type': 'object',
+            'additionalProperties': False,
+            'properties': {
+                'policy': {'type': 'string', 'enum': ['default']},
+            },
+        },
+    ],
 }
 
 ECONOMIC_SEARCH_SCHEMA = {
@@ -118,6 +136,7 @@ ECONOMIC_SEARCH_SCHEMA = {
         },
         'constraints': {
             'type': 'array',
+            'description': 'All explicitly stated constraints (e.g. coverage ratio >= 1/1, association_burden_change <= 0, max finance_cost). Always populate when constraints are stated.',
             'items': {
                 'type': 'object',
                 'additionalProperties': False,

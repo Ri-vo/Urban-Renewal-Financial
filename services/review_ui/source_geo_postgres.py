@@ -398,7 +398,7 @@ def catalog_record(ordinal, raw, source, reviews, regional=None, alias_payloads=
     item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
                 review_basis=review['review_basis'] if review else None,
                 review_evidence=review['evidence'] if review else None,
-                households=household_evidence['value'] if household_evidence['status'] == 'observed' else None,
+                households=nat_hh,
                 household_evidence=household_evidence,
                 coordinates=None, legal_site_area=None)
     if regional is not None:
@@ -541,16 +541,32 @@ def _stage_group_condition(db, scope_sql, scope_args, stage_groups):
     return 'btrim(p.stage) = ANY(%s)', [matched]
 
 
+def _type_group_condition(db, scope_sql, scope_args, type_groups):
+    from .atlas_catalog import normalize_project_type_group
+
+    if not type_groups:
+        return None, []
+    distinct = db.execute(
+        f"SELECT DISTINCT COALESCE(btrim(p.project_type), '') FROM catalog.redevelopment_projects p WHERE {scope_sql}",
+        scope_args,
+    ).fetchall()
+    matched = [raw for raw, in distinct if normalize_project_type_group(raw) in type_groups]
+    if not matched:
+        return 'FALSE', []
+    return 'btrim(p.project_type) = ANY(%s)', [matched]
+
+
 def catalog(query, *, today=None):
     from .atlas_catalog import (R6, filter_options, household_matches_range,
-                                interpret_catalog_households, parse_household_query, parse_stage_groups)
+                                interpret_catalog_households, parse_household_query,
+                                parse_project_type_groups, parse_stage_groups)
     from .atlas_projects import located_catalog_ids
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
-                   'location', 'review', 'eligible_ids', 'check_ids', 'location_priority',
-                   'min_households', 'max_households', 'sort'}
-        limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
+        allowed = {'q', 'province', 'city', 'type', 'type_groups', 'stage', 'stage_groups', 'page', 'page_size',
+                   'include_filters', 'edition', 'location', 'review', 'eligible_ids', 'check_ids',
+                   'location_priority', 'min_households', 'max_households', 'sort'}
+        limits = {'edition': 200, 'stage_groups': 300, 'type_groups': 200, 'eligible_ids': 10000, 'check_ids': 10000}
         if set(params) - allowed or any(
                 len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
             raise ValueError()
@@ -566,6 +582,7 @@ def catalog(query, *, today=None):
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
         stage_groups = set(parse_stage_groups(values.get('stage_groups')))
+        type_groups = set(parse_project_type_groups(values.get('type_groups')))
         min_households, max_households, sort_mode = parse_household_query(values)
         needs_household_pass = (min_households is not None or max_households is not None
                                 or sort_mode in ('households_desc', 'households_asc'))
@@ -629,6 +646,12 @@ def catalog(query, *, today=None):
                 sg_cond, sg_params = _stage_group_condition(db, sg_scope, sg_args, stage_groups)
                 conditions.append(sg_cond)
                 args.extend(sg_params)
+            if type_groups:
+                tg_scope = 'p.snapshot_id=%s AND NOT (p.source_row=ANY(%s))' if aliases else 'p.snapshot_id=%s'
+                tg_args = [snapshot, aliases] if aliases else [snapshot]
+                tg_cond, tg_params = _type_group_condition(db, tg_scope, tg_args, type_groups)
+                conditions.append(tg_cond)
+                args.extend(tg_params)
             loc_ids, usable_loc = set(), False
             if location_filter or location_priority:
                 if regional:
@@ -795,6 +818,10 @@ def catalog(query, *, today=None):
             sg_cond, sg_params = _stage_group_condition(db, scope_sql, scope_args, stage_groups)
             conditions.append(sg_cond)
             args.extend(sg_params)
+        if type_groups:
+            tg_cond, tg_params = _type_group_condition(db, scope_sql, scope_args, type_groups)
+            conditions.append(tg_cond)
+            args.extend(tg_params)
         loc_ids, usable_loc = set(), False
         if location_filter or location_priority:
             candidate_filter = (' AND '.join(conditions), tuple(args)) if location_priority and len(conditions) > 1 else None

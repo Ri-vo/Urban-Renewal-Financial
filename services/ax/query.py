@@ -339,15 +339,19 @@ Omit unused optional fields.""",
     'review_previous_task': """Extract ONLY reference_query_id (e.g. "q1") from context.previous_tasks for this task.""",
 
     'preliminary': """Extract development-plan inputs for this single preliminary task.
-- conditions: ONLY explicitly CHANGED values (total_units, general_sale, member_including_reserved, rental as integers; assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, assumed_bcr_percent as decimal strings, e.g., 17만㎡ -> "170000").
+- conditions: ONLY explicitly CHANGED values (total_units, general_sale, member_including_reserved, rental as integers; assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, assumed_bcr_percent as canonical decimal strings without commas, e.g., 17만㎡ -> "170000", 195,000㎡ -> "195000").
 - fixed: ONLY fields the user explicitly keeps unchanged (그대로/유지/고정 without a new value), e.g., "total_units", "general_sale", "assumed_total_gfa_m2", "housing_units".
 - fixed_values: ONLY when the user explicitly fixes a specific integer count (고정/유지), using total_units or general_sale_units.
 - NEVER put a changed field in fixed or fixed_values.
 - Omit purposes unless the user explicitly narrows the scope.""",
 
     'diagnose': """Extract economic diagnosis inputs for this single task. Omit all unused optional fields.
-- construction_rate_krw_m2: exact KRW/m2 integer string. For 평당 N만원 multiply N*3025 (e.g., 평당 850만원 -> "2571250"); for ㎡당 260만원 -> "2600000".
-- construction_total_krw: exact total KRW integer string (1억원 = 100000000, 1만원 = 10000).
+Return all numeric strings in canonical form without thousands-separator commas (e.g. "3000000", never "3,000,000").
+- construction_rate_krw_m2: exact KRW/m2 integer string. Distinguish units explicitly:
+  * ㎡당 300만원 -> "3000000" KRW/m2.
+  * 평당 300만원 -> "907500" KRW/m2 (multiply N만원/평 by 3025, i.e. 0.3025 m2/pyeong; e.g. 평당 850만원 -> "2571250").
+  * Never assume whether an unspecified unit (e.g. "단가 300만원" without ㎡당/평당) is per m2 or per pyeong.
+- construction_total_krw: exact total construction cost KRW integer string (1억원 = 100000000, 1만원 = 10000).
 - sale_price_krw: exact KRW per dwelling integer string. Include housing_type (and floor e.g. "2" for 2층) if stated; never invent a price_row_id.
 - fixed: canonical names explicitly kept unchanged (그대로/유지/고정): sale_price, construction_cost, construction_duration, total_units, general_sale_units, interest_rate, schedule, development_scale, housing_units, sale_start, payment_ratios, construction_payment, finance_cost, opening_cash.
 - fixed_values: ONLY explicitly fixed integer values (고정/유지) for construction_duration (months), general_sale_units, or total_units.
@@ -356,9 +360,15 @@ Omit unused optional fields.""",
 - alternatives: explicit schedule or interest_rate scenarios.
 - alternative_index: ONLY when result_scope="alternative" and the user identifies a specific alternative index from context.economic_alternatives; omit for the active/current alternative.
 - economic_search: use for bounded multi-variable search, trade-off combinations, cost-offset proportional sale-price compensation, or constrained optimization (max 2 variables):
-  * variables: map of 1-2 keys from construction_rate_krw_m2, construction_total_krw, sale_price_change_bps (proportional all-row general-sale price change in bps, 1% = 100 bps), sale_shift_months, construction_payment_pattern (uniform/mid_concentrated), construction_duration_shift_months, finance_cost_change_bps, finance_cost_total_krw. Use {"lower","upper","step"} or {"values"} when explicit bounds are given; use {} when the user does not specify a technical grid so the server applies its default policy.
+  * variables: map of 1-2 keys from construction_rate_krw_m2, construction_total_krw, sale_price_change_bps (proportional all-row general-sale price change in bps: 5% -> 500 bps, 1% -> 100 bps), sale_shift_months, construction_payment_pattern (uniform/mid_concentrated), construction_duration_shift_months, finance_cost_change_bps, finance_cost_total_krw.
+    Each variable spec MUST use EXACTLY ONE representation — NEVER emit lower/upper together with values:
+    (1) {"lower", "upper", "step"} for an explicit range/grid (e.g. ㎡당 300만원~320만원 10만원 간격 -> {"lower":"3000000","upper":"3200000","step":"100000"}; 0%~5% 5% 간격 -> {"lower":"0","upper":"500","step":"500"}),
+    (2) {"values": [...]} for explicit discrete choices, or
+    (3) {} when no grid is stated so the server applies its default policy.
   * objective (optional): {"field", "direction"} e.g. construction_cost max, sale_price_change_bps min, maximum_cash_deficit min, association_burden_change min, finance_cost min.
-  * constraints (optional): list of {"metric", "op" ("<="|">="), "value", optional "finance_scope" ("included"|"excluded_not_zero")}. Supported metrics include association_burden_change, finance_cost, construction_cost_coverage_ratio, construction_and_financing_cost_coverage_ratio, scoped_margin_before_finance, scoped_margin_after_finance, maximum_cash_deficit, pre_financing_max_cash_shortfall, additional_funding_required. Do not use search_bounds together with economic_search.""",
+  * constraints: ALWAYS include every explicitly stated supported constraint — never omit an explicit constraint or convert it into an objective. Each item is {"metric", "op" ("<="|">="), "value", optional "finance_scope" ("included"|"excluded_not_zero")}.
+    Examples: 공사비 충당률 100% 이상 -> {"metric":"construction_cost_coverage_ratio","op":">=","value":{"numerator":"1","denominator":"1"}}; 조합 부담 증가 없음 -> {"metric":"association_burden_change","op":"<=","value":"0"}; 최대 금융비용 -> {"metric":"finance_cost","op":"<=","value":"..."}.
+    Supported metrics: association_burden_change, finance_cost, construction_cost_coverage_ratio, construction_and_financing_cost_coverage_ratio, scoped_margin_before_finance, scoped_margin_after_finance, maximum_cash_deficit, pre_financing_max_cash_shortfall, additional_funding_required. Do not use search_bounds together with economic_search.""",
 
     'adjust': """Extract legacy price reverse-calculation inputs for this single adjust task. Omit unused optional fields.
 - housing_type: literal type label or area (e.g. "59A", "84㎡").
@@ -373,7 +383,7 @@ Omit unused optional fields.""",
 
     'precedents': """Extract optional verified precedent_catalog_ids, max_precedents (1-5), include_completed_scale_references, include_legal_provisions, and legal topics (development_scale, far_relaxation, housing_mix, area_definition). Never invent catalog IDs.""",
 
-    'exception_alternative': """Extract explicit hypothetical exception/relaxation assumptions into conditions (assumed_far_percent, assumed_far_gfa_m2, assumed_bcr_percent, assumed_total_gfa_m2, and only explicitly supplied unit/allocation counts), optional fixed/fixed_values, exception_basis, public_contribution_notes, rental_obligation_notes. Never invent numerical legal limits or relaxation values.""",
+    'exception_alternative': """Extract explicit hypothetical exception/relaxation assumptions into conditions (assumed_far_percent, assumed_far_gfa_m2, assumed_bcr_percent, assumed_total_gfa_m2 as canonical decimal strings without commas e.g. "195000", and only explicitly supplied unit/allocation counts), optional fixed/fixed_values, exception_basis, public_contribution_notes, rental_obligation_notes. Never invent numerical legal limits or relaxation values.""",
 }
 
 ALT_CLARIFICATION_PROMPT = """Extract ONLY the 1-based alternative_index from context.economic_alternatives that matches the user's clarification answer.
@@ -710,9 +720,19 @@ def _parse_month_values(quote):
     return [_SMALL_WORD_INTS.get(m.lower()) if m.lower() in _SMALL_WORD_INTS else int(m) for m in matches]
 
 
+_STEP_PCT_RE = re.compile(r'([0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)\s*(?:간격|단위)')
+_STEP_RATE_RE = re.compile(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만)?\s*원?\s*(?:간격|단위)')
+
+
 def _verify_percent_bound(quote, spec):
     """Verify explicit percent limits/ranges/values in quote against a bps economic_search variable spec."""
-    pcts = re.findall(r'([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
+    step_match = _STEP_PCT_RE.search(quote)
+    expected_step_bps = (
+        int((Decimal(step_match[1]) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        if step_match else None
+    )
+    bound_quote = _STEP_PCT_RE.sub(' ', quote) if step_match else quote
+    pcts = re.findall(r'([+-]?[0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)', bound_quote)
     if not pcts:
         return None
     bounds = _es_spec_bounds(spec)
@@ -720,12 +740,14 @@ def _verify_percent_bound(quote, spec):
         raise _bad()
     lo, hi = bounds
     bps_vals = [int((Decimal(p) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)) for p in pcts]
-    inc = bool(_PCT_INC_RE.search(quote))
-    dec = bool(_PCT_DEC_RE.search(quote))
-    if len(bps_vals) == 2 and _RANGE_RE.search(quote):
+    inc = bool(_PCT_INC_RE.search(bound_quote))
+    dec = bool(_PCT_DEC_RE.search(bound_quote))
+    if len(bps_vals) == 2 and _RANGE_RE.search(bound_quote):
         if dec and not inc:
             bps_vals = [-abs(v) for v in bps_vals]
         if lo != min(bps_vals) or hi != max(bps_vals):
+            raise _bad()
+        if expected_step_bps is not None and spec.get('step') != str(expected_step_bps):
             raise _bad()
         return None
     if len(bps_vals) != 1:
@@ -775,18 +797,27 @@ def _verify_percent_bound(quote, spec):
 
 
 def _parse_cost_rate_values(quote):
-    """Extract 1 or 2 KRW/m2 integer values from explicit rate quotes (including ranges like 250만~290만원)."""
+    """Extract 1 or 2 KRW/m2 integer values (and optional step) from explicit rate quotes."""
     pyeong = bool(re.search(r'평당|per\s*pyeong', quote, re.IGNORECASE))
-    sqm = bool(re.search(r'(?:㎡|m²|m2)\s*당', quote, re.IGNORECASE))
+    sqm = bool(re.search(r'(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE))
     if not (pyeong or sqm):
-        return []
+        return [], None
     cleaned = re.sub(r'm2', '㎡', quote, flags=re.IGNORECASE)
+    conv = Decimal('0.3025') if pyeong else Decimal(1)
+    step_match = _STEP_RATE_RE.search(cleaned)
+    step_val = None
+    if step_match:
+        raw_step = step_match[1].replace(',', '')
+        if len(raw_step) > 18:
+            raise _bad()
+        step_factor = Decimal(10000) if step_match[2] == '만' else Decimal(1)
+        step_val = int((Decimal(raw_step) * step_factor * conv).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        cleaned = _STEP_RATE_RE.sub(' ', cleaned)
     matches = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(만)?\s*원?', cleaned)
     # Keep only numeric tokens associated with cost rate (filter stray small integers if none have 만/원).
     if not matches:
-        return []
+        return [], step_val
     has_man = any(m[1] == '만' for m in matches) or bool(re.search(r'만\s*원', quote))
-    conv = Decimal('0.3025') if pyeong else Decimal(1)
     factor = Decimal(10000) if has_man else Decimal(1)
     vals = []
     for num, _ in matches:
@@ -794,11 +825,11 @@ def _parse_cost_rate_values(quote):
         if len(raw) > 18:
             raise _bad()
         vals.append(int((Decimal(raw) * factor * conv).quantize(Decimal(1), rounding=ROUND_HALF_UP)))
-    return vals
+    return vals, step_val
 
 
-def _verify_es_numeric_bound(quote, spec, vals):
-    """Verify 1 or 2 parsed integer values against an explicit economic_search spec (never default policy)."""
+def _verify_es_numeric_bound(quote, spec, vals, *, expected_step=None):
+    """Verify 1 or 2 parsed integer values (and optional step) against an explicit economic_search spec."""
     if not vals:
         return
     bounds = _es_spec_bounds(spec)
@@ -807,6 +838,8 @@ def _verify_es_numeric_bound(quote, spec, vals):
     lo, hi = bounds
     if len(vals) == 2 and _RANGE_RE.search(quote):
         if lo != min(vals) or hi != max(vals):
+            raise _bad()
+        if expected_step is not None and spec.get('step') != str(expected_step):
             raise _bad()
     elif len(vals) == 1:
         v = vals[0]
@@ -968,7 +1001,12 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         raise _bad()
                 verified = True
         else:
-            if 'construction_cost' in fields and not (
+            is_coverage_only = (
+                bool(_GOAL_METRIC_PATTERNS['construction_cost_coverage_ratio'].search(quote))
+                and not rate_match and _parse_krw_amount(quote) is None
+                and not re.search(r'단가|만\s*원|억', quote)
+            )
+            if 'construction_cost' in fields and not is_coverage_only and not (
                     rate_match and not _RANGE_RE.search(quote)
                     and not (_BOUND_UPPER_RE.search(quote) or _BOUND_LOWER_RE.search(quote))):
                 total_cost = bool(re.search(
@@ -990,9 +1028,25 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                     if 'construction_total_krw' in es_vars:
                         _verify_es_numeric_bound(quote, es_vars['construction_total_krw'], [expected_krw])
                 elif 'construction_rate_krw_m2' in es_vars:
-                    rate_vals = _parse_cost_rate_values(quote)
+                    rate_vals, step_val = _parse_cost_rate_values(quote)
                     if rate_vals:
-                        _verify_es_numeric_bound(quote, es_vars['construction_rate_krw_m2'], rate_vals)
+                        _verify_es_numeric_bound(quote, es_vars['construction_rate_krw_m2'], rate_vals,
+                                                 expected_step=step_val)
+                    elif (not total_cost and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*만\s*원', quote)
+                          and not re.search(r'평당|per\s*pyeong|(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE)):
+                        return dict(
+                            disposition='ambiguous',
+                            reason='construction_rate_unit_ambiguous',
+                            clarification='공사비 단가의 기준 단위(㎡당 또는 평당)를 명확히 지정해 주세요.',
+                        )
+                elif ('construction_rate_krw_m2' in intent and not total_cost
+                      and re.search(r'[0-9][0-9,]*(?:\.[0-9]+)?\s*만\s*원', quote)
+                      and not re.search(r'평당|per\s*pyeong|(?:㎡|m²|m2)\s*당|per\s*(?:㎡|m²|m2|sqm)', quote, re.IGNORECASE)):
+                    return dict(
+                        disposition='ambiguous',
+                        reason='construction_rate_unit_ambiguous',
+                        clarification='공사비 단가의 기준 단위(㎡당 또는 평당)를 명확히 지정해 주세요.',
+                    )
                 elif 'construction_total_krw' in es_vars and _RANGE_RE.search(quote):
                     eok_vals = [int(Decimal(n.replace(',', '')) * Decimal(100_000_000))
                                 for n in re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*억', quote)]
@@ -1311,6 +1365,93 @@ def _cohort_quote_matches(field, quote, filters):
     return None
 
 
+_THOUSANDS_DECIMAL_RE = re.compile(r'^[+-]?(?:[1-9][0-9]{0,2}(?:,[0-9]{3})+)(?:\.[0-9]+)?$')
+_DEV_NUMERIC_FIELDS = ('assumed_total_gfa_m2', 'assumed_far_gfa_m2', 'assumed_far_percent', 'assumed_bcr_percent')
+_COHORT_NUMERIC_FIELDS = ('gfa_min_m2', 'gfa_max_m2', 'gfa_deviation_percent', 'percentile_min', 'percentile_max')
+_TOP_NUMERIC_FIELDS = ('construction_rate_krw_m2', 'construction_total_krw', 'sale_price_krw', 'lower', 'upper', 'step')
+
+
+def _normalize_thousands_decimal(value):
+    """Strip valid thousands-separator commas from numeric strings; leave malformed strings to fail validation."""
+    if isinstance(value, str) and ',' in value and _THOUSANDS_DECIMAL_RE.fullmatch(value):
+        return value.replace(',', '')
+    return value
+
+
+def _normalize_numeric_fields(intent):
+    """Normalize valid thousands-separated decimal strings in explicitly supported numeric fields only."""
+    if not isinstance(intent, dict):
+        return intent
+    out = dict(intent)
+    for key in _TOP_NUMERIC_FIELDS:
+        if key in out:
+            out[key] = _normalize_thousands_decimal(out[key])
+    if isinstance(out.get('conditions'), dict):
+        conds = dict(out['conditions'])
+        for key in _DEV_NUMERIC_FIELDS:
+            if key in conds:
+                conds[key] = _normalize_thousands_decimal(conds[key])
+        out['conditions'] = conds
+    if isinstance(out.get('cohort_filters'), dict):
+        cf = dict(out['cohort_filters'])
+        for key in _COHORT_NUMERIC_FIELDS:
+            if key in cf:
+                cf[key] = _normalize_thousands_decimal(cf[key])
+        out['cohort_filters'] = cf
+    if isinstance(out.get('search_bounds'), dict):
+        sb = {}
+        for var, spec in out['search_bounds'].items():
+            if isinstance(spec, dict):
+                sb[var] = {k: _normalize_thousands_decimal(v) if k in ('lower', 'upper', 'step') else v
+                           for k, v in spec.items()}
+            else:
+                sb[var] = spec
+        out['search_bounds'] = sb
+    if isinstance(out.get('economic_search'), dict):
+        es = dict(out['economic_search'])
+        if isinstance(es.get('variables'), dict):
+            vs = {}
+            for var, spec in es['variables'].items():
+                if isinstance(spec, dict) and var != 'construction_payment_pattern':
+                    ns = dict(spec)
+                    for k in ('lower', 'upper', 'step'):
+                        if k in ns:
+                            ns[k] = _normalize_thousands_decimal(ns[k])
+                    if isinstance(ns.get('values'), list):
+                        ns['values'] = [_normalize_thousands_decimal(v) for v in ns['values']]
+                    vs[var] = ns
+                else:
+                    vs[var] = spec
+            es['variables'] = vs
+        if isinstance(es.get('constraints'), list):
+            cs = []
+            for c in es['constraints']:
+                if isinstance(c, dict) and 'value' in c:
+                    nc = dict(c)
+                    val = nc['value']
+                    if isinstance(val, str):
+                        nc['value'] = _normalize_thousands_decimal(val)
+                    elif isinstance(val, dict):
+                        nc['value'] = {k: _normalize_thousands_decimal(v) if k in ('numerator', 'denominator') else v
+                                       for k, v in val.items()}
+                    cs.append(nc)
+                else:
+                    cs.append(c)
+            es['constraints'] = cs
+        out['economic_search'] = es
+    for gkey in ('goal', 'goals'):
+        gval = out.get(gkey)
+        if isinstance(gval, dict) and isinstance(gval.get('value'), str):
+            out[gkey] = dict(gval, value=_normalize_thousands_decimal(gval['value']))
+        elif isinstance(gval, list):
+            out[gkey] = [
+                dict(item, value=_normalize_thousands_decimal(item['value']))
+                if isinstance(item, dict) and isinstance(item.get('value'), str) else item
+                for item in gval
+            ]
+    return out
+
+
 def _validate_route(raw, q, conditions, message, evidence_fields, *, structured=False):
     if (not isinstance(raw, dict) or set(raw) != {'disposition', 'intent', 'clarification'}
             or raw['disposition'] not in tuple(DISPOSITIONS)
@@ -1325,6 +1466,7 @@ def _validate_route(raw, q, conditions, message, evidence_fields, *, structured=
     if (not isinstance(intent, dict) or not isinstance(intent.get('path'), str)
             or intent['path'] not in PATHS or raw['clarification']):
         raise _bad()
+    intent = _normalize_numeric_fields(intent)
     path = intent['path']
     if path == 'document':
         validate_document_intent(intent)

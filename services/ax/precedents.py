@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from time import monotonic
 
 from domain.quantity import c1_engine
+from services.review_ui.atlas_parcels import InventoryUnavailable
 from services.review_ui.legal_retrieval import retrieve as retrieve_legal
 from services.review_ui.project_regulatory_evaluation import evaluate_project_regulations
 from services.review_ui.project_review import CATALOG_ID, initialize_development_plan, inspect_project
@@ -170,9 +171,10 @@ def _load_catalog_precedent(catalog_id, target_rows):
     """S3, C8, R6: single inspect_project() call, C1 quantities + development_rows comparison."""
     try:
         reply, request = inspect_project(catalog_id)
-    except SessionError as error:
+    except (SessionError, InventoryUnavailable) as error:
         return dict(
-            precedent_kind='catalog_project_lookup_failed', status='unavailable', reason=error.code,
+            precedent_kind='catalog_project_lookup_failed', status='unavailable',
+            reason=getattr(error, 'code', None) or str(error),
             identity_status='unresolved', identity_verified=False,
             project=dict(catalog_id=catalog_id),
             development_comparison=[], material_differences=[],

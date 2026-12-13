@@ -536,3 +536,137 @@ def test_c5_deterministic_binding_of_simple_fixed_condition_without_overriding_c
         ['공사비는 그대로 두고 ㎡당 260만원으로 바꿔 줘'],
     )
     assert 'fixed' not in conflicting
+
+
+def test_f1_precedent_catches_inventory_unavailable_without_crashing(monkeypatch):
+    from services.ax import precedents
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+
+    monkeypatch.setattr(precedents, 'inspect_project', lambda cid: (_ for _ in ()).throw(InventoryUnavailable('source_geo_unconfigured')))
+    out = precedents._load_catalog_precedent(
+        'molit:15160169:' + '0' * 64 + ':1',
+        [],
+    )
+    assert out['status'] == 'unavailable'
+    assert out['reason'] == 'source_geo_unconfigured'
+    assert out['precedent_kind'] == 'catalog_project_lookup_failed'
+
+
+def test_f2_f3_discovery_type_groups_and_contractor_particles():
+    from services.ax import discovery
+    from services.review_ui import atlas_catalog
+
+    seoul_recon = discovery.discover(
+        {'path': 'discover', 'province': '서울특별시', 'project_type': '재건축'},
+        operation_id='t-f2-1',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert seoul_recon['status'] == 'supported'
+    assert seoul_recon['pagination']['total'] > 0
+    assert seoul_recon['validated_conditions']['type_groups'] == ['reconstruction']
+    assert all(c['province'] == '서울특별시' and '재건축' in (c['project_type'] or '') for c in seoul_recon['candidates'])
+
+    gg_redev = discovery.discover(
+        {'path': 'discover', 'province': '경기도', 'project_type': '재개발', 'min_households': 1000},
+        operation_id='t-f2-2',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert gg_redev['status'] == 'supported'
+    assert gg_redev['pagination']['total'] > 0
+    assert all((c['households'] or 0) >= 1000 for c in gg_redev['candidates'])
+
+    # Exact raw subtype remains exact.
+    exact = discovery.discover(
+        {'path': 'discover', 'province': '서울특별시', 'project_type': '4)재건축(단독주택)'},
+        operation_id='t-f2-3',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert exact['validated_conditions']['type'] == '4)재건축(단독주택)'
+    assert exact['validated_conditions']['type_groups'] == []
+    assert all(c['project_type'] == '4)재건축(단독주택)' for c in exact['candidates'])
+
+    # F3: Korean particles in contractor non-selection phrase.
+    msg = '서울에서 아직 시공사를 선정하지 않은 사업을 찾아줘.'
+    assert discovery.CONTRACTOR_RE.search(msg)
+    cond = discovery.validate_discovery_intent({'path': 'discover', 'province': '서울특별시', 'raw_message': msg})
+    assert cond['unsupported_conditions']
+    routed = query._validate_route(
+        route_resp('routable', {'path': 'discover', 'province': '서울특별시'}),
+        {'id': 'q1', 'source_quotes': [msg]},
+        ['아직 시공사를 선정하지 않은'],
+        msg,
+        set(),
+    )
+    assert routed['disposition'] == 'ambiguous'
+    assert routed['reason'] == 'discovery_unsupported_condition_not_captured'
+
+
+def test_f4_thousands_separator_normalization_and_rejection():
+    q = {'id': 'q1', 'source_quotes': ['총연면적 195,000㎡로 늘린 조건부 개발 대안']}
+    ok = query._validate_route(
+        route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '195,000'}}),
+        q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+    )
+    assert ok['disposition'] == 'routable'
+    assert ok['intent']['conditions']['assumed_total_gfa_m2'] == '195000'
+
+    # Malformed grouping must still be rejected.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '19,50'}}),
+            q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+        )
+    # Altered value must still be rejected.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '196,000'}}),
+            q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+        )
+
+
+def test_f5_economic_search_step_coverage_and_unit_ambiguity():
+    explicit_intent = {
+        'path': 'diagnose',
+        'economic_search': {
+            'variables': {
+                'construction_rate_krw_m2': {'lower': '3000000', 'upper': '3200000', 'step': '100000'},
+                'sale_price_change_bps': {'lower': '0', 'upper': '500', 'step': '500'},
+            },
+            'constraints': [
+                {'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                 'value': {'numerator': '1', 'denominator': '1'}},
+            ],
+            'objective': {'field': 'construction_cost', 'direction': 'max'},
+        },
+    }
+    conds = [
+        '공사비 단가를 ㎡당 300만원에서 320만원까지 10만원 간격으로',
+        '일반분양가를 0%에서 5%까지 5% 간격으로',
+        '공사비 충당률이 100% 이상인 조건',
+    ]
+    q = {'id': 'q1', 'source_quotes': [' '.join(conds)]}
+    ok = query._validate_route(route_resp('routable', explicit_intent), q, conds, ' '.join(conds), set())
+    assert ok['disposition'] == 'routable'
+
+    # Omitted coverage constraint must be rejected (not bypassed by construction_cost field).
+    missing_cov = {
+        'path': 'diagnose',
+        'economic_search': {
+            'variables': explicit_intent['economic_search']['variables'],
+            'objective': explicit_intent['economic_search']['objective'],
+        },
+    }
+    missing_res = query._validate_route(route_resp('routable', missing_cov), q, conds, ' '.join(conds), set())
+    assert missing_res['disposition'] == 'unsupported'
+    assert missing_res['reason'] == 'explicit_condition_binding_not_supported'
+
+    # Unspecified construction-rate unit (no ㎡당/평당) must request clarification rather than guess.
+    ambig_conds = [
+        '공사비 단가를 300만원에서 320만원까지 10만원 간격으로',
+        '일반분양가를 0%에서 5%까지 5% 간격으로',
+        '공사비 충당률이 100% 이상인 조건',
+    ]
+    ambig_q = {'id': 'q1', 'source_quotes': [' '.join(ambig_conds)]}
+    ambig = query._validate_route(route_resp('routable', explicit_intent), ambig_q, ambig_conds, ' '.join(ambig_conds), set())
+    assert ambig['disposition'] == 'ambiguous'
+    assert ambig['reason'] == 'construction_rate_unit_ambiguous'

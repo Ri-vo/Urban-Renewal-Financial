@@ -591,13 +591,13 @@ export function SpatialStudio({
         const basisPartial = !hasContractTotal && liveBasis == null && draft.basis === 'total_gfa_m2' && gfaPartial;
         const items: { key: string; label: string; filled: boolean; partial?: boolean; value: ReactNode; action?: ReactNode }[] = [
           { key: 'gfa', label: '총연면적', filled: liveGfa != null, partial: gfaPartial,
-            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{usesSubtotal ? ' · 하한 가정' : ''}{areaEdited ? ' · 미적용' : !usesSubtotal && provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
+            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{areaEdited ? ' · 미적용' : !usesSubtotal && provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
             action: inputAction('총연면적', liveGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
           { key: 'sale', label: '일반분양 세대수', filled: liveSale != null,
             value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{saleEdited ? ' · 미적용' : provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
             action: inputAction('일반분양 세대수', liveSale != null, () => jumpTo(null, housingId)) },
           { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null, partial: basisPartial,
-            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{usesSubtotal && draft.basis === 'total_gfa_m2' ? ' · 하한 가정' : ''}{basisEdited ? ' · 미적용' : !(usesSubtotal && draft.basis === 'total_gfa_m2') && provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : !(usesSubtotal && draft.basis === 'total_gfa_m2') && provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
             action: hasContractTotal || liveBasis != null || basisPartial || draft.basis !== 'total_gfa_m2'
               ? inputAction('공사비 기준면적', hasContractTotal || liveBasis != null, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
@@ -815,7 +815,7 @@ export function SpatialStudio({
                   </strong>
                 </div>
                 <div>
-                  <span className="cv-tech">{usesSubtotal ? '총연면적 (하한 가정)' : '총연면적 (제외·지하 포함)'}</span>
+                  <span className="cv-tech">{usesSubtotal ? '총연면적' : '총연면적 (제외·지하 포함)'}</span>
                   <strong className="cv-num">
                     {previewTotalGfa !== null ? `${formatAreaDisplay(previewTotalGfa, 2)} ㎡` : '미산정'}
                   </strong>
@@ -1096,7 +1096,7 @@ export function SpatialStudio({
                     {draft.basis === 'total_gfa_m2' && (
                       <p className="cv-tech">
                         {previewTotalGfa !== null
-                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡${usesSubtotal ? ' · 하한 가정' : ''} · 적용 단가 기준과 호환되는 경우`
+                          ? `${formatAreaDisplay(previewTotalGfa, 4)} ㎡ · 적용 단가 기준과 호환되는 경우`
                           : '총연면적 확인 후 자동 적용됩니다.'}
                       </p>
                     )}

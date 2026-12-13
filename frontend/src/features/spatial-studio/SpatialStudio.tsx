@@ -162,7 +162,6 @@ export function SpatialStudio({
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farBreakdownOpen, setFarBreakdownOpen] = useState(false);
   const [farInfoOpen, setFarInfoOpen] = useState(false);
-  const [showCompareDetails, setShowCompareDetails] = useState(false);
   const [showEmptyRows, setShowEmptyRows] = useState(false);
 
   // An untouched, incomplete default FAR suggestion is not an area edit.
@@ -1098,8 +1097,8 @@ export function SpatialStudio({
                   <th scope="col">증감</th>
                 </tr>
               </thead>
-              <tbody>{mainRows.filter(row => !isEmptyRow(row)).map(renderCompareRow)}</tbody>
-              <tbody id={`${titleId}-details`} hidden={!showCompareDetails}>
+              <tbody>
+                {mainRows.filter(row => !isEmptyRow(row)).map(renderCompareRow)}
                 {detailRows.map(renderCompareRow)}
               </tbody>
               <tbody id={`${titleId}-empty`} hidden={!showEmptyRows} className="cv-spatial-empty-rows">
@@ -1114,16 +1113,6 @@ export function SpatialStudio({
             </p>
           )}
 
-          {detailRows.length > 0 && <button
-            type="button"
-            className="cv-spatial-collapse-btn cv-spatial-compare-toggle"
-            aria-expanded={showCompareDetails}
-            aria-controls={`${titleId}-details`}
-            onClick={() => setShowCompareDetails(v => !v)}
-          >
-            <span className="cv-spatial-chevron" aria-hidden="true">{showCompareDetails ? '▾' : '▸'}</span>
-            <span>{showCompareDetails ? '세부 물량 접기' : `세부 물량 ${detailRows.length}개 보기`}</span>
-          </button>}
           {emptyRows.length > 0 && <button
             type="button"
             className="cv-spatial-collapse-btn cv-spatial-compare-toggle"

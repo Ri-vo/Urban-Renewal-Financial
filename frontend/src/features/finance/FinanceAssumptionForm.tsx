@@ -18,7 +18,7 @@ function ConditionRow({ label, baseline, value, children }: { label: string; bas
   return <div className="pf-condition-row" onInput={event => { const input=event.target; if(input instanceof HTMLInputElement)setDraft(rawNumber(input.value)); }}>
     <div className="pf-condition-label"><strong>{match?.[1] ?? label}</strong>{match && <small>{match[2]}</small>}</div>
     <span className="pf-condition-base" title={formatBaseline(baseline)}>{formatBaseline(baseline)}</span>
-    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}{valid && label.includes('원/㎡') && <small className="pf-input-unit">{(Number(draft)/1e4).toLocaleString('ko-KR',{maximumFractionDigits: 4})}만원/㎡</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
+    <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
 const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준안</span><span>대안</span><span>증감</span></div>;

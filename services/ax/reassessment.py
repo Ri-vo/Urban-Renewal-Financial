@@ -10,7 +10,7 @@ from services.review_ui.atlas_parcels import InventoryUnavailable
 from services.review_ui.pf_adoption import validate_calculation_bound
 from services.x1_consumer import session as x1_session
 from services.x1_consumer.comparison import _basis, _comparable_basis
-from services.x1_consumer.finance_input import semantic_reason
+from services.x1_consumer.finance_input import reason as semantic_reason
 from services.x1_consumer.fixed_stress import metrics as finance_metrics
 from services.x1_consumer.sessions import SessionError
 
@@ -396,6 +396,8 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
     current_fin_input = current_calc_result = None
     current_calc_source = 'unavailable'
     current_source_snap = reg_source_snap
+    current_input_fetch_failed = False
+    latest_calcs_status = 'available'
 
     if compare_against == 'current_session':
         ok, mismatch_reason = _check_session_project_compatibility(project, active_envelope)
@@ -413,14 +415,23 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
             current_calc_source = 'current_session'
     elif compare_against == 'latest_baseline':
         latest_ver = project.get('baseline_version', 1)
-        try:
-            latest_base = baseline_record if latest_ver == baseline_version else management_service.baseline(project_id, latest_ver)
-            current_fin_input = (latest_base.get('snapshot') or {}).get('finance_input')
-            latest_calcs = historical_calcs if latest_ver == baseline_version else (
-                management_service.baseline_calculations(project_id, latest_ver).get('calculations') or []
-            )
-        except ManagementError:
-            latest_calcs = []
+        latest_calcs = []
+        if latest_ver == baseline_version:
+            current_fin_input = (baseline_record.get('snapshot') or {}).get('finance_input')
+            latest_calcs = historical_calcs
+            latest_calcs_status = historical_calcs_status
+        else:
+            try:
+                latest_base = management_service.baseline(project_id, latest_ver)
+            except ManagementError:
+                current_input_fetch_failed = True
+                latest_base = None
+            if latest_base is not None:
+                current_fin_input = (latest_base.get('snapshot') or {}).get('finance_input')
+                try:
+                    latest_calcs = management_service.baseline_calculations(project_id, latest_ver).get('calculations') or []
+                except ManagementError:
+                    latest_calcs_status = 'fetch_failed'
         reused = _select_eligible_baseline_calc(
             latest_calcs, current_fin_input,
             project_id=project_id, baseline_version=latest_ver, decision_snapshot=decision_snapshot,
@@ -428,7 +439,7 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
         if reused is not None:
             current_calc_result = reused
             current_calc_source = 'management_latest_baseline_calculation'
-        elif latest_ver == 1 and baseline_calc_source == 'registration_decision':
+        elif not current_input_fetch_failed and latest_ver == 1 and baseline_calc_source == 'registration_decision':
             current_calc_result = baseline_calc_result
             current_calc_source = 'registration_decision'
     else:
@@ -470,15 +481,28 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
         ('plan_id', 'metadata', False, True),
         ('scenario_id', 'metadata', False, True),
     )
-    field_changes = [
-        _classify_change('source_snapshot', 'source_edition', reg_source_snap, current_source_snap, edition=True),
-        *(_classify_change(f, d, prev_in.get(f), curr_in.get(f), edition=ed, metadata=md)
-          for f, d, ed, md in field_specs),
-    ]
+    if current_input_fetch_failed:
+        field_changes = [
+            _classify_change('source_snapshot', 'source_edition', reg_source_snap, current_source_snap, edition=True),
+            *(dict(field=f, domain=d, change_state='FETCH_FAILED', previous=prev_in.get(f), current=None,
+                   absolute_change=None, relative_change_pct=None, reason='comparison_baseline_fetch_failed')
+              for f, d, _, _ in field_specs),
+        ]
+    else:
+        field_changes = [
+            _classify_change('source_snapshot', 'source_edition', reg_source_snap, current_source_snap, edition=True),
+            *(_classify_change(f, d, prev_in.get(f), curr_in.get(f), edition=ed, metadata=md)
+              for f, d, ed, md in field_specs),
+        ]
     if historical_calcs_status == 'fetch_failed':
         field_changes.append(dict(field='historical_baseline_calculations', domain='metadata',
                                   change_state='FETCH_FAILED', previous=None, current=None,
                                   absolute_change=None, relative_change_pct=None))
+    if latest_calcs_status == 'fetch_failed' and compare_against == 'latest_baseline' and project.get('baseline_version', 1) != baseline_version:
+        field_changes.append(dict(field='latest_baseline_calculations', domain='metadata',
+                                  change_state='FETCH_FAILED', previous=None, current=None,
+                                  absolute_change=None, relative_change_pct=None,
+                                  reason='baseline_calculations_fetch_failed'))
 
     changed_domains, affected_workflows, calc_input_changed = [], [], False
     for row in field_changes:
@@ -495,7 +519,9 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
 
     preview_calc = None
     recalc_triggered = False
-    recalc_reason = 'reused_eligible_calculation' if current_calc_result is not None else 'no_applied_calculation_input_changes'
+    recalc_reason = ('comparison_baseline_fetch_failed' if current_input_fetch_failed else
+                     'reused_eligible_calculation' if current_calc_result is not None else
+                     'no_applied_calculation_input_changes')
     explicit_calc = validated['reassessment_objective'] in ('full', 'finance', 'quantities')
     if (validated['recalculate'] and current_fin_input is not None
             and current_calc_result is None
@@ -533,6 +559,8 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
         reasons.append('원천 판본 변경으로 결속 및 근거 재확인이 필요합니다.')
     if project.get('baseline_version', 1) > baseline_version:
         reasons.append(f"등록 기준선(v{baseline_version}) 이후 개정 기준선(v{project['baseline_version']})이 존재합니다.")
+    if current_input_fetch_failed:
+        reasons.append('비교 대상 기준선 조회에 실패하여 입력 변경 여부를 판별할 수 없습니다.')
     if not reasons:
         reasons.append('보존 기준선 대비 적용 계산 입력 변경이 감지되지 않았습니다.')
 
@@ -546,7 +574,9 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
 
     if baseline_fin_input is None and baseline_calc_result is None:
         status, reason = 'blocked', 'historical_baseline_evidence_unavailable'
-    elif decision_status != 'captured' or not comparable or historical_calcs_status == 'fetch_failed':
+    elif current_input_fetch_failed:
+        status, reason = 'partial', 'comparison_baseline_fetch_failed'
+    elif decision_status != 'captured' or not comparable or historical_calcs_status == 'fetch_failed' or latest_calcs_status == 'fetch_failed':
         status, reason = 'partial', comp_reason if not comparable else 'partial_historical_evidence'
     else:
         status, reason = 'supported', None

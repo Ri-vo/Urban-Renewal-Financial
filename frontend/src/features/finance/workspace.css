@@ -478,3 +478,17 @@
 .peak-app .pf-analysis-grid button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
 .peak-app .pf-analysis-grid [hidden] { display:none!important; }
 @media(max-width:480px) { .peak-app .pf-analysis-grid .pf-schedule-editor .pf-schedule-part .fields { grid-template-columns:1fr; } }
+
+/* Profitability metrics keep the same visual slots when inputs are missing. */
+.peak-app .pf-profit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 16px; }
+.peak-app .pf-profit-metric { background:#fff; border:1px solid #e8e5df; border-radius:10px; padding:14px; min-width:0; display:flex; flex-direction:column; gap:6px; min-height:112px; }
+.peak-app .pf-profit-metric h4 { font-size:13px; margin:0; font-weight:600; }
+.peak-app .pf-profit-value { font-size:clamp(18px,2vw,25px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.peak-app .pf-profit-metric small { color:#77716a; font-size:12px; overflow-wrap:anywhere; }
+.peak-app .pf-profit-metric.is-unavailable .pf-profit-value { color:#938d83; }
+.peak-app .pf-profit-guidance { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:auto; }
+.peak-app .pf-profit-guidance button.pf-inline-action { border:0; background:transparent; box-shadow:none; padding:2px 0; height:auto; min-height:24px; }
+.peak-app .pf-profit-guidance button:hover { text-decoration:underline; }
+.peak-app .pf-input-status-row { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#77716a; font-size:12px; }
+.peak-app .pf-input-status-row small { margin-left:auto; }
+@media(max-width:480px){.peak-app .pf-profit-grid { grid-template-columns:1fr; }}

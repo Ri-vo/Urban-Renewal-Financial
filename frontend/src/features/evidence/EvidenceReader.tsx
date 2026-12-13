@@ -964,23 +964,6 @@ function FinanceCategory({ project, session }: { project?: ProjectReview; sessio
   );
 }
 
-function MarketCategory({ project }: { project?: ProjectReview }) {
-  const fields = project?.basic_information?.fields;
-  const region = [fields?.['시도'], fields?.['시군구']].filter(Boolean).join(' ');
-  const pnu = project?.regional_evidence?.address?.location?.location?.pnu;
-  return (
-    <section className="peak-reader-section" aria-label="시장 자료">
-      <h3>시장 자료</h3>
-      <p className="peak-reader-muted">
-        {project?.assessment?.market?.status === 'queryable'
-          ? `지역 기준(${region || '사업지 관할'}) 시장 시세·공급 자료를 조회할 수 있습니다. 상세 시세 비교와 분양가 가정 채택은 상단 '시장 근거' 탭에서 확인하세요.`
-          : '시장 자료 조회에 필요한 지역 정보가 확인되지 않았습니다.'}
-      </p>
-      {pnu && <p className="peak-reader-muted">대표 필지 PNU {pnu} 주변 시장 조회 지원</p>}
-    </section>
-  );
-}
-
 const effectiveStatus = {
   effective: '효력 있음',
   not_yet_effective: '효력 발생 전',
@@ -1376,9 +1359,6 @@ export function EvidenceReader(props: ReaderProps) {
                     project={source?.project_review}
                     session={'session' in props ? props.session : undefined}
                   />
-                )}
-                {selectedCategory === 'market' && (
-                  <MarketCategory project={source?.project_review} />
                 )}
                 {selectedCategory === 'records' && (
                   <RecordsCategory

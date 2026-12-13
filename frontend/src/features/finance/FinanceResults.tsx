@@ -123,9 +123,9 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
   return <>
     {isErrorNotice && <p className="bad">{reason}</p>}
     {warnings}
-    <details className="pf-disclosure"><summary>계산 범위 및 유의사항</summary><p>{supportLabel} · {reason}</p>
+    <section className="pf-disclosure" aria-label="계산 범위 및 유의사항"><strong>계산 범위 및 유의사항</strong><p>{supportLabel} · {reason}</p>
     {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
-    <p>실제 PF 적격 · 분배 가능성 미판정</p></details>
+    <p>실제 PF 적격 · 분배 가능성 미판정</p></section>
   </>;
 }
 

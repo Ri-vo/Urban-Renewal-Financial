@@ -345,7 +345,7 @@ export function CashFlowWorkspaceChart({
               <p className="pf-chart-note">
                 {isPartial
                   ? '0원 기준선 · 실선은 금융비용 전 누적 사업현금흐름입니다.'
-                  : '0원 기준선 · 기초 현금 0원 가정 · 막대는 월별 현금유출입, 실선은 누적 사업현금흐름(실제 계좌 잔액 아님, 부족액은 음수)입니다.'}
+                  : '0원 기준선 · 막대는 월별 현금유출입, 실선은 적용된 기초 현금 조건을 포함한 누적 현금흐름입니다.'}
               </p>
             )}
             {model.limitations.map(note => <p key={note} className="pf-cf-limitation" role="status">{note}</p>)}

@@ -134,6 +134,19 @@ class X1Tests(unittest.TestCase):
         self.assertEqual(out_uni['status'], 'calculated')
         self.assertEqual([r['financing_cost'] for r in out_uni['periods']], [34, 33, 33])
 
+        # Manual timing preserves the aggregate financing assumption and follows cost changes.
+        manual = deepcopy(base)
+        manual['finance']['cost_assumption'] = dict(mode='total', total=assumed(101), allocation_method='manual',
+            allocation_weights=dict(zip(manual['scenario']['periods'], ['0.25', '0.25', '0.5'])))
+        out_manual = calculate(manual, binding(manual))
+        self.assertEqual(out_manual['status'], 'calculated')
+        self.assertEqual(sum(r['financing_cost'] for r in out_manual['periods']), 101)
+        self.assertEqual(out_manual['economics']['finance_cost'], 101)
+        self.assertTrue(all(r['interest_paid'] is None and r['fees_paid'] is None for r in out_manual['periods']))
+        manual['finance']['cost_assumption']['total'] = assumed(200)
+        resized = calculate(manual, binding(manual))
+        self.assertEqual([r['financing_cost'] for r in resized['periods']], [50, 50, 100])
+
         # Zero funding deficit with positive financing cost explicitly blocks deficit allocation.
         no_deficit = deepcopy(base)
         no_deficit['scenario']['receipt_weights'] = ['1', '0', '0']

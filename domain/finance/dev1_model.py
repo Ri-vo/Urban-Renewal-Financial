@@ -86,12 +86,25 @@ def _finance_cost_assumption(assumption, missing):
     if mode not in ('total', 'range'):
         raise ContractError('invalid_finance_cost_mode')
     keys = ('total',) if mode == 'total' else ('lower', 'upper')
-    optional = ('allocation_method',) if mode == 'total' else ()
+    optional = ('allocation_method', 'allocation_weights') if mode == 'total' else ()
     shape(assumption, ('mode', *keys), 'finance.cost_assumption', optional=optional)
     if mode == 'total':
         alloc_method = assumption.get('allocation_method')
-        if alloc_method is not None and alloc_method not in ('cumulative_deficit', 'uniform'):
+        if alloc_method is not None and alloc_method not in ('cumulative_deficit', 'uniform', 'manual'):
             raise ContractError('invalid_finance_cost_allocation_method')
+        if alloc_method == 'manual':
+            weights = assumption.get('allocation_weights')
+            if not isinstance(weights, dict) or not weights or any(
+                    not isinstance(w, str) or not re.fullmatch(r'(0(\.\d{1,6})?|1(\.0{1,6})?)', w)
+                    for w in weights.values()):
+                raise ContractError('invalid_finance_cost_allocation_weights')
+            for key in weights:
+                month(key)
+            with localcontext() as ctx:
+                ctx.prec = 80
+                allocate(0, list(weights.values()))
+        elif 'allocation_weights' in assumption:
+            raise ContractError('unexpected_finance_cost_allocation_weights')
     for key in keys:
         path = 'finance.cost_assumption.' + key
         item = assumption[key]
@@ -509,7 +522,15 @@ def _calculate(request, expected, verify_binding, general_sale_schedule, constru
         gs_line = next((row for row in lines if row['id'] == 'general_sale'), None)
         con_line = next((row for row in lines if row['id'] == 'construction'), None)
         if total_val is not None:
-            if alloc_method == 'uniform':
+            if alloc_method == 'manual':
+                weights = assumption['allocation_weights']
+                if set(weights) != set(periods):
+                    missing.append('finance.monthly_cost_allocation_required')
+                else:
+                    with localcontext() as ctx:
+                        ctx.prec = 80
+                        allocated_total_financing = allocate(total_val, [weights[p] for p in periods])
+            elif alloc_method == 'uniform':
                 allocated_total_financing = _allocate_total_financing(total_val, [0] * len(periods), [0] * len(periods), 'uniform')
             elif total_val == 0:
                 allocated_total_financing = [0] * len(periods)

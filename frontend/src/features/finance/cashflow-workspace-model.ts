@@ -1,7 +1,7 @@
 import type { Session } from '../../contracts';
 import { reviewState } from '../../state';
 import { liquiditySummary, signedBalance } from './CashFlowChart';
-import { scheduleContext, scheduleDraft, type ScheduleDraft } from './FinanceScheduleEditor';
+import { scheduleContext, scheduleDraft, scheduleTerms, type ScheduleDraft } from './FinanceScheduleEditor';
 
 export type CashFlowWorkspaceState =
   | 'no_horizon'
@@ -188,6 +188,20 @@ function buildAllocationSeries(
       ? (draft.allocationMethod ?? 'cumulative_deficit')
       : null;
 
+  const completeWeights = (values: Array<number | null>) =>
+    values.every(v => v != null) && values.reduce<number>((sum, v) => sum + Math.round((v ?? 0) * 10000), 0) === 1000000;
+  let validReceipts = false;
+  if (draft) {
+    try {
+      const terms = scheduleTerms(draft);
+      validReceipts = installments
+        ? !!terms?.sale_start && !!terms.payments?.length &&
+          terms.payments.every(row => row.month != null && row.bps != null) &&
+          terms.payments.reduce((sum, row) => sum + (row.bps ?? 0), 0) === 10000
+        : completeWeights(rawPos) && (!terms?.sale_start || rawPos.every((v, i) => !v || months[i] >= terms.sale_start!));
+    } catch { /* Invalid draft is not eligible for a financing preview. */ }
+  }
+  const completePayments = completeWeights(rawNeg);
   let finAmounts: number[] | null = null;
   let deficitAllocationUnavailable = false;
   const totalFin = totals.financing;
@@ -199,7 +213,7 @@ function buildAllocationSeries(
   } else if (method === 'cumulative_deficit' && totalFin != null && months.length > 0) {
     if (totalFin === 0) {
       finAmounts = months.map(() => 0);
-    } else if (totalRev != null && totalCon != null && rawNeg.every(v => v != null) && (installments ? rCount > 0 : rawPos.every(v => v != null))) {
+    } else if (totalRev != null && totalCon != null && completePayments && validReceipts) {
       const weights: number[] = [];
       let cumNetOutflow = 0;
       for (let i = 0; i < months.length; i++) {
@@ -215,13 +229,16 @@ function buildAllocationSeries(
         finAmounts = weights.map(w => (totalFin * w) / denom);
       }
     }
-  } else if (method === 'manual' && months.length > 0 && months.every((_, i) => interestInputs[i] != null || feesInputs[i] != null)) {
-    finAmounts = months.map((_, i) => (interestInputs[i] ?? 0) + (feesInputs[i] ?? 0));
+  } else if (method === 'manual' && draft?.costMode === 'total' && totalFin != null) {
+    const manual = months.map(m => parseWeightPct(draft.values[`finance_allocation.${m}`]));
+    if (completeWeights(manual)) finAmounts = manual.map(v => totalFin * (v ?? 0) / 100);
+  } else if (method === 'manual' && draft?.interestMode === 'explicit_schedule' && months.length > 0 && months.every((_, i) => interestInputs[i] != null && feesInputs[i] != null)) {
+    finAmounts = months.map((_, i) => interestInputs[i]! + feesInputs[i]!);
   }
 
   const totalFinResolved = finAmounts ? finAmounts.reduce((a, b) => a + b, 0) : null;
   const useCommonDenominator = Boolean(
-    finAmounts && totalCon != null && totalCon >= 0 && totalFinResolved != null && (totalCon + totalFinResolved) > 0,
+    finAmounts && completePayments && totalCon != null && totalCon >= 0 && totalFinResolved != null && (totalCon + totalFinResolved) > 0,
   );
   const totalExpenditure = useCommonDenominator ? (totalCon! + totalFinResolved!) : 0;
 
@@ -330,7 +347,7 @@ export function buildCashFlowWorkspaceModel({
       ? '누적 부족액 연동 배분'
       : allocMethod === 'uniform'
         ? '총액 균등 배분'
-        : '이자·수수료 합계';
+        : allocMethod === 'manual' ? '총액 직접 배분' : '이자·수수료 합계';
     out.summaryMetrics = buildSummaryMetrics(revenue, cost_before_finance, finance_cost, fullResult.maximum_cash_deficit, shortage.peak, false, finSublabel);
     out.series = fullResult.periods.map(p => {
       const rawFees = (p as Record<string, unknown>).fees_paid;
@@ -355,6 +372,8 @@ export function buildCashFlowWorkspaceModel({
         isMaxShortfall: shortage.maximum > 0 && shortage.peak === p.month,
       };
     });
+    if (context?.finance.opening_cash.value !== 0 || context?.finance.opening_cash.status !== 'assumed')
+      out.limitations = ['기존 산정 결과에는 기존 기초 현금 조건이 반영되어 있습니다. 0원 가정은 조건 적용 후 재산정하세요.'];
     return out;
   }
 
@@ -393,7 +412,8 @@ export function buildCashFlowWorkspaceModel({
   const months = activeDraft?.months ?? [];
   if (!months.length) return base('no_horizon', []);
 
-  const refResult = fullResult ?? scopedResult ?? session?.view.result ?? (historicalSession ? (reviewState.currentResult(historicalSession) ?? reviewState.currentScopedResult(historicalSession)) : null);
+  // A current bound result can supply amounts for local schedule-only edits. Never use stale or historical amounts.
+  const refResult = fullResult ?? scopedResult;
   const previewRevenue = refResult?.status === 'calculated'
     ? refResult.economics.revenue
     : (typeof refResult?.scoped_metrics?.revenue === 'number' ? refResult.scoped_metrics.revenue : null);

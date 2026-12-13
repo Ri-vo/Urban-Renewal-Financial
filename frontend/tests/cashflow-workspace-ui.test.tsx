@@ -288,6 +288,16 @@ test('total financing allocation hides manual table, renders common-denominator 
   assert.match(htmlCommon, /지출 합계 기준 비중 \(%\)/);
   assert.match(htmlCommon, /data-bar="financing-pct"/);
 
+  const incomplete = { ...draft, values: { ...draft.values, ['payment.' + draft.months[0]]: '0.1' } };
+  assert.equal(buildCashFlowWorkspaceModel({ session: scopedSession, draftPreview: incomplete, scheduleDirty: true }).allocationMeta?.financingIncluded, false);
+  const historicalOnly = buildCashFlowWorkspaceModel({ session: makeSession(req), historicalSession: scopedSession, draftPreview: draft, scheduleDirty: true });
+  assert.equal(historicalOnly.allocationMeta?.financingIncluded, false);
+  const manual = { ...draft, allocationMethod: 'manual' as const, values: { ...draft.values } };
+  manual.months.forEach((m, i) => { manual.values['finance_allocation.' + m] = ['0.2', '0.3', '0.5'][i]; });
+  const manualPreview = buildCashFlowWorkspaceModel({ session: scopedSession, draftPreview: manual, scheduleDirty: true });
+  assert.equal(manualPreview.allocationMeta?.financingIncluded, true);
+  assert.equal(manualPreview.series[0].financingCost, 4);
+
   // Without monetary totals, preview keeps construction allocation and discloses financing exclusion.
   const mNoTotals = buildCashFlowWorkspaceModel({ session: makeSession(req), draftPreview: draft, scheduleDirty: true });
   assert.equal(mNoTotals.allocationMeta?.expenditureDenominator, 'construction_only');

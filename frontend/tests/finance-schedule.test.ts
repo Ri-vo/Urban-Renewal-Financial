@@ -51,6 +51,23 @@ test('whole-period assumptions preserve stored monthly evidence across mode chan
   assert.deepEqual(scheduleContext(applySchedule(request, restored, true))!.finance.schedule, activeEntries);
 });
 
+test('manual total allocation retains the original total and validates monthly shares', () => {
+  const request = fixture();
+  const draft = scheduleDraft(scheduleContext(request)!);
+  draft.costMode = 'total';
+  draft.allocationMethod = 'manual';
+  draft.values.cost_total = '101';
+  draft.values.cost_total_source = 'test';
+  draft.months.forEach(m => { draft.values['finance_allocation.' + m] = '0.2'; });
+  assert.throws(() => applySchedule(request, draft, true), /100%/);
+  draft.months.forEach((m, i) => { draft.values['finance_allocation.' + m] = ['0.25', '0.25', '0.5'][i]; });
+  const edited = scheduleContext(applySchedule(request, draft, true))!;
+  assert.equal(edited.finance.cost_assumption?.mode, 'total');
+  assert.equal(scheduleDraft(edited).values.cost_total, '101');
+  assert.equal(scheduleDraft(edited).allocationMethod, 'manual');
+  assert.equal(scheduleDraft(edited).values['finance_allocation.' + draft.months[2]], '0.5');
+});
+
 test('a total assumption preserves the API null horizon and allocation weights', () => {
   const request = fixture();
   request.scenario.periods = null;

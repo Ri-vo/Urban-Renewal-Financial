@@ -613,11 +613,11 @@ const financeCostEvidence = z.object({
   value: z.int().nonnegative(), unit: z.literal('KRW'), status: z.literal('assumed'),
   note: z.string().trim().min(1), as_of: z.string(),
 });
-export const financeCostAllocationMethodSchema = z.enum(['cumulative_deficit', 'uniform']);
+export const financeCostAllocationMethodSchema = z.enum(['cumulative_deficit', 'uniform', 'manual']);
 export type FinanceCostAllocationMethod = z.infer<typeof financeCostAllocationMethodSchema>;
 export const financeCostAssumptionSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.enum(['unknown', 'excluded', 'monthly']) }),
-  z.object({ mode: z.literal('total'), total: financeCostEvidence.nullable(), allocation_method: financeCostAllocationMethodSchema.optional() }),
+  z.object({ mode: z.literal('total'), total: financeCostEvidence.nullable(), allocation_method: financeCostAllocationMethodSchema.optional(), allocation_weights: z.record(z.string(), z.string()).optional() }),
   z.object({ mode: z.literal('range'), lower: financeCostEvidence.nullable(), upper: financeCostEvidence.nullable() }),
 ]);
 export type FinanceCostAssumption = z.infer<typeof financeCostAssumptionSchema>;

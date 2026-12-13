@@ -633,8 +633,47 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-policy-message { margin:0; padding:10px 14px; border-radius:10px; background:#EFE6D6; color:#6E5520; font-size:14px; }
 
 /* 투자조건 역산 전용 화면 (P33 B) */
-.peak-app .cv-reverse { display:grid; grid-template-columns:400px minmax(0, 1fr); gap:24px; align-items:start; }
-.peak-app .cv-reverse-form { background:#FFFFFF; border-radius:20px; padding:22px; display:flex; flex-direction:column; gap:18px; }
+.peak-app .cv-reverse { display:flex; flex-direction:column; gap:0; align-items:stretch; background:#FFF; border-radius:20px; padding:24px; min-width:0; }
+.peak-app .cv-reverse-form { display:flex; flex-direction:column; gap:18px; min-width:0; }
+.peak-app .cv-reverse h2, .peak-app .cv-reverse h3 { margin:0; color:#302C28; font-size:21px; line-height:1.4; }
+.peak-app .cv-reverse-form fieldset + fieldset { border-top:1px solid #E6E2DD; padding-top:18px; }
+.peak-app .cv-reverse-grid.cv-reverse-target { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.peak-app .cv-reverse-target > label:first-child { flex:0 1 290px; }
+.peak-app .cv-reverse-target > label:nth-of-type(2) { flex:0 1 190px; }
+.peak-app .cv-reverse-target > label:nth-of-type(3) { flex:0 0 96px; }
+.peak-app .cv-reverse-amount { display:flex; align-items:center; gap:8px; white-space:nowrap; }
+.peak-app .cv-reverse-amount > span { font-size:13px; color:#776F66; }
+.peak-app .cv-reverse-question { font-size:17px; font-weight:600; }
+.peak-app .cv-reverse-add { margin-left:auto; white-space:nowrap; }
+.peak-app .cv-reverse-controls { display:grid; grid-template-columns:minmax(190px, 1fr) minmax(0, 2.5fr); gap:26px; align-items:start; }
+.peak-app .cv-reverse-variable { display:grid; gap:8px; }
+.peak-app .cv-reverse-variable label { display:grid; gap:6px; min-width:0; font-size:13px; color:#776F66; }
+.peak-app .cv-reverse-range { min-width:0; }
+.peak-app .cv-reverse-range-head, .peak-app .cv-reverse-range-endpoints { display:flex; justify-content:space-between; gap:8px; font-size:13px; color:#776F66; }
+.peak-app .cv-reverse-slider { position:relative; height:32px; margin:5px 9px; }
+.peak-app .cv-reverse-track { position:absolute; left:0; right:0; height:4px; top:14px; background:#E4DFD9; border-radius:4px; }
+.peak-app .cv-reverse-track > span { position:absolute; height:4px; background:#543E35; }
+.peak-app .cv-reverse-track > i { position:absolute; height:23px; width:2px; background:#A29487; top:-9px; }
+.peak-app .cv-reverse-slider input[type=range] { position:absolute; left:-9px; width:calc(100% + 18px); height:32px; margin:0; padding:0; appearance:none; background:transparent; border:0; box-shadow:none; pointer-events:none; }
+.peak-app .cv-reverse-slider input[type=range]::-webkit-slider-thumb { appearance:none; width:18px; height:18px; background:white; border:2px solid #543E35; border-radius:50%; pointer-events:auto; cursor:ew-resize; }
+.peak-app .cv-reverse-slider input[type=range]::-moz-range-thumb { width:16px; height:16px; background:white; border:2px solid #543E35; border-radius:50%; pointer-events:auto; cursor:ew-resize; }
+.peak-app .cv-reverse-slider input[type=range]:focus-visible { outline:2px solid #87796D; }
+.peak-app .cv-reverse-grid.cv-reverse-bounds { display:grid; grid-template-columns:repeat(3,minmax(90px,1fr)) auto minmax(160px,1.2fr); align-items:end; gap:12px; }
+.peak-app .cv-reverse-grid.cv-reverse-bounds label:first-child { grid-column:auto; }
+.peak-app .cv-reverse-bounds > .cv-small { padding-bottom:10px; }
+.peak-app .cv-reverse-analysis { display:flex; gap:24px; align-items:flex-start; }
+.peak-app .cv-reverse-plots { min-width:0; flex:1; }
+.peak-app .cv-reverse-analysis .cv-reverse-summary { flex:0 0 245px; background:transparent; padding:8px 18px 8px 0; border-right:1px solid #E6E2DD; border-radius:0; gap:8px; }
+.peak-app .cv-reverse-analysis .cv-reverse-summary strong { font-size:27px; line-height:1.35; overflow-wrap:anywhere; }
+.peak-app .cv-reverse-result > .cv-reverse-lead { border-top:1px solid #E6E2DD; padding-top:14px; }
+@media(max-width:760px) {
+  .peak-app .cv-reverse { padding:16px; }
+  .peak-app .cv-reverse-controls { grid-template-columns:1fr; }
+  .peak-app .cv-reverse-grid.cv-reverse-bounds { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .peak-app .cv-reverse-bounds .cv-reverse-run { grid-column:1/-1; }
+  .peak-app .cv-reverse-analysis { flex-direction:column; align-items:stretch; }
+  .peak-app .cv-reverse-analysis .cv-reverse-summary { flex:auto; border-right:0; }
+}
 .peak-app .cv-reverse-form fieldset { border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; min-width:0; }
 .peak-app .cv-reverse-form legend { display:flex; align-items:center; gap:10px; padding:0; margin-bottom:12px; font-size:17px; font-weight:700; }
 .peak-app .cv-step { width:26px; height:26px; border-radius:13px; background:#543E35; color:#FFFFFF; display:inline-flex; align-items:center; justify-content:center; font-size:14px; font-weight:700; flex:none; }
@@ -649,8 +688,8 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-reverse-run .primary { flex:1; }
 .peak-app .cv-reverse-lead { margin:0; color:#5F5E56; font-size:14px; line-height:22px; }
 .peak-app .cv-reverse-alert { margin:0; padding:12px 14px; border-radius:12px; background:#F3DEDA; color:#7A3B30; font-size:14px; }
-.peak-app .cv-reverse-result { background:#FFFFFF; border-radius:20px; padding:22px 26px; min-height:320px; display:flex; flex-direction:column; gap:14px; }
-.peak-app .cv-reverse-placeholder { display:flex; gap:12px; align-items:flex-start; color:#5F5E56; }
+.peak-app .cv-reverse-result { margin-top:20px; border-top:1px solid #E6E2DD; padding-top:16px; min-width:0; display:flex; flex-direction:column; gap:14px; }
+.peak-app .cv-reverse-placeholder { display:flex; align-items:center; justify-content:center; min-height:110px; color:#776F66; background:#FAF9F7; border-radius:10px; }
 .peak-app .cv-reverse-placeholder p { margin:2px 0 0; }
 .peak-app .cv-reverse-out { display:flex; flex-direction:column; gap:12px; }
 .peak-app .cv-reverse-out > p { margin:0; }
@@ -1024,7 +1063,7 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-app .cv-atlas-address-search .cv-parcel-search .cv-input { min-width:120px; }
 .peak-app .cv-atlas-address-search details { overflow-wrap:anywhere; }
 
-.peak-app .cv-reverse-graph { margin:12px 0; padding:12px; border:1px solid #E6E5E0; border-radius:12px; }
+.peak-app .cv-reverse-graph { margin:8px 0; padding:0; }
 .peak-app .cv-reverse-graph svg { display:block; width:100%; height:auto; }
 .peak-app .cv-reverse-graph figcaption { font-size:14px; line-height:1.5; }
 

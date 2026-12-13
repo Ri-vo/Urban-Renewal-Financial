@@ -30,8 +30,8 @@ test('reverse range survives page navigation and resets with a new run', async()
  const api={reverseBaseline:async()=>({baseline:{run_id:'run-a'},rows:[{id:'a',units:1,value:'100'}],variables:{},current:{metrics:{closing_cash:'0'}},coverage:'complete',provenance:{}})} as any;
  const render=(event:number,hidden:boolean)=><div hidden={hidden}><ReverseUnderwriting key={'session-a:'+event} api={api} session={session(event)} onAlternative={async()=>{}} /></div>; let r:any;
  try { await act(async()=>{r=create(render(1,false)); await Promise.resolve()}); const inputs=()=>r.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'));
- await act(async()=>{inputs()[0].props.onRawChange('50')}); await act(async()=>{r.update(render(1,true))}); await act(async()=>{r.update(render(1,false))}); assert.equal(inputs()[0].props.value,'50');
- await act(async()=>{r.update(render(2,false)); await Promise.resolve()}); assert.equal(inputs()[0].props.value,''); await act(async()=>r.unmount()); } finally {(reviewState as any).currentResult=original}
+ await act(async()=>{inputs()[0].props.onRawChange('0.0000005')}); await act(async()=>{r.update(render(1,true))}); await act(async()=>{r.update(render(1,false))}); assert.equal(inputs()[0].props.value,'0.0000005');
+ await act(async()=>{r.update(render(2,false)); await Promise.resolve()}); assert.equal(inputs()[0].props.value,'0.0000008'); await act(async()=>r.unmount()); } finally {(reviewState as any).currentResult=original}
 });
 
 
@@ -66,6 +66,7 @@ test('reverse navigation and unmount cancel the server operation as well as its 
     current:{metrics:{closing_cash:'0'}},coverage:'complete',provenance:{}}),
   reverse: async (_s:any, _b:any, id:string, action:string, _q:any, supplied?:AbortSignal) => {
     if(action==='cancel') {cancellations.push(id); return {status:'cancelled'}}
+    assert.equal(_q.lower,'100'); assert.equal(_q.upper,'101'); assert.equal(_q.step,'1');
     signal=supplied;
     return new Promise((_resolve,reject) => supplied?.addEventListener('abort',()=>reject(new Error('aborted'))));
   }
@@ -75,8 +76,8 @@ test('reverse navigation and unmount cancel the server operation as well as its 
    data.clear(); listeners.clear(); location.hash='#/reverse'; let renderer:any;
    await act(async()=>{renderer=create(<ReverseUnderwriting api={api} session={session(1)} onAlternative={async()=>{}}/>); await Promise.resolve()});
    const numeric=renderer.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'));
-   await act(async()=>{numeric[0].props.onRawChange('100')});
-   await act(async()=>{renderer.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'))[1].props.onRawChange('101')});
+   await act(async()=>{numeric[0].props.onRawChange('0.000001')});
+   await act(async()=>{renderer.root.findAllByType(GroupedNumberInput).filter((i:any)=>i.props.name?.startsWith('reverse-'))[1].props.onRawChange('0.00000101')});
    await act(async()=>{renderer.root.findAllByType('button').find((b:any)=>b.children.includes('투자조건 계산')).props.onClick(); await Promise.resolve()});
    assert.equal(signal?.aborted,false);
    if(exit==='navigation') {

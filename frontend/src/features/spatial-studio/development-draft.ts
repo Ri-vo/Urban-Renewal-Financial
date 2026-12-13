@@ -445,7 +445,15 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
         throw Error('총 세대수가 지원 범위를 초과했습니다.');
       }
     } else {
-      plan.total_units = null;
+      // Retain the independently recorded plan total while allocation is incomplete.
+      const known = [sale, member, rental].reduce<number>((sum, v) => sum + (typeof v === 'number' ? v : 0), 0);
+      if (typeof plan.total_units === 'number' && known > plan.total_units) {
+        throw Error('입력한 세대수 합계가 기존 전체 세대수를 초과합니다.');
+      }
+    }
+    if (base.member !== draft.member) {
+      plan.evidence_ids = (plan.evidence_ids as string[]).filter(id =>
+        !id.startsWith('regional-existing-households:') && !id.startsWith('regional-planned-member:'));
     }
   }
 

@@ -114,7 +114,23 @@ export function developmentDraft(request: ReviewRequest) {
 
 export type DevelopmentDraft = ReturnType<typeof developmentDraft>;
 
-export function developmentRequest(request: ReviewRequest, base: DevelopmentDraft, draft: DevelopmentDraft): ReviewRequest {
+// A previously derived total is not independent evidence after its components change.
+export function hasIndependentTotal(request: ReviewRequest, provenanceKind?: string): boolean {
+  const plan = request.plan;
+  if (typeof plan.total_units !== 'number') return false;
+  if (provenanceKind === 'official' || provenanceKind === 'catalog') return true;
+  if (provenanceKind === 'derived') return false;
+  if (plan.evidence_status !== 'assumed') return true;
+  const allocation = (plan.allocations ?? {}) as Product;
+  const values = [allocation.general_sale, allocation.member_including_reserved, allocation.rental];
+  // Legacy assumed totals have no explicit derivation marker. Treat a complete
+  // matching allocation without independent source evidence as derived.
+  return !(values.every(v => typeof v === 'number') &&
+    values.reduce<number>((sum, v) => sum + Number(v), 0) === plan.total_units);
+}
+
+export function developmentRequest(request: ReviewRequest, base: DevelopmentDraft, draft: DevelopmentDraft,
+  preserveTotal = hasIndependentTotal(request)): ReviewRequest {
   const plan: ReviewRequest['plan'] = { ...request.plan, evidence_status: 'assumed' };
   plan.evidence_ids = [
     ...((request.plan.evidence_ids as string[]) ?? []).filter(
@@ -445,7 +461,8 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
         throw Error('총 세대수가 지원 범위를 초과했습니다.');
       }
     } else {
-      // Retain the independently recorded plan total while allocation is incomplete.
+      // Retain only an independent plan total while allocation is incomplete.
+      if (!preserveTotal) plan.total_units = null;
       const known = [sale, member, rental].reduce<number>((sum, v) => sum + (typeof v === 'number' ? v : 0), 0);
       if (typeof plan.total_units === 'number' && known > plan.total_units) {
         throw Error('입력한 세대수 합계가 기존 전체 세대수를 초과합니다.');

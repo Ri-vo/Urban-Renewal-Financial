@@ -641,7 +641,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const headings: Record<'atlas' | 'screening' | 'spatial' | 'finance' | 'reverse' | 'decision', [string, string | undefined]> = {
     atlas: ['후보 목록·지도', undefined],
     screening: ['자료 확인', undefined],
-    spatial: ['물량 편집·기준안과 수정안 비교', session ? `${reviewLabel} · 현재 개발안` : undefined],
+    spatial: ['물량 편집', session ? `${reviewLabel} · 현재 개발안` : undefined],
     finance: ['사업수지·자금', '사업비와 명시된 금융비용·현금 일정을 바탕으로 사업손익과 월별 자금수지를 검토합니다'],
     reverse: ['사업수지·자금', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
     decision: ['판단 보고서', undefined],

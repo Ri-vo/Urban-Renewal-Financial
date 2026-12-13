@@ -1,47 +1,40 @@
-import { createInitialSession, DEMO_SITES } from './demo-fixtures';
-import type { AxReviewSession, AxSiteOption } from './types';
+import { createDemoReviewState, createUnconnectedReviewState } from './demo-fixtures';
+import type { AxReviewState, AxSiteSelection } from './types';
 
-const sessions = new Map<string, AxReviewSession>();
-let latestId: string | null = null;
-let sequence = 0;
+let demoState: AxReviewState | null = null;
+let pendingState: AxReviewState | null = null;
 
-export function createAxReviewSession(site: AxSiteOption | null, prompt: string): AxReviewSession {
-  sequence += 1;
-  const slug = site ? site.id : 'review';
-  const id = `${slug}-${sequence}`;
-  const session = createInitialSession(id, site, prompt);
-  sessions.set(id, session);
-  latestId = id;
-  return session;
-}
-
-export function getOrHydrateAxReviewSession(id: string | null): AxReviewSession {
-  if (id && sessions.has(id)) {
-    latestId = id;
-    return sessions.get(id)!;
+export function startAxReview(site: AxSiteSelection | null, prompt: string): string {
+  if (site?.isDemo) {
+    demoState = createDemoReviewState(prompt);
+    return 'demo';
   }
-  // Support direct visit to a representative URL like #/ax/review/sample-gocheok4 for design inspection.
-  const targetId = id ?? latestId ?? 'sample-gocheok4';
-  if (sessions.has(targetId)) {
-    return sessions.get(targetId)!;
+  pendingState = createUnconnectedReviewState(site, prompt);
+  return 'pending';
+}
+
+export function startDemoAxReview(): string {
+  demoState = createDemoReviewState();
+  return 'demo';
+}
+
+export function resetDemoAxReview(): AxReviewState {
+  demoState = createDemoReviewState();
+  return demoState;
+}
+
+export function resolveAxReviewRoute(id: string | null): AxReviewState | null {
+  if (id === 'demo') {
+    demoState ??= createDemoReviewState();
+    return demoState;
   }
-  const matchedSite =
-    DEMO_SITES.find(site => targetId.includes(site.id)) ?? DEMO_SITES[0];
-  const hydrated = createInitialSession(
-    targetId,
-    matchedSite,
-    `${matchedSite.name}의 최근 도급 사례와 분양시장, 수주 조건을 검토해 줘.`,
-  );
-  sessions.set(targetId, hydrated);
-  latestId = targetId;
-  return hydrated;
+  if (id === 'pending') {
+    return pendingState;
+  }
+  return null;
 }
 
-export function saveAxReviewSession(session: AxReviewSession) {
-  sessions.set(session.id, session);
-  latestId = session.id;
-}
-
-export function getLatestAxReviewSession(): AxReviewSession | null {
-  return latestId ? sessions.get(latestId) ?? null : null;
+export function saveAxReviewState(next: AxReviewState) {
+  if (next.kind === 'demo') demoState = next;
+  else pendingState = next;
 }

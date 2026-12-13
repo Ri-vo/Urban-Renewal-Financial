@@ -14,8 +14,8 @@ import { CvModal } from '../../shared/ui/CvModal';
 import type { RestoreCarry } from '../finance/restore-carry';
 import type { BaselinePlan } from '../spatial-studio/studio-model';
 import { NlHomeComposer } from './NlHomeComposer';
-import { createAxReviewSession, getLatestAxReviewSession } from '../ax-review/ax-session-store';
-import type { AxSiteOption } from '../ax-review/types';
+import { startAxReview, startDemoAxReview } from '../ax-review/ax-session-store';
+import type { AxSiteSelection } from '../ax-review/types';
 
 export interface LiveReview {
   session: Session;
@@ -310,16 +310,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
     [deal.display_name, deal.identity?.officialId, deal.identity?.selectedSiteId, deal.official_id_hint]
       .some(value => value?.normalize('NFKC').toLocaleLowerCase().includes(needle)));
   const recentCases = [...referenceCases].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
-  const latestAxReview = getLatestAxReviewSession();
-  const extraHomeSites: AxSiteOption[] = [
+  const realHomeSites: AxSiteSelection[] = [
     ...management.projects.map(project => ({
       id: `mgmt-${project.id}`,
       name: project.name,
-      region: '사업관리 등록 사업',
-      projectType: `기준계획 v${project.baselineVersion}`,
-      stage: project.pendingChanges ? `영향 검토 ${project.pendingChanges}건` : '관리 중',
-      unitsLabel: '등록 자료 기준',
-      sourceLabel: '사업관리 저장소',
+      subtitle: `사업관리 · 기준계획 v${project.baselineVersion}`,
       isDemo: false,
     })),
     ...cases
@@ -327,11 +322,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       .map(deal => ({
         id: `deal-${deal.local_deal_id}`,
         name: deal.display_name,
-        region: deal.identity?.jurisdiction ?? '제안 등록 사업',
-        projectType: deal.identity?.businessScope ?? '받은 제안',
-        stage: deal.entry_origin === 'atlas' ? '후보 연결됨' : '직접 등록 제안',
-        unitsLabel: '제안 기준',
-        sourceLabel: '탭 보관 제안',
+        subtitle: deal.identity?.jurisdiction ? `제안 · ${deal.identity.jurisdiction}` : '직접 등록 제안',
         isDemo: false,
       })),
   ];
@@ -340,11 +331,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'start' ? <NlHomeComposer
         headingRef={homeHeading}
         busy={busy}
-        extraSites={extraHomeSites}
-        onStartReview={(site, prompt) => {
-          const created = createAxReviewSession(site, prompt);
-          navigateAxReview(created.id);
-        }}
+        realSites={realHomeSites}
+        onStartReview={(site, prompt) => navigateAxReview(startAxReview(site, prompt))}
+        onOpenDemo={() => navigateAxReview(startDemoAxReview())}
       /> : <div className="peak-home-heading peak-proposal-heading">
         <div>
           <h1 ref={reviewHeading} tabIndex={-1}>받은 제안</h1>
@@ -353,24 +342,13 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
         <p>받은 사업 제안과 보관한 검토를 모아 보고, 골라서 검토를 이어가세요.</p>
       </div>}
       <p className="peak-status" role="status">{message}</p>
-      {homeTab === 'start' && (reviewStatus || latestAxReview) && <section className="peak-continue-section" aria-labelledby="home-continue-heading">
+      {homeTab === 'start' && reviewStatus && <section className="peak-continue-section" aria-labelledby="home-continue-heading">
         <div className="peak-home-section-head">
           <h2 id="home-continue-heading">이어서 검토하기</h2>
           <a className="peak-home-section-link" href="#/proposals">검토 기록 →</a>
         </div>
-        {reviewStatus && <ContinueReviewCard status={reviewStatus} busy={busy} onContinue={() => navigate(reviewStatus.stage)}
-          onOpenProposal={activeId ? () => navigate('proposals') : undefined} />}
-        {latestAxReview && <article className="card peak-ax-continue-card">
-          <div>
-            <div className="peak-continue-meta">
-              <span className="cv-badge cv-b-brown">대화형 사전검토</span>
-              <span>{latestAxReview.workspace.baselineStatusLabel}</span>
-            </div>
-            <h3>{latestAxReview.workspace.siteName}</h3>
-            <p className="muted">{latestAxReview.initialPrompt}</p>
-          </div>
-          <Button kind="primary" disabled={busy} onClick={() => navigateAxReview(latestAxReview.id)}>현재 검토 이어가기 →</Button>
-        </article>}
+        <ContinueReviewCard status={reviewStatus} busy={busy} onContinue={() => navigate(reviewStatus.stage)}
+          onOpenProposal={activeId ? () => navigate('proposals') : undefined} />
       </section>}
       {homeTab === 'start' && <section aria-labelledby="direct-tools-heading" className="peak-direct-tools">
         <div className="peak-home-section-head">

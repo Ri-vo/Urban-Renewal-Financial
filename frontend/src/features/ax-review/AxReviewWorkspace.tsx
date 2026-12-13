@@ -1,46 +1,34 @@
 import { useEffect, useRef, useState } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
-import { applyFollowUpTurn } from './demo-fixtures';
-import { getOrHydrateAxReviewSession, saveAxReviewSession } from './ax-session-store';
+import { appendUnconnectedFollowUp, applyDemoAction } from './demo-fixtures';
+import { resetDemoAxReview, resolveAxReviewRoute, saveAxReviewState, startDemoAxReview } from './ax-session-store';
 import { AxConversationPane } from './AxConversationPane';
 import { AxWorkspacePane } from './AxWorkspacePane';
-import type { AxArtifactId, AxReviewSession, AxWorkspaceMode } from './types';
+import type { AxArtifactId, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
 
 export function AxReviewWorkspace() {
-  const { page, axReviewId, navigate } = useWorkspace();
-  const [session, setSession] = useState<AxReviewSession | null>(() =>
-    page === 'ax-review' ? getOrHydrateAxReviewSession(axReviewId) : null,
+  const { page, axReviewId, navigate, navigateAxReview } = useWorkspace();
+  const [state, setState] = useState<AxReviewState | null>(() =>
+    page === 'ax-review' ? resolveAxReviewRoute(axReviewId) : null,
   );
   const [workspaceMode, setWorkspaceMode] = useState<AxWorkspaceMode>('closed');
   const [highlightedArtifact, setHighlightedArtifact] = useState<AxArtifactId | null>(null);
   const [scrollTrigger, setScrollTrigger] = useState<{ artifactId: AxArtifactId; seq: number } | null>(null);
-  const [toolsOpen, setToolsOpen] = useState(false);
-  const toolsRef = useRef<HTMLDivElement>(null);
   const highlightTimer = useRef<number | null>(null);
-  const loadedIdRef = useRef<string | null>(session?.id ?? null);
+  const loadedRouteRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (page !== 'ax-review') return;
-    const loaded = getOrHydrateAxReviewSession(axReviewId);
-    setSession(loaded);
-    if (loaded.id !== loadedIdRef.current) {
-      loadedIdRef.current = loaded.id;
+    const resolved = resolveAxReviewRoute(axReviewId);
+    setState(resolved);
+    const routeKey = `${axReviewId ?? ''}:${resolved?.kind ?? 'missing'}`;
+    if (routeKey !== loadedRouteRef.current) {
+      loadedRouteRef.current = routeKey;
       setWorkspaceMode('closed');
       setHighlightedArtifact(null);
       setScrollTrigger(null);
     }
   }, [page, axReviewId]);
-
-  useEffect(() => {
-    if (!toolsOpen || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
-    function closeOnOutside(event: MouseEvent) {
-      if (toolsRef.current && !toolsRef.current.contains(event.target as Node)) {
-        setToolsOpen(false);
-      }
-    }
-    document.addEventListener('mousedown', closeOnOutside);
-    return () => document.removeEventListener('mousedown', closeOnOutside);
-  }, [toolsOpen]);
 
   useEffect(() => () => {
     if (highlightTimer.current !== null && typeof window !== 'undefined') {
@@ -48,13 +36,32 @@ export function AxReviewWorkspace() {
     }
   }, []);
 
-  if (page !== 'ax-review' || !session) return null;
-  const activeSession = session;
+  if (page !== 'ax-review') return null;
+
+  if (!state) {
+    return (
+      <div className="ax-review-shell ax-empty-shell" data-workspace-page="ax-review">
+        <section className="card peak-empty">
+          <h1 tabIndex={-1}>검토 세션을 찾을 수 없습니다</h1>
+          <p className="muted">
+            요청하신 경로에 연결된 AX 검토 세션이 없습니다. 백엔드 세션 저장소가 연결되기 전에는 전용 시연 예시 경로에서만 작업 공간을 확인할 수 있습니다.
+          </p>
+          <div className="actions">
+            <button type="button" className="peak-button" onClick={() => navigate('home')}>
+              업무 홈으로 돌아가기
+            </button>
+            <button type="button" className="peak-button peak-button--primary" onClick={() => navigateAxReview(startDemoAxReview())}>
+              시연 예시 보기 ↗
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   function focusArtifact(artifactId: AxArtifactId) {
-    if (workspaceMode === 'closed') {
-      setWorkspaceMode('split');
-    }
+    if (!state?.workspace) return;
+    if (workspaceMode === 'closed') setWorkspaceMode('split');
     setHighlightedArtifact(artifactId);
     setScrollTrigger(prev => ({ artifactId, seq: (prev?.seq ?? 0) + 1 }));
     if (typeof window !== 'undefined') {
@@ -65,19 +72,28 @@ export function AxReviewWorkspace() {
     }
   }
 
-  function handleSendMessage(text: string) {
-    const { nextSession, targetArtifact } = applyFollowUpTurn(activeSession, text);
-    setSession(nextSession);
-    saveAxReviewSession(nextSession);
-    if (targetArtifact && workspaceMode !== 'closed') {
-      focusArtifact(targetArtifact);
-    }
+  function handleDemoAction(action: AxDemoActionId) {
+    if (!state) return;
+    const { nextState, targetArtifact } = applyDemoAction(state, action);
+    setState(nextState);
+    saveAxReviewState(nextState);
+    if (workspaceMode !== 'closed') focusArtifact(targetArtifact);
   }
 
-  function handleActivateAlternative() {
-    handleSendMessage('공사비를 200억 높이고 분양가를 100억 조정한 대안 A를 기존 기준안과 비교해 줘.');
-    focusArtifact('comparison');
+  function handleResetDemo() {
+    const fresh = resetDemoAxReview();
+    setState(fresh);
+    setHighlightedArtifact(null);
   }
+
+  function handleSendMessage(text: string) {
+    if (!state) return;
+    const next = appendUnconnectedFollowUp(state, text);
+    setState(next);
+    saveAxReviewState(next);
+  }
+
+  const ws = state.workspace;
 
   return (
     <div className="ax-review-shell" data-workspace-page="ax-review">
@@ -88,85 +104,65 @@ export function AxReviewWorkspace() {
               ← 업무 홈
             </button>
             <span aria-hidden="true">/</span>
-            <span>사업 검토 · 수주 사전검토</span>
+            <span>{state.kind === 'demo' ? '사업 검토 · UX 시연 예시' : '사업 검토 · AX 미연동'}</span>
           </div>
           <div className="ax-context-title-row">
-            <h1 tabIndex={-1}>{activeSession.workspace.siteName}</h1>
-            <span className="cv-badge cv-b-brown">시연 예시 · 가상 수치</span>
-            <span className="cv-badge cv-b-neutral">{activeSession.workspace.baselineStatusLabel}</span>
+            <h1 tabIndex={-1}>{ws ? ws.siteName : state.site?.name ?? '자연어 검토 요청'}</h1>
+            {state.kind === 'demo' && ws ? (
+              <>
+                <span className="cv-badge cv-b-brown">시연 예시 · 가상 수치</span>
+                <span className="cv-badge cv-b-neutral">{ws.baselineStatusLabel}</span>
+              </>
+            ) : (
+              <span className="cv-badge cv-b-sand">AX 실행 엔진 미연동</span>
+            )}
           </div>
         </div>
 
         <div className="ax-context-actions">
-          <div className="ax-tools-menu" ref={toolsRef}>
-            <button
-              type="button"
-              className="peak-button"
-              aria-expanded={toolsOpen}
-              onClick={() => setToolsOpen(open => !open)}
-            >
-              직접 검토 도구 ▾
-            </button>
-            {toolsOpen && (
-              <div className="ax-tools-popover" role="menu">
-                <button type="button" role="menuitem" onClick={() => { setToolsOpen(false); navigate('atlas'); }}>
-                  후보 목록·지도
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setToolsOpen(false); navigate('screening'); }}>
-                  자료 확인
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setToolsOpen(false); navigate('spatial'); }}>
-                  물량 편집
-                </button>
-                <button type="button" role="menuitem" onClick={() => { setToolsOpen(false); navigate('finance'); }}>
-                  사업수지·자금
-                </button>
-              </div>
-            )}
-          </div>
-
-          {workspaceMode === 'closed' && (
-            <button
-              type="button"
-              className="peak-button"
-              onClick={() => focusArtifact('profile')}
-            >
+          {state.kind === 'demo' && workspaceMode === 'closed' && (
+            <button type="button" className="peak-button" onClick={() => focusArtifact('profile')}>
               작업 공간 열기 ↗
             </button>
           )}
-
           <button
             type="button"
-            className="peak-button peak-button--primary"
-            onClick={() => navigate('decision')}
+            className="peak-button"
+            disabled
+            title="AX 보고서 내보내기는 백엔드 연동 후 지원 예정입니다"
           >
-            판단 보고서로 →
+            AX 보고서 (연동 예정)
           </button>
         </div>
       </header>
 
-      <div className="ax-layout" data-mode={workspaceMode}>
+      <div className="ax-layout" data-mode={ws ? workspaceMode : 'closed'}>
         <AxConversationPane
-          session={activeSession}
-          workspaceMode={workspaceMode}
+          state={state}
+          workspaceMode={ws ? workspaceMode : 'closed'}
           activeArtifact={highlightedArtifact}
           onSendMessage={handleSendMessage}
+          onDemoAction={handleDemoAction}
+          onResetDemo={handleResetDemo}
           onOpenArtifact={focusArtifact}
           onOpenWorkspace={() => focusArtifact('profile')}
+          onOpenDemo={() => navigateAxReview(startDemoAxReview())}
         />
-        <AxWorkspacePane
-          workspace={activeSession.workspace}
-          mode={workspaceMode}
-          highlightedArtifact={highlightedArtifact}
-          scrollTrigger={scrollTrigger}
-          onSelectArtifact={focusArtifact}
-          onToggleExpand={() =>
-            setWorkspaceMode(prev => (prev === 'expanded' ? 'split' : 'expanded'))
-          }
-          onCollapse={() => setWorkspaceMode('closed')}
-          onActivateAlternative={handleActivateAlternative}
-          onOpenDecisionReport={() => navigate('decision')}
-        />
+        {ws && (
+          <AxWorkspacePane
+            workspace={ws}
+            mode={workspaceMode}
+            highlightedArtifact={highlightedArtifact}
+            scrollTrigger={scrollTrigger}
+            onSelectArtifact={focusArtifact}
+            onToggleExpand={() => setWorkspaceMode(prev => (prev === 'expanded' ? 'split' : 'expanded'))}
+            onCollapse={() => setWorkspaceMode('closed')}
+            onActivateAlternative={() => {
+              handleDemoAction('alternative');
+              focusArtifact('comparison');
+            }}
+          />
+        )}
       </div>
     </div>
   );

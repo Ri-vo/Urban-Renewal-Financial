@@ -1,38 +1,47 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { AxArtifactId, AxConversationTurn, AxReviewSession, AxWorkspaceMode } from './types';
+import { DEMO_ACTIONS } from './demo-fixtures';
+import type { AxArtifactId, AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
 
 interface Props {
-  session: AxReviewSession;
+  state: AxReviewState;
   workspaceMode: AxWorkspaceMode;
   activeArtifact: AxArtifactId | null;
   onSendMessage: (message: string) => void;
+  onDemoAction: (action: AxDemoActionId) => void;
+  onResetDemo: () => void;
   onOpenArtifact: (artifactId: AxArtifactId) => void;
   onOpenWorkspace: () => void;
+  onOpenDemo: () => void;
 }
 
 export function AxConversationPane({
-  session,
+  state,
   workspaceMode,
   activeArtifact,
   onSendMessage,
+  onDemoAction,
+  onResetDemo,
   onOpenArtifact,
   onOpenWorkspace,
+  onOpenDemo,
 }: Props) {
   const [draft, setDraft] = useState('');
   const streamRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
   const inputId = useId();
-  const prevTurnCount = useRef(session.turns.length);
+  const prevTurnCount = useRef(state.turns.length);
 
   useEffect(() => {
-    if (session.turns.length > prevTurnCount.current && streamRef.current) {
+    if (state.turns.length > prevTurnCount.current && streamRef.current) {
       streamRef.current.scrollTop = streamRef.current.scrollHeight;
     }
-    prevTurnCount.current = session.turns.length;
-  }, [session.turns.length]);
+    prevTurnCount.current = state.turns.length;
+  }, [state.turns.length]);
 
-  function submitDraft(text = draft) {
-    const trimmed = text.trim();
+  const ws = state.workspace;
+  const hasDemoUpdates = !!ws && (ws.evidenceRefined || ws.alternativeActive || ws.extraInvestigationAdded);
+
+  function submitDraft() {
+    const trimmed = draft.trim();
     if (!trimmed) return;
     onSendMessage(trimmed);
     setDraft('');
@@ -47,78 +56,85 @@ export function AxConversationPane({
       <div className="ax-pane-head">
         <div>
           <h2>검토 대화</h2>
-          <span className="ax-pane-meta">
-            {session.site ? `${session.site.name}에 연결됨` : '사업지 미연결 · 일반 검토'}
+          <span className="cv-small">
+            {state.kind === 'demo'
+              ? 'UX 시연 예시 · 고정 상태'
+              : state.site
+                ? `${state.site.name} · AX 미연동`
+                : 'AX 실행 엔진 미연동'}
           </span>
         </div>
-        {workspaceMode === 'closed' && (
-          <button type="button" className="ax-subtle-btn" onClick={onOpenWorkspace}>
+        {state.kind === 'demo' && workspaceMode === 'closed' && (
+          <button type="button" className="peak-button ax-chip-btn" onClick={onOpenWorkspace}>
             작업 공간 열기 ↗
           </button>
         )}
       </div>
 
       <div className="ax-conv-stream" ref={streamRef}>
-        {session.turns.map(turn => (
+        {state.turns.map(turn => (
           <ConversationTurnItem
             key={turn.id}
             turn={turn}
             workspaceOpen={workspaceMode !== 'closed'}
             activeArtifact={activeArtifact}
             onOpenArtifact={onOpenArtifact}
-            onQuickReply={prompt => onSendMessage(prompt)}
           />
         ))}
       </div>
 
       <div className="ax-conv-footer">
-        <div className="ax-followup-row" role="group" aria-label="이어서 검토">
-          <span className="ax-followup-label">이어서 검토</span>
-          <div className="ax-followup-chips">
-            {session.followUpSuggestions.map(item => (
-              <button
-                key={item.label}
-                type="button"
-                className="ax-followup-chip"
-                onClick={() => onSendMessage(item.prompt)}
-              >
-                {item.label}
-              </button>
-            ))}
+        {state.kind === 'demo' ? (
+          <div className="ax-followup-row" role="group" aria-label="시연 상태 전환">
+            <span className="ax-followup-label">시연 상태 전환 (고정 예시)</span>
+            <div className="ax-followup-chips">
+              {DEMO_ACTIONS.map(action => (
+                <button
+                  key={action.id}
+                  type="button"
+                  className="peak-button ax-chip-btn"
+                  onClick={() => onDemoAction(action.id)}
+                >
+                  {action.label}
+                </button>
+              ))}
+              {hasDemoUpdates && (
+                <button type="button" className="cv-link-button" onClick={onResetDemo}>
+                  초기 상태
+                </button>
+              )}
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="ax-followup-row">
+            <button type="button" className="peak-button ax-chip-btn" onClick={onOpenDemo}>
+              시연 예시로 작업 공간 보기 ↗
+            </button>
+          </div>
+        )}
 
-        <form
-          className="ax-conv-composer"
-          onSubmit={event => {
-            event.preventDefault();
-            submitDraft();
-          }}
-        >
-          <label htmlFor={inputId} className="peak-sr-only">
-            추가 검토 요청
-          </label>
+        <form className="ax-conv-composer" onSubmit={e => { e.preventDefault(); submitDraft(); }}>
+          <label htmlFor={inputId} className="peak-sr-only">추가 검토 요청</label>
           <textarea
             id={inputId}
-            ref={inputRef}
             rows={2}
             value={draft}
-            placeholder="추가 검토를 요청하세요…"
-            onChange={event => setDraft(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault();
+            placeholder="자유 입력 테스트 (실제 AX 실행 엔진은 아직 연결되지 않았습니다)"
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
                 submitDraft();
               }
             }}
           />
           <div className="ax-conv-composer-bar">
-            <span className="ax-context-pill">
-              {session.workspace.alternativeActive
-                ? '대안 A 참조'
-                : session.site
-                  ? `${session.site.name} 기준`
-                  : '일반 조건'}
+            <span className="cv-badge cv-b-neutral">
+              {state.kind === 'demo'
+                ? ws?.alternativeActive
+                  ? '시연 예시 · 대안 A 참조'
+                  : '시연 예시'
+                : 'AX 미연동'}
             </span>
             <button
               type="submit"
@@ -140,13 +156,11 @@ function ConversationTurnItem({
   workspaceOpen,
   activeArtifact,
   onOpenArtifact,
-  onQuickReply,
 }: {
   turn: AxConversationTurn;
   workspaceOpen: boolean;
   activeArtifact: AxArtifactId | null;
   onOpenArtifact: (artifactId: AxArtifactId) => void;
-  onQuickReply: (prompt: string) => void;
 }) {
   if (turn.role === 'user') {
     return (
@@ -164,13 +178,11 @@ function ConversationTurnItem({
       <div className="ax-peak-label">PEAK</div>
       <p className="ax-peak-text">{turn.text}</p>
 
-      {turn.progress && turn.progress.length > 0 && (
-        <ul className="ax-progress-list" aria-label="검토 진행 상태">
+      {turn.progress && (
+        <ul className="ax-progress-list ax-inset-box" aria-label="검토 진행 상태">
           {turn.progress.map(step => (
             <li key={step.label} className={`is-${step.status}`}>
-              <span className="ax-progress-mark" aria-hidden="true">
-                {step.status === 'done' ? '✓' : step.status === 'blocked' ? '!' : '·'}
-              </span>
+              <span className="ax-progress-mark" aria-hidden="true">{step.status === 'done' ? '✓' : '!'}</span>
               <span>{step.label}</span>
               {step.note && <small>{step.note}</small>}
             </li>
@@ -178,76 +190,40 @@ function ConversationTurnItem({
         </ul>
       )}
 
-      {turn.partialResult && (
-        <div className="ax-partial-box">
+      {turn.partialItems && (
+        <div className="ax-inset-box ax-partial-box">
           <dl className="ax-partial-metrics">
-            {turn.partialResult.items.map(item => (
+            {turn.partialItems.map(item => (
               <div key={item.label}>
                 <dt>{item.label}</dt>
-                <dd>{item.value}</dd>
+                <dd className="cv-num">{item.value}</dd>
                 {item.note && <small>{item.note}</small>}
               </div>
             ))}
           </dl>
-          {turn.partialResult.excludedNote && (
-            <p className="ax-partial-excluded">{turn.partialResult.excludedNote}</p>
-          )}
+          {turn.excludedNote && <p className="ax-partial-excluded">{turn.excludedNote}</p>}
         </div>
       )}
 
-      {turn.conditionChange && (
-        <div className="ax-condition-box">
-          <strong>{turn.conditionChange.title}</strong>
-          <p>{turn.conditionChange.deltaSummary}</p>
-          <div className="ax-condition-pair">
-            <span>{turn.conditionChange.baselineLabel}</span>
-            <span aria-hidden="true">→</span>
-            <strong>{turn.conditionChange.proposedLabel}</strong>
-          </div>
-        </div>
-      )}
+      {turn.artifactRefs?.map(ref => {
+        const isActive = workspaceOpen && activeArtifact === ref.artifactId;
+        return (
+          <button
+            key={`${turn.id}-${ref.artifactId}-${ref.title}`}
+            type="button"
+            className={`ax-artifact-card${ref.tone === 'alternative' ? ' is-alt' : ''}${isActive ? ' is-active' : ''}`}
+            onClick={() => onOpenArtifact(ref.artifactId)}
+          >
+            <span className="ax-artifact-card-body">
+              <strong>{ref.title}</strong>
+              <span>{ref.subtitle}</span>
+            </span>
+            <span className="ax-artifact-card-action">{ref.actionLabel ?? '산출물 열기 ↗'}</span>
+          </button>
+        );
+      })}
 
-      {turn.artifactRefs && turn.artifactRefs.length > 0 && (
-        <div className="ax-artifact-refs">
-          {turn.artifactRefs.map(ref => {
-            const isActive = workspaceOpen && activeArtifact === ref.artifactId;
-            return (
-              <button
-                key={`${turn.id}-${ref.artifactId}-${ref.title}`}
-                type="button"
-                className={`ax-artifact-card${ref.tone === 'alternative' ? ' is-alt' : ''}${isActive ? ' is-active' : ''}`}
-                onClick={() => onOpenArtifact(ref.artifactId)}
-              >
-                <span className="ax-artifact-card-body">
-                  <strong>{ref.title}</strong>
-                  <span>{ref.subtitle}</span>
-                </span>
-                <span className="ax-artifact-card-action">{ref.actionLabel ?? '산출물 열기 ↗'}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {turn.clarification && (
-        <div className="ax-clarification-box">
-          <p>{turn.clarification.question}</p>
-          <div className="ax-clarification-options">
-            {turn.clarification.options.map(option => (
-              <button
-                key={option.label}
-                type="button"
-                className="ax-clarification-btn"
-                onClick={() => onQuickReply(option.prompt)}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {turn.boundaryNote && <p className="ax-boundary-note">{turn.boundaryNote}</p>}
+      {turn.boundaryNote && <p className="cv-small ax-boundary-note">{turn.boundaryNote}</p>}
     </article>
   );
 }

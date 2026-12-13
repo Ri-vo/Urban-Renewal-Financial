@@ -1,17 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { DEMO_SITES, SUGGESTED_HOME_REQUESTS } from '../ax-review/demo-fixtures';
-import type { AxSiteOption } from '../ax-review/types';
+import { DEMO_SITE, SUGGESTED_HOME_REQUESTS } from '../ax-review/demo-fixtures';
+import type { AxSiteSelection } from '../ax-review/types';
 
 interface Props {
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
   busy?: boolean;
-  extraSites?: AxSiteOption[];
-  onStartReview: (site: AxSiteOption | null, prompt: string) => void;
+  realSites?: AxSiteSelection[];
+  onStartReview: (site: AxSiteSelection | null, prompt: string) => void;
+  onOpenDemo: () => void;
 }
 
-export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onStartReview }: Props) {
+export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onOpenDemo }: Props) {
   const [prompt, setPrompt] = useState('');
-  const [selectedSite, setSelectedSite] = useState<AxSiteOption | null>(null);
+  const [selectedSite, setSelectedSite] = useState<AxSiteSelection | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [siteQuery, setSiteQuery] = useState('');
   const [hint, setHint] = useState('');
@@ -22,24 +23,19 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
 
   useEffect(() => {
     if (!pickerOpen || typeof document === 'undefined' || typeof document.addEventListener !== 'function') return;
-    function handleOutside(event: MouseEvent) {
-      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
-        setPickerOpen(false);
-      }
-    }
+    const handleOutside = (event: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) setPickerOpen(false);
+    };
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [pickerOpen]);
 
-  const allSites = [...extraSites, ...DEMO_SITES];
   const needle = siteQuery.trim().normalize('NFKC').toLowerCase();
-  const filteredSites = needle
-    ? allSites.filter(site =>
-        [site.name, site.region, site.projectType, site.stage].some(val =>
-          val.normalize('NFKC').toLowerCase().includes(needle),
-        ),
-      )
-    : allSites;
+  const matches = (site: AxSiteSelection) =>
+    !needle || `${site.name} ${site.subtitle}`.normalize('NFKC').toLowerCase().includes(needle);
+
+  const demoMatches = [DEMO_SITE].filter(matches);
+  const realMatches = realSites.filter(matches);
 
   function submitReview() {
     if (busy) return;
@@ -53,29 +49,42 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
   }
 
   function applySuggestion(promptForSite: (siteName?: string) => string) {
-    const populated = promptForSite(selectedSite?.name);
-    setPrompt(populated);
+    setPrompt(promptForSite(selectedSite?.name));
     setHint('');
     textareaRef.current?.focus();
   }
+
+  const renderSiteOption = (site: AxSiteSelection) => (
+    <li key={site.id}>
+      <button
+        type="button"
+        aria-pressed={selectedSite?.id === site.id}
+        onClick={() => {
+          setSelectedSite(site);
+          setPickerOpen(false);
+          setHint('');
+        }}
+      >
+        <span className="peak-nl-site-name">
+          <strong>{site.name}</strong>
+          <span className={`cv-badge ${site.isDemo ? 'cv-b-brown' : 'cv-b-muted'}`}>
+            {site.isDemo ? '시연 예시' : 'AX 미연동'}
+          </span>
+        </span>
+        <span className="cv-small">{site.subtitle}</span>
+      </button>
+    </li>
+  );
 
   return (
     <section className="peak-nl-hero" aria-labelledby="nl-home-heading">
       <div className="peak-nl-hero-head">
         <p className="peak-nl-eyebrow">정비사업 검토 워크스페이스</p>
-        <h1 id="nl-home-heading" ref={headingRef} tabIndex={-1}>
-          오늘은 어떤 사업을 검토할까요?
-        </h1>
+        <h1 id="nl-home-heading" ref={headingRef} tabIndex={-1}>오늘은 어떤 사업을 검토할까요?</h1>
         <p className="peak-nl-desc">사업지를 선택하거나 필요한 검토를 자연어로 요청하세요.</p>
       </div>
 
-      <form
-        className="peak-nl-composer"
-        onSubmit={event => {
-          event.preventDefault();
-          submitReview();
-        }}
-      >
+      <form className="peak-nl-composer" onSubmit={e => { e.preventDefault(); submitReview(); }}>
         <div className="peak-nl-composer-top" ref={pickerRef}>
           <div className="peak-nl-site-controls">
             <button
@@ -86,15 +95,10 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
               disabled={busy}
               onClick={() => setPickerOpen(open => !open)}
             >
-              {selectedSite ? `${selectedSite.name} · ${selectedSite.region}` : '+ 사업지 선택'}
+              {selectedSite ? selectedSite.name : '+ 사업지 선택'}
             </button>
             {selectedSite && (
-              <button
-                type="button"
-                className="peak-nl-site-clear"
-                aria-label="선택한 사업지 해제"
-                onClick={() => setSelectedSite(null)}
-              >
+              <button type="button" className="cv-link-button" onClick={() => setSelectedSite(null)}>
                 선택 해제
               </button>
             )}
@@ -102,53 +106,34 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
 
           {pickerOpen && (
             <div id={pickerId} className="peak-nl-site-popover" role="region" aria-label="검토할 사업지 선택">
-              <div className="peak-nl-site-search">
-                <input
-                  type="search"
-                  placeholder="사업지명 또는 지역 검색"
-                  value={siteQuery}
-                  onChange={event => setSiteQuery(event.target.value)}
-                  onKeyDown={event => {
-                    if (event.key === 'Escape') setPickerOpen(false);
-                  }}
-                />
-              </div>
-              <ul className="peak-nl-site-list">
-                {filteredSites.length ? (
-                  filteredSites.map(site => (
-                    <li key={site.id}>
-                      <button
-                        type="button"
-                        aria-pressed={selectedSite?.id === site.id}
-                        onClick={() => {
-                          setSelectedSite(site);
-                          setPickerOpen(false);
-                          setHint('');
-                        }}
-                      >
-                        <span className="peak-nl-site-name">
-                          <strong>{site.name}</strong>
-                          <span className={`cv-badge ${site.isDemo ? 'cv-b-muted' : 'cv-b-brown'}`}>
-                            {site.isDemo ? '시연 예시' : '내 사업'}
-                          </span>
-                        </span>
-                        <span className="peak-nl-site-meta">
-                          {site.region} · {site.projectType} · {site.stage}
-                        </span>
-                      </button>
-                    </li>
-                  ))
-                ) : (
-                  <li className="peak-nl-site-empty">일치하는 사업지가 없습니다.</li>
-                )}
-              </ul>
+              <input
+                type="search"
+                className="peak-nl-site-search"
+                placeholder="사업지명 또는 구분 검색"
+                value={siteQuery}
+                onChange={e => setSiteQuery(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Escape') setPickerOpen(false); }}
+              />
+              {demoMatches.length > 0 && (
+                <>
+                  <p className="peak-nl-site-group">UX 시연용 예시</p>
+                  <ul className="peak-nl-site-list">{demoMatches.map(renderSiteOption)}</ul>
+                </>
+              )}
+              {realMatches.length > 0 && (
+                <>
+                  <p className="peak-nl-site-group">등록 · 제안 사업 (AX 미연동)</p>
+                  <ul className="peak-nl-site-list">{realMatches.map(renderSiteOption)}</ul>
+                </>
+              )}
+              {demoMatches.length === 0 && realMatches.length === 0 && (
+                <p className="peak-nl-site-empty">일치하는 사업지가 없습니다.</p>
+              )}
             </div>
           )}
         </div>
 
-        <label htmlFor={inputId} className="peak-sr-only">
-          검토 요청 내용
-        </label>
+        <label htmlFor={inputId} className="peak-sr-only">검토 요청 내용</label>
         <textarea
           id={inputId}
           ref={textareaRef}
@@ -157,13 +142,10 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
           disabled={busy}
           value={prompt}
           placeholder="예: 고척4의 최근 도급 사례와 분양시장, 수주 조건을 검토해 줘."
-          onChange={event => {
-            setPrompt(event.target.value);
-            if (hint) setHint('');
-          }}
-          onKeyDown={event => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
+          onChange={e => { setPrompt(e.target.value); if (hint) setHint(''); }}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
               submitReview();
             }
           }}
@@ -173,11 +155,7 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
           <p className="peak-nl-support" role={hint ? 'status' : undefined}>
             {hint || '사업지만 선택해도 기본 검토를 시작할 수 있습니다.'}
           </p>
-          <button
-            type="submit"
-            className="peak-button peak-button--primary peak-nl-submit"
-            disabled={busy}
-          >
+          <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
             검토 시작 <span aria-hidden="true">↑</span>
           </button>
         </div>
@@ -188,13 +166,16 @@ export function NlHomeComposer({ headingRef, busy = false, extraSites = [], onSt
           <button
             key={item.label}
             type="button"
-            className="peak-nl-suggestion-btn"
+            className="peak-button ax-chip-btn"
             disabled={busy}
             onClick={() => applySuggestion(item.promptForSite)}
           >
             {item.label}
           </button>
         ))}
+        <button type="button" className="cv-link-button peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
+          시연 예시 보기 ↗
+        </button>
       </div>
     </section>
   );

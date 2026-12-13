@@ -990,7 +990,7 @@ def regional_assumptions(record):
     return result
 
 
-def regional_planned_allocations(source):
+def regional_planned_allocations(source, *, include_redevelopment_proxy=False):
     """Read only documented, same-row plan-stage counts from the pinned regional edition.
 
     Do not change the source snapshot. R2 verified Seoul column 11 as existing
@@ -1049,7 +1049,11 @@ def regional_planned_allocations(source):
     apartment_reconstruction = (name == 'seoul-20260630.xlsx'
                                 and isinstance(raw_type, str)
                                 and re.sub(r'\s+', '', raw_type) == '공동주택재건축')
-    existing_col = 11 if apartment_reconstruction else None
+    redevelopment = (name == 'seoul-20260630.xlsx' and isinstance(raw_type, str)
+                     and '재개발' in raw_type and '재건축' not in raw_type
+                     and '비주거' not in raw_type and '도시정비' not in raw_type
+                     and '도시환경' not in raw_type)
+    existing_col = 11 if apartment_reconstruction or (include_redevelopment_proxy and redevelopment) else None
     existing = count_at(existing_col)
     existing = existing if existing is not None and existing > 0 else None
     existing_evidence_id = ('regional-existing-households:' + digest(dict(
@@ -1134,6 +1138,38 @@ def regional_allocation_preview(source, plan):
         if compatible_rental and within_total and complete_match:
             trial = adopt_allocation(trial, 'member_including_reserved', member, ref)
     return trial if trial['allocations'] != plan.get('allocations') else plan
+
+
+def member_input_preview(source, plan):
+    """Manual review default only: existing households are an editable proxy, not verified members."""
+    candidate = regional_allocation_preview(source, plan)
+    member = (candidate.get('allocations') or {}).get('member_including_reserved')
+    refs = [ref for ref in candidate.get('evidence_ids', []) if ref not in plan.get('evidence_ids', [])]
+    ref = next((ref for ref in refs if ref.startswith(('regional-existing-households:', 'regional-planned-member:'))), None)
+    if type(member) is int and ref:
+        return dict(value=member, kind='existing' if ref.startswith('regional-existing-households:') else 'planned')
+    if (plan.get('allocations') or {}).get('member_including_reserved') is not None:
+        return None
+    data = regional_planned_allocations(source, include_redevelopment_proxy=True)
+    if not data or not data.get('existing_households_evidence_id'):
+        return None
+    member = data.get('existing_households')
+    total = plan.get('total_units')
+    if type(member) is not int or member <= 0 or type(total) is not int or total <= 0:
+        return None
+    trial = deepcopy(plan)
+    allocations = trial.get('allocations') or dict.fromkeys(
+        ('general_sale', 'member_including_reserved', 'rental'))
+    trial['allocations'] = allocations
+    allocations['member_including_reserved'] = member
+    if sum(v for v in allocations.values() if type(v) is int) > total:
+        return None
+    from domain.quantity.c1_engine import calculate
+    try:
+        calculate(trial)
+    except (ValueError, TypeError):
+        return None
+    return dict(value=member, kind='existing')
 
 
 def build_project(source, request):

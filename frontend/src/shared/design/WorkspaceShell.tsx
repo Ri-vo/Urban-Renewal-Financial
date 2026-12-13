@@ -159,6 +159,17 @@ function NavGroup({
     element.querySelector('summary')?.focus();
   }
   return <details ref={disclosure} className="peak-nav-group" data-active={active || undefined}
+    onPointerEnter={event => {
+      if (event.pointerType !== 'mouse') return;
+      const element = event.currentTarget;
+      for (const sibling of element.parentElement?.querySelectorAll<HTMLDetailsElement>('details.peak-nav-group[open]') ?? []) {
+        if (sibling !== element) sibling.open = false;
+      }
+      element.open = true;
+    }}
+    onPointerLeave={event => {
+      if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) event.currentTarget.open = false;
+    }}
     onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
     }}
@@ -167,7 +178,7 @@ function NavGroup({
       event.preventDefault();
       close(event.currentTarget);
     }}>
-    <summary><StageIcon icon={icon} active={false} /><span>{label}</span><svg className="peak-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
+    <summary><StageIcon icon={icon} active={false} /><span>{label}</span></summary>
     <div className="peak-nav-children" onClick={event => {
       if (!(event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (disclosure.current) close(disclosure.current);

@@ -537,9 +537,9 @@ export function useAtlasLayers(
       <button type="button" className="atlas-layer-chip" aria-pressed={zoningActive}
         onClick={toggleZoning}>용도지역</button>
       <button type="button" className="atlas-layer-chip" aria-pressed={showParcels}
-        onClick={() => setShowParcels(value => !value)}>필지{showParcels && viewport && viewport.zoom < 14 ? ' (확대 시)' : ''}</button>
+        onClick={() => setShowParcels(value => !value)}>필지</button>
       <button type="button" className="atlas-layer-chip" aria-pressed={showBuildings}
-        onClick={() => setShowBuildings(value => !value)}>건물{showBuildings && !eligible('buildings') ? ' (확대 시)' : ''}</button>
+        onClick={() => setShowBuildings(value => !value)}>건물</button>
     </div>,
     controls: <section className="cv-surface cv-layer-panel" aria-labelledby="atlas-layer-title">
       <h3 id="atlas-layer-title">보조 레이어</h3>

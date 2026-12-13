@@ -556,7 +556,7 @@ test('ScenarioComparison shows partial badge, accurate suppression reasons, base
     baselineRequest: baseReq,
     baselineOptions: [
       { key: 'saved', label: '저장된 기준안', planVersion: 1, scenarioVersion: 1, scopeNote: '개발안·재무 입력' },
-      { key: 'initial', label: '최초 개발안', planVersion: 1, scenarioVersion: 1, scopeNote: '개발안 물량 기준' },
+      { key: 'initial', label: '보존된 개발안', planVersion: 1, scenarioVersion: 1, scopeNote: '개발안 물량 기준' },
     ],
     selectedBaselineKey: 'saved',
     onSelectBaseline() {},
@@ -570,7 +570,13 @@ test('ScenarioComparison shows partial badge, accurate suppression reasons, base
   assert.match(html, /사업기간 불일치로 월별 비교 제외/);
   assert.match(html, /금융비용 미확인/);
   assert.match(html, /저장된 기준안 v1/);
-  assert.match(html, /최초 개발안 v1/);
+  assert.match(html, /보존된 개발안 v1/);
+  const interestRow = html.match(/<th scope="row">누적 지급 이자<\/th>((?:<td[^>]*>.*?<\/td>){3})/)?.[1];
+  assert.ok(interestRow);
+  assert.match(interestRow, /<span[^>]*>—<\/span>/);
+  const financeBar = html.match(/<div class="pf-economics-row"><div class="pf-cmp-bar-title"><strong>금융비용<\/strong>.*?(?=<div class="pf-economics-row">)/)?.[0];
+  assert.ok(financeBar);
+  assert.doesNotMatch(financeBar, /<i class="(?:base|alt)"/);
   assert.doesNotMatch(html, /<select /);
 
   // Blocked by incompatible_definition_unit_or_horizon when construction basis & area match must NOT show misleading basis detail.

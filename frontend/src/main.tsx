@@ -274,7 +274,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const savedBaselineRef = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const initialPlanRef = useRef<ReviewRequest | null>(liveReview?.quantityBaseline?.request ?? null);
   const previousPlanRef = useRef<ReviewRequest | null>(null);
-  const [baselineSourceKey, setBaselineSourceKey] = useState<'saved' | 'initial' | 'previous'>('saved');
   const initialCostReference = useRef<ReviewRequest | undefined>(liveReview?.initialCostReference);
   const baselinePlan = useRef<BaselinePlan | null>(
     liveReview?.quantityBaseline ??
@@ -400,7 +399,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     savedBaselineRef.current = baseline.current ? structuredClone(baseline.current) : null;
     initialPlanRef.current = structuredClone(active.view.request);
     previousPlanRef.current = null;
-    setBaselineSourceKey('saved');
     initialCostReference.current = undefined;
     baselinePlan.current = capturePlan(active, structuredClone(active.view.request), quantityForPlan(active));
     if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
@@ -483,7 +481,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       savedBaselineRef.current = restoredA ? structuredClone(restoredA) : null;
       initialPlanRef.current = restoredQtyBaseline ? structuredClone(restoredQtyBaseline) : null;
       previousPlanRef.current = null;
-      setBaselineSourceKey('saved');
       initialCostReference.current = restoredInitialCost;
       let restoredBaselineQty = restoredQtyBaseline ? quantityForPlan(next) : null;
       if (restoredQtyBaseline) {
@@ -542,7 +539,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       if (initialRequest) {
         baseline.current = structuredClone(current.view.request);
         savedBaselineRef.current = structuredClone(current.view.request);
-        setBaselineSourceKey('saved');
         initialCostReference.current = undefined;
         setReviewKey(key => key + 1);
       }
@@ -662,7 +658,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (autoEstablished) {
       baseline.current = structuredClone(reply.view.request);
       savedBaselineRef.current = structuredClone(reply.view.request);
-      setBaselineSourceKey('saved');
       initialCostReference.current = undefined;
       if (!baselinePlan.current) {
         baselinePlan.current = capturePlan(reply, baseline.current, quantityForPlan(reply));
@@ -780,16 +775,16 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     const hasPer = Array.isArray(req.scenario.periods) && req.scenario.periods.length > 0;
     return hasFin && hasPer ? '개발안·재무 입력' : hasFin ? '부분 재무 입력' : '개발안 물량 기준';
   };
+  const baselineCandidates = [
+    ['saved', '저장된 기준안', savedBaselineRef.current],
+    ['initial', '보존된 개발안', initialPlanRef.current],
+    ['previous', '이전 개발안', previousPlanRef.current],
+  ] as const;
   const baselineOptions = (() => {
     if (!session) return [];
     const seen = new Set<string>();
     const list: { key: 'saved' | 'initial' | 'previous'; label: string; planVersion: number; scenarioVersion: number; scopeNote: string }[] = [];
-    const candidates: readonly ['saved' | 'initial' | 'previous', string, ReviewRequest | null][] = [
-      ['saved', '저장된 기준안', savedBaselineRef.current],
-      ['initial', '최초 개발안', initialPlanRef.current],
-      ['previous', '이전 개발안', previousPlanRef.current],
-    ];
-    for (const [key, label, req] of candidates) {
+    for (const [key, label, req] of baselineCandidates) {
       if (!req || !sameInputContext(req, session.view.request)) continue;
       const sig = JSON.stringify(req);
       if (seen.has(sig)) continue;
@@ -798,16 +793,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
     return list;
   })();
+  const selectedBaselineKey = baseline.current ? baselineOptions.find(option =>
+    JSON.stringify(baselineCandidates.find(([key]) => key === option.key)?.[2]) === JSON.stringify(baseline.current)
+  )?.key : undefined;
   function selectBaselineOption(key: 'saved' | 'initial' | 'previous') {
     if (busy || !session) return;
     const req = key === 'saved' ? savedBaselineRef.current : key === 'initial' ? initialPlanRef.current : previousPlanRef.current;
     if (!req || !sameInputContext(req, session.view.request)) return;
     if (pair) void release(pair.baseline);
     baseline.current = structuredClone(req);
-    setBaselineSourceKey(key);
     setPair(null);
     setReviewKey(k => k + 1);
-    const label = key === 'saved' ? '저장된 기준안' : key === 'initial' ? '최초 개발안' : '이전 개발안';
+    const label = key === 'saved' ? '저장된 기준안' : key === 'initial' ? '보존된 개발안' : '이전 개발안';
     setMessage(`${label} (개발안 v${req.plan.version})을 기준안으로 선택했습니다. 비교 실행을 눌러 확인하세요.`);
   }
   async function compareFromWorkspace(target: Session) {
@@ -841,7 +838,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (pair) void release(pair.baseline);
     baseline.current = structuredClone(session.view.request);
     savedBaselineRef.current = structuredClone(session.view.request);
-    setBaselineSourceKey('saved');
     initialCostReference.current = undefined;
     baselinePlan.current = capturePlan(session, baseline.current, quantityForPlan(session));
     setPair(null); setReviewKey(key => key + 1);
@@ -1278,7 +1274,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
       {session && <section hidden={activeFinanceTab !== 'cashflow'} className="cv-stack cv-finance-inputs pf-cashflow-editor"><div className="cv-head-row"><h2 className="cv-h2">자금수지 조건</h2>{switchDraftBlocked && <button type="button" className="pf-inline-action" disabled={busy} onClick={discardDraft}>변경 취소</button>}</div><FinanceScheduleEditor key={'schedule:' + editKey} view="cashflow" session={session} project={project} benchmark={benchmark} busy={busy || needsRefresh || developmentDirty || housingPricesDirty || pricingDirty || financeCostDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onOpenProfitFinanceCost={() => openFinanceInput('금융비용')} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} onDraftPreview={setCashflowDraftPreview} onEdit={request => void task(() => mutate(session, { operation:'edit', request }))} /><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation:'undo' }))}>↶ 직전 가정 복원</button></section>}
-      {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} onPfScheduleRisk={api.pfScheduleRisk} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} scheduleDraftPreview={cashflowDraftPreview} scheduleDirty={scheduleDirty} /></div>}
+      {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" && comparison.periods.length > 0 && Object.values(comparison.metrics).every(metric => !metric?.reason || metric.reason === "missing_or_invalid_numeric_value") ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} onPfScheduleRisk={api.pfScheduleRisk} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} scheduleDraftPreview={cashflowDraftPreview} scheduleDirty={scheduleDirty} /></div>}
       </div>
       {analysisSession && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} onOpenCalculation={() => selectFinanceTab("summary")} />}
@@ -1289,7 +1285,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         baseline={pair?.baseline ?? null}
         baselineRequest={baseline.current}
         baselineOptions={baselineOptions}
-        selectedBaselineKey={baseline.current ? (baselineOptions.some(o => o.key === baselineSourceKey) ? baselineSourceKey : baselineOptions[0]?.key) : undefined}
+        selectedBaselineKey={selectedBaselineKey}
         onSelectBaseline={selectBaselineOption}
         alternative={displayedSession}
         lastRun={lastRun}
@@ -1330,7 +1326,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                 if (pair && pair.baseline.session_id !== origin.session_id) await release(pair.baseline);
                 baseline.current = origin.view.request;
                 savedBaselineRef.current = structuredClone(origin.view.request);
-                setBaselineSourceKey('saved');
                 initialCostReference.current = undefined;
                 baselinePlan.current = capturePlan(origin, origin.view.request);
                 setPair({ reply, baseline: origin });

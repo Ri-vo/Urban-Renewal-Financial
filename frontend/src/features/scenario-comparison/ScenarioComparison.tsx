@@ -104,9 +104,14 @@ function resolveMetric(key: MetricKey, comparison: Comparable | null, a: Current
   const own = serverKey && metric?.reason ? comparison?.independent_values : null;
   const baseline = metric ? metric.baseline ?? (serverKey && own?.baseline[serverKey]) ?? null : summaryAmount(a, key);
   const alternative = metric ? metric.alternative ?? (serverKey && own?.alternative[serverKey]) ?? null : summaryAmount(b, key);
-  const delta = key === 'interest_paid' && comparison && baseline !== null && alternative !== null
+  const interestReason = key === 'interest_paid' && comparison
+    ? comparison.metrics.finance_cost.reason ?? (comparison.periods.length === 0
+      ? comparison.metrics.closing_cash.reason ?? 'missing_or_invalid_numeric_value'
+      : comparison.periods.find(period => period.metrics.interest_paid.reason)?.metrics.interest_paid.reason ?? null)
+    : null;
+  const reason = metric?.reason ?? interestReason ?? (key === 'interest_paid' && comparison && (baseline === null || alternative === null) ? 'missing_or_invalid_numeric_value' : null);
+  const delta = key === 'interest_paid' && comparison && !reason && baseline !== null && alternative !== null
     ? alternative - baseline : metric?.delta ?? null;
-  const reason = metric?.reason ?? (key === 'interest_paid' && comparison && (baseline === null || alternative === null) ? 'missing_or_invalid_numeric_value' : null);
   return { key, label: labels[key], baseline, alternative, delta, reason };
 }
 
@@ -296,7 +301,7 @@ export function ScenarioComparison({
 
   const visualMetrics = comparable ? economicsVisualKeys.map(key => resolveMetric(key, comparable, a, b)) : [];
   const visualMaxAbs = visualMetrics.reduce((max, item) => {
-    const skip = item.reason === 'partial_coverage' || (basisMismatch && item.key === 'cost_before_finance');
+    const skip = item.reason !== null || (basisMismatch && item.key === 'cost_before_finance');
     return skip ? max : Math.max(max, Math.abs(item.baseline ?? 0), Math.abs(item.alternative ?? 0));
   }, 1);
 
@@ -325,6 +330,7 @@ export function ScenarioComparison({
                   <span>개발안 v{effectiveBaseReq.plan.version}</span>
                   <span>시나리오 v{effectiveBaseReq.scenario.version}</span>
                   <span>{baseline ? '산정 기준안' : '저장된 기준 입력'}</span>
+                  {baselineOptions?.length && !selectedBaselineKey ? <span>현재 기준안은 선택 목록에 없는 보존 입력입니다.</span> : null}
                 </>
               ) : <span>현재 산정 결과를 기준안으로 지정하세요.</span>}
             </p>
@@ -450,12 +456,12 @@ export function ScenarioComparison({
               </div>
               <div className="pf-cmp-bars">
                 {visualMetrics.map(item => {
-                  const skip = item.reason === 'partial_coverage' || (basisMismatch && item.key === 'cost_before_finance');
+                  const skip = item.reason !== null || (basisMismatch && item.key === 'cost_before_finance');
                   return (
                     <div className="pf-economics-row" key={item.key}>
                       <div className="pf-cmp-bar-title">
                         <strong>{item.label}</strong>
-                        {skip && <small className="pf-cmp-meta-note">범위·기준 차이로 막대 생략</small>}
+                        {skip && <small className="pf-cmp-meta-note">{suppressionTooltip(item.reason, item.key)} · 막대 생략</small>}
                       </div>
                       {([['기준안', item.baseline, 'base'], ['대안', item.alternative, 'alt']] as const).map(([name, val, cls]) => {
                         const draw = !skip && val !== null && val !== 0;

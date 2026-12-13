@@ -89,7 +89,14 @@ function fullReply(a: Values, b: Values, { independent = true } = {}) {
   const identity = { binding, revision: 1, request_sequence: 1, source_snapshot: hash };
   return comparisonSchema.parse({
     comparison: { contract_version: 'x1-comparison-candidate-1', state: 'comparable', reason: null, pair_id: hash,
-      currency: 'KRW', delta_definition: 'alternative_minus_baseline', metrics, periods: [],
+      currency: 'KRW', delta_definition: 'alternative_minus_baseline', metrics,
+      periods: a === baselineValues && b === baselineValues ? calculated.periods.map(period => ({
+        month: period.month,
+        metrics: Object.fromEntries(Object.entries({ receipts: period.receipts, payments: period.payments,
+          project_cf: period.receipts - period.payments, financing_cf: -period.interest_paid - period.fees_paid,
+          closing_cash: period.closing_cash, interest_paid: period.interest_paid, fees_paid: period.fees_paid })
+          .map(([key, value]) => [key, { baseline: value, alternative: value, delta: 0, reason: null }])),
+      })) : [],
       changed_input_paths: ['finance.loan.limit.value'], identities: [identity, identity],
       ...(independent ? { independent_values: { baseline: a, alternative: b } } : {}),
       scope: 'scenario_only', legal_status: 'needs_expert' },

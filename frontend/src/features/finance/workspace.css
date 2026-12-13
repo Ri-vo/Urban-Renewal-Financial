@@ -273,3 +273,13 @@
 .peak-app .pf-awaiting-results h3 { margin:0; font-size:16px; }
 .peak-app .pf-awaiting-body { display:grid; justify-items:center; gap:8px; padding:36px 12px; text-align:center; }
 .peak-app .pf-awaiting-body p { margin:0; font-size:12px; }
+
+/* Finance source groups: separate source metadata from equal-width fact columns. */
+.peak-app .pf-evidence-sources .pf-finance-reference-group { margin:16px 0 0; padding:14px 0 0; border-top:1px solid #e8e5df; }
+.peak-app .pf-finance-reference-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+.peak-app .pf-finance-reference-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px 20px; margin:12px 0 0; }
+.peak-app .pf-finance-reference-grid dt { color:#716d65; font-size:12px; }
+.peak-app .pf-finance-reference-grid dd { margin:4px 0 0; font-weight:600; }
+.peak-app .pf-finance-reference-group p.muted { margin:8px 0 0; font-size:12px; }
+.peak-app .pf-evidence-sources .pf-finance-reference-missing { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; grid-column:1/-1; }
+.peak-app .pf-evidence-sources .pf-finance-reference-missing dd { margin:0; color:#716d65; }

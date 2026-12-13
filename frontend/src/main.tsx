@@ -1165,14 +1165,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <dl><div><dt>{displayedTotalGfa == null && displayedFootprint != null ? '건축면적' : '총연면적'}</dt><dd>{displayedTotalGfa == null && displayedFootprint == null ? '미확인' : Number(displayedTotalGfa ?? displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 }) + '㎡'}</dd></div>
           <div><dt>일반분양 물량</dt><dd>{typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? Number(appliedUnits).toLocaleString('ko-KR') + '세대' : '미확인'}</dd></div></dl>
         </div>}
-        {benchmark?.cost && <ConstructionCostReference benchmark={benchmark}
-          disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty}
-          onApplyBenchmark={percentile => void task(async () => {
-            const reply = await api.applyConstructionCostBenchmark(session, percentile);
-            rememberInitialCost(reply);
-            publish(reply, session);
-            setMessage('공사비 참고 단가를 적용했습니다. 재계산하면 반영됩니다.');
-          })} />}
+        {benchmark?.cost && <ConstructionCostReference benchmark={benchmark} />}
         {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh}
           blocked={developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}

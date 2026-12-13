@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { z } from 'zod';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
@@ -20,9 +20,9 @@ const validationLabels: Record<string, string> = {
 type Api = ReturnType<typeof createApiClient>;
 export type PfEvidenceApi = Pick<Api, 'pfSearch' | 'pfSite' | 'pfEvents' | 'pfFacility' | 'pfDisclosure'>;
 type Lookup = { label: string; load: (offset: number) => ReturnType<Api['pfSearch']> };
-type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean };
+type Props = { api: PfEvidenceApi; session?: Session; siteId?: string; readOnly?: boolean; inline?: boolean };
 
-export function PfEvidenceSearch({ api, session, siteId, readOnly = false }: Props) {
+export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inline = false }: Props) {
   const [kind, setKind] = useState('project');
   const [term, setTerm] = useState('');
   const [from, setFrom] = useState('');
@@ -56,8 +56,7 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false }: Pro
     }
   }
 
-  return <details className="peak-inset">
-    <summary>{!readOnly ? 'PF 공시 근거 조회' : siteId ? 'PF 금융 조건·공시 사건 살펴보기' : 'PF 공시 독립 검색'}</summary>
+  const body = <>
     {session && <PfAssumptionSummary request={session.view.request} />}
     {siteId && <div>
       <button type="button" disabled={working} onClick={() => void run({
@@ -129,7 +128,8 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false }: Pro
       </section>;
     })}
     {offset !== null && lookup && <button type="button" disabled={working} onClick={() => void run(lookup, offset)}>더 보기</button>}
-  </details>;
+  </>;
+  return inline ? <div className="pf-evidence-content">{body}</div> : <details className="peak-inset"><summary>{!readOnly ? 'PF 공시 근거 조회' : siteId ? 'PF 금융 조건·공시 사건 살펴보기' : 'PF 공시 독립 검색'}</summary>{body}</details>;
 }
 
 const pfStoredInput = z.object({
@@ -162,4 +162,23 @@ export function PfAssumptionSummary({ request }: { request: Session['view']['req
       return null;
     }
   })}</>;
+}
+
+export function PfEvidenceDialog({ opener, onClose, ...props }: Props & { opener: HTMLElement; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  useEffect(() => {
+    const node = dialog.current;
+    if (node && !node.open) node.showModal();
+    return () => { node?.close(); if (opener.isConnected) opener.focus(); };
+  }, [opener]);
+  return <dialog ref={dialog} className="pf-evidence-dialog" aria-labelledby={title}
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className="pf-evidence-heading"><h2 id={title}>PF 공시 근거 조회</h2>
+      <button type="button" className="cv-modal-close" aria-label="닫기" onClick={onClose}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <PfEvidenceSearch {...props} inline />
+  </dialog>;
 }

@@ -27,7 +27,7 @@ import { RiskWorkspace } from './features/risk/RiskWorkspace';
 import { ReverseUnderwriting } from './features/risk/ReverseUnderwriting';
 import { CorporatePolicy } from './features/corporate-policy/CorporatePolicy';
 import type { PolicyDisclosure } from './features/corporate-policy/policy-contract';
-import { PfEvidenceSearch } from './features/finance/PfEvidenceSearch';
+import { PfEvidenceDialog } from './features/finance/PfEvidenceSearch';
 import { ConstructionPricing, ConstructionCostReference } from './features/finance/ConstructionPricing';
 import type { BenchmarkRecommendation } from './features/finance/construction-benchmark-contract';
 import { RetainedConstructionEvidence } from './features/finance/RetainedConstructionEvidence';
@@ -199,6 +199,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [financeTab, setFinanceTab] = useState<'summary' | 'cashflow' | 'scenario'>('summary');
   const [scenarioTab, setScenarioTab] = useState<'comparison' | 'stress' | 'risk' | 'reverse' | 'redevelopment'>('comparison');
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [pfEvidenceOpener, setPfEvidenceOpener] = useState<HTMLButtonElement | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [targetMenuOpen, setTargetMenuOpen] = useState(false);
   const targetMenuRef = useRef<HTMLDivElement>(null);
@@ -951,6 +952,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       return comparable && financeActive && !messageError ? <div className="pf-status-band">{status}
         <button type="button" className="secondary" onClick={() => { selectScenarioTab('comparison'); requestAnimationFrame(() => document.getElementById('scenario-comparison-heading')?.scrollIntoView({ block: 'start' })); }}>비교 보기</button></div> : status;
     })()}
+    {pfEvidenceOpener && session && financeActive && <PfEvidenceDialog key={'pf:' + editKey} api={api} session={session}
+      siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id}
+      opener={pfEvidenceOpener} onClose={() => setPfEvidenceOpener(null)} />}
     {market && <MarketDialog api={api} opener={market.opener} entry={market.entry} location={market.location} currentProjectLocation={regionalMarket}
       candidateLabel={market.label ?? (entryMode === 'assumed' ? '가정 경제성 검토' : typeof selectedName === 'string' ? selectedName : undefined)}
       projectReference={market.reference ?? (!market.siteId ? marketReference(project?.key) : undefined)}
@@ -1119,6 +1123,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         {session && <div className="pf-tab-links">
           <button type="button" className="cv-link-button" data-testid="market-open-finance" onClick={event =>
             setMarket({ entry: 'Finance', opener: event.currentTarget, location: spatialSelection ? { pnus: spatialSelection.split(','), label: '선택 필지 주변 시장' } : regionalMarket })}>시장 근거</button>
+          <button type="button" className="cv-link-button" aria-haspopup="dialog" onClick={event => setPfEvidenceOpener(event.currentTarget)}>PF 공시 근거</button>
           {(currentResult || scopedResult) && !draftBlocked && <button type="button" className="cv-link-button" disabled={busy || needsRefresh || !canEstablishBaseline}
             title={!canEstablishBaseline ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정된 후 기준안으로 설정할 수 있습니다.' : undefined}
             onClick={() => {
@@ -1214,7 +1219,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
  disabled={busy || needsRefresh || developmentDirty || housingPricesDirty || pendingFootprint || !!draft?.dirty || scheduleDirty} onDirtyChange={setPricingDirty} onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))} /></div>
         <div className="pf-drawer-reference" role="group" aria-labelledby="pf-drawer-reference-title">
           <p id="pf-drawer-reference-title" className="pf-drawer-reference-title">참고 자료</p>
-        <PfEvidenceSearch key={'pf:' + editKey} api={api} session={session} siteId={session.source_selection?.catalog_id ?? session.view.mapping.site_id} />
         <RetainedConstructionEvidence key={'contracts:' + editKey} search={api.retainedContracts} project={project} />
         </div>
       </section>}

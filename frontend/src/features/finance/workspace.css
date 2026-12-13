@@ -385,3 +385,30 @@
 .peak-app .pf-construction-pricing button.pf-basis-edit:hover:not(:disabled) { background:transparent; box-shadow:none; text-decoration:underline; }
 .peak-app .pf-construction-pricing button.pf-basis-edit:focus-visible { outline:2px solid #735b4d; outline-offset:3px; }
 .peak-app .pf-construction-pricing button.pf-basis-edit:disabled { opacity:.45; cursor:not-allowed; }
+
+/* Detailed finance assumptions: compact workflow sections. */
+.peak-app .pf-details .pf-schedule-fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:14px; }
+.peak-app .pf-details .pf-schedule-part { border:0; border-top:1px solid #e8e5df; border-radius:0; padding:14px 0 0; background:transparent; margin:0; min-width:0; }
+.peak-app .pf-details .pf-schedule-part h4,.peak-app .pf-details .pf-schedule-part>summary { font-size:13px; font-weight:600; color:#8b8176; margin:0 0 12px; padding:0; background:transparent; }
+.peak-app .pf-details .pf-schedule-part h4 span,.peak-app .pf-details .pf-schedule-part>summary span { font-size:16px; color:#302a25; margin-left:6px; }
+.peak-app .pf-details .pf-schedule-part .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+.peak-app .pf-details .pf-schedule-part .fields label { min-width:0; }
+.peak-app .pf-details .pf-schedule-part .fields :is(input:not([type=checkbox]),select) { width:100%; min-width:0; box-sizing:border-box; }
+.peak-app .pf-details .pf-duration-card { padding:14px; border-radius:10px; background:#f5f3ef; border:1px solid #e8e5df; margin:12px 0 0; }
+.peak-app .pf-details .pf-duration-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .pf-details .pf-duration-head small,.peak-app .pf-details .pf-duration-percentiles small { color:#77716a; font-size:12px; }
+.peak-app .pf-details .pf-duration-value { font-size:28px; font-weight:700; margin:8px 0; font-variant-numeric:tabular-nums; }
+.peak-app .pf-details .pf-duration-value small { font-size:14px; font-weight:500; margin-left:4px; }
+.peak-app .pf-details .pf-duration-percentiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:3px solid #d8d0c6; padding-bottom:8px; gap:8px; }
+.peak-app .pf-details .pf-duration-percentiles div { display:grid; gap:4px; }
+.peak-app .pf-details .pf-duration-percentiles div:nth-child(2) { text-align:center; }
+.peak-app .pf-details .pf-duration-percentiles div:last-child { text-align:right; }
+.peak-app .pf-details .pf-schedule-footer { display:grid; gap:10px; padding:12px 0; border-top:1px solid #e8e5df; }
+.peak-app .pf-details .pf-schedule-footer>button { justify-self:end; min-width:110px; }
+.peak-app .pf-details .pf-schedule-notice { font-size:12px; color:#735b4d; }
+.peak-app .pf-details .pf-drawer-undo { display:flex; justify-content:flex-end; padding:8px 0; }
+.peak-app .pf-details .pf-housing-empty { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .pf-details .pf-housing-empty p { margin:0; }
+.peak-app .pf-details button.pf-inline-action { border:0; background:transparent; box-shadow:none; white-space:nowrap; padding:3px 0; min-height:24px; height:auto; }
+.peak-app .pf-details button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
+@media(max-width:480px) { .peak-app .pf-details .pf-schedule-part .fields { grid-template-columns:1fr; } }

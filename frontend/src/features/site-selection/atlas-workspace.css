@@ -538,11 +538,11 @@
 
 .atlas-evidence-anchor { position: relative; }
 .atlas-evidence-search {
-  position: absolute;
-  inset-block-start: calc(100% + 6px);
-  inset-inline-start: 0;
+  position: fixed;
+  top: 12px;
+  left: 12px;
   z-index: 20;
-  width: min(340px, calc(100vw - 114px));
+  width: min(340px, calc(100vw - 24px));
   max-height: min(44dvh, 360px);
   overflow: auto;
   overscroll-behavior: contain;
@@ -568,11 +568,6 @@
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
   align-items: end;
   gap: 6px;
-}
-.atlas-evidence-search .pf-evidence-content > form > details {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  font-size: 12px;
 }
 .atlas-evidence-search .pf-evidence-content :is(input, select) {
   min-width: 0;

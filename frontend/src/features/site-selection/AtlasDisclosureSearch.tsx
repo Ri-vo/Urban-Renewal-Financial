@@ -16,7 +16,7 @@ export function AtlasDisclosureSearch({ api, onClose }: {
       </div>
       <button type="button" className="cv-link-button atlas-evidence-close" aria-label="공시 검색 닫기" onClick={onClose}>×</button>
     </div>
-    <div hidden={kind !== 'pf'}><PfEvidenceSearch api={api} readOnly inline showSearchExample /></div>
+    <div hidden={kind !== 'pf'}><PfEvidenceSearch api={api} readOnly inline showSearchExample showObservationPeriod={false} /></div>
     <div hidden={kind !== 'contract'}><RetainedConstructionEvidence search={api.retainedContracts} inline showSearchExample /></div>
   </section>;
 }

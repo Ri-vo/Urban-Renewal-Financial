@@ -367,7 +367,7 @@
 .peak-app .atlas-map-workspace .cv-parcel-message > button {
   flex: none; min-height: 26px; padding: 2px 8px; font-size: 12px; line-height: 1.4;
 }
-.peak-app .atlas-map-workspace:has(.cv-parcel-message) .cv-atlas-map-tools { bottom: 68px; }
+
 .peak-app .atlas-map-workspace .cv-layer-panel { padding: 10px 12px; }
 .atlas-inspector-mode { margin-bottom: 10px; }
 .peak-app .atlas-inspector-pane .cv-atlas-detail { padding: 0; margin: 0; border: 0; background: transparent; }

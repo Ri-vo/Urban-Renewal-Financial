@@ -418,3 +418,13 @@
 .peak-app .pf-stress-missing>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .peak-app .pf-stress-missing button.cv-link-button{border:0;background:transparent;padding:2px 4px;height:auto;min-height:28px;font-size:13px}
 .peak-app .pf-stress-schedule .cv-tech{margin:0;font-size:12px}
+
+/* A single optional period field with two month endpoints. */
+.peak-app .pf-details .pf-period-field { display:grid; gap:8px; margin:12px 0; }
+.peak-app .pf-details .pf-period-label,.peak-app .pf-details .pf-period-options { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.peak-app .pf-details .pf-period-label .muted { font-size:12px; }
+.peak-app .pf-details .pf-period-range { display:flex; align-items:center; gap:8px; border:1px solid #d8d4cd; border-radius:8px; padding:3px 8px; background:white; }
+.peak-app .pf-details .pf-period-range input { flex:1; width:0; min-width:0; border:0; background:transparent; box-shadow:none; }
+.peak-app .pf-details .pf-period-range input:focus-visible { outline:1px solid #735b4d; }
+.peak-app .pf-details .pf-period-range>span { color:#8b8176; }
+.peak-app .pf-details .pf-period-options label { display:flex; align-items:center; gap:6px; font-size:12px; color:#77716a; }

@@ -790,7 +790,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const financeActive = page === 'finance' || page === 'reverse';
   const activeFinanceTab = page === 'reverse' ? 'scenario' : financeTab;
   const activeScenarioTab = page === 'reverse' ? 'reverse' : scenarioTab;
-  const inlineConditions = activeFinanceTab === 'summary' || (activeFinanceTab === 'scenario' && activeScenarioTab === 'comparison');
+  const inlineConditions = activeFinanceTab === 'summary';
   function selectFinanceTab(tab: 'summary' | 'cashflow' | 'scenario') {
     setFinanceTab(tab); setFinanceMode(tab === 'scenario' && scenarioTab === 'redevelopment' ? 'redevelopment' : tab === 'scenario' && scenarioTab === 'risk' ? 'risk' : 'finance'); if (page === 'reverse') { setScenarioTab('comparison'); navigate('finance'); }
   }
@@ -1151,7 +1151,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       
       {session && project && !evidenceEmpty && <GatedFinanceEvidence project={project} session={session} />}
       </div>
-      <div className={activeFinanceTab === 'summary' || activeFinanceTab === 'cashflow' ? 'pf-analysis-grid' : 'pf-result-area'} hidden={activeFinanceTab==="scenario" && !["stress","comparison"].includes(activeScenarioTab)}>
+      <div className={activeFinanceTab === 'summary' || activeFinanceTab === 'cashflow' ? 'pf-analysis-grid' : 'pf-result-area'} hidden={activeFinanceTab==="scenario" && activeScenarioTab !== "stress"}>
       {session && <section hidden={!inlineConditions} aria-labelledby="finance-inputs" className="cv-stack cv-finance-inputs">
         <div className="cv-head-row"><h2 id="finance-inputs" tabIndex={-1} className="cv-h2">분석 조건</h2>
           {switchDraftBlocked && <button type="button" className="cv-link-button" disabled={busy} onClick={discardDraft}>변경 취소</button>}
@@ -1196,13 +1196,24 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} onOpenCalculation={() => selectFinanceTab("summary")} />}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'risk' && <section aria-labelledby="risk-heading" className="risk-workspace"><RiskWorkspace key={session.session_id} api={api} session={busy || needsRefresh ? null : displayedSession} draftBlocked={draftBlocked} needsRefresh={needsRefresh} busy={busy} onOpenInput={openFinanceInput} onOpenBaseline={() => selectFinanceTab('summary')} /></section>}
       <div className="pf-scenario-content" hidden={activeFinanceTab !== 'scenario' || activeScenarioTab !== 'comparison'}>
-      <ScenarioComparison comparison={comparison} baseline={pair?.baseline ?? null} alternative={displayedSession}
-        lastRun={lastRun} calculating={calculating}
+      <ScenarioComparison
+        comparison={comparison}
+        baseline={pair?.baseline ?? null}
+        baselineRequest={baseline.current}
+        alternative={displayedSession}
+        lastRun={lastRun}
+        reviewLabel={reviewLabel}
+        calculating={calculating}
         baselineConfigured={!!baseline.current}
+        draftBlocked={draftBlocked}
         ready={canCompare}
         onEstablishBaseline={canEstablishBaseline ? establishComparisonBaseline : undefined}
-        onCompare={() => { if (session) void task(async () => { await compare(session); }); }} />
-
+        onInputs={() => selectFinanceTab('summary')}
+        onOpenCashflow={() => selectFinanceTab('cashflow')}
+        onOpenSpatial={() => navigate('spatial')}
+        onOpenDecision={() => navigate('decision')}
+        onCompare={() => { if (session) void task(async () => { await compare(session); }); }}
+      />
     </div>
     </div>
     <div className="peak-stack" hidden={!financeActive || activeScenarioTab !== 'reverse' || activeFinanceTab !== 'scenario'}>

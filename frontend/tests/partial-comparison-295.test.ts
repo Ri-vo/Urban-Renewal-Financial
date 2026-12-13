@@ -116,41 +116,47 @@ test('#295 zod keeps independent_values and still parses a reply without them', 
   assert.equal(legacy.state === 'comparable' && legacy.independent_values, undefined);
 });
 
-test('#295 comparison shows a partial alternative: own values kept, unmatched delta 미산정', () => {
+test('#295 comparison shows a partial alternative: own values kept, unmatched delta suppressed with exact KRW tooltips', () => {
   const base = session('base', calculated);
   const alt = session('alt', missingCashPartial);
   assert.ok(reviewState.currentResult(base) && reviewState.currentScopedResult(alt));
   const html = comparisonHtml(base, alt, reply(baselineValues, partialValues));
-  // Both produced: values and delta (1,350 - 1,350 = 0; 8 - 8 = 0).
-  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
-  assert.deepEqual(row(html, '금융비용'), ['8', '8', '0']);
-  // Baseline only: baseline value shown, alternative and delta 미산정.
-  assert.deepEqual(row(html, '금융 후 부분 수지'), ['562', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '최대 월말 부족액'), ['183', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '기말 현금잔액'), ['422', '미산정', '미산정 · 필수 값 미확인']);
-  // No monthly ledger for a partial run.
-  assert.doesNotMatch(html, /월별 차이 \(원\)/);
-  assert.match(html, /월별 원장에 필요한 입력을 확인하세요/);
+  // Both produced: values in 억 원 (0.01 미만 with exact KRW tooltip) and genuine 0 delta.
+  assert.deepEqual(row(html, '일반분양 수입'), ['0.01 미만', '0.01 미만', '0']);
+  assert.match(html, /title="1,350원"/);
+  assert.deepEqual(row(html, '금융비용'), ['0.01 미만', '0.01 미만', '0']);
+  assert.match(html, /title="8원"/);
+  // Baseline only: baseline value shown, alternative and delta rendered as — (distinct from 0).
+  assert.deepEqual(row(html, '금융 후 부분 수지'), ['0.01 미만', '—', '—']);
+  assert.deepEqual(row(html, '최대 월말 부족액'), ['0.01 미만', '—', '—']);
+  assert.deepEqual(row(html, '기말 현금잔액'), ['0.01 미만', '—', '—']);
+  assert.match(html, /title="562원"/);
+  // No monthly ledger for a partial run; concise cashflow guidance shown.
+  assert.doesNotMatch(html, /월별 비교 상세/);
+  assert.match(html, /월별 자금수지 비교를 표시하려면/);
 });
 
 test('#295 a reply without independent_values never invents a one-sided value', () => {
   const html = comparisonHtml(session('base', calculated), session('alt', missingCashPartial),
     reply(baselineValues, partialValues, { independent: false }));
-  assert.deepEqual(row(html, '금융 후 부분 수지'), ['미산정', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '1,350', '0']);
+  assert.deepEqual(row(html, '금융 후 부분 수지'), ['—', '—', '—']);
+  assert.deepEqual(row(html, '일반분양 수입'), ['0.01 미만', '0.01 미만', '0']);
 });
 
 test('#295 two calculated runs keep every existing comparison value (no regression)', () => {
   const base = session('base', calculated);
   const html = comparisonHtml(base, session('alt', calculated), reply(baselineValues, baselineValues));
-  for (const [label, value] of [['일반분양 수입', '1,350'], ['직접공사비', '780'], ['금융비용', '8'],
-    ['금융 후 부분 수지', '562'], ['기말 현금잔액', '422'], ['최대 월말 부족액', '183'],
+  for (const [label, exact] of [['일반분양 수입', '1,350원'], ['직접공사비', '780원'], ['금융비용', '8원'],
+    ['금융 후 부분 수지', '562원'], ['기말 현금잔액', '422원'], ['최대 월말 부족액', '183원'],
     // Paid interest 0 + 3 + 2 = 5 from the monthly ledger.
-    ['누적 지급 이자', '5']]) assert.deepEqual(row(html, label), [value, value, '0']);
-  assert.match(html, /월별 원장에 필요한 입력을 확인하세요|월별 차이/);
+    ['누적 지급 이자', '5원']]) {
+    assert.deepEqual(row(html, label), ['0.01 미만', '0.01 미만', '0']);
+    assert.match(html, new RegExp(`title="${exact}"`));
+  }
+  assert.match(html, /자금수지 비교/);
 });
 
-test('#295 semantic error: reason is visible and the error-side total stays 미산정', () => {
+test('#295 semantic error: reason is visible and the error-side total stays suppressed', () => {
   // Revenue-side declaration error: X1 drops revenue and the margin, keeps cost and the finance path.
   const semantic = structuredClone(missingCashPartial) as Record<string, unknown> & { scoped_metrics: Record<string, unknown> };
   delete semantic.scoped_metrics.revenue;
@@ -161,8 +167,8 @@ test('#295 semantic error: reason is visible and the error-side total stays 미�
   const comparison = reply(baselineValues, values);
   const html = comparisonHtml(session('base', calculated), alt, comparison);
   assert.match(html, /금융 의미 확인 필요 · 환급 여부 미확인/);
-  assert.deepEqual(row(html, '일반분양 수입'), ['1,350', '미산정', '미산정 · 필수 값 미확인']);
-  assert.deepEqual(row(html, '직접공사비'), ['780', '780', '0']);
+  assert.deepEqual(row(html, '일반분양 수입'), ['0.01 미만', '—', '—']);
+  assert.deepEqual(row(html, '직접공사비'), ['0.01 미만', '0.01 미만', '0']);
 
   const brief = briefHtml(alt, session('base', calculated), comparison);
   assert.match(brief, /금융 의미 확인 필요 · 환급 여부 미확인/);
@@ -180,7 +186,7 @@ test('#295 Decision Brief shows a partial run: scoped values and the comparison 
   assert.match(html, /<th scope="row">누적 지급 이자<\/th><td title="미산정">미산정<\/td>/);
   assert.match(html, /부분 범위/);
   assert.doesNotMatch(html, /현재 수정안으로 비교를 실행해 주세요/);
-  const pair = html.slice(html.indexOf('판단에 사용한 기준안과 수정안의 사업수지'));
+  const pair = html.slice(html.indexOf('판단에 사용한 기준안과 대안의 사업수지'));
   assert.deepEqual(row(pair, '기말 현금잔액'), ['422', '미산정', '미산정 · 필수 값 미확인']);
   assert.deepEqual(row(pair, '최대 월말 부족액'), ['183', '미산정', '미산정 · 필수 값 미확인']);
 });
@@ -189,8 +195,9 @@ test('#295 stale or errored runs still block the comparison table', () => {
   const alt = session('alt', missingCashPartial);
   alt.view.calculation_state = 'error';
   const html = comparisonHtml(session('base', calculated), alt, reply(baselineValues, partialValues));
-  assert.doesNotMatch(html, /월별 원장에 필요한 입력을 확인하세요/);
-  assert.equal(row(html, '일반분양 수입')?.[1], '미산정');
+  assert.doesNotMatch(html, /월별 비교 상세/);
+  assert.doesNotMatch(html, /비교 결과 · 억 원/);
+  assert.equal(row(html, '일반분양 수입'), undefined);
 });
 
 test('#295 run history keeps semantic_reason; a metric-less semantic run is still skipped', () => {

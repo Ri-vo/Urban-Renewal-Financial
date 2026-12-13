@@ -876,7 +876,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setDetailsOpen(true);
     window.setTimeout(() => {
       const drawer = document.getElementById('finance-detailed-inputs');
-      const heading = [...(drawer?.querySelectorAll<HTMLElement>('summary, h3, h4, legend, [id]') ?? [])].find(node => node.textContent?.trim().startsWith(place));
+      const heading = place === '기간·수납·지급·금융비용 가정 수정' ? document.getElementById('finance-schedule-editor') : [...(drawer?.querySelectorAll<HTMLElement>('summary, h3, h4, legend, [id]') ?? [])].find(node => node.textContent?.trim().startsWith(place));
       const fold = heading?.closest('details');
       if (fold) fold.open = true;
       const target = heading ?? drawer;
@@ -1202,7 +1202,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} /></div>}
       </div>
       {session && <section hidden={!detailsOpen} id="finance-detailed-inputs" className="cv-stack cv-finance-inputs pf-details" aria-label="상세 사업비 및 자금조달 조건">
-        <div className="cv-head-row"><h3 className="cv-h2">사업비·자금수지 계획</h3><button type="button" onClick={() => setDetailsOpen(false)}>닫기</button></div>
+        <div className="cv-head-row"><h3 className="cv-h2">사업비·자금수지 계획</h3><button type="button" className="cv-modal-close" aria-label="닫기" onClick={() => setDetailsOpen(false)}>×</button></div>
         {(() => {
           const missing = missingInputPlaces(session);
           const filled = missing ? drawerPlaces.filter(place => !missing.has(place)).length : 0;
@@ -1210,7 +1210,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
             : filled === drawerPlaces.length ? `입력 ${drawerPlaces.length}개 영역 모두 채움` : `입력 ${drawerPlaces.length}개 영역 중 ${filled}개 채움 · 비어 있는 영역부터 채우세요`}</p>;
         })()}
         <FinanceAssumptionNotice session={session} />
-        <button type="button" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>직전 가정 되돌리기</button>
         <div className="pf-drawer-section">{drawerStatus(session, '기간·수납·지급·금융비용 가정 수정')}
         <FinanceScheduleEditor key={'schedule:' + editKey} session={session} project={project} benchmark={benchmark}
           onApplyDurationBenchmark={params => void task(async () => {
@@ -1222,7 +1221,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         <div className="pf-drawer-section">{drawerStatus(session, '일반분양 주택형별 가격')}
         <HousingPrices key={'housing-prices:' + editKey} request={session.view.request}
           locked={busy || needsRefresh || developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty}
-          onDirty={setHousingPricesDirty} onApply={request => applyValidatedEdit(session, request)} /></div>
+          onDirty={setHousingPricesDirty} onOpenDevelopment={() => { setDetailsOpen(false); navigate('spatial'); }} onApply={request => applyValidatedEdit(session, request)} /></div>
+        <div className="pf-drawer-undo"><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation: 'undo' }))}>↶ 직전 가정 되돌리기</button></div>
       </section>}
       {analysisSession && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}
       {session && activeFinanceTab === 'scenario' && activeScenarioTab === 'redevelopment' && <Redevelopment session={displayedSession} pendingInput={d11InputPending} api={api} onOpenCalculation={() => selectFinanceTab("summary")} />}

@@ -329,3 +329,7 @@
 .peak-app .pf-construction-pricing .pf-cost-save{display:flex;justify-content:flex-end;margin-top:10px}
 .peak-app .pf-construction-pricing .pf-cost-save button{background:var(--ink);color:var(--canvas);border-color:var(--ink);font-size:13px;min-height:34px}
 @media(max-width:420px){.peak-app .pf-construction-pricing .pf-cost-grid{grid-template-columns:1fr}}
+
+/* Reference card now lives above the main cost comparison inputs. */
+.peak-app .pf-analysis-grid .pf-construction-pricing .pf-cost-reference{margin:0; padding:12px}
+.peak-app .pf-analysis-grid .pf-construction-pricing .pf-cost-percentiles small{white-space:normal;overflow-wrap:anywhere}

@@ -221,7 +221,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         <p className="muted">위 관측값의 확인 상태는 사용자 VAT·면적·금융비 가정 채택으로 확정되지 않습니다. 적용 가정과 원천은 서로 다른 정보입니다.</p>
       </div>}
       {!explicitCost && appliedCost === null && <div className="pf-inline-confirm">
-        <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상세 조건에서 근거를 선택하세요.</p>
+        <p className="muted">공사비 단가가 입력되지 않았습니다. 위 입력란에 단가를 입력하거나 상단 참고 단가를 적용하세요.</p>
         {onApplyBenchmark && benchmark?.cost.classification === 'supported_benchmark' && benchmark.cost.unit_rate_p50_krw_m2 != null && (
           <Button disabled={inlineBusy} onClick={() => onApplyBenchmark('p50')}>
             {benchmarkCostLabel(benchmark.cost.selected_key, 'p50', benchmark.cost.classification)} 적용 ({groupNumber(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡)

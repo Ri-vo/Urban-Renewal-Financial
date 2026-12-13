@@ -601,7 +601,8 @@ def test_extension_composite_tables_preserve_boundaries_and_before_after_values(
     assert rows[-1]['rows'][0]['locator'] == '제45조'
     assert 'title' in [c['key'] for c in rows[-1]['display_columns']]
     alternative = dict(path='exception_alternative', legal_evidence=law,
-                       requested_assumptions=dict(conditions={'assumed_far_percent': '300'}, exception_basis='가정'),
+                       requested_assumptions=dict(conditions={'assumed_far_percent': '300'}, exception_basis='가정',
+                                                  fixed=['total_units', 'general_sale_units'], fixed_values={'total_units': 500}),
                        quantity_comparison=[dict(label='용적률 산입 연면적', baseline='2000', hypothetical='3000')],
                        economic_comparison=[], ordinary_limit_conflicts=[], missing_inputs=[],
                        saleable_inference_guard='일반분양 세대수 미산정',
@@ -609,6 +610,9 @@ def test_extension_composite_tables_preserve_boundaries_and_before_after_values(
     tables = {table['id']: table for table in task_tables(dict(result=alternative))}
     assert tables['exception_quantity']['rows'][0]['hypothetical'] == '3000'
     assert 'OFF/HOLD' in tables['exception_assumptions']['note']
+    fixed_rows = {row['label']: row['value'] for row in tables['exception_assumptions']['rows']}
+    assert fixed_rows['고정 조건: total_units'] == 500
+    assert fixed_rows['고정 조건: general_sale_units'] == '기준안 유지'
     assert not any(table.get('approval') for table in tables.values())
     comparison = dict(path='reassess', field_changes=[
         dict(field='price_rows', previous=[dict(value=10)], current=[dict(value=15)], change_state='VALUE_CHANGED')

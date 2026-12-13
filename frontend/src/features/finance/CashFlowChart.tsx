@@ -18,7 +18,7 @@ export function liquiditySummary(periods: readonly BalancePeriod[]) {
   return { first: first<0?null:periods[first].month, maximum:max, peak:peak<0?null:periods[peak].month,
     months:deficits.filter(v=>v>0).length, recovery:finalRecovery, firstRecovery:recover<0?null:periods[recover].month };
 }
-function ticks(min: number, max: number) {
+export function axisTicks(min: number, max: number) {
   const raw=(max-min || 1)/4, power=10**Math.floor(Math.log10(raw));
   const step=[1,2,2.5,5,10].map(v=>v*power).find(v=>v>=raw) ?? raw;
   const lo=Math.floor(min/step)*step, hi=Math.ceil(max/step)*step;
@@ -38,7 +38,7 @@ export function CashFlowChart({ periods, selectedMonth, onSelect, reference, lab
   const matched=reference && reference.periods.length===periods.length && reference.periods.every((p,i)=>p.month===periods[i].month && safe(p)) ? reference.periods.map(value) : null;
   const other=matched && matched.some((v,i)=>v!==values[i]) ? matched : null;
   const combined=other ? [...values,...other] : values;
-  const grid=ticks(Math.min(0,...combined),Math.max(0,...combined,combined.every(v=>v===0)?1e8:1));
+  const grid=axisTicks(Math.min(0,...combined),Math.max(0,...combined,combined.every(v=>v===0)?1e8:1));
   const lo=grid[0], hi=grid.at(-1)!;
   const y=(v:number)=>T+(hi-v)/(hi-lo || 1)*(H-T-B);
   const x=(i:number)=>L+(periods.length===1 ? (W-L-R)/2 : i*(W-L-R)/(periods.length-1));

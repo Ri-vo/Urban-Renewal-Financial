@@ -518,7 +518,6 @@ export function useAtlasLayers(
       <span key={label}><i style={{ background: zoningColor(label), opacity: .55 }} />{label}</span>),
     ...keys.slice(1).flatMap((key, i) => plans[i + 1]?.geometry.features.length
       ? [<span key={key}><i style={{ background: ['#476e86', '#a16b44', '#805d83'][i] }} />{planningLayers[key]}</span>] : []),
-    ...(displayedBuilding?.geometry.features.length ? [<span key="building"><i style={{ background: '#766d63', opacity: .55 }} />건물 윤곽</span>] : []),
   ];
   const refreshing = requests.some(request => request.data === undefined && request.previous) || (building === undefined && displayedBuilding);
 

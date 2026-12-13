@@ -123,3 +123,38 @@
 .d11-studio .d11-field-actions{justify-items:end;gap:6px}
 .d11-studio .d11-legal-note{font-size:13px}
 @media(max-width:760px){.d11-studio .d11-field{grid-template-columns:minmax(0,1fr) auto;gap:10px}.d11-studio .d11-field__name{grid-column:1/-1}}
+
+/* Compact production review. Override shared button chrome only in this workspace. */
+.d13-app.d13-product.d11-app.d11-studio .d11-perspectives{gap:22px;margin:0 0 14px;flex-wrap:wrap}
+.d13-app.d13-product.d11-app.d11-studio .d11-perspectives>button{appearance:none;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:10px 3px;min-height:40px;font-size:14px;color:var(--muted)}
+.d13-app.d13-product.d11-app.d11-studio .d11-perspectives>button[aria-current=page]{border-bottom-color:var(--ink);color:var(--ink);font-weight:700}
+.d13-app.d13-product.d11-app.d11-studio .d11-perspectives>button:hover{background:transparent;color:var(--ink)}
+.d11-studio .d11-heading{margin-bottom:14px}
+.d13-app.d13-product.d11-app.d11-studio .d11-board{padding:20px 22px}
+.d13-app.d13-product.d11-app.d11-studio .d11-board>h2{font-size:19px;font-weight:650;margin:0 0 14px;line-height:1.4}
+.d13-app.d13-product.d11-app.d11-studio .d11-field{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(100px,auto);align-items:center;gap:14px;padding:11px 0;min-height:54px}
+.d13-app.d13-product.d11-app.d11-studio .d11-field .d11-field__name h3{font-size:14px;font-weight:600;line-height:1.4;margin:0}
+.d13-app.d13-product.d11-app.d11-studio .d11-field__value{text-align:right;min-width:0;overflow-wrap:anywhere}
+.d13-app.d13-product.d11-app.d11-studio .d11-field__value>strong{font-size:15px;margin:0;font-weight:650;display:inline-block}
+.d11-studio .d11-field__value .d13-badge{margin-left:7px}
+.d11-studio .d11-muted-value{color:var(--muted);font-weight:500!important}
+.d11-studio .d11-field-icon{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;background:var(--surface-alt);border-radius:6px;color:var(--muted)}
+.d11-studio .d11-field-icon svg{width:17px;height:17px}
+.d13-app.d13-product.d11-app.d11-studio button.d11-evidence-action{background:transparent;border:0;border-radius:4px;box-shadow:none;color:var(--muted);text-decoration:none;padding:5px 3px;min-height:32px;font-size:12px;gap:5px}
+.d13-app.d13-product.d11-app.d11-studio button.d11-evidence-action:hover{background:var(--surface-alt);color:var(--ink)}
+.d11-studio .d11-field-actions{gap:0}
+.d11-studio .d11-recalculate{padding:9px 12px;margin:0 0 12px;font-size:13px}
+.d13-app.d13-product.d11-app.d11-studio .d11-recalculate .d11-primary{background:var(--ink);color:var(--canvas);border:1px solid var(--ink);border-radius:5px;min-height:32px;padding:5px 10px;font-size:12px}
+.d11-studio .d11-feature{margin:0 0 16px}
+.d11-studio .d11-feature-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}
+.d13-app.d13-product.d11-app.d11-studio .d11-feature-heading h3,.d13-app.d13-product.d11-app.d11-studio .d11-group-label{font-size:14px;font-weight:600;margin:0}
+.d11-studio .d11-group-label{padding:8px 0}
+.d11-studio .d11-highlight{padding:15px;background:var(--surface-alt);border-radius:6px;min-width:0;overflow-wrap:anywhere}
+.d11-studio .d11-highlight>span,.d11-studio .d11-highlight small{font-size:12px;color:var(--muted);display:block}
+.d11-studio .d11-highlight strong{display:block;font-size:18px;font-weight:650;margin:4px 0}
+.d11-studio .d11-stage-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.d11-studio .d11-contract-fact{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.d11-studio .d11-contract-fact small{margin-left:auto}
+.d11-studio .d11-board>p.d11-legal-note{margin:12px 0 0;font-size:12px;color:var(--muted)}
+.d11-studio .d11-sim-output>strong{font-size:20px}
+@media(max-width:760px){.d13-app.d13-product.d11-app.d11-studio .d11-field{grid-template-columns:minmax(0,1fr) auto;gap:8px}.d11-studio .d11-field__name{grid-column:1/-1}.d11-studio .d11-field__value{text-align:left}.d11-studio .d11-stage-summary{grid-template-columns:1fr}}

@@ -5,20 +5,18 @@ import { StatusBadge } from '../../shared/ui/StatusBadge';
 import { CashFlowTable } from '../finance/FinanceResults';
 import { exactWon } from '../finance/money-format';
 import { ContributionSimulationCard } from './ContributionSimulationCard';
-import { viewMeta, type View } from './model';
+import type { View } from './model';
 import { isCurrentSimulationReply, type ContributionSimulationReply } from './simulation-contract';
 import { studioD11 } from './studio-model';
 
 const views: View[] = ['project', 'association', 'contractor', 'stage'];
 const labels: Record<View, string> = { project: '사업 수지', association: '조합·권리', contractor: '시공사', stage: '추진 현황' };
 const headings: Record<View, string> = { project: '사업 수지 검토', association: '조합 권리 및 분담금 검토', contractor: '시공사 계약 검토', stage: '사업 추진 현황' };
-const descriptions: Record<string, string> = {
-  F04: '일반분양 수입 계정의 산정 금액',
-  F05: '사업시행자 관점의 직접공사비 추정액',
-  F06: '사업 기간 중 최대 월말 자금 부족액',
-  F03: '개발 계획의 건축연면적 및 확인된 계획 물량',
+const rowLabels: Record<string, string> = {
+  F04: '일반분양 수입', F05: '직접공사비', F06: '최대 월말 자금 부족액', F03: '개발 계획 물량',
+  F08: '종후자산 추산·평가액', F09: '공식 비례율', F12: '도급 계약금액 / 공사비',
 };
-const rowLabels: Record<string, string> = { F04: '일반분양 수입', F05: '직접공사비', F06: '월말 자금 부족액', F03: '개발 계획 물량' };
+const icons: Record<string, string> = { F04: 'M3 18V11h4v7m3 0V6h4v12m3 0V3h4v15M2 21h20', F05: 'M3 21h18M7 21V3h3v18M3 7h18M16 7v7h3v-3', F06: 'M3 5h18v14H3zM7 9l3 6 2-4 2 4 3-6M6 12h12', F03: 'm12 3 10 6-10 6L2 9zM2 13l10 6 10-6M2 17l10 6 10-6' };
 
 export function Redevelopment({
   session,
@@ -45,7 +43,17 @@ export function Redevelopment({
   const staleRows = visibleRows.filter(row => row.state.status === '이전 판본');
   const showRecalculation = task === 'project' && staleRows.length > 0 &&
     staleRows.every(row => row.state.note === '현재 조건으로 다시 계산하세요.');
-  const calculationBusy = pendingInput;
+  const simulationRow = visibleRows.find(row => row.id === 'F10');
+  const contractRow = visibleRows.find(row => row.id === 'F12');
+  const stageFacts = visibleRows.find(row => row.id === 'F02')?.state.evidence ?? [];
+  const stageSummary = [
+    { label: '사업 유형', facts: stageFacts.filter(f => /사업.?유형/.test(f.label)) },
+    { label: '사업 단계', facts: stageFacts.filter(f => /사업.?단계|추진.?단계/.test(f.label)) },
+  ];
+  const listRows = visibleRows.filter(row => row.id !== 'F10' && row.id !== 'F12');
+  function displayValue(row: typeof visibleRows[number]) {
+    return row.state.status === '미확인' ? '미확인' : row.state.status === '이전 판본' && showRecalculation ? '—' : row.state.text;
+  }
   const contextKey = JSON.stringify([session?.session_id, session?.event_version, session?.view.snapshot_id,
     session?.view.request_sequence, session?.view.calculation_state, pendingInput]);
   const evidenceIsCurrent = item?.context === contextKey;
@@ -106,48 +114,54 @@ export function Redevelopment({
       </button>)}</nav>
     <div className="d11-workspace">
       <section className="d11-board" aria-label={labels[task]}>
-        <h2>{headings[task]}</h2><p>{task === 'project' ? '사업시행자 관점의 주요 수입 및 비용을 확인합니다.' : viewMeta[task].intro}</p>
+        <h2>{headings[task]}</h2>
         {showRecalculation && <div className="d11-recalculate" role="status">
-          <div><strong>{calculationBusy ? '현재 산정 조건을 확인하세요.' : '현재 조건으로 재산정이 필요합니다.'}</strong>
-            <p>산정 조건을 확인하고 사업 수지를 다시 산정하세요.</p></div>
+          <span>현재 조건으로 재산정이 필요합니다.</span>
           {onOpenCalculation && <button type="button" className="d11-primary" onClick={onOpenCalculation}>산정 조건 확인 ↗</button>}
         </div>}
-        {(task === 'association' || task === 'stage') && <p className="d11-legal-note">공식 적용성·권리 판정은 전문가와 원문으로 별도 확인합니다.</p>}
-        <div className="d11-field-list">
-          {[...visibleRows.filter(row => row.primary), ...visibleRows.filter(row => !row.primary)].map(row =>
+        {simulationRow && <section className="d11-feature">
+          <div className="d11-feature-heading"><h3>권리가액·분담금 시뮬레이션</h3>
+            <button type="button" className="d11-link d11-evidence-action" onClick={event => open(event.currentTarget, simulationRow.id)}>상세 근거 <span aria-hidden="true">›</span></button>
+          </div>
+          <ContributionSimulationCard session={session} pendingInput={pendingInput} fallbackStatus={simulationRow.state.status}
+            fallbackNote={simulationRow.state.note} api={api} onReplyChange={setSimReply}/>
+          {simulationRow.state.status === '이전 판본' && onOpenCalculation && <button type="button" className="d11-link d11-evidence-action" onClick={onOpenCalculation}>산정 조건 확인 ↗</button>}
+        </section>}
+        {contractRow && <section className="d11-feature">
+          <div className="d11-feature-heading"><h3>도급 계약금액 / 공사비</h3>
+            <button type="button" className="d11-link d11-evidence-action" onClick={event => open(event.currentTarget, contractRow.id)}>상세 근거 <span aria-hidden="true">›</span></button>
+          </div>
+          <div className="d11-highlight"><strong>{displayValue(contractRow)}</strong>
+            {contractRow.state.status !== '미확인' && <StatusBadge label={contractRow.state.status}/>}
+            {contractRow.state.evidence?.filter(fact => fact.value).map(fact => <div key={fact.key} className="d11-contract-fact"><span>{fact.label}</span><b>{fact.value}</b><small>{fact.status}{fact.asOf ? ' · ' + fact.asOf : ''}</small></div>)}
+          </div>
+        </section>}
+        {task === 'stage' && <div className="d11-stage-summary">{stageSummary.map(metric => <div className="d11-highlight" key={metric.label}>
+          <span>{metric.label}</span>
+          {metric.facts.length ? metric.facts.map(fact => <div key={fact.key}><strong>{fact.value ?? '미확인'}</strong><small>{fact.status}{fact.asOf ? ' · ' + fact.asOf : ''}</small></div>) : <strong>미확인</strong>}
+        </div>)}</div>}
+        {task === 'association' && <h3 className="d11-group-label">공식 자료</h3>}
+        {listRows.length > 0 && <div className="d11-field-list">
+          {[...listRows.filter(row => row.primary), ...listRows.filter(row => !row.primary)].map(row =>
             <div key={row.id} className="d11-field" data-priority={row.primary ? 'primary' : 'supporting'}>
-              <div className="d11-field__name"><h3>{rowLabels[row.id] ?? row.label}{row.id === 'F05' && <span className="d11-estimate">추정</span>}</h3>
-                {descriptions[row.id] && <p>{descriptions[row.id]}</p>}</div>
+              <div className="d11-field__name"><h3>
+                {icons[row.id] && <span className="d11-field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={icons[row.id]}/></svg></span>}
+                {rowLabels[row.id] ?? row.label}{row.id === 'F05' && <span className="d11-estimate">추정</span>}</h3></div>
               <div className="d11-field__value">
-                {row.id === 'F10' ? (
-                  <ContributionSimulationCard
-                    session={session}
-                    pendingInput={pendingInput}
-                    fallbackStatus={row.state.status}
-                    fallbackNote={row.state.note}
-                    api={api}
-                    onReplyChange={setSimReply}
-                  />
-                ) : (
-                  <>
-                    {showRecalculation && row.state.status === '이전 판본' ? <strong aria-label="재산정 필요">—</strong> : <>
-                      <strong>{row.state.text}</strong><StatusBadge label={row.state.status}/>
-                      <p>{row.state.note}</p>
-                    </>}
-                    {(row.id === 'F03' || (row.state.evidence?.length ?? 0) > 1) && row.state.evidence?.slice(0, row.id === 'F11' ? 2 : 1).map(fact =>
-                      <p key={fact.key}>{fact.label}{fact.value ? ` · ${fact.value}` : ''} · {fact.status}</p>)}
-
-                  </>
-                )}
+                <strong className={row.state.status === '미확인' || row.state.status === '이전 판본' ? 'd11-muted-value' : undefined}>{displayValue(row)}</strong>
+                {row.state.status !== '미확인' && !(showRecalculation && row.state.status === '이전 판본') && <StatusBadge label={row.state.status}/>}
+                {row.id === 'F02' && row.state.evidence?.filter(fact => !stageSummary.some(metric => metric.facts.includes(fact))).map(fact =>
+                  <p key={fact.key}>{fact.label}{fact.value ? ` · ${fact.value}` : ''} · {fact.status}</p>)}
               </div>
               <div className="d11-field-actions">
-                <button type="button" className="d11-link" aria-label={`${rowLabels[row.id] ?? row.label} 근거 보기`}
-                  onClick={event => open(event.currentTarget, row.id)}>상세 근거</button>
-                {row.id === 'F05' && <button type="button" className="d11-link"
+                <button type="button" className="d11-link d11-evidence-action" aria-label={`${rowLabels[row.id] ?? row.label} 근거 보기`}
+                  onClick={event => open(event.currentTarget, row.id)}>상세 근거 <span aria-hidden="true">›</span></button>
+                {row.id === 'F05' && <button type="button" className="d11-link d11-evidence-action"
                   onClick={event => open(event.currentTarget, row.id, true)}>도급 계약 정보 ↗</button>}
               </div>
             </div>)}
-        </div>
+        </div>}
+        {(task === 'association' || task === 'stage') && <p className="d11-legal-note">공식 적용성·권리 판정은 전문가와 원문으로 별도 확인합니다.</p>}
       </section>
 
     </div>

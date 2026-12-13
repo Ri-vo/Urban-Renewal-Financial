@@ -259,7 +259,7 @@ _FIXED_RE = re.compile(
     re.IGNORECASE,
 )
 _CHANGE_VERB_RE = re.compile(
-    r'(?:으로|로)\s*(?:바꿔|바꿨|바꾸|변경해|변경할|변경했|조정|올리|올렸|낮추|낮췄|줄이|줄였|늘리|늘렸|설정)',
+    r'(?:으로|로)\s*(?:바꿔|바꿨|바꾸|변경해|변경할|변경했|변경하|조정|올리|올렸|낮추|낮췄|줄이|줄였|늘리|늘렸|설정)',
 )
 _ECONOMIC_CHANGE_RE = re.compile(
     r'공사비|도급비|분양가|매각가|금리|이자율|공사기간|공기|일정|분양\s*시기|착공|준공|'
@@ -377,6 +377,129 @@ def _infer_condition_fields(quote):
     return fields
 
 
+_STRICT_FIXED_RE = re.compile(
+    r'그대로|유지|고정|변동\s*없이|바꾸지\s*않|변경\s*없이|\bunchanged\b|\bfixed\b|\bkeep\b',
+    re.IGNORECASE,
+)
+_FIXED_FIELD_PATTERNS = (
+    ('sale_price', r'(?:일반\s*)?분양가|매각가|sale\s*price'),
+    ('construction_cost', r'공사비|도급비|construction\s*(?:cost|rate)'),
+    ('construction_duration', r'공사\s*기간|공기|construction\s*duration'),
+    ('general_sale_units', r'일반\s*분양(?!가)|general\s*sale\s*units?'),
+    ('total_units', r'총\s*세대\s*수?|전체\s*세대\s*수?|total\s*units'),
+    ('assumed_total_gfa_m2', r'총?\s*연면적|gross\s*floor\s*area|\bgfa\b'),
+    ('interest_rate', r'금리|이자율|interest\s*rate'),
+    ('schedule', r'일정|분양\s*시기|schedule'),
+    ('housing_units', r'주택형\s*배분|평형\s*배분|housing\s*units'),
+)
+_RANGE_RE = re.compile(r'부터|까지|~|간격|\bto\b|\bfrom\b', re.IGNORECASE)
+
+
+def _extract_implied_fixed_fields(source_quotes):
+    """Detect unambiguous fixed-current-value clauses in source_quotes even if omitted from conditions."""
+    found = []
+    for quote in source_quotes or ():
+        for field, pat in _FIXED_FIELD_PATTERNS:
+            m = re.search(
+                rf'(?:{pat})[^.,;?!0-9]{{0,18}}(?:그대로|유지|고정|변동\s*없이|바꾸지\s*않|변경\s*없이)',
+                quote,
+                re.IGNORECASE,
+            )
+            if m and not _CHANGE_VERB_RE.search(m.group(0)) and field not in found:
+                found.append(field)
+    return found
+
+
+def _parse_krw_amount(quote):
+    """Parse a single straightforward Korean KRW amount (returns int or None)."""
+    if _RANGE_RE.search(quote):
+        return None
+    if re.search(r'평당|㎡\s*당|m²\s*당|m2\s*당|per\s*pyeong', quote, re.IGNORECASE):
+        return None
+    # e.g. "9억 5천만원", "9억 5000만원", "9억 5,000만원"
+    m = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*억\s*(?:([0-9][0-9,]*)\s*(천\s*)?만\s*원?|원)?', quote)
+    if len(m) == 1:
+        eok, man, cheon = m[0]
+        total = Decimal(eok.replace(',', '')) * Decimal(100_000_000)
+        if man:
+            total += Decimal(man.replace(',', '')) * (Decimal(10_000_000) if cheon else Decimal(10_000))
+        if total == total.to_integral_value():
+            return int(total)
+        return None
+    if len(m) > 1:
+        return None
+    m_man = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*만\s*원', quote)
+    if len(m_man) == 1:
+        total = Decimal(m_man[0].replace(',', '')) * Decimal(10_000)
+        return int(total) if total == total.to_integral_value() else None
+    return None
+
+
+def _has_conflict_for_fixed(intent, field):
+    path = intent['path']
+    if path == 'preliminary':
+        dev = intent.get('conditions') or {}
+        fixed_vals = intent.get('fixed_values') or {}
+        if field in dev or field in fixed_vals or (field == 'general_sale' and 'general_sale_units' in fixed_vals):
+            return True
+        if field in ('assumed_far_percent', 'assumed_far_gfa_m2') and (
+                'assumed_far_percent' in dev or 'assumed_far_gfa_m2' in dev):
+            return True
+        return False
+    if field in (intent.get('allowed_variables') or []):
+        return True
+    grid = intent.get('search_bounds') or {}
+    scenarios = intent.get('alternatives') or []
+    if field == 'construction_cost' and (
+            {'construction_rate_krw_m2', 'construction_total_krw'} & (intent.keys() | grid.keys())):
+        return True
+    if field == 'sale_price' and ('sale_price_krw' in intent or 'sale_price_krw' in grid or 'lower' in intent):
+        return True
+    if field == 'interest_rate' and any(x.get('kind') == 'interest_rate' for x in scenarios):
+        return True
+    if field in ('schedule', 'construction_duration') and any(x.get('kind') != 'interest_rate' for x in scenarios):
+        return True
+    return False
+
+
+def _bind_simple_fixed(intent, conditions, source_quotes):
+    """Deterministically bind unambiguous, supported, non-conflicting fixed-current-value conditions."""
+    path = intent['path']
+    if path not in ('preliminary', 'diagnose', 'adjust'):
+        return intent
+    candidates = []
+    for quote in conditions or ():
+        if _is_fixed_quote(quote) and not re.search(r'[0-9]', quote):
+            fields = _infer_condition_fields(quote)
+            if len(fields) == 1 and fields[0] not in candidates:
+                candidates.append(fields[0])
+    for field in _extract_implied_fixed_fields(source_quotes):
+        if field not in candidates:
+            candidates.append(field)
+    if not candidates:
+        return intent
+    if path == 'preliminary':
+        from .preliminary import CONDITIONS as supported
+        mapped = [{'general_sale_units': 'general_sale'}.get(f, f) for f in candidates]
+    else:
+        from .economics import FIXABLE as supported
+        mapped = candidates
+    fixed = list(intent.get('fixed') or [])
+    fixed_values = intent.get('fixed_values') or {}
+    changed = False
+    for field in mapped:
+        wire = 'general_sale_units' if field == 'general_sale' else field
+        if field not in supported or field in fixed or wire in fixed_values:
+            continue
+        if _has_conflict_for_fixed(intent, field):
+            continue
+        fixed.append(field)
+        changed = True
+    if changed:
+        intent = dict(intent, fixed=fixed)
+    return intent
+
+
 def _is_fixed_quote(quote):
     if not _FIXED_RE.search(quote):
         return False
@@ -385,10 +508,11 @@ def _is_fixed_quote(quote):
     return True
 
 
-def _verify_conditions(intent, conditions):
-    if not conditions:
-        return None
+def _verify_conditions(intent, conditions, source_quotes=()):
     path = intent['path']
+    implied_fixed = _extract_implied_fixed_fields(source_quotes)
+    if not conditions and not implied_fixed:
+        return None
     if path in ('review', 'comparables', 'evidence'):
         return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
     fixed = intent.get('fixed', [])
@@ -397,7 +521,31 @@ def _verify_conditions(intent, conditions):
     grid = intent.get('search_bounds') or {}
     scenarios = intent.get('alternatives') or []
 
+    # C1 safeguard: explicit fixed-current-value clauses in source_quotes must not be silently dropped.
+    if implied_fixed:
+        if path == 'preliminary':
+            from .preliminary import CONDITIONS as supported_fixed
+            mapped_implied = [{'general_sale_units': 'general_sale'}.get(f, f) for f in implied_fixed]
+        else:
+            from .economics import FIXABLE as supported_fixed
+            mapped_implied = implied_fixed
+        for field in mapped_implied:
+            if field not in supported_fixed:
+                return dict(disposition='unsupported', reason='fixed_condition_binding_not_supported')
+            wire = 'general_sale_units' if field == 'general_sale' else field
+            if field not in fixed and wire not in fixed_values:
+                raise _bad()
+
+    # Expand compound quotes that combine an explicit change clause and a fixed clause in one string.
+    expanded_conditions = []
     for quote in conditions:
+        if _CHANGE_VERB_RE.search(quote) and _STRICT_FIXED_RE.search(quote):
+            parts = [p.strip() for p in re.split(r'(?<=[하두]고)\s+|,\s*', quote) if p.strip()]
+            expanded_conditions.extend(parts if len(parts) > 1 else [quote])
+        else:
+            expanded_conditions.append(quote)
+
+    for quote in expanded_conditions:
         fields = _infer_condition_fields(quote)
         if _is_fixed_quote(quote):
             numbers = re.findall(r'(?<![\w.+-])[0-9][0-9,]*(?![0-9.,])', quote)
@@ -464,28 +612,55 @@ def _verify_conditions(intent, conditions):
         if 'assumed_far_percent' in fields:
             if path != 'preliminary' or 'assumed_far_percent' not in dev_conditions:
                 raise _bad()
+            pcts = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
+            if len(pcts) == 1:
+                try:
+                    if Decimal(dev_conditions['assumed_far_percent']) != Decimal(pcts[0].replace(',', '')):
+                        raise _bad()
+                except (InvalidOperation, TypeError):
+                    raise _bad() from None
             verified = True
 
         if 'assumed_bcr_percent' in fields:
             if path != 'preliminary' or 'assumed_bcr_percent' not in dev_conditions:
                 raise _bad()
+            pcts = re.findall(r'([0-9][0-9,]*(?:\.[0-9]+)?)\s*(?:%|퍼센트)', quote)
+            if len(pcts) == 1:
+                try:
+                    if Decimal(dev_conditions['assumed_bcr_percent']) != Decimal(pcts[0].replace(',', '')):
+                        raise _bad()
+                except (InvalidOperation, TypeError):
+                    raise _bad() from None
             verified = True
 
         if path == 'preliminary':
-            for field, dev_key in (('total_units', 'total_units'), ('general_sale_units', 'general_sale'),
-                                   ('member_including_reserved', 'member_including_reserved'), ('rental', 'rental')):
-                if field in fields:
-                    if dev_key not in dev_conditions:
+            unit_pairs = [('total_units', 'total_units'), ('general_sale_units', 'general_sale'),
+                          ('member_including_reserved', 'member_including_reserved'), ('rental', 'rental')]
+            matched_units = [(f, k) for f, k in unit_pairs if f in fields]
+            unit_nums = re.findall(r'([0-9][0-9,]*)\s*세대', quote)
+            for field, dev_key in matched_units:
+                if dev_key not in dev_conditions:
+                    raise _bad()
+                if len(matched_units) == 1 and len(unit_nums) == 1:
+                    if dev_conditions[dev_key] != int(unit_nums[0].replace(',', '')):
                         raise _bad()
-                    verified = True
+                verified = True
         else:
             if 'construction_cost' in fields and not rate_match:
                 if not ({'construction_total_krw', 'construction_rate_krw_m2'} & (intent.keys() | grid.keys())):
                     raise _bad()
+                expected_krw = _parse_krw_amount(quote)
+                if expected_krw is not None and 'construction_total_krw' in intent:
+                    if intent['construction_total_krw'] != str(expected_krw):
+                        raise _bad()
                 verified = True
             if 'sale_price' in fields:
                 if not ('sale_price_krw' in intent or 'sale_price_krw' in grid or 'lower' in intent):
                     raise _bad()
+                expected_krw = _parse_krw_amount(quote)
+                if expected_krw is not None and 'sale_price_krw' in intent:
+                    if intent['sale_price_krw'] != str(expected_krw):
+                        raise _bad()
                 verified = True
             if 'interest_rate' in fields:
                 if not any(x.get('kind') == 'interest_rate' for x in scenarios):
@@ -497,12 +672,19 @@ def _verify_conditions(intent, conditions):
                 verified = True
 
         if not verified:
-            has_any_param = bool(
-                dev_conditions or fixed or fixed_values or grid or scenarios
-                or set(intent) & {'goal', 'goals', 'sale_price_krw', 'construction_total_krw',
-                                  'construction_rate_krw_m2', 'lower', 'housing_type', 'price_row_id'}
-            )
-            if not has_any_param:
+            # C2 safeguard: only allow legitimate goal, search-bound/allowed-variable, or selector quotes.
+            if (set(intent) & {'goal', 'goals'}
+                    and re.search(r'이상|이하|목표|달성|충당|마진|자금|부족|>=|<=|%', quote)):
+                verified = True
+            elif ((grid or intent.get('allowed_variables'))
+                    and re.search(r'범위|간격|부터|까지|허용|조정\s*가능', quote)):
+                verified = True
+            elif (set(intent) & {'housing_type', 'price_row_id'}
+                    and (re.search(r'주택형|타입|층|평형', quote)
+                         or (intent.get('housing_type') and intent['housing_type'] in quote)
+                         or (intent.get('price_row_id') and intent['price_row_id'] in quote))):
+                verified = True
+            if not verified:
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
     return None
 
@@ -560,7 +742,7 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
     if 'price_row_id' in intent and intent['price_row_id'] not in message:
         raise _bad()
 
-    condition_outcome = _verify_conditions(intent, conditions)
+    condition_outcome = _verify_conditions(intent, conditions, (q or {}).get('source_quotes', ()))
     if condition_outcome is not None:
         return condition_outcome
 
@@ -664,9 +846,9 @@ def _extract_inputs(path, scope, task, evidence_fields, *, context=None, clarifi
         text = ' '.join([task.get('query', ''), *task.get('source_quotes', [])])
         if not re.search(r'[0-9]|분양가|공사비|금리|일정|목표|달성|고정|유지|그대로', text):
             return {}
-    if path == 'diagnose' and scope == 'candidate' and not task.get('conditions') and not answer:
+    if path == 'diagnose' and scope in ('candidate', 'alternative') and not task.get('conditions') and not answer:
         text = ' '.join([task.get('query', ''), *task.get('source_quotes', [])])
-        if not re.search(r'[0-9]|목표|달성|고정|유지|그대로', text):
+        if not re.search(r'[0-9]|첫\s*번|두\s*번|세\s*번|네\s*번|목표|달성|고정|유지|그대로', text):
             return {}
 
     key = f'review_{scope}' if path == 'review' else path
@@ -719,6 +901,7 @@ def route_task(message, task, evidence_fields, *, context=None, clarification=No
     intent = dict(extracted, path=path)
     if scope:
         intent['result_scope'] = scope
+    intent = _bind_simple_fixed(intent, task.get('conditions', []), task.get('source_quotes', ()))
     try:
         return _validate_route(
             dict(disposition='routable', intent=intent, clarification=''),

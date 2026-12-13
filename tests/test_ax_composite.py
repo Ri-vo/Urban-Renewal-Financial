@@ -176,3 +176,171 @@ def test_clarification_extracts_only_selector_and_preserves_confirmed_intent(mon
         'housing_type': '59A',
         'floor': '2',
     }
+
+
+def test_c1_fixed_condition_omitted_from_decomposition_is_caught_via_source_quotes():
+    q = dict(
+        id='q1',
+        source_quotes=['일반분양가는 현재 그대로 두고 ㎡당 공사비를 260만원으로 바꿔 줘'],
+        conditions=['㎡당 공사비를 260만원으로'],
+    )
+    # Missing fixed=['sale_price'] must be rejected even though decomposition omitted it from conditions.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'}),
+            q, q['conditions'], '', set(),
+        )
+    ok = query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000', 'fixed': ['sale_price']}),
+        q, q['conditions'], '', set(),
+    )
+    assert ok['disposition'] == 'routable'
+
+
+def test_c2_unverified_condition_blocked_even_with_other_valid_param():
+    q = dict(id='q1', conditions=['㎡당 공사비를 260만원으로', '법인세율 25% 적용'])
+    res = query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'}),
+        q, q['conditions'], '', set(),
+    )
+    assert res == dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
+
+    # Legitimate goal condition alongside a valid parameter still passes.
+    q_goal = dict(id='q1', conditions=['㎡당 공사비를 260만원으로', '공사비 충당률 100% 이상'])
+    ok = query._validate_route(
+        route_resp('routable', {
+            'path': 'diagnose',
+            'construction_rate_krw_m2': '2600000',
+            'goal': {'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                     'value': {'numerator': '1', 'denominator': '1'}},
+        }),
+        q_goal, q_goal['conditions'], '', set(),
+    )
+    assert ok['disposition'] == 'routable'
+
+
+def test_c3_numerical_value_verification_for_units_ratios_and_krw():
+    # Dwelling count mismatch rejected; exact match accepted.
+    q_units = dict(id='q1', conditions=['총세대수를 1,000세대로'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'preliminary', 'conditions': {'total_units': 900}}),
+            q_units, q_units['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'preliminary', 'conditions': {'total_units': 1000}}),
+        q_units, q_units['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    # FAR percent mismatch rejected; exact match accepted.
+    q_far = dict(id='q1', conditions=['용적률 280%로 변경'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'preliminary', 'conditions': {'assumed_far_percent': '250'}}),
+            q_far, q_far['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'preliminary', 'conditions': {'assumed_far_percent': '280'}}),
+        q_far, q_far['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    # Total construction cost and sale price mismatch rejected; exact match accepted.
+    q_cost = dict(id='q1', conditions=['총 공사비 4,000억원'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'construction_total_krw': '350000000000'}),
+            q_cost, q_cost['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_total_krw': '400000000000'}),
+        q_cost, q_cost['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    q_price = dict(id='q1', conditions=['일반분양가를 9억 5천만원으로 변경'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'housing_type': 'S60', 'sale_price_krw': '900000000'}),
+            q_price, q_price['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'housing_type': 'S60', 'sale_price_krw': '950000000'}),
+        q_price, q_price['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+
+def test_c4_implicit_active_alternative_skips_index_extraction(monkeypatch):
+    calls = []
+
+    def generate(*args, **kwargs):
+        calls.append(args)
+        return dict(disposition='routable', path='diagnose', result_scope='alternative', clarification='')
+
+    monkeypatch.setattr(query, 'generate_json', generate)
+    task = dict(id='q1', query='방금 검토한 대안의 위험과 조합 부담 조회',
+                source_quotes=['방금 검토한 대안의 위험과 조합 부담을 다시 보여 줘'],
+                conditions=[], depends_on=[])
+    routed = query.route_task(task['source_quotes'][0], task, set())
+    assert len(calls) == 1
+    assert routed == dict(disposition='routable', intent={'path': 'diagnose', 'result_scope': 'alternative'})
+
+    # Invalid explicit alternative_index=0 is still rejected (never normalized).
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'result_scope': 'alternative', 'alternative_index': 0}),
+            task, [], '', set(),
+        )
+
+
+def test_c5_deterministic_binding_of_simple_fixed_condition_without_overriding_conflicts(monkeypatch):
+    responses = [
+        dict(disposition='routable', path='diagnose', result_scope=None, clarification=''),
+        dict(sale_price_krw='950000000'),
+    ]
+    idx = {'i': 0}
+
+    def generate(*args, **kwargs):
+        out = responses[idx['i']]
+        idx['i'] += 1
+        return out
+
+    monkeypatch.setattr(query, 'generate_json', generate)
+    task = dict(
+        id='q1',
+        query='일반분양가 변경 및 공사비 유지 검토',
+        source_quotes=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고 경제성 검토해 줘'],
+        conditions=['일반분양가를 9억 5천만원으로 변경', '공사비는 그대로 두고'],
+        depends_on=[],
+    )
+    routed = query.route_task(task['source_quotes'][0], task, set())
+    # Bound fixed=['construction_cost'] deterministically, then asks for missing housing_type.
+    assert routed['disposition'] == 'ambiguous'
+    assert routed['reason'] == 'ax_housing_type_required'
+    assert routed['intent'] == {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed': ['construction_cost']}
+
+    # Compound condition string combining explicit sale price change + fixed construction cost.
+    compound_task = dict(
+        id='q1',
+        query='일반분양가 변경 검토',
+        source_quotes=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고 경제성 검토해 줘'],
+        conditions=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고'],
+        depends_on=[],
+    )
+    bound = query._bind_simple_fixed(
+        {'path': 'diagnose', 'sale_price_krw': '950000000'},
+        compound_task['conditions'],
+        compound_task['source_quotes'],
+    )
+    assert bound == {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed': ['construction_cost']}
+    validated = query._validate_route(
+        route_resp('routable', bound), compound_task, compound_task['conditions'], '', set(),
+    )
+    assert validated['disposition'] == 'ambiguous'
+    assert validated['reason'] == 'ax_housing_type_required'
+
+    # Conflicting explicit construction cost must NOT be silently fixed.
+    conflicting = query._bind_simple_fixed(
+        {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'},
+        ['공사비는 그대로 두고'],
+        ['공사비는 그대로 두고 ㎡당 260만원으로 바꿔 줘'],
+    )
+    assert 'fixed' not in conflicting

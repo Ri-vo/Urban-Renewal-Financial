@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
 import { z } from 'zod';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
@@ -155,7 +156,6 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const request = session.view.request;
   const current = projectFinance.safeParse(request).data;
   const [explicitAreaDraft, setExplicitAreaDraft] = useState('');
-  const localGfaHelpId = useId();
   if (!current) return <p>자금조달 조건 입력을 불러올 수 없습니다.</p>;
   const appliedCost = current.scenario.construction_rate_krw_m2;
   const p33Total = request.p33_construction_total as { value?: string | number; status?: string } | null | undefined;
@@ -225,14 +225,7 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
         )}
       </div>}
       {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
-        <style>{`
-        .pf-gfa-help > .pf-gfa-help-text { display:none; position:absolute; top:calc(100% + 6px); left:0; z-index:20; width:max-content; max-width:min(280px,70vw); padding:9px 12px; background:#fff; color:#5f5e56; border:1px solid #dedbd5; border-radius:6px; box-shadow:0 4px 12px #26251e15; font-size:12px; font-weight:400; line-height:1.6; white-space:normal; }
-        .pf-gfa-help:hover > .pf-gfa-help-text, .pf-gfa-help:focus > .pf-gfa-help-text { display:block; }
-      `}</style>
-        <span className="pf-gfa-help" tabIndex={0} aria-describedby={formId ? formId + '-gfa-help' : localGfaHelpId} style={{ position: 'relative', cursor: 'help' }}>
-          <strong>총연면적 미입력</strong>
-          <span id={formId ? formId + '-gfa-help' : localGfaHelpId} role="tooltip" className="pf-gfa-help-text">총연면적은 각 층의 바닥면적 합계입니다. 현재 공사비 단가를 곱해 직접공사비를 산정하는 데 필요합니다.</span>
-        </span> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit', font: 'inherit', fontWeight: 600, padding: '8px 12px' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>
+        <strong><RegulationTooltip label="총연면적 미입력" description="총연면적은 각 층의 바닥면적 합계입니다. 현재 공사비 단가를 곱해 직접공사비를 산정하는 데 필요합니다." footnote={null} emphasis /></strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit', font: 'inherit', fontWeight: 600, padding: '8px 12px' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

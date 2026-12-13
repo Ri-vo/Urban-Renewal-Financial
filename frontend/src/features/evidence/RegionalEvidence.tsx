@@ -19,12 +19,33 @@ const regionalStates: Record<string, string> = {
   not_provided: '원천 미제공', ambiguous: '해석 보류', schema_missing: '원천 열 미확인',
 };
 
-export function RegionalEvidence({ project, session, compact = false }: { project: ProjectReview; session?: Session | null; compact?: boolean }) {
+export function RegionalEvidence({ project, session, compact = false, records = false, hideSource = false }: { project: ProjectReview; session?: Session | null; compact?: boolean; records?: boolean; hideSource?: boolean }) {
   const evidence = project.regional_evidence;
   if (!evidence) return null;
   const supply = evidence.assumptions.total_units;
   const far = evidence.assumptions.assumed_far_percent;
   const sourceUrl = evidenceUrl(evidence.source.source_url);
+  if (records) return <section className="peak-reader-group" aria-label="사업 계획 기록">
+    <div className="peak-reader-group-head">
+      <strong>사업 계획 기록</strong>
+      {!hideSource && <span className="peak-reader-muted">
+        {sourceUrl && <a href={sourceUrl} target="_blank" rel="noopener noreferrer">원천 자료 ↗</a>}
+        {sourceUrl && evidence.source.reference_date && ' · '}
+        {evidence.source.reference_date?.replaceAll('-', '.')}
+      </span>}
+    </div>
+    <table className="cv-table peak-reader-compact-table" aria-label="사업 계획 기록">
+      <thead><tr><th scope="col">항목</th><th scope="col">기록 값</th></tr></thead>
+      <tbody>{Object.entries(evidence.fields).map(([key, value]) => <tr key={key}>
+        <th scope="row">{key === 'households' && (value.semantic === 'planned_supply_total' || value.semantic === 'planned_supply') ? '공급 예정 세대수' : regionalLabels[key] ?? key}</th>
+        <td>{value.value == null ? '—' : <>
+          <strong>{display(value.value)}{value.unit === 'm2' ? '㎡' : value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}</strong>
+          {value.semantic && !['planned_supply_total', 'planned_supply'].includes(value.semantic) && <span className="peak-reader-muted"> · {regionalSemantics[value.semantic] ?? value.semantic}</span>}
+          {value.status !== 'observed' && <span className="peak-reader-muted"> · {regionalStates[value.status] ?? value.status}</span>}
+        </>}</td>
+      </tr>)}</tbody>
+    </table>
+  </section>;
   if (compact) return <div className="cv-project-facts"><p>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">원천 자료</a> : '원천 자료 —'}{' · '}{evidence.source.reference_date ?? '—'}</p>
     <dl>{Object.entries(evidence.fields).map(([key, value]) => <div key={key}><dt>{regionalLabels[key] ?? key}</dt><dd>{value.value == null ? '—' : <>{display(value.value)} {value.unit === 'm2' ? '㎡' : value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}{value.semantic && <> · {regionalSemantics[value.semantic] ?? value.semantic}</>}{value.status !== 'observed' && <> · {regionalStates[value.status] ?? value.status}</>}</>}</dd></div>)}</dl></div>;
   const plan = session?.view.request.plan;

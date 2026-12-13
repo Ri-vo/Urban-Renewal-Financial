@@ -479,7 +479,6 @@ export function SpatialStudio({
   if (!hasContractTotal && (basisEdited || farEdited)) preview('construction_basis_area_m2',
     liveBasis);
   const hasPreview = Object.keys(previewValues).length > 0;
-  const hasApplicablePreview = Object.keys(previewValues).some(key => !(deferredSite && key === 'legal_site_area_m2'));
   const quantities = committedRows.map(row => {
     if (!Object.prototype.hasOwnProperty.call(previewValues, row.key)) return row;
     const value = previewValues[row.key];
@@ -516,7 +515,7 @@ export function SpatialStudio({
     } else if (row.incompatibleBasis) {
       deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
     } else if (Object.prototype.hasOwnProperty.call(previewValues, row.key)) {
-      deltaNode = <span className="cv-spatial-missing">{deferredSite && row.key === 'legal_site_area_m2' ? '참고 가정' : '미적용'}</span>;
+      deltaNode = <span className="cv-spatial-missing">{deferredSite && row.key === 'legal_site_area_m2' ? '참고 가정' : '변경값'}</span>;
     } else if (row.delta === null) {
       deltaNode = <span className="cv-spatial-missing">미산정</span>;
     } else if (row.delta === '0') {
@@ -591,18 +590,18 @@ export function SpatialStudio({
         const basisPartial = !hasContractTotal && liveBasis == null && draft.basis === 'total_gfa_m2' && gfaPartial;
         const items: { key: string; label: string; filled: boolean; partial?: boolean; value: ReactNode; action?: ReactNode }[] = [
           { key: 'gfa', label: '총연면적', filled: liveGfa != null, partial: gfaPartial,
-            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{areaEdited ? ' · 미적용' : !usesSubtotal && provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
+            value: liveGfa != null ? <>{formatAreaDisplay(String(liveGfa), 2)}㎡{!areaEdited && !usesSubtotal && provenance.totalGfa.kind !== 'unknown' && ` · ${provenance.totalGfa.label}`}</> : gfaPartial ? `${formatAreaDisplay(String(partialGfa), 2)}㎡ · 부분 산정` : '비어 있음',
             action: inputAction('총연면적', liveGfa != null, () => jumpTo(`${titleId}-total-gfa`, `${titleId}-edit`)) },
           { key: 'sale', label: '일반분양 세대수', filled: liveSale != null,
-            value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{saleEdited ? ' · 미적용' : provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
+            value: liveSale != null ? <>{formatCountDisplay(liveSale as number)}세대{!saleEdited && provenance.generalSale.kind !== 'unknown' && ` · ${provenance.generalSale.label}`}</> : '비어 있음',
             action: inputAction('일반분양 세대수', liveSale != null, () => jumpTo(null, housingId)) },
           { key: 'basis', label: '공사비 기준면적', filled: hasContractTotal || liveBasis != null, partial: basisPartial,
-            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{basisEdited ? ' · 미적용' : !(usesSubtotal && draft.basis === 'total_gfa_m2') && provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
+            value: hasContractTotal ? `해당 없음${provenance.constructionBasis.kind !== 'unknown' ? ` · ${provenance.constructionBasis.label}` : ''}` : liveBasis != null ? <>{formatAreaDisplay(String(liveBasis), 2)}㎡{!basisEdited && !(usesSubtotal && draft.basis === 'total_gfa_m2') && provenance.constructionBasis.kind !== 'unknown' && ` · ${provenance.constructionBasis.label}`}</> : basisPartial ? '부분 산정 · 전체 기준면적 미확정' : draft.basis === 'total_gfa_m2' ? '총연면적 입력 후 자동' : '기준면적 지정 필요',
             action: hasContractTotal || liveBasis != null || basisPartial || draft.basis !== 'total_gfa_m2'
               ? inputAction('공사비 기준면적', hasContractTotal || liveBasis != null, () => { jumpTo(null, `${titleId}-basis`); })
               : <span className="cv-spatial-needs-auto">산정 대기</span> },
           { key: 'units', label: '전체 세대수', filled: liveTotalUnits != null,
-            value: liveTotalUnits != null ? <>{formatCountDisplay(liveTotalUnits as number)}세대{totalEdited ? ' · 미적용' : provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
+            value: liveTotalUnits != null ? <>{formatCountDisplay(liveTotalUnits as number)}세대{!totalEdited && provenance.totalUnits.kind !== 'unknown' && ` · ${provenance.totalUnits.label}`}</> : '비어 있음',
             action: inputAction('전체 세대수', liveTotalUnits != null, () => jumpTo(null, housingId)) },
         ];
         const filled = items.filter(item => item.filled).length;
@@ -1135,7 +1134,7 @@ export function SpatialStudio({
                 <tr>
                   <th scope="col">항목</th>
                   <th scope="col">기준안</th>
-                  <th scope="col">{hasApplicablePreview ? '수정안 (미적용)' : deferredSite ? '수정안 (참고)' : '수정안'}</th>
+                  <th scope="col">수정안</th>
                   <th scope="col">증감</th>
                 </tr>
               </thead>
@@ -1166,9 +1165,9 @@ export function SpatialStudio({
             <span>아직 값이 없는 항목 {emptyRows.length}개</span>
           </button>}
 
-          {hasPreview && (
+          {hasPreview && deferredSite && (
             <p className="cv-spatial-compare-status" role="status">
-              {hasApplicablePreview && '편집 중인 수치입니다. 증감은 수정안 적용 후 확정됩니다.'}
+              
               {deferredSite && <span> 참고 대지면적은 용적률 입력 전까지 적용되지 않습니다.</span>}
             </p>
           )}
@@ -1299,7 +1298,7 @@ export function SpatialStudio({
           {submitError || validationError ? (
             <span className="bad">{submitError || validationError}</span>
           ) : dirty ? (
-            <span>미적용 변경사항 있음</span>
+            <span>적용할 변경사항이 있습니다.</span>
           ) : null}
         </div>
         <div className="cv-spatial-action-buttons">

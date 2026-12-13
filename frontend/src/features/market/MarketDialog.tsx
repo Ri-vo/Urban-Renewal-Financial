@@ -63,7 +63,7 @@ export function MarketDialog(props: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
-  const [mode, setMode] = useState<'context' | 'reference' | 'geographic'>(props.location ? 'geographic' : props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
+  const [mode, setMode] = useState<'context' | 'reference' | 'geographic'>(props.inline && session && props.currentProjectLocation ? 'context' : props.location ? 'geographic' : props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
   // Retained P32 evidence is an explicit secondary path, not a substitute for geographic analysis.
   const activeProject = session?.view.source?.project_review;
   const retainedAvailable = !!session && !activeProject?.identity_conflict &&
@@ -233,13 +233,11 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" data-testid="market-return" aria-label="검토 화면으로 돌아가기" onClick={onClose} disabled={adoptionRunning}>×</button>
     </header>}
     <div className="p32-context">
-    {currentGeographic ? <p className="p32-target-banner p32-active-context"><strong>현재 검토 사업지</strong> · {props.currentProjectLocation?.label ?? '사업지 주변 시장'}</p> : mode === 'geographic' ? <p className="p32-target-banner p32-active-context">
-      <strong>분석 대상</strong> · {props.location?.label || '지정 위치 또는 행정구역 기준'}{session && props.candidateLabel && <span className="p32-context-note"> (활성 검토 사업지 ‘{props.candidateLabel}’와 별도 조회)</span>}
-    </p> : !props.inline && <p className="p32-active-context">
-      {mode === 'reference'
-        ? <><strong>참고 사업지</strong> · {reference ? references[reference] : '참고 사업지를 선택하세요'}{props.projectReference && reference === props.projectReference && ' (현재 사업지 기록)'}</>
-        : <><strong>현재 검토 사업지</strong> · {props.candidateLabel ?? '연결된 사업지 없음'}</>}
-    </p>}
+    {mode === 'reference' ? <p className="p32-target-banner p32-active-context">
+      <strong>분석 대상</strong> · {reference ? references[reference] : '참고 사업지를 선택하세요'}
+    </p> : mode === 'context' && !props.inline ? <p className="p32-target-banner p32-active-context">
+      <strong>현재 검토 사업지</strong> · {props.candidateLabel ?? '연결된 사업지 없음'}
+    </p> : null}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
       <button type="button" aria-pressed={mode === 'geographic'} disabled={adoptionRunning}
         onClick={() => switchContext('geographic')}>위치·지역 분석</button>
@@ -260,7 +258,7 @@ export function MarketDialog(props: Props) {
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       : !props.inline && <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
     </div>
-    {geographicMode ? <GeographicMarket key={geographicKey} api={api} session={session} location={geographicLocation} hideTargetBanner lockLocation={currentGeographic}
+    {geographicMode ? <GeographicMarket key={geographicKey} api={api} session={session} location={geographicLocation} hideTargetBanner={mode !== 'geographic'} lockLocation={currentGeographic}
       adoptionBlocked={props.adoptionBlocked} onAdopted={props.onAdopted} onAdoptionError={props.onAdoptionError}
       onBusy={setAdoptionRunning} /> : <>
     {!context && <p className="p32-status" role="status">참고 사업지를 선택하면 거래와 공급 자료를 볼 수 있습니다.</p>}

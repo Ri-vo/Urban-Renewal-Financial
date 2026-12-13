@@ -165,13 +165,28 @@ def exception_alternative(reverse, context, envelope, operation_id, intent):
     if saleable_guard:
         limitations.append(saleable_guard)
 
+    preliminary_status = preview.get('status')
+    quantity_status = ('unavailable' if not cand_q_obj else
+                       'complete' if not cand_q_obj.get('issues') else 'partial')
+    finance_status = (cand_fin or {}).get('status') or 'unavailable'
+    usable_alternative = bool(cand_q_obj and cand_q_obj.get('values')) and preliminary_status != 'insufficient_evidence'
+
+    status = 'partial' if usable_alternative else 'blocked'
+    reason = ('hypothetical_preview_with_uncalculated_obligations' if usable_alternative
+              else 'conditional_alternative_calculation_unavailable')
+
     return dict(
         path='exception_alternative', operation_id=operation_id,
-        status='partial', reason='hypothetical_preview_with_uncalculated_obligations',
-        read_only=True, hypothetical_only=True, legally_eligible=False, adopted=False, approval=None,
+        status=status, reason=reason,
+        read_only=True, hypothetical_only=True,
+        legal_eligibility='unassessed', legally_eligible=None,
+        adopted=False, approval=None,
         legal_safeguards=dict(
             rule_state='OFF_HOLD', needs_expert=True, current_legal_threshold=None,
-            activation_enabled=False, c1_quantity_status=cand_q_obj.get('status'),
+            activation_enabled=False,
+            preliminary_status=preliminary_status,
+            quantity_status=quantity_status,
+            finance_status=finance_status,
         ),
         binding=preview.get('binding'),
         requested_assumptions=dict(

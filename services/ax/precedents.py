@@ -1,4 +1,5 @@
 """E3-A — Bounded development and legal precedent comparison over existing producers."""
+from decimal import Decimal, InvalidOperation
 from time import monotonic
 
 from domain.quantity import c1_engine
@@ -9,6 +10,7 @@ from services.review_ui.project_spatial_evidence import project_spatial_evidence
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import collect
+from .review import development_rows
 
 MAX_PRECEDENTS = 5
 DEFAULT_MAX_PRECEDENTS = 3
@@ -19,6 +21,68 @@ ALLOWED_FIELDS = {
 }
 ALLOWED_TOPICS = frozenset({'development_scale', 'far_relaxation', 'housing_mix', 'area_definition'})
 NOTICE_KEYWORDS = ('특례', '완화', '인센티브', '공공기여', '기부채납')
+PRECEDENT_DEV_FIELDS = (
+    ('total_units', '총세대수', 'units'),
+    ('general_sale_units', '일반분양 세대수', 'units'),
+    ('legal_site_area_m2', '법정 대지면적', 'm2'),
+    ('total_gfa_m2', '총연면적', 'm2'),
+    ('far_counted_gfa_m2', '용적률 산입 연면적', 'm2'),
+    ('mathematical_far_percent', '산술 용적률', 'percent'),
+    ('bcr_percent', '건폐율', 'percent'),
+)
+
+
+def _dec(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        d = Decimal(str(value))
+        return d if d.is_finite() else None
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+
+
+def _plan_origin(evidence_status, *, completed_observation=False):
+    if completed_observation:
+        return 'observed_outcome'
+    if evidence_status in ('observed', 'derived'):
+        return 'published_plan'
+    if evidence_status == 'assumed':
+        return 'preliminary_assumption'
+    return 'missing_or_incompatible'
+
+
+def _compare_dev_indicators(target_rows, prec_rows):
+    """R6: lightweight comparison of compatible development indicators without Finance execution."""
+    t_map = {r['field']: r for r in target_rows}
+    p_map = {r['field']: r for r in prec_rows}
+    comparisons, material_differences = [], []
+    for field, label, unit in PRECEDENT_DEV_FIELDS:
+        t_row, p_row = t_map.get(field) or {}, p_map.get(field) or {}
+        t_val, p_val = t_row.get('value'), p_row.get('value')
+        t_dec, p_dec = _dec(t_val), _dec(p_val)
+        units_ok = t_row.get('unit') == unit and p_row.get('unit') == unit
+        if t_dec is not None and p_dec is not None and units_ok:
+            diff = p_dec - t_dec
+            row = dict(
+                field=field, label=label, unit=unit, status='comparable',
+                target_value=str(t_dec), target_origin=t_row.get('origin', 'missing_or_incompatible'),
+                precedent_value=str(p_dec), precedent_origin=p_row.get('origin', 'missing_or_incompatible'),
+                difference=str(diff),
+            )
+            comparisons.append(row)
+            if diff != 0:
+                material_differences.append(row)
+        else:
+            comparisons.append(dict(
+                field=field, label=label, unit=unit, status='missing_or_incompatible',
+                target_value=None if t_dec is None else str(t_dec),
+                target_origin=t_row.get('origin', 'missing_or_incompatible') if t_dec is not None else 'missing_or_incompatible',
+                precedent_value=None if p_dec is None else str(p_dec),
+                precedent_origin=p_row.get('origin', 'missing_or_incompatible') if p_dec is not None else 'missing_or_incompatible',
+                difference=None,
+            ))
+    return comparisons, material_differences
 
 
 def validate_precedent_intent(intent):
@@ -102,8 +166,8 @@ def _safe_regulatory(source):
                     legal_status='needs_expert', legal_approval=False)
 
 
-def _load_catalog_precedent(catalog_id):
-    """S3 & C8: single inspect_project() call, no Finance pipeline, real identity verification status."""
+def _load_catalog_precedent(catalog_id, target_rows):
+    """S3, C8, R6: single inspect_project() call, C1 quantities + development_rows comparison."""
     try:
         reply, request = inspect_project(catalog_id)
     except SessionError as error:
@@ -111,6 +175,7 @@ def _load_catalog_precedent(catalog_id):
             precedent_kind='catalog_project_lookup_failed', status='unavailable', reason=error.code,
             identity_status='unresolved', identity_verified=False,
             project=dict(catalog_id=catalog_id),
+            development_comparison=[], material_differences=[],
             confirmed_exceptions_status='unavailable', confirmed_exceptions_or_incentives=[],
         )
     source = reply['response']
@@ -121,6 +186,11 @@ def _load_catalog_precedent(catalog_id):
         quantity = c1_engine.calculate(req['plan'])
     except (c1_engine.ContractError, ValueError, TypeError):
         quantity = None
+    prec_rows = [
+        dict(r, origin=_plan_origin(r.get('evidence_status')))
+        for r in development_rows(req['plan'], quantity or {}, 'catalog_precedent')
+    ]
+    dev_comp, mat_diffs = _compare_dev_indicators(target_rows, prec_rows)
     reg = _safe_regulatory(source)
     spatial = _safe_spatial(catalog_id)
     identity_conflict = bool(pr.get('identity_conflict'))
@@ -140,6 +210,8 @@ def _load_catalog_precedent(catalog_id):
             catalog_date=pr.get('catalog_date'),
         ),
         development_quantity=(quantity or {}).get('values'),
+        development_comparison=dev_comp,
+        material_differences=mat_diffs,
         spatial_evidence=spatial,
         regulatory_evaluation=reg,
         notice_reference_candidates=_notice_reference_candidates(source),
@@ -161,10 +233,15 @@ def compare_precedents(store, envelope, operation_id, intent, *, deadline=None):
     source = view.get('source') or {}
     plan = (view.get('request') or {}).get('plan') or {}
     target_cid = (source.get('project_review') or {}).get('catalog_id')
+    target_rows = [
+        dict(r, origin=_plan_origin(r.get('evidence_status')))
+        for r in development_rows(plan, view.get('quantity_result') or {}, 'current_session')
+    ]
 
     target = dict(
         catalog_id=target_cid,
         development_quantity=(view.get('quantity_result') or {}).get('values'),
+        development_origin=_plan_origin(plan.get('evidence_status')),
         spatial_evidence=_safe_spatial(target_cid),
         regulatory_evaluation=_safe_regulatory(source),
         notice_reference_candidates=_notice_reference_candidates(source),
@@ -181,9 +258,8 @@ def compare_precedents(store, envelope, operation_id, intent, *, deadline=None):
         if monotonic() >= effective_deadline:
             budget_exhausted = True
             break
-        precedents.append(_load_catalog_precedent(cid))
+        precedents.append(_load_catalog_precedent(cid, target_rows))
 
-    # Completed apartment scale observations: consume comparables.scale_evidence() directly without speculative mapping.
     remaining = validated['max_precedents'] - len(precedents)
     if validated['include_completed_scale_references'] and remaining > 0 and monotonic() < effective_deadline:
         try:
@@ -191,6 +267,11 @@ def compare_precedents(store, envelope, operation_id, intent, *, deadline=None):
         except Exception:
             scale = {}
         for obs in (scale.get('observations') or [])[:remaining]:
+            obs_rows = [
+                dict(field='total_units', unit='units', value=obs.get('households'), origin='observed_outcome'),
+                dict(field='total_gfa_m2', unit='m2', value=obs.get('gross_floor_area_m2'), origin='observed_outcome'),
+            ]
+            dev_comp, mat_diffs = _compare_dev_indicators(target_rows, obs_rows)
             precedents.append(dict(
                 precedent_kind='completed_apartment_scale_observation',
                 status='reference_only',
@@ -198,6 +279,8 @@ def compare_precedents(store, envelope, operation_id, intent, *, deadline=None):
                 identity_status='not_applicable_completed_apartment',
                 selection_rationale=scale.get('selection_rationale'),
                 observation=obs,
+                development_comparison=dev_comp,
+                material_differences=mat_diffs,
                 confirmed_exceptions_or_incentives=[],
                 confirmed_exceptions_status='not_established_by_scale_observation',
                 unverified_applicability=[
@@ -208,7 +291,8 @@ def compare_precedents(store, envelope, operation_id, intent, *, deadline=None):
 
     limitations = [
         '별도 법령 선례 DB 없이 기존 유사사업·공간·규제·법령 조회 경로를 재사용합니다.',
-        '관측 개발결과(준공 사례), 고시 참고 후보, 일반 법령 조문, 사업지별 확인 특례, 미검증 적용 가능성을 구분합니다.',
+        '관측 개발결과(준공 사례), 고시 개발계획, 잠정 가정, 일반 법령 조문, 사업지별 확인 특례, 미검증 적용 가능성을 구분합니다.',
+        '유사한 개발규모나 결과만으로 법적 허용성·특례 적용의 동등성을 추론하지 않습니다.',
         '법적 적용 가능성 및 인허가 충족 여부는 전문가 검토(needs_expert)가 필요합니다.',
     ]
     if budget_exhausted:

@@ -3,10 +3,13 @@ from copy import deepcopy
 from decimal import Decimal, InvalidOperation
 import re
 
-from domain.finance.dev1_model import MODEL
+from domain.finance.dev1_model import MODEL, is_legacy_pre_simplification_result
 from domain.quantity.c1_engine import ContractError as C1ContractError, calculate as c1_calculate
-from services.management.service import ManagementError
+from services.management.service import ManagementError, json_value
+from services.review_ui.atlas_parcels import InventoryUnavailable
+from services.review_ui.pf_adoption import validate_calculation_bound
 from services.x1_consumer import session as x1_session
+from services.x1_consumer.comparison import _basis, _comparable_basis
 from services.x1_consumer.finance_input import semantic_reason
 from services.x1_consumer.fixed_stress import metrics as finance_metrics
 from services.x1_consumer.sessions import SessionError
@@ -85,23 +88,46 @@ def _classify_change(field, domain, prev_val, curr_val, *, edition=False, metada
 
 
 def _applied_inputs(finance_input):
-    """Read applied calculation input groups directly without lossy summary proxies."""
+    """Extract actual C1 and DEV1 calculation-driving inputs vs informational metadata (R1, R2)."""
     if not isinstance(finance_input, dict):
         return {}
     scenario = finance_input.get('scenario') or {}
     plan = finance_input.get('plan') or {}
-    loan = (finance_input.get('finance') or {}).get('loan') or {}
+    allocations = plan.get('allocations') or {}
+    base_ev = (finance_input.get('budget') or {}).get('base_evidence') or {}
+    finance = finance_input.get('finance') or {}
+    loan = finance.get('loan') or {}
+    loan_meta = {
+        k: loan[k] for k in ('facility_id', 'borrower_id', 'purpose', 'terms_note', 'annual_rate_bps')
+        if loan.get(k) is not None
+    }
     return dict(
         construction_rate_krw_m2=scenario.get('construction_rate_krw_m2'),
         construction_total_krw=(finance_input.get('p33_construction_total') or {}).get('total_krw')
             if isinstance(finance_input.get('p33_construction_total'), dict) else None,
+        construction_vat_basis=(base_ev.get('construction') or {}).get('vat_basis'),
         price_rows=scenario.get('price_rows'),
-        units=plan.get('units'),
+        general_sale_vat_basis=(base_ev.get('general_sale') or {}).get('vat_basis'),
+        total_units=plan.get('total_units'),
+        general_sale_units=allocations.get('general_sale'),
+        member_units=allocations.get('member_including_reserved'),
+        rental_units=allocations.get('rental'),
         areas=plan.get('areas'),
         products=plan.get('products'),
+        construction_basis=plan.get('construction_basis'),
+        construction_basis_area_m2=plan.get('construction_basis_area_m2'),
+        periods=scenario.get('periods'),
+        receipt_weights=scenario.get('receipt_weights'),
+        payment_weights=scenario.get('payment_weights'),
         project_schedule=finance_input.get('project_schedule'),
-        annual_rate_bps=loan.get('annual_rate_bps'),
+        finance_cost_assumption=finance.get('cost_assumption'),
+        finance_schedule=finance.get('schedule'),
+        loan_interest_mode=loan.get('interest_mode'),
+        opening_cash=finance.get('opening_cash'),
+        opening_balance_date=finance.get('opening_balance_date'),
+        semantic_scope=finance_input.get('semantic_scope'),
         source_version=plan.get('source_version'),
+        loan_metadata=loan_meta or None,
         plan_id=plan.get('plan_id'),
         scenario_id=scenario.get('scenario_id'),
     )
@@ -136,9 +162,7 @@ def _check_session_project_compatibility(project, active_envelope):
         return False, 'active_session_not_provided'
     reg_site = (project.get('registration') or {}).get('site') or {}
     reg_site_id = reg_site.get('id') if isinstance(reg_site, dict) else None
-    view = active_envelope.get('view') or {}
-    source = view.get('source') or {}
-    records = source.get('records') or []
+    records = ((active_envelope.get('view') or {}).get('source') or {}).get('records') or []
     curr_site_id = records[0].get('site_id') if records and isinstance(records[0], dict) else None
     if not reg_site_id or not curr_site_id:
         return False, 'project_identity_unverified'
@@ -147,8 +171,110 @@ def _check_session_project_compatibility(project, active_envelope):
     return True, None
 
 
+def _evidence_valid(request, decision_snapshot):
+    if not isinstance(request, dict):
+        return False
+    captured = decision_snapshot if isinstance(decision_snapshot, dict) else {}
+    try:
+        validate_calculation_bound({
+            'revision': 0,
+            'request': request,
+            'claim_boundary': {
+                'verified_site_identity': captured.get('verified_site_identity'),
+                'reviewed_project_binding': captured.get('reviewed_project_binding'),
+            },
+        })
+        return True
+    except (SessionError, InventoryUnavailable):
+        return False
+
+
+def _select_eligible_baseline_calc(calculations, expected_input, *, project_id, baseline_version, decision_snapshot):
+    """R3: select newest eligible stored calculation bound to the exact baseline version and input."""
+    if not isinstance(expected_input, dict):
+        return None
+    serialized = json_value(expected_input)
+    for calc in calculations or ():
+        if not isinstance(calc, dict):
+            continue
+        binding = calc.get('binding') or {}
+        result = calc.get('result') or {}
+        if (binding.get('project_id') != project_id
+                or binding.get('baseline_version') != baseline_version
+                or binding.get('model_version') != MODEL):
+            continue
+        if result.get('status') != 'calculated' or result.get('binding') != binding.get('x1_binding'):
+            continue
+        if is_legacy_pre_simplification_result(result, calc.get('input')):
+            continue
+        try:
+            if json_value(calc.get('input')) != serialized:
+                continue
+        except ManagementError:
+            continue
+        if _evidence_valid(calc.get('input'), decision_snapshot):
+            return result
+    return None
+
+
+def _select_forecast_calc(management_service, project_id, project, mgmt_fin_comp, expected_input):
+    """R3: reuse Management's existing financial_comparison / calculation(historical=False) result."""
+    if not isinstance(expected_input, dict):
+        return None, 'finance_input_missing'
+    serialized = json_value(expected_input)
+    fin_cur = ((mgmt_fin_comp or {}).get('finance') or {}).get('current') or {}
+    if fin_cur.get('status') == 'stale':
+        return None, fin_cur.get('reason') or 'stale_forecast_calculation'
+    calc_id = (fin_cur.get('binding') or {}).get('calculation_id')
+    if fin_cur.get('status') == 'calculated' and calc_id:
+        try:
+            calc = management_service.calculation(project_id, calc_id, historical=False)
+            if (json_value(calc.get('input')) == serialized
+                    and (calc.get('result') or {}).get('binding') == (calc.get('binding') or {}).get('x1_binding')):
+                return calc['result'], 'management_forecast_calculation'
+        except ManagementError:
+            pass
+    for cid, meta in sorted((project.get('calculations') or {}).items()):
+        if meta.get('status') != 'current' or (meta.get('binding') or {}).get('model_version') != MODEL:
+            continue
+        try:
+            calc = management_service.calculation(project_id, cid, historical=False)
+        except ManagementError:
+            continue
+        res = calc.get('result') or {}
+        if (res.get('status') in ('calculated', 'blocked_missing_inputs')
+                and res.get('binding') == (calc.get('binding') or {}).get('x1_binding')
+                and json_value(calc.get('input')) == serialized):
+            return res, 'management_forecast_calculation'
+    return None, fin_cur.get('reason') or 'matching_finance_calculation_missing'
+
+
+def _accounting_basis(request):
+    """R4: normalize X1 accounting basis excluding project-only IDs and provenance timestamps."""
+    try:
+        basis = _comparable_basis(_basis({'request': request}))
+    except (KeyError, TypeError, ValueError):
+        return None
+    qdef = dict(basis.get('quantity_definition') or {})
+    qdef.pop('source_version', None)
+    streams = {
+        kind: {
+            k: (v[0], v[1]) if isinstance(v, (tuple, list)) and len(v) >= 2 else v
+            for k, v in (basis.get('stream_definitions') or {}).get(kind, {}).items()
+        }
+        for kind in ('revenues', 'costs')
+    }
+    return dict(
+        currency=basis.get('currency'), periods=basis.get('periods'), model=basis.get('model'),
+        contract=basis.get('contract'), scope_note=basis.get('scope_note'), coverage=basis.get('coverage'),
+        quantity_definition=qdef, semantic_scope=basis.get('semantic_scope'),
+        base_definitions=basis.get('base_definitions'), stream_definitions=streams,
+        interest_mode=basis.get('interest_mode'),
+    )
+
+
 def _finance_results_comparable(left, right):
-    """C9: verify comparable accounting basis between preserved and current Finance results."""
+    """C9 & R4: verify comparable accounting basis between preserved and current Finance results."""
     if not isinstance(left, dict) or not isinstance(right, dict):
         return False, 'comparable_finance_calculations_required'
     if left.get('status') not in ('calculated', 'blocked_missing_inputs') or right.get('status') not in ('calculated', 'blocked_missing_inputs'):
@@ -165,6 +291,14 @@ def _finance_results_comparable(left, right):
     rp = [row.get('month') for row in (right.get('periods') or [])]
     if lp and rp and lp != rp:
         return False, 'finance_comparison_horizon_mismatch'
+    l_snap, r_snap = left.get('input_snapshot'), right.get('input_snapshot')
+    if not isinstance(l_snap, dict) or not isinstance(r_snap, dict):
+        return False, 'compatibility_basis_missing'
+    l_basis, r_basis = _accounting_basis(l_snap), _accounting_basis(r_snap)
+    if l_basis is None or r_basis is None:
+        return False, 'compatibility_basis_missing'
+    if l_basis != r_basis:
+        return False, 'finance_comparison_basis_mismatch'
     return True, None
 
 
@@ -209,7 +343,6 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
                     read_only=True, project_binding=dict(project_id=project_id, baseline_version=baseline_version),
                     limitations=[f'등록 사업 또는 기준선 조회 실패({error.code}).'])
 
-    # C3: consume actual Management registration_decision() contract: {status, snapshot, reason}.
     try:
         reg_decision_resp = management_service.registration_decision(project_id)
         decision_status = reg_decision_resp.get('status', 'unsupported')
@@ -218,7 +351,6 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
     except ManagementError as error:
         decision_status, decision_snapshot, decision_reason = 'fetch_failed', None, error.code
 
-    # C3: consume actual Management baseline_calculations() contract: {baseline, calculations: [newest..oldest]}.
     try:
         base_calcs_resp = management_service.baseline_calculations(project_id, baseline_version)
         historical_calcs = base_calcs_resp.get('calculations') or []
@@ -232,14 +364,26 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
         mgmt_fin_comp = None
 
     baseline_fin_input = (baseline_record.get('snapshot') or {}).get('finance_input')
-    # Prefer registration-time result ONLY for baseline v1 when captured; never for revised baselines.
     baseline_calc_result = None
+    baseline_calc_source = 'unavailable'
     if baseline_version == 1 and decision_status == 'captured' and isinstance(decision_snapshot, dict):
-        baseline_calc_result = decision_snapshot.get('result')
+        d_res = decision_snapshot.get('result') or {}
         if baseline_fin_input is None:
-            baseline_fin_input = (baseline_calc_result or {}).get('input_snapshot')
-    if baseline_calc_result is None and historical_calcs:
-        baseline_calc_result = historical_calcs[0].get('result')
+            baseline_fin_input = d_res.get('input_snapshot')
+        if (isinstance(d_res, dict) and d_res.get('status') == 'calculated'
+                and d_res.get('binding') == decision_snapshot.get('calculation_binding')
+                and not is_legacy_pre_simplification_result(d_res, d_res.get('input_snapshot'))
+                and _evidence_valid(d_res.get('input_snapshot'), decision_snapshot)):
+            baseline_calc_result = d_res
+            baseline_calc_source = 'registration_decision'
+    if baseline_calc_result is None:
+        eligible_hist = _select_eligible_baseline_calc(
+            historical_calcs, baseline_fin_input,
+            project_id=project_id, baseline_version=baseline_version, decision_snapshot=decision_snapshot,
+        )
+        if eligible_hist is not None:
+            baseline_calc_result = eligible_hist
+            baseline_calc_source = 'management_baseline_calculation'
 
     compare_against = validated['compare_against']
     if compare_against is None:
@@ -250,6 +394,7 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
 
     reg_source_snap = ((project.get('registration') or {}).get('source_snapshot') or {}).get('snapshot_id')
     current_fin_input = current_calc_result = None
+    current_calc_source = 'unavailable'
     current_source_snap = reg_source_snap
 
     if compare_against == 'current_session':
@@ -262,25 +407,66 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
                         limitations=['활성 세션과 등록 사업의 동일 사업지 결속을 확인할 수 없어 재검토를 차단했습니다.'])
         view = active_envelope['view']
         current_fin_input = view.get('request')
-        current_calc_result = view.get('result') if view.get('calculation_state') == 'current' else None
         current_source_snap = (view.get('source') or {}).get('snapshot_id')
+        if view.get('calculation_state') == 'current' and isinstance(view.get('result'), dict):
+            current_calc_result = view['result']
+            current_calc_source = 'current_session'
     elif compare_against == 'latest_baseline':
-        latest_base = management_service.baseline(project_id, project.get('baseline_version', 1))
-        current_fin_input = (latest_base.get('snapshot') or {}).get('finance_input')
+        latest_ver = project.get('baseline_version', 1)
+        try:
+            latest_base = baseline_record if latest_ver == baseline_version else management_service.baseline(project_id, latest_ver)
+            current_fin_input = (latest_base.get('snapshot') or {}).get('finance_input')
+            latest_calcs = historical_calcs if latest_ver == baseline_version else (
+                management_service.baseline_calculations(project_id, latest_ver).get('calculations') or []
+            )
+        except ManagementError:
+            latest_calcs = []
+        reused = _select_eligible_baseline_calc(
+            latest_calcs, current_fin_input,
+            project_id=project_id, baseline_version=latest_ver, decision_snapshot=decision_snapshot,
+        )
+        if reused is not None:
+            current_calc_result = reused
+            current_calc_source = 'management_latest_baseline_calculation'
+        elif latest_ver == 1 and baseline_calc_source == 'registration_decision':
+            current_calc_result = baseline_calc_result
+            current_calc_source = 'registration_decision'
     else:
         current_fin_input = (project.get('forecast') or {}).get('finance_input')
+        reused, reused_src = _select_forecast_calc(
+            management_service, project_id, project, mgmt_fin_comp, current_fin_input,
+        )
+        if reused is not None:
+            current_calc_result = reused
+            current_calc_source = reused_src
 
     prev_in, curr_in = _applied_inputs(baseline_fin_input), _applied_inputs(current_fin_input)
     field_specs = (
         ('construction_rate_krw_m2', 'construction_cost', False, False),
         ('construction_total_krw', 'construction_cost', False, False),
+        ('construction_vat_basis', 'construction_cost', False, False),
         ('price_rows', 'sale_prices', False, False),
-        ('units', 'development_quantities', False, False),
+        ('general_sale_vat_basis', 'sale_prices', False, False),
+        ('total_units', 'development_quantities', False, False),
+        ('general_sale_units', 'development_quantities', False, False),
+        ('member_units', 'development_quantities', False, False),
+        ('rental_units', 'development_quantities', False, False),
         ('areas', 'development_quantities', False, False),
         ('products', 'development_quantities', False, False),
+        ('construction_basis', 'development_quantities', False, False),
+        ('construction_basis_area_m2', 'development_quantities', False, False),
+        ('periods', 'schedule', False, False),
+        ('receipt_weights', 'schedule', False, False),
+        ('payment_weights', 'schedule', False, False),
         ('project_schedule', 'schedule', False, False),
-        ('annual_rate_bps', 'financing_assumptions', False, False),
+        ('finance_cost_assumption', 'financing_assumptions', False, False),
+        ('finance_schedule', 'financing_assumptions', False, False),
+        ('loan_interest_mode', 'financing_assumptions', False, False),
+        ('opening_cash', 'financing_assumptions', False, False),
+        ('opening_balance_date', 'financing_assumptions', False, False),
+        ('semantic_scope', 'financing_assumptions', False, False),
         ('source_version', 'source_edition', True, False),
+        ('loan_metadata', 'metadata', False, True),
         ('plan_id', 'metadata', False, True),
         ('scenario_id', 'metadata', False, True),
     )
@@ -309,10 +495,11 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
 
     preview_calc = None
     recalc_triggered = False
-    recalc_reason = 'no_applied_calculation_input_changes'
+    recalc_reason = 'reused_eligible_calculation' if current_calc_result is not None else 'no_applied_calculation_input_changes'
     explicit_calc = validated['reassessment_objective'] in ('full', 'finance', 'quantities')
-    if validated['recalculate'] and current_fin_input is not None and (
-            calc_input_changed or (explicit_calc and current_calc_result is None)):
+    if (validated['recalculate'] and current_fin_input is not None
+            and current_calc_result is None
+            and (calc_input_changed or explicit_calc)):
         recalc_triggered = True
         recalc_reason = ('applied_calculation_inputs_changed' if calc_input_changed
                          else 'explicit_reassessment_objective_missing_current_result')
@@ -320,8 +507,9 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
             current_fin_input,
             run_c1=('development_quantities' in changed_domains or validated['reassessment_objective'] == 'quantities'),
         )
-        if current_calc_result is None and (preview_calc['finance_preview'] or {}).get('status') in ('calculated', 'blocked_missing_inputs'):
+        if (preview_calc['finance_preview'] or {}).get('status') in ('calculated', 'blocked_missing_inputs'):
             current_calc_result = preview_calc['finance_preview']
+            current_calc_source = 'detached_preview'
 
     comparable, comp_reason = _finance_results_comparable(baseline_calc_result, current_calc_result)
     if comparable:
@@ -371,6 +559,8 @@ def reassess_project(management_service, intent, *, operation_id=None, active_en
             latest_baseline_version=project.get('baseline_version'),
             forecast_version=project.get('forecast_version'),
             compare_against=compare_against,
+            baseline_calculation_source=baseline_calc_source,
+            current_calculation_source=current_calc_source,
         ),
         registration_decision=dict(status=decision_status, reason=decision_reason, snapshot=decision_snapshot),
         field_changes=field_changes,

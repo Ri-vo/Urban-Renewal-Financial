@@ -13,6 +13,7 @@ from .discovery import (
     DISCOVERY_PROMPT,
     DISCOVERY_SCHEMA,
     validate_discovery_intent,
+    verify_discovery_household_bounds,
 )
 from .documents import validate_intent as validate_document_intent
 from .economic_search import ECONOMIC_SEARCH_SCHEMA, VARIABLE_FIXED_BLOCKERS
@@ -1310,7 +1311,7 @@ def _cohort_quote_matches(field, quote, filters):
     return None
 
 
-def _validate_route(raw, q, conditions, message, evidence_fields):
+def _validate_route(raw, q, conditions, message, evidence_fields, *, structured=False):
     if (not isinstance(raw, dict) or set(raw) != {'disposition', 'intent', 'clarification'}
             or raw['disposition'] not in tuple(DISPOSITIONS)
             or not isinstance(raw['clarification'], str) or len(raw['clarification']) > 1000):
@@ -1332,19 +1333,23 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
         return dict(disposition='routable', intent=intent)
     if path == 'discover':
         norm = validate_discovery_intent(intent)
-        # C10: verify explicit household bounds and unsupported/deferred discovery conditions against quotes.
-        for quote in conditions:
-            if _DISCOVERY_CONTRACTOR_RE.search(quote) and not norm['unsupported_conditions']:
-                return dict(disposition='ambiguous', reason='discovery_unsupported_condition_not_captured',
-                            clarification='시공사 선정 여부는 카탈로그로 필터링할 수 없습니다. 제외하고 탐색할까요?')
-            if _DISCOVERY_DEFERRED_RE.search(quote) and not norm['deferred_analysis_conditions']:
-                return dict(disposition='ambiguous', reason='discovery_deferred_condition_not_captured',
-                            clarification='분양가·공사비·수익성 조건은 후보 선정 후 검토됩니다. 카탈로그 조건만으로 탐색할까요?')
-            hh_nums = [int(n.replace(',', '')) for n in re.findall(r'([0-9][0-9,]*)\s*세대', quote)]
-            if hh_nums:
-                bounds = {v for v in (norm['min_households'], norm['max_households']) if v is not None}
-                if not bounds or not set(hh_nums) <= bounds:
-                    raise _bad()
+        if not structured:
+            # C10 & R5: verify household bound directions and unsupported/deferred conditions against quotes.
+            for quote in conditions:
+                if _DISCOVERY_CONTRACTOR_RE.search(quote) and not norm['unsupported_conditions']:
+                    return dict(disposition='ambiguous', reason='discovery_unsupported_condition_not_captured',
+                                clarification='시공사 선정 여부는 카탈로그로 필터링할 수 없습니다. 제외하고 탐색할까요?')
+                if _DISCOVERY_DEFERRED_RE.search(quote) and not norm['deferred_analysis_conditions']:
+                    return dict(disposition='ambiguous', reason='discovery_deferred_condition_not_captured',
+                                clarification='분양가·공사비·수익성 조건은 후보 선정 후 검토됩니다. 카탈로그 조건만으로 탐색할까요?')
+            hh_texts = (conditions if any(re.search(r'세대|가구|households?|units?', c, re.IGNORECASE) for c in conditions)
+                        else (q or {}).get('source_quotes', ()))
+            hh_check = verify_discovery_household_bounds(hh_texts, norm)
+            if hh_check == 'ambiguous':
+                return dict(disposition='ambiguous', reason='discovery_household_bound_ambiguous',
+                            clarification='세대수 조건의 방향(이상·이하·초과·미만 또는 범위)을 명확히 지정해 주세요.')
+            if hh_check != 'ok':
+                raise _bad()
         return dict(disposition='routable', intent=intent)
     if path in ('compare_projects', 'reassess', 'precedents'):
         validator = {'compare_projects': validate_comparison_intent,
@@ -1642,6 +1647,7 @@ def structured_route(intent, task, conditions, message, evidence_fields):
         return _validate_route(
             dict(disposition='routable', intent=intent, clarification=''),
             task, conditions, message + '\n' + encoded, evidence_fields,
+            structured=True,
         )
     except (SessionError, ValueError, TypeError, RecursionError):
         return dict(disposition='failed', reason='ax_invalid_structured_task')

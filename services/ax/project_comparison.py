@@ -114,18 +114,34 @@ def _project_meta(view):
 
 
 def _cross_project_finance_basis(view):
-    """Extract cross-project comparable accounting basis via existing X1 _basis/_comparable_basis."""
+    """R4: extract comparable accounting basis including stream_definitions and VAT/quantity semantics."""
     try:
         basis = _comparable_basis(_basis(view))
     except (KeyError, TypeError, ValueError):
         return None
     qdef = dict(basis.get('quantity_definition') or {})
     qdef.pop('source_version', None)
+    streams = {
+        kind: {
+            k: (v[0], v[1]) if isinstance(v, (tuple, list)) and len(v) >= 2 else v
+            for k, v in (basis.get('stream_definitions') or {}).get(kind, {}).items()
+        }
+        for kind in ('revenues', 'costs')
+    }
+    base_defs = basis.get('base_definitions') or {}
+    required = (
+        basis.get('currency'), basis.get('model'), basis.get('contract'),
+        basis.get('coverage'), basis.get('interest_mode'),
+        qdef.get('area_unit'), qdef.get('scope'),
+    )
+    if any(not v for v in required) or not base_defs:
+        return None
     return dict(
         currency=basis.get('currency'), periods=basis.get('periods'), model=basis.get('model'),
         contract=basis.get('contract'), scope_note=basis.get('scope_note'), coverage=basis.get('coverage'),
         quantity_definition=qdef, semantic_scope=basis.get('semantic_scope'),
-        base_definitions=basis.get('base_definitions'), interest_mode=basis.get('interest_mode'),
+        base_definitions=base_defs, stream_definitions=streams,
+        interest_mode=basis.get('interest_mode'),
     )
 
 
@@ -180,6 +196,10 @@ def _extract_profile(view, *, binding, retained_review=None, include_comparisons
         status='supported' if economics.get('status') == 'supported' else 'partial',
         binding=merged_binding,
         project=meta,
+        plan_definition=dict(
+            area_unit=plan.get('area_unit'), scope=plan.get('scope'),
+            area_partition=plan.get('area_partition'), construction_basis=plan.get('construction_basis'),
+        ),
         development_rows=dev_rows,
         contract_rows=c_rows,
         economics=dict(
@@ -373,15 +393,25 @@ def _compare_market_bands(profiles):
 def compare_project_profiles(profiles, *, priorities=None):
     """Build compatibility-checked cross-project comparison rows and AX tables."""
     def dev_map(p):
-        return {
-            r['field']: dict(
-                label=r['label'], unit=r['unit'], value=r['value'], status=r['status'], reason=r.get('reason'),
+        pdef = p.get('plan_definition') or {}
+        out = {}
+        for r in p.get('development_rows', []):
+            field, unit = r['field'], r.get('unit')
+            if not unit:
+                cbasis = None
+            elif field == 'construction_basis_area_m2':
+                cbasis = (unit, field, pdef.get('area_unit'), pdef.get('construction_basis')) if pdef.get('construction_basis') else None
+            elif unit == 'm2':
+                cbasis = (unit, field, pdef.get('area_unit'), pdef.get('area_partition')) if pdef.get('area_unit') else None
+            else:
+                cbasis = (unit, field)
+            out[field] = dict(
+                label=r['label'], unit=unit, value=r['value'], status=r['status'], reason=r.get('reason'),
                 origin='observed' if r.get('evidence_status') == 'observed' else (
                     'assumed' if r.get('evidence_status') == 'assumed' else 'calculated'),
-                compat_basis=(r['unit'], r['field']) if r.get('unit') else None,
+                compat_basis=cbasis,
             )
-            for r in p.get('development_rows', [])
-        }
+        return out
 
     def contract_map(p):
         out = {}

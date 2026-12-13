@@ -42,7 +42,7 @@ Populate only explicitly requested fields; use null or [] when unspecified.
 - stage_groups: lifecycle group IDs (before_designation, zone_designated, committee, association,
   trustee_or_public, project_approval, management_disposal, under_construction, completed, other).
 - location: located | unlocated | unknown | null.
-- min_households / max_households: non-negative integer bounds.
+- min_households / max_households: inclusive non-negative integer bounds (for strict "N 초과" use N+1; for strict "N 미만" use N-1).
 - sort: households_desc | households_asc | default.
 - unsupported_conditions: catalog-unverifiable conditions (e.g. 시공사 선정/미선정 여부, 입찰 경쟁률).
 - deferred_analysis_conditions: market/economic conditions needing subsequent candidate analysis (분양가, 공사비, 수익성, 조합 부담).
@@ -144,14 +144,94 @@ def validate_discovery_intent(intent):
     )
 
 
+_HH_RANGE_RE = re.compile(
+    r'([0-9][0-9,]*)\s*(?:세대|가구)?\s*(?:~|～|–|—|-|부터|에서)\s*([0-9][0-9,]*)\s*(?:세대|가구)(?:\s*까지)?'
+    r'|\bbetween\s+([0-9][0-9,]*)\s+and\s+([0-9][0-9,]*)\s*(?:households?|units?)\b'
+    r'|\b([0-9][0-9,]*)\s*(?:to|-)\s*([0-9][0-9,]*)\s*(?:households?|units?)\b',
+    re.IGNORECASE,
+)
+_HH_BOUND_PATTERNS = (
+    ('min', 0, re.compile(
+        r'최소\s*([0-9][0-9,]*)\s*(?:세대|가구)|([0-9][0-9,]*)\s*(?:세대|가구)\s*(?:이상|\+)'
+        r'|(?:at\s+least|minimum(?:\s+of)?)\s+([0-9][0-9,]*)\s*(?:households?|units?)\b',
+        re.IGNORECASE,
+    )),
+    ('min', 1, re.compile(
+        r'([0-9][0-9,]*)\s*(?:세대|가구)\s*초과'
+        r'|(?:more\s+than|over|above)\s+([0-9][0-9,]*)\s*(?:households?|units?)\b',
+        re.IGNORECASE,
+    )),
+    ('max', 0, re.compile(
+        r'최대\s*([0-9][0-9,]*)\s*(?:세대|가구)|([0-9][0-9,]*)\s*(?:세대|가구)\s*이하'
+        r'|(?:at\s+most|maximum(?:\s+of)?)\s+([0-9][0-9,]*)\s*(?:households?|units?)\b',
+        re.IGNORECASE,
+    )),
+    ('max', -1, re.compile(
+        r'([0-9][0-9,]*)\s*(?:세대|가구)\s*미만'
+        r'|(?:less\s+than|under|below)\s+([0-9][0-9,]*)\s*(?:households?|units?)\b',
+        re.IGNORECASE,
+    )),
+)
+_HH_BARE_RE = re.compile(r'[0-9][0-9,]*\s*(?:세대|가구|households?|units?)\b', re.IGNORECASE)
+
+
+def verify_discovery_household_bounds(texts, conditions):
+    """R5: verify extracted min/max household bounds match explicit natural-language directions."""
+    expected_min, expected_max = set(), set()
+    for raw_text in texts or ():
+        if not isinstance(raw_text, str) or not raw_text.strip():
+            continue
+        remaining = raw_text
+
+        def _consume_range(match):
+            nums = [int(g.replace(',', '')) for g in match.groups() if g is not None]
+            lo, hi = nums[0], nums[1]
+            expected_min.add(lo)
+            expected_max.add(hi)
+            return ' '
+
+        remaining = _HH_RANGE_RE.sub(_consume_range, remaining)
+        for kind, offset, pattern in _HH_BOUND_PATTERNS:
+            def _consume_bound(match, *, _kind=kind, _offset=offset):
+                num = next(int(g.replace(',', '')) for g in match.groups() if g is not None)
+                bound = num + _offset
+                if _kind == 'min':
+                    expected_min.add(bound)
+                else:
+                    expected_max.add(bound)
+                return ' '
+            remaining = pattern.sub(_consume_bound, remaining)
+        if _HH_BARE_RE.search(remaining):
+            return 'ambiguous'
+
+    if len(expected_min) > 1 or len(expected_max) > 1:
+        return 'ambiguous'
+    exp_min = next(iter(expected_min), None)
+    exp_max = next(iter(expected_max), None)
+    if (exp_min is not None and exp_min < 0) or (exp_max is not None and exp_max < 0):
+        return 'mismatch'
+    if exp_min is not None and exp_max is not None and exp_min > exp_max:
+        return 'mismatch'
+    if conditions.get('min_households') != exp_min or conditions.get('max_households') != exp_max:
+        return 'mismatch'
+    return 'ok'
+
+
 def interpret_discovery_message(message):
     """Translate a natural-language discovery request using the shared DISCOVERY_SCHEMA/PROMPT."""
     if not isinstance(message, str) or not 0 < len(message.strip()) <= 2000:
         raise SessionError('ax_invalid_message', 400)
-    raw = generate_json(message.strip(), DISCOVERY_PROMPT, DISCOVERY_SCHEMA, max_output_tokens=1024)
+    text = message.strip()
+    raw = generate_json(text, DISCOVERY_PROMPT, DISCOVERY_SCHEMA, max_output_tokens=1024)
     if not isinstance(raw, dict):
         raise SessionError('ax_invalid_discovery_model_response', 502)
-    return validate_discovery_intent({**raw, 'raw_message': message.strip()})
+    validated = validate_discovery_intent({**raw, 'raw_message': text})
+    check = verify_discovery_household_bounds([text], validated)
+    if check == 'ambiguous':
+        raise SessionError('ax_discovery_household_bound_ambiguous', 422)
+    if check != 'ok':
+        raise SessionError('ax_invalid_discovery_model_response', 502)
+    return validated
 
 
 def _response(operation_id, conditions, *, status, reason, candidates=(), sources=(), editions=(),

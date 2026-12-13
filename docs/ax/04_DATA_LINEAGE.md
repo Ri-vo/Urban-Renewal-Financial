@@ -393,3 +393,19 @@ NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 �
 2026-12-12 KST에 요청한 초기 조회 범위는 2025-12-13~2026-12-12다. ECOS가 반환한 관측일만 저장한다. 두 지표는 공사계약 예비 사업성 검토용 전국 참고금리다. 사업별 약정 PF 금리는 별도 근거를 요구한다. AX 연계와 Standard 통합 검증은 후속 범위다.
 
 운영자는 `SOURCE_GEO_POSTGRES_DSN`과 환경 또는 `.env`의 `ECOS_API_KEY`를 사용한다. 저장소 루트에서 `python -m services.source_geo.ecos_ingest --mode initial`은 최근 12개월, `--mode incremental`은 KST 당일을 포함한 최근 14일을 조회한다. 별도 환경 파일은 `--env-file`로 지정할 수 있다.
+
+## 14. 공유 분양가 기준가 (Shared Sale Price Benchmark) 계보 및 정책
+
+- **진입점**: [sale_price_benchmark.py](../../services/market_intelligence/sale_price_benchmark.py) (`resolve_project_sale_price_benchmarks`, `populate_sale_price_benchmarks`, `dispatch`)
+- **우선순위**:
+  1. 기존 유효 사용자 입력 또는 명시 채택 가격 보존 (`preserved`)
+  2. 선택 사업지의 검증된 최초 일반분양 공고 가격 (`official_project_sale_notice`, `value_kind='observed'`)
+  3. 동일 행정구(시군구)·준공 0–5년 신축 아파트·5㎡ 전용면적 구간의 면적 환산 거래 중위가 (`comparable_new_apartment_transactions`, `value_kind='market_assumed'`, 거래 ≥ 3건 **및** 독립 단지 ≥ 3개 필수)
+  4. 동일 행정구·5㎡ 구간의 유사 최초 일반분양 공고 면적 환산 중위가 (`comparable_initial_sale_notices`, `value_kind='market_assumed'`, 독립 유사 사업 ≥ 3개 필수; 1–2개는 `reference_only`로 유지하며 자동 채택 금지)
+  5. 미확인 (`unavailable` / `ineligible`, `price_krw=None` 유지, 0원 대체 금지)
+- **워크스페이스 데이터 흐름**:
+  `Atlas 사업지·행정구` → `Spatial 개발안(주택형·전용면적·세대수)` → `Session._edited` / `initialize_project_finance` → `sale_price_benchmark` → `scenario.price_rows` + `sale_price_benchmarks` → `C1/DEV1 calculate` → `Finance (HousingPrices)` → `Risk (1D/2D 민감도)` → `AX (preliminary_workflow / standard_economics.review_baseline)`
+- **출처 분리 및 무효화**:
+  - 자동 기준가는 `request['sale_price_benchmarks']`에 서버 소유로 저장하며, 명시 사용자 승인 채택(`p32_price_adoptions`)과 분리한다.
+  - 주택형 `private_m2` 변경 시 해당 행의 자동 기준가만 무효화·재해석하고, 세대수 변경·공사비 변경 시 기존 단가와 출처를 보존하며, 복수 층 행은 `row_id`/`floor` 구조를 유지한 채 `uniform_across_floors=True`로 표시한다.
+  - 시장 원천 판본 변경 시 자동 기준가만 `stale`로 식별하고, `/sale-price-benchmarks/refresh`는 미입력·stale 자동 행만 갱신하며 직접 입력·공식 분양가는 덮어쓰지 않는다.

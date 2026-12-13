@@ -715,7 +715,7 @@ def initialize_development_plan(source, request):
     return next_req
 
 
-def initialize_project_finance(source, request, *, cost=True, duration=True):
+def initialize_project_finance(source, request, *, cost=True, duration=True, sale_prices=True):
     """Auto-connect eligible direct observations and supported benchmarks into the initial ReviewRequest."""
     project = source.get('project_review') or {}
     if project.get('identity_conflict'):
@@ -962,6 +962,13 @@ def initialize_project_finance(source, request, *, cost=True, duration=True):
                     next_req['project_schedule'] = candidate_schedule
             except ContractError:
                 pass
+
+    # 4) Connect eligible shared sale price benchmarks for missing general-sale prices
+    if sale_prices:
+        from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
+        next_req, _ = populate_sale_price_benchmarks(
+            source, next_req, create_missing_rows=True,
+        )
 
     return next_req
 

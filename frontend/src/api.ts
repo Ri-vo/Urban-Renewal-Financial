@@ -190,6 +190,12 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       });
       checkBinding(sameSession(session, reply)); return reply;
     },
+    async refreshSalePriceBenchmarks(session: Session) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/sale-price-benchmarks/refresh', undefined, 'POST', {
+        operation_id: crypto.randomUUID(), revision: session.view.revision,
+      });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
       conditions: PolicyCondition[], signal?: AbortSignal) {
       checkBinding(matchesRiskBaseline(baseline, session));

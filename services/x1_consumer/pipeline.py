@@ -105,6 +105,10 @@ class Pipeline(Session):
         super().adopt_construction_benchmark(expected_revision, replacement)
         self._clear_screening()
 
+    def refresh_sale_price_benchmarks(self, expected_revision, replacement):
+        super().refresh_sale_price_benchmarks(expected_revision, replacement)
+        self.screening_result = self.flow_pending = None
+
     def undo(self, expected_revision):
         if super().undo(expected_revision):
             self.screening_result = self.flow_pending = None

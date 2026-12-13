@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
-import { priceAdoptionNote } from './price-adoption';
+import { salePriceRowProvenance } from './price-adoption';
 
-export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment }: {
+export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
   onOpenDevelopment?: () => void;
+  onRefreshBenchmarks?: () => Promise<void>;
 }) {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
@@ -100,7 +101,10 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
     }}>
       <fieldset disabled={locked}>
         <legend>분양 단가 (원/세대)</legend>
-        {rows.map(row => <label key={row.row_id}>{row.type_id} · {String(row.floor ?? row.row_id)} · {row.units ?? '미확인'}세대
+        {rows.map(row => {
+          const provenance = salePriceRowProvenance(request, row.row_id, row.price_krw);
+          return <label key={row.row_id}>{row.type_id} · {String(row.floor ?? row.row_id)} · {row.units ?? '미확인'}세대
+          <span className="cv-badge cv-b-stone" style={{ marginLeft: 6, fontSize: '0.78em' }}>{provenance.label}</span>
           <GroupedNumberInput placeholder="미입력" value={prices[row.row_id] ?? row.price_krw ?? ''}
             onRawChange={next => { setPrices(previous => {
               const entries = { ...previous };
@@ -118,9 +122,10 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
                 return entries;
               });
             }} />}
-          {priceAdoptionNote(request, row.row_id, row.price_krw) &&
-            <small className="cv-input-provenance"> 단가 출처 · {priceAdoptionNote(request, row.row_id, row.price_krw)}</small>}
-        </label>)}
+          {provenance.detail &&
+            <small className="cv-input-provenance"> 단가 출처 · {provenance.detail}</small>}
+        </label>;
+        })}
         <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
           <option value="not_applicable">해당 없음</option>
           <option value="included">VAT 포함</option>
@@ -132,6 +137,17 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
       {error && <p role="alert">{error}</p>}
       <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setVatBasis(initialVat); setError(''); }}>편집 취소</Button>{' '}
       <Button type="submit" kind="primary" disabled={locked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
+      {onRefreshBenchmarks && <>
+        {' '}
+        <Button type="button" disabled={locked || dirty} onClick={async () => {
+          try {
+            setError('');
+            await onRefreshBenchmarks();
+          } catch (reason) {
+            setError(reason instanceof Error ? reason.message : '시장 기준가를 새로고침하지 못했습니다.');
+          }
+        }}>시장 기준가 새로고침</Button>
+      </>}
     </form>
   </details>;
 }

@@ -486,7 +486,8 @@ class SessionStore:
                     self._stress[sid].pop(operation_id, None)
             raise
 
-    def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None, wait_for=None):
+    def command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None,
+                sale_price_benchmark_resolver=None, wait_for=None):
         body = deepcopy(body)
         if not isinstance(body, dict) or not isinstance(body.get('operation_id'), str):
             raise SessionError('invalid_command')
@@ -508,13 +509,15 @@ class SessionStore:
             (wait_for or (lambda event: event.wait()))(pending[1])
         try:
             return self._command(session_id, body, market_price_resolver=market_price_resolver,
-                                 pf_resolver=pf_resolver, benchmark_resolver=benchmark_resolver)
+                                 pf_resolver=pf_resolver, benchmark_resolver=benchmark_resolver,
+                                 sale_price_benchmark_resolver=sale_price_benchmark_resolver)
         finally:
             with self._lock:
                 self._inflight.pop(identity, None)
                 event.set()
 
-    def _command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None):
+    def _command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None,
+                 sale_price_benchmark_resolver=None):
         calculation = None
         with self._lock:
             pipeline=self._get(session_id)
@@ -529,6 +532,8 @@ class SessionStore:
                 fields['adopt_market_price'] = {'selection', 'confirmed', 'confirmation_token'}
             if benchmark_resolver is not None:
                 fields['adopt_construction_benchmark'] = {'action', 'params'}
+            if sale_price_benchmark_resolver is not None:
+                fields['refresh_sale_price_benchmarks'] = set()
             if (not isinstance(operation,str) or operation not in fields or not isinstance(key,str) or not key.strip() or len(key)>128
                     or set(body) != {'operation','operation_id','revision'} | fields[operation]
                     or type(body.get('revision')) is not int):
@@ -565,6 +570,10 @@ class SessionStore:
                 elif operation == 'adopt_construction_benchmark':
                     next_request = benchmark_resolver(self.get(session_id), body)
                     pipeline.adopt_construction_benchmark(body['revision'], next_request)
+                    self._jobs[session_id].clear()
+                elif operation == 'refresh_sale_price_benchmarks':
+                    next_request = sale_price_benchmark_resolver(self.get(session_id), body)
+                    pipeline.refresh_sale_price_benchmarks(body['revision'], next_request)
                     self._jobs[session_id].clear()
                 elif operation=='undo':
                     pipeline.undo(body['revision'])

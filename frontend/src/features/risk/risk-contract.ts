@@ -486,9 +486,11 @@ export function matchesRiskGrid(
 }
 
 export type RiskAvailabilityState = 'ready' | 'partial' | 'baseline_required' | 'recalculation_required';
+export type RiskSupportedMode = '2d' | 'construction_only' | 'sale_only' | 'unavailable';
 
 export interface RiskCapabilities {
   state: RiskAvailabilityState;
+  supportedMode: RiskSupportedMode;
   badge: '기준값 필요' | '부분 분석 가능' | '재산정 필요' | null;
   canRun2D: boolean;
   canRun1D: boolean;
@@ -566,16 +568,25 @@ export function riskCapabilities(
 
   const canRun2D = !busy && !recalcNeeded && hasResult && salePrice.available && constructionCost.available;
   const canRun1D = !busy && !recalcNeeded && hasResult && (salePrice.available || constructionCost.available);
+  const supportedMode: RiskSupportedMode = !hasResult || recalcNeeded
+    ? 'unavailable'
+    : salePrice.available && constructionCost.available
+      ? '2d'
+      : constructionCost.available
+        ? 'construction_only'
+        : salePrice.available
+          ? 'sale_only'
+          : 'unavailable';
 
   let state: RiskAvailabilityState;
   let badge: RiskCapabilities['badge'];
   if (recalcNeeded) {
     state = 'recalculation_required';
     badge = '재산정 필요';
-  } else if (!hasResult || !salePrice.available || !constructionCost.available) {
+  } else if (!hasResult || (!salePrice.available && !constructionCost.available)) {
     state = 'baseline_required';
     badge = '기준값 필요';
-  } else if (!isFullResult) {
+  } else if (!salePrice.available || !constructionCost.available || !isFullResult) {
     state = 'partial';
     badge = '부분 분석 가능';
   } else {
@@ -583,5 +594,5 @@ export function riskCapabilities(
     badge = null;
   }
 
-  return { state, badge, canRun2D, canRun1D, hasResult, isFullResult, salePrice, constructionCost, blockers };
+  return { state, supportedMode, badge, canRun2D, canRun1D, hasResult, isFullResult, salePrice, constructionCost, blockers };
 }

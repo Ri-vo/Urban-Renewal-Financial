@@ -1,0 +1,518 @@
+"""Targeted regression tests for shared sale price benchmark and cross-workspace integration."""
+from copy import deepcopy
+from unittest.mock import patch
+
+from services.ax.preliminary import preliminary_workflow
+from services.ax.standard_economics import review_baseline
+from services.market_intelligence.sale_price_benchmark import (
+    BENCHMARK_VERSION,
+    populate_sale_price_benchmarks,
+    resolve_project_sale_price_benchmarks,
+)
+from services.review_ui.project_review import catalog_only_request, initialize_project_finance
+from services.x1_consumer.factory import build_pipeline
+from services.x1_consumer.finance_input import sync_construction_semantic_scope
+from services.x1_consumer.pipeline import Pipeline
+from services.x1_consumer.risk import inspect_grid_axes, prepare_baseline, run_point
+from services.x1_consumer.session import binding, calculate
+from services.x1_consumer.sessions import SessionStore
+from services.screening_adapter.service import ScreeningService
+
+
+def _source(region='서울특별시 동작구', *, site_id='site-dongjak-1', official_id='OFFICIAL-001',
+            key='dongjak_1', identity_conflict=False):
+    site_version = 'a' * 64
+    snapshot_id = 'b' * 64
+    return {
+        'contract_version': 'b1-data-v1',
+        'source': 'sites',
+        'mode': 'recorded',
+        'state': 'partial',
+        'source_version': 'src-v1',
+        'snapshot_id': snapshot_id,
+        'freshness': {'retrieval': 'recorded', 'reference': 'unverified'},
+        'records': [{
+            'site_id': site_id,
+            'version': site_version,
+            'fields': {
+                'site_name': {'value': '동작 테스트 구역', 'evidence': {'status': 'observed'}},
+                'district': {'value': region, 'evidence': {'status': 'observed'}},
+                'project_type': {'value': '재개발', 'evidence': {'status': 'observed'}},
+            },
+        }],
+        'total_count': 1,
+        'project_review': {
+            'catalog_id': 'cat:1',
+            'key': key,
+            'official_project_id': official_id,
+            'catalog_date': '2026-10-01',
+            'identity_conflict': identity_conflict,
+            'vicinity': {'address': f'{region} 노량진동 100'},
+            'basic_information': {'fields': {'시도': region.split()[0], '시군구': region.split()[1]}},
+            'observations': [],
+            'notices': [],
+            'spatial': [],
+            'finance': [],
+            'external_evidence': {'contracts': [], 'approvals': []},
+        },
+    }
+
+
+def _request(site_id='site-dongjak-1', *, products=None, price_rows=None,
+             construction_rate=None, total_gfa=None, gs_status='unknown'):
+    req = catalog_only_request(site_id, '2026-10-01', 'cat:1')
+    req['plan']['products'] = products
+    if products:
+        gs_units = sum(p['units'] for p in products if isinstance(p.get('units'), int))
+        req['plan']['allocations']['general_sale'] = gs_units
+    if total_gfa is not None:
+        req['plan']['areas']['assumed_total_gfa_m2'] = str(total_gfa)
+        req['plan']['construction_basis'] = 'total_gfa_m2'
+        req['plan']['evidence_status'] = 'assumed'
+    req['scenario']['price_rows'] = price_rows
+    req['budget']['base_evidence']['general_sale']['status'] = gs_status
+    if construction_rate is not None:
+        req['scenario']['construction_rate_krw_m2'] = str(construction_rate)
+        req['budget']['base_evidence']['construction'].update(
+            status='assumed',
+            source_ref='test-cost-ref',
+            as_of='2026-10-01',
+            vat_basis='excluded',
+            note='test cost',
+        )
+        sync_construction_semantic_scope(
+            req, includes_finance=False, preserve_includes_finance=False,
+            evidence_ref='test-cost-ref', create_if_missing=True,
+        )
+    return req
+
+
+def _market_packet(edition='molit:ed-2026-10', *, bands=None):
+    return {
+        'districts': ['11590'],
+        'sources': {'transactions': {'edition_id': edition}},
+        'analysis': {
+            'state': 'observed',
+            'period': ['2025-11-01', '2026-10-31'],
+            'sample_version': 'c' * 64,
+            'area_price_breakdown': bands if bands is not None else [
+                {
+                    'area_min_m2': 55,
+                    'area_max_exclusive_m2': 60,
+                    'new': {
+                        'state': 'reference_only',
+                        'transaction_count': 12,
+                        'complex_count': 4,
+                        'sparse_complexes': False,
+                        'krw_per_exclusive_m2': {'q1': 13_500_000, 'median': 14_200_000, 'q3': 15_000_000},
+                    },
+                },
+                {
+                    'area_min_m2': 80,
+                    'area_max_exclusive_m2': 85,
+                    'new': {
+                        'state': 'reference_only',
+                        'transaction_count': 15,
+                        'complex_count': 5,
+                        'sparse_complexes': False,
+                        'krw_per_exclusive_m2': {'q1': 12_800_000, 'median': 13_200_000, 'q3': 13_800_000},
+                    },
+                },
+                {
+                    # 3 transactions from only 1 complex -> NOT eligible!
+                    'area_min_m2': 110,
+                    'area_max_exclusive_m2': 115,
+                    'new': {
+                        'state': 'reference_only',
+                        'transaction_count': 3,
+                        'complex_count': 1,
+                        'sparse_complexes': True,
+                        'krw_per_exclusive_m2': {'q1': 11_000_000, 'median': 12_000_000, 'q3': 12_500_000},
+                    },
+                },
+            ],
+        },
+    }
+
+
+def _official_sites(official_id='OFFICIAL-001', key='dongjak_1', price_59=890_000_000):
+    return {
+        key: {
+            'site': {'official_ref': ['seoul_cleanup', official_id]},
+            '_evidence_version': 'e' * 64,
+            'indicators': {
+                'supply': {
+                    'state': 'observed',
+                    'spatial_scope': 'reviewed_site_binding',
+                    'announcements': [{
+                        'key': 'notice-initial-1',
+                        'state': 'observed',
+                        'kind': 'initial',
+                        'published_date': '2026-09-15',
+                        'models': [{
+                            'state': 'observed',
+                            'house_type': '59A',
+                            'exclusive_m2': '59.9',
+                            'general_units': 100,
+                            'special_units': 20,
+                            'max_advertised_price_krw': price_59,
+                        }],
+                    }],
+                },
+            },
+        },
+    }
+
+
+def _make_store(source, req):
+    site = source['records'][0]
+    mapping = {
+        'site_id': site['site_id'],
+        'site_version': site['version'],
+        'snapshot_id': source['snapshot_id'],
+        'plan_site_id': req['plan']['site_id'],
+        'basis': 'test-mapping',
+    }
+    screening_svc = ScreeningService()
+
+    def build():
+        p = Pipeline(source, req, mapping, screening_svc)
+        payload = {
+            'site_id': site['site_id'],
+            'site_version': site['version'],
+            'plan_version': str(req['plan']['version']),
+            'fields': {},
+        }
+        s_map = {
+            'source_site_id': site['site_id'],
+            'source_site_version': site['version'],
+            'source_snapshot': source['snapshot_id'],
+            'plan_site_id': req['plan']['site_id'],
+            'plan_version': req['plan']['version'],
+            'screening_site_id': site['site_id'],
+            'screening_site_version': site['version'],
+            'screening_plan_version': str(req['plan']['version']),
+            'basis': 'test-screening',
+        }
+        p.attach_screening(p.revision, payload, 'SC-03', s_map)
+        return p
+
+    store = SessionStore(lambda _case: build_pipeline('synthetic'))
+    env = store.create(build=build)
+    return store, env
+
+
+def test_case1_verified_official_notice_and_priority1_preservation():
+    """Representative Case 1: Official project notice resolves as observed; existing user price is preserved."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+        {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 80, 'private_m2': '84.9', 'supply_m2': '112.0'},
+    ]
+    price_rows = [
+        {'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'},
+        {'row_id': 'r-84', 'type_id': '84A', 'units': 80, 'price_krw': 1_250_000_000, 'floor': '미지정'},
+    ]
+    req = _request(products=products, price_rows=price_rows)
+    updated, res = populate_sale_price_benchmarks(
+        source, req,
+        sites=_official_sites(price_59=890_000_000),
+        market_loader=lambda _r: _market_packet(),
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    rows = {r['row_id']: r for r in updated['scenario']['price_rows']}
+    # Priority 2: verified official project sale notice
+    assert rows['r-59']['price_krw'] == 890_000_000
+    assert updated['sale_price_benchmarks']['rows']['r-59']['value_kind'] == 'observed'
+    assert updated['sale_price_benchmarks']['rows']['r-59']['source_classification'] == 'official_project_sale_notice'
+    # Priority 1: existing user-entered price preserved
+    assert rows['r-84']['price_krw'] == 1_250_000_000
+    assert 'r-84' not in updated['sale_price_benchmarks']['rows']
+    res_by_id = {item['row_id']: item for item in res['rows']}
+    assert res_by_id['r-84']['eligibility_status'] == 'preserved'
+
+
+def test_case2_and_case3_multi_type_matching_and_insufficient_complexes():
+    """Representative Cases 2 & 3: Area-normalized transaction median vs insufficient complex count (3 tx / 1 complex)."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 120, 'private_m2': '59.9', 'supply_m2': '82.0'},
+        {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 180, 'private_m2': '84.9', 'supply_m2': '112.0'},
+        {'type_id': '114A', 'permit_type_id': '114A', 'allocation': 'general_sale', 'units': 40, 'private_m2': '114.5', 'supply_m2': '145.0'},
+    ]
+    price_rows = [
+        {'row_id': 'studio-0', 'type_id': '59A', 'units': 120, 'price_krw': None, 'floor': '미지정'},
+        {'row_id': 'studio-1', 'type_id': '84A', 'units': 180, 'price_krw': None, 'floor': '미지정'},
+        {'row_id': 'studio-2', 'type_id': '114A', 'units': 40, 'price_krw': None, 'floor': '미지정'},
+    ]
+    req = _request(products=products, price_rows=price_rows)
+    updated, res = populate_sale_price_benchmarks(
+        source, req,
+        sites={},
+        market_loader=lambda _r: _market_packet(),
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    rows = {r['row_id']: r for r in updated['scenario']['price_rows']}
+    # Area-normalized: 14,200,000 * 59.9 = 850,580,000; 13,200,000 * 84.9 = 1,120,680,000
+    assert rows['studio-0']['price_krw'] == 850_580_000
+    assert rows['studio-1']['price_krw'] == 1_120_680_000
+    # 114A has 3 transactions from only 1 complex -> MUST stay unresolved (None, never 0!)
+    assert rows['studio-2']['price_krw'] is None
+    res_by_id = {item['row_id']: item for item in res['rows']}
+    assert res_by_id['studio-2']['eligibility_status'] == 'ineligible'
+    assert res_by_id['studio-2']['unavailability_reason'] == 'insufficient_independent_complexes'
+    assert updated['sale_price_benchmarks']['rows']['studio-0']['value_kind'] == 'market_assumed'
+    assert updated['sale_price_benchmarks']['rows']['studio-0']['supporting_distribution_krw']['q1'] < 850_580_000
+    assert updated['budget']['base_evidence']['general_sale']['status'] == 'assumed'
+    # Incomplete revenue must NOT be misrepresented as complete project profitability in DEV1
+    calc = calculate(updated, binding(updated))
+    assert calc['status'] == 'blocked_missing_inputs'
+    assert 'revenue' not in (calc.get('scoped_metrics') or {})
+    assert 'scoped_margin_before_finance' not in (calc.get('scoped_metrics') or {})
+
+
+def test_comparable_initial_notices_reference_only_vs_eligible():
+    """Priority 4: <3 comparable projects remain reference-only; >=3 independent initial general notices are eligible."""
+    source = _source()
+    products = [{'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 50, 'private_m2': '59.9', 'supply_m2': '82.0'}]
+    price_rows = [{'row_id': 'r-59', 'type_id': '59A', 'units': 50, 'price_krw': None, 'floor': '미지정'}]
+    req = _request(products=products, price_rows=price_rows)
+
+    def proto(site, price):
+        return {
+            'source': {'site': site, 'edition': f'ed-{site}', 'notice_key': f'n-{site}', 'reference_date': '2026-08-01'},
+            'public_sale_units': 100,
+            'models': [{'house_type': '59A', 'exclusive_m2': '59.9', 'general_units': 60, 'special_units': 40, 'max_advertised_price_krw': price}],
+        }
+
+    # Only 2 comparable projects -> reference_only, NOT adopted
+    _, res_two = populate_sale_price_benchmarks(
+        source, req, sites={}, market_loader=lambda _r: None,
+        supply_loader=lambda *_a: {'state': 'reference_only', 'prototypes': [proto('comp_a', 800_000_000), proto('comp_b', 850_000_000)]},
+    )
+    assert res_two['rows'][0]['eligibility_status'] == 'reference_only'
+    assert res_two['rows'][0]['resolved_price_krw'] is None
+    assert len(res_two['rows'][0]['reference_observations']) == 2
+
+    # 3 independent comparable projects -> eligible market_assumed
+    updated_three, res_three = populate_sale_price_benchmarks(
+        source, req, sites={}, market_loader=lambda _r: None,
+        supply_loader=lambda *_a: {
+            'state': 'reference_only',
+            'prototypes': [proto('comp_a', 800_000_000), proto('comp_b', 850_000_000), proto('comp_c', 900_000_000)],
+        },
+    )
+    assert res_three['rows'][0]['eligibility_status'] == 'eligible'
+    # Area-normalized: round(850,000,000 / 59.9) = 14,190,317 KRW/m2 -> 14,190,317 * 59.9 = 849,999,988
+    assert updated_three['scenario']['price_rows'][0]['price_krw'] == 849_999_988
+    assert updated_three['sale_price_benchmarks']['rows']['r-59']['source_classification'] == 'comparable_initial_sale_notices'
+
+
+def test_lifecycle_area_change_unit_change_manual_edit_floor_rows_and_staleness():
+    """Verify lifecycle rules: Spatial add -> area change invalidation -> unit count preservation -> manual edit -> floor rows -> stale refresh."""
+    source = _source()
+    req0 = _request(products=None, price_rows=None, construction_rate='8500000', total_gfa='25000')
+    store, env = _make_store(source, req0)
+
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=_market_packet()), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}):
+        # 1. Spatial adds two housing types (59A + 84A) with floor-specific rows on 84A
+        edit1 = deepcopy(env['view']['request'])
+        edit1['plan']['products'] = [
+            {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+            {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '84.9', 'supply_m2': '112.0'},
+        ]
+        edit1['plan']['allocations']['general_sale'] = 200
+        edit1['scenario']['price_rows'] = [
+            {'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'},
+            {'row_id': 'r-84-low', 'type_id': '84A', 'units': 40, 'price_krw': None, 'floor': '1-5층'},
+            {'row_id': 'r-84-high', 'type_id': '84A', 'units': 60, 'price_krw': None, 'floor': '6층 이상'},
+        ]
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-1', 'revision': env['view']['revision'], 'request': edit1})
+        rows = {r['row_id']: r for r in env['view']['request']['scenario']['price_rows']}
+        assert rows['r-59']['price_krw'] == 850_580_000
+        # Multi-floor rows preserve identity and get uniform housing-type price (no invented floor premium)
+        assert rows['r-84-low']['price_krw'] == 1_120_680_000
+        assert rows['r-84-high']['price_krw'] == 1_120_680_000
+        assert rows['r-84-low']['floor'] == '1-5층'
+        assert rows['r-84-high']['floor'] == '6층 이상'
+        assert env['view']['request']['sale_price_benchmarks']['rows']['r-84-low']['uniform_across_floors'] is True
+
+        # 2. General-sale unit count changes on 59A -> preserves per-household price and benchmark provenance
+        edit2 = deepcopy(env['view']['request'])
+        edit2['plan']['products'][0]['units'] = 120
+        edit2['plan']['allocations']['general_sale'] = 220
+        edit2['scenario']['price_rows'][0]['units'] = 120
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-2', 'revision': env['view']['revision'], 'request': edit2})
+        assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+        assert 'r-59' in env['view']['request']['sale_price_benchmarks']['rows']
+
+        # 3. User manually edits r-84-low price -> preserved as user-entered, benchmark provenance removed ONLY for r-84-low
+        edit3 = deepcopy(env['view']['request'])
+        edit3['scenario']['price_rows'][1]['price_krw'] = 1_100_000_000
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-3', 'revision': env['view']['revision'], 'request': edit3})
+        assert env['view']['request']['scenario']['price_rows'][1]['price_krw'] == 1_100_000_000
+        assert 'r-84-low' not in env['view']['request']['sale_price_benchmarks']['rows']
+        assert 'r-84-high' in env['view']['request']['sale_price_benchmarks']['rows']
+
+        # 4. Housing-type private_m2 changes on 59A (59.9 -> 58.0) -> invalidates ONLY 59A auto benchmark & re-resolves
+        edit4 = deepcopy(env['view']['request'])
+        edit4['plan']['products'][0]['private_m2'] = '58.0'
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-4', 'revision': env['view']['revision'], 'request': edit4})
+        # 14,200,000 * 58.0 = 823,600,000
+        assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 823_600_000
+        # Manual r-84-low and untouched r-84-high stay intact
+        assert env['view']['request']['scenario']['price_rows'][1]['price_krw'] == 1_100_000_000
+        assert env['view']['request']['scenario']['price_rows'][2]['price_krw'] == 1_120_680_000
+
+        # 5. Construction cost change preserves sale prices & provenance
+        edit5 = deepcopy(env['view']['request'])
+        edit5['scenario']['construction_rate_krw_m2'] = '9000000'
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-5', 'revision': env['view']['revision'], 'request': edit5})
+        assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 823_600_000
+        assert 'r-59' in env['view']['request']['sale_price_benchmarks']['rows']
+
+    # 6. Market source edition changes -> stale detected, refresh updates ONLY stale auto-benchmark rows, never manual r-84-low!
+    newer_packet = _market_packet(edition='molit:ed-2026-11', bands=[
+        {
+            'area_min_m2': 55, 'area_max_exclusive_m2': 60,
+            'new': {'state': 'reference_only', 'transaction_count': 14, 'complex_count': 4, 'sparse_complexes': False,
+                    'krw_per_exclusive_m2': {'q1': 14_000_000, 'median': 15_000_000, 'q3': 16_000_000}},
+        },
+        {
+            'area_min_m2': 80, 'area_max_exclusive_m2': 85,
+            'new': {'state': 'reference_only', 'transaction_count': 16, 'complex_count': 5, 'sparse_complexes': False,
+                    'krw_per_exclusive_m2': {'q1': 13_000_000, 'median': 14_000_000, 'q3': 14_500_000}},
+        },
+    ])
+    stale_check = resolve_project_sale_price_benchmarks(
+        source, env['view']['request'],
+        sites={}, market_loader=lambda _r: newer_packet, check_staleness=True,
+    )
+    assert set(stale_check['stale_row_ids']) == {'r-59', 'r-84-high'}
+    refreshed, _ = populate_sale_price_benchmarks(
+        source, env['view']['request'], refresh_stale=True,
+        sites={}, market_loader=lambda _r: newer_packet,
+    )
+    ref_rows = {r['row_id']: r for r in refreshed['scenario']['price_rows']}
+    assert ref_rows['r-59']['price_krw'] == 870_000_000      # 15,000,000 * 58.0
+    assert ref_rows['r-84-high']['price_krw'] == 1_188_600_000  # 14,000,000 * 84.9
+    assert ref_rows['r-84-low']['price_krw'] == 1_100_000_000   # Manual price preserved!
+    assert len(refreshed['scenario']['price_rows']) == 3        # No duplicate rows
+
+
+def test_risk_construction_only_and_full_2d_with_shared_benchmark():
+    """Risk executes construction-only without sale prices, and full 2D once shared benchmark populates prices."""
+    source = _source()
+    # Construction-only baseline (no sale prices)
+    req_cost_only = _request(products=None, price_rows=None, construction_rate='8500000', total_gfa='20000')
+    store, env = _make_store(source, req_cost_only)
+    env = store.command(env['session_id'], {'operation': 'calculate', 'operation_id': 'calc-cost', 'revision': env['view']['revision']})
+    baseline = store.risk_baseline(env['session_id'])
+    group = store.run_risk(baseline, 'risk-cost-only', 'construction_cost', ['8500000', '9350000'])
+    assert group['state'] == 'finished'
+    assert all(p['state'] == 'calculated' for p in group['points'])
+    # Cost delta calculated; profitability / margin remains uncalculated (not misrepresented as profit)
+    assert group['points'][1]['metrics']['cost_before_finance']['delta'] == 17_000_000_000
+    assert group['points'][1]['metrics']['scoped_margin_before_finance']['reason'] is not None
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] is not None
+
+    # Now add housing type -> shared benchmark auto-populates sale price -> full 2D sensitivity works
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=_market_packet()), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}):
+        edit = deepcopy(env['view']['request'])
+        edit['plan']['products'] = [
+            {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 150, 'private_m2': '84.9', 'supply_m2': '112.0'},
+        ]
+        edit['plan']['allocations']['general_sale'] = 150
+        edit['scenario']['price_rows'] = [
+            {'row_id': 'studio-0', 'type_id': '84A', 'units': 150, 'price_krw': None, 'floor': '미지정'},
+        ]
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-add-84', 'revision': env['view']['revision'], 'request': edit})
+    # Re-attach screening after plan edit and calculate
+    site = source['records'][0]
+    env = store.command(env['session_id'], {
+        'operation': 'attach_screening', 'operation_id': 'scr-2', 'revision': env['view']['revision'],
+        'input': {'site_id': site['site_id'], 'site_version': site['version'], 'plan_version': str(env['view']['request']['plan']['version']), 'fields': {}},
+        'rule_id': 'SC-03',
+        'mapping': {
+            'source_site_id': site['site_id'], 'source_site_version': site['version'], 'source_snapshot': source['snapshot_id'],
+            'plan_site_id': env['view']['request']['plan']['site_id'], 'plan_version': env['view']['request']['plan']['version'],
+            'screening_site_id': site['site_id'], 'screening_site_version': site['version'],
+            'screening_plan_version': str(env['view']['request']['plan']['version']), 'basis': 'test-screening',
+        },
+    })
+    env = store.command(env['session_id'], {'operation': 'calculate', 'operation_id': 'calc-both', 'revision': env['view']['revision']})
+    axes = inspect_grid_axes(env['view']['request'])
+    assert axes['sale_price']['available'] is True
+    assert axes['construction_cost']['available'] is True
+    baseline2 = store.risk_baseline(env['session_id'])
+    grid = store.run_risk_grid(baseline2, 'grid-2d', [-10, 0, 10], [-10, 0, 10])
+    assert grid['state'] == 'finished'
+    assert len(grid['cells']) == 9
+    assert all(c['state'] == 'calculated' for c in grid['cells'])
+
+
+def test_ax_preliminary_reuses_shared_benchmark_without_mutating_active_session():
+    """AX preliminary workflow reuses the shared benchmark policy and never mutates the active session."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+    ]
+    req = _request(products=products, price_rows=None, construction_rate='8500000', total_gfa='15000')
+    req['plan']['project_scope_type'] = 'redevelopment'
+    store, env = _make_store(source, req)
+    original_request = deepcopy(env['view']['request'])
+
+    shared_comparisons = {
+        'market': {
+            'state': 'partial',
+            'area_comparison': {
+                'rows': _market_packet()['analysis']['area_price_breakdown'],
+                'period': ['2025-11-01', '2026-10-31'],
+                'districts': ['11590'],
+                'market_sources': {'transactions': {'edition_id': 'molit:ed-2026-10'}},
+                'sample_version': 'c' * 64,
+                'market_state': 'observed',
+            },
+            'reviewed_supply': {'state': 'insufficient_data', 'prototypes': []},
+        },
+    }
+    with patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}):
+        preview = preliminary_workflow(
+            store.reverse, None, env, 'ax-op-1',
+            {'path': 'preliminary', 'purposes': ['public_sale_revenue']},
+            shared_comparisons=shared_comparisons,
+        )
+    assert preview['public_sale_revenue_krw'] == 100 * 850_580_000
+    assert 'sale_price_benchmarks' in preview['assumptions']
+    assert preview['candidate_request']['sale_price_benchmarks']['rows']['studio-0']['value_kind'] == 'market_assumed'
+    # Active session MUST remain completely untouched!
+    assert store.get(env['session_id'])['view']['request'] == original_request
+
+    # Standard economics review_baseline on a session carrying the benchmark exposes provenance
+    store2, env2 = _make_store(source, preview['candidate_request'])
+    rb = review_baseline(store2, env2, {'session_id': env2['session_id'], 'event_version': env2['event_version']})
+    assert rb.provenance['assumptions']['sale_price_benchmarks'] is not None
+
+
+def test_risk_sale_only_sensitivity_without_construction_cost():
+    """Risk executes sale-revenue-only sensitivity when construction cost is missing, without claiming project profit."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+    ]
+    req = _request(products=products, price_rows=None, construction_rate=None, total_gfa=None)
+    populated, _ = populate_sale_price_benchmarks(
+        source, req, create_missing_rows=True, sites={}, market_loader=lambda _r: _market_packet(),
+    )
+    store, env = _make_store(source, populated)
+    env = store.command(env['session_id'], {'operation': 'calculate', 'operation_id': 'calc-sale', 'revision': env['view']['revision']})
+    baseline = store.risk_baseline(env['session_id'])
+    group = store.run_risk(baseline, 'risk-sale-only', 'sale_price', [850_580_000, 900_000_000])
+    assert group['state'] == 'finished'
+    assert all(p['state'] == 'calculated' for p in group['points'])
+    assert group['points'][1]['metrics']['revenue']['delta'] == 100 * (900_000_000 - 850_580_000)
+    assert group['points'][1]['metrics']['scoped_margin_before_finance']['reason'] is not None
+    assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] is not None
+

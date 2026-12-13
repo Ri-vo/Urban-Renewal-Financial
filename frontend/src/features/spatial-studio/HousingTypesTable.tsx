@@ -32,6 +32,7 @@ export function HousingTypesTable({
   member,
   rental,
   locked,
+  priceReferenceByType,
   onProductsChange,
   onGeneralSaleChange,
   onMemberChange,
@@ -49,6 +50,7 @@ export function HousingTypesTable({
   member: string;
   rental: string;
   locked: boolean;
+  priceReferenceByType?: Record<string, { priceText: string; label: string }>;
   onProductsChange: (products: ProductDraft[]) => void;
   onGeneralSaleChange: (value: string) => void;
   onConfirmZeroGeneralSale?: () => void;
@@ -129,6 +131,7 @@ export function HousingTypesTable({
                   <th scope="col">주택형</th>
                   <th scope="col">일반분양 세대수</th>
                   <th scope="col">전용면적 ㎡</th>
+                  {priceReferenceByType && <th scope="col">참고 분양가</th>}
                   {expandedCols && (
                     <>
                       <th scope="col">주거공용 ㎡</th>
@@ -201,6 +204,17 @@ export function HousingTypesTable({
                           onChange={e => updateRow(index, { private_m2: e.target.value })}
                         />
                       </td>
+                      {priceReferenceByType && (() => {
+                        const ref = priceReferenceByType[row.sourceTypeId || trimmedName];
+                        return (
+                          <td className="cv-spatial-derived-cell">
+                            <span className="cv-num">{ref ? ref.priceText : '미확인'}</span>
+                            <small className="cv-tech" style={{ display: 'block', fontSize: '0.75em' }}>
+                              {ref ? ref.label : '가격 미확인'}
+                            </small>
+                          </td>
+                        );
+                      })()}
                       {expandedCols && (
                         <>
                           <td>

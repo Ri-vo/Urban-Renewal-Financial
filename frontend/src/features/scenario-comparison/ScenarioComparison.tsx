@@ -461,7 +461,7 @@ export function ScenarioComparison({
                     <div className="pf-economics-row" key={item.key}>
                       <div className="pf-cmp-bar-title">
                         <strong>{item.label}</strong>
-                        {skip && <small className="pf-cmp-meta-note">{suppressionTooltip(item.reason, item.key)} · 막대 생략</small>}
+                        {skip && <small className="pf-cmp-meta-note">{suppressionTooltip(item.reason, item.key).replace('필수 값 미확인으로 증감을 산정할 수 없습니다.', '필수 값 미확인')}</small>}
                       </div>
                       {([['기준안', item.baseline, 'base'], ['대안', item.alternative, 'alt']] as const).map(([name, val, cls]) => {
                         const draw = !skip && val !== null && val !== 0;
@@ -480,7 +480,7 @@ export function ScenarioComparison({
                   );
                 })}
               </div>
-              <p className="pf-cmp-footnote">단위: 억 원 · 부분 수지는 일반분양·직접공사비·금융비용 범위 기준이며 전체 사업이익이 아닙니다.</p>
+              <p className="pf-cmp-footnote">단위: 억 원 · 전체 사업이익이 아닌 부분 수지 기준</p>
             </section>
 
             <section className="pf-cmp-card pf-cmp-cashflow-panel" aria-label="자금수지 비교">

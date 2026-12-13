@@ -201,6 +201,27 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [targetMenuOpen, setTargetMenuOpen] = useState(false);
+  const targetMenuRef = useRef<HTMLDivElement>(null);
+  const targetTriggerRef = useRef<HTMLButtonElement>(null);
+  const targetMenuId = useId();
+  useEffect(() => {
+    if (!targetMenuOpen) return;
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !targetMenuRef.current?.contains(event.target)) setTargetMenuOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { setTargetMenuOpen(false); targetTriggerRef.current?.focus(); }
+    };
+    const close = () => setTargetMenuOpen(false);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    window.addEventListener('hashchange', close);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+      window.removeEventListener('hashchange', close);
+    };
+  }, [targetMenuOpen]);
   const [financeMode, setFinanceMode] = useState<'finance' | 'risk' | 'redevelopment' | 'spatial'>('finance');
   const [showPolicy, setShowPolicy] = useState(() => /^#\/decision\/policy\/[a-f0-9]{32}$/.test(location.hash));
   const [policyTarget, setPolicyTarget] = useState<{metric: string; op: string; value: string; sessionId: string; event: number; nonce: string} | null>(null);
@@ -1083,7 +1104,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     </div>
 
     <div className={`pf-workspace${activeFinanceTab==="scenario"&&activeScenarioTab==="comparison"?" pf-comparison-layout":""}`} hidden={!financeActive}>
-      {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><span><small>검토 대상</small><strong>{reviewLabel} / 개발안 v{planVersion}</strong></span><div className="pf-target-menu"><button type="button" aria-expanded={targetMenuOpen} aria-controls="pf-target-options" disabled={targetSwitchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)}>검토 대상 변경 ▾</button>{targetMenuOpen && <div id="pf-target-options" className="pf-target-options"><button type="button" disabled={targetSwitchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) { navigate('atlas'); } else { if (!confirmReplacement()) return; discardDraft(); onOpenCandidate?.(); }}}>사업지 기반 분석</button><button type="button" disabled={targetSwitchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else { if (!confirmReplacement()) return; discardDraft(); onOpenIndependent?.(); }}}>직접 조건 입력</button></div>}</div><span className="pf-calc-state">{draftBlocked || session.view.calculation_status === 'recalculation_required' ? '' : session.view.calculation_status === 'partially_calculated' ? '부분 산정' : session.view.calculation_status === 'calculated' ? '산정 완료' : session.view.calculation_status === 'calculation_failed' ? '산정 실패' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={!!calculationBlockReason} title={calculationBlockReason || undefined}>{busy ? "산정 중" : lastRun || currentResult || scopedResult ? "재산정" : "산정"}</button>}</div></div>}
+      {session && <div className="pf-action-row" role="region" aria-label="현재 검토 대상"><div className="pf-target-label"><div className="pf-target-menu" ref={targetMenuRef} style={{position:'relative', minWidth:0}}>
+        <small>검토 대상</small>
+        <button ref={targetTriggerRef} type="button" className="pf-target-trigger" aria-label={reviewLabel + ' / 개발안 v' + planVersion + ' · 검토 대상 변경'} aria-expanded={targetMenuOpen && !targetSwitchBlocked} aria-controls={targetMenuId} disabled={targetSwitchBlocked} onClick={()=>setTargetMenuOpen(v=>!v)} style={{display:'flex',alignItems:'center',gap:8,border:0,background:'transparent',boxShadow:'none',padding:0,minHeight:0,textAlign:'left'}}>
+          <strong>{reviewLabel}</strong><span className="pf-target-version" style={{fontSize:11,color:'#77716a',background:'#f1efeb',padding:'3px 6px',borderRadius:4,whiteSpace:'nowrap'}}>개발안 v{planVersion}</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" style={{flexShrink:0,transform:targetMenuOpen && !targetSwitchBlocked ? 'rotate(180deg)' : undefined}}><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div id={targetMenuId} className="pf-target-options" hidden={!targetMenuOpen || targetSwitchBlocked} style={{position:'absolute',top:'calc(100% + 6px)',left:0,width:272,maxWidth:'calc(100vw - 32px)',zIndex:40,display:targetMenuOpen && !targetSwitchBlocked ? 'grid' : 'none',padding:5,gap:2,background:'white',border:'1px solid #dedbd3',borderRadius:8,boxShadow:'0 6px 16px #26251e22'}}><button type="button" style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',border:0,background:'transparent',boxShadow:'none',padding:'10px 8px',borderRadius:5}} disabled={targetSwitchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) { navigate('atlas'); } else { if (!confirmReplacement()) return; discardDraft(); onOpenCandidate?.(); }}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>다른 사업지 선택<small style={{display:'block',marginTop:3}}>후보 탐색에서 사업지 불러오기</small></span><span aria-hidden="true" className="pf-target-arrow" style={{marginLeft:'auto',color:'#77716a'}}>↗</span></button><button type="button" style={{display:'flex',alignItems:'center',gap:10,width:'100%',textAlign:'left',border:0,background:'transparent',boxShadow:'none',padding:'10px 8px',borderRadius:5}} disabled={targetSwitchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else { if (!confirmReplacement()) return; discardDraft(); onOpenIndependent?.(); }}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>직접 조건 입력<small style={{display:'block',marginTop:3}}>사업지 지정 없이 검토</small></span><span aria-hidden="true" className="pf-target-arrow" style={{marginLeft:'auto',color:'#77716a'}}>→</span></button></div>
+      </div><span className="pf-calc-state">{draftBlocked || session.view.calculation_status === 'recalculation_required' ? '' : session.view.calculation_status === 'partially_calculated' ? '부분 산정' : session.view.calculation_status === 'calculated' ? '산정 완료' : session.view.calculation_status === 'calculation_failed' ? '산정 실패' : currentResult ? '산정 완료' : '미산정'}</span></div><div><button type="button" aria-expanded={detailsOpen} aria-controls="finance-detailed-inputs" onClick={() => setDetailsOpen(!detailsOpen)}>상세 조건</button>{activeFinanceTab === "cashflow" && <button type="button" onClick={() => selectFinanceTab("summary")}>산정 조건 확인</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={!!calculationBlockReason} title={calculationBlockReason || undefined}>{busy ? "산정 중" : lastRun || currentResult || scopedResult ? "재산정" : "산정"}</button>}</div></div>}
       <div className="pf-tabs-row">
         <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
         {session && <div className="pf-tab-links">

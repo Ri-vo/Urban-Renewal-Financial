@@ -46,6 +46,8 @@ class BuildingQueryTests(unittest.TestCase):
         self.assertEqual(category('99999', '미등록'), 'unknown')
         self.assertEqual(query('bbox=126,37,128,38&zoom=18', self.path)['state'], 'zoom_in_required')
         self.assertEqual(query('bbox=127,37.5,127.01,37.51&zoom=15', self.path)['state'], 'zoom_in_required')
+        self.assertEqual(query('bbox=127,37.5,127.01,37.51&zoom=14.9', self.path, map_view=True)['state'], 'zoom_in_required')
+        self.assertEqual(query('bbox=127,37.5,127.01,37.51&zoom=15', self.path, map_view=True)['state'], 'partial')
         self.assertEqual(query('bbox=127,37.5,127.01,37.51&zoom=18', self.path.parent / 'missing')['state'], 'unavailable')
         with self.assertRaises(ValueError):
             query('bbox=invalid&zoom=18', self.path)

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { loadViewportParcels, type ParcelFeature } from './parcel-data';
 import type { AtlasViewport } from './AtlasMapCanvas';
 
-import { boundedParcelDisplay, bufferedViewport, geometryWeight, SpatialCache } from './atlas-spatial-cache';
+import { boundedParcelDisplay, bufferedViewport, geometryWeight, SpatialCache, SPATIAL_REQUEST_DEBOUNCE_MS } from './atlas-spatial-cache';
 
 type ViewportReply = Awaited<ReturnType<typeof loadViewportParcels>>;
 
@@ -16,7 +16,7 @@ export const parcelCacheScale = (zoom: number) => zoom < 15 ? 0 : zoom < 17 ? 1 
 export class ViewportRequests {
   private controller?: AbortController;
   private key = '';
-  private readonly cache = new SpatialCache<ViewportReply>();
+  private readonly cache = new SpatialCache<ViewportReply>(60_000);
 
   constructor(private readonly load = loadViewportParcels) {}
 
@@ -43,6 +43,18 @@ export class ViewportRequests {
     let acquired = bufferedViewport(view, boundedParcelDisplay);
     start?.();
     try {
+      if (controller.signal.aborted) return;
+      // Wait for a stable settled viewport, but resolve immediately on cancellation.
+      await new Promise<void>(resolve => {
+        const done = () => {
+          clearTimeout(timer);
+          controller.signal.removeEventListener('abort', done);
+          resolve();
+        };
+        const timer = setTimeout(done, SPATIAL_REQUEST_DEBOUNCE_MS);
+        controller.signal.addEventListener('abort', done, { once: true });
+      });
+      if (this.controller !== controller || controller.signal.aborted) return;
       let result = await this.load(acquired.bounds, view.zoom, controller.signal);
       if (this.controller !== controller || controller.signal.aborted) return;
       if (acquired !== view && (result.state === 'partial' || result.state === 'zoom_in_required')) {
@@ -59,7 +71,8 @@ export class ViewportRequests {
       publish(result, acquired);
     } catch {
       if (this.controller === controller && !controller.signal.aborted) {
-        this.key = '';
+        // Keep the failed viewport key: resize callbacks must not retry it implicitly.
+        // Explicit retry invalidates the key; a different viewport still loads normally.
         publish(null);
       }
     }

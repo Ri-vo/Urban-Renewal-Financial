@@ -13,6 +13,7 @@ export const geographicMarketSchema = z.object({
     edition_id: z.string(), reference_date: nullableText, acquired_at: nullableText,
   })), districts: z.array(z.string()), regions: z.array(z.string()), missing_pnus: z.array(z.string()),
   page_size: z.number(),
+  transaction_page_size: z.number().optional(),
   analysis: z.object({
     state: z.string(), sample_version: z.string(), period: z.array(z.string()).nullable(),
     missing_location: nullableNumber, indistinguishable_rows: nullableNumber, district_months: z.record(z.string(), z.number()),

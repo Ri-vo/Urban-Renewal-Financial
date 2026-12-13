@@ -71,7 +71,7 @@ def observation_conflicts(observations, required):
     return results
 
 
-def evidence(reverse, context, envelope, operation_id, intent):
+def evidence(reverse, context, envelope, operation_id, intent, *, spatial=None):
     if set(intent) != {'path', 'catalog_id', 'required_fields'}:
         raise SessionError('ax_invalid_evidence_input')
     catalog_id, fields = intent['catalog_id'], intent['required_fields']
@@ -85,7 +85,7 @@ def evidence(reverse, context, envelope, operation_id, intent):
     if catalog_id != selected.get('catalog_id') or binding.get('site_id') != envelope['view']['request']['plan']['site_id']:
         raise SessionError('ax_project_binding_mismatch', 409)
 
-    reply, _ = inspect_project(catalog_id)
+    reply, _ = inspect_project(catalog_id, spatial=spatial) if spatial is not None else inspect_project(catalog_id)
     fresh_source = reply['response']
     project = fresh_source['project_review']
     stale = fresh_source['snapshot_id'] != source['snapshot_id']

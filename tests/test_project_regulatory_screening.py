@@ -102,7 +102,8 @@ def test_atlas_and_buildinghub_references_do_not_supply_business_extent():
              provenance=dict(pnu=PNU, official_schedule={'status': 'success'}))]
     from services.review_ui.buildinghub_acquisition import hub
     layer = dict(layer='LT_C_UQ111', state='partial', coverage='partial', dataset_edition='planning-edition',
-                 matches=[dict(label='제2종일반주거지역', relation='overlap')])
+                 matches=[dict(label='제2종일반주거지역', relation='overlap')], scope='reference_parcel',
+                 pnu=PNU, parcel_edition='parcel-edition')
     registry_row = dict(pnu=PNU, snapshot_id='register-edition', operation='building_permit',
                         page_response_sha256='d' * 64, retrieved_at='2025-12-01T00:00:00+00:00',
                         record=dict(pnu=PNU, record_id='permit-1', values={'bcRat': '60'}))
@@ -123,11 +124,13 @@ def test_atlas_and_buildinghub_references_do_not_supply_business_extent():
           patch.object(regulatory, 'resolve_planning_edition', return_value=SimpleNamespace(boundary_edition='admin-edition')),
           patch.object(regulatory, 'connection', connection),
           patch.object(regulatory, 'parcel_refs', return_value={'11': EditionRef('parcel', '11', 'parcel-edition')}),
-          patch('services.review_ui.atlas_planning.parcel_intersections', return_value=[layer]) as atlas,
+          patch('services.review_ui.atlas_planning.parcel_intersections') as atlas,
+          patch.object(regulatory, 'project_spatial_evidence', return_value=dict(
+              location=item['identification']['location'], planning=[layer])) as common,
           patch('services.review_ui.buildinghub_acquisition.recorded', return_value=([registry_row], 'available'))):
         regulatory_evidence = regulatory.spatial_regulatory_evidence(item)
-    assert atlas.call_args.args[1:] == (PNU, 'parcel-edition')
-    assert atlas.call_count == 1
+    atlas.assert_not_called()
+    common.assert_called_once_with(item['catalog_id'], include_quantities=False)
     assert regulatory_evidence['jurisdiction']['code'] == '11070'
     assert regulatory_evidence['jurisdiction']['legal_code'] == '11530'
     assert [row['status'] for row in regulatory_evidence['parcels']] == ['spatial_reference', 'partial']
@@ -151,13 +154,17 @@ def test_regional_representative_coordinates_remain_point_scoped():
     item['regional_evidence'] = {
         'catalog_id': item['catalog_id'], 'source': dict(edition='regional-edition', source_record='1',
             source_url=SOURCE, source_sha256='e' * 64, reference_date='2026-12-01'),
-        'address': {'location': {'location': {'pnu': PNU, 'point': [126.85, 37.5]}}},
+        'address': {'normalized_lot': None, 'raw': '1153010600100010000',
+                    'location': {'location': {'pnu': PNU, 'point': [126.85, 37.5]}}},
     }
-    location, parcels = regulatory._parcel_references(item)
-    with patch('services.review_ui.atlas_planning.parcel_intersections',
-               return_value=[dict(layer='LT_C_UPISUQ161', state='ok', matches=[{'label': '지구단위계획'}])]) as atlas:
-        result = regulatory._project_planning(location, parcels, 'ready')
-    assert atlas.call_args.args == ({'type': 'Point', 'coordinates': [126.85, 37.5]},)
+    from services.review_ui.project_spatial_evidence import _regional_project_location
+    point, metadata = _regional_project_location(item['regional_evidence'])
+    location = dict(metadata, coordinates=point)
+    parcels = regulatory._parcel_references(item, location)
+    spatial = dict(location=location, planning=[
+        dict(layer='LT_C_UPISUQ161', state='ok', scope='reference_point', matches=[{'label': '지구단위계획'}]),
+    ])
+    result = regulatory._project_planning(spatial, parcels, 'ready')
     assert parcels[0]['status'] == 'spatial_reference'
     assert result[0]['scope'] == 'reference_point'
     assert result[0]['status'] == 'spatial_reference'
@@ -169,12 +176,9 @@ def test_regional_representative_coordinates_remain_point_scoped():
 
 
 def test_missing_spatial_coverage_and_source_failure_are_separate():
-    assert {row['status'] for row in regulatory._planning({})} == {'missing'}
-    with patch('services.review_ui.atlas_planning.parcel_intersections',
-               side_effect=InventoryUnavailable('planning_edition_unavailable')):
-        result = regulatory._planning({'coordinates': [126.85, 37.5]})
-    assert {row['status'] for row in result} == {'unavailable'}
-    assert {row['reason'] for row in result} == {'planning_edition_unavailable'}
+    for state, expected in [('location_unavailable', 'missing'), ('unavailable', 'unavailable')]:
+        result = regulatory._project_planning({'state': state}, [], 'ready')
+        assert {row['status'] for row in result} == {expected}
     item = project()
     item['identity_conflict'] = True
     with patch.object(regulatory, 'connection') as db:
@@ -218,7 +222,8 @@ def test_representative_and_schedule_queries_preserve_distinct_geometry_and_fail
     item['identification']['relationships'] = [supported, supported, supported | {'record_id': 'revision'},
          supported | {'record_id': 'outside-inventory',
                       'provenance': dict(supported['provenance'], pnu='2629011100100450000')}]
-    location, parcels = regulatory._parcel_references(item)
+    location = item['identification']['location']
+    parcels = regulatory._parcel_references(item, location)
 
     @contextmanager
     def connection():
@@ -229,10 +234,10 @@ def test_representative_and_schedule_queries_preserve_distinct_geometry_and_fail
           patch.object(regulatory, 'parcel_refs', return_value={
               '11': EditionRef('parcel', '11', 'new-edition', sha256='a' * 64)}),
           patch('services.review_ui.atlas_planning.parcel_intersections', side_effect=[
-              [layer], InventoryUnavailable('parcel_selection_stale')]) as atlas):
-        result = regulatory._project_planning(location, parcels, 'ready')
-    assert atlas.call_count == 2
-    assert atlas.call_args_list[1].args[1:] == (PNU, 'new-edition')
+              InventoryUnavailable('parcel_selection_stale')]) as atlas):
+        spatial = dict(location=location, planning=[dict(layer, scope='reference_point')])
+        result = regulatory._project_planning(spatial, parcels, 'ready')
+    atlas.assert_called_once_with(None, PNU, 'new-edition')
     zoning = [r for r in result if r['layer'] == 'LT_C_UQ111']
     assert [r['scope'] for r in zoning] == ['reference_point', 'partial_schedule_parcel', 'partial_schedule_parcel']
     assert zoning[0]['coverage'] == 'full' and zoning[0]['project_coverage'] == 'partial'

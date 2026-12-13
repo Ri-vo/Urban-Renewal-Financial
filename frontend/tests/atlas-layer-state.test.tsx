@@ -7,13 +7,14 @@ import type { AtlasViewport } from '../src/features/site-selection/AtlasMapCanva
 
 test('zoom policy independently gates administrative, zoning, districts and buildings', () => {
   assert.equal(layerEligible('administrative', 7), true);
-  assert.equal(layerEligible('administrative', 19), false);
+  assert.equal(layerEligible('administrative', 15.9), true);
+  assert.equal(layerEligible('administrative', 16), false);
   assert.equal(layerEligible('LT_C_UQ111', 6.9), false);
   assert.equal(layerEligible('LT_C_UQ111', 7), true);
   assert.equal(layerEligible('LT_C_UQ121', 12.9), false);
   assert.equal(layerEligible('LT_C_UQ121', 13), true);
-  assert.equal(layerEligible('buildings', 15.9), false);
-  assert.equal(layerEligible('buildings', 16), true);
+  assert.equal(layerEligible('buildings', 14.9), false);
+  assert.equal(layerEligible('buildings', 15), true);
 });
 
 test('planning remains visible across overlapping scale transitions', async () => {

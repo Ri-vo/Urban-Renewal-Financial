@@ -23,7 +23,7 @@ export function marketReference(key: string | undefined): Reference | undefined 
 }
 type Override = 'include' | 'exclude';
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string; projectReference?: Reference; projectOfficialId?: string; location?: MarketLocation;
+  api: ReturnType<typeof createApiClient>; session: Session | null; entry: string; candidateLabel?: string; projectReference?: Reference; projectOfficialId?: string; location?: MarketLocation; currentProjectLocation?: MarketLocation;
   opener: HTMLElement; onClose: () => void; adoptionBlocked: boolean; inline?: boolean;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -37,6 +37,7 @@ function errorCopy(error: unknown) {
     market_snapshot_unavailable: '시장 자료를 불러올 수 없습니다. 현재 조건의 거래 건수와 가격을 확인할 수 없습니다. 잠시 후 다시 조회하세요.',
     invalid_market_query: '공간 범위와 면적·건축연령의 최솟값 및 최댓값을 확인하세요.',
     invalid_market_site_query: '공간 범위와 면적·건축연령의 최솟값 및 최댓값을 확인하세요.',
+    session_not_found: '검토 세션이 만료되었거나 서버에 없습니다. 검토 사업지를 다시 열어 주세요.',
     unknown_market_site: '이 참고 사업지의 자료가 제공되지 않습니다. 다른 참고 사업지를 선택하세요.',
     market_comparable_selection_out_of_scope: '현재 범위에서 사용할 수 없는 비교 단지가 있습니다. 선택을 초기화하고 다시 조회하세요.',
     approved_market_price_unavailable: '승인된 시장 가격 없음',
@@ -63,6 +64,17 @@ export function MarketDialog(props: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const title = useId();
   const [mode, setMode] = useState<'context' | 'reference' | 'geographic'>(props.location ? 'geographic' : props.projectReference ? 'reference' : session || props.candidateLabel ? 'context' : 'reference');
+  // Retained P32 evidence is an explicit secondary path, not a substitute for geographic analysis.
+  const activeProject = session?.view.source?.project_review;
+  const retainedAvailable = !!session && !activeProject?.identity_conflict &&
+    (!!marketReference(activeProject?.key) || !!session.view.claim_boundary?.verified_site_identity);
+  const retainedKey = session ? JSON.stringify([session.session_id, session.view.mapping.site_id, session.view.mapping.site_version, session.view.snapshot_id]) : '';
+  const [retainedSelection, setRetainedSelection] = useState('');
+  const retainedSelected = retainedAvailable && retainedSelection === retainedKey;
+  const currentGeographic = mode === 'context' && !!session && !!props.currentProjectLocation && !retainedSelected;
+  const geographicMode = mode === 'geographic' || currentGeographic;
+  const geographicLocation = currentGeographic ? props.currentProjectLocation : props.location;
+  const geographicKey = JSON.stringify([mode, geographicLocation, currentGeographic ? session?.view.mapping.site_id : null, currentGeographic ? session?.view.mapping.site_version : null, currentGeographic ? session?.view.snapshot_id : null]);
   const [reference, setReference] = useState<Reference | ''>(props.projectReference ?? '');
   const [draft, setDraft] = useState<Filters>(defaultFilters);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
@@ -82,7 +94,7 @@ export function MarketDialog(props: Props) {
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const query = filterQuery(filters, decisions).toString();
-  const signature = [mode, context, query, reload].join('|');
+  const signature = [mode, geographicMode, context, query, reload].join('|');
   const signatureRef = useRef(signature);
   signatureRef.current = signature;
   const current = packet?.signature === signature ? packet : null;
@@ -114,7 +126,7 @@ export function MarketDialog(props: Props) {
     return () => { if (!props.inline && opener.isConnected) opener.focus(); };
   }, [opener, props.inline]);
   useEffect(() => {
-    if (!context || mode === 'geographic') return;
+    if (!context || geographicMode) return;
     const controller = new AbortController();
     const params = new URLSearchParams(query);
     const session = mode === 'context' ? sessionRef.current : null;
@@ -141,7 +153,7 @@ export function MarketDialog(props: Props) {
       if (!controller.signal.aborted && signatureRef.current === signature) setPacket({ signature, error: errorCopy(error), code: error instanceof ApiError ? error.code : undefined });
     });
     return () => controller.abort();
-  }, [api, context, mode, props.projectOfficialId, props.projectReference, query, reference, signature]);
+  }, [api, context, mode, geographicMode, props.projectOfficialId, props.projectReference, query, reference, signature]);
 
   useEffect(() => {
     setAdoptionMessage('');
@@ -150,7 +162,8 @@ export function MarketDialog(props: Props) {
   }, [signature, housingType]);
 
   function switchContext(nextMode: typeof mode, nextReference = reference) {
-    if (nextMode === mode && nextReference === reference) return;
+    if (nextMode === mode && nextReference === reference && !retainedSelected) return;
+    setRetainedSelection('');
     setComplexSearch(''); setComplexPage(1); setShowSampleControls(false);
     setMode(nextMode); setReference(nextReference); setDecisions({}); setHousingType('');
     pinnedVersion.current = undefined;
@@ -217,15 +230,15 @@ export function MarketDialog(props: Props) {
 
   const body = <>
     {!props.inline && <header className="p32-header"><h2 ref={heading} tabIndex={-1} id={title}>시장 근거</h2>
-      <button type="button" className="secondary" data-testid="market-return" onClick={onClose} disabled={adoptionRunning}>검토 화면으로 돌아가기</button>
+      <button type="button" className="secondary" data-testid="market-return" aria-label="검토 화면으로 돌아가기" onClick={onClose} disabled={adoptionRunning}>×</button>
     </header>}
     <div className="p32-context">
-    {!props.inline && <p className="p32-active-context">
-      {mode === 'geographic'
-        ? <><strong>위치·지역 분석</strong> · {props.location?.label ?? '지정 위치 또는 행정구역 기준'}{session && props.candidateLabel && <span className="p32-context-note"> (활성 검토 사업지 ‘{props.candidateLabel}’와 별도 조회)</span>}</>
-        : mode === 'reference'
-          ? <><strong>참고 사업지</strong> · {reference ? references[reference] : '참고 사업지를 선택하세요'}{props.projectReference && reference === props.projectReference && ' (현재 사업지 기록)'}</>
-          : <><strong>현재 검토 사업지</strong> · {props.candidateLabel ?? '연결된 사업지 없음'}</>}
+    {currentGeographic ? <p className="p32-target-banner p32-active-context"><strong>현재 검토 사업지</strong> · {props.currentProjectLocation?.label ?? '사업지 주변 시장'}</p> : mode === 'geographic' ? <p className="p32-target-banner p32-active-context">
+      <strong>분석 대상</strong> · {props.location?.label || '지정 위치 또는 행정구역 기준'}{session && props.candidateLabel && <span className="p32-context-note"> (활성 검토 사업지 ‘{props.candidateLabel}’와 별도 조회)</span>}
+    </p> : !props.inline && <p className="p32-active-context">
+      {mode === 'reference'
+        ? <><strong>참고 사업지</strong> · {reference ? references[reference] : '참고 사업지를 선택하세요'}{props.projectReference && reference === props.projectReference && ' (현재 사업지 기록)'}</>
+        : <><strong>현재 검토 사업지</strong> · {props.candidateLabel ?? '연결된 사업지 없음'}</>}
     </p>}
     <div className="p32-context-mode" role="group" aria-label="시장 근거 연결">
       <button type="button" aria-pressed={mode === 'geographic'} disabled={adoptionRunning}
@@ -234,13 +247,20 @@ export function MarketDialog(props: Props) {
       <button type="button" aria-pressed={mode === 'reference'} data-testid="market-reference-mode" disabled={adoptionRunning}
         onClick={() => switchContext('reference')}>참고 사업지</button>
     </div>
-    {mode === 'geographic' ? null : mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
+    {mode === 'context' && props.currentProjectLocation && retainedAvailable && (
+      <button type="button" className="secondary" disabled={adoptionRunning} onClick={() => {
+        setRetainedSelection(retainedSelected ? '' : retainedKey);
+        setDecisions({}); setHousingType(''); pinnedVersion.current = undefined;
+        setReload(n => n + 1);
+      }}>{retainedSelected ? '사업지 주변 시장 분석' : '사업지별 보존 가격 자료'}</button>
+    )}
+    {geographicMode ? null : mode === 'reference' ? <label>조회할 참고 사업지 <select aria-label="참고 사업지" data-testid="market-reference-site"
       value={reference} disabled={adoptionRunning} onChange={e => switchContext('reference', e.target.value as Reference | '')}>
       <option value="">참고 사업지 선택</option>
       {Object.entries(references).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
       : !props.inline && <strong>{props.candidateLabel ?? '사업지 미연결'}</strong>}
     </div>
-    {mode === 'geographic' ? <GeographicMarket api={api} session={session} location={props.location}
+    {geographicMode ? <GeographicMarket key={geographicKey} api={api} session={session} location={geographicLocation} hideTargetBanner lockLocation={currentGeographic}
       adoptionBlocked={props.adoptionBlocked} onAdopted={props.onAdopted} onAdoptionError={props.onAdoptionError}
       onBusy={setAdoptionRunning} /> : <>
     {!context && <p className="p32-status" role="status">참고 사업지를 선택하면 거래와 공급 자료를 볼 수 있습니다.</p>}
@@ -249,7 +269,7 @@ export function MarketDialog(props: Props) {
       <button type="button" className="secondary" onClick={() => {
         pinnedVersion.current = undefined; setDecisions({}); setReload(n => n + 1);
       }}>다시 조회</button>
-      {mode === 'context' && filtersUnavailable && <button type="button" onClick={() => switchContext('geographic')}>지역 자료로 분석하기</button>}
+      {mode === 'context' && filtersUnavailable && <button type="button" onClick={() => switchContext(props.currentProjectLocation ? 'context' : 'geographic')}>지역 자료로 분석하기</button>}
     </div>}
     {context && (mode === 'context' || result) && <div className={mode === 'reference' ? 'p32-reference-overview' : 'p32-design-overview p32-design-overview-single'}>
       {result && <MarketSummary result={result} currentPerM2={mode === 'reference' ? undefined : currentPerM2} showCurrentRange={mode === 'context'} />}

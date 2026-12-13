@@ -171,8 +171,34 @@ class Handler(ApiHandler):
         return super().do_DELETE()
 
     def redevelopment_boundaries(self, query):
+        from .source_geo_postgres import database_mode
+        if database_mode():
+            from .atlas_redevelopment_postgres import query as stored_query
+            return stored_query(query)
         from .atlas_redevelopment import query as redevelopment_query
-        return redevelopment_query(query)
+        from urllib.parse import parse_qs, urlencode
+        params = parse_qs(query, keep_blank_values=True)
+        params.pop('point', None)  # File-mode reference display has no point association.
+        return redevelopment_query(urlencode(params, doseq=True))
+
+    def exact_redevelopment_boundary(self, query, boundary_id, source_version):
+        from .source_geo_postgres import database_mode
+        from .atlas_redevelopment import query as live_query
+        if not database_mode():
+            return live_query(query)
+        from .atlas_redevelopment_postgres import query as stored_query
+        result = stored_query(query, boundary_id=boundary_id, source_version=source_version)
+        if result['state'] != 'ok' or result['features']:
+            return result
+        if source_version is not None:
+            other = stored_query(query, boundary_id=boundary_id)
+            if other['state'] != 'ok':
+                return other
+            if other['features']:
+                return {'state': 'version_conflict', 'features': []}
+        # Preserve the explicit legacy intersection lookup for objects outside targeted storage.
+        # The map endpoint never uses this fallback.
+        return live_query(query)
 
     def atlas_inventory(self):
         from .atlas_parcels import PostgisInventory
@@ -688,7 +714,7 @@ class Handler(ApiHandler):
 
     def do_GET(self):
         parsed = urlsplit(self.path)
-        spatial = parsed.path in ('/api/atlas/display-parcels', '/api/atlas/administrative-boundaries') or (
+        spatial = parsed.path in ('/api/atlas/display-parcels', '/api/atlas/administrative-boundaries', '/api/atlas/redevelopment-boundaries') or (
             parsed.path in ('/api/atlas/planning', '/api/atlas/buildings') and
             parse_qs(parsed.query).get('view') == ['map'])
         alpha = getattr(self.server, 'alpha_access', None)
@@ -742,11 +768,28 @@ class Handler(ApiHandler):
         if parsed.path.startswith('/api/management/'):
             from services.management.http import dispatch
             return dispatch(self, 'GET')
+        if parsed.path == '/api/atlas/project-spatial-evidence':
+            from .project_spatial_evidence import project_spatial_evidence
+            try:
+                self.check_origin()
+                options = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=1)
+                if set(options) != {'catalog_id'} or len(options['catalog_id']) != 1:
+                    raise ValueError('invalid_query')
+                result = project_spatial_evidence(options['catalog_id'][0])
+                return self.respond(200, result)
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except ValueError:
+                return self.respond(400, {'error': 'invalid_project_spatial_query'})
+            except ConnectionError:
+                return
+
         if parsed.path == '/api/atlas/reference-intersections':
             try:
                 self.check_origin()
                 return self.respond(200, query_reference_parcels(
                     parsed.query, boundaries=self.redevelopment_boundaries,
+                    exact_boundaries=self.exact_redevelopment_boundary,
                     inventory=self.atlas_inventory, membership=self.atlas_membership(),
                 ))
             except InventoryUnavailable:
@@ -760,11 +803,13 @@ class Handler(ApiHandler):
         if parsed.path == '/api/atlas/redevelopment-boundaries':
             try:
                 self.check_origin()
-                return self.respond(200, self.redevelopment_boundaries(parsed.query))
+                return self.respond_atlas_display(200, self.redevelopment_boundaries(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError:
                 return self.respond(400, {'error': 'invalid_query'})
+            except ReadRequestCancelled:
+                raise
             except ConnectionError:
                 return
             except Exception:
@@ -851,7 +896,7 @@ class Handler(ApiHandler):
             from .atlas_administrative import query
             try:
                 self.check_origin()
-                return self.respond(200, query(parsed.query))
+                return self.respond_atlas_display(200, query(parsed.query))
             except SessionError as error:
                 return self.respond(error.status, {'error': error.code})
             except ValueError as error:
@@ -864,7 +909,8 @@ class Handler(ApiHandler):
                 self.check_origin()
                 retrieve = buildings if database_mode() else query_buildings
                 result = atlas_layer_response(parsed.query, retrieve,
-                    (lambda query: buildings(query, map_view=True)) if database_mode() else None)
+                    (lambda query: buildings(query, map_view=True)) if database_mode() else
+                    (lambda query: query_buildings(query, map_view=True)))
                 if parse_qs(parsed.query).get('view') == ['map']:
                     return self.respond_atlas_display(200, result)
                 return self.respond(200, result)

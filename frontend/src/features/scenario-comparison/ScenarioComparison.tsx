@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { reviewState } from '../../state';
 import type { Comparison, Session } from '../../contracts';
 import { CashFlowChart } from '../finance/CashFlowChart';
-import { fundingSummary, semanticReasonText } from '../finance/FinanceResults';
+import { fundingSummary } from '../finance/FinanceResults';
 
 export type ComparisonView = Comparison['comparison'];
 
@@ -53,7 +53,7 @@ function basisDefinition(session: Session | null) {
 function ConstructionBasis({ baseline, alternative }: { baseline: Session | null; alternative: Session | null }) {
   return <details className="comparison-basis"><summary>비교 기준 보기</summary>
     <div className="evidence-table"><table>
-      <thead><tr><th scope="col">공사비 기준면적</th><th scope="col">기준안</th><th scope="col">수정안</th></tr></thead>
+      <thead><tr><th scope="col">공사비 기준면적</th><th scope="col">기준안</th><th scope="col">대안</th></tr></thead>
       <tbody>
         <tr><th scope="row">면적 정의</th>{[baseline, alternative].map((session, index) => {
           const definition = basisDefinition(session);
@@ -93,8 +93,8 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 }) {
   if (!a && !b && !comparison) return null;
   const keys = brief ? briefMetrics : Object.keys(labels) as (keyof typeof labels)[];
-  return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 기준안과 수정안의 사업수지 (원)' : '기준안과 수정안 비교 (원)'}</caption>
-    <thead><tr>{['지표', '기준안', '수정안', '차이 (수정안 − 기준안)'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+  return <div className="evidence-table"><table><caption>{brief ? '판단에 사용한 기준안과 대안의 사업수지 (원)' : '기준안과 대안 비교 (원)'}</caption>
+    <thead><tr>{['지표', '기준안', '대안', '차이 (대안 − 기준안)'].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
     <tbody>{keys.map(key => {
       const serverKey = key === 'interest_paid' ? null : key;
       const metric = serverKey ? comparison?.metrics[serverKey] : null;
@@ -115,19 +115,19 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
 
 function runStatus(session: Session | null, previousRun?: Session | null) {
   const scoped = reviewState.currentScopedResult(session);
-  if (scoped) return '현재 입력으로 범위 지표 산출' + (scoped.semantic_reason ? ' · ' + semanticReasonText(scoped.semantic_reason) : '');
+  if (scoped) return '부분 산정';
   const result = reviewState.currentResult(session);
-  if (result) return '현재 조건으로 계산 완료 · 부분 검토 범위';
+  if (result) return '산정 완료';
   if (!session) return '실행 전';
   if (session.view.calculation_state === 'calculating') return '계산 중';
-  if (session.view.calculation_error) return '계산 오류 · 다시 계산하세요';
-  if (session.view.result?.status === 'blocked_missing_inputs') return '필수 입력 부족 · 입력을 확인하세요';
-  if (previousRun?.session_id === session.session_id) return '이전 결과 만료 · 상단에서 현재 조건으로 재산정하세요';
-  return '현재 결과 미산정 · 상단에서 산정(또는 재산정)을 실행하세요';
+  if (session.view.calculation_error) return '산정 실패';
+  if (session.view.result?.status === 'blocked_missing_inputs') return '입력 필요';
+  if (previousRun?.session_id === session.session_id) return '재산정 필요';
+  return '미산정';
 }
 
 export function ScenarioComparison({ comparison, baseline = null, alternative = null, lastRun = null,
-  ready, onCompare, calculating, onInputs, baselineConfigured = false }: {
+  ready, onCompare, calculating, baselineConfigured = false }: {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
@@ -153,28 +153,15 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
 
   const baselineEligible = reviewState.hasValidPreFinancingBaseline(alternative);
   return <section className="card" aria-labelledby="scenario-comparison-heading">
-    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '자금조달 조건 비교'}</h2>
-    <p>{includesPlanChange ? '개발안 물량 변경을 포함한 개발안 비교입니다.' : '동일 사업지의 자금조달 조건을 비교합니다. 개발안 물량 변경 여부는 계산 후 변경 입력에서 확인하세요.'} 차이 = 수정안 − 기준안 · 동일 기준일·단위·회계 범위만 비교합니다.</p>
-    <section className="run-validity" aria-labelledby="run-validity-heading">
-      <h3 id="run-validity-heading" tabIndex={-1}>계산 결과 유효성</h3>
-      <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '기준 입력 설정됨 · 비교 실행 시 산정' : baselineEligible ? '기준안 미설정 · 상단의 ‘현재 조건을 기준안으로 설정’으로 지정하세요' : '기준안 미설정 · 일반분양 수입·직접공사비·금융 전 부분 수지 산정 후 설정 가능'}</dd></div>
-        <div><dt>수정안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
-      {alternative && !hasB && !calculating && <a href="#finance-inputs" onClick={onInputs ? event => { event.preventDefault(); onInputs(); } : undefined}>입력 및 재산정</a>}
+    <h2 id="scenario-comparison-heading" tabIndex={-1}>{includesPlanChange ? '개발안 비교' : '사업성 비교'}</h2>
+    <section className="run-validity" aria-label="비교 준비 상태" id="run-validity-heading" tabIndex={-1}>
+      <dl><div><dt>기준안</dt><dd>{baseline ? runStatus(baseline) : baselineConfigured ? '설정 완료' : '미설정'}</dd></div>
+        <div><dt>대안</dt><dd>{calculating ? '계산 중' : runStatus(alternative, lastRun)}</dd></div></dl>
     </section>
-    <button disabled={!ready} onClick={onCompare}>기준안과 수정안 비교하기</button>
+    {!comparison && !ready && !calculating && <p className="muted">{!hasB ? '기준안과 대안을 산정한 후 비교할 수 있습니다.' : !baselineConfigured && baselineEligible ? '상단에서 현재 조건을 기준안으로 설정하세요.' : !baselineConfigured ? '기준안 설정에 필요한 분양 수입·직접공사비·금융 전 부분 수지를 산정하세요.' : '현재 산정 조건을 확인하세요.'}</p>}
+    <button className="pf-compare-execute" disabled={!ready} onClick={onCompare}>비교 실행</button>
     {blocked && !basisMismatch && <p className="bad" role="status">
       {blockedReasons[blocked] ?? '산정 기준, 기간 또는 필수 금융 입력이 맞지 않아 두 안을 비교할 수 없습니다.'}
-    </p>}
-    {!comparison && <p className="muted">
-      {hasA && hasB
-        ? '현재 계산으로 기준안과 수정안 비교를 실행하세요.'
-        : hasB && baselineConfigured
-          ? '기준안 입력이 저장되어 있습니다. ‘기준안과 수정안 비교하기’를 누르면 기준안을 계산해 비교합니다.'
-          : hasB && baselineEligible
-            ? '상단의 ‘현재 조건을 기준안으로 설정’으로 기준안을 저장한 뒤 대안을 수정해 비교하세요.'
-            : hasB
-              ? '일반분양 수입·직접공사비·금융 전 부분 수지가 모두 산정되어야 기준안 설정과 비교를 실행할 수 있습니다.'
-              : '비교하려면 먼저 수정안의 사업수지를 산정(또는 재산정)하세요.'}
     </p>}
     <ComparisonSummary comparison={comparable} a={a} b={comparable ? b : null} basisMismatch={basisMismatch} />
     {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
@@ -182,7 +169,7 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       {a && b && <CashFlowChart title="기준·대안 자금수지 비교" label="기준 결과" periods={a.periods} reference={{label:"대안 결과",periods:b.periods}}/>}
       <p className="muted">가정에 따른 비교 · 법적 적합성 미판정</p>
       {comparable.periods.length ? <div className="evidence-table"><table><caption>월별 차이 (원)</caption>
-        <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 현금</th><th scope="col">수정안 월말 현금</th>
+        <thead><tr><th scope="col">월</th><th scope="col">기준안 월말 현금</th><th scope="col">대안 월말 현금</th>
           {monthly.map(([key, label]) => <th scope="col" key={key}>{label}</th>)}</tr></thead>
         <tbody>{comparable.periods.map(period => <tr key={period.month}><th scope="row">{period.month}</th>
           <td>{comparisonAmount(period.metrics.closing_cash.baseline)}</td><td>{comparisonAmount(period.metrics.closing_cash.alternative)}</td>
@@ -199,6 +186,6 @@ export function ScenarioComparison({ comparison, baseline = null, alternative = 
       } as Record<string, string>)[path] ?? (path.startsWith('plan.') ? '개발안 세부 조건 (계산 입력)' : '금융·사업 가정 (계산 입력)')).filter((label, index, all) => all.indexOf(label) === index).join(', ')}</p>
       <p><a href="#decision-brief-heading">이 비교로 검토 판단 기록</a></p>
     </>}
-    <p className="muted">IRR · DSCR · 모델 미지원</p>
+    {comparable && <details className="pf-disclosure"><summary>계산 범위 및 유의사항</summary><p>동일 기준일·단위·회계 범위만 비교합니다. IRR · DSCR은 지원하지 않습니다.</p></details>}
   </section>;
 }

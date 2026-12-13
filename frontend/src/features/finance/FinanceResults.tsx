@@ -18,7 +18,7 @@ const reasons: Record<string, string> = {
   finance_cost_scope_unresolved: '직접공사비의 VAT 기준 또는 금융비 포함 여부 확인 필요 (상세 조건 → 공사비 산정 기준)',
   scenario_only_declared_scope: '명시한 분류·포함범위에 따른 가정 계산',
   cash_deficit: '월말 자금 부족',
-  not_yet_calculated: '아직 계산 전 (상단의 산정 버튼으로 현재 범위 지표를 계산할 수 있습니다)',
+  not_yet_calculated: '상단의 산정 버튼으로 현재 범위 지표를 계산할 수 있습니다',
   partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료 (나머지 지표는 아래 누락 입력 안내 참조)',
   recalculation_required: '입력이 변경되어 상단의 재산정 버튼 실행 필요',
   nonpositive_construction_cost: '직접공사비 단가·기준면적 또는 공사 총액 입력 필요 (상세 조건 → 공사비 산정 기준)',
@@ -88,6 +88,7 @@ const money = new Intl.NumberFormat('ko-KR');
 export function FinanceSafetyDisclosure({ session, current, brief = false }: { session: Session | null; current: boolean; brief?: boolean }) {
   const safety = reviewState.financeSupport(session);
   if (!safety || (safety.support === 'limited' && !current)) return brief ? <p className="cv-small">계산 제외 지표: IRR · DSCR</p> : null;
+  if (!brief && safety.reason === 'not_yet_calculated' && !safety.warnings.length) return null;
   const supportLabel = safety.support === 'limited'
     ? '일부 항목을 가정으로 계산'
     : safety.support === 'partial'
@@ -115,14 +116,14 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
   if (brief) return <div className="cv-brief-safety">
     <div><h4>현재 계산 범위</h4><strong>{supportLabel}</strong><p className={isErrorNotice ? 'bad' : 'cv-small'}>{briefReason}</p></div>
     <div><h4>계산 제외 항목</h4><ul className="cv-brief-exclusions">{[...excluded, 'IRR', 'DSCR'].map((item, index) => <li key={index}>{item}</li>)}</ul></div>
-    <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}<p className="cv-small">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p></div>
+    <div><h4>별도 판단 필요</h4><p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>{warnings}{plainText(safety.next_action, '').trim() && plainText(safety.next_action, '').trim() !== '입력한 조건과 계산 범위를 확인하세요' && <p className="cv-small">{plainText(safety.next_action, '')}</p>}</div>
   </div>;
   return <>
-    <p className={isErrorNotice ? 'bad' : 'cv-note-sand'}>금융 지원 범위 · {supportLabel} · {reason}</p>
-    {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
-    <p>금융 의미 검증 · 실제 PF 적격 · 분배 가능성 미판정</p>
+    {isErrorNotice && <p className="bad">{reason}</p>}
     {warnings}
-    <p className="muted">{plainText(safety.next_action, '입력한 조건과 계산 범위를 확인하세요')}</p>
+    <details className="pf-disclosure"><summary>계산 범위 및 유의사항</summary><p>{supportLabel} · {reason}</p>
+    {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
+    <p>실제 PF 적격 · 분배 가능성 미판정</p></details>
   </>;
 }
 
@@ -275,7 +276,58 @@ export function FinanceCostDisclosure({ assumption, scenarios }: {
   </table>;
 }
 
-export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [] }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[] }) {
+/** 12/10 · 상세 조건 서랍의 채움 상태: 현재 결과가 알려 준 누락 입력이 어느 영역에 있는지. 결과가 없으면 null(아직 모름). */
+export function missingInputPlaces(session: Session | null): Set<string> | null {
+  if (reviewState.currentResult(session)) return new Set();
+  const scoped = reviewState.currentScopedResult(session);
+  if (!scoped) return null;
+  const places = new Set<string>();
+  for (const item of Object.values(scoped.unavailable_metrics ?? {})) {
+    for (const key of item.missing_inputs) {
+      const match = /\(상세 조건 → (.*)\)$/.exec(missingInputLabel(key));
+      if (match) places.add(match[1]);
+    }
+    const reason = /\(상세 조건 → ([^)]*?)(?:에서.*)?\)$/.exec(reasons[item.reason] ?? '');
+    if (reason) places.add(reason[1]);
+  }
+  return places;
+}
+
+// 12/10 · 미산정 지표는 표(지표 · 상태 · 필요한 입력 · 이동)로 보여준다. 입력 위치는 기존 안내 문구의 '상세 조건 → 위치'를 그대로 쓴다.
+const inputPlaceLabels: Record<string, string> = { '일반분양 주택형별 가격': '분양가', '공사비 산정 기준': '공사비', '기간·수납·지급·금융비용 가정 수정': '일정·금융' };
+function MissingMetricTable({ metrics, onOpenInput }: { metrics: [string, { reason: string; missing_inputs: string[] }][]; onOpenInput?: (place: string) => void }) {
+  const [all, setAll] = useState(false);
+  const rows = metrics.map(([metric, item]) => {
+    const inputs = new Map<string, string>();
+    for (const key of item.missing_inputs) {
+      const full = missingInputLabel(key);
+      const match = /^(.*) \(상세 조건 → (.*)\)$/.exec(full);
+      inputs.set(match?.[1] ?? full, match?.[2] ?? '');
+    }
+    const reasonText = (reasons[item.reason] ?? '필수 입력 누락으로 미산정').replace(/ \(상세 조건 → .*\)$/, '');
+    const placeMatch = /\(상세 조건 → ([^)]*?)(?:에서.*)?\)$/.exec(reasons[item.reason] ?? '');
+    const places = [...new Set([...inputs.values(), ...(placeMatch ? [placeMatch[1]] : [])].filter(Boolean))];
+    return { metric, label: scopedMetricLabels[metric] ?? metric, inputs: [...inputs.keys()], reason: item.reason === 'missing_required_inputs' ? '' : reasonText, places };
+  });
+  const visible = all || rows.length <= 6 ? rows : rows.slice(0, 5);
+  return <section className="pf-missing" aria-labelledby="pf-missing-heading">
+    <h4 id="pf-missing-heading">미산정 지표 {rows.length}개</h4>
+    <div className="pf-missing-wrap"><table className="pf-missing-table">
+      <colgroup><col className="pf-missing-metric" /><col className="pf-missing-state" /><col /><col className="pf-missing-go" /></colgroup>
+      <thead><tr><th scope="col">지표</th><th scope="col">상태</th><th scope="col">필요한 입력</th><th scope="col"><span className="peak-sr-only">이동</span></th></tr></thead>
+      <tbody>{visible.map(row => <tr key={row.metric}>
+        <th scope="row">{row.label}</th>
+        <td><span className="cv-badge cv-b-sand">미산정</span></td>
+        <td>{row.inputs.length ? row.inputs.join(' · ') : row.reason}{row.inputs.length > 0 && row.reason && <small>{row.reason}</small>}</td>
+        <td>{onOpenInput && <span className="pf-missing-actions">{row.places.map(place => <button key={place} type="button" className="secondary"
+          aria-label={`${row.label} · ${place} 입력으로 이동`} onClick={() => onOpenInput(place)}>{inputPlaceLabels[place] ?? place} →</button>)}</span>}</td>
+      </tr>)}</tbody>
+    </table></div>
+    {rows.length > 6 && <button type="button" className="cv-link-button" aria-expanded={all} onClick={() => setAll(open => !open)}>{all ? '접기' : `${rows.length - 5}개 더 보기`}</button>}
+  </section>;
+}
+
+export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [], onOpenInput }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[]; onOpenInput?: (place: string) => void }) {
   const result = reviewState.currentScopedResult(session);
   if (!result) return null;
   const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key] && (!brief || !summaryMetricKeys.includes(key)));
@@ -325,15 +377,7 @@ export function ScopedFinanceResults({ session, visual = false, brief = false, s
         <tbody>{result.project_cash_flow.map(row => <tr key={row.month}><th scope="row">{row.month}</th>
           <td>{exactWon(row.receipts)}</td><td>{exactWon(row.payments)}</td><td>{exactWon(row.project_cf)}</td><td>{exactWon(row.cumulative_project_cf)}</td><td>{exactWon(row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf))}</td></tr>)}</tbody></table>
     </details>}
-    {!brief && !!unavailableMetrics.length && <details open><summary>미산정 지표 및 누락 입력 ({unavailableMetrics.length}건)</summary>
-      <ul>{unavailableMetrics.map(([metric, item]) => {
-        const mappedInputs = [...new Set(item.missing_inputs.map(missingInputLabel))];
-        return <li key={metric}>
-          <strong>{scopedMetricLabels[metric] ?? metric}</strong> · {reasons[item.reason] ?? '필수 입력 누락으로 미산정'}
-          {mappedInputs.length > 0 && <> · 필요 입력: {mappedInputs.join(' / ')}</>}
-        </li>;
-      })}</ul>
-    </details>}
+    {!brief && !!unavailableMetrics.length && <MissingMetricTable metrics={unavailableMetrics} onOpenInput={onOpenInput} />}
   </section>;
 }
 
@@ -350,8 +394,8 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit }: {
-  historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput }: {
+  historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
 }) {
@@ -415,11 +459,11 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   }));
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <div className="cv-stack" hidden={mode === 'stress' && stressEnabled}>
-      <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} />
+      <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} onOpenInput={onOpenInput} />
       <SemanticDisplayResults session={session} />
       <FinanceSafetyDisclosure session={session} current={false} />
-      {/* 12/07 · '산정 전' 안내는 위 금융 지원 범위 안내와 같은 내용이라 한 번만 보인다. */}
-      {(session?.view.calculation_error || (scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason) !== 'not_yet_calculated' || !session || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
+      {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
+      {(session?.view.calculation_error || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
         ? '현재 조건으로 결과를 계산하지 못했습니다. 자금조달 조건과 일정을 확인한 뒤 재계산하세요.'
         : calculationRemedies[scopedResult?.reason ?? session?.view.calculation_status ?? session?.view.finance_safety?.reason ?? ''] ?? '미산정 · 현재 입력으로 재계산하세요.'}</p>}

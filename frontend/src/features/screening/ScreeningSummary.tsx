@@ -1,4 +1,5 @@
 import type { Session } from '../../contracts';
+import { StageStepper } from '../site-selection/RedevelopmentStage';
 import { EvidenceReader } from '../evidence/EvidenceReader';
 import { reviewState } from '../../state';
 import { ClaimBoundary } from './ClaimBoundary';
@@ -105,6 +106,7 @@ export function CandidateSummary({ session }: { session: Session | null }) {
             ))}
           </dl>
         )}
+        {permitted && <StageStepper raw={context.stage} />}
       </section>
 
       {/* 2 & 3. Land-use regulations and BCR/FAR */}
@@ -208,7 +210,17 @@ export function CandidateSummary({ session }: { session: Session | null }) {
                     {doc.referenceDate
                       ? <time dateTime={doc.referenceDate}>{formatDotDate(doc.referenceDate)}</time>
                       : '기준일 미확인'}
-                    {' · '}{doc.originalStatus}
+                    {doc.originalStatus !== '출처 링크 있음' && <> · {doc.originalStatus}</>}
+                    {doc.links.map(link => (
+                      <a key={link.url} className="cv-screening-source-link" href={link.url}
+                        target="_blank" rel="noopener noreferrer" title={link.label}
+                        aria-label={`출처 열기: ${link.label} (새 탭)`}>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M13 5h6v6M19 5l-9 9M19 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
+                        </svg>
+                      </a>
+                    ))}
                   </span>
                 </li>
               ))}
@@ -220,12 +232,12 @@ export function CandidateSummary({ session }: { session: Session | null }) {
 
         <section className="cv-surface cv-screening-card" aria-labelledby="screening-unverified">
           <div className="cv-screening-card-head">
-            <h3 id="screening-unverified">추가 확인 필요</h3>
+            <h3 id="screening-unverified">추가 확인 사항</h3>
           </div>
           {requirements.length > 0 ? (
             <ul className="cv-screening-checks">
               {requirements.map(item => (
-                <li key={item.id} data-severity={item.severity}>
+                <li key={item.id} data-severity={item.severity} data-critical={item.id === 'identity-conflict' ? 'true' : undefined}>
                   <div>
                     <strong>{item.title}</strong>
                     <span>{item.detail}</span>

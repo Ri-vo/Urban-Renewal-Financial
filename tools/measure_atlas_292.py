@@ -140,7 +140,7 @@ def main():
             stack.enter_context(patch('services.review_ui.planning_postgres.connection', delayed_connection))
         stack.enter_context(patch('services.review_ui.server.REACT_BUILD', args.build.resolve()))
         stack.enter_context(patch('services.review_ui.atlas_parcels.candidate_response', side_effect=outlines))
-        stack.enter_context(patch('services.review_ui.server.query_buildings', side_effect=lambda qs: buildings(qs, index)))
+        stack.enter_context(patch('services.review_ui.server.query_buildings', side_effect=lambda qs, *, map_view=False: buildings(qs, index, map_view=map_view)))
         stack.enter_context(patch('services.review_ui.planning_postgres.query', side_effect=planning))
         # Choose an ephemeral loopback port first, then configure its explicit Alpha origin.
         service = stack.enter_context(create_server('127.0.0.1', 0, management_memory=True))

@@ -19,12 +19,14 @@ const regionalStates: Record<string, string> = {
   not_provided: '원천 미제공', ambiguous: '해석 보류', schema_missing: '원천 열 미확인',
 };
 
-export function RegionalEvidence({ project, session }: { project: ProjectReview; session?: Session | null }) {
+export function RegionalEvidence({ project, session, compact = false }: { project: ProjectReview; session?: Session | null; compact?: boolean }) {
   const evidence = project.regional_evidence;
   if (!evidence) return null;
   const supply = evidence.assumptions.total_units;
   const far = evidence.assumptions.assumed_far_percent;
   const sourceUrl = evidenceUrl(evidence.source.source_url);
+  if (compact) return <div className="cv-project-facts"><p>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">원천 자료</a> : '원천 자료 —'}{' · '}{evidence.source.reference_date ?? '—'}</p>
+    <dl>{Object.entries(evidence.fields).map(([key, value]) => <div key={key}><dt>{regionalLabels[key] ?? key}</dt><dd>{value.value == null ? '—' : <>{display(value.value)} {value.unit === 'm2' ? '㎡' : value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}{value.semantic && <> · {regionalSemantics[value.semantic] ?? value.semantic}</>}{value.status !== 'observed' && <> · {regionalStates[value.status] ?? value.status}</>}</>}</dd></div>)}</dl></div>;
   const plan = session?.view.request.plan;
   const refs = Array.isArray(plan?.evidence_ids) && plan.evidence_status === 'assumed' ? plan.evidence_ids : [];
   return <details open><summary>지역 사업 관측과 출처</summary>

@@ -33,7 +33,7 @@ export function CashFlowChart({ periods, selectedMonth, onSelect, reference, lab
   const H = onSelect ? 165 : 235;
   const value=(p:BalancePeriod)=>metricValue(p,metric);
   const safe=(p:BalancePeriod)=>Number.isSafeInteger(value(p));
-  if (!periods.length || !periods.every(safe)) return <figure className="pf-balance-chart cv-surface"><figcaption>{title}</figcaption><p>월별 잔액 미산정 · 현재 입력으로 재산정하세요.</p></figure>;
+  if (!periods.length || !periods.every(safe)) return <figure className="pf-balance-chart cv-surface"><figcaption>{title}</figcaption><p>월별 잔액 미산정</p></figure>;
   const values=periods.map(value);
   const matched=reference && reference.periods.length===periods.length && reference.periods.every((p,i)=>p.month===periods[i].month && safe(p)) ? reference.periods.map(value) : null;
   const other=matched && matched.some((v,i)=>v!==values[i]) ? matched : null;

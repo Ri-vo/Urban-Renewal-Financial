@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { FilterForm, defaultFilters, type Filters } from './MarketFilters';
+import { FilterForm, defaultFilters, appliedConditions, type Filters } from './MarketFilters';
 import { displayWon, exactWon } from '../finance/money-format';
-import { obj, quartiles, Table, value, won } from './MarketEvidenceSections';
+import { obj, Table, value, won } from './MarketEvidenceSections';
 import type { GeographicMarketReply, GeographicPriceIntent, MarketLocation } from './geographic-contract';
 
 type Props = {
-  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation;
+  api: ReturnType<typeof createApiClient>; session: Session | null; location?: MarketLocation; hideTargetBanner?: boolean; lockLocation?: boolean;
   adoptionBlocked: boolean; onBusy: (busy: boolean) => void;
   onAdopted: (next: Session, previous: Session) => void; onAdoptionError: (previous: Session) => void;
 };
@@ -19,12 +19,37 @@ const states: Record<string, string> = {
   no_matching_observations: '이 지역에 연결된 관측 없음',
 };
 
+const defaultPeriods = { announced: '', move: '' };
+
+function periodDates(periods: typeof defaultPeriods) {
+  // Date filters follow the Korean calendar, independent of browser timezone.
+  const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const date = (offset: number, monthStart = false) => {
+    const year = today.getUTCFullYear() + offset;
+    const month = today.getUTCMonth();
+    const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    const day = monthStart ? 1 : Math.min(today.getUTCDate(), lastDay);
+    return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+  };
+  const result: Record<string, string> = {};
+  if (periods.announced) {
+    result.announced_from = date(-Number(periods.announced));
+    result.announced_to = date(0);
+  }
+  if (periods.move) {
+    // Occupancy is recorded by month, so include the current month.
+    result.move_from = date(0, true);
+    result.move_to = date(Number(periods.move), true);
+  }
+  return result;
+}
+
 function parameters(location: MarketLocation, filters: Filters, deal: string) {
   const query = new URLSearchParams(Object.entries(filters).filter(([key, val]) =>
     val && key !== 'area_m2' && !(key === 'radius_m' && filters.scope === 'district')));
   if (location.region) query.set('region', location.region);
-  if (location.point) query.set('point', location.point.join(','));
   if (location.pnus?.length) query.set('pnus', location.pnus.join(','));
+  else if (location.point) query.set('point', location.point.join(','));
   query.set('deal', deal);
   return query;
 }
@@ -35,17 +60,17 @@ function area(raw: unknown) {
   return Number.isFinite(number) ? number.toFixed(2) : value(raw);
 }
 
-function Regional({ data, paginate, page }: {
-  data: GeographicMarketReply; paginate: (key: string, page: number) => void; page: (key: string) => number;
+function Regional({ data, paginate, page, part }: {
+  data: GeographicMarketReply; paginate: (key: string, page: number) => void; page: (key: string) => number; part: 'notices' | 'occupancy';
 }) {
   const [selectedNotice, setSelectedNotice] = useState('');
   const noticeKey = (row: Record<string, unknown>) => String(row.house_manage_no) + ':' + String(row.pblanc_no);
   // 12/07 · 선택 전에도 상세가 비지 않도록 첫 공고를 기본 선택한다.
   const activeNotice = selectedNotice || (data.supply.rows[0] ? noticeKey(data.supply.rows[0]) : '');
   const row = data.supply.rows.find(item => noticeKey(item) === activeNotice);
-  return <>
+  if (part === 'notices') return <>
     <section><h3>모집 공고 및 주택형</h3>
-      <p>주소에 기록된 지역 기준 · {states[data.supply.state]} · {value(data.supply.count)}건</p>
+      <p>행정구역 기준{data.supply.state !== 'partial' && ` · ${states[data.supply.state]}`} · {value(data.supply.count)}건</p>
       {!!data.supply.rows.length && <div className="p32-notices">
         <ul aria-label="모집 공고 목록">{data.supply.rows.map(item => <li key={noticeKey(item)}>
           <button type="button" className="secondary p32-notice-row" aria-pressed={activeNotice === noticeKey(item)}
@@ -69,8 +94,10 @@ function Regional({ data, paginate, page }: {
       </div>}
       {paging('supply_page', data.supply.count, data.page_size, page, paginate)}
     </section>
+  </>;
+  return <>
     <section><h3>입주예정 관측</h3>
-      <p>주소에 기록된 지역 기준 · {states[data.occupancy.state]} · {value(data.occupancy.count)}건</p>
+      <p>행정구역 기준{data.occupancy.state !== 'partial' && ` · ${states[data.occupancy.state]}`} · {value(data.occupancy.count)}건</p>
       {!!data.occupancy.rows.length && <Table heads={['예정 월', '단지', '주소', '사업유형', '세대']}>
         {data.occupancy.rows.map(row => <tr key={String(row.source_row)}>
           <td>{value(row.planned_month)}</td><th scope="row">{value(row.name)}</th>
@@ -86,21 +113,21 @@ function paging(key: string, count: number | null | undefined, size: number, pag
   paginate: (key: string, page: number) => void) {
   if (!count || count <= size) return null;
   const current = page(key);
-  return <div className="actions">
+  return <div className={key === 'page' ? 'actions p32-trade-pagination' : 'actions'}>
     <button type="button" disabled={current === 1} onClick={() => paginate(key, current - 1)}>이전</button>
     <span>{current} / {Math.ceil(count / size)}</span>
     <button type="button" disabled={current * size >= count} onClick={() => paginate(key, current + 1)}>다음</button>
   </div>;
 }
 
-export function GeographicMarket({ api, session, location, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
+export function GeographicMarket({ api, session, location, hideTargetBanner = false, lockLocation = false, adoptionBlocked, onBusy, onAdopted, onAdoptionError }: Props) {
   const located = !!(location?.point || location?.pnus?.length);
   const initialFilters = { ...defaultFilters, scope: located ? 'primary' : 'district' };
   const [useLocation, setUseLocation] = useState(located);
   const [draft, setDraft] = useState<Filters>(initialFilters);
   const [region, setRegion] = useState(location?.region ?? '');
   const [deal, setDeal] = useState('brokered');
-  const [dates, setDates] = useState({ announced_from: '', announced_to: '', move_from: '', move_to: '' });
+  const [periods, setPeriods] = useState(defaultPeriods);
   const [attempt, setAttempt] = useState(0);
   const [active, setActive] = useState(() => location && (located || location.region)
     ? parameters(location, initialFilters, 'brokered').toString() : '');
@@ -111,13 +138,16 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
   const [preview, setPreview] = useState<{ intent: GeographicPriceIntent; token: string; previous: number | null }>();
   const [message, setMessage] = useState('');
   const [running, setRunning] = useState(false);
+  // 시장 근거는 자료 종류별 글자형 탭과 서버 페이지 단위로 표시한다.
+  const [tab, setTab] = useState<'trades' | 'complexes' | 'notices' | 'occupancy'>('trades');
+  const [allComplexes, setAllComplexes] = useState(false);
   const epoch = useRef(0);
   const current = packet?.request === active ? packet : undefined;
   const data = current?.reply;
   const market = data?.analysis;
   const pending = !!active && !current;
-  const draftQuery = parameters({ ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
-  for (const [key, date] of Object.entries(dates)) if (date) draftQuery.set(key, date);
+  const draftQuery = parameters(lockLocation ? (location ?? {}) : { ...(useLocation ? location : {}), region: region.trim() }, draft, deal);
+  for (const [key, date] of Object.entries(periodDates(periods))) if (date) draftQuery.set(key, date);
   const appliedQuery = new URLSearchParams(active);
   for (const key of ['page', 'supply_page', 'occupancy_page']) appliedQuery.delete(key);
   const observation = market?.observations.find(row => row.id === selected);
@@ -137,7 +167,7 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
 
   function start(query: URLSearchParams) {
     epoch.current++;
-    setPacket(undefined); setSelected(''); setPrice(''); setPreview(undefined); setMessage('');
+    setPacket(undefined); setSelected(''); setPrice(''); setPreview(undefined); setMessage(''); setAllComplexes(false);
     setActive(query.toString());
     setAttempt(n => n + 1);
   }
@@ -173,96 +203,97 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
     } finally { setRunning(false); onBusy(false); }
   }
 
-  const executedParams = new URLSearchParams(active);
-  const executedScope = executedParams.get('scope') ?? 'district';
-  const executedRadius = executedParams.get('radius_m') || (executedScope === 'relaxed' ? '1500' : '1000');
-  const executedBasisLabel = !active
-    ? ''
-    : executedScope === 'district'
-      ? `행정구역 기준 (${data?.regions.join(' · ') || executedParams.get('region') || '미확인'})`
-      : executedParams.has('pnus')
-        ? `선택 필지 ${executedParams.get('pnus')!.split(',').length}건 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`
-        : `지도 위치 기준 · 반경 ${Number(executedRadius).toLocaleString('ko-KR')}m`;
+  const appliedSummary = data && [
+    data.regions.join(' · ') || '주소 지역 미확인',
+    data.filters && appliedConditions({ ...data.filters, months: undefined }, '행정구역 기준'),
+    (data.filters?.deal ?? appliedQuery.get('deal')) === 'direct' ? '직거래' : '중개거래',
+  ].filter(Boolean).join(' · ');
+  const appliedMonths = typeof data?.filters?.months === 'number' ? data.filters.months : undefined;
+  const appliedPeriod = market
+    ? (market.period?.length === 2
+      ? market.period.join(' ~ ')
+      : '거래 기간 미확인' + (appliedMonths ? ` (조회 조건 ${appliedMonths}개월)` : ''))
+    : undefined;
 
   return <>
-    {location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
-    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running}
+    {!hideTargetBanner && location?.label && <p className="p32-target-banner"><strong>분석 대상</strong> · {location.label}</p>}
+    {located && <label className="p32-scope-toggle"><input type="checkbox" checked={useLocation} disabled={running || lockLocation}
       onChange={e => { const enabled = e.target.checked; setUseLocation(enabled); setDraft({ ...draft, scope: enabled ? 'primary' : 'district' }); }} />
-      <span>{location?.pnus?.length ? `선택 필지 ${location.pnus.length}개의 위치 기준` : '선택한 지도 위치 반경 기준'}</span></label>}
+      <span>선택 위치를 기준으로 조회</span></label>}
     <div className="p32-region-inputs">
       <label>분석 지역 (시·도 시군구)
         <input value={useLocation ? (data?.regions.join(' · ') || location?.region || '선택 좌표 기준 자동 판별') : region}
-          maxLength={50} disabled={running || useLocation}
+          maxLength={50} disabled={running || useLocation || lockLocation}
           onChange={e => setRegion(e.target.value)} placeholder="서울특별시 구로구" />
       </label>
       <label>거래 유형<select value={deal} disabled={running} onChange={e => setDeal(e.target.value)}>
         <option value="brokered">중개거래</option><option value="direct">직거래</option>
       </select></label>
     </div>
-    <details><summary>상세 조회 조건{Object.values(dates).filter(Boolean).length > 0 && ` · 날짜 ${Object.values(dates).filter(Boolean).length}개 입력`}</summary>
-      <div className="p32-region-inputs p32-dates">
-      {([['announced_from','공고 시작일'],['announced_to','공고 종료일'],
-        ['move_from','입주예정 시작일'],['move_to','입주예정 종료일']] as const).map(([key,label]) =>
-        <label key={key}>{label}<input type="date" value={dates[key]} disabled={running}
-          onChange={e => setDates({ ...dates, [key]: e.target.value })} /></label>)}
+    <details><summary>상세 조회 조건{Object.values(periods).some(Boolean) && ' · 기간 선택'}</summary>
+      <div className="p32-region-inputs">
+      {([['announced', '모집 공고 기간', '최근'], ['move', '입주 예정 기간', '향후']] as const).map(([key, label, prefix]) =>
+        <label key={key}>{label}<select value={periods[key]} disabled={running || pending}
+          onChange={e => setPeriods({ ...periods, [key]: e.target.value })}>
+          <option value="">전체</option>
+          {[1, 3, 5].map(years => <option key={years} value={String(years)}>{prefix} {years}년</option>)}
+        </select></label>)}
       </div>
     </details>
     <FilterForm draft={draft} setDraft={setDraft} loading={pending || running} districtOnly={!useLocation} geographic applied={data?.filters}
-      appliedDistrict={data?.regions.join(' · ')} submitted={Object.fromEntries(appliedQuery)}
+      appliedSummary={appliedSummary} appliedPeriod={appliedPeriod} submitted={Object.fromEntries(appliedQuery)}
       changed={!!data && draftQuery.toString() !== appliedQuery.toString()}
       submit={e => {
         e.preventDefault();
         if (!useLocation && !region.trim()) { setMessage('시·도 또는 시군구를 입력하세요.'); return; }
         if (useLocation && (location?.pnus?.length ?? 0) > 50) { setMessage('시장 조회에는 한 번에 필지 50개까지 사용할 수 있습니다.'); return; }
         start(draftQuery);
-      }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setDates({ announced_from: '', announced_to: '', move_from: '', move_to: '' }); }} />
+      }} reset={() => { setDraft(initialFilters); setDeal('brokered'); setRegion(location?.region ?? ''); setUseLocation(located); setPeriods(defaultPeriods); }} />
     {!active && <p className="p32-status">분석 지역과 조건을 입력한 뒤 조회하세요.</p>}
     {pending && <p className="p32-status" role="status">시장 자료 조회 중</p>}
     {current?.error && <p className="p32-status p32-status-error" role="alert">{current.error}</p>}
     {message && <p role="status">{message}</p>}
     {data && market && <>
+      <div className="p32-text-tabs" role="tablist" aria-label="시장 자료 종류">
+        {([['trades', '실거래', null], ['complexes', '비교 단지', market.complexes.length], ['notices', '모집 공고', data.supply.count], ['occupancy', '입주 예정', data.occupancy.count]] as const).map(([key, label, count]) =>
+          <button key={key} type="button" role="tab" id={`market-tab-${key}`} aria-selected={tab === key} aria-controls="market-tab-panel"
+            tabIndex={tab === key ? 0 : -1} onClick={() => setTab(key)}
+            onKeyDown={event => {
+              const keys = ['trades', 'complexes', 'notices', 'occupancy'] as const;
+              const index = keys.indexOf(tab);
+              const next = event.key === 'ArrowRight' ? keys[(index + 1) % 4] : event.key === 'ArrowLeft' ? keys[(index + 3) % 4] : event.key === 'Home' ? keys[0] : event.key === 'End' ? keys[3] : null;
+              if (!next) return;
+              event.preventDefault(); setTab(next); document.getElementById(`market-tab-${next}`)?.focus();
+            }}>{label}{count !== null && <span className="p32-tab-count">{value(count)}</span>}</button>)}
+      </div>
+      <div id="market-tab-panel" role="tabpanel" aria-labelledby={`market-tab-${tab}`} className="p32-tab-panel">
+      {tab === 'trades' && <>
       <section><h3>아파트 실거래 관측</h3>
-        <p className="p32-executed-summary">{executedBasisLabel} · {data.regions.join(' · ') || '주소 지역 미확인'} · {market.period?.join(' ~ ') ?? '거래 기간 미확인'} · {executedParams.get('deal') === 'direct' ? '직거래' : '중개거래'} · <strong>{states[market.state]}</strong></p>
+        {market.state !== 'observed' && market.state !== 'partial' && <p className="p32-executed-summary" role="status">{states[market.state] ?? '거래 자료 상태 미확인'}</p>}
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>
           <div><dt>비교 단지</dt><dd>{value(market.summary.complex_count)}곳</dd></div>
           <div><dt>단지 가중 중앙값 · 원/전용㎡</dt><dd title={exactWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}>{displayWon(obj(market.summary.complex_weighted_krw_per_exclusive_m2).median)}</dd></div>
         </dl>}
-        {Object.keys(market.district_months ?? {}).length > 0 && <details><summary>시군구별 거래 자료 수집 범위</summary>
-          <ul>{Object.entries(market.district_months ?? {}).map(([district, months]) =>
-            <li key={district}>지역 코드 {district} · {months}개월 수집</li>)}</ul>
-        </details>}
         {data.missing_pnus.length > 0 && <p className="p32-status p32-status-error">미조회 필지 {data.missing_pnus.length}개 · 일부 필지가 위치 조회에서 제외되었습니다.</p>}
         {market.missing_location != null && market.missing_location > 0 && <p className="cv-small">위치 연결 정보가 없는 주변 거래 {market.missing_location}건은 반경 집계에서 제외되었습니다.</p>}
         {!!market.observations.length && <>
-          <Table heads={['계약일', '단지', '전용㎡', '실거래가', '㎡당 단가', ...(session ? ['참고'] : [])]} numeric={[2, 3, 4]}>
-            {market.observations.map(row => <tr key={row.id}>
+          <Table heads={['계약일', '단지', '전용㎡', '실거래가', '㎡당 단가', ...(session ? ['가격 참고'] : [])]} numeric={[2, 3, 4]}>
+            {market.observations.map(row => <tr key={row.id} className={selected === row.id ? 'is-selected' : undefined}>
               <td className="p32-date-cell">{row.date}</td>
               <th scope="row">{row.name ?? '미확인'}</th>
               <td>{area(row.exclusive_m2)}</td>
               <td title={exactWon(row.price_krw)}>{displayWon(row.price_krw)}</td>
               <td title={exactWon(row.krw_per_exclusive_m2)}>{displayWon(row.krw_per_exclusive_m2)}</td>
-              {session && <td><button type="button" aria-pressed={selected === row.id} disabled={running || adoptionBlocked}
-                onClick={() => { setSelected(row.id); setPrice(''); setPreview(undefined); }}>선택</button></td>}
+              {session && <td className="p32-check-cell"><input type="checkbox" checked={selected === row.id} disabled={running || adoptionBlocked}
+                aria-label={`${row.name ?? '미확인'} ${row.date} 거래를 가격 참고로 사용`}
+                onChange={event => { setSelected(event.target.checked ? row.id : ''); setPrice(''); setPreview(undefined); }} /></td>}
             </tr>)}
           </Table>
-          <details className="p32-evidence-detail"><summary>거래별 정밀 금액·공간 매칭 근거 ({market.observations.length}건)</summary>
-            <ul>{market.observations.map(row => <li key={row.id}>
-              {row.date} · {row.name ?? '미확인'} ({area(row.exclusive_m2)}㎡) · {exactWon(row.price_krw)} ({exactWon(row.krw_per_exclusive_m2)}/㎡) · {row.distance_m != null ? `지번 대표점 ${row.distance_m}m` : '행정지역'}{row.reb_id ? ' · REB 단지 대조' : ''}
-            </li>)}</ul>
-          </details>
         </>}
-        {(market.indistinguishable_rows || market.summary) && <details className="p32-evidence-detail">
-          <summary>가격 분포 및 거래 집계 기준</summary>
-          {!!market.indistinguishable_rows && <p>공개 속성이 동일해 가격 집계에서 제외한 거래 {market.indistinguishable_rows}행</p>}
-          {market.summary && <>
-            <p>거래 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.transaction_weighted_krw_per_exclusive_m2))}</p>
-            <p>단지 가중 원/전용㎡ 하단 / 중앙값 / 상단 · {quartiles(obj(market.summary.complex_weighted_krw_per_exclusive_m2))}</p>
-          </>}
-        </details>}
-        {paging('page', market.summary?.transaction_count, data.page_size, page, paginate)}
+        {paging('page', market.summary?.transaction_count, data.transaction_page_size ?? data.page_size, page, paginate)}
       </section>
-      {observation && session && <section><h3>사업수지 가격 가정</h3>
+      {observation && session && <section className="p32-price-assumption"><h3>사업수지 가격 가정</h3>
         <p>선택 관측 {observation.name} · {observation.date} · 전용 {area(observation.exclusive_m2)}㎡ · {won(observation.price_krw)}. 대상 주택형과 가정 가격을 직접 지정하세요.</p>
         <label>적용할 일반분양 행<select value={rowId} disabled={running}
           onChange={e => { setRowId(e.target.value); setPreview(undefined); }}>
@@ -281,19 +312,19 @@ export function GeographicMarket({ api, session, location, adoptionBlocked, onBu
           <button type="button" disabled={running} onClick={() => setPreview(undefined)}>취소</button>
         </div>}
       </section>}
-      <details><summary>비교 단지 후보 {market.complexes.length}개</summary>
-        <Table heads={['단지', '거리', '거래 수', '원/전용㎡ 중위가', '세대 / 동']}>
-          {market.complexes.map(row => <tr key={row.id}>
+      </>}
+      {tab === 'complexes' && <section><h3>비교 단지</h3>
+        {market.complexes.length ? <Table heads={['단지', '거리 (m)', '거래 (건)', '원/전용㎡ 중위가', '세대 / 동']} numeric={[1, 2, 3]}>
+          {(allComplexes ? market.complexes : market.complexes.slice(0, 10)).map(row => <tr key={row.id}>
             <th scope="row">{row.name ?? row.id}</th><td>{value(row.distance_m)}</td><td>{row.transactions}</td>
             <td>{won(row.median_krw_per_exclusive_m2)}</td><td>{value(row.households)} / {value(row.building_count)}</td>
           </tr>)}
-        </Table>
-      </details>
-      <Regional data={data} paginate={paginate} page={page} />
-      <details><summary>조회 판본과 기간</summary><ul>
-        {Object.entries(data.sources).map(([name, source]) => <li key={name}>{source.edition_id} · 기준 {value(source.reference_date)} · 수집 {value(source.acquired_at)}</li>)}
-        {Object.entries(market.district_months).map(([code, months]) => <li key={code}>법정 시군구 {code} · 거래 수집 {months}개월</li>)}
-      </ul></details>
+        </Table> : <p>비교할 단지가 없습니다.</p>}
+        {!allComplexes && market.complexes.length > 10 && <div className="p32-more-row"><button type="button" className="secondary" onClick={() => setAllComplexes(true)}>
+          {`단지 ${market.complexes.length - 10}곳 더 보기`}</button></div>}
+      </section>}
+      {(tab === 'notices' || tab === 'occupancy') && <Regional data={data} paginate={paginate} page={page} part={tab} />}
+      </div>
     </>}
   </>;
 }

@@ -81,3 +81,49 @@ def test_binding_and_concurrent_change_rejected():
     with patch.object(module, 'inspect_project', side_effect=change):
         with pytest.raises(SessionError, match='risk_baseline_changed'):
             run(store, ['development_plan'])
+
+
+@pytest.mark.parametrize('observation', ['available', 'mismatched', 'failed'])
+def test_integrated_review_reads_spatial_once_and_keeps_development_inputs(monkeypatch, observation):
+    from services.ax import review as integrated
+
+    envelope = deepcopy(ENVELOPE)
+    plan = envelope['view']['request']['plan']
+    plan['areas'] = {'legal_site_area_m2': None}
+    session_before = deepcopy(envelope)
+    calls = []
+
+    def observe(catalog_id):
+        calls.append(catalog_id)
+        if observation == 'failed':
+            raise RuntimeError('spatial unavailable')
+        return {
+            'catalog_id': catalog_id if observation == 'available' else 'other:1',
+            'catalog_edition': 'edition', 'state': 'ready',
+            'boundary': {'area_m2': 1200, 'scope': 'reference_boundary', 'source_version': 'ned-v1'},
+            'parcels': {'observed_count': 2, 'intersection_area_sum_m2': 800, 'coverage': 'unknown',
+                        'state': 'partial', 'scope': 'positive_area_reference_intersection'},
+            'zoning': {'scope': 'reference_boundary', 'state': 'ok', 'classifications': ['준주거지역']},
+        }
+
+    monkeypatch.setattr(integrated, 'project_spatial_evidence', observe)
+    for name in ('collect', 'evidence', 'diagnose', 'pf_reference'):
+        monkeypatch.setattr(integrated, name, lambda *args, **kwargs: {})
+    economics = {'rows': [{'metric': 'revenue', 'value': 1}, {'metric': 'cost_before_finance', 'value': 2}]}
+    monkeypatch.setattr(integrated, 'current_finance', lambda _: economics)
+    result = integrated.review(None, None, envelope, 'op', {'path': 'review'})
+    rendered = integrated.report(result['snapshot'])
+    table = next(table for table in rendered['tables'] if table['id'] == 'development_conditions')
+    rows = {row['field']: row for row in table['rows']}
+    assert calls == ['edition:1']
+    assert envelope == session_before
+    assert rows['legal_site_area_m2']['value'] is None
+    assert result['snapshot']['sections']['economics']['rows'] == economics['rows']
+    if observation == 'available':
+        assert rows['reference_boundary_area_m2']['value'] == 1200
+        assert rows['reference_boundary_area_m2']['status'] == 'reference_only'
+        assert rows['parcel_intersection_area_sum_m2']['value'] == 800
+        assert rows['parcel_intersection_area_sum_m2']['observation_state'] == 'partial'
+        assert rows['reference_zoning']['value'] == ['준주거지역']
+    else:
+        assert 'reference_boundary_area_m2' not in rows

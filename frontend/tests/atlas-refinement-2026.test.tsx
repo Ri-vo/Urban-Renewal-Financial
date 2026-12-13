@@ -1,3 +1,4 @@
+import { CatalogCandidateDetails } from '../src/features/site-selection/CatalogCandidateDetails';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import React from 'react';
@@ -93,7 +94,7 @@ test('A01 unified search classifies PNU, address, project/region without relaxin
 test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and removes normal status clutter', async () => {
   const recA = makeRecord(2);
   const recB = makeRecord(3, { 구역명칭: '잠실 제5단지', 시군구: '송파구', '현 사업추진단계': '07 착공' });
-  const filter: DiscoveryFilter = { stageGroups: ['project_approval'], viewportOnly: true, locatedOnly: true };
+  const filter: DiscoveryFilter = { stageGroups: ['project_approval'], viewportOnly: true, location: 'located' };
   const viewport: AtlasViewport = { bounds: [126.80, 37.45, 126.90, 37.55], zoom: 15 };
 
   assert.equal(inViewportBounds([126.86, 37.50], viewport), true);
@@ -163,7 +164,6 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -185,6 +185,26 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
     assert.equal(text.includes('고척 제4구역'), true);
     assert.equal(text.includes('잠실 제5단지'), true);
     assert.equal(text.includes('위치 정보 미제공'), true);
+    await act(async () => {
+      renderer.update(
+        <NationwideCatalog
+          api={api}
+          active
+          projectFailed
+          registered={[]}
+          bindings={{}}
+          selected={recA.catalog_id}
+          mapViewport={viewport}
+          filter={{}}
+          onFilterChange={() => {}}
+          onSelect={() => {}}
+          onCatalogEdition={() => {}}
+        />,
+      );
+    });
+    const failedText = JSON.stringify(renderer.toJSON());
+    assert.equal(failedText.includes('지도 위치 미확인'), true);
+    assert.equal(failedText.includes('위치 정보 미제공'), false);
     await act(async () => { renderer.unmount(); });
   } finally {
     Object.assign(globalThis, { window: oldWindow, document: oldDocument, IS_REACT_ACT_ENVIRONMENT: false });
@@ -192,8 +212,8 @@ test('A02/A05/A06/A07 discovery filter synchronizes stageGroups, viewport, and r
 });
 
 test('A08/A09/A11/A15 layer bar has no duplicate primary controls and legend starts collapsed', async () => {
-  assert.equal(layerEligible('buildings', 16), true);
-  assert.equal(layerEligible('buildings', 15.9), false);
+  assert.equal(layerEligible('buildings', 15), true);
+  assert.equal(layerEligible('buildings', 14.9), false);
   const oldWindow = globalThis.window;
   const oldDocument = globalThis.document;
   Object.assign(globalThis, {
@@ -246,7 +266,7 @@ test('A17/A18/A19 GeographicMarket highlights target context and disables manual
   assert.equal(html.includes('disabled=""'), true);
 });
 
-test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores original filters/columns, and filter apply drops PNU q', async () => {
+test('C2/C4/C5 viewport pagination clamps on shrink, unified discovery retains scope and catalog filters, and filter apply drops PNU q', async () => {
   const records = Array.from({ length: 25 }, (_, i) =>
     makeRecord(i + 2, { 구역명칭: `구역-${i + 1}`, 시군구: i < 3 ? '구로구' : '송파구' }),
   );
@@ -274,7 +294,7 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
     catalog_edition: `molit:15160169:${SHA}`,
     projects: records.map((rec, i) => ({
       record: rec,
-      position: (i < 3 ? [126.86, 37.50] : [127.10, 37.51]) as [number, number],
+      position: (i < 3 ? [126.88 - i * 0.01, 37.50] : [127.10, 37.51]) as [number, number],
       site_id: null,
       location: {
         kind: 'reference' as const,
@@ -310,7 +330,6 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -333,7 +352,6 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
         <NationwideCatalog
           api={api}
           active
-          full={false}
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -348,8 +366,9 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
       );
       await new Promise(resolve => setTimeout(resolve, 20));
     });
-    const narrowText = JSON.stringify(renderer.toJSON());
-    assert.equal(narrowText.includes('구역-1'), true);
+    const results = renderer.root.findByProps({ 'aria-label': '사업지 검색 결과' });
+    assert.deepEqual(results.findAllByType('strong').map(name => name.children.join('')),
+      ['구역-3', '구역-2', '구역-1']);
 
     // C5: applying filter popover while PNU is typed does NOT copy PNU into DiscoveryFilter.q
     const searchInput = renderer.root.findAllByType('input').find(i => i.props.type === 'search')!;
@@ -361,13 +380,12 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
     assert.equal(filterState.q, undefined);
     assert.equal(renderer.root.findAllByType('input').find(i => i.props.type === 'search')!.props.value, '1153010600102310000');
 
-    // C4: full={true} restores original 4-select filter details, 지도 위치 / 검토 연결 selects, and 6-column table
+    // C4: nationwide discovery uses the same list and filter popover.
     await act(async () => {
       renderer.update(
         <NationwideCatalog
           api={api}
           active
-          full
           projects={projectsReply}
           projectFailed={false}
           registered={[]}
@@ -378,13 +396,64 @@ test('C2/C4/C5 viewport pagination clamps on shrink, full catalog restores origi
       );
       await new Promise(resolve => setTimeout(resolve, 20));
     });
-    const fullText = JSON.stringify(renderer.toJSON());
-    assert.equal(fullText.includes('지역·유형·추진 단계'), true);
-    assert.equal(fullText.includes('검토 연결'), true);
-    assert.equal(fullText.includes('지도 위치 있음'), true);
-    assert.equal(fullText.includes('카탈로그 기록으로 검토 가능'), true);
+    const nationwide = renderer.root.findAllByType('button').find(b => b.children.includes('전국'));
+    assert.equal(nationwide?.props['aria-pressed'], true);
+    assert.equal(renderer.root.findAllByType('table').length, 0);
+    const filters = renderer.root.findAllByType('button').find(b => b.props['aria-controls'] === 'atlas-filter-popover');
+    await act(async () => { filters!.props.onClick(); });
+    const filterText = JSON.stringify(renderer.toJSON());
+    assert.equal(filterText.includes('검토 연결'), true);
+    assert.equal(filterText.includes('지도 위치 있음'), true);
+    assert.equal(filterText.includes('카탈로그 기록으로 검토 가능'), true);
     await act(async () => { renderer.unmount(); });
   } finally {
     Object.assign(globalThis, { window: oldWindow, document: oldDocument, IS_REACT_ACT_ENVIRONMENT: false });
+  }
+});
+
+// The project evidence request belongs to the selected detail, not the map.
+test('spatial details load once on open and abort when the selected project changes', async () => {
+  const originalFetch = globalThis.fetch;
+  const calls: { url: string; signal?: AbortSignal | null }[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.includes('/api/atlas/project-spatial-evidence?')) {
+      calls.push({ url, signal: init?.signal });
+      const catalogId = new URL(url, 'http://localhost').searchParams.get('catalog_id')!;
+      return new Response(JSON.stringify({
+        catalog_id: catalogId,
+        catalog_edition: catalogId.slice(0, catalogId.lastIndexOf(':')),
+        state: 'ready',
+        boundary_state: 'single',
+        boundary: { area_m2: 1000 },
+        parcels: { state: 'partial', observed_count: 2, intersection_area_sum_m2: 800 },
+      }));
+    }
+    return new Response('{}', { status: 404 });
+  };
+  const api = createApiClient({ fetch: async () => new Response('{}', { status: 404 }) });
+  const detail = (record: CatalogRecord) => <CatalogCandidateDetails key={record.catalog_id} record={record}
+    api={api} busy={false} onBack={() => {}} onSource={() => {}} />;
+  let renderer!: ReactTestRenderer;
+  try {
+    await act(async () => { renderer = create(detail(makeRecord())); });
+    assert.equal(calls.length, 0);
+    const toggle = (open: boolean) => renderer.root.findByProps({ className: 'atlas-detail-spatial' })
+      .props.onToggle({ currentTarget: { open } });
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 1);
+    assert.match(JSON.stringify(renderer.toJSON()), /필지 교차 면적 합계/);
+    await act(async () => { toggle(false); });
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 1);
+    await act(async () => { renderer.update(detail(makeRecord(3))); });
+    assert.equal(calls[0].signal?.aborted, true);
+    assert.equal(calls.length, 1);
+    await act(async () => { toggle(true); });
+    assert.equal(calls.length, 2);
+    assert.match(calls[1].url, /%3A3$/);
+  } finally {
+    if (renderer) await act(async () => { renderer.unmount(); });
+    globalThis.fetch = originalFetch;
   }
 });

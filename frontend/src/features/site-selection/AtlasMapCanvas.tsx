@@ -22,14 +22,24 @@ const projectName = 'atlas-project-name';
 const interactiveLayers = [projectName, projectSelected, projectPoint, parcelFill];
 const fit = { padding: 36, maxZoom: 16, duration: 0 };
 const loadTimeout = 20_000;
+// Camera extent includes the peninsula and Jeju. Raster coverage is narrower.
+export const peninsulaOverview: Bounds = [124, 32.8, 132, 43.3];
 const referenceBounds: Bounds = [124, 32, 132, 40];
 const referenceAttribution = '<a href="https://www.vworld.kr/" target="_blank" rel="noopener noreferrer">국토교통부 · 브이월드</a>';
+
+function updateOverviewMinimum(instance: MapLibreMap) {
+  // The workspace panels float over the map. Keep the zoom floor independent of their padding.
+  const zoom = instance.cameraForBounds(peninsulaOverview, { ...fit, absolutePadding: true })?.zoom;
+  if (zoom !== undefined) instance.setMinZoom(Math.max(0, zoom));
+}
 
 export type AtlasViewport = { bounds: Bounds; zoom: number };
 
 type Props = {
   active: boolean;
+  panelPadding?: { left: number; right: number };
   focus: Bounds | null;
+  focusRequest?: number;
   candidateBounds: Bounds | null;
   loadedBounds: Bounds | null;
   parcels: ParcelFeature[];
@@ -50,19 +60,28 @@ type Props = {
   resetFocus?: Bounds | null;
   buildings?: AtlasPolygons;
   planning?: AtlasPolygons;
+  redevelopment?: AtlasPolygons;
   referenceTiles?: boolean;
 };
 
-export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
-  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, administrative, administrativeLabels,
+export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, candidateBounds, resetFocus, loadedBounds, parcels, selected, busy,
+  onParcel, onViewportChange, reference, official, search, empty, buildings, planning, redevelopment, administrative, administrativeLabels,
   projects, selectedProjectId, onProject, referenceTiles }: Props) {
   const map = useRef<MapRef>(null);
+  const left = panelPadding?.left ?? 36;
+  const right = panelPadding?.right ?? 36;
+  const fitOptions = useMemo(() => ({
+    ...fit,
+    padding: { top: 100, bottom: 36, left, right },
+  }), [left, right]);
+  const cameraFit = panelPadding ? fitOptions : fit;
   const [initialBounds, setInitialBounds] = useState(focus);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [hover, setHover] = useState(false);
   const [tileFailure, setTileFailure] = useState(false);
   const lastFocus = useRef<Bounds | null>(focus);
+  const lastFocusRequest = useRef(focusRequest);
   const resizeFrame = useRef<number | undefined>(undefined);
   useEffect(() => () => {
     if (resizeFrame.current !== undefined) cancelAnimationFrame(resizeFrame.current);
@@ -120,10 +139,13 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
 
   const fitFocus = useCallback(() => {
     const instance = map.current;
-    if (!active || !ready || !focus || !instance || lastFocus.current?.every((value, index) => value === focus[index]) || !instance.getContainer().clientWidth) return;
+    if (!active || !ready || !focus || !instance?.getContainer().clientWidth) return;
+    const requested = focusRequest !== undefined && focusRequest !== lastFocusRequest.current;
+    if (!requested && lastFocus.current?.every((value, index) => value === focus[index])) return;
+    if (focusRequest !== undefined) lastFocusRequest.current = focusRequest;
     lastFocus.current = focus;
-    instance.fitBounds(focus, fit);
-  }, [active, ready, focus]);
+    instance.fitBounds(focus, cameraFit);
+  }, [active, ready, focus, focusRequest, cameraFit]);
   useEffect(fitFocus, [fitFocus]);
 
   useEffect(() => {
@@ -147,7 +169,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
 
   return <>
     <Map ref={map} workerUrl={workerUrl} mapStyle={style} style={{ width: '100%', height: '100%' }}
-      initialViewState={{ bounds: initialBounds, fitBoundsOptions: fit }}
+      initialViewState={{ bounds: initialBounds, fitBoundsOptions: cameraFit }}
       attributionControl={false} renderWorldCopies={false} dragRotate={false} touchPitch={false}
       pitchWithRotate={false} maxPitch={0} interactiveLayerIds={interactiveLayers}
       cursor={!busy && hover ? 'pointer' : undefined}
@@ -174,6 +196,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
       }}
       onLoad={event => {
         event.target.once('webglcontextlost', () => setFailed(true));
+        updateOverviewMinimum(event.target);
         setReady(true);
         reportViewport(event.target);
       }}
@@ -188,6 +211,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
         if (!ready || resizeFrame.current !== undefined) return;
         resizeFrame.current = requestAnimationFrame(() => {
           resizeFrame.current = undefined;
+          updateOverviewMinimum(event.target);
           reportViewport(event.target);
         });
       }}
@@ -208,9 +232,9 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
       </Source>
       <Source id="atlas-planning" type="geojson" data={planning ?? emptyOverlay}>
         <Layer id="atlas-planning-fill" type="fill" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': .28 }} />
+          paint={{ 'fill-color': ['coalesce', ['get', 'color'], '#a4a7a5'], 'fill-opacity': ['interpolate', ['linear'], ['zoom'], 7, .10, 10, .10, 12, .15, 14, .20, 15, .28] }} />
         <Layer id="atlas-planning-zoning-line" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ111']}
-          paint={{ 'line-color': '#8e8c81', 'line-width': .75, 'line-opacity': .6 }} />
+          paint={{ 'line-color': '#8e8c81', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .3, 14, .5, 15, .75], 'line-opacity': ['interpolate', ['linear'], ['zoom'], 7, 0, 12, 0, 14, .25, 15, .6] }} />
         <Layer id="atlas-planning-landscape" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ121']}
           paint={{ 'line-color': '#476e86', 'line-width': 1.75, 'line-dasharray': [2, 2], 'line-opacity': .8 }} />
         <Layer id="atlas-planning-height" type="line" filter={['==', ['get', 'layer'], 'LT_C_UQ123']}
@@ -238,6 +262,10 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
           'line-width': ['case', ['boolean', ['get', 'selected'], false], 2, .9],
         }} />
       </Source>
+      <Source id="atlas-redevelopment-reference" type="geojson" data={redevelopment ?? emptyOverlay} attribution={referenceAttribution}>
+        <Layer id="atlas-redevelopment-fill" type="fill" paint={{ 'fill-color': '#287d63', 'fill-opacity': ['case', ['boolean', ['get', 'candidate'], false], .24, .08] }} />
+        <Layer id="atlas-redevelopment-line" type="line" paint={{ 'line-color': '#287d63', 'line-width': ['case', ['boolean', ['get', 'candidate'], false], 3, 1.5], 'line-dasharray': [4, 2] }} />
+      </Source>
       <Source id="atlas-administrative" type="geojson" data={administrative ?? emptyOverlay}>
         <Layer id="atlas-administrative-line" type="line" paint={{
           'line-color': '#7e8990', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.3, 15, .9],
@@ -245,7 +273,7 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
         }} />
       </Source>
       <Source id="atlas-administrative-names" type="geojson" data={adminNames}>
-        <Layer id="atlas-administrative-name" type="symbol" minzoom={7} maxzoom={19} layout={{
+        <Layer id="atlas-administrative-name" type="symbol" maxzoom={16} layout={{
           'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
           'text-size': ['match', ['get', 'level'], 'sido', 15, 'sigungu', 13, 11],
           'text-padding': 6, 'text-variable-anchor': ['center', 'top', 'bottom', 'left', 'right'],
@@ -253,18 +281,18 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
         }} paint={{ 'text-color': '#495a63', 'text-opacity': .78, 'text-halo-color': '#faf8f2', 'text-halo-width': 1.5 }} />
       </Source>
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
-        <Layer id={projectPoint} type="circle" minzoom={7} filter={['!=', ['get', 'selected'], true]} paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 13, 8],
-          'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'],
-          'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2,
+        <Layer id={projectPoint} type="circle" filter={['!=', ['get', 'selected'], true]} paint={{
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2, 10, 3, 12, 4, 13, 5, 15, 6, 16, 7],
+          'circle-color': '#783b28',
+          'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 10, .75, 13, 1, 16, 1.5],
         }} />
-        <Layer id={projectSelected} type="circle" minzoom={7} filter={['==', ['get', 'selected'], true]} paint={{
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 8, 13, 12],
+        <Layer id={projectSelected} type="circle" filter={['==', ['get', 'selected'], true]} paint={{
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 5, 10, 6, 13, 8, 16, 10],
           'circle-color': '#a54b18',
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 3,
         }} />
-        <Layer id={projectName} type="symbol" minzoom={11} layout={{
-          'text-field': ['get', 'name'], 'text-font': ['sans-serif'],
+        <Layer id={projectName} type="symbol" minzoom={7} layout={{
+          'text-field': ['step', ['zoom'], ['case', ['boolean', ['get', 'selected'], false], ['get', 'name'], ''], 14, ['get', 'name']], 'text-font': ['sans-serif'],
           'text-size': ['case', ['boolean', ['get', 'selected'], false], 13.5, 12],
           'symbol-sort-key': ['case', ['boolean', ['get', 'selected'], false], 0, 1],
           'text-padding': 5, 'text-variable-anchor': ['right', 'left', 'top', 'bottom'],
@@ -286,10 +314,14 @@ export function AtlasMapCanvas({ active, focus, candidateBounds, resetFocus, loa
       <button type="button" className="peak-button" aria-label="축소" disabled={!ready}
         onClick={() => map.current?.zoomOut({ duration: 0 })}>−</button>
       {(resetFocus ?? candidateBounds) && <button type="button" className="peak-button" disabled={!ready}
+        aria-label="지도 초기화" title={candidateBounds ? '후보 위치로 돌아가기' : '초기 위치로 돌아가기'}
         onClick={() => {
           const target = resetFocus ?? candidateBounds;
-          if (target) map.current?.fitBounds(target, fit);
-        }}>{candidateBounds ? '후보 위치' : '초기 위치'}</button>}
+          if (target) map.current?.fitBounds(target, cameraFit);
+        }}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="9" />
+          <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+        </svg></button>}
     </div>
   </>;
 }

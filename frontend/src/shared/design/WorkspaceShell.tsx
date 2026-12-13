@@ -65,6 +65,7 @@ export function WorkspaceShell({
     document.title = `peak · ${{
       landing: '정비사업 개발 검토',
       home: '업무 홈',
+      proposals: '받은 제안',
       atlas: '후보 목록·지도',
       screening: '자료 확인',
       spatial: '물량 편집',
@@ -81,8 +82,8 @@ export function WorkspaceShell({
       window.scrollTo(0, 0);
     }
   }, [page, managementProjectId, managementAtlasProjectId]);
-  const navLink = (target: WorkspacePage, label: string, home = false) => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={home ? 'peak-nav-home' : 'peak-nav-link'}>
-    {home && <StageIcon icon="home" active={page === 'home'} />}{label}
+  const navLink = (target: WorkspacePage, label: string, icon?: 'home' | 'inbox') => <a href={`#/${target}`} aria-current={(page === target || (target === 'finance' && page === 'reverse')) ? 'page' : undefined} className={icon ? 'peak-nav-home' : 'peak-nav-link'}>
+    {icon && <StageIcon icon={icon} active={page === target} />}{label}
   </a>;
   return <WorkspaceContext value={{
     page,
@@ -114,18 +115,18 @@ export function WorkspaceShell({
       <a className="peak-skip" href={page === 'landing' ? '#landing-main' : '#workspace-main'}>본문으로 바로가기</a>
       {page === 'landing' && <Landing />}
       <div className="peak-workspace" hidden={page === 'landing'}>
-        <aside className="peak-sidebar">
+        <header className="peak-topbar">
           <a className="peak-logo" href="#/" aria-label="peak 소개로 이동"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a>
           <nav aria-label="peak 작업 흐름">
-            {navLink('home', '업무 홈', true)}
-            <p className="peak-nav-caption">작업 단계</p>
-            <NavGroup icon="pin" label="후보 탐색">{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
-            <NavGroup icon="cube" label="개발안 검토">{navLink('spatial', '물량 편집·기준안과 수정안 비교')}{navLink('finance', '사업수지·자금')}</NavGroup>
-            <NavGroup icon="flag" label="판단 기록">{navLink('decision', '판단 보고서')}</NavGroup>
-            {management.projects.length ? <NavGroup icon="clipboard" label="사업관리">{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
+            {navLink('home', '업무 홈', 'home')}
+            {navLink('proposals', '받은 제안', 'inbox')}
+            <NavGroup icon="pin" label="후보 탐색" active={page === 'atlas' || page === 'screening'}>{navLink('atlas', '후보 목록·지도')}{navLink('screening', '자료 확인')}</NavGroup>
+            <NavGroup icon="cube" label="개발안 검토" active={page === 'spatial' || page === 'finance' || page === 'reverse'}>{navLink('spatial', '물량 편집')}{navLink('finance', '사업수지·자금')}</NavGroup>
+            <NavGroup icon="flag" label="판단 기록" active={page === 'decision'}>{navLink('decision', '판단 보고서')}</NavGroup>
+            {management.projects.length ? <NavGroup icon="clipboard" label="사업관리" active={page === 'manage' || !!managementAtlasProjectId}>{management.projects.map(project => <a key={project.id} href={`#/manage/${project.id}`} className="peak-nav-link" aria-current={page === 'manage' && managementProjectId === project.id ? 'page' : undefined}>{project.name}</a>)}</NavGroup>
               : <a href="#/manage" className="peak-nav-home" aria-current={page === 'manage' ? 'page' : undefined}><StageIcon icon="clipboard" active={page === 'manage'} />사업관리</a>}
           </nav>
-        </aside>
+        </header>
         <main id="workspace-main" className="peak-main" tabIndex={-1}>
           {children}
         </main>
@@ -136,26 +137,64 @@ export function WorkspaceShell({
 function NavGroup({
   icon,
   label,
+  active,
   children
 }: {
   icon: 'pin' | 'cube' | 'flag' | 'clipboard';
   label: string;
+  active: boolean;
   children: ReactNode;
 }) {
-  return <details className="peak-nav-group" open>
-    <summary><StageIcon icon={icon} active={false} /><span>{label}</span><svg className="peak-nav-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></summary>
-    <div className="peak-nav-children">{children}</div>
+  const disclosure = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      const element = disclosure.current;
+      if (element?.open && !element.contains(event.target as Node)) element.open = false;
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, []);
+  function close(element: HTMLDetailsElement) {
+    element.open = false;
+    element.querySelector('summary')?.focus();
+  }
+  return <details ref={disclosure} className="peak-nav-group" data-active={active || undefined}
+    onPointerEnter={event => {
+      if (event.pointerType !== 'mouse') return;
+      const element = event.currentTarget;
+      for (const sibling of element.parentElement?.querySelectorAll<HTMLDetailsElement>('details.peak-nav-group[open]') ?? []) {
+        if (sibling !== element) sibling.open = false;
+      }
+      element.open = true;
+    }}
+    onPointerLeave={event => {
+      if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) event.currentTarget.open = false;
+    }}
+    onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }}
+    onKeyDown={event => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return;
+      event.preventDefault();
+      close(event.currentTarget);
+    }}>
+    <summary><StageIcon icon={icon} active={false} /><span>{label}</span></summary>
+    <div className="peak-nav-children" onClick={event => {
+      if (!(event.target as HTMLElement).closest('a') || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (disclosure.current) close(disclosure.current);
+    }}>{children}</div>
   </details>;
 }
 function StageIcon({
   icon,
   active
 }: {
-  icon: 'home' | 'pin' | 'cube' | 'flag' | 'clipboard';
+  icon: 'home' | 'inbox' | 'pin' | 'cube' | 'flag' | 'clipboard';
   active: boolean;
 }) {
   const path = {
     home: <><path d="M4 11l8-6 8 6v8H4z" /><path d="M10 19v-5h4v5" /></>,
+    inbox: <><path d="M4 13l2.5-7h11L20 13v6H4z" /><path d="M4 13h4.5l1 2h5l1-2H20" /></>,
     pin: <><path d="M12 20s-6-5.3-6-10a6 6 0 0 1 12 0c0 4.7-6 10-6 10z" /><circle cx="12" cy="10" r="2.2" /></>,
     cube: <><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z" /><path d="M4 7.5l8 4.5 8-4.5M12 12v9" /></>,
     flag: <path d="M6 21V4M6 4h11l-2.5 4L17 12H6" />,

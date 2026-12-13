@@ -7,7 +7,6 @@ import type { ReactNode } from 'react';
 import { StressResult } from '../fixed-stress/FixedStress';
 import type { StressState } from '../fixed-stress/useFixedStress';
 import { registerManagement } from '../../api';
-import { UnsupportedHint } from '../../shared/ui/StateBlock';
 import { useRef, useState } from 'react';
 import { reviewState } from '../../state';
 import type { JudgmentEvidence, StoredReviewRead } from '../../state';
@@ -265,9 +264,9 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
               <a href="#/finance">사업수지에서 입력 확인</a>
             </details>}
           </div>}
-          {session && <details className="cv-surface cv-brief-detail-card"><summary>계산 범위 및 한계</summary>
+          {session && <div className="cv-surface cv-brief-detail-card"><h4>계산 범위 및 한계</h4>
             <FinanceSafetyDisclosure session={session} current={!!result} brief />
-          </details>}
+          </div>}
           {stress.state !== 'idle' && <StressResult value={stress} />}
           {currentPair && <div className="cv-surface cv-decision-result-card"><ComparisonSummary brief comparison={currentPair} a={a} b={result} /></div>}
         </section>
@@ -301,8 +300,21 @@ export function DecisionBrief({ proposalId, onCaptureProposal, onRegistered, ses
       </aside>
     </div>
     <section id="register" aria-labelledby="dc-register" className={`cv-surface cv-register${register === 'idle' ? ' cv-register-compact' : ''}`}>
-      <div className="cv-register-head"><div><h3 id="dc-register" className="cv-decision-title">관리 사업 등록</h3><p className="cv-muted">직접 등록하면 현재 개발안이 기준계획 v1로 저장됩니다.</p></div>
-        {register === 'idle' && <span className="cv-register-cta">{readyToRegister && !proposalId && onCaptureProposal && <Button onClick={onCaptureProposal}>제안으로 보관하고 등록 준비</Button>}{registerWhy && <UnsupportedHint id="register-why">{registerWhy}</UnsupportedHint>}<Button disabled={!eligible} aria-describedby={registerWhy ? 'register-why' : undefined} onClick={() => setRegister('form')}>관리 사업으로 등록</Button></span>}</div>
+      <div className="cv-register-head"><div><h3 id="dc-register" className="cv-decision-title">관리 사업 등록</h3><p className="cv-muted">검토를 받은 제안에 보관한 뒤, 현재 개발안을 기준계획 v1로 등록합니다.</p></div></div>
+      {register === 'idle' && <ol className="peak-register-steps" aria-label="등록 순서">
+        <li className={proposalId ? 'is-done' : 'is-now'} aria-current={proposalId ? undefined : 'step'}>
+          <span className="peak-register-num" aria-hidden="true">{proposalId ? '✓' : 1}</span>
+          <div><strong>검토 보관</strong><span>받은 제안 목록에 이 검토를 저장합니다</span></div>
+          {proposalId ? <span className="cv-badge cv-b-brown">보관됨</span>
+            : <Button kind="primary" disabled={!onCaptureProposal} onClick={onCaptureProposal}>검토 보관하기</Button>}
+        </li>
+        <li className={!proposalId ? 'is-todo' : 'is-now'} aria-current={proposalId ? 'step' : undefined}>
+          <span className="peak-register-num" aria-hidden="true">2</span>
+          <div><strong>관리 사업 등록</strong><span>{proposalId ? (registerWhy || '현재 개발안을 기준계획 v1로 저장합니다') : '보관하면 등록 버튼이 켜집니다'}</span></div>
+          <Button kind={eligible ? 'primary' : 'secondary'} disabled={!eligible} aria-describedby="register-why" onClick={() => setRegister('form')}>관리 사업으로 등록</Button>
+          <span id="register-why" className="peak-sr-only">{proposalId ? registerWhy : '검토를 먼저 보관하세요'}</span>
+        </li>
+      </ol>}
       {(register === 'form' || register === 'saving') && <>
         {!result && <p role="status">{hasScopedRegistrationMetrics
           ? '현재 Run의 부분 산정 지표를 기준계획에 보존합니다. 미산정 항목과 금융 조건은 미확인으로 유지됩니다.'

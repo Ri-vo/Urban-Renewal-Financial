@@ -90,6 +90,12 @@ contains `snapshot` (ax-review-standard-1) and `report` (fixed section order,
 tables and page-scoped chart data). The snapshot is a live, content-hashed,
 read-only result, not an archived record. Session, source and input binding are
 retained; fresh discovery from a different source snapshot is reference-only.
+The integrated review reads project spatial evidence once for the selected
+catalog ID and edition. The fresh result is retained in
+`sections.development.spatial_reference` and supplies reference-only rows in
+the existing development table. Spatial acquisition failure leaves other
+sections available. Reference geometry area and overlap sums do not feed the
+legal site area or the preliminary calculation inputs.
 Current eligible Finance results and unadopted preliminary candidates remain
 separate, with explicit unavailable metrics; candidate notice maxima are not
 approved revenue. Existing comparisons are shared with diagnosis and reused by

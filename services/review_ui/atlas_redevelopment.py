@@ -25,7 +25,7 @@ def _response(state, features=(), extra=()):
                       reference_date=None, limitations=LIMITATIONS + list(extra))
 
 
-def _feature(feature, viewport):
+def _feature(feature, viewport, *, include_source_ids=False):
     if not isinstance(feature, dict) or feature.get('type') != 'Feature':
         raise ValueError('invalid_feature')
     geometry, properties = feature.get('geometry'), feature.get('properties')
@@ -48,17 +48,18 @@ def _feature(feature, viewport):
     version_fields = {name: properties.get(name) for name in ('last_updt_dt', 'ntfc_de')}
     version = hashlib.sha256(json.dumps([version_fields, geometry], sort_keys=True,
                                        separators=(',', ':')).encode()).hexdigest()
+    identifiers = dict(layer=layer, src_objectid=source_id, manage_no=manage_no, feature_id=feature['id']) if include_source_ids else {}
     # Never infer a candidate link from a name, location, or parcel.
     return {'type': 'Feature', 'geometry': geometry,
             'properties': {'boundary_id': boundary_id, 'linked_site_id': None,
-                           'source_version': version, **version_fields}}
+                           'source_version': version, **version_fields, **identifiers}}
 
 
 def reference_id(layer, source_id, manage_no):
     return 'vworld-ned:' + hashlib.sha256(f'{layer}:{source_id}:{manage_no}'.encode()).hexdigest()
 
 
-def decode(body, bounds, *, http_status, observation, observed_at=None, source_sha256=None):
+def decode(body, bounds, *, http_status, observation, observed_at=None, source_sha256=None, include_source_ids=False):
     provenance = dict(endpoint=URL, http_status=http_status, observed_at=observed_at, observation=observation,
                       response_sha256=source_sha256 or (hashlib.sha256(body).hexdigest() if body else None))
     def result(state, features=(), extra=(), **counts):
@@ -72,6 +73,13 @@ def decode(body, bounds, *, http_status, observation, observed_at=None, source_s
         payload = json.loads(body)
         if not isinstance(payload, dict) or payload.get('type') != 'FeatureCollection' or not isinstance(payload.get('features'), list):
             return result('query_failed', extra=['VWorld returned an invalid feature response.'])
+        # The batch collector observes CRS-less responses with explicit zero counts.
+        # No coordinates are interpreted in this case.
+        if (include_source_ids and payload.get('crs') is None and not payload['features']
+                and all(type(payload.get(key)) is int and payload[key] == 0
+                        for key in ('totalFeatures', 'numberMatched', 'numberReturned'))):
+            return result('ok', returned_features=0, valid_features=0, invalid_features=0,
+                          truncated=False)
         crs = payload.get('crs') or {}
         if crs.get('type') != 'name' or (crs.get('properties') or {}).get('name') not in ('EPSG:4326', 'urn:ogc:def:crs:EPSG::4326'):
             return result('query_failed', extra=['VWorld CRS was not verified.'])
@@ -81,7 +89,7 @@ def decode(body, bounds, *, http_status, observation, observed_at=None, source_s
         features, invalid = [], 0
         for item in raw:
             try:
-                features.append(_feature(item, box(*bounds)))
+                features.append(_feature(item, box(*bounds), include_source_ids=include_source_ids))
             except (ValueError, TypeError, KeyError, IndexError, OverflowError, ShapelyError):
                 invalid += 1
         matched = payload.get('numberMatched', payload.get('totalFeatures'))
@@ -90,12 +98,13 @@ def decode(body, bounds, *, http_status, observation, observed_at=None, source_s
         if invalid: extra.append(f'{invalid} invalid or unlocated geometries omitted.')
         if truncated: extra.append('Results may be truncated at 100 features; zoom in.')
         return result('partial' if invalid or truncated else 'ok', features, extra, returned_features=len(raw),
-                      valid_features=len(features), invalid_features=invalid, crs='EPSG:4326')
+                      valid_features=len(features), invalid_features=invalid, crs='EPSG:4326',
+                      **({'truncated': truncated} if include_source_ids else {}))
     except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
         return result('query_failed', extra=['VWorld response was invalid.'])
 
 
-def query(query_string):
+def query(query_string, *, include_source_ids=False):
     bounds, zoom = parse_viewport(query_string)
     west, south, east, north = bounds
     if zoom < 12 or east - west > 0.1 or north - south > 0.1:
@@ -117,6 +126,7 @@ def query(query_string):
                 if len(body) > MAX_BYTES:
                     break
             return decode(body, bounds, http_status=response.status_code, observation='live',
+                          include_source_ids=include_source_ids,
                           observed_at=datetime.now(timezone.utc).isoformat())
     except requests.RequestException:
         return _response('query_failed', extra=['VWorld request failed.'])

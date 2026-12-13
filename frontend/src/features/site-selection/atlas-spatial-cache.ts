@@ -23,11 +23,15 @@ export function bufferedViewport(view: AtlasViewport, supported = (_view: AtlasV
   return view;
 }
 
+export const SPATIAL_REQUEST_DEBOUNCE_MS = 150;
+
 type Entry<T> = { view: AtlasViewport; data: T; edition: string; expires: number; weight: number };
 
 export class SpatialCache<T> {
   private entries: Entry<T>[] = [];
   private edition?: string;
+
+  constructor(private readonly ttlMs = 15_000) {}
 
   clear() {
     this.entries = [];
@@ -55,7 +59,7 @@ export class SpatialCache<T> {
   put(view: AtlasViewport, data: T, edition: string, weight: number, now = Date.now()) {
     this.observeEdition(edition);
     if (weight > 150_000) return;
-    this.entries.push({ view, data, edition, expires: now + 15_000, weight });
+    this.entries.push({ view, data, edition, expires: now + this.ttlMs, weight });
     while (this.entries.length > 3 || this.entries.reduce((sum, entry) => sum + entry.weight, 0) > 150_000) {
       this.entries.shift();
     }

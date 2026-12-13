@@ -74,3 +74,17 @@ def test_reference_version_and_site_identity_are_required():
     source['features'] = [boundary(ref=reviewed['boundary_id'], last_updt_dt='different',
                                    ntfc_de=reviewed['ntfc_de'])]
     assert query(urlencode({'site_id': reviewed['site_id']}), **kwargs)['state'] == 'version_conflict'
+
+
+def test_exact_reference_lookup_preserves_requested_version():
+    viewport = urlencode(dict(bbox='126.85,37.50,126.86,37.51', zoom=17, boundary_id=REF, source_version=VERSION))
+    calls = []
+    def exact(view, identifier, version):
+        calls.append((identifier, version))
+        return dict(state='ok', features=[boundary(version='c' * 64), boundary()])
+    reply = query(viewport, boundaries=lambda _: None, exact_boundaries=exact,
+                  inventory=lambda: SimpleNamespace(viewport=lambda *_: ([], 'full', (SOURCE,))),
+                  membership=MembershipService(None))
+    assert calls == [(REF, VERSION)]
+    assert reply['state'] == 'ok' and reply['source_version'] == VERSION
+    assert reply['official_membership_verified'] is False

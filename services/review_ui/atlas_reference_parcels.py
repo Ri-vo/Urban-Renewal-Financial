@@ -134,7 +134,7 @@ def intersect(boundary, dataset, inventory, membership, *, boundary_state, assoc
         candidates.append(pnu)
         if record['partial_parcel']:
             partial_pnus.append(pnu)
-        feature = parcel_membership(row, membership)
+        feature = parcel_membership(row, membership) if membership is not None else row
         feature['properties'] = {**feature['properties'], 'computed_reference_overlap': record}
         features.append(feature)
 
@@ -156,7 +156,7 @@ def intersect(boundary, dataset, inventory, membership, *, boundary_state, assoc
     )
 
 
-def query(query_string, *, boundaries, inventory, membership):
+def query(query_string, *, boundaries, inventory, membership, exact_boundaries=None):
     params = parse_qs(query_string, keep_blank_values=True, strict_parsing=True, max_num_fields=4)
     reviewed = reviewed_reference()
     if set(params) == {'site_id'}:
@@ -175,11 +175,21 @@ def query(query_string, *, boundaries, inventory, membership):
         parse_viewport(viewport)
         empty = dict(queried_site_id=None, boundary_id=boundary_id, official_membership_verified=False)
 
-    response = boundaries(viewport)
+    response = (exact_boundaries(viewport, boundary_id, expected_version)
+                if exact_boundaries is not None else boundaries(viewport))
+    if response['state'] == 'version_conflict':
+        return collection(state='version_conflict', **empty)
     if response['state'] not in ('ok', 'partial'):
         return collection(state='boundary_unavailable', reference_state=response['state'],
                           boundary_source=response.get('provenance'), **empty)
     matched = [feature for feature in response['features'] if feature['properties']['boundary_id'] == boundary_id]
+    if expected_version:
+        exact = [feature for feature in matched if feature['properties']['source_version'] == expected_version]
+        if not exact and matched:
+            return collection(state='version_conflict', **empty)
+        matched = exact
+    elif reviewed and len(matched) > 1:
+        matched = [feature for feature in matched if _association(feature['properties'], reviewed)['state'] == 'provisional']
     if len(matched) != 1:
         return collection(state='boundary_unavailable', reference_state='missing_or_ambiguous', **empty)
     boundary = matched[0]

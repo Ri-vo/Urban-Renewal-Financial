@@ -55,6 +55,78 @@ SOURCE_VERIFIED(대표 함수 본문): inspect_project는 지역 ID의 exact edi
 
 기준 커밋 후 #238/#328/#307. [identification.project_relationships/_succession_pairs](../../services/review_ui/identification.py)는 판본별로 단일 검토 관계·동일 site key·동일 official ID·authority 비교·양쪽 raw digest 일치를 요구한다. 이전 R6/R8은 조건이 충족된 경우 `historical_references`에 `status=historical_reference,scope_revalidated=false,current_use=reference_only`로 반환한다. 현재 공식 범위·규제·금융 초기화에 승계하지 않는다. #247 이후 Atlas 카탈로그는 PostgreSQL 전용이며 DB 실패 시 파일 검색으로 넘어가지 않는다. 프로젝트 상세의 명시 오프라인 파일 경로는 [project_review.inspect_project](../../services/review_ui/project_review.py)에 남아 있다.
 
+
+### 2.1 사업지 위치 미연결 원인 및 후속 연구 인계 (2026-12-11 KST)
+
+**연구 재수행 방지용 기록.** 2026-12-04 B1/B2/M2 대화 보고를 복원하고 기존 저장소의 PR 및 계보 기록과 대조했다. B2/M2의 원본 행별 원장·재현 입력·해시는 현재 확보하지 못했다. 당시 사용자는 연구 전용으로 제품/운영 DB 변경, commit/push/PR 작업을 금지했으며 산출물은 로컬 저장하도록 했다. 현재 로컬 원본의 유실 여부는 확인되지 않았다. 아래 CONVERSATION_REPORTED는 당시 대화의 보고값이며 이번 문서 작성에서 재실행·독립 검증하지 않았다. PR에 남은 보고값(REPORTED_OPERATIONAL/REPORTED_TEST)과 구분한다.
+
+#### A. 고정 전국 카탈로그 B1 → B2
+
+목적: MOLIT 고정 1,566행의 지도 표시율 개선. 현행성 조사, 모집단 재구성, 신규 사업 발굴은 기존 연구 범위가 아니었다.
+
+| 조사 시점 / 근거 수준 | 결과 | 해석·한계 |
+| --- | --- | --- |
+| Package F, [PR #288](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/288), HISTORICAL/REPORTED_OPERATIONAL | 원천 주소·좌표 전용 컬럼 없음; 주소 신호 186행, 유일 필지 매칭 156행, 별도 기준 필지 포함 대표 위치 157/1,566 (10.03%) | 당시 지적 활성 범위 서울·경기, 확보 위치는 서울. 주소 신호 중 유일 매칭 83.87%; 위치 누락의 전부를 알고리즘 실패로 볼 수 없음 |
+| B1 [PR #326](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/326), REPORTED_TEST | 서울 워크북 정규화 주소 후보 137→174; Package E PF 등 관측 후보 변화 missing 3,063→2,773, candidate 526→996 | 주소 후보 개선은 기존 투영에 포함; PF 관측의 후보 수는 지도 위치 복구 수 아님. PR closed/unmerged, 운영 대사 미완 |
+| B2, 12/04 13:15 KST 대화, CONVERSATION_REPORTED | 정확 결합 516/1,566 (32.95%, 최초 대비 +359행); 별칭·부산 대표지번 포함 669/1,566 (42.72%), 미해결 897 | 후보 포함 수치를 확정 위치 수로 승격 금지. 516건의 운영 적재·활성화는 확인되지 않음 |
+| B2 경로별 보고, CONVERSATION_REPORTED | 지자체 자료 결합 301, 행정구역 대사 32, 전국 필지 조회 164; 도로명 후속 조회/OCR/Atlas 주소 추가 조회 0 | 경로별 관측값은 중복 가능성이 있어 최종 고유 사업 수로 합산 금지. 추가 주소/위치 표현 우선 148행, 잠재 회복 79–130행은 당시 추정이지 달성값이 아님 |
+
+B1 대화의 추가 진단: Package F 주소 신호 186 = 워크북 174 + 명시 지번 12. Package B 조사에서 후보 없음 446, 단일 180, 복수 18; 추가 후보 20(단일 3, 복수 17), 지번 파서 미수용 10행이 보고됐다. 이 집계의 원장/모집단은 재확인하지 못했으므로 전국 미연결 원인별 수치로 사용하지 않는다. B1 저장 경로로 보고된 `experiments/r6-nationwide-catalog/b1-location-audit/`, `B1_additional_findings.md`, `package_b_f_offline_rows.csv`, `package_b_f_offline.py`는 복구 탐색 단서다. B2 정확한 파일명/경로는 미확인.
+
+#### B. M2 지역 독립 카탈로그 및 잔여 420행 원인
+
+B2 이후 지역 원천을 전국 MOLIT 행에 반드시 JOIN하지 않고 독립 카탈로그로 활용하는 방향으로 전환했다. 전국 카탈로그는 보존하며 지역 원천을 독립적으로 검토한다. 모집단/기준일이 다르므로 단순 대체하거나 이름 유사성만으로 동일 사업을 확정하지 않는다.
+
+- 12/04 14:46~14:59 KST 대화(CONVERSATION_REPORTED): M2 1,689행 중 1,120행 위치 확보(66.31%), 추가 149행 복구 후 1,269행(75.13%), 미해결 420행(24.87%).
+- [PR #338](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/338)에서 격리 DB의 1,689행/1,269 대표점을 별도로 보고했고, 지역 카탈로그와 근거의 Atlas/검토 연계를 구현했다. 다만 아래 원인별 분류는 PR에서 독립 확인되지 않았다.
+
+| 미연결 원인 (지역 420행, CONVERSATION_REPORTED) | 행 | 비중 | 의미/향후 대응 |
+| --- | ---: | ---: | --- |
+| 공급자 주소 검색 결과 없음 | 161 | 38.33% | 검색에서 반환된 후보가 없음. 공급자 전체 원천 부재나 실제 사업 부재를 뜻하지 않음. 동일 주소 반복 요청보다 원문 지번·공식 고시·검증된 대체 원천 검토 |
+| 지번·관할 불일치 | 129 | 30.71% | 현재 지번/법정동/관할 및 원천 주소 의미 확인; 과거 지번/행정구역 변경 가능성과 실제 불일치 분리 |
+| 주소 파싱·복수 필지 | 84 | 20.00% | 주소 표현, 산/본번/부번, 복수 필지 및 대표 지번 추출을 확인; 모호 후보 임의 선택 금지 |
+| 원천 주 위치 공란 | 46 | 10.95% | 위치 단서 부재. 원천 보강이 필요하며 좌표 생성 금지 |
+| 합계 | 420 | 100% | 지역 연구의 해당 모집단에서만 적용 |
+
+과거 지번/주소 이력 플래그 72행도 보고됐다. 위 420행에 추가하는 별도 원인 건수로 해석하지 않으며 현행 필지 연결 성공으로 승격하지 않는다. 원인별 분류·주소 이력 행의 원본 CSV는 미확보. OCR/도로명 후속 탐색의 당시 추가 회복 0건은 연구 조건의 결과이며 모든 공급자·공고에 대한 일반적 불가능 판정이 아니다.
+
+#### C. 운영 반영 및 공간 커버리지와의 구분
+
+- [PR #374](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/374) 병합 및 운영 읽기 검증 보고: 전국 1,566 + 지역 1,689 - 검토된 별칭 5 = 카탈로그 ID 3,250, 위치 있음 1,424(43.82%), 없음 1,826(56.18%). 전국/지역의 실제 동일 사업 전체 개수를 확정한 수가 아니며 B2의 516/669를 해당 분모에 더할 수 없다. 별칭 5는 검토되어 사용된 중복 억제 관계의 수이지 실제 중복 사업 전체 수가 아니다. 지역 위치를 기존 검토 별칭으로 소비한다. B2 연구 결과의 운영 적재 또는 미연결 1,826행 전체 원인 분포는 미확인.
+- [PR #363](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/363) 운영 읽기 전수 검증 보고(동일 3,250 ID 모집단): 관할 확인 2,656, B2 법정동 코드 159; 위치/PNU 근거 부족 1,826. 아래 수치는 각 레이어별 독립 분류이며 레이어 간 합산 금지.
+
+| 레이어 | 교차 확인 | 조회 범위 내 부재 | 부분 커버리지 | 위치/PNU 근거 부족 |
+| --- | ---: | ---: | ---: | ---: |
+| 용도지역 | 989 | 1 | 434 | 1,826 |
+| 경관지구 | 23 | 967 | 434 | 1,826 |
+| 고도지구 | 12 | 978 | 434 | 1,826 |
+| 지구단위계획 | 551 | 325 | 548 | 1,826 |
+
+당시 source failure 및 binding conflict는 각 0건. 부분 범위에서도 용도지역 8, 지구단위계획 56에 교차가 관측됐으나 완전 조회로 승격하지 않았다. 434행은 활성 계획자료 footprint 밖, 지구단위계획은 추가 114행이 미해결 파티션과 교차했다. 전체 사업 필지 및 사업 전역 용도지역 확정, 법적 수치 상한 비교는 당시 0건이다.
+
+- [DB-L6 계획자료 기록](../../services/source_geo/DB_L6_PLANNING.md), [PR #345](https://github.com/Ri-vo/Urban-Renewal-Financial/pull/345), [#397](https://github.com/Ri-vo/Urban-Renewal-Financial/issues/397): 전국 VWorld 후보 판본은 미수집 격자로 미활성. 2026-12-10 운영 메타데이터에서 계획 active는 여전히 서울·경기 기준 2026-12-01 판본(§4.1 및 [03 §7.2](03_DB_SCHEMA.md)). 8,340 파티션, 유효 도형 27,441(원본 27,358 + 기술 복구 83), 미해결 경기 지구단위계획 92 파티션 및 격리 변형 43. 원천 attribute-only 행과 도형을 구분한다. 전국 지적/건물 확대의 DB 용량 및 원본 ZIP 제약을 VWorld 계획자료 수집 중단 원인으로 단정하지 않는다. 수집 로그의 실제 중단 사유 미확인. 전국 후보 미활성은 VWorld가 해당 지역 자료를 제공하지 않는다는 뜻이 아니다.
+
+#### D. 재사용 및 후속 진단 원칙 (#408 / #410 / #426 / #428)
+
+다음은 연구에서 확인된 경로를 재사용하기 위한 **후속 작업 지침**이며 신규 구현 완료를 의미하지 않는다.
+
+1. 위치 근거 없음 → 원천 주소/PNU 자체 부재, 파싱·모호 후보, 주소/법정동/관할 불일치, 해당 지역 parcel edition 없음, 정상 범위 내 필지 매칭 실패를 분리한다. 기존 [atlas_projects](../../services/review_ui/atlas_projects.py)의 주소·PNU 경로와 지역 정규화 payload, 판본·해시·검토 별칭을 먼저 재사용한다. B2 재현이 필요하면 기존 고정 원천과 행별 판정 원장을 복구하거나 새 결과로 명시하고 당시 수치를 합격 기준으로 강제하지 않는다.
+2. 위치가 있어도 계획자료 coverage 부족 → outside_dataset_footprint, unresolved_geometry, feature_limit 및 조회 장애를 분리한다. #397의 기존 수집·체크포인트·판본 검증/활성화 경로를 재사용한다. coverage 부족을 정상 no_result로 반환하지 않는다.
+3. 정상 조회 범위 내 no_result → 해당 조회 geometry·layer·판본에서 교차하지 않았다는 의미만 제공한다. 용도지역 자체 부재나 사업 전역 무규제라는 결론은 금지한다. #363의 기존 검증 모집단과 분모를 유지하여 후속 대사한다.
+4. 교차 확인 → 대표점/대표 PNU, 공식 부분 필지 조서, 전체 사업 경계의 근거 범위를 분리한다. 대표점 교차를 전체 사업 법적 용도지역/상한으로 확정하지 않는다.
+5. 법률 수치 적용 → #426 검색·조언과 #410 개발안 제약의 소비 책임은 분리한다. 적격 공간/법률 근거와 적용 범위가 확인된 수치만 개발안 제약 또는 명시적 조건부 가정에 전달한다. 혼합 용도지역·예외·인센티브·기부채납·상충·적용일 불명 등은 자동 확정하지 않는다. 상세 적용은 승인된 AX 계약의 범위를 따르며 새 법률 판정 엔진을 뜻하지 않는다.
+
+이 기록은 12/04 연구와 후속 PR 보고의 보존본이다. 현재 운영 DB/API, B2 원장 및 위치 회복률을 다시 검증한 문서가 아니며 미연결 원인 수를 최신 3,250건 모집단에 외삽하지 않는다.
+
+
+### 2.2 OA-23112 별도 관측과 지역 카탈로그 연결 (2026-12-12 KST)
+
+[제한 조사 결과](07_RESEARCH_INVENTORY.md#311-oa-23112-서울플랜-사업-동일성-제한-조사-2026-12-12-kst). 당시 API 보고 830행 중 보존 표본 5행만 확보; 전체 수집과 운영 적재·링크 미확인. 조사상 5건 모두 OA-22856 대응 사업을 찾았으나 자동 연결 성능은 미검증.
+
+SOURCE_VERIFIED(조사 기준 커밋): `resolve_sites()`는 선택 판본의 저장된 관계를 조회하며 검토 관계·공식 ID·원본 digest 조건을 확인한다. 이름·관할 후보 검색은 관계 생산이 아니다. `ingest_regional_catalog()`는 검토 artifact를 적재하고 `reviewed_aliases()`는 고정된 워크북 해시·CODE·행·관할 및 전국 원본을 대조한다. `read_regional_evidence()`는 해당 지역 판본의 자체 관측을 읽고 canonical alias 또는 unresolved 및 빈 calculation_inputs를 반환한다. OA-23112 관측을 기존 사업에 부가하는 경로가 확인되지 않았다.
+
+후속 후보(미구현): OA-23112 원천 ID·판본 → 검토된 OA-22856 대응 행 → 별도 참고 관측 → Atlas/AX 조회. 전국 MOLIT 연결은 필수 전제가 아니며 기존 확정 지역→전국 alias로 표시되는 경우 참고 관측 전달을 검토한다. 기존 evidence.source_records/판본 검증 재사용 가능성을 우선 검토한다. 계획 면적·용적률·세대수·단계는 관측 범위와 시점을 명시하고 계산 자동 채택과 분리한다. 묶음 사업의 값을 개별 구역에 귀속하지 않는다. 신규 저장·조회 경로 및 정책 변경을 승인하는 문서가 아니다.
+
 ## 3. 필지·건물·행정경계
 
 | 단계 | 데이터/기능 및 실제 경로 |
@@ -88,6 +160,18 @@ VWorld 4개 layer: LT_C_UQ111 용도지역, LT_C_UQ121 경관지구, LT_C_UQ123 
 
 `planning_partition.payload`의 `layer,state,bounds`와 결속된 resolution의 `resolution`을 사용한다. bounds는 4326의 [서, 남, 동, 북]. [planning_editions.validate](../../services/source_geo/planning_editions.py)는 split의 leaf를 점검하고 success→`complete_original`, empty→`complete_original_empty`, partial→`complete_with_derived_geometry` 또는 `partial_unresolved_geometry`를 허용한다. 읽기에서 footprint 미포함, 미해결 bounds 교차, 응답 한도 초과는 각각 `outside_dataset_footprint`, `unresolved_geometry`, `feature_limit`으로 partial 처리된다. 세 조건이 없고 교차 기록이 0건일 때만 `no_result`다. 일반 조회는 원본 기준 covers/touches/overlap을 보존하고 map+zoom은 `visualization_only`다.
 
+### 대상 격자의 NED 참조 경계
+
+[적재 CLI](../../services/source_geo/ned_reference_ingest.py)는 통합 Atlas 카탈로그의 기존 대표점을 고정한 뒤, 대표점이 있는 0.04° 격자만 위치 수가 많은 순으로 조회한다. `dt_d027`, `dt_d028`, `dt_d029`는 기존 NED 어댑터를 사용한다. 성공 응답은 체크포인트에 보존하고 누락·실패 범위만 재시도한다. 응답 한도에 걸린 격자는 최대 세 단계까지 분할한다.
+
+`python -m services.source_geo.ned_reference_ingest <phase> <checkpoint-dir>`를 `plan → collect → preflight → ingest --writer-role <role>` 순으로 실행한다. `plan`은 기존 Atlas 읽기 DSN, `collect`는 기존 VWorld 설정, `preflight`와 `ingest`는 승인된 유지보수 `SOURCE_GEO_POSTGRES_DSN`을 사용한다. 체크포인트에는 원천 도형이 포함되므로 승인된 보관 경로에 둔다.
+
+2026-12-12 운영 `source_geo`에서 활성 전국·지역 통합 카탈로그 대표점 1,424개를 포함한 초기 격자 170개를 조회했다. 유효 도형 관측 2,338건 중 동일 원천 ID·버전 중복 392건을 제외해 1,946건을 적재했다. 무효 5건, 최종 실패·미수집·한도 미해결 요청은 각각 0건이다. 동일 체크포인트 재실행에서 신규 삽입은 0건이었으며 교차 집계가 일치했다. CRS 없이 전체·일치·반환 건수가 명시적으로 0인 응답 14건은 빈 결과로 확인했다. 형상이 있는 응답에는 EPSG:4326 검증을 적용했다.
+
+동일 체크포인트의 경계만 대상으로 `ST_Intersects`를 실행한 결과, 카탈로그 사업 3,250개 중 단일 교차 935개, 복수 교차 44개, 미교차 445개, 위치 없음 1,826개였다. 교차 수는 사업당 원천 경계 ID를 중복 제거한 결과다. 교차는 후보 근거로만 해석하며 미교차는 조사 범위의 관측 결과다. 원천 판본 기준일, 공식 사업 식별, 법적 경계 및 자료 재배포 조건은 별도 근거가 필요하다.
+
+소비 경로: PostgreSQL 모드의 `/api/atlas/redevelopment-boundaries`는 `atlas_redevelopment_postgres.query`에서 대상 NED 관측만 공간 조회한다. 프런트는 기존 비동기 지도 레이어를 사용하며, 대표점 단일 교차 및 응답 미절단인 경우에만 참고 구역을 강조한다. 동일 ID의 복수 판본은 모호로 유지하며, 빈 결과는 공식 구역 부재가 아니다. 저장 관측 판본 해시와 조회 범위 미절단 상태를 기존 단기 공간 캐시에 전달하며 전국 coverage와 구분한다. 명시 필지 교차 조회는 경계 ID·버전 필터를 한도 적용 전에 수행하고, 대상 저장 범위 밖 객체에 한해 기존 live 조회 경로를 유지한다. 운영 응답과 화면 검증은 별도 확인 필요.
+
 ### 4.2 고시/BuildingHUB/규제 근거
 
 R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.source_snapshots/source_records/legal_articles/official_notices/building_registry 및 geo.spatial_references/site_parcel_memberships → 검토된 catalog identity 및 날짜/문서/판본/면적 의미 결속 → [project_review.inspect_project](../../services/review_ui/project_review.py) → [project_regulatory.spatial_regulatory_evidence](../../services/review_ui/project_regulatory.py), [project_screening.notice_observations/project_screening](../../services/review_ui/project_screening.py), [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py) → B1/B2/Screening evidence.
@@ -95,6 +179,8 @@ R2/R8 검토 패킷·공식 고시·법령·BuildingHUB 기록 → evidence.sour
 원천 적재 진입점: ingest.insert_small, [redevelopment_ingest.store_project](../../services/source_geo/redevelopment_ingest.py#L173), DB-L5-B 및 [DB-L5](../../services/source_geo/DB_L5.md)의 해시 고정 패킷. 실제 공식 site ID/판본 결속이 있는 경우만 해당 근거를 쓰며 대표 필지·부분 조서·동일 위치 HUB를 전체 사업으로 바꾸지 않는다. inspect_project에서 regulatory_binding(source) 및 evidence_digest를 보존. 고시의 면적/비율은 동일 판본·정의일 때만 수치 비교; R2/R8의 법적 경계는 [07](07_RESEARCH_INVENTORY.md) 및 [08](08_CAPABILITY_LIMITS.md). #363에서 3,250 운영 사업 결속 및 규제 근거별 수치가 이미 보고됐다. Rule OFF, needs_expert, 법적 상한 null, 전체 사업 필지/사업 전역 용도지역 확인 0이라는 당시 범위를 유지. #410 Legal RAG는 출처 검색/추천까지이고 현재 법령 적용 판정이나 승인 자동화를 뜻하지 않는다.
 
 BuildingHUB 재사용은 [buildinghub_acquisition.recorded/recorded_observation](../../services/review_ui/buildinghub_acquisition.py)의 관측 PNU·operation 조회다. 대표 필지와 공식 부분 조서의 PNU를 전달하며 결과를 해당 필지의 retained 기록으로 반환한다. 조서 필지 도형이 빠지면 해당 교차는 missing 또는 unavailable을 유지한다.
+
+Atlas·Spatial·AX·규제 검토는 [사업별 공간 근거 생산자](../../services/review_ui/project_spatial_evidence.py)의 계획 관측을 공통 소비한다. 지역 대표 PNU와 점이 활성 지적 도형에서 확인되면 지적 판본을 별도 기록한다. 저장 참고 경계가 유일하고 유효하면 이를 기준으로, 그 외에는 대표 필지 또는 점을 기준으로 네 계획 레이어를 함께 조회한다. 도형 접촉만 있는 지정은 면적 교차 근거에서 제외한다. 규제 검토는 교차 필지 물량 집계를 생략할 수 있으며, 공식 부분 조서의 독립 근거와 법적 평가 결속을 유지한다.
 
 [project_regulatory.regulatory_binding/checked_regulatory_evidence](../../services/review_ui/project_regulatory.py)는 catalog ID/edition, site ID/version, source version/snapshot, 공식 ID 및 evidence_digest를 다시 대조한다. 공식 ID만 null이 가능하며 identity conflict에서 공식 ID는 null이다. 불일치/누락은 빈 근거와 진단을 반환한다. [project_regulatory_evaluation.evaluate_project_regulations](../../services/review_ui/project_regulatory_evaluation.py)는 각각의 규제·인가 근거의 범위, 출처와 판본을 유지한다.
 

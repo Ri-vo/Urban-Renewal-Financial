@@ -77,6 +77,8 @@
 
 모든 geom은 public.geometry(Geometry,5186). parcels/buildings는 유효 Polygon/MultiPolygon, administrative_boundaries는 추가 NOT ST_IsEmpty; planning_zones/spatial_references는 nullable이며 존재할 때 유효성 검사. 각 geom 테이블은 GiST 인덱스. 0004는 geo.parcels(edition,reverse(address) text_pattern_ops) CONCURRENTLY 인덱스 및 유효성 검사(트랜잭션 내 실행 금지). 건물 source_id와 PNU는 별개이며 PNU 하나에 여러 건물 가능. 지적 area_m2는 [DB-L2 문서](../../services/source_geo/README.md)의 원본 좌표계 면적, 법적 대지면적 아님.
 
+대상 격자에서 수집한 NED 도형은 `geo.spatial_references`에 `source_srid=4326`, `status=reference_unverified`, EPSG:5186 도형으로 저장한다. 기존 GiST와 기본 키를 재사용한다. `attributes`에 레이어, `src_objectid`, `manage_no`, 응답 피처 ID, 원천 날짜 필드 및 형상 버전 해시를 저장한다. `vworld-ned:targeted` 스냅샷은 원천 경계 ID와 버전 해시로 식별하며 최초 보존 응답의 SHA-256, 조회 범위, 관측 시각과 엔드포인트를 기록한다. 원천 판본 기준일과 사업 연결은 미확인 상태로 남는다.
+
 논리 결합:
 - spatial edition→parcel/building rows는 edition. source_snapshots와 edition table은 snapshot_id 결속. 위 0001에는 이에 대한 실제 FK 없음.
 - site_parcel_memberships→parcels는 (parcel_edition,pnu). membership NULL/reference_unverified는 참고이며 공식 편입 아님. PNU만으로 판본 없는 결합 금지.

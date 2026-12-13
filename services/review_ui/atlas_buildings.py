@@ -21,11 +21,11 @@ def category(code, name):
     return GROUPS.get(code, 'unknown') if code and name else 'unknown'
 
 
-def query(query_string, index_path=None):
+def query(query_string, index_path=None, *, map_view=False):
     bounds, zoom = parse_viewport(query_string)
     result = {'type': 'FeatureCollection', 'state': 'unavailable', 'coverage': 'unknown',
               'features': [], 'source_editions': [], 'partial_reasons': []}
-    if zoom < 16 or bounds[2] - bounds[0] > .1 or bounds[3] - bounds[1] > .1:
+    if zoom < (15 if map_view else 16) or bounds[2] - bounds[0] > .1 or bounds[3] - bounds[1] > .1:
         result['state'] = 'zoom_in_required'
         return result
     path = index_path or os.environ.get('ATLAS_BUILDING_INDEX')

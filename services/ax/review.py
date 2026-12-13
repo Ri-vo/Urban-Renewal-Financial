@@ -5,6 +5,8 @@ from decimal import Decimal
 
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
+from services.review_ui.pf_evidence import query as pf_query
+from services.review_ui.project_spatial_evidence import project_spatial_evidence
 from services.x1_consumer.fixed_stress import metrics
 from services.x1_consumer.comparison import _basis, _comparable_basis
 from services.x1_consumer.sessions import SessionError
@@ -759,6 +761,34 @@ def economic_alternatives(economics, candidate, risk, binding, explicit=None):
                                  else 'partial' if available else 'unavailable',
                     reason=None if available else 'association_no_eligible_alternatives',
                     rows=burdens, limitation=LIMITATION))
+def spatial_observation_rows(spatial):
+    boundary = spatial.get('boundary') or {}
+    parcels = spatial.get('parcels') or {}
+    zoning = spatial.get('zoning') or {}
+    zoning_scope = {
+        'reference_boundary': '참고 경계',
+        'reference_parcel': '위치 기준 필지',
+        'reference_point': '대표 위치',
+    }.get(zoning.get('scope'))
+    specs = (
+        ('reference_boundary_area_m2', '참고 경계 면적', boundary.get('area_m2'), 'm2',
+         boundary, 'VWorld NED'),
+        ('observed_intersecting_parcels', '조회된 교차 필지', parcels.get('observed_count'), 'parcels',
+         parcels, '연속지적도'),
+        ('parcel_intersection_area_sum_m2', '관측된 필지 교차 면적 합계',
+         parcels.get('intersection_area_sum_m2'), 'm2', parcels, '연속지적도'),
+        ('reference_zoning', f'용도지역 ({zoning_scope} 기준)', zoning.get('classifications') or None, None,
+         zoning, '용도지역도'),
+    )
+    return [
+        dict(field=field, label=label, value=value, unit=unit, scope=observation.get('scope'),
+             status='reference_only', coverage=observation.get('coverage', 'unknown'),
+             observation_state=observation.get('state'), source=source,
+             source_version=observation.get('source_version') or observation.get('dataset_edition'),
+             parcel_sources=observation.get('parcel_sources'),
+             source_url=observation.get('source_url'))
+        for field, label, value, unit, observation, source in specs if value is not None
+    ]
 
 
 def report(snapshot):
@@ -799,6 +829,7 @@ def report(snapshot):
     legal_current = legal.get('current_advisory') or {}
     legal_candidate = legal.get('advisory') or {}
     bilateral = sections['bilateral']
+    quantities.extend(spatial_observation_rows(development.get('spatial_reference') or {}))
     tables = [
         dict(id='project_profile', title='사업 규모 및 현황', rows=profile['rows']),
         dict(id='market_transactions', title='주변 실거래 사례 (일부 조회 결과)',
@@ -1180,11 +1211,17 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                 comparisons.update(result)
     else:
         failures.append(dict(reason='project_identity_conflict'))
+    spatial = dict(state='unavailable')
+    if catalog_id and not identity_conflict:
+        observed_spatial = attempt(lambda: project_spatial_evidence(catalog_id))
+        if (observed_spatial.get('catalog_id') == catalog_id
+                and observed_spatial.get('catalog_edition') == catalog_id.rpartition(':')[0]):
+            spatial = observed_spatial | {'retrieval': 'current_reference_lookup'}
     discovery = unavailable('catalog_id_missing')
     if catalog_id and not identity_conflict:
         discovery = attempt(lambda: evidence(reverse, None, envelope, operation_id,
                             dict(path='evidence', catalog_id=catalog_id, required_fields=[
-                                'development_plan', 'construction_contract', 'supply_announcements', 'housing_models'])))
+                                'development_plan', 'construction_contract', 'supply_announcements', 'housing_models']), spatial=spatial))
         if (discovery.get('binding') or {}).get('retrieved_snapshot') not in (None, binding['source_snapshot']):
             discovery.pop('operation_id', None)
             discovery = dict(status='unavailable', reason='session_source_snapshot_changed',
@@ -1295,7 +1332,7 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                                      current_schedule=request.get('project_schedule'),
                                      current_construction_duration=(request.get('construction_benchmark') or {}).get('duration'),
                                      current_price_rows=(request.get('scenario') or {}).get('price_rows'),
-                                     candidate=candidate_development(candidate)),
+                                     candidate=candidate_development(candidate), spatial_reference=spatial),
                     legal=legal, macro=macro, pf=pf,
                     economics=economics, candidate_economics=candidate_finance,
                     risk=risk, next_checks=next_checks(discovery, candidate, risk), limitations=limits)

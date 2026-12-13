@@ -412,3 +412,9 @@
 .peak-app .pf-details button.pf-inline-action { border:0; background:transparent; box-shadow:none; white-space:nowrap; padding:3px 0; min-height:24px; height:auto; }
 .peak-app .pf-details button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
 @media(max-width:480px) { .peak-app .pf-details .pf-schedule-part .fields { grid-template-columns:1fr; } }
+
+.peak-app .pf-stress-modes{margin-top:0}
+.peak-app .pf-stress-missing{display:grid;gap:6px;margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
+.peak-app .pf-stress-missing>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.peak-app .pf-stress-missing button.cv-link-button{border:0;background:transparent;padding:2px 4px;height:auto;min-height:28px;font-size:13px}
+.peak-app .pf-stress-schedule .cv-tech{margin:0;font-size:12px}

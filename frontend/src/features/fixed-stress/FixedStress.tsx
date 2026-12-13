@@ -128,9 +128,9 @@ function Ledger({ result }: { result: CalculatedStress }) {
   </div>;
 }
 
-export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId, onOpenBaseline }: {
+export function StressControls({ session, value, execute, check, canCheck, enabled, baselineRunId, onOpenBaseline, onOpenInput }: {
   session: Session | null; value: StressState; execute: (terms: StressTerms) => void;
-  check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null; onOpenBaseline?: () => void;
+  check: () => void; canCheck: boolean; enabled: boolean; baselineRunId: string | null; onOpenBaseline?: () => void; onOpenInput?: (place: string) => void;
 }) {
   const { eligible, hasCost, hasDelay, hasFinancing } = stressCapabilities(session);
   const blockReason = !enabled ? stressBlockReason(session) : null;
@@ -143,19 +143,20 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
   const [mode, setMode] = useState<StressMode>(() => (hasCost && hasDelay) ? 'combined' : hasCost ? 'cost_only' : hasDelay ? 'delay_only' : 'combined');
   const [costPercent, setCostPercent] = useState('10');
   const [delayMonths, setDelayMonths] = useState('3');
-  const [selected, setSelected] = useState<Stream[]>(['general_sale']);
+  const selected: Stream[] = ['general_sale'];
   const [starts, setStarts] = useState<Record<Stream, string>>({ general_sale: defaultSaleStart });
   const [financing, setFinancing] = useState(false);
 
   const needsCost = mode === 'cost_only' || mode === 'combined';
   const needsDelay = mode === 'delay_only' || mode === 'combined';
   const modeAvailable = (mode === 'cost_only' && hasCost) || (mode === 'delay_only' && hasDelay) || (mode === 'combined' && hasCost && hasDelay);
-  const unavailableReason = !eligible || modeAvailable ? null : mode === 'combined'
-    ? (!hasCost && !hasDelay ? '복합 스트레스에는 직접공사비(상세 조건 → 공사비 산정 기준)와 일반분양 매출·수납 일정(상세 조건 → 일반분양 주택형별 가격 및 기간·수납·지급 일정)이 모두 필요합니다.'
-      : !hasCost ? '직접공사비가 산정되지 않아 복합 스트레스를 실행할 수 없습니다. ‘분양 수납 지연 단독 충격’을 선택하거나 상세 조건 → 공사비 산정 기준에서 공사비를 입력하세요.'
-      : '일반분양 매출 또는 수납 일정이 없어 복합 스트레스를 실행할 수 없습니다. ‘공사비 단독 충격’을 선택하거나 상세 조건 → 기간·수납·지급 가정 수정에서 분양 수납 일정을 입력하세요.')
-    : mode === 'cost_only' ? '직접공사비가 산정되지 않아 공사비 단독 스트레스를 실행할 수 없습니다. 상세 조건 → 공사비 산정 기준에서 단가·기준면적·VAT·금융비 포함 여부를 확인하세요.'
-    : '일반분양 매출 또는 수납 일정이 없어 수납 지연 단독 스트레스를 실행할 수 없습니다. 상세 조건 → 일반분양 주택형별 가격 및 기간·수납·지급 일정을 입력하세요.';
+  const missingConditions = [
+    ...(needsCost && !hasCost ? [{ label: '공사비 확인 필요', place: '공사비 산정 기준' }] : []),
+    ...(needsDelay && !hasDelay ? [
+      { label: '분양가 확인', place: '일반분양 주택형별 가격' },
+      { label: '수납 일정 확인', place: '기간·수납·지급·금융비용 가정 수정' },
+    ] : []),
+  ];
   const parsedCost = needsCost ? Number(costPercent) : 0;
   const parsedDelay = needsDelay ? Number(delayMonths) : 0;
   const costValid = !needsCost || (/^\d+(?:\.\d{1,2})?$/.test(costPercent.trim()) && parsedCost > 0 && parsedCost <= 200);
@@ -197,7 +198,6 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
     <section className="cv-surface pf-stress-settings" aria-label="스트레스 조건">
       <h3>스트레스 조건</h3>
       <fieldset disabled={!enabled || value.state === 'calculating'}>
-        <div className="pf-stress-mode-label">분석 유형</div>
         <div className="pf-stress-modes" role="group" aria-label="분석 유형">
           {([['cost_only', '공사비 상승'], ['delay_only', '수납 지연'], ['combined', '복합 조건']] as const).map(([key, label]) =>
             <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>)}
@@ -206,38 +206,38 @@ export function StressControls({ session, value, execute, check, canCheck, enabl
           <span className="pf-stress-number"><input type="number" min="0.01" max="200" step="0.01" aria-label="직접 공사비 증가율 (%)"
             value={costPercent} onChange={event => setCostPercent(event.target.value)} /><span>%</span></span>
         </label>}
-        {needsDelay && <label className="pf-stress-field">분양대금 수납 지연
+        {needsDelay && <label className="pf-stress-field">수납 지연 기간
           <span className="pf-stress-number"><input type="number" min="1" max="60" step="1" aria-label="일반분양 수납 지연 (개월)"
             value={delayMonths} onChange={event => setDelayMonths(event.target.value)} /><span>개월</span></span>
         </label>}
-        {unavailableReason && <p className="cv-note-sand" role="status">{unavailableReason}</p>}
-        {needsDelay && (['general_sale'] as Stream[]).map(stream => <div key={stream} className="pf-stress-schedule">
-          <label className="pf-stress-check"><input type="checkbox" checked={selected.includes(stream)} onChange={event =>
-            setSelected(event.target.checked ? [...selected, stream] : selected.filter(item => item !== stream))} /> {labels[stream]} 수납 지연</label>
-          {selected.includes(stream) && <>
-            <label className="pf-stress-field">{usingAssumedStart ? '가정 시작월 (기존 시작월 미확인)' : '기준 수납 시작월'}<input type="month" value={starts[stream]}
-              onChange={event => setStarts({ ...starts, [stream]: event.target.value })} /></label>
-            {usingAssumedStart && <p className="cv-tech">{starts[stream] === fallbackSaleStart
-              ? `분양 시작일 미확인 · 첫 분석 기간(${fallbackSaleStart})을 가정 시작월로 사용합니다.`
-              : '분양 시작일 미확인 · 입력한 가정 시작월을 사용합니다.'}</p>}
-          </>}
-        </div>)}
-        {hasFinancing && <label className="pf-stress-check"><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 기존 이자·수수료 및 기초 현금 등 금융 조건은 고정됨을 확인합니다.</label>}
+        {needsDelay && <div className="pf-stress-schedule">
+          <label className="pf-stress-field">{usingAssumedStart ? '분양 시작월 (가정)' : '분양 시작월'}
+            <input type="month" value={starts.general_sale}
+              onChange={event => setStarts({ general_sale: event.target.value })} />
+          </label>
+          {usingAssumedStart && <p className="cv-tech">실제 분양 시작월 미확인</p>}
+        </div>}
+        {hasFinancing && <label className="pf-stress-check"><input type="checkbox" checked={financing} onChange={event => setFinancing(event.target.checked)} /> 기존 금융 조건 유지에 동의합니다.</label>}
       </fieldset>
+      {eligible && missingConditions.length > 0 && <div className="pf-stress-missing">
+        {missingConditions.map(item => <div key={item.place}><span>{item.label}</span>
+          {onOpenInput && <button type="button" className="cv-link-button" onClick={() => onOpenInput(item.place)}>확인 →</button>}
+        </div>)}
+      </div>}
       <div className="pf-stress-actions">
-        <button type="button" className="peak-button pf-primary" disabled={!ready || value.state === 'calculating' || (value.state === 'error' && canCheck)} onClick={submit}>스트레스 테스트 실행</button>
+        <button type="button" className="peak-button pf-primary" disabled={!ready || value.state === 'calculating' || (value.state === 'error' && canCheck)} onClick={submit}>분석 실행</button>
         {canCheck && (value.state === 'calculating' || value.state === 'error') &&
           <button type="button" className="peak-button" onClick={check}>진행 중인 계산 확인</button>}
       </div>
     </section>
     <section className="cv-surface pf-stress-results" aria-label="분석 결과">
       <h3>분석 결과</h3>
-      {changed && <p role="status">입력 중인 가정이 마지막 계산과 다릅니다. 아래 결과는 마지막으로 확인한 가정의 결과입니다.</p>}
-      {value.state === 'idle' ? <div className="pf-stress-empty" role="status">
+      {changed && <p role="status">조건이 변경되었습니다. 이전 분석 결과입니다.</p>}
+      {(value.state === 'idle' || value.state === 'stale') ? <div className="pf-stress-empty" role="status">
         <svg width="42" height="42" viewBox="0 0 40 40" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 33V7M5 33h30M9 14l9 5 7-4 10 12"/><path strokeDasharray="3 3" d="M9 13h26"/></svg>
-        <strong>{blockReason ? '기준 조건 확인이 필요합니다' : '스트레스 조건을 설정하세요'}</strong>
-        <p>{blockReason ?? '스트레스 테스트를 실행하면 기준과 변경 조건의 비교 결과가 표시됩니다.'}</p>
-        {blockReason && onOpenBaseline && <button type="button" className="cv-link-button" onClick={onOpenBaseline}>사업성 분석으로 이동 →</button>}
+        <strong>{!enabled || value.state === 'stale' ? (!enabled ? '사업수지 확인 필요' : '스트레스 재분석 필요') : '분석 전'}</strong>
+        {blockReason && !eligible && !blockReason.startsWith('먼저 상단에서') && <p>{blockReason}</p>}
+        {(!enabled || value.state === 'stale') && onOpenBaseline && <button type="button" className="cv-link-button" onClick={onOpenBaseline}>사업성 분석으로 이동 →</button>}
       </div> : <StressResult value={value} blockReason={blockReason}/>}
     </section>
   </div>;

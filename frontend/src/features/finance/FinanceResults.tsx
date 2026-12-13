@@ -444,7 +444,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     <div className="pf-stress-heading"><h3 id="finance-scenario-title">스트레스 테스트</h3>
       <p>공사비 상승과 분양대금 수납 지연에 따른 사업수지 변화를 분석합니다.</p></div>
     <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
-      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} onOpenBaseline={onOpenBaseline} />
+      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} onOpenBaseline={onOpenBaseline} onOpenInput={onOpenInput} />
   </section>;
 
   const partialStressRows = (['direct_construction', 'revenue', 'scoped_margin_before_finance', 'pre_financing_max_cash_shortfall', 'maximum_cash_deficit'] as const)

@@ -46,8 +46,8 @@ export function RegionalEvidence({ project, session, compact = false, records = 
       </tr>)}</tbody>
     </table>
   </section>;
-  if (compact) return <div className="cv-project-facts"><p>{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">원천 자료</a> : '원천 자료 —'}{' · '}{evidence.source.reference_date ?? '—'}</p>
-    <dl>{Object.entries(evidence.fields).map(([key, value]) => <div key={key}><dt>{regionalLabels[key] ?? key}</dt><dd>{value.value == null ? '—' : <>{display(value.value)} {value.unit === 'm2' ? '㎡' : value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}{value.semantic && <> · {regionalSemantics[value.semantic] ?? value.semantic}</>}{value.status !== 'observed' && <> · {regionalStates[value.status] ?? value.status}</>}</>}</dd></div>)}</dl></div>;
+  if (compact) return <section className="pf-finance-reference-group" aria-label="사업 계획 기록"><div className="pf-finance-reference-head"><strong>사업 계획 기록</strong><span className="muted">{sourceUrl ? <a href={sourceUrl} target="_blank" rel="noopener noreferrer">원천 자료</a> : '원천 자료 —'}{' · '}{evidence.source.reference_date ?? '—'}</span></div>
+    <dl className="pf-finance-reference-grid">{Object.entries(evidence.fields).map(([key, value]) => <div key={key}><dt>{regionalLabels[key] ?? key}</dt><dd>{value.value == null ? '—' : <>{display(value.value)} {value.unit === 'm2' ? '㎡' : value.unit === 'percent' ? '%' : value.unit === 'households' ? '세대' : ''}{value.semantic && <> · {regionalSemantics[value.semantic] ?? value.semantic}</>}{value.status !== 'observed' && <> · {regionalStates[value.status] ?? value.status}</>}</>}</dd></div>)}</dl></section>;
   const plan = session?.view.request.plan;
   const refs = Array.isArray(plan?.evidence_ids) && plan.evidence_status === 'assumed' ? plan.evidence_ids : [];
   return <details open><summary>지역 사업 관측과 출처</summary>

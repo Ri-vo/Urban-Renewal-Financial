@@ -329,7 +329,17 @@ class Session:
         if isinstance(evidence_ids, list):
             options = self.response.get('project_review', {}).get('regional_evidence', {}).get('assumptions', {})
             regional_ids = {value['evidence_id']: key for key, value in options.items()}
+            old_member = (previous_plan.get('allocations') or {}).get('member_including_reserved')
+            new_member = (plan.get('allocations') or {}).get('member_including_reserved')
             for ref in list(evidence_ids):
+                if isinstance(ref, str) and ref.startswith(('regional-existing-households:', 'regional-planned-member:')):
+                    # Only retain server-issued member provenance for the same value.
+                    # A client edit cannot introduce or reattach this evidence.
+                    if (ref not in previous_plan['evidence_ids'] or type(old_member) is not int
+                            or type(new_member) is not int or old_member != new_member
+                            or plan.get('evidence_status') != 'assumed'):
+                        evidence_ids.remove(ref)
+                    continue
                 if not isinstance(ref, str) or not ref.startswith('regional-assumption:'):
                     continue
                 key = regional_ids.get(ref)

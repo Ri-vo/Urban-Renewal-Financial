@@ -21,7 +21,7 @@ const reasons: Record<string, string> = {
   scenario_only_declared_scope: '명시한 분류·포함범위에 따른 가정 계산',
   cash_deficit: '월말 자금 부족',
   not_yet_calculated: '상단의 산정 버튼으로 현재 범위 지표를 계산할 수 있습니다',
-  partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료 (나머지 지표는 아래 누락 입력 안내 참조)',
+  partial_inputs_available: '확인된 입력 범위에서 부분 지표 산정 완료',
   recalculation_required: '입력이 변경되어 상단의 재산정 버튼 실행 필요',
   nonpositive_construction_cost: '직접공사비 단가·기준면적 또는 공사 총액 입력 필요 (상세 조건 → 공사비 산정 기준)',
   missing_required_inputs: '필수 입력 누락으로 일부 지표 미산정 (상세 조건에서 누락 항목 확인)',
@@ -123,9 +123,9 @@ export function FinanceSafetyDisclosure({ session, current, brief = false }: { s
   return <>
     {isErrorNotice && <p className="bad">{reason}</p>}
     {warnings}
-    <details className="pf-disclosure"><summary>계산 범위 및 유의사항</summary><p>{supportLabel} · {reason}</p>
+    <section className="pf-disclosure" aria-label="계산 범위 및 유의사항"><strong>계산 범위 및 유의사항</strong><p>{supportLabel} · {reason}</p>
     {excluded.length > 0 && <p>계산에서 제외한 항목 · {excluded.join(' · ')}</p>}
-    <p>실제 PF 적격 · 분배 가능성 미판정</p></details>
+    <p>실제 PF 적격 · 분배 가능성 미판정</p></section>
   </>;
 }
 
@@ -344,7 +344,46 @@ function MissingMetricTable({ metrics, onOpenInput }: { metrics: [string, { reas
   </section>;
 }
 
-export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [], onOpenInput }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[]; onOpenInput?: (place: string) => void }) {
+const profitMetricKeys = ['cost_before_finance','revenue','scoped_margin_before_finance','finance_cost','scoped_margin_after_finance','construction_cost_coverage_ratio','construction_and_financing_cost_coverage_ratio','additional_funding_required','remaining_funds'] as const;
+const schedulePlace = '기간·수납·지급·금융비용 가정 수정';
+function metricInputPlaces(item: {reason:string;missing_inputs:string[]} | undefined) {
+  const places = new Set<string>();
+  if (!item) return places;
+  for (const key of item.missing_inputs) {
+    const match = /\(상세 조건 → (.*)\)$/.exec(missingInputLabel(key));
+    if (match) places.add(match[1]);
+    else if (key.startsWith('finance.cost_')) places.add('금융비용');
+    else if (key.startsWith('finance.') || key === 'opening_cash') places.add(schedulePlace);
+  }
+  if (['finance_cost_unknown','finance_cost_excluded','finance_cost_range_only'].includes(item.reason)) places.add('금융비용');
+  if (['finance_monthly_cost_allocation_required','financing_cost_requires_debt_schedule'].includes(item.reason)) places.add(schedulePlace);
+  if (['semantic_classification_required','finance_inclusive_cost_unsupported','finance_cost_scope_unresolved','nonpositive_construction_cost'].includes(item.reason)) places.add('공사비 산정 기준');
+  return places;
+}
+export function profitInputStatus(session: Session | null, place: string): string | null {
+  const scoped = reviewState.currentScopedResult(session);
+  const full = reviewState.currentResult(session);
+  if (scoped && profitMetricKeys.some(key => metricInputPlaces(scoped.unavailable_metrics?.[key]).has(place))) return place === '금융비용' ? '조건 확인' : '입력 확인';
+  const key = place === '공사비 산정 기준' ? 'cost_before_finance' : place === '일반분양 주택형별 가격' ? 'revenue' : 'finance_cost';
+  const value = scoped?.scoped_metrics?.[key] ?? full?.economics[key];
+  return value != null ? '산정 완료' : null;
+}
+function ProfitMetricGrid({metrics, unavailable, onOpenInput}: {metrics: [string,unknown][]; unavailable: Record<string,{reason:string;missing_inputs:string[]}>; onOpenInput?: (place:string)=>void}) {
+  const values = new Map(metrics);
+  const keys = profitMetricKeys.filter((key,index)=>index<6 || values.has(key) || !!unavailable[key]);
+  return <div className="pf-profit-grid">{keys.map(key=>{
+    const value = values.get(key), item = unavailable[key], known = value != null;
+    const places = [...metricInputPlaces(item)];
+    const labels:Record<string,string> = {'공사비 산정 기준':'공사비 확인','일반분양 주택형별 가격':'분양가격 확인','금융비용':'금융비용 설정',[schedulePlace]:'자금수지 설정'};
+    const note = item?.reason === 'finance_cost_excluded' ? '검토 범위에서 제외' : item?.reason === 'finance_cost_range_only' ? '범위별 결과 참조' : places.length ? '' : item ? (reasons[item.reason] ?? '산정 조건 확인 필요').replace(/ \(상세 조건.*\)$/,'') : '산정 결과 없음';
+    return <article className={'pf-profit-metric'+(known?'':' is-unavailable')} key={key}><h4>{scopedMetricLabels[key]}</h4><strong className="pf-profit-value">{known ? typeof value === 'number' && !key.includes('ratio') ? displayEok(value)+'억원' : formatScopedValue(key,value) : '—'}</strong>
+      {known && typeof value === 'number' && !key.includes('ratio') && <small>{exactWon(value)}</small>}
+      {!known && <div className="pf-profit-guidance">{note && <small>{note}</small>}{places.map(place=>onOpenInput ? <button type="button" className="pf-inline-action" key={place} onClick={()=>onOpenInput(place)}>{labels[place]} ↗</button> : <small key={place}>{labels[place]}</small>)}</div>}
+    </article>;
+  })}</div>;
+}
+
+export function ScopedFinanceResults({ session, visual = false, brief = false, summaryMetricKeys = [], onOpenInput, profitOnly = false }: { session: Session | null; visual?: boolean; brief?: boolean; summaryMetricKeys?: readonly string[]; onOpenInput?: (place: string) => void; profitOnly?: boolean }) {
   const result = reviewState.currentScopedResult(session);
   if (!result) return null;
   const metrics = Object.entries(result.scoped_metrics ?? {}).filter(([key]) => scopedMetricLabels[key] && (!brief || !summaryMetricKeys.includes(key)));
@@ -356,12 +395,13 @@ export function ScopedFinanceResults({ session, visual = false, brief = false, s
   const chartMetrics = metrics.flatMap(([key,value]) => typeof value === 'number' && key !== 'duration' ? [{key,label:scopedMetricLabels[key],value}] : []);
   const chartRows = chartMetrics.length ? chartMetrics : lines.flatMap(line=>line.economic_total===null?[]:[{key:line.id,label:({general_sale:'일반분양',construction:'직접공사비'} as Record<string,string>)[line.id]??line.id,value:line.economic_total}]);
   const chartMax = Math.max(1,...chartRows.map(row=>Math.abs(row.value)));
-  return <section aria-label="산출 가능한 범위" className={brief ? 'cv-brief-scoped' : undefined}>
-    {!brief && <h3>산출 가능한 범위</h3>}
+  return <section aria-label={profitOnly ? "사업성 분석" : "산출 가능한 범위"} className={brief ? 'cv-brief-scoped' : undefined}>
+    {!brief && <h3>{profitOnly ? "사업성 분석" : "산출 가능한 범위"}</h3>}
+    {profitOnly && <ProfitMetricGrid metrics={metrics} unavailable={result.unavailable_metrics ?? {}} onOpenInput={onOpenInput} />}
     <FinanceCostDisclosure assumption={assumption} scenarios={scenarios} />
-    {visual && chartRows.length>1 && <figure className="cv-surface pf-scoped-chart"><figcaption>현재 산출 가능 금액 · 부분 범위</figcaption><p>월별 자금수지가 아닌 현재 확인된 항목별 금액입니다.</p><dl>{chartRows.map(row=><div key={row.key}><dt>{row.label}</dt><dd><span className="pf-scoped-track"><i style={{width:`${Math.abs(row.value)/chartMax*100}%`,background:row.value<0?"#bd6c40":"#543e35"}}/></span><strong title={exactWon(row.value)}>{displayWon(row.value)}</strong></dd></div>)}</dl></figure>}
+    {!profitOnly && visual && chartRows.length>1 && <figure className="cv-surface pf-scoped-chart"><figcaption>현재 산출 가능 금액 · 부분 범위</figcaption><p>월별 자금수지가 아닌 현재 확인된 항목별 금액입니다.</p><dl>{chartRows.map(row=><div key={row.key}><dt>{row.label}</dt><dd><span className="pf-scoped-track"><i style={{width:`${Math.abs(row.value)/chartMax*100}%`,background:row.value<0?"#bd6c40":"#543e35"}}/></span><strong title={exactWon(row.value)}>{displayWon(row.value)}</strong></dd></div>)}</dl></figure>}
     {result.semantic_reason && <p className="bad">{semanticReasonText(result.semantic_reason)} · 이 확인에 의존하는 합계는 표시하지 않습니다.</p>}
-    {(!brief || metrics.length > 0) && <dl className={brief ? 'cv-brief-scoped-metrics' : 'pf-historical-kpis'}>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
+    {!profitOnly && (!brief || metrics.length > 0) && <dl className={brief ? 'cv-brief-scoped-metrics' : 'pf-historical-kpis'}>{metrics.map(([key, value]) => <div key={key}><dt>{scopedMetricLabels[key]}</dt>
       <dd>{!brief && typeof value === 'number' && key !== 'duration' ? <><strong>{displayEok(value)}억원</strong><small style={{display:'block'}}>{exactWon(value)}</small></> : formatScopedValue(key, value)}</dd></div>)}</dl>}
     {!!result.priced_sale_rows?.length && <details><summary>{brief ? '일반분양 수입 산출 내역 (' + result.priced_sale_rows.length + '행)' : '가격과 세대수가 확인된 분양 행'}</summary>
       {brief ? <>
@@ -383,7 +423,7 @@ export function ScopedFinanceResults({ session, visual = false, brief = false, s
         <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table></details> : <table><thead><tr><th>항목</th><th>경제 금액</th><th>현금 금액</th></tr></thead>
       <tbody>{lines.map(line => <tr key={line.id}><th scope="row">{lineLabels[line.id] ?? line.id}</th>
         <td>{exactWon(line.economic_total)}</td><td>{exactWon(line.cash_total)}</td></tr>)}</tbody></table>)}
-    {!!result.project_cash_flow?.length && <details open={!brief}><summary>금융 전 월별 사업 현금흐름 (PF/금융비용 미반영)</summary>
+    {!profitOnly && !!result.project_cash_flow?.length && <details open={!brief}><summary>금융 전 월별 사업 현금흐름 (PF/금융비용 미반영)</summary>
       <p className="cv-tech">일반분양 수납과 직접공사비 지급만의 월별 차액과 누적액입니다. 기초 현금 및 이자·수수료는 포함하지 않습니다.</p>
       {result.pre_financing_summary && <dl>
         <div><dt>금융 전 최대 누적 부족액</dt><dd>{exactWon(result.pre_financing_summary.maximum_cash_shortfall)}</dd></div>
@@ -394,7 +434,7 @@ export function ScopedFinanceResults({ session, visual = false, brief = false, s
         <tbody>{result.project_cash_flow.map(row => <tr key={row.month}><th scope="row">{row.month}</th>
           <td>{exactWon(row.receipts)}</td><td>{exactWon(row.payments)}</td><td>{exactWon(row.project_cf)}</td><td>{exactWon(row.cumulative_project_cf)}</td><td>{exactWon(row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf))}</td></tr>)}</tbody></table>
     </details>}
-    {!brief && !!unavailableMetrics.length && <MissingMetricTable metrics={unavailableMetrics} onOpenInput={onOpenInput} />}
+    {!profitOnly && !brief && !!unavailableMetrics.length && <MissingMetricTable metrics={unavailableMetrics} onOpenInput={onOpenInput} />}
   </section>;
 }
 
@@ -515,7 +555,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
       <div className="pf-awaiting-body" style={{ textAlign: 'center', padding: '30px 12px' }}>
         <svg width="60" height="44" viewBox="0 0 60 44" aria-hidden="true"><path d="M3 4V40H57" fill="none" stroke="#ddd9d2" strokeWidth="1.5"/><path d="M9 17L20 26L32 30L44 18L55 8" fill="none" stroke="#c5beb3" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
         <strong>{failed ? '산정 실패' : '미산정'}</strong>
-        <p className="muted">{failed ? '입력 조건을 확인한 후 다시 산정하세요.' : scheduleReady ? '사업성 분석에서 산정을 실행하세요.' : '수납·지급 일정을 입력한 후 산정하세요.'}</p>
+        <p className="muted">{failed ? '입력 조건을 확인한 후 다시 산정하세요.' : scheduleReady ? '상단의 자금수지 산정을 실행하세요.' : '수납·지급 일정을 입력한 후 산정하세요.'}</p>
       </div>
       <div style={{ borderTop: '1px solid #ece9e3', paddingTop: 14 }}>
         <strong>입력 조건</strong>
@@ -529,7 +569,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   }
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
     <div className="cv-stack" hidden={mode === 'stress'}>
-      <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} onOpenInput={onOpenInput} />
+      <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} profitOnly={mode==="summary"} onOpenInput={onOpenInput} />
       <SemanticDisplayResults session={session} />
       {(scopedResult || draftLines || mode !== 'summary') && <FinanceSafetyDisclosure session={session} current={false} />}
       {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
@@ -541,7 +581,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
         {([['general_sale', '일반분양 예정 매출'], ['construction', '직접공사비']] as const).map(([key, label]) =>
           <div key={key}><dt>{label} · 가정</dt><dd>{won(draftLines.find(line => line.id === key)?.economic_total)}</dd></div>)}
       </dl>}
-      {(mode === 'summary' || mode === 'cashflow') && (preFlowPeriods.length > 0
+      {(mode === 'cashflow') && (preFlowPeriods.length > 0
         ? <>
           {mode === 'cashflow' && <p className="cv-tech" role="status">금융비용 전 자금수지 · 금융비용 반영을 위해 추가 일정 입력 필요{onScheduleEdit && <> <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>일정 입력 →</button></>}</p>}
           <CashFlowChart periods={preFlowPeriods} title="금융 전 누적 사업현금흐름" label="금융 반영 전 (보유 현금·금융비용 제외)" />

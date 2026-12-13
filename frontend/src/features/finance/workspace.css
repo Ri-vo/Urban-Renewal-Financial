@@ -213,8 +213,19 @@
 .peak-app .pf-target-label>span:first-child { display:grid; gap:2px; }
 .peak-app .pf-target-label small { font-size:10px; color:#77716a; }
 .peak-app .pf-target-menu { position:relative; }
-.peak-app .pf-target-options { position:absolute; top:calc(100% + 5px); left:0; width:170px; z-index:25; display:grid; gap:4px; padding:6px; border:1px solid #dedbd3; border-radius:8px; background:white; box-shadow:0 6px 16px #26251e22; }
-.peak-app .pf-target-options button { text-align:left; }
+.peak-app .pf-action-row .pf-target-menu { padding-right:12px; border-right:1px solid #e8e5df; }
+.peak-app .pf-action-row .pf-target-trigger { display:flex; align-items:center; gap:8px; min-height:36px; height:auto; padding:4px 8px; margin-left:-8px; border:0; background:transparent; box-shadow:none; border-radius:6px; text-align:left; }
+.peak-app .pf-action-row .pf-target-trigger:hover:not(:disabled),
+.peak-app .pf-action-row .pf-target-trigger[aria-expanded="true"] { background:#f5f2ed; }
+.peak-app .pf-target-options { position:absolute; top:calc(100% + 6px); left:0; width:280px; max-width:calc(100vw - 32px); z-index:40; display:grid; gap:0; padding:8px; border:1px solid #dedbd3; border-radius:10px; background:white; box-shadow:0 6px 16px #26251e14; }
+.peak-app .pf-target-options[hidden] { display:none; }
+.peak-app .pf-action-row .pf-target-options button.pf-target-option { display:flex; align-items:center; gap:12px; width:100%; height:auto; min-height:64px; padding:10px; border:0; border-radius:6px; background:transparent; box-shadow:none; text-align:left; font-size:14px; font-weight:600; line-height:1.4; color:#26251e; }
+.peak-app .pf-target-options .pf-target-option + .pf-target-option { border-top:1px solid #eeebe6; }
+.peak-app .pf-action-row .pf-target-options button.pf-target-option:hover:not(:disabled) { background:#f5f2ed; }
+.peak-app .pf-target-options .pf-target-option > svg { flex-shrink:0; width:18px; height:18px; color:#77716a; }
+.peak-app .pf-target-options .pf-target-option-copy { display:grid; gap:4px; min-width:0; }
+.peak-app .pf-target-options .pf-target-option-copy small { display:block; font-size:12px; font-weight:400; line-height:1.4; color:#77716a; }
+.peak-app .pf-target-options .pf-target-arrow { flex-shrink:0; font-size:16px; font-weight:400; }
 .peak-app .pf-calc-state { color:#5f5e56; font-size:11px; }
 .peak-app .pf-chart-legend { flex-wrap:wrap; gap:5px 14px; }
 .peak-app .pf-chart-legend i { background:#a84d1d; }
@@ -387,31 +398,31 @@
 .peak-app .pf-construction-pricing button.pf-basis-edit:disabled { opacity:.45; cursor:not-allowed; }
 
 /* Detailed finance assumptions: compact workflow sections. */
-.peak-app .pf-details .pf-schedule-fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:14px; }
-.peak-app .pf-details .pf-schedule-part { border:0; border-top:1px solid #e8e5df; border-radius:0; padding:14px 0 0; background:transparent; margin:0; min-width:0; }
-.peak-app .pf-details .pf-schedule-part h4,.peak-app .pf-details .pf-schedule-part>summary { font-size:13px; font-weight:600; color:#8b8176; margin:0 0 12px; padding:0; background:transparent; }
-.peak-app .pf-details .pf-schedule-part h4 span,.peak-app .pf-details .pf-schedule-part>summary span { font-size:16px; color:#302a25; margin-left:6px; }
-.peak-app .pf-details .pf-schedule-part .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
-.peak-app .pf-details .pf-schedule-part .fields label { min-width:0; }
-.peak-app .pf-details .pf-schedule-part .fields :is(input:not([type=checkbox]),select) { width:100%; min-width:0; box-sizing:border-box; }
-.peak-app .pf-details .pf-duration-card { padding:14px; border-radius:10px; background:#f5f3ef; border:1px solid #e8e5df; margin:12px 0 0; }
-.peak-app .pf-details .pf-duration-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.peak-app .pf-details .pf-duration-head small,.peak-app .pf-details .pf-duration-percentiles small { color:#77716a; font-size:12px; }
-.peak-app .pf-details .pf-duration-value { font-size:28px; font-weight:700; margin:8px 0; font-variant-numeric:tabular-nums; }
-.peak-app .pf-details .pf-duration-value small { font-size:14px; font-weight:500; margin-left:4px; }
-.peak-app .pf-details .pf-duration-percentiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:3px solid #d8d0c6; padding-bottom:8px; gap:8px; }
-.peak-app .pf-details .pf-duration-percentiles div { display:grid; gap:4px; }
-.peak-app .pf-details .pf-duration-percentiles div:nth-child(2) { text-align:center; }
-.peak-app .pf-details .pf-duration-percentiles div:last-child { text-align:right; }
-.peak-app .pf-details .pf-schedule-footer { display:grid; gap:10px; padding:12px 0; border-top:1px solid #e8e5df; }
-.peak-app .pf-details .pf-schedule-footer>button { justify-self:end; min-width:110px; }
-.peak-app .pf-details .pf-schedule-notice { font-size:12px; color:#735b4d; }
-.peak-app .pf-details .pf-drawer-undo { display:flex; justify-content:flex-end; padding:8px 0; }
-.peak-app .pf-details .pf-housing-empty { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.peak-app .pf-details .pf-housing-empty p { margin:0; }
-.peak-app .pf-details button.pf-inline-action { border:0; background:transparent; box-shadow:none; white-space:nowrap; padding:3px 0; min-height:24px; height:auto; }
-.peak-app .pf-details button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
-@media(max-width:480px) { .peak-app .pf-details .pf-schedule-part .fields { grid-template-columns:1fr; } }
+.peak-app .pf-schedule-editor .pf-schedule-fields { border:0; padding:0; margin:0; min-width:0; display:grid; gap:14px; }
+.peak-app .pf-schedule-editor .pf-schedule-part { border:0; border-top:1px solid #e8e5df; border-radius:0; padding:14px 0 0; background:transparent; margin:0; min-width:0; }
+.peak-app .pf-schedule-editor .pf-schedule-part h4,.peak-app .pf-schedule-editor .pf-schedule-part>summary { font-size:13px; font-weight:600; color:#8b8176; margin:0 0 12px; padding:0; background:transparent; }
+.peak-app .pf-schedule-editor .pf-schedule-part h4 span,.peak-app .pf-schedule-editor .pf-schedule-part>summary span { font-size:16px; color:#302a25; margin-left:6px; }
+.peak-app .pf-schedule-editor .pf-schedule-part .fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px; }
+.peak-app .pf-schedule-editor .pf-schedule-part .fields label { min-width:0; }
+.peak-app .pf-schedule-editor .pf-schedule-part .fields :is(input:not([type=checkbox]),select) { width:100%; min-width:0; box-sizing:border-box; }
+.peak-app .pf-schedule-editor .pf-duration-card { padding:14px; border-radius:10px; background:#f5f3ef; border:1px solid #e8e5df; margin:12px 0 0; }
+.peak-app .pf-schedule-editor .pf-duration-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .pf-schedule-editor .pf-duration-head small,.peak-app .pf-schedule-editor .pf-duration-percentiles small { color:#77716a; font-size:12px; }
+.peak-app .pf-schedule-editor .pf-duration-value { font-size:28px; font-weight:700; margin:8px 0; font-variant-numeric:tabular-nums; }
+.peak-app .pf-schedule-editor .pf-duration-value small { font-size:14px; font-weight:500; margin-left:4px; }
+.peak-app .pf-schedule-editor .pf-duration-percentiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:3px solid #d8d0c6; padding-bottom:8px; gap:8px; }
+.peak-app .pf-schedule-editor .pf-duration-percentiles div { display:grid; gap:4px; }
+.peak-app .pf-schedule-editor .pf-duration-percentiles div:nth-child(2) { text-align:center; }
+.peak-app .pf-schedule-editor .pf-duration-percentiles div:last-child { text-align:right; }
+.peak-app .pf-schedule-editor .pf-schedule-footer { display:grid; gap:10px; padding:12px 0; border-top:1px solid #e8e5df; }
+.peak-app .pf-schedule-editor .pf-schedule-footer>button { justify-self:end; min-width:110px; }
+.peak-app .pf-schedule-editor .pf-schedule-notice { font-size:12px; color:#735b4d; }
+.peak-app .pf-schedule-editor .pf-drawer-undo { display:flex; justify-content:flex-end; padding:8px 0; }
+.peak-app .pf-inline-housing .pf-housing-empty { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.peak-app .pf-inline-housing .pf-housing-empty p { margin:0; }
+.peak-app .pf-schedule-editor button.pf-inline-action { border:0; background:transparent; box-shadow:none; white-space:nowrap; padding:3px 0; min-height:24px; height:auto; }
+.peak-app .pf-schedule-editor button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
+@media(max-width:480px) { .peak-app .pf-schedule-editor .pf-schedule-part .fields { grid-template-columns:1fr; } }
 
 .peak-app .pf-stress-modes{margin-top:0}
 .peak-app .pf-stress-missing{display:grid;gap:6px;margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}
@@ -419,15 +430,7 @@
 .peak-app .pf-stress-missing button.cv-link-button{border:0;background:transparent;padding:2px 4px;height:auto;min-height:28px;font-size:13px}
 .peak-app .pf-stress-schedule .cv-tech{margin:0;font-size:12px}
 
-/* A single optional period field with two month endpoints. */
-.peak-app .pf-details .pf-period-field { display:grid; gap:8px; margin:12px 0; }
-.peak-app .pf-details .pf-period-label,.peak-app .pf-details .pf-period-options { display:flex; align-items:center; justify-content:space-between; gap:10px; }
-.peak-app .pf-details .pf-period-label .muted { font-size:12px; }
-.peak-app .pf-details .pf-period-range { display:flex; align-items:center; gap:8px; border:1px solid #d8d4cd; border-radius:8px; padding:3px 8px; background:white; }
-.peak-app .pf-details .pf-period-range input { flex:1; width:0; min-width:0; border:0; background:transparent; box-shadow:none; }
-.peak-app .pf-details .pf-period-range input:focus-visible { outline:1px solid #735b4d; }
-.peak-app .pf-details .pf-period-range>span { color:#8b8176; }
-.peak-app .pf-details .pf-period-options label { display:flex; align-items:center; gap:6px; font-size:12px; color:#77716a; }
+/* A single optional period field with two month endpoints (migrated to .pf-schedule-editor on main). */
 
 /* Stress workspace: relocated bridge maturity / 본PF schedule comparison */
 .peak-app .pf-stress-schedule-risk { margin-top:14px; padding-top:12px; border-top:1px solid var(--line); }
@@ -532,3 +535,75 @@
   .peak-app .risk-axis-left-label { display:none; }
   .peak-app .risk-axis-top-label { padding-left:0; }
 }
+.peak-app .pf-schedule-editor .pf-period-field { display:grid; gap:8px; margin:12px 0; }
+.peak-app .pf-schedule-editor .pf-period-label,.peak-app .pf-schedule-editor .pf-period-options { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.peak-app .pf-schedule-editor .pf-period-label .muted { font-size:12px; }
+.peak-app .pf-schedule-editor .pf-period-range { display:flex; align-items:center; gap:8px; border:1px solid #d8d4cd; border-radius:8px; padding:3px 8px; background:white; }
+.peak-app .pf-schedule-editor .pf-period-range input { flex:1; width:0; min-width:0; border:0; background:transparent; box-shadow:none; }
+.peak-app .pf-schedule-editor .pf-period-range input:focus-visible { outline:1px solid #735b4d; }
+.peak-app .pf-schedule-editor .pf-period-range>span { color:#8b8176; }
+.peak-app .pf-schedule-editor .pf-period-options label { display:flex; align-items:center; gap:6px; font-size:12px; color:#77716a; }
+
+/* Contract disclosure search: one integrated search control. */
+.peak-app .pf-evidence-content>form.pf-contract-search,.peak-app form.pf-contract-search{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.peak-app .pf-contract-search .pf-contract-search-bar{display:grid;grid-template-columns:minmax(90px,26%) minmax(0,1fr) 42px;align-items:center;gap:0;border:1px solid #d8d6cf;border-radius:9px;background:var(--surface,#fff);padding:3px;min-width:0}
+.peak-app .pf-contract-search-bar:focus-within{border-color:var(--ink,#35342f);box-shadow:0 0 0 2px #543e3512}
+.peak-app .pf-contract-search-bar select,.peak-app .pf-contract-search-bar input{width:100%;min-width:0;height:40px;min-height:40px;box-sizing:border-box;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:14px;margin:0}
+.peak-app .pf-contract-search-bar select{padding:0 24px 0 10px;border-right:1px solid #e5e2dc;text-overflow:ellipsis}
+.peak-app .pf-contract-search-bar input{padding:0 12px;outline:none}
+.peak-app .pf-contract-search-bar select:focus-visible{outline:2px solid var(--focus,#543e35);outline-offset:-2px}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink,#35342f);box-shadow:none}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:hover:not(:disabled){background:var(--surface-alt,#f0efeb)}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:disabled{opacity:.4;background:transparent}
+.peak-app .pf-contract-search-bar button.pf-contract-search-submit:focus-visible{outline:2px solid var(--focus,#543e35);outline-offset:-2px}
+.peak-app form.pf-contract-search button.pf-contract-reset{align-self:flex-start;border:0;background:transparent;box-shadow:none;padding:4px 0;font-size:12px;min-height:28px}
+
+/* Separate the cost basis from the rate comparison table. */
+.peak-app .pf-construction-pricing .pf-basis-row { margin-top:12px; padding:10px 4px 6px; }
+
+/* Stress result summary, with grouped input recovery links. */
+.peak-app .pf-stress-compact{display:grid;gap:14px;min-width:0}
+.peak-app .pf-stress-applied{display:flex;gap:6px;flex-wrap:wrap}
+.peak-app .pf-stress-applied span{background:var(--surface-alt,#f0efeb);border-radius:5px;padding:5px 9px;font-size:12px;font-weight:600}
+.peak-app .pf-stress-hero{background:var(--surface-alt,#f0efeb);border-radius:8px;padding:16px;display:grid;gap:6px}
+.peak-app .pf-stress-hero small,.peak-app .pf-stress-hero p,.peak-app .pf-stress-partial{font-size:12px;color:var(--muted);margin:0}
+.peak-app .pf-stress-hero strong{font-size:26px;line-height:1.3;font-variant-numeric:tabular-nums}
+.peak-app .pf-stress-compact h4{font-size:14px;margin:0 0 6px}
+.peak-app .pf-stress-table-wrap{overflow-x:auto;min-width:0}
+.peak-app .pf-stress-table{width:100%;font-size:12px;border-collapse:collapse}
+.peak-app .pf-stress-table :is(th,td){padding:9px 5px;border-bottom:1px solid var(--line)}
+.peak-app .pf-stress-table td{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.peak-app .pf-stress-table th:first-child{text-align:left;min-width:90px}
+.peak-app .pf-stress-compact .pf-stress-missing{margin-top:0}
+.peak-app .pf-stress-compact details{border-top:1px solid var(--line);padding-top:8px;font-size:13px}
+
+.peak-app .pf-analysis-grid .pf-schedule-editor { min-width:0; }
+.peak-app .pf-analysis-grid .pf-schedule-editor .pf-schedule-part .fields { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.peak-app .pf-analysis-grid .pf-schedule-editor .pf-schedule-part { display:grid; gap:10px; }
+.peak-app .pf-schedule-editor .pf-monthly-allocation { display:grid; gap:10px; margin-top:12px; min-width:0; }
+.peak-app .pf-schedule-editor .finance-schedule-table { max-width:100%; overflow-x:auto; }
+.peak-app .pf-schedule-editor .finance-schedule-table table { width:100%; border-collapse:collapse; font-size:12px; }
+.peak-app .pf-schedule-editor .finance-schedule-table th,.peak-app .pf-schedule-editor .finance-schedule-table td { padding:5px; border-bottom:1px solid #e8e5df; text-align:right; }
+.peak-app .pf-schedule-editor .finance-schedule-table input { width:100%; min-width:72px; text-align:right; }
+.peak-app .pf-schedule-editor .pf-monthly-enable { display:flex; align-items:center; gap:8px; }
+.peak-app .pf-inline-housing { border-top:1px solid #e8e5df; padding-top:12px; margin-top:12px; }
+.peak-app .pf-inline-housing .cv-panel { background:transparent; border:0; padding:0; }
+.peak-app .pf-inline-housing .cv-panel>summary { font-weight:600; font-size:15px; background:transparent; padding:0; }
+.peak-app .pf-analysis-grid button.pf-inline-action { background:transparent; border:0; box-shadow:none; height:auto; min-height:24px; padding:3px 0; }
+.peak-app .pf-analysis-grid button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
+.peak-app .pf-analysis-grid [hidden] { display:none!important; }
+@media(max-width:480px) { .peak-app .pf-analysis-grid .pf-schedule-editor .pf-schedule-part .fields { grid-template-columns:1fr; } }
+
+/* Profitability metrics keep the same visual slots when inputs are missing. */
+.peak-app .pf-profit-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0 16px; }
+.peak-app .pf-profit-metric { background:#fff; border:1px solid #e8e5df; border-radius:10px; padding:14px; min-width:0; display:flex; flex-direction:column; gap:6px; min-height:112px; }
+.peak-app .pf-profit-metric h4 { font-size:13px; margin:0; font-weight:600; }
+.peak-app .pf-profit-value { font-size:clamp(18px,2vw,25px); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.peak-app .pf-profit-metric small { color:#77716a; font-size:12px; overflow-wrap:anywhere; }
+.peak-app .pf-profit-metric.is-unavailable .pf-profit-value { color:#938d83; }
+.peak-app .pf-profit-guidance { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:auto; }
+.peak-app .pf-profit-guidance button.pf-inline-action { border:0; background:transparent; box-shadow:none; padding:2px 0; height:auto; min-height:24px; }
+.peak-app .pf-profit-guidance button:hover { text-decoration:underline; }
+.peak-app .pf-input-status-row { display:flex; align-items:center; justify-content:space-between; gap:8px; color:#77716a; font-size:12px; }
+.peak-app .pf-input-status-row small { margin-left:auto; }
+@media(max-width:480px){.peak-app .pf-profit-grid { grid-template-columns:1fr; }}

@@ -68,7 +68,7 @@ function errorMessage(error: unknown) {
 
 type Finished = Extract<RiskGroup, { state: 'finished' }>;
 type MetricName = keyof typeof goalLabels;
-type Attempt = { request: RiskRequest; raw: string; modeLabel: string };
+type Attempt = { request: RiskRequest; raw: string; modeLabel: string; baselineKey: string };
 type GridAttempt = { request: RiskGridRequest; baselineKey: string };
 
 const formatAmount = (value: number | null) => value === null ? '미산정' : value.toLocaleString('ko-KR');
@@ -181,7 +181,8 @@ export function RiskWorkspace({
   const [gridRunner] = useState(() => new LatestRequest());
   const [runner] = useState(() => new LatestRequest());
 
-  const [baseline, setBaseline] = useState<RiskBaseline | null>(null);
+  const [baselineState, setBaselineState] = useState<{ key: string; value: RiskBaseline } | null>(null);
+  const baseline = baselineState?.key === currentKey ? baselineState.value : null;
   const [loadError, setLoadError] = useState<ReturnType<typeof errorMessage> | null>(null);
   const [reload, setReload] = useState(0);
 
@@ -193,13 +194,13 @@ export function RiskWorkspace({
   const [gridState, setGridState] = useState<{ key: string; grid: RiskGrid } | null>(null);
   const [gridAttempt, setGridAttempt] = useState<GridAttempt | null>(null);
   const [gridCalculating, setGridCalculating] = useState(false);
-  const [gridError, setGridError] = useState<ReturnType<typeof errorMessage> | null>(null);
+  const [gridError, setGridError] = useState<{ key: string; code: string; message: string } | null>(null);
   const gridSeq = useRef(0);
   const gridActiveToken = useRef<number | null>(null);
 
   // Secondary 1D single-variable state
-  const [runError, setRunError] = useState<ReturnType<typeof errorMessage> | null>(null);
-  const [group, setGroup] = useState<RiskGroup | null>(null);
+  const [runError, setRunError] = useState<{ key: string; code: string; message: string } | null>(null);
+  const [groupState, setGroupState] = useState<{ key: string; group: RiskGroup } | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
   const [calculating, setCalculating] = useState(false);
   const singleSeq = useRef(0);
@@ -210,6 +211,20 @@ export function RiskWorkspace({
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
   const [goalTarget, setGoalTarget] = useState('');
+  const latestKeyRef = useRef(currentKey);
+  latestKeyRef.current = currentKey;
+
+  useEffect(() => {
+    // Clear baseline-bound single-axis state, errors, retries, and pending 2D state on baseline change.
+    // Completed 2D grids remain in gridState so the heatmap can surface the stale-result notice.
+    setGroupState(null);
+    setAttempt(null);
+    setRunError(null);
+    setRowId(null);
+    setGridAttempt(null);
+    setGridError(null);
+    setGridState(prev => (prev && prev.key !== currentKey && prev.grid.state === 'calculating' ? null : prev));
+  }, [currentKey]);
 
   useEffect(() => {
     // Explicitly release any invalidated in-flight execution locks and calculating flags.
@@ -217,11 +232,12 @@ export function RiskWorkspace({
     singleActiveToken.current = null;
     setGridCalculating(false);
     setCalculating(false);
-    setBaseline(null);
+    setBaselineState(null);
     setLoadError(null);
     if (session && result && !draftBlocked && !needsRefresh) {
+      const targetKey = currentKey;
       void loader.run(signal => api.riskBaseline(session, signal), outcome => {
-        if ('value' in outcome) setBaseline(outcome.value);
+        if ('value' in outcome) setBaselineState({ key: targetKey, value: outcome.value });
         else setLoadError(errorMessage(outcome.error));
       });
     }
@@ -249,11 +265,20 @@ export function RiskWorkspace({
   }, [currentKey]);
 
   const gridAxes = resolveGridAxes(saleRangePct, costRangePct, stepPct);
+  const activeGridError = gridError?.key === currentKey ? gridError : null;
+  const activeGridAttempt = gridAttempt?.baselineKey === currentKey ? gridAttempt : null;
+  const pendingGrid = Boolean(
+    gridState?.grid.state === 'calculating'
+    && gridState.key === currentKey
+    && activeGridAttempt
+    && !draftBlocked
+    && !needsRefresh,
+  );
   const finishedGrid: FinishedRiskGrid | null = gridState?.grid.state === 'finished' ? gridState.grid : null;
   const gridIsStale = Boolean(
     finishedGrid && (
       !currentKey || gridState?.key !== currentKey || draftBlocked || needsRefresh
-      || (gridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(gridError.code))
+      || (activeGridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(activeGridError.code))
     ),
   );
   const visibleGrid = gridIsStale ? null : finishedGrid;
@@ -263,10 +288,10 @@ export function RiskWorkspace({
       || visibleGrid.construction_cost_pcts.join(',') !== gridAxes.costPctStrings.join(',')
     ),
   );
-  const gridRetry = Boolean(gridError && ['timeout', 'network', 'risk_operation_failed'].includes(gridError.code));
+  const gridRetry = Boolean(activeGridError && ['timeout', 'network', 'risk_operation_failed'].includes(activeGridError.code));
 
   function executeGrid(next: GridAttempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun2D || gridActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun2D || next.baselineKey !== currentKey || gridActiveToken.current !== null) return;
     const token = ++gridSeq.current;
     gridActiveToken.current = token;
     setGridAttempt(next);
@@ -280,6 +305,7 @@ export function RiskWorkspace({
         if (gridActiveToken.current !== token) return;
         gridActiveToken.current = null;
         setGridCalculating(false);
+        if (next.baselineKey !== latestKeyRef.current) return;
         if ('value' in outcome) {
           const val = outcome.value;
           setGridState({ key: next.baselineKey, grid: val });
@@ -290,7 +316,7 @@ export function RiskWorkspace({
             }
           }
         } else {
-          setGridError(errorMessage(outcome.error));
+          setGridError({ key: next.baselineKey, ...errorMessage(outcome.error) });
         }
       },
     );
@@ -339,15 +365,18 @@ export function RiskWorkspace({
     ...(targetRowId === null ? {} : { row_id: targetRowId }),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
-  const retry1D = Boolean(runError && ['timeout', 'network', 'risk_operation_failed'].includes(runError.code));
+  const activeGroup = groupState?.key === currentKey ? groupState.group : null;
+  const activeAttempt = attempt?.baselineKey === currentKey ? attempt : null;
+  const activeRunError = runError?.key === currentKey ? runError : null;
+  const retry1D = Boolean(activeRunError && ['timeout', 'network', 'risk_operation_failed'].includes(activeRunError.code));
 
   function execute1D(next: Attempt, lookup = false) {
-    if (!session || !baseline || singleActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun1D || next.baselineKey !== currentKey || singleActiveToken.current !== null) return;
     const token = ++singleSeq.current;
     singleActiveToken.current = token;
     setAttempt(next);
     setRunError(null);
-    setGroup(null);
+    setGroupState(null);
     setCalculating(true);
     void runner.run(
       signal => lookup ? api.riskResult(session, baseline, next.request, signal) :
@@ -356,8 +385,9 @@ export function RiskWorkspace({
         if (singleActiveToken.current !== token) return;
         singleActiveToken.current = null;
         setCalculating(false);
-        if ('value' in outcome) setGroup(outcome.value);
-        else setRunError(errorMessage(outcome.error));
+        if (next.baselineKey !== latestKeyRef.current) return;
+        if ('value' in outcome) setGroupState({ key: next.baselineKey, group: outcome.value });
+        else setRunError({ key: next.baselineKey, ...errorMessage(outcome.error) });
       },
     );
   }
@@ -511,23 +541,23 @@ export function RiskWorkspace({
         </div>
       </section>
 
-      {gridError && (
+      {activeGridError && (
         <div className="risk-blocker-bar is-error" role="alert">
-          <span>{gridError.message}</span>
-          {gridAttempt && gridRetry && (
-            <button type="button" className="cv-link-button" disabled={gridCalculating}
-              onClick={() => executeGrid(gridAttempt, false)}>
+          <span>{activeGridError.message}</span>
+          {activeGridAttempt && gridRetry && (
+            <button type="button" className="cv-link-button" disabled={gridCalculating || !caps.canRun2D || !baseline}
+              onClick={() => executeGrid(activeGridAttempt, false)}>
               동일 분석 다시 요청
             </button>
           )}
         </div>
       )}
 
-      {gridState?.grid.state === 'calculating' && gridAttempt && (
+      {pendingGrid && activeGridAttempt && (
         <div className="risk-blocker-bar" role="status">
           <span>서버에서 민감도 조합을 계산 중입니다.</span>
-          <button type="button" className="cv-link-button" disabled={gridCalculating}
-            onClick={() => executeGrid(gridAttempt, true)}>
+          <button type="button" className="cv-link-button" disabled={gridCalculating || !caps.canRun2D || !baseline}
+            onClick={() => executeGrid(activeGridAttempt, true)}>
             계산 결과 다시 조회
           </button>
         </div>
@@ -549,9 +579,9 @@ export function RiskWorkspace({
           <div className="risk-secondary-body">
             <form onSubmit={event => {
               event.preventDefault();
-              if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel });
+              if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: currentKey });
             }}>
-              <fieldset disabled={calculating}>
+              <fieldset disabled={calculating || !caps.canRun1D}>
                 <legend>독립 실행 조건</legend>
                 <div className="fields">
                   <label>
@@ -571,7 +601,7 @@ export function RiskWorkspace({
                     <label>
                       <span id="risk-row-label">대상 가격 행</span>
                       <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
-                        setRowId(event.target.value); setRaw(''); setGroup(null); setAttempt(null); setRunError(null);
+                        setRowId(event.target.value); setRaw(''); setGroupState(null); setAttempt(null); setRunError(null);
                       }}>
                         {rowOptions.map(row => <option key={row.row_id} value={row.row_id}>{row.row_id} · {row.label}</option>)}
                       </select>
@@ -615,13 +645,13 @@ export function RiskWorkspace({
                 <button type="submit" disabled={!form?.success}>단일 변수 분석</button>
               </fieldset>
             </form>
-            {runError && <p role="alert" className="bad">{runError.message}</p>}
-            {attempt && (retry1D || group?.state === 'calculating') && (
-              <button type="button" disabled={calculating} onClick={() => execute1D(attempt, !retry1D)}>
+            {activeRunError && <p role="alert" className="bad">{activeRunError.message}</p>}
+            {activeAttempt && (retry1D || activeGroup?.state === 'calculating') && (
+              <button type="button" disabled={calculating || !caps.canRun1D} onClick={() => execute1D(activeAttempt, !retry1D)}>
                 {retry1D ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}
               </button>
             )}
-            {group?.state === 'finished' && attempt && <SingleAxisResults group={group} attempt={attempt} />}
+            {activeGroup?.state === 'finished' && activeAttempt && <SingleAxisResults group={activeGroup} attempt={activeAttempt} />}
           </div>
         </details>
       )}

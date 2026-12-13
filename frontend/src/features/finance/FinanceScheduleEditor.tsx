@@ -1,4 +1,4 @@
-import { GroupedNumberInput } from './GroupedNumberInput';
+import { GroupedNumberInput, numericValid } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
@@ -453,22 +453,24 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark }: {
+export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, view = 'all' }: {
   session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
+  view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
   onApplyDurationBenchmark?: (params: {
     construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
 }) {
   const context = scheduleContext(session.view.request);
-  return <div id="finance-schedule-editor" className="pf-schedule-editor">
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} /> :
+  return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark }: {
+function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow }: {
   context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
+  view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void;
   onApplyDurationBenchmark?: (params: {
     construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
@@ -479,8 +481,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
   const [notice, setNotice] = useState('');
   const [separateHorizon, setSeparateHorizon] = useState(() => Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
-  const [paymentPattern, setPaymentPattern] = useState<ConstructionPaymentPattern>('uniform');
-  const [patternApproved, setPatternApproved] = useState(false);
+
   const appliedDurationMeta = (request.construction_benchmark as { duration?: { adopted_months?: number; classification?: string; source_ref?: string } } | null | undefined)?.duration;
   const publishedSaleSchedule = project?.published_sale_schedule;
   const activeMode = draft.interestMode ?? context.finance.loan.interest_mode;
@@ -511,6 +512,24 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   };
   const input = (key: string, label: string, type = 'number', step = '1', required = true) => type==='number' ? <GroupedNumberInput aria-label={label} decimals={step.includes('.')?step.split('.')[1].length:0} required={required} value={draft.values[key] ?? ''} onRawChange={value=>change(key,value)}/> : <input aria-label={label} type={type} required={required} value={draft.values[key] ?? ''} onChange={e=>change(key,e.target.value)}/>;
   const activeFlowFields = flowFieldsFor(activeMode);
+  const setCostMode = (mode: FinanceCostAssumption['mode']) => {
+    setDraft(d => ({ ...d, costMode: mode, ...(mode === 'monthly' ? { interestMode: 'explicit_schedule' as const } : {}) }));
+    setConfirmed(false); setError('');
+  };
+  const changePattern = (pattern: string) => {
+    if (pattern !== 'uniform' && pattern !== 'mid_concentrated') { setDraft(d => ({ ...d, paymentPattern: undefined })); return; }
+    try {
+      const existing = hasExistingPaymentWeights(context, draft);
+      if (!window.confirm(existing ? '기존 지급 비중을 검토용 가정으로 대체할까요?' : '선택한 검토용 지급 가정을 월별 비중에 반영할까요?')) return;
+      setDraft(applyStandardConstructionPaymentPattern(context, draft, pattern, { approved: true, allowOverwrite: existing }));
+      setError(''); setNotice('지급 비중 초안을 채웠습니다. 조건 적용 후 반영됩니다.');
+    } catch (err) { setError(err instanceof Error ? err.message : '지급 조건을 확인하세요.'); }
+  };
+  const percentInput = (key: string, label: string) => {
+    const raw = draft.values[key] ?? '';
+    const display = raw === '' ? '' : /^\\d+(\\.\\d+)?$/.test(raw) ? String(Number((Number(raw)*100).toFixed(4))) : raw.replace(/^invalid:/, '');
+    return <GroupedNumberInput aria-label={label} decimals={4} max={100} value={display} onRawChange={value => change(key, value === '' ? '' : numericValid(value, {decimals:4,max:100}) ? String(Number((Number(value)/100).toFixed(6))) : 'invalid:' + value)} />;
+  };
   const changeHorizon = (nextStart: string, nextEnd: string) => {
     setStart(nextStart); setEnd(nextEnd); setError('');
     if (!nextStart && !nextEnd) { setDraft(d => ({ ...d, months: [], paymentPattern: undefined })); return; }
@@ -523,10 +542,29 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   };
   return <form noValidate onSubmit={e => { e.preventDefault(); try {
     if (start !== (draft.months[0] ?? '') || end !== (draft.months.at(-1) ?? '')) throw Error('사업 시작 월과 종료 월을 확인하세요.');
+    if (view === 'profit') {
+      if (!confirmed) throw Error('분류·비용 포함범위 확인이 필요합니다.');
+      const mode = costMode;
+      const previous = context.finance.cost_assumption;
+      const amount = (key: string, label: string, old?: {value:number;note:string;as_of:string} | null) => {
+        const value = optionalWon(draft.values[key], label), note = draft.values[key + '_source']?.trim();
+        if (value === null || !note) throw Error('금융비용 금액과 가정 출처를 입력하세요.');
+        return {value, note, unit:'KRW' as const, status:'assumed' as const, as_of:old?.value === value && old.note === note ? old.as_of : new Date().toISOString().slice(0,10)};
+      };
+      let assumption: FinanceCostAssumption;
+      if (mode === 'total') assumption = {mode,total:amount('cost_total','금융비용 총액',previous?.mode === 'total' ? previous.total : null)};
+      else if (mode === 'range') {
+        const lower = amount('cost_lower','금융비용 하한',previous?.mode === 'range' ? previous.lower : null), upper = amount('cost_upper','금융비용 상한',previous?.mode === 'range' ? previous.upper : null);
+        if (lower.value > upper.value) throw Error('금융비용 상한은 하한 이상이어야 합니다.');
+        assumption = {mode,lower,upper};
+      } else if (mode === 'monthly') { onOpenCashflow?.(); return; }
+      else assumption = {mode};
+      setError(''); onEdit({...request,finance:{...request.finance,cost_assumption:assumption}}); return;
+    }
     const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy} className="pf-schedule-fields">
-      <section className="pf-schedule-part"><h4>01 <span>사업 일정</span></h4>
+      {view !== 'profit' && <><section className="pf-schedule-part"><h4>01 <span>사업 일정</span></h4>
       <p className="muted">검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다.</p>
       <div className="pf-period-field">
         <div className="pf-period-label"><strong>사업기간</strong><span className="muted">{start && end && start === draft.months[0] && end === draft.months.at(-1) ? draft.months.length + '개월' : '선택 입력'}</span></div>
@@ -592,8 +630,8 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       </section>}
       {!benchmark?.duration && appliedDurationMeta?.adopted_months != null && <section className="pf-duration-card"><strong>참고 공사기간</strong><div className="pf-duration-value">{appliedDurationMeta.adopted_months}<small>개월</small></div></section>}
       </section>
-      <details className="pf-schedule-part pf-schedule-fold" open={draft.payments !== undefined || !!publishedSaleSchedule || undefined}><summary>02 <span>수납·지급 일정</span></summary>
-      <details open={draft.payments !== undefined || !!publishedSaleSchedule || undefined}><summary>일반분양 납부 조건</summary>
+      <section className="pf-schedule-part"><h4>02 <span>수납·지급 일정</span></h4>
+      <div>
         {publishedSaleSchedule && <section aria-label="공고상 일반분양 납부 일정">
           <p><strong>공고상 일반분양 예정 납부 일정</strong> (입주자모집공고 {publishedSaleSchedule.reference_date ?? ''} · 실제 계약일·수납 실적 아님)</p>
           {publishedSaleSchedule.note && <p className="muted">{publishedSaleSchedule.note}</p>}
@@ -627,7 +665,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           </div>)}
           <button type="button" onClick={() => setDraft(d => ({ ...d, payments: [...(d.payments ?? []), { kind: 'deposit', month: '', bps: '' }] }))}>납부 항목 추가</button>
         </>}
-      </details>
+      </div>
       {draft.months.some(m => !context.scenario.periods.includes(m)) && <section aria-label="새 월 빠른 입력">
         <p>추가한 월에 자금 거래와 수납·지급 배분이 없다면 빈칸을 한 번에 0으로 입력할 수 있습니다. 이미 입력한 값과 기존 월은 유지합니다. 입력 후 아래 적용 버튼을 눌러야 계산 조건에 반영됩니다.</p>
         <div className="actions">{draft.months.filter(m => !context.scenario.periods.includes(m)).map(m =>
@@ -636,73 +674,39 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
             setNotice(`${m}의 빈칸 ${filled.count}개에 0을 입력했습니다. 기존 입력은 유지했습니다. 아직 적용하지 않았습니다.`);
           }}>{m} 빈칸 모두 0 입력</button>)}</div>
       </section>}
-      <details><summary>월별 수납·지급 배분</summary>
-        <p>각 항목의 비중 합계를 1로 입력하세요. 0.5는 해당 총액의 50%입니다. 총액·VAT·비용 분류는 변경하지 않습니다. 금액 입력과 달리 아래 값은 원 단위가 아닙니다.</p>
-        <section aria-label="공사비 표준 지급 시뮬레이션 패턴">
-          <p><strong>직접공사비 표준 지급 패턴 (시뮬레이션 가정 · 실측 기성·도급계약 일정 아님)</strong></p>
-          {initialDraft.paymentPattern && (() => {
-            const pa = initialDraft.paymentPattern;
-            return <p role="status">현재 적용된 공사비 지급 배분 분류: <strong>시뮬레이션 가정 (Simulation Assumption)</strong> · {pa.pattern === 'uniform' ? '월별 균등 배분' : '중반 집중 S-커브'} ({pa.constructionStart}~{pa.constructionEnd}, 합계 10,000 bps · 실제 기성 조건 아님)</p>;
-          })()}
-          <p className="muted">착공 월과 공사 완료 월 기준으로 합계 10,000 bps(1.0000)의 지급 비중을 생성합니다. 기존 입력된 지급 비중은 자동 덮어쓰기하지 않습니다.</p>
-          <div className="fields">
-            <label>표준 지급 패턴
-              <select aria-label="공사비 표준 지급 패턴" value={paymentPattern} onChange={e => setPaymentPattern(e.target.value as ConstructionPaymentPattern)}>
-                <option value="uniform">월별 균등 배분 (Uniform)</option>
-                <option value="mid_concentrated">공사 중반 집중 S-커브 (Mid-construction concentrated)</option>
-              </select>
-            </label>
-            <label><input type="checkbox" checked={patternApproved} onChange={e => setPatternApproved(e.target.checked)} /> 위 패턴이 계약상 기성 조건이 아닌 시뮬레이션 가정임을 확인하고 지급 비중에 채웁니다.</label>
-            <button type="button" className="secondary" disabled={!patternApproved} onClick={() => {
-              try {
-                const hasExisting = hasExistingPaymentWeights(context, draft);
-                const allowOverwrite = hasExisting
-                  ? window.confirm('이미 입력되거나 저장된 공사비 지급 비중이 있습니다. 선택한 시뮬레이션 가정 패턴으로 대체할까요?')
-                  : false;
-                if (hasExisting && !allowOverwrite) return;
-                const nextDraft = applyStandardConstructionPaymentPattern(context, draft, paymentPattern, {
-                  approved: patternApproved,
-                  allowOverwrite,
-                });
-                setDraft(nextDraft);
-                setError('');
-                setNotice(`${paymentPattern === 'uniform' ? '월별 균등' : '중반 집중 S-커브'} 시뮬레이션 가정(합계 10,000 bps)을 지급 비중 초안에 채웠습니다. 하단 적용 버튼을 눌러야 계산에 반영됩니다.`);
-              } catch (err) {
-                setError(err instanceof Error ? err.message : '시뮬레이션 지급 패턴을 생성할 수 없습니다.');
-              }
-            }}>시뮬레이션 지급 패턴 적용</button>
-          </div>
-        </section>
-        {allocationRows(context).map(row => <fieldset key={row.key}><legend>{row.label} · 배분 비중</legend><div className="fields">{draft.months.map(m => <label key={m}>{m}{input(`${row.key}.${m}`,`${row.label} ${m} 배분 비중`,'number','0.000001',false)}</label>)}</div></fieldset>)}
-      </details>
-      </details>
-      <details className="pf-schedule-part pf-schedule-fold" open={costMode !== 'unknown' && costMode !== 'excluded' || undefined}><summary>03 <span>금융비용</span></summary>
+      <div className="pf-monthly-allocation">
+        <label>공사비 지급 방식<select value={draft.paymentPattern?.pattern ?? 'manual'} onChange={e => changePattern(e.target.value)}>
+          <option value="manual">직접 입력 / 미설정</option><option value="uniform">균등 배분</option><option value="mid_concentrated">중반 집중 배분</option>
+        </select></label>
+        <p className="muted">검토용 지급 가정입니다. 실제 계약상 기성 조건과 다를 수 있습니다.</p>
+        <h4>월별 수납·지급 배분</h4>
+        <p className="muted">각 항목의 합계는 100%입니다. 미입력은 0으로 처리하지 않습니다.</p>
+        {!draft.months.length ? <p className="muted">사업기간을 입력하면 월별 배분을 설정할 수 있습니다.</p> : <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key}>{row.label} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody></table></div>}
+      </div>
+      </section></>}
+      <section className="pf-schedule-part"><h4>{view === 'profit' ? '금융비용' : '03 자금 조건'}</h4>
       <div className="fields">
-        <label>기초 현금 (원, 선택){input('opening_cash','기초 현금 (원)','number','1',false)}</label>
-        <label>금융비용 입력 방식
-          <select value={costMode} onChange={e => {
-            const costMode = e.target.value as FinanceCostAssumption['mode'];
-            setDraft(d => ({ ...d, costMode }));
-            setConfirmed(false);
-          }}>
+        {view !== 'profit' && <label>기초 현금 (원, 선택){input('opening_cash','기초 현금 (원)','number','1',false)}</label>}
+        {view !== 'cashflow' && <label>금융비용 입력 방식
+          <select value={costMode} onChange={e => setCostMode(e.target.value as FinanceCostAssumption['mode'])}>
             <option value="unknown">미확인</option>
             <option value="excluded">검토 범위에서 제외</option>
             <option value="total">기간 전체 총액 가정</option>
             <option value="range">하한·상한 가정</option>
             <option value="monthly">월별 명시 일정</option>
           </select>
-        </label>
-        {costMode === 'total' && <>
+        </label>}
+        {view !== 'cashflow' && costMode === 'total' && <>
           <label>금융비용 총액 (원){input('cost_total', '금융비용 총액 (원)')}</label>
           <label>총액 가정 출처{input('cost_total_source', '총액 가정 출처', 'text')}</label>
         </>}
-        {costMode === 'range' && <>
+        {view !== 'cashflow' && costMode === 'range' && <>
           <label>금융비용 하한 (원){input('cost_lower', '금융비용 하한 (원)')}</label>
           <label>하한 가정 출처{input('cost_lower_source', '하한 가정 출처', 'text')}</label>
           <label>금융비용 상한 (원){input('cost_upper', '금융비용 상한 (원)')}</label>
           <label>상한 가정 출처{input('cost_upper_source', '상한 가정 출처', 'text')}</label>
         </>}
-        {costMode === 'monthly' && <label>이자 산정 방식
+        {view !== 'profit' && costMode === 'monthly' && <label>이자 산정 방식
           <select aria-label="이자 산정 방식" value={activeMode} onChange={e => {
             const nextMode = e.target.value as 'opening_balance_rate' | 'explicit_schedule';
             if (nextMode === 'opening_balance_rate') return;
@@ -716,17 +720,21 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       </div>
       {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요. 금융비용을 반영한 월별 자금수지는 월별 명시 일정이 필요합니다.</p>}
       {(costMode === 'unknown' || costMode === 'excluded') && <p>일반분양 수입과 직접공사비가 확보되면 금융비용 전 부분 수지를 산정합니다.</p>}
-      {costMode === 'monthly' && <><p>{activeMode === 'opening_balance_rate'
+      {view === 'profit' && costMode === 'monthly' && <button type="button" className="pf-inline-action" onClick={() => { setDraft(initialDraft); onDirtyChange?.(false); onOpenCashflow?.(); }}>자금수지에서 월별 일정 설정 ↗</button>}
+      {view !== 'profit' && costMode !== 'monthly' && <label className="pf-monthly-enable"><input type="checkbox" checked={false} disabled={!draft.months.length} onChange={() => setCostMode('monthly')} /> 월별 이자·수수료 입력 사용 (기존 총액·범위 가정 대체)</label>}
+      {view !== 'profit' && <h4>월별 이자·수수료</h4>}
+      {view !== 'profit' && costMode !== 'monthly' && <p className="muted">{draft.months.length ? '월별 입력을 사용하려면 위 조건을 선택하세요.' : '사업기간을 먼저 입력하세요.'}</p>}
+      {view !== 'profit' && costMode === 'monthly' && <><p>{activeMode === 'opening_balance_rate'
         ? '월초 차입잔액 기준 이자 모드는 제거된 차입·상환 일정에 의존하므로 이자와 차입 후 현금흐름을 산정하지 않습니다. 이자·수수료를 반영하려면 위에서 월별 명시 가정으로 전환해 월별 금액을 입력하세요.'
         : '명시된 월별 이자·수수료와 보유 현금 기준으로 현금흐름을 계산합니다.'}</p>
       <div className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 일정 가정 입력"><table><caption>월별 금융비용 일정 · 모든 금액은 원 (선택)</caption>
         <thead><tr><th scope="col">계산 월</th>{activeFlowFields.map(([key,label]) => <th scope="col" key={key}>{label} (원)</th>)}</tr></thead>
         <tbody>{draft.months.map(m => <tr key={m}><th scope="row">{m}</th>{activeFlowFields.map(([key,label]) => <td key={key}>{input(`${m}.${key}`,`${m} ${label} (원)`,'number','1',false)}</td>)}</tr>)}</tbody></table></div></>}
-      </details>
+      </section>
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">
       <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />기존 수입 분류·금융비 포함 범위·VAT 가정을 유지합니다. 실제 약정 확인은 아닙니다.</label>
-      <button type="submit" className="pf-primary">조건 적용</button>
+      <button type="submit" className="pf-primary" disabled={!dirty || (view === 'profit' && costMode === 'monthly')}>조건 적용</button>
       {error && <p role="alert" className="bad">{error}</p>}
       </div>
     </fieldset>

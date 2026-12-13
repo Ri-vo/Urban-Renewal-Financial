@@ -243,11 +243,18 @@
   gap: 10px;
 }
 
-.peak-app .peak-nl-suggestions > .ax-chip-btn {
-  height: 36px;
-  min-height: 36px;
-  padding: 0 14px;
-  font-size: 14px;
+.peak-app .peak-nl-suggestions > button.ax-chip-btn {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.peak-app .peak-nl-suggestions > button.ax-chip-btn:hover:not(:disabled) {
+  background: var(--selection);
+  border-color: var(--accent);
 }
 
 .peak-app .peak-nl-demo-link {

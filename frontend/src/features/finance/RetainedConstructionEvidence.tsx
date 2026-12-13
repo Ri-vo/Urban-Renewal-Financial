@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { createApiClient } from '../../api';
 import { redevelopmentObservation, type ProjectReview, type RedevelopmentObservation } from '../../contracts';
 import { evidenceUrl } from '../evidence/evidence-reader';
@@ -32,15 +32,14 @@ export function ConstructionObservation({ item }: { item: RedevelopmentObservati
   </p>;
 }
 
-export function RetainedConstructionEvidence({ search, project }: { search?: Search; project?: ProjectReview }) {
+export function RetainedConstructionEvidence({ search, project, inline = false }: { search?: Search; project?: ProjectReview; inline?: boolean }) {
   const [filter, setFilter] = useState('project');
   const [value, setValue] = useState('');
   const [reference, setReference] = useState<Contract[]>();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const items = reference ?? project?.external_evidence?.contracts ?? [];
-  return <details>
-    <summary>보존 시공·도급 공시</summary>
+  const body = <>
     {search && <form onSubmit={async event => {
       event.preventDefault();
       if (!value.trim()) return;
@@ -51,9 +50,9 @@ export function RetainedConstructionEvidence({ search, project }: { search?: Sea
         const reply = await search(filter, value.trim());
         setReference(reply.items);
         setStatus(reply.items.length ? `독립 검색 · 참조 관측 ${reply.items.length}건${reply.truncated ? ' · 검색 조건을 좁혀 주세요.' : ''}`
-          : '해당 범위에서 보존 공시를 찾지 못했습니다.');
+          : '해당 범위에서 도급 공시를 찾지 못했습니다.');
       } catch {
-        setStatus('보존 공시를 불러오지 못했습니다.');
+        setStatus('도급 공시를 불러오지 못했습니다.');
       } finally {
         setBusy(false);
       }
@@ -67,7 +66,7 @@ export function RetainedConstructionEvidence({ search, project }: { search?: Sea
       {reference && project && <button type="button" disabled={busy} onClick={() => { setReference(undefined); setStatus(''); }}>사업지 연결 근거</button>}
     </form>}
     <p role="status">{status || (project?.external_evidence?.contract_state === 'unavailable' ? '도급 공시 연결 근거를 조회할 수 없습니다.'
-      : items.length ? '선택 사업지 연결 근거' : project ? '연결된 보존 도급 공시를 찾지 못했습니다.' : '보존 공시 미조회')}</p>
+      : items.length ? '선택 사업지 연결 근거' : project ? '연결된 도급 공시를 찾지 못했습니다.' : '도급 공시 미조회')}</p>
     {items.map(item => {
       const url = evidenceUrl(item.observation.source_url ?? item.observation.public_disclosure_url);
       const scope = item.observation.scope === 'issuer_reported_order_book_not_full_project_budget'
@@ -87,5 +86,25 @@ export function RetainedConstructionEvidence({ search, project }: { search?: Sea
         })}
       </section>;
     })}
-  </details>;
+  </>;
+  return inline ? <div className="pf-evidence-content">{body}</div> : <details><summary>도급 공시 조회</summary>{body}</details>;
+}
+
+export function ConstructionDisclosureDialog({ search, project, opener, onClose }: { search: Search; project?: ProjectReview; opener: HTMLElement; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const title = useId();
+  useEffect(() => {
+    const node = dialog.current;
+    if (node && !node.open) node.showModal();
+    return () => { node?.close(); if (opener.isConnected) opener.focus(); };
+  }, [opener]);
+  return <dialog ref={dialog} className="pf-evidence-dialog" aria-labelledby={title}
+    onCancel={event => { event.preventDefault(); onClose(); }}>
+    <div className="pf-evidence-heading"><h2 id={title}>도급 공시 조회</h2>
+      <button type="button" className="cv-modal-close" aria-label="닫기" onClick={onClose}>
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <RetainedConstructionEvidence search={search} project={project} inline />
+  </dialog>;
 }

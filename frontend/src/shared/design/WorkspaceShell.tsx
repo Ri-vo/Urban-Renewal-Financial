@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Landing } from '../../features/landing/Landing';
-import { managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, proposalIdFromHash, type WorkspacePage } from './management-model';
+import { axReviewIdFromHash, managementAtlasProjectIdFromHash, managementIdFromHash, pageFromHash, proposalIdFromHash, type WorkspacePage } from './management-model';
 import { useManagementProjects, type ManagementState } from './management-projects';
 export { pages, pageFromHash } from './management-model';
 export type { WorkspacePage } from './management-model';
 const WorkspaceContext = createContext<{
   page: WorkspacePage;
   navigate: (page: WorkspacePage) => void;
+  navigateAxReview: (id: string) => void;
+  axReviewId: string | null;
   management: ManagementState;
   managementProjectId: string | null;
   managementAtlasProjectId: string | null;
@@ -25,6 +27,7 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const [page, setPage] = useState<WorkspacePage>(() => pageFromHash(location.hash) ?? 'landing');
+  const [axReviewId, setAxReviewId] = useState(() => axReviewIdFromHash(location.hash));
   const [managementProjectId, setManagementProjectId] = useState(() => managementIdFromHash(location.hash));
   const [managementAtlasProjectId, setManagementAtlasProjectId] = useState(() => managementAtlasProjectIdFromHash(location.hash));
   const [originProposalId, setOriginProposalId] = useState(() => proposalIdFromHash(location.hash));
@@ -33,14 +36,27 @@ export function WorkspaceShell({
   const acceptedHash = useRef(location.hash);
   function setManagementNavigationGuard(next: (() => boolean) | null) { guard.current = next; }
   function navigate(next: WorkspacePage) {
-    const hash = next === 'landing' ? '#/' : `#/${next}`;
+    const hash = next === 'landing' ? '#/' : next === 'ax-review' ? '#/ax/review' : `#/${next}`;
     if (location.hash !== hash && guard.current && !guard.current()) return;
     acceptedHash.current = hash;
     if (location.hash !== hash) location.hash = hash;
+    setAxReviewId(null);
     setManagementProjectId(null);
     setManagementAtlasProjectId(null);
     setOriginProposalId(null);
     setPage(next);
+  }
+  function navigateAxReview(id: string) {
+    const safeId = /^[A-Za-z0-9_-]{1,128}$/.test(id) ? id : 'default';
+    const hash = `#/ax/review/${safeId}`;
+    if (location.hash !== hash && guard.current && !guard.current()) return;
+    acceptedHash.current = hash;
+    if (location.hash !== hash) location.hash = hash;
+    setAxReviewId(safeId);
+    setManagementProjectId(null);
+    setManagementAtlasProjectId(null);
+    setOriginProposalId(null);
+    setPage('ax-review');
   }
   useEffect(() => {
     function changed() {
@@ -52,6 +68,7 @@ export function WorkspaceShell({
       const next = pageFromHash(location.hash) ?? (location.hash.startsWith('#/') ? 'landing' : null);
       if (next) {
         setPage(next);
+        setAxReviewId(axReviewIdFromHash(location.hash));
         setManagementProjectId(managementIdFromHash(location.hash));
         setManagementAtlasProjectId(managementAtlasProjectIdFromHash(location.hash));
         setOriginProposalId(proposalIdFromHash(location.hash));
@@ -72,7 +89,8 @@ export function WorkspaceShell({
       finance: '사업수지·자금',
       reverse: '사업수지·자금',
       decision: '판단 보고서',
-      manage: '사업관리'
+      manage: '사업관리',
+      'ax-review': '사업 검토'
     }[page]}`;
     if (location.hash.startsWith('#/')) {
       const heading = document.querySelector<HTMLElement>('[data-workspace-page]:not([hidden]) h1');
@@ -88,6 +106,8 @@ export function WorkspaceShell({
   return <WorkspaceContext value={{
     page,
     navigate,
+    navigateAxReview,
+    axReviewId,
     management, managementProjectId, managementAtlasProjectId, originProposalId, reloadManagement, setManagementNavigationGuard
   }}>
     <div className="peak-app" onClick={event => {
@@ -114,7 +134,7 @@ export function WorkspaceShell({
     }}>
       <a className="peak-skip" href={page === 'landing' ? '#landing-main' : '#workspace-main'}>본문으로 바로가기</a>
       {page === 'landing' && <Landing />}
-      <div className="peak-workspace" hidden={page === 'landing'}>
+      <div className="peak-workspace" data-workspace-route={page} hidden={page === 'landing'}>
         <header className="peak-topbar">
           <a className="peak-logo" href="#/" aria-label="peak 소개로 이동"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a>
           <nav aria-label="peak 작업 흐름">

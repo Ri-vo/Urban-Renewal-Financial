@@ -347,3 +347,33 @@
 .peak-app .pf-evidence-content>form>button{justify-self:start}
 .peak-app .pf-evidence-content p{margin:0;overflow-wrap:anywhere;font-size:13px}
 @media(max-width:520px){.peak-app .pf-evidence-content>form{grid-template-columns:1fr}}
+
+/* Finance stress test: compact conditions and independent result surface. */
+.peak-app .pf-stress-heading h3{font-size:22px;line-height:30px;margin:0 0 4px}
+.peak-app .pf-stress-heading p{color:var(--muted);font-size:14px;margin:0}
+.peak-app .pf-stress-layout{display:grid;grid-template-columns:minmax(0, 0.85fr) minmax(0,1.3fr);gap:16px;align-items:start}
+.peak-app .pf-stress-settings,.peak-app .pf-stress-results{padding:18px;min-width:0;border-radius:12px}
+.peak-app .pf-stress-layout section>h3{font-size:16px;line-height:24px;margin:0 0 14px}
+.peak-app .pf-stress-settings fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px}
+.peak-app .pf-stress-mode-label,.peak-app .pf-stress-field{font-size:13px;color:var(--muted)}
+.peak-app .pf-stress-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--surface-alt);border-radius:8px;padding:4px;margin-top:-8px}
+.peak-app .pf-stress-modes button{border:0;background:transparent;box-shadow:none;font-size:13px;padding:6px 4px;min-width:0;height:auto;min-height:34px;white-space:normal;color:var(--muted)}
+.peak-app .pf-stress-modes button[aria-pressed=true]{background:var(--surface);color:var(--ink);font-weight:700;box-shadow:0 1px 3px #26251e15}
+.peak-app .pf-stress-modes button:hover:not(:disabled){background:var(--surface);color:var(--ink)}
+.peak-app .pf-stress-field{display:grid;gap:5px;min-width:0}
+.peak-app .pf-stress-number{display:flex;align-items:center;gap:8px;border:1px solid var(--control-line);border-radius:8px;padding:4px 10px;background:var(--surface)}
+.peak-app .pf-stress-number input{border:0;background:transparent;padding:4px 0;min-width:0;width:100%;font-size:18px;font-weight:650;box-shadow:none}
+.peak-app .pf-stress-number:focus-within{outline:2px solid var(--focus);outline-offset:1px}
+.peak-app .pf-stress-number>span{flex:none}
+.peak-app .pf-stress-schedule{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.peak-app .pf-stress-check{display:flex;align-items:flex-start;gap:8px;font-size:13px}
+.peak-app .pf-stress-check input{flex:none;width:16px;height:16px;margin:2px 0 0}
+.peak-app .pf-stress-field input[type=month]{width:100%;min-width:0}
+.peak-app .pf-stress-actions{display:grid;gap:8px;margin-top:16px}
+.peak-app .pf-stress-actions .pf-primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.peak-app .pf-stress-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:30px 16px;min-height:190px;background:var(--surface-alt);border-radius:8px}
+.peak-app .pf-stress-empty svg{color:var(--muted)}
+.peak-app .pf-stress-empty p{font-size:13px;color:var(--muted);margin:0;max-width:420px}
+.peak-app .pf-stress-empty button.cv-link-button{height:auto;min-height:28px;padding:2px 4px;font-size:13px;border:0;background:transparent}
+.peak-app .pf-stress-results .cv-surface{max-width:100%;min-width:0}
+@media(max-width:900px){.peak-app .pf-stress-layout{grid-template-columns:minmax(0,1fr)}}

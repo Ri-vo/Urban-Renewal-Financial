@@ -411,9 +411,9 @@ function LiquidityOverview({ current, baseline }: {current:readonly BalancePerio
   return <section className="pf-liquidity-overview" aria-label="자금부족 핵심 지표"><header><strong>자금부족 핵심 지표</strong><small>월말 미충당 부족액 기준 · 전체 사업기간</small></header><div className="pf-liquidity-grid">{rows.map(([label,value,base])=><div key={label}><small>{label}</small><strong>{value}</strong>{label==="최대 자금부족액"&&c.peak&&<span>발생 월 {c.peak}</span>}{base!==null&&<span>기준안 {base}</span>}</div>)}</div></section>;
 }
 
-export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel }: {
+export function Finance({ session, historicalSession = null, stress = { state: 'idle', reply: null }, onStress = () => {}, onStressCheck = () => {}, stressCanCheck = false, stressEnabled = false, baselineRunId = null, mode = 'all', onStressView, onComparisonView, baselineSession = null, onScheduleEdit, onOpenInput, calculationBlockReason, calculationLabel, onOpenBaseline }: {
   calculationBlockReason?: string; calculationLabel?: string;
-  historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void;
+  historicalSession?: Session | null; baselineSession?: Session | null; onScheduleEdit?: () => void; onOpenInput?: (place: string) => void; mode?: 'all' | 'summary' | 'cashflow' | 'stress' | 'hidden'; onStressView?: () => void; onComparisonView?: () => void; onOpenBaseline?: () => void;
   session: Session | null; stress?: StressState; onStress?: (terms: StressTerms) => void;
   onStressCheck?: () => void; stressCanCheck?: boolean; stressEnabled?: boolean; baselineRunId?: string | null;
 }) {
@@ -441,10 +441,10 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     ? draftLineSchema.safeParse(currentDraft.lines).data : undefined;
 
   const stressSection = <section hidden={mode !== "stress" && mode !== "all"} id="finance-scenario" aria-labelledby="finance-scenario-title" className="cv-stack" style={{ gap: 16, paddingTop: 16 }}>
-    <div className="cv-head" style={{ gap: 6 }}><span className="cv-eyebrow">금융 조건 비교</span><h3 id="finance-scenario-title" className="cv-evidence-title">기본 조건과 스트레스 조건 비교하기</h3>
-      <p className="cv-muted" style={{ margin: 0, maxWidth: 640 }}>세대수·면적을 바꾸는 기준안과 수정안 비교와 다릅니다<br />같은 사업지와 같은 개발안 물량에서 분양가·공사비·일정만 바꿉니다</p></div>
+    <div className="pf-stress-heading"><h3 id="finance-scenario-title">스트레스 테스트</h3>
+      <p>공사비 상승과 분양대금 수납 지연에 따른 사업수지 변화를 분석합니다.</p></div>
     <StressControls key={session ? JSON.stringify([session.session_id, session.event_version, session.view.revision, session.view.request_sequence, session.view.snapshot_id, session.view.mapping, session.view.result?.binding]) : 'none'} session={session} value={stress} execute={onStress} check={onStressCheck}
-      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} />
+      canCheck={stressCanCheck} enabled={stressEnabled} baselineRunId={baselineRunId} onOpenBaseline={onOpenBaseline} />
   </section>;
 
   const partialStressRows = (['direct_construction', 'revenue', 'scoped_margin_before_finance', 'pre_financing_max_cash_shortfall', 'maximum_cash_deficit'] as const)

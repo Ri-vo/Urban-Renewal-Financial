@@ -263,3 +263,13 @@
 .peak-app .pf-scenario-content .run-validity dl>div { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:14px; background:#f5f4f1; border-radius:6px; }
 .peak-app .pf-scenario-content .run-validity dd { margin:0; font-weight:600; font-size:14px; }
 .peak-app .pf-scenario-content .pf-compare-execute { width:100%; margin-top:10px; }
+
+/* Keep the input evidence and missing-item actions on separate rows. */
+.peak-app .cv-finance-inputs .pf-construction-provenance { display:block; float:none; width:100%; clear:both; margin:10px 0; }
+.peak-app .cv-finance-inputs .pf-provenance-compact { padding:6px 0 2px 12px; overflow-wrap:anywhere; font-size:12px; line-height:1.6; }
+.peak-app .cv-finance-inputs .pf-provenance-compact p { margin:2px 0; }
+.peak-app .cv-finance-inputs .pf-inline-confirm { clear:both; width:100%; box-sizing:border-box; }
+.peak-app .pf-awaiting-results { padding:16px; }
+.peak-app .pf-awaiting-results h3 { margin:0; font-size:16px; }
+.peak-app .pf-awaiting-body { display:grid; justify-items:center; gap:8px; padding:36px 12px; text-align:center; }
+.peak-app .pf-awaiting-body p { margin:0; font-size:12px; }

@@ -11,7 +11,7 @@ import type { BenchmarkRecommendation } from './construction-benchmark-contract'
 import { priceAdoptionFor } from './price-adoption';
 
 const formatBaseline = (value: number | string | null | undefined) => value == null ? '미확인' : groupNumber(value);
-function ConditionRow({ label, baseline, value, children }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode }) {
+export function ConditionRow({ label, baseline, value, children }: { label: string; baseline: number | string | null | undefined; value: number | string | null | undefined; children: ReactNode }) {
   const [draft, setDraft] = useState(value == null ? '' : String(value));
   const valid = draft !== '' && baseline != null && Number.isFinite(Number(draft)) && Number.isFinite(Number(baseline));
   const change = valid ? Number(draft) - Number(baseline) : null;
@@ -23,7 +23,7 @@ function ConditionRow({ label, baseline, value, children }: { label: string; bas
     <div className="pf-condition-edit">{children}{draft === '' && <small className="pf-input-required">미입력</small>}{valid && label.includes('원/세대') && <small className="pf-input-unit">{(Number(draft)/1e8).toLocaleString('ko-KR',{maximumFractionDigits: 8})}억원/세대</small>}</div><span className={`pf-condition-delta${change ? ' changed' : ''}`}>{delta}</span>
   </div>;
 }
-const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준안</span><span>대안</span><span>증감</span></div>;
+export const ConditionHead = () => <div className="pf-condition-head"><span>항목 / 단위</span><span>기준안</span><span>대안</span><span>증감</span></div>;
 
 const integer = z.int().nonnegative();
 const decimal = z.union([z.string(), z.number()]).nullable();
@@ -117,7 +117,7 @@ function constructionProvenanceSummary(
   return { kindLabel: '직접 입력', sourceLabel: asOf || '직접 입력' };
 }
 
-function constructionEvidenceView(request: ReviewRequest) {
+export function constructionEvidenceView(request: ReviewRequest) {
   const appliedCost = projectFinance.safeParse(request).data?.scenario.construction_rate_krw_m2 ?? null;
   const p33Total = request.p33_construction_total as { value?: string | number; status?: string } | null | undefined;
   const explicitCost = !!p33Total;
@@ -129,7 +129,7 @@ function constructionEvidenceView(request: ReviewRequest) {
   return { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance };
 }
 
-function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
+export function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
   const { p33Total, explicitCost, provenance } = constructionEvidenceView(request);
   return <section className="pf-construction-provenance" aria-label={label}>
         <p className="muted" style={{ margin: 0 }}><strong>{label}</strong> · {provenance.kindLabel}</p>

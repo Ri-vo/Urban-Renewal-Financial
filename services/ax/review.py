@@ -877,6 +877,10 @@ def task_tables(task):
                     'duration_population_not_linked': '기존 공사기간 벤치마크의 적격 표본 연결이 확인되지 않았습니다.',
                     'direct_contract_not_benchmark': '개별 도급 관측치는 비교 모집단이 아닙니다.',
                     'target_total_gfa_missing': '대상 사업의 총연면적을 확인해야 합니다.',
+                    'benchmark_cohort_not_linked': '기존 벤치마크의 적격 모집단을 확인할 수 없습니다.',
+                    'benchmark_cohort_members_missing_or_incompatible': '표본 누락 또는 산정 기준 불일치로 재산정할 수 없습니다.',
+                    'benchmark_cohort_after_reference_date': '검토 기준일에 해당 모집단을 사용할 수 없습니다.',
+                    'project_identity_conflict': '대상 사업의 식별 관계를 확인해야 합니다.',
                 }.get(reason, reason)
                 stats = [dict(label='표본 수', original=selection.get('original_sample_count'),
                               recalculated=selection.get('filtered_sample_count'), unit='건')]

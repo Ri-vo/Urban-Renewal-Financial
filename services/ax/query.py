@@ -57,7 +57,7 @@ construction_duration, interest_rate, finance_cost, schedule, development_scale,
 or the explicit development/economic field name (including goal, search_bounds,
 allowed_variables and alternatives); use unknown if unsure. Use total_units for
 총세대수 and assumed_total_gfa_m2 for a specified total gross floor area (연면적). Ordinary requested analysis
-purposes are not input conditions. For cohort re-selection preserve each filter as kind=explicit\nwith its field name from cohort_filters (recent_years, date_from, date_to, province, district,\nproject_type, contract_regime, gfa_min_m2, gfa_max_m2, gfa_deviation_percent, exclude_samples,\npercentile_min, percentile_max); keep all filters for one cohort in one task. Unsupported\nfilter dimensions must be retained, not silently dropped.
+purposes are not input conditions. For cohort re-selection preserve each filter as kind=explicit\nwith its field name from cohort_filters (recent_years, date_from, date_to, province, district,\nproject_type, contract_regime, gfa_min_m2, gfa_max_m2, gfa_deviation_percent, exclude_samples,\npercentile_min, percentile_max); keep all filters for one cohort in one task. Unsupported\nfilter dimensions must be retained, not silently dropped. Quote each numeric condition with its unit, date with year/month/day, and both range endpoints with the original separator; use the same full range quote for both bound fields.
 The optional context identifies retained results. Only quote text from the current request.
 depends_on means the task needs a prior task's actual result, not simply a shared topic.
 Do not split one preview into several tasks merely because it returns several metrics.
@@ -211,6 +211,111 @@ def _schema_value(value, schema):
     return True
 
 
+# Deliberately bounded quote verification, not a second natural-language router.
+_COHORT_CATEGORY_ALIASES = {
+    'project_type': {
+        'redevelopment': ('재개발', 'redevelopment'),
+        'reconstruction': ('재건축', 'reconstruction'),
+        'small_scale': ('소규모', '가로주택', 'small_scale'),
+        'urban_env_residential': ('도시정비형', '도시환경정비', 'urban_env_residential'),
+    },
+    'contract_regime': {
+        'new_2024_2026': ('신규 계약', '최초 계약', '신규계약', '최초계약', 'new_2024_2026'),
+        'amended_legacy_2024_2026': ('구계약 변경', '기존 계약 변경', '변경 계약', '변경계약',
+                                    'amended_legacy_2024_2026'),
+    },
+    'province': {
+        '서울특별시': ('서울특별시', '서울'), '경기도': ('경기도', '경기'),
+        '인천광역시': ('인천광역시', '인천'), '부산광역시': ('부산광역시', '부산'),
+        '대구광역시': ('대구광역시', '대구'), '대전광역시': ('대전광역시', '대전'),
+        '전북특별자치도': ('전북특별자치도', '전북', '전라북도'),
+        '충청북도': ('충청북도', '충북'),
+    },
+}
+_COHORT_AREA = r'(?<![0-9.,])([0-9]+(?:,[0-9]{3})*(?:\.[0-9]+)?)\s*(만|천)?'
+_COHORT_DATE = r'(?<!\d)(\d{4})\s*(?:[-./]|년)\s*(\d{1,2})\s*(?:[-./]|월)\s*(\d{1,2})(?:\s*일)?(?!\d)'
+
+
+def _cohort_quote_matches(field, quote, filters):
+    """True = verified, False = conflicting, None = not independently verifiable."""
+    value = filters[field]
+    if field == 'exclude_samples':
+        # The retained selector is checked against the original message and exact
+        # cohort membership separately; preserve the existing clarification path.
+        return True
+    if field in ('recent_years', 'gfa_deviation_percent', 'percentile_min', 'percentile_max'):
+        pattern = r'([0-9]+)\s*(?:년|years?\b)' if field == 'recent_years' else r'([0-9]+(?:\.[0-9]+)?)\s*%'
+        numbers = re.findall(pattern, quote, re.IGNORECASE)
+        if len(numbers) != 1:
+            return None
+        expected = Decimal(numbers[0])
+        if field.startswith('percentile_'):
+            top = bool(re.search(r'상위|\btop\b', quote, re.IGNORECASE))
+            bottom = bool(re.search(r'하위|\bbottom\b', quote, re.IGNORECASE))
+            if top == bottom:
+                return None
+            if top and field != 'percentile_min' or bottom and field != 'percentile_max':
+                return False
+            if top:
+                expected = 100 - expected
+        return Decimal(value) == expected
+    if field.startswith('date_') or field in ('gfa_min_m2', 'gfa_max_m2'):
+        is_date = field.startswith('date_')
+        low, high = ('date_from', 'date_to') if is_date else ('gfa_min_m2', 'gfa_max_m2')
+        if is_date:
+            from datetime import date
+            try:
+                values = [date(int(y), int(m), int(d)).isoformat()
+                          for y, m, d in re.findall(_COHORT_DATE, quote)]
+            except ValueError:
+                return None
+            convert = str
+        else:
+            if not re.search(r'㎡|m²|m2', quote, re.IGNORECASE):
+                return None
+            # Ignore the 2 in the literal m2, not a third area endpoint.
+            matches = re.findall(_COHORT_AREA, re.sub(r'm2', '㎡', quote, flags=re.IGNORECASE))
+            if len(matches) == 2 and not matches[0][1] and matches[1][1]:
+                # 10~20만㎡ is a shared magnitude; do not apply it to an
+                # explicitly unit-qualified first endpoint.
+                if re.search(r'(?:㎡|m²|m2)\s*(?:~|～|–|—|부터|에서)', quote, re.IGNORECASE):
+                    return None
+                matches[0] = (matches[0][0], matches[1][1])
+            values = [Decimal(n.replace(',', '')) * {'': 1, '만': 10000, '천': 1000}[scale]
+                      for n, scale in matches]
+            convert = Decimal
+        if len(values) == 2:
+            if not re.search(r'~|～|–|—|부터|에서|\bto\b|\s-\s', quote, re.IGNORECASE):
+                return None
+            return (low in filters and high in filters and values[0] <= values[1]
+                    and convert(filters[low]) == values[0] and convert(filters[high]) == values[1])
+        if len(values) != 1:
+            return None
+        lower = bool(re.search(r'이상|이후|부터|최소|at least|from\b', quote, re.IGNORECASE))
+        upper = bool(re.search(r'이하|이전|까지|최대|at most|through\b|until\b', quote, re.IGNORECASE))
+        if lower and upper or re.search(r'미만|초과|\bbefore\b|\bafter\b', quote, re.IGNORECASE):
+            return None
+        if lower and field != low or upper and field != high:
+            return False
+        return convert(value) == values[0]
+    aliases = _COHORT_CATEGORY_ALIASES.get(field)
+    if aliases:
+        # Prefer specific labels (e.g. 도시정비형 재개발, 소규모 재건축)
+        # over their generic subtype words when both appear in the same quote.
+        matched = {key for key, names in aliases.items() if any(name in quote for name in names)}
+        if field == 'project_type':
+            if 'small_scale' in matched or 'urban_env_residential' in matched:
+                matched -= {'redevelopment', 'reconstruction'}
+        if len(matched) == 1:
+            return value in matched
+        if matched:
+            return None
+    if field in ('province', 'district'):
+        # Exact official names remain valid even outside the current retained cohort.
+        return True if value in quote else None
+    return None
+
+
 def _validate_route(raw, q, conditions, message, evidence_fields):
     if (not isinstance(raw, dict) or set(raw) != {'query_id', 'disposition', 'intent_json', 'clarification'}
             or raw['query_id'] != q['id'] or raw['disposition'] not in tuple(DISPOSITIONS)
@@ -310,15 +415,12 @@ def _validate_route(raw, q, conditions, message, evidence_fields):
                 filters = intent['cohort_filters']
                 if field not in filters:
                     return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
-                quote = c['quote']
-                if field in ('recent_years', 'gfa_deviation_percent', 'percentile_min', 'percentile_max'):
-                    numbers = re.findall(r'[0-9]+(?:\.[0-9]+)?', quote)
-                    if len(numbers) == 1:
-                        expected = Decimal(numbers[0])
-                        if field == 'percentile_min' and re.search(r'상위|top', quote, re.IGNORECASE):
-                            expected = 100 - expected
-                        if Decimal(filters[field]) != expected:
-                            raise _bad()
+                matches = _cohort_quote_matches(field, c['quote'], filters)
+                if matches is False:
+                    raise _bad()
+                if matches is None:
+                    return dict(disposition='ambiguous', reason='cohort_filter_quote_not_verifiable',
+                                clarification='비교 조건의 날짜·범위 또는 정확한 명칭을 다시 지정해 주세요.')
                 continue
             if path in ('review', 'comparables', 'evidence'):
                 return dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')

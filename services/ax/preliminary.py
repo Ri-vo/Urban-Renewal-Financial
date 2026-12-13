@@ -43,8 +43,9 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
         except ValueError as error:
             selection = dict(status='unsupported', reason=str(error))
         state = selection['status']
-        status = ('supported' if state == 'reference_only' else 'partial' if state == 'insufficient_data'
-                  else 'needs_clarification' if state == 'needs_clarification' else 'unsupported')
+        status = {'reference_only': 'supported', 'insufficient_data': 'partial',
+                  'needs_clarification': 'needs_clarification', 'unsupported': 'unsupported',
+                  'unavailable': 'blocked'}[state]
         return dict(path='comparables', operation='cohort_reselection', status=status, operation_id=operation_id,
                     outcomes={purpose: state}, binding=dict(session_id=envelope['session_id'],
                     event_version=envelope['event_version']), purposes={purpose: dict(cohort_reselection=selection)},

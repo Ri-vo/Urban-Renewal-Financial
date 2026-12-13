@@ -97,7 +97,7 @@ def reselect(cohort, filters, *, as_of, target_gfa=None):
                   cohort_ref=deepcopy(cohort.get('cohort_ref')),
                   original_sample_count=cohort.get('sample_count'), filtered_sample_count=None,
                   observations=[], exclusions=[], original_statistics=None, recalculated_statistics=None,
-                  unit='KRW/m2', vat_basis=cohort.get('vat_basis'), area_basis=cohort.get('area_basis'),
+                  unit=None, vat_basis=cohort.get('vat_basis'), area_basis=cohort.get('area_basis'),
                   reference_month=cohort.get('reference_month'),
                   reference_index_value=cohort.get('reference_index_value'),
                   original_benchmark_p50_krw_m2=cohort.get('p50_krw_m2'),
@@ -122,6 +122,7 @@ def reselect(cohort, filters, *, as_of, target_gfa=None):
         compatible = False
     if not compatible or not rows:
         return dict(result, reason='benchmark_cohort_members_missing_or_incompatible')
+    result['unit'] = 'KRW/m2'
     result['original_statistics'] = statistics(rows)
     selected_ids = set()
     for selector in filters.get('exclude_samples', []):
@@ -194,13 +195,14 @@ def select_for_view(view, purpose, filters):
     if ((view.get('source') or {}).get('project_review') or {}).get('identity_conflict'):
         return dict(status='unavailable', reason='project_identity_conflict', applied_filters=filters)
     if purpose != 'construction_cost':
-        return dict(status='unavailable', reason='duration_population_not_linked', applied_filters=filters)
+        return dict(status='unsupported', reason='duration_population_not_linked', applied_filters=filters)
     recommendation = recommend_for_session(view)
     inputs = recommendation['inputs_used']
     as_of = view['request']['plan']['reference_date']
     cohort = benchmark_cohort(recommendation['cost'], inputs, as_of, reference())
     result = reselect(cohort, filters, as_of=as_of, target_gfa=inputs.get('total_gfa_m2'))
     result['original_benchmark'] = deepcopy(recommendation['cost'])
-    result['adjustment_basis'] = 'KICT residential CCI, adjusted to retained reference month'
-    result['reference_index_series'] = recommendation['cost'].get('reference_index_series')
+    if result.get('original_statistics') is not None:
+        result['adjustment_basis'] = 'KICT residential CCI, adjusted to retained reference month'
+        result['reference_index_series'] = recommendation['cost'].get('reference_index_series')
     return result

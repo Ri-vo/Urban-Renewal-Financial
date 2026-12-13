@@ -708,12 +708,7 @@ export function computeEvidenceCategories({
         : 'missing',
     });
 
-    const mStatus = project.assessment?.market?.status;
-    categories.push({
-      id: 'market',
-      label: '시장 자료',
-      availability: mStatus === 'queryable' ? 'reference' : mStatus === 'unavailable' ? 'unavailable' : 'missing',
-    });
+
   }
 
   if (hasFields || (regionalPermitted && project?.regional_evidence) || project?.basic_information) {

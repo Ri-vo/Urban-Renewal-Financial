@@ -229,7 +229,10 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     <div className="ax-layout" data-mode={layout}>
       <AxConversationPane state={state} workspaceMode={layout} activeArtifact={null}
         onSendMessage={message => void executeAxTurn(id, message, question?.query_id)}
-        busy={state.busy} inputBlocked={state.stale} discovery={!state.loadTarget}
+        busy={state.busy} inputBlocked={state.stale || (!state.loadTarget && state.globalMode !== 'discover')}
+        discovery={state.globalMode === 'discover'}
+        inputBlockedNote={!state.loadTarget && state.globalMode !== 'discover'
+          ? '이 결과에서 추가 자연어 검토는 지원하지 않습니다. 업무 홈에서 새 검토를 시작하세요.' : undefined}
         clarification={question?.clarification ? {
           question: question.clarification, onDismiss: () => dismissAxQuestion(id, question.query_id),
         } : undefined}

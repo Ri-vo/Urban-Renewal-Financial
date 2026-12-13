@@ -1,4 +1,4 @@
-"""Focused C+ regressions; model and executor calls are mocked."""
+"""Focused C+ regressions for the simplified query module; model calls are mocked."""
 import pytest
 
 from tests.test_bf1_rebinding import call, server
@@ -8,30 +8,36 @@ from services.x1_consumer.sessions import SessionError
 
 
 def plan(message):
-    return dict(objective='review', conditions=[], queries=[
-        dict(id='q1', query='공사비 비교', source_quotes=['공사비 비교'], condition_refs=[], depends_on=[]),
-        dict(id='q2', query='레시피', source_quotes=['레시피'], condition_refs=[], depends_on=[]),
-        dict(id='q3', query='위험', source_quotes=['위험'], condition_refs=[], depends_on=['q1']),
+    return dict(tasks=[
+        dict(id='q1', task='공사비 비교', source_quotes=['공사비 비교'], conditions=[], depends_on=[]),
+        dict(id='q2', task='레시피', source_quotes=['레시피'], conditions=[], depends_on=[]),
+        dict(id='q3', task='위험', source_quotes=['위험'], conditions=[], depends_on=['q1']),
     ])
 
 
-def route(qid, disposition, intent=''):
-    return dict(query_id=qid, disposition=disposition, intent_json=intent, clarification='')
+def route_resp(disposition, intent=None, clarification=''):
+    return dict(disposition=disposition, intent=intent, clarification=clarification)
 
 
-def test_repair_only_missing_route(monkeypatch):
+def test_individual_task_routing_and_direct_json(monkeypatch):
     message = '공사비 비교 레시피 위험'
     calls = []
+    responses = [
+        dict(disposition='routable', path='comparables', result_scope=None, clarification=''),
+        dict(purposes=['construction_cost']),
+        dict(disposition='out_of_scope', path=None, result_scope=None, clarification=''),
+        dict(disposition='routable', path='diagnose', result_scope=None, clarification=''),
+    ]
+
     def generate(*args, **kwargs):
         calls.append(args)
-        if len(calls) == 1:
-            return dict(routes=[route('q1', 'routable', '{"path":"comparables","purposes":["construction_cost"]}'),
-                                route('q2', 'out_of_scope')])
-        return dict(routes=[route('q3', 'routable', '{"path":"diagnose"}')])
+        return responses[len(calls) - 1]
+
     monkeypatch.setattr(query, 'generate_json', generate)
     routes = query.route_queries(message, query.validate_decomposition(plan(message), message),
                                  set(), float('inf'))
-    assert len(calls) == 2
+    assert len(calls) == 4
+    assert routes['q1']['intent'] == {'path': 'comparables', 'purposes': ['construction_cost']}
     assert routes['q2']['disposition'] == 'out_of_scope'
     assert routes['q3']['intent'] == {'path': 'diagnose'}
 
@@ -39,20 +45,37 @@ def test_repair_only_missing_route(monkeypatch):
 def test_cycle_and_unquoted_source_rejected():
     message = '공사비 비교 레시피 위험'
     p = plan(message)
-    p['queries'][0]['depends_on'] = ['q3']
+    p['tasks'][0]['depends_on'] = ['q3']
     with pytest.raises(SessionError):
         query.validate_decomposition(p, message)
     p = plan(message)
-    p['queries'][0]['source_quotes'] = ['not in original']
+    p['tasks'][0]['source_quotes'] = ['not in original']
+    with pytest.raises(SessionError):
+        query.validate_decomposition(p, message)
+    p = plan(message)
+    p['tasks'][0]['conditions'] = ['not in original']
     with pytest.raises(SessionError):
         query.validate_decomposition(p, message)
 
 
 def test_fixed_condition_missing_rejected():
-    q = dict(id='q1')
-    c = dict(kind='fixed', field='sale_price')
+    q = dict(id='q1', conditions=['일반분양가는 현재 그대로 두고'])
     with pytest.raises(SessionError):
-        query._validate_route(route('q1', 'routable', '{"path":"diagnose"}'), q, [c], '', set())
+        query._validate_route(route_resp('routable', {'path': 'diagnose'}), q, q['conditions'], '', set())
+
+
+def test_fixed_value_binding_verified():
+    q = dict(id='q1', conditions=['일반분양 576세대를 고정'])
+    ok = query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'fixed_values': {'general_sale_units': 576}}),
+        q, q['conditions'], '', set(),
+    )
+    assert ok['disposition'] == 'routable'
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'fixed_values': {'general_sale_units': 500}}),
+            q, q['conditions'], '', set(),
+        )
 
 
 def test_independent_result_and_dependency_block(monkeypatch):
@@ -65,6 +88,7 @@ def test_independent_result_and_dependency_block(monkeypatch):
         'q3': dict(disposition='routable', intent={'path': 'diagnose'}),
     })
     envelope = dict(session_id='s', event_version=1, view={})
+
     class Store:
         def ax_review_context(self, original, token):
             assert original == envelope and token is None
@@ -74,11 +98,14 @@ def test_independent_result_and_dependency_block(monkeypatch):
 
         def check_review_binding(self, original):
             assert original == envelope
+
     calls = []
+
     def execute(*args, **kwargs):
         calls.append(args[3])
         assert kwargs['from_message'] is True
         return dict(status='supported')
+
     result = controller.execute_composite(Store(), envelope, 'op', message, execute)
     assert calls == [{'path': 'comparables', 'purposes': ['construction_cost']}]
     assert [item['status'] for item in result['results']] == ['supported', 'out_of_scope', 'blocked']
@@ -86,11 +113,15 @@ def test_independent_result_and_dependency_block(monkeypatch):
 
 
 def test_explicit_cost_omission_rejected():
-    q = dict(id='q1')
-    c = dict(kind='explicit', field='construction_cost', quote='공사비 100억')
+    q = dict(id='q1', conditions=['공사비 100억'])
     with pytest.raises(SessionError):
-        query._validate_route(route('q1', 'routable', '{"path":"diagnose"}'), q, [c], '', set())
+        query._validate_route(route_resp('routable', {'path': 'diagnose'}), q, q['conditions'], '', set())
 
+
+def test_unsupported_explicit_condition_blocks_default_execution():
+    q = dict(id='q1', conditions=['법인세율 25% 조건'])
+    res = query._validate_route(route_resp('routable', {'path': 'diagnose'}), q, q['conditions'], '', set())
+    assert res == dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
 
 
 def test_bound_structured_review_over_http(server):
@@ -107,29 +138,209 @@ def test_bound_structured_review_over_http(server):
     assert call(server, path, dict(body, expected_review=dict(binding, event_version=99)), status=409) == 'risk_baseline_changed'
 
 
-def test_explicit_sqm_price_is_not_a_fixed_value_and_rejects_another_amount():
-    from services.ax.query import structured_route, validate_decomposition
-
+def test_explicit_sqm_price_verifies_exact_amount():
     quote = '㎡당 공사비를 260만원으로 바꿨을 때'
-    task = dict(id='q1', query=quote, source_quotes=[quote], condition_refs=['c1'], depends_on=[])
-    condition = dict(id='c1', kind='fixed_value', field='construction_cost', quote=quote)
-    data = validate_decomposition(dict(objective=quote, conditions=[condition], queries=[task]), quote)
-    assert data['conditions'][0]['kind'] == 'explicit'
+    task = dict(id='q1', query=quote, source_quotes=[quote], conditions=[quote], depends_on=[])
     for rate, expected in [('2600000', 'routable'), ('260000', 'failed')]:
-        route = structured_route(dict(path='diagnose', construction_rate_krw_m2=rate), task,
-                                 data['conditions'], quote, set())
+        route = query.structured_route(dict(path='diagnose', construction_rate_krw_m2=rate), task,
+                                       task['conditions'], quote, set())
         assert route['disposition'] == expected
 
 
 def test_preliminary_binds_total_units_and_stated_area_to_the_existing_fields():
-    from services.ax.query import structured_route
-
-    conditions = [
-        dict(kind='fixed', field='housing_units', quote='총세대수를 그대로 두고'),
-        dict(kind='explicit', field='development_scale', quote='연면적 145000㎡'),
-    ]
+    conditions = ['총세대수를 그대로 두고', '연면적 145000㎡']
     for area, expected in [('145000', 'routable'), ('140000', 'failed')]:
-        route = structured_route(dict(path='preliminary', fixed=['total_units'],
-                                     conditions=dict(assumed_total_gfa_m2=area)),
-                                 dict(id='q1'), conditions, '', set())
+        route = query.structured_route(dict(path='preliminary', fixed=['total_units'],
+                                            conditions=dict(assumed_total_gfa_m2=area)),
+                                       dict(id='q1'), conditions, '', set())
         assert route['disposition'] == expected
+
+
+def test_clarification_extracts_only_selector_and_preserves_confirmed_intent(monkeypatch):
+    old_intent = {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed_values': {'general_sale_units': 576}}
+    task = dict(id='q1', query='59A 가격 변경', source_quotes=['가격 9.5억'],
+                conditions=['일반분양 576세대 고정'], depends_on=[])
+    pending = dict(query_id='q1', path='diagnose', status='needs_clarification',
+                   reason='ax_price_row_ambiguous', clarification='검토할 주택형과 층을 지정해 주세요.')
+
+    monkeypatch.setattr(query, 'generate_json', lambda *a, **kw: dict(
+        disposition='resolved', housing_type='59A', floor='2', price_row_id=None, clarification='',
+    ))
+    resolved = query.resolve_clarification('59A 2층으로 해 줘', pending, old_intent, task,
+                                           '가격 9.5억\nClarification answer: 59A 2층으로 해 줘', set())
+    assert resolved['disposition'] == 'routable'
+    assert resolved['intent'] == {
+        'path': 'diagnose',
+        'sale_price_krw': '950000000',
+        'fixed_values': {'general_sale_units': 576},
+        'housing_type': '59A',
+        'floor': '2',
+    }
+
+
+def test_c1_fixed_condition_omitted_from_decomposition_is_caught_via_source_quotes():
+    q = dict(
+        id='q1',
+        source_quotes=['일반분양가는 현재 그대로 두고 ㎡당 공사비를 260만원으로 바꿔 줘'],
+        conditions=['㎡당 공사비를 260만원으로'],
+    )
+    # Missing fixed=['sale_price'] must be rejected even though decomposition omitted it from conditions.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'}),
+            q, q['conditions'], '', set(),
+        )
+    ok = query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000', 'fixed': ['sale_price']}),
+        q, q['conditions'], '', set(),
+    )
+    assert ok['disposition'] == 'routable'
+
+
+def test_c2_unverified_condition_blocked_even_with_other_valid_param():
+    q = dict(id='q1', conditions=['㎡당 공사비를 260만원으로', '법인세율 25% 적용'])
+    res = query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'}),
+        q, q['conditions'], '', set(),
+    )
+    assert res == dict(disposition='unsupported', reason='explicit_condition_binding_not_supported')
+
+    # Legitimate goal condition alongside a valid parameter still passes.
+    q_goal = dict(id='q1', conditions=['㎡당 공사비를 260만원으로', '공사비 충당률 100% 이상'])
+    ok = query._validate_route(
+        route_resp('routable', {
+            'path': 'diagnose',
+            'construction_rate_krw_m2': '2600000',
+            'goal': {'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                     'value': {'numerator': '1', 'denominator': '1'}},
+        }),
+        q_goal, q_goal['conditions'], '', set(),
+    )
+    assert ok['disposition'] == 'routable'
+
+
+def test_c3_numerical_value_verification_for_units_ratios_and_krw():
+    # Dwelling count mismatch rejected; exact match accepted.
+    q_units = dict(id='q1', conditions=['총세대수를 1,000세대로'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'preliminary', 'conditions': {'total_units': 900}}),
+            q_units, q_units['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'preliminary', 'conditions': {'total_units': 1000}}),
+        q_units, q_units['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    # FAR percent mismatch rejected; exact match accepted.
+    q_far = dict(id='q1', conditions=['용적률 280%로 변경'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'preliminary', 'conditions': {'assumed_far_percent': '250'}}),
+            q_far, q_far['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'preliminary', 'conditions': {'assumed_far_percent': '280'}}),
+        q_far, q_far['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    # Total construction cost and sale price mismatch rejected; exact match accepted.
+    q_cost = dict(id='q1', conditions=['총 공사비 4,000억원'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'construction_total_krw': '350000000000'}),
+            q_cost, q_cost['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'construction_total_krw': '400000000000'}),
+        q_cost, q_cost['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+    q_price = dict(id='q1', conditions=['일반분양가를 9억 5천만원으로 변경'])
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'housing_type': 'S60', 'sale_price_krw': '900000000'}),
+            q_price, q_price['conditions'], '', set(),
+        )
+    assert query._validate_route(
+        route_resp('routable', {'path': 'diagnose', 'housing_type': 'S60', 'sale_price_krw': '950000000'}),
+        q_price, q_price['conditions'], '', set(),
+    )['disposition'] == 'routable'
+
+
+def test_c4_implicit_active_alternative_skips_index_extraction(monkeypatch):
+    calls = []
+
+    def generate(*args, **kwargs):
+        calls.append(args)
+        return dict(disposition='routable', path='diagnose', result_scope='alternative', clarification='')
+
+    monkeypatch.setattr(query, 'generate_json', generate)
+    task = dict(id='q1', query='방금 검토한 대안의 위험과 조합 부담 조회',
+                source_quotes=['방금 검토한 대안의 위험과 조합 부담을 다시 보여 줘'],
+                conditions=[], depends_on=[])
+    routed = query.route_task(task['source_quotes'][0], task, set())
+    assert len(calls) == 1
+    assert routed == dict(disposition='routable', intent={'path': 'diagnose', 'result_scope': 'alternative'})
+
+    # Invalid explicit alternative_index=0 is still rejected (never normalized).
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'diagnose', 'result_scope': 'alternative', 'alternative_index': 0}),
+            task, [], '', set(),
+        )
+
+
+def test_c5_deterministic_binding_of_simple_fixed_condition_without_overriding_conflicts(monkeypatch):
+    responses = [
+        dict(disposition='routable', path='diagnose', result_scope=None, clarification=''),
+        dict(sale_price_krw='950000000'),
+    ]
+    idx = {'i': 0}
+
+    def generate(*args, **kwargs):
+        out = responses[idx['i']]
+        idx['i'] += 1
+        return out
+
+    monkeypatch.setattr(query, 'generate_json', generate)
+    task = dict(
+        id='q1',
+        query='일반분양가 변경 및 공사비 유지 검토',
+        source_quotes=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고 경제성 검토해 줘'],
+        conditions=['일반분양가를 9억 5천만원으로 변경', '공사비는 그대로 두고'],
+        depends_on=[],
+    )
+    routed = query.route_task(task['source_quotes'][0], task, set())
+    # Bound fixed=['construction_cost'] deterministically, then asks for missing housing_type.
+    assert routed['disposition'] == 'ambiguous'
+    assert routed['reason'] == 'ax_housing_type_required'
+    assert routed['intent'] == {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed': ['construction_cost']}
+
+    # Compound condition string combining explicit sale price change + fixed construction cost.
+    compound_task = dict(
+        id='q1',
+        query='일반분양가 변경 검토',
+        source_quotes=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고 경제성 검토해 줘'],
+        conditions=['일반분양가를 9억 5천만원으로 변경하고 공사비는 그대로 두고'],
+        depends_on=[],
+    )
+    bound = query._bind_simple_fixed(
+        {'path': 'diagnose', 'sale_price_krw': '950000000'},
+        compound_task['conditions'],
+        compound_task['source_quotes'],
+    )
+    assert bound == {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed': ['construction_cost']}
+    validated = query._validate_route(
+        route_resp('routable', bound), compound_task, compound_task['conditions'], '', set(),
+    )
+    assert validated['disposition'] == 'ambiguous'
+    assert validated['reason'] == 'ax_housing_type_required'
+
+    # Conflicting explicit construction cost must NOT be silently fixed.
+    conflicting = query._bind_simple_fixed(
+        {'path': 'diagnose', 'construction_rate_krw_m2': '2600000'},
+        ['공사비는 그대로 두고'],
+        ['공사비는 그대로 두고 ㎡당 260만원으로 바꿔 줘'],
+    )
+    assert 'fixed' not in conflicting

@@ -11,7 +11,8 @@ from .diagnose import diagnose
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .preliminary import comparison_result
-from .query import TIME_BUDGET, decompose, route_queries, structured_queries, structured_route
+from .query import (TIME_BUDGET, decompose, has_explicit_economic_condition,
+                    resolve_clarification, route_queries, structured_queries, structured_route)
 from .review import DETAIL_TABLES, economic_scenarios, select_report, task_tables, update_composite_review
 
 from .workflow import ECONOMIC_INPUTS
@@ -240,7 +241,7 @@ def route_context(prior):
                                for index, (_, _, row, ref) in enumerate(
                                    alternative_options(prior.get('alternatives', [])), 1)],
         alternative_failure=prior.get('alternative_failure'),
-        previous_conditions=prior['decomposition']['conditions'],
+        previous_conditions=[c for q in prior['decomposition']['queries'] for c in q.get('conditions', [])],
         previous_tasks=[dict(query_id=item['query_id'], path=item.get('path'), status=item['status'])
                         for item in prior['results'].values()],
         sections=[dict(id=section['id'], table_ids=section['table_ids'])
@@ -275,6 +276,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         todo = [q for q in decomposition['queries'] if q['id'] == answer_to]
         if not todo:
             raise SessionError('ax_invalid_clarification_reference', 409)
+        raw_answer = message
         if structured:
             intents = {answer_to: answer_intent}
             message = previous['message']
@@ -284,13 +286,17 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             raise SessionError('ax_clarification_limit', 422)
     store.check_review_binding(envelope)
     if structured:
-        conditions = {condition['id']: condition for condition in decomposition['conditions']}
         routed = {q['id']: structured_route(intents[q['id']], q,
-                  [conditions[ref] for ref in q['condition_refs']], message, EVIDENCE) for q in todo}
+                  q.get('conditions', []), message, EVIDENCE) for q in todo}
+    elif answer_to and pending.get('path') and (routes.get(answer_to) or {}).get('intent'):
+        routed = {answer_to: resolve_clarification(
+            raw_answer, pending, routes[answer_to]['intent'], todo[0], message, EVIDENCE,
+            context=route_context(prior))}
     else:
         routed = route_queries(message, dict(decomposition, queries=todo), EVIDENCE, deadline,
                                context=route_context(prior),
-                               clarification=pending.get('clarification') if answer_to else None)
+                               clarification=pending.get('clarification') if answer_to else None,
+                               answer=raw_answer if answer_to else None)
     if answer_to and routed[answer_to]['disposition'] == 'failed':
         raise SessionError('ax_clarification_not_resolved', 422)
     if answer_to and pending.get('path') and routed[answer_to]['disposition'] == 'routable':
@@ -306,16 +312,11 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             raise SessionError('ax_clarification_selector_required', 422)
     routes.update(routed)
     selected = {q['id'] for q in todo}
-    comparison_tasks = [q for q in todo if not q['depends_on'] and not q['condition_refs']
+    comparison_tasks = [q for q in todo if not q['depends_on'] and not q.get('conditions')
                         and routes[q['id']].get('intent', {}).get('path') == 'comparables']
     comparison_ids = {q['id'] for q in comparison_tasks}
     # A failed combined call gets the same per-task budget as normal execution.
     comparison_batch = None
-    explicit_economic_fields = {'construction_cost', 'construction_total_krw', 'construction_rate_krw_m2',
-                                'sale_price', 'sale_price_krw', 'interest_rate', 'finance_cost',
-                                'construction_duration', 'schedule', 'alternatives'}
-    economic_condition_ids = {condition['id'] for condition in decomposition['conditions']
-                              if condition['kind'] == 'explicit' and condition['field'] in explicit_economic_fields}
     changed = []
     report_candidates = []
     report_baselines = []
@@ -328,7 +329,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             continue
         route = routes[qid]
         item = dict(query_id=qid, query=q['query'], source_quotes=q['source_quotes'], depends_on=q['depends_on'],
-                    condition_refs=q['condition_refs'])
+                    conditions=q.get('conditions', []))
         disposition = route['disposition']
         routed_intent = route.get('intent') or {}
         if (routed_intent.get('path') in ('diagnose', 'adjust')
@@ -340,11 +341,13 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             # Preserve the requested path even if its execution budget is exhausted.
             item['path'] = routed_intent['path']
         elif (disposition in ('ambiguous', 'failed', 'blocked', 'unsupported')
-                and economic_condition_ids.intersection(q['condition_refs'])):
+                and has_explicit_economic_condition(q)):
             # No executor was confirmed, but this explicit economic change is unresolved.
             item['economic_change_requested'] = True
         if disposition != 'routable':
             item.update(status='needs_clarification' if disposition == 'ambiguous' else disposition)
+            if route.get('path'):
+                item['path'] = route['path']
             if route.get('reason'):
                 item['reason'] = route['reason']
             if disposition == 'ambiguous':
@@ -436,7 +439,8 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                         'supported' if all(x['status'] == 'supported' for x in results.values()) else 'partial'),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                              revision=view.get('revision'), source_snapshot=view.get('snapshot_id')),
-                objective=decomposition['objective'], conditions=decomposition['conditions'],
+                objective=decomposition.get('objective') or message,
+                conditions=[c for q in decomposition['queries'] for c in q.get('conditions', [])],
                 alternative_context=dict(active_index=next((i for i, option in enumerate(
                     alternative_options(alternatives), 1) if option[3] == active_alternative), None),
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),

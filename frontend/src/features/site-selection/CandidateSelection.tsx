@@ -428,7 +428,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
       <section className="atlas-results-pane" aria-labelledby="atlas-candidates" data-collapsed={discoveryCollapsed || undefined}>
         <div className="atlas-discovery-heading">
           <div className="atlas-results-heading">
-            <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록·지도</h1>
+            <h1 id="atlas-candidates" ref={discoveryHeading} tabIndex={-1}>후보 목록</h1>
             {!discoveryCollapsed && section === 'discovery' && !managementProjectId && <StageHelp />}
           </div>
           <button type="button" className="cv-link-button atlas-discovery-toggle" aria-expanded={!discoveryCollapsed}

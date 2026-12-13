@@ -278,6 +278,7 @@ export function ScenarioComparison({
   const isPartialComparison = !!comparable && (
     Object.values(comparable.metrics).some(m => !!m && m.reason !== null) || comparable.periods.length === 0
   );
+  const hasCashflowComparison = !!(comparable && comparable.periods.length > 0 && a && b && a.periods.length > 0 && b.periods.length > 0);
   const monthlySuppressionReason = comparable && comparable.periods.length === 0
     ? comparable.metrics.closing_cash.reason
     : null;
@@ -448,7 +449,7 @@ export function ScenarioComparison({
 
       {comparable && (
         <>
-          <div className="pf-cmp-visual-grid">
+          <div className={`pf-cmp-visual-grid${hasCashflowComparison ? "" : " is-cashflow-unavailable"}`}>
             <section className="pf-cmp-card" aria-label="사업수지 비교">
               <div className="pf-cmp-section-head">
                 <h3>사업수지 비교</h3>
@@ -484,17 +485,19 @@ export function ScenarioComparison({
             </section>
 
             <section className="pf-cmp-card pf-cmp-cashflow-panel" aria-label="자금수지 비교">
-              {comparable.periods.length > 0 && a && b && a.periods.length > 0 && b.periods.length > 0 ? (
+              {hasCashflowComparison && a && b ? (
                 <CashFlowChart title="자금수지 비교" label="대안" periods={b.periods} reference={{ label: '기준안', periods: a.periods }} />
               ) : (
                 <div className="pf-cmp-cashflow-empty">
-                  <h3>자금수지 비교</h3>
-                  <p className="muted">
-                    {monthlySuppressionReason === 'incompatible_periods' ? '사업기간 불일치로 월별 비교 제외'
-                      : monthlySuppressionReason === 'baseline_period_unknown' ? '기준안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
-                      : monthlySuppressionReason === 'alternative_period_unknown' ? '대안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
-                      : '월별 자금수지 비교를 표시하려면 기준안과 대안 모두 월별 수납·지급·금융 일정이 산정되어야 합니다.'}
-                  </p>
+                  <div>
+                    <h3>자금수지 비교</h3>
+                    <p className="muted">
+                      {monthlySuppressionReason === 'incompatible_periods' ? '사업기간 불일치'
+                        : monthlySuppressionReason === 'baseline_period_unknown' ? '기준안 사업기간 미확인'
+                        : monthlySuppressionReason === 'alternative_period_unknown' ? '대안 사업기간 미확인'
+                        : '기준안·대안 월별 수납·지급·금융 일정 산정 필요'}
+                    </p>
+                  </div>
                   {onOpenCashflow && <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지 조건 확인 →</button>}
                 </div>
               )}

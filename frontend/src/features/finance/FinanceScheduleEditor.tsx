@@ -661,9 +661,9 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy} className="pf-schedule-fields">
-      {view !== 'profit' && <><section className="pf-schedule-part"><h4 className="pf-section-heading"><span>사업 일정</span><RegulationTooltip label="안내" description="검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다." footnote={null} /></h4>
+      {view !== 'profit' && <><section className="pf-schedule-part">
       <div className="pf-period-field">
-        <div className="pf-period-label"><strong>사업기간</strong>{start && end && start === draft.months[0] && end === draft.months.at(-1) && <span className="muted">{draft.months.length}개월</span>}</div>
+        <div className="pf-period-label"><strong>사업기간</strong><span>{start && end && start === draft.months[0] && end === draft.months.at(-1) && <span className="muted">{draft.months.length}개월 · </span>}<RegulationTooltip label="안내" description="검토용 일정입니다. 빈칸은 미확인으로 유지하며 기간 밖의 월은 적용 시 제외됩니다." footnote={null} /></span></div>
         <div className="pf-period-range">
           <input type="month" aria-label="사업 시작 월" value={start} onChange={e => {
             const value = e.target.value; changeHorizon(value, end);

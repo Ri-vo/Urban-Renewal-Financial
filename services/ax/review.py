@@ -918,6 +918,8 @@ def extension_tables(result, add):
         boundary = '조건부 가상 검토 · 법적 적격성 미평가 · 전문가 확인 필요 · 적용 보류(OFF/HOLD) · 순경제적 편익 미산정'
         table('exception_assumptions', '조건부 개발 대안의 요청 조건', [
             *(dict(label=key, value=value) for key, value in assumptions['conditions'].items()),
+            *(dict(label=f'고정 조건: {key}', value=(assumptions.get('fixed_values') or {}).get(key, '기준안 유지'))
+              for key in dict.fromkeys([*(assumptions.get('fixed') or []), *(assumptions.get('fixed_values') or {})])),
             dict(label='예외 가정 근거', value=assumptions['exception_basis']),
             dict(label='추가 확인 입력', value=result['missing_inputs']),
         ], ' '.join(filter(None, (boundary, result['saleable_inference_guard']))), label='조건', value='값')

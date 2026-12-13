@@ -415,4 +415,19 @@ export function hasValidPreFinancingBaseline(session: Session | null): boolean {
     && typeof scoped.scoped_metrics.scoped_margin_before_finance === 'number';
 }
 
-export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, semanticDisplayResult, hasValidPreFinancingBaseline, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };
+/** A partial run may establish a comparison baseline if the server can compare at least one summary metric. */
+export function hasComparableBaseline(session: Session | null): boolean {
+  const full = currentResult(session);
+  const scoped = currentScopedResult(session);
+  const keys = ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_before_finance',
+    'scoped_margin_after_finance', 'additional_funding_required', 'remaining_funds',
+    'pre_financing_max_cash_shortfall', 'closing_cash', 'maximum_cash_deficit'] as const;
+  const metrics = scoped?.scoped_metrics;
+  if (metrics && keys.some(key => Number.isSafeInteger((metrics as Record<string, unknown>)[key]))) return true;
+  if (!full) return false;
+  const values = { ...full.economics, pre_financing_max_cash_shortfall: full.pre_financing_summary?.maximum_cash_shortfall,
+    closing_cash: full.closing_cash, maximum_cash_deficit: full.maximum_cash_deficit };
+  return keys.some(key => Number.isSafeInteger((values as Record<string, unknown>)[key]));
+}
+
+export const reviewState = { claim, financeSupport, canCalculate, currentResult, currentScopedResult, semanticDisplayResult, hasValidPreFinancingBaseline, hasComparableBaseline, currentComparison, regulatoryEvaluations, saveInputs, restoreInputs, readInputs, keepsStoredVersion };

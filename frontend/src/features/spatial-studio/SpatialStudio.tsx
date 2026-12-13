@@ -144,6 +144,28 @@ export function SpatialStudio({
     };
   });
   const [initialDraft] = useState(draft);
+  const memberTouched = useRef(false);
+  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' }>();
+  useEffect(() => {
+    if (locked || applying || financeDraftDirty || base.member !== '' || draft.member !== '' ||
+        memberTouched.current || !screening.permitted || !project?.regional_evidence) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ session_id: session.session_id, event_version: String(session.event_version) });
+    const schema = z.object({ member: z.object({
+      value: z.number().int().nonnegative(), kind: z.enum(['existing', 'planned']),
+    }).nullable() });
+    void fetch('/api/review/member-preview?' + query, { signal: controller.signal })
+      .then(async response => response.ok ? schema.parse(await response.json()).member : null)
+      .then(member => {
+        if (!member || controller.signal.aborted || memberTouched.current) return;
+        memberTouched.current = true;
+        setMemberSuggestion(member);
+        setDraft(prev => prev.member !== '' ? prev : { ...prev, member: String(member.value) });
+      })
+      .catch(() => { /* An unavailable suggestion leaves the field unknown. */ });
+    return () => controller.abort();
+  }, [locked, applying, financeDraftDirty, base.member, draft.member, screening.permitted,
+    project?.regional_evidence, session.session_id, session.event_version]);
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
   const [automaticSiteArea, setAutomaticSiteArea] = useState<string>();
   const siteAreaTouched = useRef(false);
@@ -383,7 +405,10 @@ export function SpatialStudio({
     JSON.stringify(draft.products.map(row => row.units)) !== JSON.stringify(base.products.map(row => row.units));
   const liveSale = saleEdited ? generalSaleLiveCount : summaryGeneralSale;
   const totalEdited = allocationEdited && liveTotalUnits !== summaryTotalUnits;
-  const memberReference = draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
+  const memberReference = memberSuggestion && draft.member === String(memberSuggestion.value) &&
+    !base.member
+    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정 · 적용 시 사용자 가정' : '공개 계획 참고 · 적용 시 사용자 가정'
+    : draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
     ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
       : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined
     : undefined;
@@ -1189,7 +1214,7 @@ export function SpatialStudio({
             generalSale: '0',
           })
         }
-        onMemberChange={member => patch({ member })}
+        onMemberChange={member => { memberTouched.current = true; setMemberSuggestion(undefined); patch({ member }); }}
         onRentalChange={rental => patch({ rental })}
       />
 

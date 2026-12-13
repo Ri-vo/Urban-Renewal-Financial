@@ -840,19 +840,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           <button type="button" className="pf-inline-action" aria-expanded={showAllocationTable} onClick={() => setShowAllocationTable(v => !v)}>{showAllocationTable ? '직접 입력 닫기' : '직접 입력 ↗'}</button>
         </div>
         {!showAllocationTable && <p className="muted">{draft.payments === undefined ? '수납' : '상가 수납'} {draft.months.length ? allocationTotal('receipt') : '미확인'} · 공사비 지급 {draft.months.length ? allocationTotal('payment') : '미확인'}</p>}
-        {showAllocationTable && <><div className="pf-field-with-help">
-          <span className="muted">각 합계 100% <RegulationTooltip label="안내" description="빈칸은 미확인입니다. 0으로 간주하지 않습니다." footnote={null} /></span>
-          {draft.months.some(m => !context.scenario.periods.includes(m)) && <button type="button" className="pf-inline-action" title="새로 추가한 월의 수납·지급 및 금융비용 빈칸만 0으로 입력합니다. 기존 입력값은 유지됩니다." onClick={() => {
-            if (!window.confirm('신규 월의 수납·지급 및 금융비용 빈칸을 0으로 입력할까요? 기존 입력값은 유지됩니다.')) return;
-            let next = draft, count = 0;
-            for (const m of draft.months.filter(m => !context.scenario.periods.includes(m))) {
-              const filled = fillNewMonthBlanks(context, next, m);
-              next = filled.draft; count += filled.count;
-            }
-            setDraft(next); setError('');
-            setNotice(`신규 월 빈칸 ${count}개에 0을 입력했습니다. 조건 적용 후 반영됩니다.`);
-          }}>신규 월 빈칸 0 입력</button>}
-        </div>
+        {showAllocationTable && <>
         {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table pf-allocation-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key} scope="col">{row.key === 'receipt' ? (draft.payments === undefined ? '분양대금 수납' : '상가 수납') : '공사비 지급'} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody><tfoot><tr><th scope="row">합계</th>{allocationRows(context).map(row => <td key={row.key}>{allocationTotal(row.key)}</td>)}</tr></tfoot></table></div>}</>}
       </div>
       </section></>}

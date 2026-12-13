@@ -12,6 +12,7 @@ let demo: AxReviewState | null = null;
 export interface LiveAxReview extends AxReviewState {
   kind: 'live';
   loadTarget?: () => Promise<AxSessionTarget>;
+  globalMode?: 'discover' | 'compare_projects' | 'reassess';
   session?: Session;
   execution?: AxExecution;
   alternative?: Session;
@@ -57,6 +58,7 @@ export function startAxReview(site: AxSiteSelection, prompt: string, key: string
 export function startGlobalAxReview(site: AxSiteSelection | null, message: string, global: AxGlobalQuery) {
   const id = crypto.randomUUID();
   publish({ id, kind: 'live', site, initialPrompt: message, workspace: null, turns: [],
+    globalMode: 'intent' in global ? global.intent.path : 'discover',
     pending: { message, global }, busy: false });
   return id;
 }
@@ -110,7 +112,10 @@ export async function executeGlobalAxTurn(id: string, message: string, query: Ax
     const standalone = [...(state.standalone ?? []), {
       id: result.operation_id, query: message, tables: result.tables, prior: false,
     }].slice(-12);
-    const response = turn('peak', statusLabels[result.status]);
+    const response: AxConversationTurn = {
+      ...turn('peak', statusLabels[result.status]),
+      ...(result.reason ? { boundaryNote: `처리 제한 사유: ${result.reason}` } : {}),
+    };
     publish({ ...next, busy: false, standalone, turns: [...turns, response] });
   } catch (error) {
     const problem = error instanceof ApiError && (error.kind === 'binding_mismatch' || error.status === 404)
@@ -123,7 +128,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
   const state = live.get(id);
   if (!state || state.busy || (state.stale && !recover) || (answerTo && !state.execution?.context_ref)) return;
   if (!state.loadTarget) {
-    if (message.trim()) await executeGlobalAxTurn(id, message, { message });
+    if (state.globalMode === 'discover' && message.trim()) await executeGlobalAxTurn(id, message, { message });
     return;
   }
   const turns = message.trim() ? [...state.turns, turn('user', message)] : state.turns;

@@ -5,6 +5,7 @@ import { Button } from '../../previews/evidence-and-claims/primitives';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
 import { GroupedNumberInput, rawNumber, numericValid, groupNumber } from './GroupedNumberInput';
 import { validFootprint } from '../spatial-studio/studio-model';
+import { developmentDraft, farSubtotalAssumption } from '../spatial-studio/development-draft';
 import { applyConstructionRateInput } from './construction-input';
 import type { BenchmarkRecommendation } from './construction-benchmark-contract';
 import { priceAdoptionFor } from './price-adoption';
@@ -165,6 +166,9 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
   const observedGfa = (plan.areas?.observed_total_gfa_m2 ?? plan.areas?.assumed_total_gfa_m2) as string | null | undefined;
   const missingBasisArea = !explicitCost && plan.construction_basis === 'explicit' && !plan.construction_basis_area_m2;
   const missingTotalGfaForBasis = !explicitCost && plan.construction_basis === 'total_gfa_m2' && !observedGfa;
+  const lowerBoundGfa = !explicitCost && plan.construction_basis === 'total_gfa_m2' &&
+    plan.areas?.observed_total_gfa_m2 == null && plan.areas?.assumed_total_gfa_m2 != null &&
+    farSubtotalAssumption(developmentDraft(request)) === String(plan.areas.assumed_total_gfa_m2);
   const baseConstruction = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.construction;
   const constructionVatUnknown = !baseConstruction?.vat_basis || baseConstruction.vat_basis === 'unknown';
   const existingFinanceScope = (request.semantic_scope as { cost_finance?: { construction?: { includes_finance?: unknown } } } | undefined)?.cost_finance?.construction?.includes_finance;
@@ -223,6 +227,9 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
             {benchmarkCostLabel(benchmark.cost.selected_key, 'p50', benchmark.cost.classification)} 적용 ({groupNumber(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡)
           </Button>
         )}
+      </div>}
+      {lowerBoundGfa && <div className="pf-inline-confirm" aria-label="총연면적 하한 가정">
+        <p className="muted">총연면적 {groupNumber(observedGfa ?? '')}㎡는 하한 가정입니다. 미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다. <a className="cv-link-button" href="#/spatial">면적 확인 →</a></p>
       </div>}
       {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
         <strong><RegulationTooltip label="총연면적 미입력" description="총연면적은 각 층의 바닥면적 합계입니다. 현재 공사비 단가를 곱해 직접공사비를 산정하는 데 필요합니다." footnote={null} emphasis /></strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit', font: 'inherit', fontWeight: 600, padding: '8px 12px' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>

@@ -70,6 +70,68 @@ def parse_stage_groups(raw_value):
             groups.append(token)
     return groups
 
+
+PROJECT_TYPE_GROUPS = (
+    ('redevelopment', '재개발'),
+    ('reconstruction', '재건축'),
+    ('residential_env', '주거환경개선'),
+    ('small_scale', '소규모정비'),
+    ('urban_env', '도시환경정비'),
+)
+PROJECT_TYPE_GROUP_IDS = frozenset(group_id for group_id, _ in PROJECT_TYPE_GROUPS)
+PROJECT_TYPE_GROUP_ALIASES = {
+    '재개발': 'redevelopment',
+    '재개발사업': 'redevelopment',
+    'redevelopment': 'redevelopment',
+    '재건축': 'reconstruction',
+    '재건축사업': 'reconstruction',
+    'reconstruction': 'reconstruction',
+    'residential_env': 'residential_env',
+    '소규모정비': 'small_scale',
+    '소규모주택정비': 'small_scale',
+    'small_scale': 'small_scale',
+    '도시환경정비': 'urban_env',
+    '도시환경정비사업': 'urban_env',
+    'urban_env': 'urban_env',
+}
+
+
+def normalize_project_type_group(value):
+    """Map raw national/regional project-type strings into canonical redevelopment groups."""
+    raw = (value or '').strip()
+    if not raw or raw in _MISSING_STAGE_TOKENS:
+        return None
+    cleaned = re.sub(r'^\s*\d+\s*[).:\-]?\s*', '', raw)
+    compact = re.sub(r'\s+', '', cleaned)
+    if not compact:
+        return None
+    if any(token in compact for token in ('소규모', '가로주택', '자율주택')):
+        return 'small_scale'
+    if '도시환경' in compact:
+        return 'urban_env'
+    if '주거환경' in compact:
+        return 'residential_env'
+    if '재건축' in compact:
+        return 'reconstruction'
+    if '재개발' in compact:
+        return 'redevelopment'
+    return None
+
+
+def parse_project_type_groups(raw_value):
+    if not raw_value:
+        return []
+    groups = []
+    for item in raw_value.split(','):
+        token = item.strip()
+        if not token:
+            continue
+        if token not in PROJECT_TYPE_GROUP_IDS:
+            raise ValueError('invalid_catalog_query')
+        if token not in groups:
+            groups.append(token)
+    return groups
+
 ROOT = Path(__file__).resolve().parents[2] / 'experiments' / 'r6-nationwide-catalog'
 SPEC = importlib.util.spec_from_file_location('r6_catalog_validate', ROOT / 'validate.py')
 R6 = importlib.util.module_from_spec(SPEC)
@@ -132,14 +194,114 @@ def filter_options(rows):
     }
 
 
+HOUSEHOLD_SORTS = frozenset({'default', 'households_desc', 'households_asc'})
+
+
+def interpret_catalog_households(national_households, regional_payloads=None):
+    """Interpret planned households by reusing existing national and regional contracts.
+
+    Preserves observed, assumed, missing, and conflicting distinctions without
+    introducing an independent AX-specific normalization.
+    """
+    from .project_review import regional_assumptions
+
+    observed_sources = []
+    assumed_sources = []
+    conflicting_sources = []
+    if type(national_households) is int and national_households > 0:
+        observed_sources.append(dict(source='national', value=national_households, semantic='planned_households'))
+    for payload in regional_payloads or ():
+        if not isinstance(payload, dict):
+            continue
+        fields = payload.get('fields') or {}
+        hh_field = fields.get('households') if isinstance(fields, dict) else None
+        assumed = regional_assumptions(payload) if isinstance(hh_field, dict) else {}
+        if 'total_units' in assumed:
+            observed_sources.append(dict(
+                source='regional',
+                record_id=payload.get('record_id'),
+                value=assumed['total_units']['value'],
+                semantic=hh_field.get('semantic'),
+                evidence_id=assumed['total_units']['evidence_id'],
+            ))
+        elif isinstance(hh_field, dict):
+            status = hh_field.get('status')
+            if status == 'assumed':
+                assumed_sources.append(dict(
+                    source='regional',
+                    record_id=payload.get('record_id'),
+                    value=hh_field.get('value'),
+                    semantic=hh_field.get('semantic'),
+                ))
+            elif status == 'conflicting':
+                conflicting_sources.append(dict(
+                    source='regional',
+                    record_id=payload.get('record_id'),
+                    value=hh_field.get('value'),
+                    semantic=hh_field.get('semantic'),
+                ))
+    distinct_observed = sorted({item['value'] for item in observed_sources})
+    if len(distinct_observed) > 1 or conflicting_sources:
+        return dict(
+            status='conflicting',
+            value=None,
+            conflict_values=distinct_observed,
+            sources=observed_sources + conflicting_sources,
+        )
+    if len(distinct_observed) == 1:
+        return dict(
+            status='observed',
+            value=distinct_observed[0],
+            sources=observed_sources,
+        )
+    if assumed_sources:
+        return dict(
+            status='assumed',
+            value=None,
+            sources=assumed_sources,
+        )
+    return dict(status='missing', value=None, sources=[])
+
+
+def parse_household_query(values):
+    min_raw = values.get('min_households') or ''
+    max_raw = values.get('max_households') or ''
+    sort_raw = values.get('sort') or 'default'
+    if sort_raw not in HOUSEHOLD_SORTS:
+        raise ValueError('invalid_catalog_query')
+    min_val = int(min_raw) if min_raw else None
+    max_val = int(max_raw) if max_raw else None
+    if (min_val is not None and min_val < 0) or (max_val is not None and max_val < 0):
+        raise ValueError('invalid_catalog_query')
+    if min_val is not None and max_val is not None and min_val > max_val:
+        raise ValueError('invalid_catalog_query')
+    return min_val, max_val, sort_raw
+
+
+def household_matches_range(evidence, min_households, max_households):
+    if min_households is None and max_households is None:
+        return True
+    if not isinstance(evidence, dict) or evidence.get('status') != 'observed':
+        return False
+    value = evidence.get('value')
+    if type(value) is not int:
+        return False
+    if min_households is not None and value < min_households:
+        return False
+    if max_households is not None and value > max_households:
+        return False
+    return True
+
+
 def search(query, *, today=None):
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
-    allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
-               'location', 'review', 'eligible_ids', 'check_ids'}
-    limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
+    allowed = {'q', 'province', 'city', 'type', 'type_groups', 'stage', 'stage_groups', 'page', 'page_size',
+               'include_filters', 'edition', 'location', 'review', 'eligible_ids', 'check_ids',
+               'min_households', 'max_households', 'sort'}
+    limits = {'edition': 200, 'stage_groups': 300, 'type_groups': 200, 'eligible_ids': 10000, 'check_ids': 10000}
     if set(params) - allowed or any(len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
         raise ValueError('invalid_catalog_query')
     values = {k: v[0].strip() for k, v in params.items()}
@@ -155,6 +317,8 @@ def search(query, *, today=None):
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
         stage_groups = set(parse_stage_groups(values.get('stage_groups')))
+        type_groups = set(parse_project_type_groups(values.get('type_groups')))
+        min_households, max_households, sort_mode = parse_household_query(values)
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
     manifest, source, records = _source_catalog()
@@ -178,6 +342,8 @@ def search(query, *, today=None):
             return False
         if stage_groups and normalize_stage_group(row[fields[3]]) not in stage_groups:
             return False
+        if type_groups and normalize_project_type_group(row[fields[4]]) not in type_groups:
+            return False
         if location_filter in ('located', 'unlocated'):
             return False
         cid = f"molit:15160169:{source['sha256']}:{record['source_row']}"
@@ -188,18 +354,45 @@ def search(query, *, today=None):
         if review_filter in ('unavailable', 'unknown'):
             return False
         return True
-    matched = [r for r in records if matches(r)]
+    def household_info(record):
+        raw_hh = record['raw'][fields[6]].strip()
+        nat_hh = None if raw_hh in R6.MISSING else int(raw_hh)
+        return interpret_catalog_households(nat_hh)
+
+    matched_pairs = []
+    for record in records:
+        if not matches(record):
+            continue
+        hh_ev = household_info(record)
+        if not household_matches_range(hh_ev, min_households, max_households):
+            continue
+        matched_pairs.append((record, hh_ev))
+    if sort_mode == 'households_desc':
+        matched_pairs.sort(key=lambda pair: (
+            0 if pair[1]['status'] == 'observed' else 1,
+            -(pair[1]['value'] or 0),
+            pair[0]['source_row'],
+        ))
+    elif sort_mode == 'households_asc':
+        matched_pairs.sort(key=lambda pair: (
+            0 if pair[1]['status'] == 'observed' else 1,
+            pair[1]['value'] or 0,
+            pair[0]['source_row'],
+        ))
+    matched = [pair[0] for pair in matched_pairs]
     output = []
-    for record in matched[(page-1)*size:page*size]:
+    for record, hh_ev in matched_pairs[(page-1)*size:page*size]:
         item = R6.catalog_row(record, source)
         item['raw_fields'] = item['raw_fields'].copy()
         review = reviews.get(record['source_row'])
+        raw_hh = record['raw'][fields[6]].strip()
+        nat_hh = None if raw_hh in R6.MISSING else int(raw_hh)
         item['source_row'] = record['source_row']
         item['verification'] = review['status'] if review else 'unverified'
         item['review_basis'] = review['review_basis'] if review else None
         item['review_evidence'] = review['evidence'] if review else None
-        household = record['raw'][fields[6]].strip()
-        item['households'] = None if household in R6.MISSING else int(household)
+        item['households'] = nat_hh
+        item['household_evidence'] = hh_ev
         item['coordinates'] = None
         item['legal_site_area'] = None
         if location_filter:

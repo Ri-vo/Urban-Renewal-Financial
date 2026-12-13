@@ -12,7 +12,7 @@ METRIC = 'construction_cost_coverage_ratio'
 GRID = ('lower', 'upper', 'step')
 ECONOMIC_INPUTS = {'goal', 'goals', 'fixed', 'allowed_variables', 'search_bounds', 'alternatives',
                    'price_row_id', 'sale_price_krw', 'construction_total_krw',
-                   'construction_rate_krw_m2', 'fixed_values'}
+                   'construction_rate_krw_m2', 'fixed_values', 'economic_search'}
 
 
 def adjust(reverse, context, envelope, operation_id, intent):
@@ -168,7 +168,42 @@ def apply_preliminary(store, envelope, operation_id, intent):
                 baseline=dict(session_id=envelope['session_id'], event_version=envelope['event_version']))
 
 
-def execute(store, session_id, body):
+def execute_global(store, body, *, management_service=None):
+    """Execute session-less Extension AX operations (E7-A, E7-B, E8-A) without creating artificial sessions."""
+    if not isinstance(body, dict):
+        raise SessionError('ax_invalid_request')
+    if set(body) not in ({'operation_id', 'message'}, {'operation_id', 'intent'}):
+        raise SessionError('ax_invalid_request')
+    operation_id = body['operation_id']
+    if not isinstance(operation_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', operation_id):
+        raise SessionError('p33_invalid_request')
+
+    if 'message' in body:
+        message = body['message']
+        if (not isinstance(message, str) or not 0 < len(message.strip()) <= 2000
+                or re.search(r'(?i)\b(?:[a-f0-9]{32}|[a-f0-9]{64})\b', message)):
+            raise SessionError('ax_invalid_message')
+        from .discovery import discover, interpret_discovery_message
+        intent = interpret_discovery_message(message.strip())
+        return discover(intent, operation_id=operation_id)
+
+    intent = body.get('intent')
+    if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
+        raise SessionError('ax_invalid_intent')
+    path = intent['path']
+    if path == 'discover':
+        from .discovery import discover
+        return discover(intent, operation_id=operation_id)
+    if path == 'compare_projects':
+        from .project_comparison import compare_projects
+        return compare_projects(store, intent, operation_id=operation_id)
+    if path == 'reassess':
+        from .reassessment import reassess_project
+        return reassess_project(management_service, intent, operation_id=operation_id)
+    raise SessionError('ax_global_path_not_supported', 422)
+
+
+def execute(store, session_id, body, *, management_service=None):
     if not isinstance(body, dict):
         raise SessionError('ax_invalid_request')
     fields = set(body)
@@ -219,11 +254,13 @@ def execute(store, session_id, body):
         return execute_composite(store, envelope, operation_id, body.get('message', '').strip(), execute_intent,
                                  context_ref=body.get('context_ref'), answer_to=body.get('answer_to'),
                                  tasks=body.get('tasks'), answer_intent=body.get('answer_intent'),
-                                 structured='message' not in body)
-    return execute_intent(store, envelope, operation_id, intent, from_message='message' in body)
+                                 structured='message' not in body, management_service=management_service)
+    return execute_intent(store, envelope, operation_id, intent, from_message='message' in body,
+                          management_service=management_service)
 
 
-def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None, report_baselines=None):
+def execute_intent(store, envelope, operation_id, intent, *, from_message, report_candidates=None, report_baselines=None,
+                   deadline=None, management_service=None):
     session_id = envelope['session_id']
     if not isinstance(intent, dict) or not isinstance(intent.get('path'), str):
         raise SessionError('ax_invalid_intent')
@@ -237,11 +274,46 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
         return apply_preliminary(store, envelope, operation_id, intent)
     if path == 'ambiguous':
         raise SessionError('ax_ambiguous_request', 422)
+    if path == 'document':
+        from .documents import document
+        retained = store.ax_review_context(envelope, None)
+        result = document(envelope, (retained or {}).get('review'), operation_id, intent)
+        store.check_review_binding(envelope)
+        return result
+    if path == 'discover':
+        from .discovery import discover
+        return discover(intent, operation_id=operation_id)
+    if path == 'compare_projects':
+        from .project_comparison import compare_projects
+        return compare_projects(store, intent, operation_id=operation_id,
+                                active_envelope=envelope, deadline=deadline)
+    if path == 'reassess':
+        from .reassessment import reassess_project
+        return reassess_project(management_service, intent, operation_id=operation_id,
+                                active_envelope=envelope)
+    if path == 'precedents':
+        from .precedents import compare_precedents
+        result = compare_precedents(store, envelope, operation_id, intent, deadline=deadline)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
+    if path == 'exception_alternative':
+        from .exception_alternatives import exception_alternative
+        result = exception_alternative(store.reverse, None, envelope, operation_id, intent)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
     if path not in WORKFLOWS:
         raise SessionError('ax_unsupported_path', 422)
     if path == 'review':
         return review(store.reverse, None, envelope, operation_id, intent, candidate_sink=report_candidates,
                       baseline_sink=report_baselines)
+    if path == 'diagnose' and 'economic_search' in intent:
+        from .economic_search import run_economic_search
+        result = run_economic_search(store.reverse, envelope, operation_id, intent, deadline=deadline)
+        if store.get(session_id)['event_version'] != envelope['event_version']:
+            raise SessionError('risk_baseline_changed', 409)
+        return result
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
             path == 'adjust' and set(intent) & ECONOMIC_INPUTS):
         result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)

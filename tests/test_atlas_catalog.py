@@ -116,5 +116,35 @@ class CatalogTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.search('stage_groups=not_a_group')
 
+    def test_type_groups_and_household_display_vs_evidence(self):
+        from urllib.parse import urlencode
+        recon = catalog.search('type_groups=reconstruction&page_size=20')
+        recon_apt = catalog.search(urlencode({'type': '3)재건축(공동주택)', 'page_size': '1'}))
+        recon_det = catalog.search(urlencode({'type': '4)재건축(단독주택)', 'page_size': '1'}))
+        self.assertEqual(recon['total'], recon_apt['total'] + recon_det['total'])
+        self.assertGreater(recon['total'], 0)
+        for rec in recon['records']:
+            self.assertEqual(catalog.normalize_project_type_group(rec['raw_fields']['사업유형']), 'reconstruction')
+
+        redev = catalog.search('type_groups=redevelopment&page_size=20')
+        redev_h = catalog.search(urlencode({'type': '1)재개발(주택정비)', 'page_size': '1'}))
+        redev_u = catalog.search(urlencode({'type': '2)재개발(도시정비)', 'page_size': '1'}))
+        self.assertEqual(redev['total'], redev_h['total'] + redev_u['total'])
+        self.assertGreater(redev['total'], 0)
+
+        with self.assertRaises(ValueError):
+            catalog.search('type_groups=not_a_type_group')
+
+        # Raw zero households remain 0 in legacy display field while excluded from positive evidence eligibility.
+        all_rows = [r for page in range(1, 17) for r in catalog.search(f'page={page}&page_size=100')['records']]
+        zero_rows = [r for r in all_rows if r['households'] == 0]
+        self.assertEqual(len(zero_rows), 364)
+        self.assertTrue(all(r['household_evidence']['status'] == 'missing' and r['household_evidence']['value'] is None
+                            for r in zero_rows))
+        positive_only = catalog.search('min_households=0&page_size=100')
+        self.assertEqual(positive_only['total'], 1566 - 68 - 364)
+        self.assertTrue(all(r['household_evidence']['status'] == 'observed' and r['household_evidence']['value'] > 0
+                            for r in positive_only['records']))
+
 if __name__ == '__main__':
     unittest.main()

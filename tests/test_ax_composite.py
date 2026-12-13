@@ -156,6 +156,198 @@ def test_preliminary_binds_total_units_and_stated_area_to_the_existing_fields():
         assert route['disposition'] == expected
 
 
+# E4-E6 use a small Snapshot fixture and mocked reference selection, without
+# calling any source/Finance producer or real Gemini.
+def document_fixture(rich=True):
+    from services.data_adapter.service import digest
+    view = dict(revision=2, request_sequence=3, snapshot_id='source', request={})
+    envelope = dict(session_id='s', event_version=1, view=view)
+    binding = dict(session_id='s', event_version=1, revision=2, request_sequence=3,
+                   source_snapshot='source', input_hash=digest({}))
+    sections = dict(
+        development=dict(current_quantity=dict(values={'total_units': 870} if rich else {})),
+        comparisons=dict(construction_cost=dict(evidence=dict(
+            classification='supported_benchmark', unit_rate_p50_krw_m2='2600000',
+            sample_n=15))) if rich else {},
+        economics=dict(rows=[dict(metric='revenue', status='supported', value='123456789', unit='KRW')]
+                       if rich else [dict(metric='revenue', status='unavailable', value=None, unit='KRW')]),
+        legal=dict(current_advisory=dict(evidence=[dict(law_name='참고 법령', article_number='제10조')]))
+              if rich else {},
+        next_checks=[dict(field='construction_contract', reason='evidence_missing')],
+        limitations=[])
+    snapshot = dict(schema_version='ax-review-standard-1', scope='live_read_only_review',
+                    binding=binding, sections=sections)
+    snapshot['snapshot_hash'] = digest(snapshot)
+    return envelope, dict(status='partial', snapshot=snapshot)
+
+
+def mock_document_selection(message, *_args, **_kwargs):
+    import json
+    data = json.loads(message)['evidence']
+    return dict(sections=[dict(group=group, items=[
+        dict(ref=row['ref'], topic='산정 범위를 확인할 수 있습니까?',
+             rationale='실제 적용 범위와 구분하여 설명하는 것이 적절한지 검토',
+             follow_up='원천 자료의 적용 조건 대조', materials='사업계획 자료')
+        for row in rows[:5]]) for group, rows in data.items()])
+
+
+@pytest.mark.parametrize('kind', ['association_meeting', 'department_review', 'management_bid'])
+@pytest.mark.parametrize('rich', [True, False])
+def test_working_document_bound_draft(monkeypatch, kind, rich):
+    from copy import deepcopy
+    from services.ax import documents
+    from services.ax.review import task_tables
+    envelope, review = document_fixture(rich)
+    original = deepcopy(review)
+    monkeypatch.setattr(documents, 'generate_json', mock_document_selection)
+    result = documents.document(envelope, review, 'op', dict(path='document', document_type=kind))
+    assert result['status'] in ('supported', 'partial')
+    draft = result['document']
+    assert draft['draft'] and draft['snapshot_hash'] == review['snapshot']['snapshot_hash']
+    assert len(task_tables(dict(result=result))) == 4
+    rows = [row for table in draft['tables'] for row in table['rows']]
+    assert any(row['kind'] == 'missing' and row['value'] is None for row in rows)
+    assert any(row['value'] == 870 for row in rows) == rich
+    assert any(row['value'] == '123456789' for row in rows) == rich
+    assert review == original
+    for row in rows:
+        value = review['snapshot']
+        for part in row['source_path'].strip('/').split('/'):
+            value = value[int(part)] if isinstance(value, list) else value[part]
+
+
+def test_document_invalid_reference_failure_and_missing_snapshot(monkeypatch):
+    from copy import deepcopy
+    from services.ax import documents
+    envelope, review = document_fixture()
+    intent = dict(path='document', document_type='department_review', departments=['design'])
+    original = deepcopy(review)
+    monkeypatch.setattr(documents, 'generate_json', lambda *a, **kw: dict(
+        sections=[dict(group='design', items=[dict(ref='unverified', topic='확인', rationale='검토',
+                                                      follow_up='대조', materials='계획서')])]))
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_invalid_document_reference'
+    def fail(*a, **kw):
+        raise SessionError('ax_gemini_failed', 502)
+    monkeypatch.setattr(documents, 'generate_json', fail)
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_gemini_failed'
+    assert documents.document(envelope, None, 'op', intent)['reason'] == 'eligible_review_snapshot_required'
+    assert documents.document(dict(envelope, event_version=2), review, 'op', intent)['status'] == 'blocked'
+    assert review == original
+
+
+def test_document_structured_route_and_read_only_continuation(monkeypatch):
+    from copy import deepcopy
+    from services.ax import documents
+    envelope, review = document_fixture()
+    original = dict(token='a' * 32, review=review, candidate=None, results={}, routes={},
+                    decomposition=dict(queries=[]), alternatives=[])
+    baseline = deepcopy(original)
+    monkeypatch.setattr(documents, 'generate_json', mock_document_selection)
+    class Store:
+        def ax_review_context(self, binding, token):
+            assert binding == envelope
+            return original
+        def check_review_binding(self, binding):
+            assert binding == envelope
+        def save_ax_review_context(self, *args):
+            pytest.fail('document-only request must not replace review context')
+    intent = dict(path='document', document_type='department_review', departments=['design', 'cost'])
+    def unexpected(*a, **kw):
+        pytest.fail('document cannot execute an analysis producer')
+    result = controller.execute_composite(Store(), envelope, 'op', '', unexpected, structured=True,
+        tasks=[dict(query='설계팀과 견적팀 요청서', depends_on=[], intent=intent)])
+    assert result['context_ref'] == original['token']
+    assert len(result['results'][0]['tables']) == 2
+    assert original == baseline
+    invalid = query.structured_route(dict(intent, unsupported=1), dict(id='q1'), [], '', set())
+    assert invalid['disposition'] == 'failed'
+
+
+def test_document_qualitative_and_priority_boundaries(monkeypatch):
+    import json
+    from services.ax import documents
+    from services.data_adapter.service import digest
+    envelope, review = document_fixture()
+    snapshot = review['snapshot']
+    snapshot['sections']['next_checks'] = [
+        dict(field='construction_cost', priority='P1', reason='evidence_missing')
+        for _ in range(7)]
+    snapshot['snapshot_hash'] = digest({k: v for k, v in snapshot.items() if k != 'snapshot_hash'})
+    intent = dict(path='document', document_type='department_review', departments=['cost'])
+
+    def select_nonpriority(message, *_args, **_kwargs):
+        rows = json.loads(message)['evidence']['cost']
+        row = next(row for row in rows if row.get('priority') != 'P1')
+        return dict(sections=[dict(group='cost', items=[
+            dict(ref=row['ref'], topic='계약 범위 검토 요청', rationale='보정 조건을 별도 검토',
+                 follow_up='계약 원문 대조', materials='공사 범위 명세서')])])
+
+    monkeypatch.setattr(documents, 'generate_json', select_nonpriority)
+    result = documents.document(envelope, review, 'op', intent)
+    assert sum(row.get('priority') == 'P1' for row in result['document']['tables'][0]['rows']) == 7
+    assert any(row['value'] == '2600000' for row in result['document']['tables'][0]['rows'])
+
+    def invented_number(message, *args, **kwargs):
+        raw = select_nonpriority(message, *args, **kwargs)
+        raw['sections'][0]['items'][0]['rationale'] = '공사비 999억원'
+        return raw
+    monkeypatch.setattr(documents, 'generate_json', invented_number)
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_invalid_document_output'
+
+
+def test_document_uses_existing_comparison_and_market_references():
+    from services.ax import documents
+    envelope, review = document_fixture()
+    snapshot = review['snapshot']
+    cost = snapshot['sections']['comparisons']['construction_cost']
+    cost['benchmark_cohort'] = dict(status='reference_only', sample_count=3,
+        closest=[dict(sample_id='A')], observations=[dict(sample_id='A', adj_2026_10_krw_m2='2700000')])
+    cost['contract_history'] = dict(histories=[dict(state='reference_only',
+        observations=[dict(project_name='참고 사업')], amount_change=dict(amount_krw='12000000'))])
+    snapshot['sections']['comparisons']['market'] = dict(reviewed_supply=dict(prototypes=[
+        dict(public_sale_units=120, models=[dict(max_advertised_price_krw='890000000')])]))
+    snapshot['sections']['macro'] = dict(observations=[
+        dict(label='기준금리', status='reference_only', rate_percent='2.5', unit='annual_percent')])
+    catalog = documents.evidence_catalog(snapshot, {})
+    assert {'2700000', '12000000'} <= {row['value'] for row in catalog['cost']}
+    assert {'890000000', '2.5', 120} <= {row['value'] for row in catalog['finance']}
+    assert any(row['label'] == '공사비 중앙값 집계 표본 수' and row['value'] == 3
+               for row in catalog['cost'])
+
+
+def test_document_assertion_screen():
+    from services.ax import documents
+    entry = dict(topic='조합은 공사비 인상을 수용할 의사가 있습니다.',
+                 rationale='해당 개발계획은 법적으로 문제가 없습니다.',
+                 follow_up='원천 자료 대조', materials='계약서')
+    assert not documents.safe_suggestion(entry)
+    assert documents.safe_suggestion(dict(entry, topic='계약 범위 검토', rationale='적용 조건 확인'))
+
+
+def test_document_failed_routing_keeps_original_context(monkeypatch):
+    from copy import deepcopy
+    envelope, review = document_fixture()
+    original = dict(token='a' * 32, review=review, candidate=None, results={}, routes={},
+                    decomposition=dict(queries=[]), alternatives=[])
+    baseline = deepcopy(original)
+    class Store:
+        def ax_review_context(self, binding, token):
+            return original
+        def check_review_binding(self, binding):
+            assert binding == envelope
+        def save_ax_review_context(self, *args):
+            pytest.fail('failed fresh request must not overwrite the eligible review')
+    monkeypatch.setattr(controller, 'decompose', lambda *_: dict(
+        queries=[dict(id='q1', query='면담 준비', source_quotes=['면담 준비'], conditions=[], depends_on=[])]))
+    monkeypatch.setattr(controller, 'route_queries', lambda *a, **kw: {
+        'q1': dict(disposition='failed', reason='ax_invalid_or_missing_route')})
+    result = controller.execute_composite(Store(), envelope, 'op', '면담 준비',
+        lambda *a, **kw: pytest.fail('invalid route cannot execute'))
+    assert result['context_ref'] == original['token']
+    assert result['review'] == review
+    assert original == baseline
+
+
 def test_clarification_extracts_only_selector_and_preserves_confirmed_intent(monkeypatch):
     old_intent = {'path': 'diagnose', 'sale_price_krw': '950000000', 'fixed_values': {'general_sale_units': 576}}
     task = dict(id='q1', query='59A 가격 변경', source_quotes=['가격 9.5억'],
@@ -344,3 +536,188 @@ def test_c5_deterministic_binding_of_simple_fixed_condition_without_overriding_c
         ['공사비는 그대로 두고 ㎡당 260만원으로 바꿔 줘'],
     )
     assert 'fixed' not in conflicting
+
+
+def test_f1_precedent_catches_inventory_unavailable_without_crashing(monkeypatch):
+    from services.ax import precedents
+    from services.review_ui.atlas_parcels import InventoryUnavailable
+
+    monkeypatch.setattr(precedents, 'inspect_project', lambda cid: (_ for _ in ()).throw(InventoryUnavailable('source_geo_unconfigured')))
+    out = precedents._load_catalog_precedent(
+        'molit:15160169:' + '0' * 64 + ':1',
+        [],
+    )
+    assert out['status'] == 'unavailable'
+    assert out['reason'] == 'source_geo_unconfigured'
+    assert out['precedent_kind'] == 'catalog_project_lookup_failed'
+
+
+def test_f2_f3_discovery_type_groups_and_contractor_particles():
+    from services.ax import discovery
+    from services.review_ui import atlas_catalog
+
+    seoul_recon = discovery.discover(
+        {'path': 'discover', 'province': '서울특별시', 'project_type': '재건축'},
+        operation_id='t-f2-1',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert seoul_recon['status'] == 'supported'
+    assert seoul_recon['pagination']['total'] > 0
+    assert seoul_recon['validated_conditions']['type_groups'] == ['reconstruction']
+    assert all(c['province'] == '서울특별시' and '재건축' in (c['project_type'] or '') for c in seoul_recon['candidates'])
+
+    gg_redev = discovery.discover(
+        {'path': 'discover', 'province': '경기도', 'project_type': '재개발', 'min_households': 1000},
+        operation_id='t-f2-2',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert gg_redev['status'] == 'supported'
+    assert gg_redev['pagination']['total'] > 0
+    assert all((c['households'] or 0) >= 1000 for c in gg_redev['candidates'])
+
+    # Exact raw subtype remains exact.
+    exact = discovery.discover(
+        {'path': 'discover', 'province': '서울특별시', 'project_type': '4)재건축(단독주택)'},
+        operation_id='t-f2-3',
+        catalog_fn=atlas_catalog.search,
+    )
+    assert exact['validated_conditions']['type'] == '4)재건축(단독주택)'
+    assert exact['validated_conditions']['type_groups'] == []
+    assert all(c['project_type'] == '4)재건축(단독주택)' for c in exact['candidates'])
+
+    # F3: Korean particles in contractor non-selection phrase.
+    msg = '서울에서 아직 시공사를 선정하지 않은 사업을 찾아줘.'
+    assert discovery.CONTRACTOR_RE.search(msg)
+    cond = discovery.validate_discovery_intent({'path': 'discover', 'province': '서울특별시', 'raw_message': msg})
+    assert cond['unsupported_conditions']
+    routed = query._validate_route(
+        route_resp('routable', {'path': 'discover', 'province': '서울특별시'}),
+        {'id': 'q1', 'source_quotes': [msg]},
+        ['아직 시공사를 선정하지 않은'],
+        msg,
+        set(),
+    )
+    assert routed['disposition'] == 'ambiguous'
+    assert routed['reason'] == 'discovery_unsupported_condition_not_captured'
+
+
+def test_f4_thousands_separator_normalization_and_rejection():
+    q = {'id': 'q1', 'source_quotes': ['총연면적 195,000㎡로 늘린 조건부 개발 대안']}
+    ok = query._validate_route(
+        route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '195,000'}}),
+        q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+    )
+    assert ok['disposition'] == 'routable'
+    assert ok['intent']['conditions']['assumed_total_gfa_m2'] == '195000'
+
+    # Malformed grouping must still be rejected.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '19,50'}}),
+            q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+        )
+    # Altered value must still be rejected.
+    with pytest.raises(SessionError):
+        query._validate_route(
+            route_resp('routable', {'path': 'exception_alternative', 'conditions': {'assumed_total_gfa_m2': '196,000'}}),
+            q, ['총연면적 195,000㎡로 늘린'], '총연면적 195,000㎡로 늘린', set(),
+        )
+
+
+def test_f5_economic_search_step_coverage_and_unit_ambiguity():
+    explicit_intent = {
+        'path': 'diagnose',
+        'economic_search': {
+            'variables': {
+                'construction_rate_krw_m2': {'lower': '3000000', 'upper': '3200000', 'step': '100000'},
+                'sale_price_change_bps': {'lower': '0', 'upper': '500', 'step': '500'},
+            },
+            'constraints': [
+                {'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                 'value': {'numerator': '1', 'denominator': '1'}},
+            ],
+            'objective': {'field': 'construction_cost', 'direction': 'max'},
+        },
+    }
+    conds = [
+        '공사비 단가를 ㎡당 300만원에서 320만원까지 10만원 간격으로',
+        '일반분양가를 0%에서 5%까지 5% 간격으로',
+        '공사비 충당률이 100% 이상인 조건',
+    ]
+    q = {'id': 'q1', 'source_quotes': [' '.join(conds)]}
+    ok = query._validate_route(route_resp('routable', explicit_intent), q, conds, ' '.join(conds), set())
+    assert ok['disposition'] == 'routable'
+
+    # Omitted coverage constraint must be rejected (not bypassed by construction_cost field).
+    missing_cov = {
+        'path': 'diagnose',
+        'economic_search': {
+            'variables': explicit_intent['economic_search']['variables'],
+            'objective': explicit_intent['economic_search']['objective'],
+        },
+    }
+    missing_res = query._validate_route(route_resp('routable', missing_cov), q, conds, ' '.join(conds), set())
+    assert missing_res['disposition'] == 'unsupported'
+    assert missing_res['reason'] == 'explicit_condition_binding_not_supported'
+
+    # Unspecified construction-rate unit (no ㎡당/평당) must request clarification rather than guess.
+    ambig_conds = [
+        '공사비 단가를 300만원에서 320만원까지 10만원 간격으로',
+        '일반분양가를 0%에서 5%까지 5% 간격으로',
+        '공사비 충당률이 100% 이상인 조건',
+    ]
+    ambig_q = {'id': 'q1', 'source_quotes': [' '.join(ambig_conds)]}
+    ambig = query._validate_route(route_resp('routable', explicit_intent), ambig_q, ambig_conds, ' '.join(ambig_conds), set())
+    assert ambig['disposition'] == 'ambiguous'
+    assert ambig['reason'] == 'construction_rate_unit_ambiguous'
+
+
+def test_e2_single_rate_without_unit_requires_new_complete_request():
+    intent = {
+        'path': 'diagnose',
+        'construction_rate_krw_m2': '3000000',
+        'economic_search': {'variables': {'sale_price_change_bps': {'values': ['0', '500']}}},
+    }
+    quote = '공사비 단가는 300만원으로 설정해줘.'
+    out = query._verify_conditions(intent, [quote], [quote])
+    assert out['disposition'] == 'ambiguous'
+    assert out['reason'] == 'construction_rate_unit_ambiguous'
+    assert '원래 요청 전체를 새 요청' in out['clarification']
+    explicit = '공사비 단가는 ㎡당 300만원으로 설정해줘.'
+    assert query._verify_conditions(intent, [explicit], [explicit]) is None
+    total_intent = {'path': 'diagnose', 'construction_total_krw': '3000000'}
+    total = '총공사비는 300만원으로 설정해줘.'
+    assert query._verify_conditions(total_intent, [total], [total]) is None
+
+
+def test_e2_compound_coverage_requires_exact_constraint():
+    quote = '공사비 충당률이 100% 이상인 조건 중 공사비가 최대인 대안을 찾아줘.'
+    search = {
+        'variables': {'construction_rate_krw_m2': {'lower': '3000000', 'upper': '3200000', 'step': '100000'}},
+        'objective': {'field': 'construction_cost', 'direction': 'max'},
+    }
+    intent = {'path': 'diagnose', 'economic_search': search}
+    assert query._verify_conditions(intent, [quote], [quote])['disposition'] == 'unsupported'
+    # Source quotation still binds the threshold if decomposition omits the condition.
+    assert query._verify_conditions(intent, [], [quote])['disposition'] == 'unsupported'
+    for metric, op, numerator in (
+        ('construction_and_financing_cost_coverage_ratio', '>=', '1'),
+        ('construction_cost_coverage_ratio', '<=', '1'),
+        ('construction_cost_coverage_ratio', '>=', '2'),
+    ):
+        search['constraints'] = [{'metric': metric, 'op': op, 'value': {'numerator': numerator, 'denominator': '1'}}]
+        assert query._verify_conditions(intent, [quote], [quote])['disposition'] == 'unsupported'
+    search['constraints'] = [{'metric': 'construction_cost_coverage_ratio', 'op': '>=',
+                              'value': {'numerator': '1', 'denominator': '1'}}]
+    assert query._verify_conditions(intent, [quote], [quote]) is None
+
+
+def test_discovery_specific_subtypes_are_not_broadened():
+    from services.ax.discovery import validate_discovery_intent
+    for label in ('소규모재건축', '소규모재개발', '가로주택정비', '가로주택정비사업', '주거환경관리'):
+        result = validate_discovery_intent({'path': 'discover', 'project_type': label})
+        assert result['type'] == label
+        assert result['type_groups'] == []
+    broad = validate_discovery_intent({'path': 'discover', 'project_type': '소규모정비'})
+    assert broad['type'] is None
+    assert broad['type_groups'] == ['small_scale']

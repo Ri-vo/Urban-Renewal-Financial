@@ -382,15 +382,24 @@ def catalog_snapshot(db, *, selection=None, regional=False):
     return manifest, dict(source, record_count=legacy_count), snapshot, reviews
 
 
-def catalog_record(ordinal, raw, source, reviews, regional=None):
-    from .atlas_catalog import R6
+def catalog_record(ordinal, raw, source, reviews, regional=None, alias_payloads=None, household_evidence=None):
+    from .atlas_catalog import R6, interpret_catalog_households
     item = R6.catalog_row({'source_row': ordinal, 'raw': raw}, source)
     review = reviews.get(ordinal)
     household = raw[R6.FIELDS[6]].strip()
+    nat_hh = None if household in R6.MISSING else int(household)
+    if household_evidence is None:
+        regional_list = []
+        if regional is not None:
+            regional_list.append(regional)
+        if alias_payloads:
+            regional_list.extend(alias_payloads)
+        household_evidence = interpret_catalog_households(nat_hh, regional_list)
     item.update(source_row=ordinal, verification=review['status'] if review else 'unverified',
                 review_basis=review['review_basis'] if review else None,
                 review_evidence=review['evidence'] if review else None,
-                households=None if household in R6.MISSING else int(household),
+                households=nat_hh,
+                household_evidence=household_evidence,
                 coordinates=None, legal_site_area=None)
     if regional is not None:
         item.update(source_snapshot={key: value for key, value in source.items() if key != 'aliases'},
@@ -532,14 +541,32 @@ def _stage_group_condition(db, scope_sql, scope_args, stage_groups):
     return 'btrim(p.stage) = ANY(%s)', [matched]
 
 
+def _type_group_condition(db, scope_sql, scope_args, type_groups):
+    from .atlas_catalog import normalize_project_type_group
+
+    if not type_groups:
+        return None, []
+    distinct = db.execute(
+        f"SELECT DISTINCT COALESCE(btrim(p.project_type), '') FROM catalog.redevelopment_projects p WHERE {scope_sql}",
+        scope_args,
+    ).fetchall()
+    matched = [raw for raw, in distinct if normalize_project_type_group(raw) in type_groups]
+    if not matched:
+        return 'FALSE', []
+    return 'btrim(p.project_type) = ANY(%s)', [matched]
+
+
 def catalog(query, *, today=None):
-    from .atlas_catalog import filter_options, parse_stage_groups
+    from .atlas_catalog import (R6, filter_options, household_matches_range,
+                                interpret_catalog_households, parse_household_query,
+                                parse_project_type_groups, parse_stage_groups)
     from .atlas_projects import located_catalog_ids
     try:
         params = parse_qs(query, keep_blank_values=True, strict_parsing=True)
-        allowed = {'q', 'province', 'city', 'type', 'stage', 'stage_groups', 'page', 'page_size', 'include_filters', 'edition',
-                   'location', 'review', 'eligible_ids', 'check_ids', 'location_priority'}
-        limits = {'edition': 200, 'stage_groups': 300, 'eligible_ids': 10000, 'check_ids': 10000}
+        allowed = {'q', 'province', 'city', 'type', 'type_groups', 'stage', 'stage_groups', 'page', 'page_size',
+                   'include_filters', 'edition', 'location', 'review', 'eligible_ids', 'check_ids',
+                   'location_priority', 'min_households', 'max_households', 'sort'}
+        limits = {'edition': 200, 'stage_groups': 300, 'type_groups': 200, 'eligible_ids': 10000, 'check_ids': 10000}
         if set(params) - allowed or any(
                 len(v) != 1 or len(v[0]) > limits.get(k, 100) for k, v in params.items()):
             raise ValueError()
@@ -555,6 +582,10 @@ def catalog(query, *, today=None):
         if review_filter and review_filter not in {'eligible', 'catalog', 'unavailable', 'unknown'}:
             raise ValueError()
         stage_groups = set(parse_stage_groups(values.get('stage_groups')))
+        type_groups = set(parse_project_type_groups(values.get('type_groups')))
+        min_households, max_households, sort_mode = parse_household_query(values)
+        needs_household_pass = (min_households is not None or max_households is not None
+                                or sort_mode in ('households_desc', 'households_asc'))
         eligible_pairs = _parse_id_list(values.get('eligible_ids'))
         check_pairs = _parse_id_list(values.get('check_ids'))
         has_check_ids = 'check_ids' in values
@@ -563,6 +594,26 @@ def catalog(query, *, today=None):
             raise ValueError()
     except ValueError:
         raise ValueError('invalid_catalog_query') from None
+
+    def _raw_national_households(raw):
+        text = raw[R6.FIELDS[6]].strip()
+        return None if text in R6.MISSING else int(text)
+
+    def _sort_household_entries(entries):
+        if sort_mode == 'households_desc':
+            entries.sort(key=lambda entry: (
+                0 if entry['hh']['status'] == 'observed' else 1,
+                -(entry['hh']['value'] or 0),
+                entry['ordinal'],
+                entry['snap'],
+            ))
+        elif sort_mode == 'households_asc':
+            entries.sort(key=lambda entry: (
+                0 if entry['hh']['status'] == 'observed' else 1,
+                entry['hh']['value'] or 0,
+                entry['ordinal'],
+                entry['snap'],
+            ))
 
     # Fetch the pinned registry and provenance from the same read transaction.
     with connection() as db:
@@ -595,6 +646,12 @@ def catalog(query, *, today=None):
                 sg_cond, sg_params = _stage_group_condition(db, sg_scope, sg_args, stage_groups)
                 conditions.append(sg_cond)
                 args.extend(sg_params)
+            if type_groups:
+                tg_scope = 'p.snapshot_id=%s AND NOT (p.source_row=ANY(%s))' if aliases else 'p.snapshot_id=%s'
+                tg_args = [snapshot, aliases] if aliases else [snapshot]
+                tg_cond, tg_params = _type_group_condition(db, tg_scope, tg_args, type_groups)
+                conditions.append(tg_cond)
+                args.extend(tg_params)
             loc_ids, usable_loc = set(), False
             if location_filter or location_priority:
                 if regional:
@@ -624,36 +681,63 @@ def catalog(query, *, today=None):
                 conditions.append(rev_cond)
                 args.extend(rev_args)
             where = ' AND '.join(conditions)
-            total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}', args).fetchone()
-            offset = (page-1)*size
+            offset = (page - 1) * size
             order, order_args = (_catalog_location_order(loc_ids) if location_priority and not location_filter
                                  else ('p.source_row', []))
-            rows = [] if offset >= total else db.execute(
-                f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s',
-                [*args, *order_args, size, offset]).fetchall()
-            matched_checks = []
-            if has_check_ids and check_pairs and total > 0:
-                chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
-                matched_checks = [
-                    f'{snap}:{row}' for snap, row in db.execute(
-                        f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
-                        [*args, *chk_args],
-                    ).fetchall()
-                ]
-            payloads = {}
-            if regional and rows:
-                payloads = dict(db.execute(
-                    "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
-                    (snapshot, [f'regional:{ordinal}' for ordinal, _ in rows])).fetchall())
+            hh_evidence_map = {}
+            if needs_household_pass:
+                all_rows = db.execute(
+                    f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY {order}',
+                    [*args, *order_args]).fetchall()
+                payloads = {}
+                if regional and all_rows:
+                    payloads = dict(db.execute(
+                        "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                        (snapshot, [f'regional:{ordinal}' for ordinal, _ in all_rows])).fetchall())
+                    if len(payloads) != len(all_rows):
+                        raise InventoryUnavailable('catalog_snapshot_mismatch')
+                entries = []
+                for ordinal, raw in all_rows:
+                    reg_payload = payloads.get(f'regional:{ordinal}') if regional else None
+                    hh = interpret_catalog_households(_raw_national_households(raw), [reg_payload] if reg_payload else None)
+                    if household_matches_range(hh, min_households, max_households):
+                        entries.append(dict(snap=snapshot, ordinal=ordinal, raw=raw, hh=hh))
+                _sort_household_entries(entries)
+                total = len(entries)
+                page_entries = entries[offset:offset + size]
+                rows = [(e['ordinal'], e['raw']) for e in page_entries]
+                hh_evidence_map = {e['ordinal']: e['hh'] for e in page_entries}
+                matched_checks = ([f'{snapshot}:{e["ordinal"]}' for e in entries if (snapshot, e['ordinal']) in set(check_pairs)]
+                                  if has_check_ids and check_pairs else [])
+            else:
+                total, = db.execute(f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}', args).fetchone()
+                rows = [] if offset >= total else db.execute(
+                    f'SELECT p.source_row,p.attributes FROM catalog.redevelopment_projects p WHERE {where} ORDER BY {order} LIMIT %s OFFSET %s',
+                    [*args, *order_args, size, offset]).fetchall()
+                matched_checks = []
+                if has_check_ids and check_pairs and total > 0:
+                    chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
+                    matched_checks = [
+                        f'{snap}:{row}' for snap, row in db.execute(
+                            f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
+                            [*args, *chk_args],
+                        ).fetchall()
+                    ]
+                payloads = {}
+                if regional and rows:
+                    payloads = dict(db.execute(
+                        "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                        (snapshot, [f'regional:{ordinal}' for ordinal, _ in rows])).fetchall())
+                    if len(payloads) != len(rows):
+                        raise InventoryUnavailable('catalog_snapshot_mismatch')
             options = None
             if values.get('include_filters') == '1':
                 options = filter_options(db.execute(
                     '''SELECT DISTINCT province,district,project_type,stage
                        FROM catalog.redevelopment_projects WHERE snapshot_id=%s AND NOT (source_row=ANY(%s))''',
                     (snapshot, aliases)).fetchall())
-            if regional and len(payloads) != len(rows):
-                raise InventoryUnavailable('catalog_snapshot_mismatch')
-            output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'))
+            output = [catalog_record(ordinal, raw, source, reviews, payloads.get(f'regional:{ordinal}'),
+                                     household_evidence=hh_evidence_map.get(ordinal))
                       for ordinal, raw in rows]
             if location_filter or location_priority:
                 for item in output:
@@ -734,6 +818,10 @@ def catalog(query, *, today=None):
             sg_cond, sg_params = _stage_group_condition(db, scope_sql, scope_args, stage_groups)
             conditions.append(sg_cond)
             args.extend(sg_params)
+        if type_groups:
+            tg_cond, tg_params = _type_group_condition(db, scope_sql, scope_args, type_groups)
+            conditions.append(tg_cond)
+            args.extend(tg_params)
         loc_ids, usable_loc = set(), False
         if location_filter or location_priority:
             candidate_filter = (' AND '.join(conditions), tuple(args)) if location_priority and len(conditions) > 1 else None
@@ -752,56 +840,106 @@ def catalog(query, *, today=None):
             args.extend(rev_args)
 
         where = ' AND '.join(conditions)
-        total, = db.execute(
-            f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}',
-            args).fetchone()
         offset = (page - 1) * size
         if location_priority:
             order, order_args = (('p.source_row, p.snapshot_id', []) if location_filter
                                  else _catalog_location_order(loc_ids))
         else:
             order, order_args = '(p.snapshot_id != %s), p.source_row, p.snapshot_id', [nat_snapshot]
-        rows = [] if offset >= total else db.execute(
-            f'''SELECT p.snapshot_id, p.source_row, p.attributes
-                FROM catalog.redevelopment_projects p
-                WHERE {where}
-                ORDER BY {order}
-                LIMIT %s OFFSET %s''',
-            [*args, *order_args, size, offset]).fetchall()
-        matched_checks = []
-        if has_check_ids and check_pairs and total > 0:
-            chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
-            matched_checks = [
-                f'{snap}:{row}' for snap, row in db.execute(
-                    f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
-                    [*args, *chk_args],
-                ).fetchall()
-            ]
-        reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
+        hh_evidence_map = {}
         payloads = {}
-        if reg_snapshot and reg_ordinals:
-            payloads = dict(db.execute(
-                "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
-                (reg_snapshot, [f'regional:{ordinal}' for ordinal in reg_ordinals])).fetchall())
+        if needs_household_pass:
+            all_rows = db.execute(
+                f'''SELECT p.snapshot_id, p.source_row, p.attributes
+                    FROM catalog.redevelopment_projects p
+                    WHERE {where}
+                    ORDER BY {order}''',
+                [*args, *order_args]).fetchall()
+            needed_reg_ordinals = {ordinal for snap, ordinal, _ in all_rows if snap == reg_snapshot}
+            if reg_snapshot:
+                for snap, ordinal, _ in all_rows:
+                    if snap == nat_snapshot and ordinal in nat_to_regs:
+                        needed_reg_ordinals.update(nat_to_regs[ordinal])
+            if reg_snapshot and needed_reg_ordinals:
+                payloads = dict(db.execute(
+                    "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                    (reg_snapshot, [f'regional:{ordinal}' for ordinal in sorted(needed_reg_ordinals)])).fetchall())
+            direct_reg_ordinals = [ordinal for snap, ordinal, _ in all_rows if snap == reg_snapshot]
+            if reg_snapshot and any(f'regional:{ordinal}' not in payloads for ordinal in direct_reg_ordinals):
+                raise InventoryUnavailable('catalog_snapshot_mismatch')
+            entries = []
+            for snap, ordinal, raw in all_rows:
+                if snap == reg_snapshot:
+                    reg_list = [payloads[f'regional:{ordinal}']]
+                elif reg_snapshot and ordinal in nat_to_regs:
+                    reg_list = [payloads[f'regional:{r}'] for r in nat_to_regs[ordinal] if f'regional:{r}' in payloads]
+                else:
+                    reg_list = []
+                hh = interpret_catalog_households(_raw_national_households(raw), reg_list)
+                if household_matches_range(hh, min_households, max_households):
+                    entries.append(dict(snap=snap, ordinal=ordinal, raw=raw, hh=hh))
+            _sort_household_entries(entries)
+            total = len(entries)
+            page_entries = entries[offset:offset + size]
+            rows = [(e['snap'], e['ordinal'], e['raw']) for e in page_entries]
+            hh_evidence_map = {(e['snap'], e['ordinal']): e['hh'] for e in page_entries}
+            check_pair_set = set(check_pairs)
+            matched_checks = ([f'{e["snap"]}:{e["ordinal"]}' for e in entries if (e['snap'], e['ordinal']) in check_pair_set]
+                              if has_check_ids and check_pairs else [])
+            reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
+        else:
+            total, = db.execute(
+                f'SELECT count(*) FROM catalog.redevelopment_projects p WHERE {where}',
+                args).fetchone()
+            rows = [] if offset >= total else db.execute(
+                f'''SELECT p.snapshot_id, p.source_row, p.attributes
+                    FROM catalog.redevelopment_projects p
+                    WHERE {where}
+                    ORDER BY {order}
+                    LIMIT %s OFFSET %s''',
+                [*args, *order_args, size, offset]).fetchall()
+            matched_checks = []
+            if has_check_ids and check_pairs and total > 0:
+                chk_cond, chk_args = _id_set_condition(check_pairs, negate=False)
+                matched_checks = [
+                    f'{snap}:{row}' for snap, row in db.execute(
+                        f'SELECT p.snapshot_id,p.source_row FROM catalog.redevelopment_projects p WHERE ({where}) AND {chk_cond}',
+                        [*args, *chk_args],
+                    ).fetchall()
+                ]
+            reg_ordinals = [ordinal for snap, ordinal, _ in rows if snap == reg_snapshot]
+            needed_reg_ordinals = set(reg_ordinals)
+            if reg_snapshot:
+                for snap, ordinal, _ in rows:
+                    if snap == nat_snapshot and ordinal in nat_to_regs:
+                        needed_reg_ordinals.update(nat_to_regs[ordinal])
+            if reg_snapshot and needed_reg_ordinals:
+                payloads = dict(db.execute(
+                    "SELECT record_key,payload FROM evidence.source_records WHERE snapshot_id=%s AND record_key=ANY(%s) AND status='observed'",
+                    (reg_snapshot, [f'regional:{ordinal}' for ordinal in sorted(needed_reg_ordinals)])).fetchall())
         options = None
         if values.get('include_filters') == '1':
             options = filter_options(db.execute(
                 f'SELECT DISTINCT p.province, p.district, p.project_type, p.stage FROM catalog.redevelopment_projects p WHERE {scope_sql}',
                 scope_args).fetchall())
 
-    if reg_snapshot and len(payloads) != len(reg_ordinals):
+    if reg_snapshot and any(f'regional:{ordinal}' not in payloads for ordinal in reg_ordinals):
         raise InventoryUnavailable('catalog_snapshot_mismatch')
 
     output = []
     for snap, ordinal, raw in rows:
         if snap == nat_snapshot:
-            item = catalog_record(ordinal, raw, nat_source, nat_reviews)
+            alias_payloads = ([payloads[f'regional:{r}'] for r in nat_to_regs[ordinal] if f'regional:{r}' in payloads]
+                              if reg_snapshot and ordinal in nat_to_regs else None)
+            item = catalog_record(ordinal, raw, nat_source, nat_reviews, alias_payloads=alias_payloads,
+                                  household_evidence=hh_evidence_map.get((snap, ordinal)))
             if ordinal in nat_to_regs:
                 linked_ids = [f'{reg_snapshot}:{reg_row}' for reg_row in nat_to_regs[ordinal]]
                 item['regional_catalog_id'] = linked_ids[0]
                 item['regional_catalog_ids'] = linked_ids
         else:
-            item = catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}'])
+            item = catalog_record(ordinal, raw, reg_source, reg_reviews, payloads[f'regional:{ordinal}'],
+                                  household_evidence=hh_evidence_map.get((snap, ordinal)))
         if location_filter or location_priority:
             item['location_state'] = _catalog_location_state(item['catalog_id'], loc_ids, usable_loc)
         output.append(item)

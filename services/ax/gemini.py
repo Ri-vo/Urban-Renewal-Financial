@@ -6,6 +6,7 @@ import re
 import requests
 
 from services.x1_consumer.sessions import SessionError
+from .cohort_reselection import FILTER_SCHEMA
 
 DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 PROMPT = """Interpret the request for the current session only.
@@ -23,6 +24,17 @@ threshold: metric, op (>= or <=), value as exact KRW string or ratio object
 (numerator and denominator integer strings). Do not infer a price_row_id from a
 housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
 only when supplied. For an economic goal with named fixed conditions, use diagnose and retain fixed as canonical names: sale_price, construction_cost, sale_start, payment_ratios, construction_duration, construction_payment, schedule, interest_rate, finance_cost, opening_cash, general_sale_units, total_units, development_scale, housing_units. For an explicit fixed current value, use fixed_values with construction_duration (months), general_sale_units or total_units (integer); the server verifies them. Use unsupported for any other fixed value. Use diagnose for economic conditions beyond legacy adjust. A housing label or area and optional floor may be given as housing_type and floor; never infer a row ID. Use goals array for multiple AND goals; goal for one. If a specific economic search grid is explicitly given, include search_bounds keyed by sale_price_krw, construction_total_krw or construction_rate_krw_m2 with lower, upper, step as KRW strings. Do not invent or drop a range. Use allowed_variables only if the user limits them. For explicit price/cost alternatives use sale_price_krw (per dwelling), construction_total_krw or construction_rate_krw_m2 (per m2), exact KRW strings. For explicit schedule alternatives return alternatives: sale_shift with signed months (earlier negative), construction_payment with pattern uniform or mid_concentrated and optional construction_end YYYY-MM, payment_transfer only when both zero-based row indices and bps are explicit. For an explicit rate scenario use interest_rate with baseline_rate_bps, alternative_rate_bps, source_note and basis; use average_balance_assumption only if average_balance_krw, months and linked_interest_krw are explicitly provided; monthly_balance_assumption only with explicit monthly_balances entries (month, balance_krw, linked_interest_krw). Convert percent to bps (1% = 100 bps) and KRW units exactly. source_note must identify the user-stated assumption, not claim an external observation. Never infer missing balances or linked interest. If required inputs are absent, return unsupported or ambiguous rather than omit a requested change.
+For a request to filter/recalculate the current eligible benchmark population, use path=comparables,
+exactly one purpose (construction_cost by default or construction_duration), and cohort_filters.
+This is not a Finance change or ordinary retained evidence retrieval. Fields: date_from/date_to
+(YYYY-MM-DD), recent_years (integer, relative to review date), province/district (exact official
+Korean name), project_type (redevelopment, reconstruction, small_scale, urban_env_residential),
+contract_regime (new_2024_2026 or amended_legacy_2024_2026), gfa_min_m2/gfa_max_m2
+(decimal strings), gfa_deviation_percent (decimal string, 20 means ±20%), exclude_samples
+(exact retained sample IDs or unique exact project names), percentile_min/percentile_max
+(decimal strings, top 25% means percentile_min="75"). Do not switch the original regime or
+expand the cohort. Never omit unsupported filters (including households or contractor); return
+unsupported instead. Ask for clarification if an exclusion cannot be uniquely identified.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
 public_sale_revenue. When the user limits the scope (e.g. "개발 규모 후보만"),
@@ -62,6 +74,7 @@ SCHEMA = {
         'purposes': {'type': 'array', 'items': {'type': 'string', 'enum': [
             'construction_cost', 'construction_duration', 'development_scale',
             'market', 'public_sale_revenue']}},
+        'cohort_filters': FILTER_SCHEMA,
         'conditions': {'type': ['object', 'null'], 'additionalProperties': False,
                        'required': ['total_units', 'assumed_total_gfa_m2'], 'properties': {
             'total_units': {'type': ['integer', 'null']},

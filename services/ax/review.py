@@ -825,6 +825,10 @@ def display_columns(rows):
 def task_tables(task):
     """Render standalone executor results without constructing a new review or running producers."""
     result = task.get('result') or {}
+    if result.get('document'):
+        return result['document']['tables']
+    if result.get('path') == 'compare_projects' and isinstance(result.get('tables'), list):
+        return result['tables']
     if result.get('report'):
         return []
     referenced = bool(result.get('referenced_result') or result.get('reused_alternative'))
@@ -833,10 +837,11 @@ def task_tables(task):
     path = result.get('path') or task.get('path')
     tables = []
 
-    def add(key, title, rows, note=None, approval=None):
+    def add(key, title, rows, note=None, approval=None, columns=None):
         rows = [display_row(row) for row in rows if isinstance(row, dict)]
         if rows:
-            tables.append(dict(id=key, title=title, rows=rows, display_columns=display_columns(rows),
+            tables.append(dict(id=key, title=title, rows=rows,
+                               display_columns=columns or display_columns(rows),
                                **({'note': note} if note else {}),
                                **({'approval': approval} if approval and not referenced else {})))
 
@@ -853,6 +858,37 @@ def task_tables(task):
             dict(label=label, value=result[key], unit='KRW', scope='unadopted_preliminary_candidate')
             for key, label in metrics if result.get(key) is not None])
     elif path in ('adjust', 'diagnose'):
+        if result.get('operation') == 'economic_search':
+            counts = result.get('counts') or {}
+            add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
+                dict(label='탐색 방식', value=result.get('search_method')),
+                dict(label='탐색 완결성', value=result.get('search_completeness')),
+                dict(label='종료 사유', value=result.get('termination_reason')),
+                dict(label='요청 후보 수', value=counts.get('requested')),
+                dict(label='평가 후보 수', value=counts.get('evaluated')),
+                dict(label='충족 후보 수', value=counts.get('feasible')),
+                dict(label='미충족 후보 수', value=counts.get('infeasible')),
+                dict(label='산정 불가 후보 수', value=counts.get('unavailable')),
+                dict(label='계산 실패 후보 수', value=counts.get('failed')),
+            ], note='유한 격자 기반 조건부 참고 탐색 결과이며 자동 승인·채택 또는 전역 최적해를 의미하지 않습니다.')
+            selected = result.get('selected_candidate')
+            if selected:
+                add('economic_search_comparison', '선정 후보 경제성 비교 · 미채택 대안',
+                    selected.get('comparison') or [])
+                if selected.get('association_burden'):
+                    add('economic_search_association', '선정 후보 조합 측 사업부담 변화',
+                        [selected['association_burden']], LIMITATION)
+            candidates = result.get('feasible_candidates') or []
+            if candidates:
+                add('economic_search_candidates', '대표 충족 후보 조합 (최대 5건)', [
+                    dict(candidate_id=c['candidate_id'],
+                         variables=', '.join(f'{k}={v}' for k, v in (c.get('variable_values') or {}).items()),
+                         objective_value=c.get('objective_value'),
+                         association_burden_delta=(c.get('association_burden') or {}).get('delta'),
+                         finance_scope=(c.get('association_burden') or {}).get('finance_scope'),
+                         provisional=c.get('provisional'))
+                    for c in candidates
+                ])
         for index, (_, _, scenario) in enumerate(economic_scenarios(result), 1):
             title = finance_shock_label(scenario.get('terms')) or SCENARIO_LABELS.get(scenario.get('kind'), '조건 변동')
             add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario),
@@ -863,6 +899,44 @@ def task_tables(task):
             (result.get('candidate_economics') or {}).get('rows') or [])
     elif path == 'comparables':
         purposes = result.get('purposes') or {}
+        if result.get('operation') == 'cohort_reselection':
+            for purpose, product in purposes.items():
+                selection = product['cohort_reselection']
+                def columns(**labels):
+                    return [dict(key=key, label=label) for key, label in labels.items()]
+
+                reason = selection.get('reason')
+                note = {
+                    'filtered_cohort_empty': '조건에 맞는 표본이 없습니다.',
+                    'filtered_cohort_sparse': '표본이 부족합니다. 권장 단가로 사용할 수 없습니다.',
+                    'duration_population_not_linked': '기존 공사기간 벤치마크의 적격 표본 연결이 확인되지 않았습니다.',
+                    'direct_contract_not_benchmark': '개별 도급 관측치는 비교 모집단이 아닙니다.',
+                    'target_total_gfa_missing': '대상 사업의 총연면적을 확인해야 합니다.',
+                    'benchmark_cohort_not_linked': '기존 벤치마크의 적격 모집단을 확인할 수 없습니다.',
+                    'benchmark_cohort_members_missing_or_incompatible': '표본 누락 또는 산정 기준 불일치로 재산정할 수 없습니다.',
+                    'benchmark_cohort_after_reference_date': '검토 기준일에 해당 모집단을 사용할 수 없습니다.',
+                    'project_identity_conflict': '대상 사업의 식별 관계를 확인해야 합니다.',
+                }.get(reason, reason)
+                stats = [dict(label='표본 수', original=selection.get('original_sample_count'),
+                              recalculated=selection.get('filtered_sample_count'), unit='건')]
+                stats.extend(dict(label=label, original=(selection.get('original_statistics') or {}).get(key),
+                                  recalculated=(selection.get('recalculated_statistics') or {}).get(key),
+                                  unit=selection.get('unit'))
+                             for key, label in (('minimum', '최솟값'), ('p25', '하위 25% (P25)'),
+                                                ('median', '중앙값 (P50)'), ('p75', '상위 25% 경계 (P75)'),
+                                                ('maximum', '최댓값')))
+                add('cohort_statistics', '비교 모집단 재선정 · 미채택 참고 통계', stats,
+                    note or '기존 단가 및 Finance 기준안은 변경하지 않습니다.',
+                    columns=columns(display_label='항목', original='기존 모집단',
+                                    recalculated='재선정 모집단', unit='단위'))
+                add('cohort_retained', '재선정 비교 사례', selection.get('observations', []),
+                    columns=columns(sample_id='표본 ID', project_name='사업명', province='시도',
+                                    district='시군구', price_reference_date='가격 기준일',
+                                    total_gfa_m2='총연면적(㎡)', adj_2026_10_krw_m2='보정 공사비(원/㎡)',
+                                    source_url='출처'))
+                add('cohort_excluded', '제외 사례 및 사유', selection.get('exclusions', []),
+                    columns=columns(sample_id='표본 ID', reasons='제외 사유'))
+            return tables
         add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
         market = purposes.get('market') or {}
         observed = ((market.get('observations') or {}).get('analysis') or {}).get('observations') or []
@@ -1455,6 +1529,11 @@ COMPOSITE_SECTIONS = {
 
 def update_composite_review(view, previous, tasks):
     """Apply compatible producer outputs to the existing live snapshot and renderer."""
+    tasks = [task for task in tasks if not task.get('cohort_reselection')
+             and task.get('result', {}).get('operation') != 'cohort_reselection'
+             # Successful standalone E2 output is not a Standard report replacement.
+             and not (task.get('result', {}).get('operation') == 'economic_search'
+                      and task.get('status') in ('supported', 'partial'))]
     latest = next((index for index in range(len(tasks) - 1, -1, -1)
                    if tasks[index].get('result', {}).get('snapshot')
                    and (tasks[index]['status'] in ('supported', 'partial') or previous is None)), None)

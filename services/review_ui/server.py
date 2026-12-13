@@ -584,7 +584,14 @@ class Handler(ApiHandler):
             return self.respond(500, {'error': 'redevelopment_simulation_failed'})
 
     def do_POST(self):
-        from services.ax.http import EXECUTE_ROUTE, dispatch as dispatch_ax
+        from services.ax.http import (
+            EXECUTE_ROUTE,
+            GLOBAL_EXECUTE_ROUTE,
+            dispatch as dispatch_ax,
+            dispatch_global as dispatch_ax_global,
+        )
+        if urlsplit(self.path).path == GLOBAL_EXECUTE_ROUTE:
+            return dispatch_ax_global(self)
         if match := EXECUTE_ROUTE.fullmatch(urlsplit(self.path).path):
             return dispatch_ax(self, match[1])
         if urlsplit(self.path).path == '/api/atlas/spatial-summary':

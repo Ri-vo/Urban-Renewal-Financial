@@ -16,6 +16,7 @@ from services.review_ui.construction_benchmarks import build_cost_adoption_reque
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import PURPOSES, collect
+from .cohort_reselection import select_for_view
 
 
 def _purposes(intent):
@@ -32,6 +33,23 @@ def _purposes(intent):
 
 
 def comparable_workflow(reverse, context, envelope, operation_id, intent):
+    if 'cohort_filters' in intent:
+        purposes = _purposes({key: value for key, value in intent.items() if key != 'cohort_filters'})
+        if len(purposes) != 1 or not purposes <= {'construction_cost', 'construction_duration'} or set(intent) != {'path', 'purposes', 'cohort_filters'}:
+            raise SessionError('ax_unsupported_cohort_purpose', 422)
+        purpose = next(iter(purposes))
+        try:
+            selection = select_for_view(envelope['view'], purpose, intent['cohort_filters'])
+        except ValueError as error:
+            selection = dict(status='unsupported', reason=str(error))
+        state = selection['status']
+        status = {'reference_only': 'supported', 'insufficient_data': 'partial',
+                  'needs_clarification': 'needs_clarification', 'unsupported': 'unsupported',
+                  'unavailable': 'blocked'}[state]
+        return dict(path='comparables', operation='cohort_reselection', status=status, operation_id=operation_id,
+                    outcomes={purpose: state}, binding=dict(session_id=envelope['session_id'],
+                    event_version=envelope['event_version']), purposes={purpose: dict(cohort_reselection=selection)},
+                    reason=selection.get('reason'), clarification=selection.get('clarification'))
     purposes = _purposes(intent)
     if 'public_sale_revenue' in purposes or set(intent) != {'path', 'purposes'}:
         raise SessionError('ax_invalid_purposes')

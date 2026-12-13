@@ -143,37 +143,55 @@ def comparison(view, request):
                         scope='same_horizon_read_only_conditional_scenario')
 
 
-def finance_cost_request(original):
+def finance_cost_request(original, *, change_bps=None, total_krw=None, allow_unchanged=False):
     """Shock known cost amounts, never infer a balance or a rate elasticity."""
+    if change_bps is not None and total_krw is not None:
+        raise ValueError('conflicting_finance_cost_adjustment')
+    if change_bps is not None and (type(change_bps) is not int or change_bps < -10000 or change_bps > 100000):
+        raise ValueError('invalid_finance_cost_change_bps')
+    if total_krw is not None and (type(total_krw) is not int or total_krw < 0 or total_krw >= 10**16):
+        raise ValueError('invalid_finance_cost_total_krw')
     candidate = deepcopy(original)
     finance = candidate['finance']
     assumption = finance.get('cost_assumption') or {'mode': 'monthly'}
     mode = assumption['mode']
-    note = ('Standard hypothetical +10% total financing cost; not an inferred interest-rate change.'
-            if mode == 'total' else
-            'Standard hypothetical +10% monthly interest amounts; fees fixed, not an inferred interest-rate change.')
-    if mode == 'total':
-        items = [(assumption, 'total')]
-    elif mode == 'monthly' and finance['loan'].get('interest_mode') == 'explicit_schedule':
-        schedule = finance.get('schedule') or []
-        periods = candidate['scenario'].get('periods') or []
-        if not periods or [row.get('month') for row in schedule] != periods:
+    if total_krw is not None:
+        if mode != 'total':
             raise ValueError('finance_cost_shock_basis_unavailable')
-        items = [(row, 'interest_paid') for row in schedule]
+        note = 'Hypothetical total financing cost assumption; not verified financing terms.'
+        items = [(assumption, 'total')]
     else:
-        raise ValueError('finance_cost_shock_basis_unavailable')
+        bps = FINANCE_PERCENT * 100 if change_bps is None else change_bps
+        pct_label = f'{bps / 100:+g}%'
+        note = (f'Standard hypothetical {pct_label} total financing cost; not an inferred interest-rate change.'
+                if mode == 'total' else
+                f'Standard hypothetical {pct_label} monthly interest amounts; fees fixed, not an inferred interest-rate change.')
+        if mode == 'total':
+            items = [(assumption, 'total')]
+        elif mode == 'monthly' and finance['loan'].get('interest_mode') == 'explicit_schedule':
+            schedule = finance.get('schedule') or []
+            periods = candidate['scenario'].get('periods') or []
+            if not periods or [row.get('month') for row in schedule] != periods:
+                raise ValueError('finance_cost_shock_basis_unavailable')
+            items = [(row, 'interest_paid') for row in schedule]
+        else:
+            raise ValueError('finance_cost_shock_basis_unavailable')
     changed = False
     for parent, key in items:
         item = parent.get(key) or {}
         value = item.get('value')
         if type(value) is not int or value < 0 or item.get('status') not in ('assumed', 'observed'):
             raise ValueError('finance_cost_shock_basis_unavailable')
-        updated = int((Decimal(value) * (100 + FINANCE_PERCENT) / 100)
-                      .quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+        if total_krw is not None:
+            updated = total_krw
+        else:
+            bps = FINANCE_PERCENT * 100 if change_bps is None else change_bps
+            updated = int((Decimal(value) * (10000 + bps) / 10000)
+                          .quantize(Decimal('1'), rounding=ROUND_HALF_UP))
         if updated != value:
             parent[key] = assumed(item, updated, note)
             changed = True
-    if not changed:
+    if not changed and not allow_unchanged:
         raise ValueError('finance_cost_shock_no_positive_change')
     return candidate, ('total_finance_cost' if mode == 'total' else 'explicit_interest_amounts_fees_fixed')
 
@@ -279,8 +297,10 @@ def compensate(view, shocked_request, shock, kind):
         return blocked('sale_price_level', str(error)[:160] or 'compensation_unavailable', **meta)
 
 
-def duration_terms(request):
-    """Extend the end date only when the current payment pattern can be reproduced."""
+def duration_terms(request, *, months=SCHEDULE_MONTHS):
+    """Extend or shift the end date only when the current payment pattern can be reproduced."""
+    if type(months) is not int or months == 0 or abs(months) > 12:
+        raise ValueError('construction_duration_shift_invalid')
     schedule = request.get('project_schedule') or {}
     scenario = request['scenario']
     periods = scenario.get('periods') or []
@@ -291,7 +311,7 @@ def duration_terms(request):
         if expected is not None and len(expected) == len(weights) and all(
                 decimal(value) == Decimal(bps) / 10000 for value, bps in zip(weights, expected)):
             return dict(kind='construction_payment', pattern=pattern,
-                        construction_end=shift_month(periods, end, SCHEDULE_MONTHS))
+                        construction_end=shift_month(periods, end, months))
     raise ValueError('construction_duration_payment_basis_unavailable')
 
 

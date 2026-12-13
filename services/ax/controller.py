@@ -8,6 +8,7 @@ from services.x1_consumer.sessions import SessionError
 from .association import scenario_rows
 from .candidate_economics import analyze_candidate
 from .diagnose import diagnose
+from .documents import document
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .preliminary import comparison_result
@@ -78,6 +79,10 @@ def alternative_state(prior, changed, *, resuming=False):
             current_options = alternative_options([result]) if resuming else options
             active = current_options[0][3] if len(current_options) == 1 else None
             failure = None
+        elif eligible and result.get('operation') == 'economic_search':
+            # Standalone search candidates are not legacy sensitivity/reverse alternatives.
+            # Do not let a later implicit reference select an earlier alternative.
+            alternatives, active, failure, fresh = [], None, None, False
         elif item.get('economic_change_requested'):
             # Retain prior evidence for an explicit re-selection, but never
             # interpret it as the result of the failed or pending new request.
@@ -88,7 +93,8 @@ def alternative_state(prior, changed, *, resuming=False):
 
 
 def execute_task(store, envelope, child_id, intent, item, results, prior, execute_intent,
-                 report_candidates, report_baselines, changed, *, resuming=False):
+                 report_candidates, report_baselines, changed, *, resuming=False, deadline=None,
+                 management_service=None):
     previous_review = (prior or {}).get('review')
     current_review = next((task['result'] for task in reversed(changed)
                            if task['status'] in ('supported', 'partial')
@@ -96,6 +102,17 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     path = intent['path']
     if 'association_assumptions' in intent:
         raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
+    if path in ('discover', 'compare_projects', 'reassess', 'precedents', 'exception_alternative'):
+        return execute_intent(store, envelope, child_id, intent, from_message=True,
+                              deadline=deadline, management_service=management_service)
+    if path == 'document':
+        if item['depends_on'] and any(
+                results[qid]['status'] not in ('supported', 'partial')
+                or not results[qid].get('result', {}).get('snapshot') for qid in item['depends_on']):
+            return dict(status='blocked', reason='dependency_unavailable')
+        # Consume only existing eligible review and compatible explicit task outputs.
+        retained = update_composite_review(envelope['view'], previous_review, changed)
+        return document(envelope, retained, child_id, intent)
     scope = intent.pop('result_scope', None)
     if scope == 'alternative':
         dependencies = item['depends_on']
@@ -204,6 +221,16 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
         return execute_intent(store, envelope, child_id, intent, from_message=True,
                               report_candidates=report_candidates, report_baselines=report_baselines)
     baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    if path in ('adjust', 'diagnose') and 'economic_search' in intent:
+        from .economic_search import run_economic_search
+        use_baseline = baseline if current_review else None
+        if use_baseline is not None and use_baseline.view is None:
+            return dict(status='blocked', reason=use_baseline.provenance['reason'] or 'eligible_current_run_required')
+        result = run_economic_search(
+            store.reverse, envelope, child_id, dict(intent, path='diagnose'),
+            deadline=deadline, standard_baseline=use_baseline,
+        )
+        return dict(result, path=path)
     if current_review and path in ('adjust', 'diagnose'):
         sections = current_review['snapshot']['sections']
         # Preserve the registered legacy inverse workflow when its dedicated input is used.
@@ -250,7 +277,8 @@ def route_context(prior):
 
 
 def execute_composite(store, envelope, operation_id, message, execute_intent, *,
-                      context_ref=None, answer_to=None, tasks=None, answer_intent=None, structured=False):
+                      context_ref=None, answer_to=None, tasks=None, answer_intent=None, structured=False,
+                      management_service=None):
     deadline = monotonic() + TIME_BUDGET
     original = store.ax_review_context(envelope, context_ref)
     previous = original if context_ref else None
@@ -302,8 +330,20 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     if answer_to and pending.get('path') and routed[answer_to]['disposition'] == 'routable':
         old_intent = routes[answer_to]['intent']
         new_intent = routed[answer_to]['intent']
+        # For E1 only the unresolved single exclusion may change; all other filters stay bound.
+        if pending.get('reason') == 'cohort_sample_not_unique':
+            old_filters = old_intent.get('cohort_filters') or {}
+            new_filters = new_intent.get('cohort_filters') or {}
+            if (len(old_filters.get('exclude_samples', [])) != 1
+                    or len(new_filters.get('exclude_samples', [])) != 1
+                    or {k: v for k, v in old_filters.items() if k != 'exclude_samples'} !=
+                       {k: v for k, v in new_filters.items() if k != 'exclude_samples'}):
+                raise SessionError('ax_clarification_changes_task', 422)
+            cohort_selector = {'cohort_filters'}
+        else:
+            cohort_selector = set()
         # An answer can fill or disambiguate the selector only.
-        selectors = ({'alternative_index'} if pending.get('reason') == 'economic_alternative_ambiguous'
+        selectors = cohort_selector or ({'alternative_index'} if pending.get('reason') == 'economic_alternative_ambiguous'
                      else {'housing_type', 'floor', 'price_row_id'})
         if ({key: value for key, value in old_intent.items() if key not in selectors} !=
                 {key: value for key, value in new_intent.items() if key not in selectors}):
@@ -311,9 +351,16 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         if not set(new_intent) & selectors:
             raise SessionError('ax_clarification_selector_required', 422)
     routes.update(routed)
+    document_only = not answer_to and all(
+        routes[q['id']].get('intent', {}).get('path') == 'document' for q in todo)
+    if document_only:
+        # A fresh document request may use the eligible live review without a
+        # token. It does not replace the retained task/candidate/review context.
+        prior = original
     selected = {q['id'] for q in todo}
     comparison_tasks = [q for q in todo if not q['depends_on'] and not q.get('conditions')
-                        and routes[q['id']].get('intent', {}).get('path') == 'comparables']
+                        and routes[q['id']].get('intent', {}).get('path') == 'comparables'
+                        and 'cohort_filters' not in routes[q['id']]['intent']]
     comparison_ids = {q['id'] for q in comparison_tasks}
     # A failed combined call gets the same per-task budget as normal execution.
     comparison_batch = None
@@ -336,7 +383,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 and routed_intent.get('result_scope') != 'alternative'
                 and (routed_intent['path'] == 'adjust' or set(routed_intent) & {
                     'goal', 'goals', 'search_bounds', 'alternatives', 'sale_price_krw',
-                    'construction_total_krw', 'construction_rate_krw_m2'})):
+                    'construction_total_krw', 'construction_rate_krw_m2', 'economic_search'})):
             item['economic_change_requested'] = True
             # Preserve the requested path even if its execution budget is exhausted.
             item['path'] = routed_intent['path']
@@ -362,6 +409,9 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 item['presentation_only'] = True
             if item['path'] == 'comparables':
                 item['purposes'] = intent['purposes']
+                if 'cohort_filters' in intent:
+                    item['presentation_only'] = True
+                    item['cohort_reselection'] = True
             if item['path'] == 'evidence':
                 item['required_fields'] = intent['required_fields']
             child_id = 'axq-' + sha256((operation_id + ':' + qid).encode()).hexdigest()
@@ -385,11 +435,13 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                     else:
                         result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                               execute_intent, report_candidates, report_baselines, changed,
-                                              resuming=answer_to is not None)
+                                              resuming=answer_to is not None, deadline=deadline,
+                                              management_service=management_service)
                 else:
                     result = execute_task(store, envelope, child_id, intent, item, results, prior,
                                           execute_intent, report_candidates, report_baselines, changed,
-                                          resuming=answer_to is not None)
+                                          resuming=answer_to is not None, deadline=deadline,
+                                          management_service=management_service)
                 status = result.get('status', 'failed')
                 if item['path'] == 'adjust' and status in ('solved', 'all_feasible') and economic_scenarios(result):
                     status = 'supported'
@@ -417,21 +469,33 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         results[qid] = item
         changed.append(item)
 
-    review = update_composite_review(envelope['view'], (prior or {}).get('review'), changed)
+    preserve_failed_context = (not answer_to and original is not None and
+        not any(item['status'] in ('supported', 'partial', 'needs_clarification') for item in changed))
+    if preserve_failed_context:
+        prior = original
+    review = ((prior or {}).get('review') if preserve_failed_context else
+              update_composite_review(envelope['view'], (prior or {}).get('review'), changed))
     candidates = [item['result'] for item in results.values() if item['status'] in ('supported', 'partial')
                   and item.get('path') == 'preliminary' and item.get('result', {}).get('quantity')]
     # Singular implicit references are available only when unambiguous.
     candidates = candidates or report_candidates[-1:]
     candidate = candidates[0] if len(candidates) == 1 else None if candidates else (prior or {}).get('candidate')
     alternatives, active_alternative, alternative_failure = alternative_state(
-        prior, changed, resuming=answer_to is not None)
+        prior, [] if preserve_failed_context else changed, resuming=answer_to is not None)
     report_baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
-    token = uuid4().hex
-    store.save_ax_review_context(envelope, original, dict(
-        token=token, decomposition=decomposition, message=message, results=results,
-        candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
-        alternative_failure=alternative_failure, report_baseline=report_baseline,
-        routes=routes, review=review))
+    if document_only or preserve_failed_context:
+        token = (original or {}).get('token')
+    else:
+        token = uuid4().hex
+        # Drafts are response-only, not retained for previous-task lookup.
+        retained_results = {key: ({k: v for k, v in value.items() if k != 'result'}
+                            if value.get('path') == 'document' else value)
+                            for key, value in results.items()}
+        store.save_ax_review_context(envelope, original, dict(
+            token=token, decomposition=decomposition, message=message, results=retained_results,
+            candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
+            alternative_failure=alternative_failure, report_baseline=report_baseline,
+            routes=routes, review=review))
     view = envelope['view']
     return dict(schema_version='ax-composite-1', operation_id=operation_id, context_ref=token,
                 status=('blocked' if not any(x['status'] in ('supported', 'partial') or x.get('result', {}).get('status') == 'partial'

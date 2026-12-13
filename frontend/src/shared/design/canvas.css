@@ -1245,7 +1245,9 @@ dialog.cv-map-full::backdrop { background:rgba(38,37,30,.45); }
 .peak-topbar .peak-nav-children {
   position: absolute;
   inset: 100% auto auto 0;
+  box-sizing: border-box;
   width: max-content;
+  min-width: 100%;
   max-width: 340px;
   max-height: calc(100dvh - 72px);
   overflow: auto;

@@ -260,3 +260,16 @@
   border-radius: 4px;
   font-size: 12px;
 }
+
+.peak-app .cv-atlas-map-tools { align-items: center; }
+.peak-app .cv-atlas-map-tools .atlas-map-refresh[data-failed] { color: #a54b18; }
+.peak-app .cv-atlas-map-tools .atlas-refresh-icon { display: inline-block; font-size: 20px; line-height: 1; }
+.peak-app .cv-atlas-map-tools .atlas-refresh-icon[data-loading] { animation: atlas-refresh-spin 1s linear infinite; }
+@keyframes atlas-refresh-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .peak-app .cv-atlas-map-tools .atlas-refresh-icon[data-loading] { animation: none; }
+}
+.peak-app .cv-atlas-map-tools .atlas-map-inline-status {
+  min-width: 0; max-width: 320px; padding: 4px 8px; border-radius: 6px;
+  background: var(--surface); color: var(--muted); font-size: 11px; overflow-wrap: anywhere;
+}

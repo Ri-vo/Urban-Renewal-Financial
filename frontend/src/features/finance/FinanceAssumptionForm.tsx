@@ -228,8 +228,8 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
           </Button>
         )}
       </div>}
-      {lowerBoundGfa && <div className="pf-inline-confirm" aria-label="총연면적 하한 가정">
-        <p className="muted">총연면적 {groupNumber(observedGfa ?? '')}㎡는 하한 가정입니다. 미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다. <a className="cv-link-button" href="#/spatial">면적 확인 →</a></p>
+      {lowerBoundGfa && <div className="pf-inline-confirm" aria-label="총연면적 산정 안내">
+        <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다. <a className="cv-link-button" href="#/spatial">면적 확인 →</a></p>
       </div>}
       {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
         <strong><RegulationTooltip label="총연면적 미입력" description="총연면적은 각 층의 바닥면적 합계입니다. 현재 공사비 단가를 곱해 직접공사비를 산정하는 데 필요합니다." footnote={null} emphasis /></strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap', textDecoration: 'none', color: 'inherit', font: 'inherit', fontWeight: 600, padding: '8px 12px' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>

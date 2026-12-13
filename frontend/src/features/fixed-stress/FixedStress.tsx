@@ -149,7 +149,7 @@ function CompactStressResult({ result, partial, onOpenInput, onOpenBaseline }: {
       default: add('', label + ' 확인'); break;
     }
   }
-  const money = (v: string | null, signed = false) => <span title={formatMoney(v)}>{compactMoney(v, signed)}</span>;
+  const money = (v: string | null, signed = false) => <span>{compactMoney(v, signed)}</span>;
   const table = (rows: typeof available) => <div className="pf-stress-table-wrap"><table className="cv-table cv-decision-result pf-stress-table">
     <thead><tr><th scope="col">항목</th><th scope="col">기준</th><th scope="col">변경</th><th scope="col">증감</th></tr></thead>
     <tbody>{rows.map(([key, label]) => {
@@ -166,7 +166,7 @@ function CompactStressResult({ result, partial, onOpenInput, onOpenBaseline }: {
     {hero && <div className="pf-stress-hero"><small>{metricLabels[heroKey]} 증감</small><strong>{money(result.delta[heroKey], true)}</strong>
       <p>기준 {money(result.baseline[heroKey])} → 변경 {money(result.stress[heroKey])}</p></div>}
     {partial && <p className="pf-stress-partial" role="status">일부 지표만 산정되었습니다. 전체 사업수지는 아닙니다.</p>}
-    {available.length > 0 && <div><h4>산정 결과</h4>{table(available)}<small className="muted">금액: 억원 또는 원 · 금액에 마우스를 올려 원 단위 확인</small></div>}
+    {available.length > 0 && <div><h4>산정 결과</h4>{table(available)}<small className="muted">금액: 억원 또는 원</small></div>}
     {groups.size > 0 && <div className="pf-stress-missing"><h4>추가 입력 및 확인</h4>
       {[...groups].map(([place, items]) => <div key={place}><span>{[...items].join(' · ')}</span>
         {place && onOpenInput ? <button type="button" className="cv-link-button" onClick={() => onOpenInput(place)}>확인 →</button> :

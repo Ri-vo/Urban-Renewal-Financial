@@ -7,7 +7,7 @@ import { sessionSchema, type ProjectReview, type ReviewRequest, type Session } f
 import { ProjectFinanceInputs } from '../src/features/finance/FinanceAssumptionForm';
 import { DevelopmentPlanEvidence } from '../src/features/site-selection/ProjectReviewEvidence';
 import { SpatialStudio } from '../src/features/spatial-studio/SpatialStudio';
-import { developmentDraft, developmentRequest } from '../src/features/spatial-studio/development-draft';
+import { developmentDraft, developmentRequest, withFarSubtotalAssumption } from '../src/features/spatial-studio/development-draft';
 import {
   buildDevelopmentEvidenceModel,
   resolveFieldProvenance,
@@ -649,4 +649,41 @@ test('#394 partial FAR shows calculated quantity without requiring detailed area
   assert.equal(developmentDraft(components.view.request).gfaMode, 'components');
   assert.match(render(components), /구성 면적 합계 방식 적용 중/);
   assert.match(render(components), /기타 주거 용적률 산정 면적/);
+});
+
+test('manual FAR review saves the known-area subtotal without filling unknown components', () => {
+  const request = makeSpatialSession().view.request;
+  const base = developmentDraft(request);
+  const draft = structuredClone(base);
+  draft.gfaMode = 'far';
+  draft.farMode = 'ratio';
+  draft.far = '250';
+  draft.area.legal_site_area_m2 = '195554.9609';
+  draft.area.above_grade_excluded_m2 = '';
+  draft.area.below_grade_gfa_m2 = '';
+  draft.references.parcel = [];
+  draft.basis = 'total_gfa_m2';
+
+  const saved = developmentRequest(request, base, withFarSubtotalAssumption(base, draft));
+  assert.equal(saved.plan.areas.assumed_total_gfa_m2, '488887.40225');
+  assert.equal(saved.plan.areas.observed_total_gfa_m2, null);
+  assert.equal(saved.plan.areas.above_grade_excluded_m2, null);
+  assert.equal(saved.plan.areas.below_grade_gfa_m2, null);
+  assert.equal(saved.plan.construction_basis, 'total_gfa_m2');
+  assert.equal(resolveFieldProvenance(saved).totalGfa.label, '하한 가정');
+
+  const reopened = developmentDraft(saved);
+  assert.deepEqual(withFarSubtotalAssumption(reopened, reopened), reopened);
+  const detailed = structuredClone(reopened);
+  detailed.area.above_grade_excluded_m2 = '1000';
+  const updated = developmentRequest(saved, reopened, withFarSubtotalAssumption(reopened, detailed));
+  assert.equal(updated.plan.areas.assumed_total_gfa_m2, '489887.40225');
+  assert.equal(updated.plan.areas.below_grade_gfa_m2, null);
+
+  const updatedBase = developmentDraft(updated);
+  const complete = structuredClone(updatedBase);
+  complete.area.below_grade_gfa_m2 = '2000';
+  const full = developmentRequest(updated, updatedBase, withFarSubtotalAssumption(updatedBase, complete));
+  assert.equal(full.plan.areas.assumed_total_gfa_m2, null);
+  assert.equal(full.plan.areas.below_grade_gfa_m2, '2000');
 });

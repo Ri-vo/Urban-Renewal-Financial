@@ -534,6 +534,18 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
   const [installmentCount, setInstallmentCount] = useState('6');
   const [balanceMonth, setBalanceMonth] = useState('');
   const [separateHorizon, setSeparateHorizon] = useState(() => Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
+  const previousEnd = useRef(end);
+  useEffect(() => {
+    const oldEnd = previousEnd.current;
+    previousEnd.current = end;
+    if (view === 'profit' || !month.safeParse(end).success) return;
+    setDraft(d => {
+      const current = d.values.sale_start ?? '';
+      if (current && current !== oldEnd) return d;
+      if (current === end || d.payments?.some(p => p.month && p.month < end)) return d;
+      return { ...d, values: { ...d.values, sale_start: end } };
+    });
+  }, [end, view]);
   const allocationTableRef = useRef<HTMLDivElement>(null);
   const financeTableRef = useRef<HTMLDivElement>(null);
 

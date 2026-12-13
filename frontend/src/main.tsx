@@ -1126,8 +1126,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           </div>
         {activeFinanceTab !== "scenario" && (displayedTotalGfa != null || displayedFootprint != null || appliedUnits != null) && <p className="cv-finance-quantity"><strong>현재 개발안</strong> · 총연면적 {displayedTotalGfa == null ? (displayedFootprint == null ? '미확인' : `건축면적 ${Number(displayedFootprint).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`) : `${Number(displayedTotalGfa).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}㎡`}
           {' · '}일반분양 {typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? appliedUnits + '세대' : '미확인'}</p>}
-        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh || developmentDirty || housingPricesDirty}
-          blocked={scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
+        {project || !appliedFootprint || !!session.view.request.p33_construction_total || !compositionInputs(session.view.request) ? <ProjectFinanceInputs key={'project-inputs:' + editKey} session={session} project={project} benchmark={benchmark} formId={compositionFormId} baseline={baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null} externalSubmit busy={busy || needsRefresh}
+          blocked={developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || pendingFootprint || !canCalculate}
           onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
           onApplyBenchmark={percentile => void task(async () => {
             const reply = await api.applyConstructionCostBenchmark(session, percentile);

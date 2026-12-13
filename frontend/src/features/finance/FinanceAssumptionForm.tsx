@@ -197,8 +197,8 @@ export function ProjectFinanceInputs({ session, project, benchmark, busy, blocke
           </Button>
         )}
       </div>}
-      {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <strong>총연면적 미입력</strong> <a className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} href="#/spatial">입력하기 <span aria-hidden="true">→</span></a>
+      {missingTotalGfaForBasis && <div className="pf-inline-confirm" aria-label="총연면적 확인 필요" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 10 }}>
+        <strong>총연면적 미입력</strong> <button type="button" className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} onClick={() => { window.location.hash = '/spatial'; }}>입력하기 <span aria-hidden="true">→</span></button>
       </div>}
       {missingBasisArea && <div className="pf-inline-confirm" aria-label="공사비 기준면적 확인">
         <p className="muted">공사비 기준면적이 지정되지 않아 직접공사비(C)가 산정되지 않습니다. 계약 기준면적이 불명확할 경우 공시 총연면적을 명시적 가정으로 채택하거나 직접 면적을 입력하세요.{observedGfa ? ` (공시 총연면적 ${groupNumber(observedGfa)}㎡)` : ''}</p>

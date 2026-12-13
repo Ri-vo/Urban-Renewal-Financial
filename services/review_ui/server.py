@@ -1021,7 +1021,7 @@ class Handler(ApiHandler):
             except ConnectionError:
                 return
         if parsed.path == '/api/review/member-preview':
-            from .project_review import regional_allocation_preview
+            from .project_review import member_input_preview
             try:
                 self.check_origin()
                 query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=2)
@@ -1035,14 +1035,7 @@ class Handler(ApiHandler):
                     raise SessionError('session_changed', 409)
                 view = session['view']
                 plan = view['request']['plan']
-                result = None
-                if (plan.get('allocations') or {}).get('member_including_reserved') is None:
-                    candidate = regional_allocation_preview(view['source'], plan)
-                    member = (candidate.get('allocations') or {}).get('member_including_reserved')
-                    refs = [ref for ref in candidate.get('evidence_ids', []) if ref not in plan.get('evidence_ids', [])]
-                    ref = next((ref for ref in refs if ref.startswith(('regional-existing-households:', 'regional-planned-member:'))), None)
-                    if type(member) is int and ref:
-                        result = dict(value=member, kind='existing' if ref.startswith('regional-existing-households:') else 'planned')
+                result = member_input_preview(view['source'], plan)
                 if self.store().get(session_id)['event_version'] != int(event):
                     raise SessionError('session_changed', 409)
                 return self.respond(200, {'member': result})

@@ -105,7 +105,7 @@ function constructionProvenanceSummary(
       ? `${groupNumber(String(noteObj.original_value))} ${String(noteObj.original_unit)} → ㎡ 환산`
       : null;
     return {
-      kindLabel: `계약 공시 단가 (${status === 'derived' ? '환산' : '관측'})`,
+      kindLabel: `계약 공시 단가 (${status === 'assumed' ? '가정' : status === 'derived' ? '환산' : status === 'observed' ? '관측' : '미확인'})`,
       sourceLabel: [orig, noteObj.document_id ? String(noteObj.document_id) : null, asOf || null].filter(Boolean).join(' · '),
     };
   }

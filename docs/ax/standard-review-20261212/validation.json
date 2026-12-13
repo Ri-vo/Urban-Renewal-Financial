@@ -1,0 +1,689 @@
+{
+  "gocheok4": {
+    "snapshot_schema": "ax-review-standard-1",
+    "snapshot_hash": "4f19f8619213fac287ab3c98a8d8c199a2564c3778bd7e9becb62def2ebf3ae6",
+    "report_sections": [
+      "profile",
+      "market",
+      "contracts",
+      "development",
+      "financing",
+      "economics",
+      "risk",
+      "summary"
+    ],
+    "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:806",
+    "source_snapshot": "b3bb86470c60bb1db3710ff63041c176854d8f13b6f648c3c3a4d64af8bdce18",
+    "reference_date": "2025-05-08",
+    "total_units": 983,
+    "allocations": {
+      "rental": 148,
+      "general_sale": 576,
+      "member_including_reserved": 259
+    },
+    "market_example": {
+      "area_min_m2": 55,
+      "area_max_exclusive_m2": 60,
+      "old_count": 891,
+      "new_count": 10,
+      "old_median_krw": 630000000,
+      "new_median_krw": 776500000
+    },
+    "market_state": "partial",
+    "contract_change": {
+      "amount_change": null,
+      "issuer_amount_change": null,
+      "unit_rate_reason": "comparable_receipt_bound_rate_or_area_missing",
+      "reasons": [
+        "correction_original_date_missing",
+        "initial_and_linked_change_required",
+        "vat_basis_unconfirmed"
+      ]
+    },
+    "table_row_counts": {
+      "project_profile": 11,
+      "market_transactions": 30,
+      "market_supply": 0,
+      "contract_disclosures": 3,
+      "contract_benchmark": 3,
+      "development_conditions": 20,
+      "current_economics": 0,
+      "candidate_economics": 12,
+      "risk_sensitivity": 1,
+      "risk_reverse": 0,
+      "pf_rates": 0,
+      "next_checks": 44,
+      "review_limitations": 6,
+      "market_age_area": 31,
+      "market_area_supply": 0,
+      "contract_history": 3,
+      "contract_cost_cases": 5,
+      "development_housing_mix": 14,
+      "development_sale_price": 66,
+      "legal_evidence": 10,
+      "legal_constraints": 0,
+      "macro_reference": 0,
+      "bilateral_economics": 0,
+      "association_burden": 1,
+      "risk_assumptions": 37,
+      "risk_metric_gaps": 0
+    },
+    "candidate_economics": {
+      "revenue": 584993500000,
+      "cost_before_finance": 392749198469,
+      "finance_cost": null,
+      "scoped_margin_before_finance": 192244301531,
+      "scoped_margin_after_finance": null,
+      "construction_cost_coverage_ratio": {
+        "numerator": 584993500000,
+        "denominator": 392749198469
+      },
+      "construction_and_financing_cost_coverage_ratio": null,
+      "pre_financing_max_cash_shortfall": null,
+      "maximum_cash_deficit": null,
+      "first_shortfall_month": null,
+      "pre_financing_max_shortfall_month": null,
+      "maximum_cash_deficit_month": null
+    },
+    "limitations": [
+      {
+        "section": "macro",
+        "reason": "macro_producer_not_connected"
+      },
+      {
+        "section": "risk",
+        "reason": "conditional_schedule_rate_previews_require_eligible_inputs"
+      },
+      {
+        "section": "snapshot",
+        "reason": "live_result_only_not_archived"
+      },
+      {
+        "section": "economics",
+        "reason": "eligible_current_run_required"
+      },
+      {
+        "section": "pf",
+        "reason": "no_rate_in_returned_page"
+      },
+      {
+        "section": "economics",
+        "reason": "association_no_eligible_alternatives"
+      }
+    ],
+    "execution": {
+      "review": {
+        "seconds": 8.442,
+        "timing": {
+          "services.ax.review.collect": [
+            0.207,
+            2.786
+          ],
+          "services.ax.review.evidence": [
+            4.022
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            0.703
+          ],
+          "services.ax.review.preliminary_workflow": [
+            0.712
+          ],
+          "services.ax.review.diagnose": [
+            0.019
+          ],
+          "services.ax.review.report": [
+            0.0
+          ]
+        },
+        "path": "review",
+        "status": "partial",
+        "error": null
+      },
+      "diagnose": {
+        "seconds": 2.128,
+        "timing": {},
+        "path": "diagnose",
+        "status": "partial",
+        "error": null
+      },
+      "preliminary": {
+        "seconds": 0.925,
+        "timing": {
+          "services.ax.preliminary.legal_evidence": [
+            0.681
+          ]
+        },
+        "path": "preliminary",
+        "status": "supported",
+        "error": null
+      },
+      "natural-0": {
+        "seconds": 11.135,
+        "timing": {
+          "services.ax.workflow.interpret": [
+            2.753
+          ],
+          "services.ax.review.collect": [
+            0.204,
+            2.691
+          ],
+          "services.ax.review.evidence": [
+            4.006
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            0.76
+          ],
+          "services.ax.review.preliminary_workflow": [
+            0.771
+          ],
+          "services.ax.review.diagnose": [
+            0.014
+          ],
+          "services.ax.review.report": [
+            0.0
+          ]
+        },
+        "path": "review",
+        "status": "partial",
+        "error": null
+      },
+      "natural-1": {
+        "seconds": 4.488,
+        "timing": {
+          "services.ax.workflow.interpret": [
+            2.303
+          ]
+        },
+        "path": "diagnose",
+        "status": "partial",
+        "error": null
+      },
+      "natural-2": {
+        "seconds": 3.168,
+        "timing": {
+          "services.ax.workflow.interpret": [
+            2.282
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            0.645
+          ]
+        },
+        "path": "preliminary",
+        "status": "supported",
+        "error": null
+      }
+    },
+    "direct_finance_equal": true,
+    "original_unchanged": true
+  },
+  "sindang10": {
+    "snapshot_schema": "ax-review-standard-1",
+    "snapshot_hash": "6484c3e62ca399316cd4de06c8ed6ac13e637c5e05aeddd2c92661a895eecea0",
+    "report_sections": [
+      "profile",
+      "market",
+      "contracts",
+      "development",
+      "financing",
+      "economics",
+      "risk",
+      "summary"
+    ],
+    "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:1185",
+    "source_snapshot": "3245f50daf60a80b2c3e9ee9fc3351a917484cc6e8c635c6b3a079dc3c187eef",
+    "reference_date": "2026-05-28",
+    "total_units": 1426,
+    "allocations": {
+      "rental": 261,
+      "general_sale": null,
+      "member_including_reserved": null
+    },
+    "market_example": {
+      "area_min_m2": 35,
+      "area_max_exclusive_m2": 40,
+      "old_count": 4,
+      "new_count": 3,
+      "old_median_krw": 230000000,
+      "new_median_krw": 610000000
+    },
+    "market_state": "partial",
+    "contract_change": {
+      "amount_change": null,
+      "issuer_amount_change": null,
+      "unit_rate_reason": "comparable_receipt_bound_rate_or_area_missing",
+      "reasons": [
+        "initial_and_linked_change_required"
+      ]
+    },
+    "table_row_counts": {
+      "project_profile": 11,
+      "market_transactions": 30,
+      "market_supply": 0,
+      "contract_disclosures": 3,
+      "contract_benchmark": 3,
+      "development_conditions": 20,
+      "current_economics": 0,
+      "candidate_economics": 12,
+      "risk_sensitivity": 1,
+      "risk_reverse": 0,
+      "pf_rates": 0,
+      "next_checks": 16,
+      "review_limitations": 6,
+      "market_age_area": 34,
+      "market_area_supply": 0,
+      "contract_history": 5,
+      "contract_cost_cases": 5,
+      "development_housing_mix": 0,
+      "development_sale_price": 0,
+      "legal_evidence": 41,
+      "legal_constraints": 0,
+      "macro_reference": 0,
+      "bilateral_economics": 0,
+      "association_burden": 1,
+      "risk_assumptions": 5,
+      "risk_metric_gaps": 0
+    },
+    "candidate_economics": {
+      "revenue": null,
+      "cost_before_finance": null,
+      "finance_cost": null,
+      "scoped_margin_before_finance": null,
+      "scoped_margin_after_finance": null,
+      "construction_cost_coverage_ratio": null,
+      "construction_and_financing_cost_coverage_ratio": null,
+      "pre_financing_max_cash_shortfall": null,
+      "maximum_cash_deficit": null,
+      "first_shortfall_month": null,
+      "pre_financing_max_shortfall_month": null,
+      "maximum_cash_deficit_month": null
+    },
+    "limitations": [
+      {
+        "section": "macro",
+        "reason": "macro_producer_not_connected"
+      },
+      {
+        "section": "risk",
+        "reason": "conditional_schedule_rate_previews_require_eligible_inputs"
+      },
+      {
+        "section": "snapshot",
+        "reason": "live_result_only_not_archived"
+      },
+      {
+        "section": "economics",
+        "reason": "eligible_current_run_required"
+      },
+      {
+        "section": "pf",
+        "reason": "no_rate_in_returned_page"
+      },
+      {
+        "section": "economics",
+        "reason": "association_no_eligible_alternatives"
+      }
+    ],
+    "execution": {
+      "review": {
+        "seconds": 8.48,
+        "timing": {
+          "services.ax.review.collect": [
+            0.344,
+            2.016
+          ],
+          "services.ax.review.evidence": [
+            4.045
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            1.445
+          ],
+          "services.ax.review.preliminary_workflow": [
+            1.449
+          ],
+          "services.ax.review.diagnose": [
+            0.002
+          ],
+          "services.ax.review.report": [
+            0.0
+          ]
+        },
+        "path": "review",
+        "status": "partial",
+        "error": null
+      },
+      "diagnose": {
+        "seconds": 1.815,
+        "timing": {},
+        "path": "diagnose",
+        "status": "partial",
+        "error": null
+      },
+      "preliminary": {
+        "seconds": 3.429,
+        "timing": {
+          "services.ax.preliminary.legal_evidence": [
+            1.091
+          ]
+        },
+        "path": "preliminary",
+        "status": "partial",
+        "error": null
+      }
+    },
+    "direct_finance_equal": true,
+    "original_unchanged": true
+  },
+  "sparse-20": {
+    "snapshot_schema": "ax-review-standard-1",
+    "snapshot_hash": "2cc0ec38a90cfaaedc9480813b0833fb48bdab6781843b07f506932b53d5cf96",
+    "report_sections": [
+      "profile",
+      "market",
+      "contracts",
+      "development",
+      "financing",
+      "economics",
+      "risk",
+      "summary"
+    ],
+    "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:20",
+    "source_snapshot": "ba429b682d2344feea8d557ff56e083c591c1e3f86e6897c2118a07128f63368",
+    "reference_date": "2026-05-18",
+    "total_units": 1333,
+    "allocations": {
+      "general_sale": null,
+      "member_including_reserved": null,
+      "rental": null
+    },
+    "market_example": null,
+    "market_state": "insufficient_data",
+    "contract_change": null,
+    "table_row_counts": {
+      "project_profile": 11,
+      "market_transactions": 0,
+      "market_supply": 0,
+      "contract_disclosures": 0,
+      "contract_benchmark": 3,
+      "development_conditions": 20,
+      "current_economics": 0,
+      "candidate_economics": 12,
+      "risk_sensitivity": 1,
+      "risk_reverse": 0,
+      "pf_rates": 0,
+      "next_checks": 20,
+      "review_limitations": 9,
+      "market_age_area": 0,
+      "market_area_supply": 0,
+      "contract_history": 0,
+      "contract_cost_cases": 5,
+      "development_housing_mix": 0,
+      "development_sale_price": 0,
+      "legal_evidence": 0,
+      "legal_constraints": 0,
+      "macro_reference": 0,
+      "bilateral_economics": 0,
+      "association_burden": 1,
+      "risk_assumptions": 5,
+      "risk_metric_gaps": 0
+    },
+    "candidate_economics": {
+      "revenue": null,
+      "cost_before_finance": null,
+      "finance_cost": null,
+      "scoped_margin_before_finance": null,
+      "scoped_margin_after_finance": null,
+      "construction_cost_coverage_ratio": null,
+      "construction_and_financing_cost_coverage_ratio": null,
+      "pre_financing_max_cash_shortfall": null,
+      "maximum_cash_deficit": null,
+      "first_shortfall_month": null,
+      "pre_financing_max_shortfall_month": null,
+      "maximum_cash_deficit_month": null
+    },
+    "limitations": [
+      {
+        "section": "macro",
+        "reason": "macro_producer_not_connected"
+      },
+      {
+        "section": "legal",
+        "reason": "legal_evidence_unavailable"
+      },
+      {
+        "section": "risk",
+        "reason": "conditional_schedule_rate_previews_require_eligible_inputs"
+      },
+      {
+        "section": "snapshot",
+        "reason": "live_result_only_not_archived"
+      },
+      {
+        "section": "economics",
+        "reason": "eligible_current_run_required"
+      },
+      {
+        "section": "pf",
+        "reason": "no_rate_in_returned_page"
+      },
+      {
+        "section": "economics",
+        "reason": "association_no_eligible_alternatives"
+      },
+      {
+        "section": "market",
+        "reason": "comparison_evidence_unavailable"
+      },
+      {
+        "section": "contracts",
+        "reason": "comparison_evidence_unavailable"
+      }
+    ],
+    "execution": {
+      "review": {
+        "seconds": 4.24,
+        "timing": {
+          "services.ax.review.collect": [
+            0.208,
+            1.534
+          ],
+          "services.ax.review.evidence": [
+            1.886
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            0.0
+          ],
+          "services.ax.review.preliminary_workflow": [
+            0.002
+          ],
+          "services.ax.review.diagnose": [
+            0.003
+          ],
+          "services.ax.review.report": [
+            0.0
+          ]
+        },
+        "path": "review",
+        "status": "partial",
+        "error": null
+      },
+      "diagnose": {
+        "seconds": 1.609,
+        "timing": {},
+        "path": "diagnose",
+        "status": "partial",
+        "error": null
+      },
+      "preliminary": {
+        "seconds": 1.789,
+        "timing": {
+          "services.ax.preliminary.legal_evidence": [
+            0.0
+          ]
+        },
+        "path": "preliminary",
+        "status": "partial",
+        "error": null
+      }
+    },
+    "direct_finance_equal": true,
+    "original_unchanged": true
+  },
+  "seoul-762": {
+    "snapshot_schema": "ax-review-standard-1",
+    "snapshot_hash": "dff74611b828409b6ad348ac435753f41b75fb9268a4964cecebd65fe2cb77a5",
+    "report_sections": [
+      "profile",
+      "market",
+      "contracts",
+      "development",
+      "financing",
+      "economics",
+      "risk",
+      "summary"
+    ],
+    "catalog_id": "molit:15160169:0fa3fbd498fbb45502e0d47190a6b9800ca56055639b0c76e10ca9f224815eb6:762",
+    "source_snapshot": "09fccb63b7acccdfb8c777c1bce7d5b011cf5cebafcc5f22f1f75b71b43d11d8",
+    "reference_date": "2026-05-18",
+    "total_units": 1279,
+    "allocations": {
+      "general_sale": null,
+      "member_including_reserved": null,
+      "rental": null
+    },
+    "market_example": {
+      "area_min_m2": 35,
+      "area_max_exclusive_m2": 40,
+      "old_count": 159,
+      "new_count": 6,
+      "old_median_krw": 1395000000,
+      "new_median_krw": 1630000000
+    },
+    "market_state": "partial",
+    "contract_change": {
+      "amount_change": null,
+      "issuer_amount_change": null,
+      "unit_rate_reason": "comparable_receipt_bound_rate_or_area_missing",
+      "reasons": [
+        "initial_and_linked_change_required"
+      ]
+    },
+    "table_row_counts": {
+      "project_profile": 11,
+      "market_transactions": 30,
+      "market_supply": 0,
+      "contract_disclosures": 1,
+      "contract_benchmark": 3,
+      "development_conditions": 20,
+      "current_economics": 0,
+      "candidate_economics": 12,
+      "risk_sensitivity": 1,
+      "risk_reverse": 0,
+      "pf_rates": 0,
+      "next_checks": 14,
+      "review_limitations": 6,
+      "market_age_area": 48,
+      "market_area_supply": 0,
+      "contract_history": 2,
+      "contract_cost_cases": 5,
+      "development_housing_mix": 0,
+      "development_sale_price": 0,
+      "legal_evidence": 41,
+      "legal_constraints": 0,
+      "macro_reference": 0,
+      "bilateral_economics": 0,
+      "association_burden": 1,
+      "risk_assumptions": 4,
+      "risk_metric_gaps": 0
+    },
+    "candidate_economics": {
+      "revenue": null,
+      "cost_before_finance": 473791260217,
+      "finance_cost": null,
+      "scoped_margin_before_finance": null,
+      "scoped_margin_after_finance": null,
+      "construction_cost_coverage_ratio": null,
+      "construction_and_financing_cost_coverage_ratio": null,
+      "pre_financing_max_cash_shortfall": null,
+      "maximum_cash_deficit": null,
+      "first_shortfall_month": null,
+      "pre_financing_max_shortfall_month": null,
+      "maximum_cash_deficit_month": null
+    },
+    "limitations": [
+      {
+        "section": "macro",
+        "reason": "macro_producer_not_connected"
+      },
+      {
+        "section": "risk",
+        "reason": "conditional_schedule_rate_previews_require_eligible_inputs"
+      },
+      {
+        "section": "snapshot",
+        "reason": "live_result_only_not_archived"
+      },
+      {
+        "section": "economics",
+        "reason": "eligible_current_run_required"
+      },
+      {
+        "section": "pf",
+        "reason": "no_rate_in_returned_page"
+      },
+      {
+        "section": "economics",
+        "reason": "association_no_eligible_alternatives"
+      }
+    ],
+    "execution": {
+      "review": {
+        "seconds": 9.462,
+        "timing": {
+          "services.ax.review.collect": [
+            0.289,
+            2.684
+          ],
+          "services.ax.review.evidence": [
+            3.846
+          ],
+          "services.ax.preliminary.legal_evidence": [
+            1.924
+          ],
+          "services.ax.review.preliminary_workflow": [
+            1.929
+          ],
+          "services.ax.review.diagnose": [
+            0.003
+          ],
+          "services.ax.review.report": [
+            0.0
+          ]
+        },
+        "path": "review",
+        "status": "partial",
+        "error": null
+      },
+      "diagnose": {
+        "seconds": 2.023,
+        "timing": {},
+        "path": "diagnose",
+        "status": "partial",
+        "error": null
+      },
+      "preliminary": {
+        "seconds": 4.186,
+        "timing": {
+          "services.ax.preliminary.legal_evidence": [
+            1.549,
+            1.419
+          ]
+        },
+        "path": "preliminary",
+        "status": "partial",
+        "error": null
+      }
+    },
+    "direct_finance_equal": true,
+    "original_unchanged": true
+  }
+}

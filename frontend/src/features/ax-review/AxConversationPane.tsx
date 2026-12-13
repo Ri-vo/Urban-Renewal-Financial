@@ -1,0 +1,240 @@
+import { useEffect, useId, useRef, useState } from 'react';
+import { DEMO_ACTIONS } from './demo-fixtures';
+import type { AxArtifactId, AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
+
+interface Props {
+  state: AxReviewState;
+  workspaceMode: AxWorkspaceMode;
+  activeArtifact: AxArtifactId | null;
+  onSendMessage: (message: string) => void;
+  onDemoAction: (action: AxDemoActionId) => void;
+  onResetDemo: () => void;
+  onOpenArtifact: (artifactId: AxArtifactId) => void;
+  onOpenWorkspace: () => void;
+  onOpenDemo?: () => void;
+  busy?: boolean;
+  inputBlocked?: boolean;
+  promptLabel?: string;
+  clarification?: { question: string; onDismiss: () => void };
+
+}
+
+export function AxConversationPane({
+  state,
+  workspaceMode,
+  activeArtifact,
+  onSendMessage,
+  onDemoAction,
+  onResetDemo,
+  onOpenArtifact,
+  onOpenWorkspace,
+  onOpenDemo, busy, inputBlocked, promptLabel, clarification,
+}: Props) {
+  const [draft, setDraft] = useState('');
+  const streamRef = useRef<HTMLDivElement>(null);
+  const inputId = useId();
+  const prevTurnCount = useRef(state.turns.length);
+
+  useEffect(() => {
+    if (state.turns.length > prevTurnCount.current && streamRef.current) {
+      streamRef.current.scrollTop = streamRef.current.scrollHeight;
+    }
+    prevTurnCount.current = state.turns.length;
+  }, [state.turns.length]);
+
+  const ws = state.workspace;
+  const hasDemoUpdates = !!ws && (ws.evidenceRefined || ws.alternativeActive || ws.extraInvestigationAdded);
+
+  function submitDraft() {
+    const trimmed = draft.trim();
+    if (!trimmed || busy || inputBlocked) return;
+    onSendMessage(draft);
+    setDraft('');
+  }
+
+  return (
+    <section
+      className={`ax-conv-pane${workspaceMode === 'closed' ? ' is-centered' : ''}`}
+      aria-label="검토 대화"
+      hidden={workspaceMode === 'expanded'}
+    >
+      <div className="ax-pane-head">
+        <div>
+          <h2>검토 대화</h2>
+          <span className="cv-small">
+            {state.kind === 'demo'
+              ? 'UX 시연 예시 · 고정 상태'
+              : state.site
+                ? `${state.site.name}`
+                : '사업 검토'}
+          </span>
+        </div>
+        {(state.kind === 'demo' || promptLabel) && workspaceMode === 'closed' && (
+          <button type="button" className="peak-button ax-chip-btn" onClick={onOpenWorkspace}>
+            작업 공간 열기 ↗
+          </button>
+        )}
+      </div>
+
+      <div className="ax-conv-stream" ref={streamRef}>
+        {state.turns.map(turn => (
+          <ConversationTurnItem
+            key={turn.id}
+            turn={turn}
+            workspaceOpen={workspaceMode !== 'closed'}
+            activeArtifact={activeArtifact}
+            onOpenArtifact={onOpenArtifact}
+          />
+        ))}
+      </div>
+
+      <div className="ax-conv-footer">
+        {state.kind === 'demo' ? (
+          <div className="ax-followup-row" role="group" aria-label="시연 상태 전환">
+            <span className="ax-followup-label">시연 상태 전환 (고정 예시)</span>
+            <div className="ax-followup-chips">
+              {DEMO_ACTIONS.map(action => (
+                <button
+                  key={action.id}
+                  type="button"
+                  className="peak-button ax-chip-btn"
+                  onClick={() => onDemoAction(action.id)}
+                >
+                  {action.label}
+                </button>
+              ))}
+              {hasDemoUpdates && (
+                <button type="button" className="cv-link-button" onClick={onResetDemo}>
+                  초기 상태
+                </button>
+              )}
+            </div>
+          </div>
+        ) : onOpenDemo ? (
+          <div className="ax-followup-row">
+            <button type="button" className="peak-button ax-chip-btn" onClick={onOpenDemo}>
+              시연 예시로 작업 공간 보기 ↗
+            </button>
+          </div>
+        ) : null}
+        {busy && <p role="status" className="cv-small">검토 중…</p>}
+        {clarification && <div className="ax-followup-row">
+          <span>{clarification.question}</span>
+          <button className="cv-link-button" type="button" disabled={busy} onClick={clarification.onDismiss}>이 질문 건너뛰기</button>
+        </div>}
+
+        <form className="ax-conv-composer" onSubmit={e => { e.preventDefault(); submitDraft(); }}>
+          <label htmlFor={inputId} className="peak-sr-only">추가 검토 요청</label>
+          <textarea
+            id={inputId}
+            rows={2}
+            value={draft}
+            placeholder={state.kind === 'demo' ? '시연용 입력' : clarification ? '추가 조건을 입력하세요' : '추가 검토 요청을 입력하세요'}
+            maxLength={4000} disabled={busy || inputBlocked}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                submitDraft();
+              }
+            }}
+          />
+          <div className="ax-conv-composer-bar">
+            {(state.kind === 'demo' || clarification) && <span className="cv-badge cv-b-neutral">
+              {state.kind === 'demo'
+                ? ws?.alternativeActive
+                  ? '시연 예시 · 대안 A 참조'
+                  : '시연 예시'
+                : '추가 확인 답변'}
+            </span>}
+            <button
+              type="submit"
+              className="peak-button peak-button--primary ax-send-btn"
+              disabled={!draft.trim() || busy || inputBlocked}
+              aria-label="검토 요청 전송"
+            >
+              ↑
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}
+
+function ConversationTurnItem({
+  turn,
+  workspaceOpen,
+  activeArtifact,
+  onOpenArtifact,
+}: {
+  turn: AxConversationTurn;
+  workspaceOpen: boolean;
+  activeArtifact: AxArtifactId | null;
+  onOpenArtifact: (artifactId: AxArtifactId) => void;
+}) {
+  if (turn.role === 'user') {
+    return (
+      <article className="ax-turn is-user" aria-label="내 요청">
+        <div className="ax-user-bubble">
+          <p>{turn.text}</p>
+          <span className="ax-turn-who">나</span>
+        </div>
+      </article>
+    );
+  }
+
+  return (
+    <article className="ax-turn is-peak" aria-label="PEAK 응답">
+      <div className="ax-peak-label">PEAK</div>
+      <p className="ax-peak-text">{turn.text}</p>
+
+      {turn.progress && (
+        <ul className="ax-progress-list ax-inset-box" aria-label="검토 진행 상태">
+          {turn.progress.map((step, index) => (
+            <li key={index} className={`is-${step.status}`}>
+              <span className="ax-progress-mark" aria-hidden="true">{step.status === 'done' ? '✓' : '!'}</span>
+              <span>{step.label}</span>
+              {step.note && <small>{step.note}</small>}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {turn.partialItems && (
+        <div className="ax-inset-box ax-partial-box">
+          <dl className="ax-partial-metrics">
+            {turn.partialItems.map(item => (
+              <div key={item.label}>
+                <dt>{item.label}</dt>
+                <dd className="cv-num">{item.value}</dd>
+                {item.note && <small>{item.note}</small>}
+              </div>
+            ))}
+          </dl>
+          {turn.excludedNote && <p className="ax-partial-excluded">{turn.excludedNote}</p>}
+        </div>
+      )}
+
+      {turn.artifactRefs?.map(ref => {
+        const isActive = workspaceOpen && activeArtifact === ref.artifactId;
+        return (
+          <button
+            key={`${turn.id}-${ref.artifactId}-${ref.title}`}
+            type="button"
+            className={`ax-artifact-card${ref.tone === 'alternative' ? ' is-alt' : ''}${isActive ? ' is-active' : ''}`}
+            onClick={() => onOpenArtifact(ref.artifactId)}
+          >
+            <span className="ax-artifact-card-body">
+              <strong>{ref.title}</strong>
+              <span>{ref.subtitle}</span>
+            </span>
+            <span className="ax-artifact-card-action">{ref.actionLabel ?? '산출물 열기 ↗'}</span>
+          </button>
+        );
+      })}
+
+      {turn.boundaryNote && <p className="cv-small ax-boundary-note">{turn.boundaryNote}</p>}
+    </article>
+  );
+}

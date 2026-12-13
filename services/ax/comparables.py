@@ -1,7 +1,7 @@
 """Purpose-specific, read-only access to existing benchmark and market evidence."""
 from urllib.parse import urlencode
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 import json
 from pathlib import Path
@@ -12,6 +12,8 @@ from services.market_intelligence.repository import get_sites
 
 from services.market_intelligence.geographic import address_region, parse, query
 from services.review_ui.construction_benchmarks import recommend_for_session
+
+from .standard_comparisons import contract_history, market_comparison
 
 
 PURPOSES = frozenset({'construction_cost', 'construction_duration', 'development_scale', 'market'})
@@ -31,6 +33,81 @@ def _dates(value):
 def reference():
     return json.loads(Path(__file__).with_name('research_reference_v1.json').read_text(encoding='utf8'),
                       parse_float=Decimal)
+
+
+
+# Membership copied from the R3 producer's usable_residential_vat_excluded
+# population at this research edition, not from the five displayed examples.
+# Original: experiments/r3-benchmark-validation-consolidation/scripts/run_r3_validation.py
+# and experiments/r3-construction-cost-assumptions/data/normalized_construction_cost_samples.json.
+_COST_COHORT_EDITION = 'f2e587ccee6c766683e78d4f6722d144271e7164'
+_COST_COHORT_VERSION = 'urf-r3-consolidated-lookup-rules-v1'
+_COST_COHORT_MEMBERS = {
+    'new_2024_2026': {
+        'seoul': '003 005 006 010 013 018 019 020 026 027 028 035 043 046 049 057 076',
+        'non_seoul': '022 031 032 033 042 054 056',
+    },
+    'amended_legacy_2024_2026': {
+        'seoul': '023 037 039 044 058 059 060 075',
+        'non_seoul': '004 011 036 048 050',
+    },
+}
+
+
+def benchmark_cohort(item, inputs, as_of, data):
+    """Expose the selected static benchmark's actual members, without new aggregation."""
+    if item.get('classification') == 'direct_contract_evidence':
+        return dict(status='not_applicable', reason='direct_contract_not_benchmark')
+    regime, key = item.get('contract_regime'), item.get('selected_key')
+    groups = _COST_COHORT_MEMBERS.get(regime) or {}
+    if (item.get('classification') not in ('supported_benchmark', 'reference_only')
+            or not groups or key not in ('seoul', 'non_seoul', 'nationwide')
+            or item.get('benchmark_version') != _COST_COHORT_VERSION
+            or data.get('edition') != _COST_COHORT_EDITION
+            or item.get('source_ref') != f'{_COST_COHORT_VERSION}:cost:{key}:{regime}'
+            or item.get('area_basis') != 'total_gfa_m2' or item.get('vat_basis') != 'excluded'
+            or item.get('reference_month') != data.get('reference_month')
+            or str(item.get('reference_index_value')) != str(data.get('reference_index_value'))):
+        return dict(status='unavailable', reason='benchmark_cohort_not_linked')
+    ids = ['COST-' + value for group in (groups.values() if key == 'nationwide' else [groups[key]])
+           for value in group.split()]
+    ids.sort()
+    by_id = {row['sample_id']: row for row in data['cost']}
+    rows = [by_id[value] for value in ids if value in by_id]
+    if (len(by_id) != len(data['cost']) or len(rows) != len(ids)
+            or len(rows) != item.get('sample_n')
+            or any(row.get('contract_regime') != regime or row.get('vat_basis') != 'excluded'
+                   or not row.get('total_gfa_m2') or row.get('adj_2026_10_krw_m2') is None
+                   for row in rows)):
+        return dict(status='unavailable', reason='benchmark_cohort_members_missing_or_incompatible')
+    # Never silently cut a static population for an earlier review date.
+    if not as_of or not item.get('as_of') or as_of < item['as_of'] or any(
+            row['price_reference_date'] > as_of for row in rows):
+        return dict(status='unavailable', reason='benchmark_cohort_after_reference_date')
+    try:
+        target = Decimal(str(inputs['total_gfa_m2'])) if inputs.get('total_gfa_m2') is not None else None
+    except (InvalidOperation, ValueError):
+        target = None
+    closest = []
+    if target is not None and target.is_finite() and target > 0:
+        ordered = sorted(rows, key=lambda row: (
+            abs(Decimal(str(row['total_gfa_m2'])) - target), row['sample_id']))
+        closest = [dict(sample_id=row['sample_id'],
+                        gfa_difference_m2=Decimal(str(row['total_gfa_m2'])) - target)
+                   for row in ordered[:3]]
+    return dict(status='reference_only', cohort_ref=dict(
+                    benchmark_version=item['benchmark_version'], source_ref=item['source_ref'],
+                    research_edition=data['edition'], selected_key=key, contract_regime=regime,
+                    sample_ids=ids),
+                sample_count=len(rows), observations=rows,
+                p50_krw_m2=item['unit_rate_p50_krw_m2'],
+                reference_month=item['reference_month'], reference_index_value=item['reference_index_value'],
+                area_basis=item['area_basis'], vat_basis=item['vat_basis'], as_of=item['as_of'],
+                target_total_gfa_m2=target if closest else None, closest=closest,
+                closest_status='reference_only' if closest else 'unavailable',
+                closest_reason=None if closest else 'target_total_gfa_missing',
+                selection_basis='absolute_total_gfa_difference_within_selected_benchmark_cohort',
+                limitation='Static R3 benchmark members; nearest cases are illustrative, not a new estimate.')
 
 
 def scale_evidence(inputs, as_of):
@@ -65,7 +142,11 @@ def scale_evidence(inputs, as_of):
 
 def supply_references(region, as_of, target_units):
     prototypes, responses, follow_up = [], [], []
-    for key, entry in (get_sites() or {}).items():
+    sites = get_sites()
+    if sites is None:
+        return dict(state='unavailable', reason='reviewed_supply_snapshot_unavailable',
+                    prototypes=[], competition=[], remaining_or_resupply=[])
+    for key, entry in sites.items():
         supply = (entry.get('indicators') or {}).get('supply') or {}
         if supply.get('state') != 'observed' or supply.get('spatial_scope') != 'reviewed_site_binding':
             continue
@@ -90,16 +171,27 @@ def supply_references(region, as_of, target_units):
                 prototypes.append(dict(source=source, models=models, public_sale_units=total))
     prototypes.sort(key=lambda p: (abs(p['public_sale_units'] - target_units) if target_units else 0,
                                    p['source']['reference_date'], p['source']['site']))
-    return dict(prototypes=prototypes[:5], sample_count=len(prototypes), competition=responses,
+    return dict(state='reference_only' if prototypes else 'insufficient_data',
+                reason=None if prototypes else 'no_eligible_initial_supply',
+                prototypes=prototypes[:5], sample_count=len(prototypes), competition=responses,
                 remaining_or_resupply=follow_up,
                 selection_rationale='Reviewed initial notices in the same district with reconciled model totals.')
 
 
-def collect(view, purposes):
+def collect(view, purposes, *, standard=False, use_direct_cost=True):
     """Return independent evidence sections without changing the review session."""
     result = {}
+    project = (view.get('source') or {}).get('project_review') or {}
+    vicinity = project.get('vicinity') or ''
+    if isinstance(vicinity, dict):
+        vicinity = vicinity.get('address') or ''
+    region = address_region(vicinity)
+    if not region:
+        basic = (project.get('basic_information') or {}).get('fields') or {}
+        region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
     if {'construction_cost', 'construction_duration', 'development_scale'} & purposes:
-        recommendation = recommend_for_session(view)
+        recommendation = (recommend_for_session(view) if use_direct_cost else
+                          recommend_for_session(view, use_direct_cost=False))
         for purpose, key in (('construction_cost', 'cost'), ('construction_duration', 'duration')):
             if purpose in purposes:
                 item = recommendation[key]
@@ -115,20 +207,21 @@ def collect(view, purposes):
                     and r['price_reference_date'] <= view['request']['plan']['reference_date']]
             rows.sort(key=lambda r: (r['project_type'] != inputs['project_type'],
                                      r['province'] != inputs['province'], r['sample_id']))
+            if standard:
+                result['construction_cost']['benchmark_cohort'] = benchmark_cohort(
+                    recommendation['cost'], inputs, view['request']['plan']['reference_date'], data)
             result['construction_cost']['historical_reference'] = dict(
                 observations=rows[:5], sample_count=len(rows), edition=data['edition'],
                 reference_month=data['reference_month'], reference_index_value=data['reference_index_value'],
                 unit='KRW/m2', area_basis='total_gfa_m2',
                 adjustment='Research-normalized KICT residential CCI values; reference only.')
+    if standard and 'construction_cost' in purposes:
+        try:
+            result['construction_cost']['contract_history'] = (dict(state='unavailable', reason='project_identity_conflict')
+                if project.get('identity_conflict') else _dates(contract_history(project, region, reference())))
+        except Exception:
+            result['construction_cost']['contract_history'] = dict(state='unavailable', reason='contract_history_retrieval_failed')
     if 'market' in purposes:
-        project = (view.get('source') or {}).get('project_review') or {}
-        vicinity = project.get('vicinity') or ''
-        if isinstance(vicinity, dict):
-            vicinity = vicinity.get('address') or ''
-        region = address_region(vicinity)
-        if not region:
-            basic = (project.get('basic_information') or {}).get('fields') or {}
-            region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
         if not region:
             result['market'] = dict(state='unsupported', reason='region_missing')
         else:
@@ -146,6 +239,14 @@ def collect(view, purposes):
                 plan = view['request']['plan']
                 result['market']['reviewed_supply'] = supply_references(
                     region, plan['reference_date'], (plan.get('allocations') or {}).get('general_sale'))
-            except (ValueError, OSError):
-                result['market']['reviewed_supply'] = {'state': 'unavailable'}
+            except Exception:
+                result['market']['reviewed_supply'] = dict(state='unavailable', reason='reviewed_supply_retrieval_failed')
+    if standard and 'market' in purposes:
+        try:
+            result['market']['area_comparison'] = (_dates(market_comparison(region, result['market'].get('reviewed_supply') or {}))
+                if region and not project.get('identity_conflict') else dict(state='unavailable', reason='region_or_identity_unconfirmed'))
+        except Exception:
+            result['market']['area_comparison'] = dict(state='unavailable', reason='area_comparison_retrieval_failed')
+        if result['market']['area_comparison'].get('rows'):
+            result['market']['state'] = 'partial'
     return result

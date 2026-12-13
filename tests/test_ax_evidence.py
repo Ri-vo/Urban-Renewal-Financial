@@ -109,9 +109,13 @@ def test_integrated_review_reads_spatial_once_and_keeps_development_inputs(monke
     monkeypatch.setattr(integrated, 'project_spatial_evidence', observe)
     for name in ('collect', 'evidence', 'diagnose', 'pf_reference'):
         monkeypatch.setattr(integrated, name, lambda *args, **kwargs: {})
+    from types import SimpleNamespace
     economics = {'rows': [{'metric': 'revenue', 'value': 1}, {'metric': 'cost_before_finance', 'value': 2}]}
-    monkeypatch.setattr(integrated, 'current_finance', lambda _: economics)
-    result = integrated.review(None, None, envelope, 'op', {'path': 'review'})
+    baseline = SimpleNamespace(result={}, provenance={'origin': 'canonical'}, reference={},
+                               check_binding=lambda store, bound: None)
+    monkeypatch.setattr(integrated, 'review_baseline', lambda *args: baseline)
+    monkeypatch.setattr(integrated, 'finance_section', lambda *args, **kwargs: economics)
+    result = integrated.review(SimpleNamespace(store=object()), None, envelope, 'op', {'path': 'review'})
     rendered = integrated.report(result['snapshot'])
     table = next(table for table in rendered['tables'] if table['id'] == 'development_conditions')
     rows = {row['field']: row for row in table['rows']}

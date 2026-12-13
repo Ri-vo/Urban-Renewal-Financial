@@ -19,6 +19,7 @@ class SessionStore:
         self.max_sessions, self.max_commands, self.max_jobs = max_sessions, max_commands, max_jobs
         self._sessions, self._commands, self._jobs, self._events, self._risk = {}, {}, {}, {}, {}
         self._rebinds = {}
+        self._ax_review = {}
         self._stress = {}
         self._lock = RLock()
         self._inflight = {}
@@ -46,14 +47,18 @@ class SessionStore:
             self._rebinds[session_id] = {}
         return dict(session_id=session_id, event_version=0, view=view)
 
-    def rebind(self, origin_id, origin_event, operation_id, selection, build):
+    def rebind(self, origin_id, origin_event, operation_id, selection, build, *, development=False):
         """Create once from the confirmed input event, with no mutation of the origin."""
         if (not isinstance(origin_id, str) or type(origin_event) is not int or origin_event < 0
                 or not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128):
             raise SessionError('invalid_rebind_request')
         with self._lock:
             origin = self._get(origin_id)
-            operations = self._rebinds.get(origin_id)
+            if development:
+                # Separate server-only approval receipts from synthetic-source rebinding.
+                operations = self._rebinds.setdefault(('development', origin_id), {})
+            else:
+                operations = self._rebinds.get(origin_id)
             if operations is None:
                 raise SessionError('rebind_origin_not_synthetic', 409)
             if self._events[origin_id] != origin_event:
@@ -78,6 +83,56 @@ class SessionStore:
         with self._lock:
             return dict(session_id=session_id,event_version=self._events.get(session_id,0),view=self._get(session_id).view())
 
+    def check_review_binding(self, original):
+        """Include sequence and calculation state, which can change before the event advances."""
+        if self.get(original['session_id']) != original:
+            raise SessionError('risk_baseline_changed', 409)
+
+    def ax_review_context(self, envelope, token):
+        session_id = envelope['session_id']
+        with self._lock:
+            self.check_review_binding(envelope)
+            state = self._ax_review.get(session_id)
+            if state is not None and state['binding'] != envelope:
+                self._ax_review.pop(session_id)
+                state = None
+            if token is not None and (state is None or state['token'] != token):
+                raise SessionError('ax_context_expired', 409)
+            return state
+
+    def save_ax_review_context(self, envelope, previous, state):
+        session_id = envelope['session_id']
+        with self._lock:
+            self.check_review_binding(envelope)
+            if self._ax_review.get(session_id) is not previous:
+                raise SessionError('ax_context_changed', 409)
+            self._ax_review[session_id] = dict(deepcopy(state), binding=deepcopy(envelope))
+
+    def detached_review_calculation(self, original):
+        """Return a Finance view from a private Pipeline, without publishing any fields."""
+        from services.review_ui.atlas_parcels import InventoryUnavailable
+        session_id = original['session_id']
+        with self._lock:
+            self.check_review_binding(original)
+            pipeline = self._get(session_id)
+            if pipeline.pending is not None or pipeline.flow_pending is not None:
+                return None, 'canonical_calculation_pending'
+            detached = pipeline._execution_snapshot()
+        try:
+            ticket = detached.begin()
+        except SessionError as error:
+            return None, error.code
+        except InventoryUnavailable:
+            return None, 'pf_evidence_changed_or_unavailable'
+        except (ValueError, KeyError, TypeError) as error:
+            return None, str(error) if isinstance(error, ValueError) else 'invalid_finance_inputs'
+        self._execute(detached, ticket)
+        view = detached.view()
+        if view['calculation_state'] != 'current':
+            error = view['calculation_error']
+            return None, (error.get('code') if isinstance(error, dict) else error) or 'calculation_failed'
+        return view, None
+
     def _get(self, session_id):
         if session_id not in self._sessions:
             raise SessionError('session_not_found',404)
@@ -88,7 +143,9 @@ class SessionStore:
             self._get(session_id)
             for storage in (self._sessions,self._commands,self._jobs,self._events,self._risk,self._stress):
                 del storage[session_id]
+            self._ax_review.pop(session_id, None)
             self._rebinds.pop(session_id, None)
+            self._rebinds.pop(('development', session_id), None)
             self.reverse.remove(session_id)
             if hasattr(self, 'investment_exports'):
                 self.investment_exports.remove(session_id)
@@ -215,8 +272,24 @@ class SessionStore:
             groups[operation_id] = (fingerprint, reply)
             return deepcopy(reply)
 
+    def run_report_risk(self, session_id, view, reference, variable, value, *, row_id=None):
+        """Evaluate a single detached report point without publishing a Risk operation."""
+        from .risk import prepare_baseline, run_point, target_row
+        if (reference['origin'] != 'detached_report' or reference['session_binding']['session_id'] != session_id
+                or reference['calculation_binding'] != view['result']['binding']
+                or reference['calculation_sequence'] != view['request_sequence']):
+            raise SessionError('risk_baseline_changed', 409)
+        with self._lock:
+            screening_service = self._get(session_id).screening_service
+        run_id = digest(dict(baseline=reference, variable=variable, value=value, row_id=row_id))
+        point = run_point(view, screening_service, variable, value, run_id,
+                          baseline_context=prepare_baseline(view), row_id=row_id)
+        return dict(baseline=reference, variable=variable, row_id=row_id,
+                    target_row=target_row(view['request'], variable, row_id),
+                    state='finished', points=[point], scope='scenario_only')
+
     def run_fixed_stress(self, baseline, operation_id, terms, *, automatic=False):
-        from .fixed_stress import run
+        from .fixed_stress import mark_automatic, run
         # Server-only provenance flag; the existing direct API retains its contract.
         if type(automatic) is not bool:
             raise SessionError('invalid_stress_request')
@@ -276,8 +349,7 @@ class SessionStore:
             if result['state'] == 'calculated':
                 if automatic:
                     # Record the actual origin before returning or caching the result.
-                    result['assumption_provenance'].update(
-                        source='ax_default_scenario', actor='ax_server', user_confirmed=False)
+                    mark_automatic(result)
                 result['run_id'] = digest(dict(baseline=baseline, operation_id=operation_id,
                                                calculation=result['run_id']))
             reply = dict(pending, result=result)

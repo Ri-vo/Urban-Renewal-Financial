@@ -1,0 +1,241 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useWorkspace } from '../../shared/design/WorkspaceShell';
+import { CashFlowChart } from '../finance/CashFlowChart';
+import { AxConversationPane } from './AxConversationPane';
+import { ArtifactBlock } from './AxWorkspacePane';
+import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, liveAxReview,
+  restartAxReview, subscribeAxReview } from './ax-session-store';
+import { AxReportChart, chartValue, chartScope, unitLabel } from './AxReportChart';
+import { balancePeriodsSchema, type AxReport, type AxTable } from './live-contract';
+import type { AxWorkspaceMode } from './types';
+
+const sourceLabels: Record<string, string> = {
+  observed: '관측 자료', calculated: '산정값', assumed: '가정값', reference_only: '참고 자료',
+  explicit_user_scenario: '사용자 지정 가정', unavailable: '자료 부족',
+};
+
+function formatValue(value: unknown, depth = 0): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'number') return value.toLocaleString('ko-KR', { maximumFractionDigits: 20 });
+  if (typeof value === 'string') return sourceLabels[value] ?? value;
+  if (typeof value === 'boolean') return value ? '예' : '아니요';
+  if (depth < 2 && Array.isArray(value)) return value.map(item => formatValue(item, depth + 1)).join(' · ') || '—';
+  if (typeof value === 'object' && 'numerator' in value && 'denominator' in value) {
+    return `${value.numerator}/${value.denominator}`;
+  }
+  if (typeof value === 'object' && !Array.isArray(value) && depth < 2) {
+    const entry = value as Record<string, unknown>;
+    const labels = ['label', 'name', 'title', 'source_id', 'edition', 'notice_key', 'ref', 'url', 'date',
+      'published_at', 'value', 'unit', 'status', 'evidence', 'construction_start', 'construction_end',
+      'sale_start', 'completion', 'base_months_p50', 'base_months_p75'];
+    return labels.filter(key => entry[key] != null).map(key => formatValue(entry[key], depth + 1)).join(' · ') || '—';
+  }
+  return '—';
+}
+
+function safeLink(value: unknown) {
+  if (typeof value !== 'string') return;
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+  } catch { /* Plain source references are displayed as text. */ }
+}
+
+function ReportTable({ table }: { table: AxTable }) {
+  const columns = table.display_columns ?? [];
+  return <div className="ax-inset-box">
+    <h4>{table.title}</h4>
+    {(table.display_status || table.display_reason) && <p className="cv-small">
+      {[table.display_status, table.display_reason].filter(Boolean).join(' · ')}
+    </p>}
+    {table.note && <p className="cv-small">{table.note}</p>}
+    {table.rows.length > 0 && columns.length > 0 ? <div className="ax-live-table">
+      <table className="cv-table">
+        <thead><tr>{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
+        <tbody>{table.rows.map((row, index) => <tr key={index}>
+          {columns.map(({ key }) => {
+            const link = key === 'source_url' ? safeLink(row[key]) : undefined;
+            return <td key={key}>{link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatValue(row[key])}</td>;
+          })}
+        </tr>)}</tbody>
+      </table>
+    </div> : <p className="cv-small">{table.rows.length ? '표시할 수 있는 항목이 없습니다.' : '현재 조회 결과가 없습니다.'}</p>}
+  </div>;
+}
+
+export function combineAxSelections(full: AxReport, selections: AxReport[]): AxReport | undefined {
+  if (!selections.length) return undefined;
+  if (selections.length === 1) return selections[0];
+  const tables = full.tables.flatMap(table => {
+    const selected = selections.filter(report => report.tables.some(item => item.id === table.id));
+    if (!selected.length) return [];
+    if (selected.some(report => report.selection?.row_number == null)) return [table];
+    const rows = new Set(selected.map(report => report.selection?.row_number));
+    return [{ ...table, rows: table.rows.filter((_, index) => rows.has(index + 1)) }];
+  });
+  const tableIds = new Set(tables.map(table => table.id));
+  const sections = full.sections.map(section => ({
+    ...section, table_ids: section.table_ids.filter(id => tableIds.has(id)),
+  })).filter(section => section.table_ids.length);
+  const charts = full.charts.filter(chart => selections.some(report => report.charts.some(item => item.id === chart.id)));
+  return { ...full, sections, tables, charts, selection: {
+    complete: tables.length === full.tables.length && tables.every(table => full.tables.includes(table)),
+    omitted_section_ids: full.sections.filter(section => !sections.some(item => item.id === section.id)).map(section => section.id),
+  } };
+}
+
+export function LiveAxReviewWorkspace({ id }: { id: string }) {
+  const { navigate } = useWorkspace();
+  const state = useSyncExternalStore(subscribeAxReview, () => liveAxReview(id));
+  const [mode, setMode] = useState<AxWorkspaceMode>('closed');
+  const [highlight, setHighlight] = useState<string>();
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [copyStatus, setCopyStatus] = useState('');
+  const scroll = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (state?.pending && !state.busy) void executeAxTurn(id, state.pending.message);
+  }, [id, state?.pending, state?.busy]);
+
+  const execution = state?.execution;
+  const review = execution?.review;
+  const selections = execution?.results.flatMap(task => task.presentation_only && task.status === 'supported' &&
+    task.result?.snapshot_hash === review?.snapshot.snapshot_hash && task.result?.report ? [task.result.report] : []) ?? [];
+  const selected = review ? combineAxSelections(review.report, selections) : undefined;
+  const report = selected ?? review?.report;
+  const updates = review?.section_updates;
+  const standalone = state?.standalone ?? [];
+  const questions = execution?.results.filter(task => task.status === 'needs_clarification' &&
+    !state?.dismissed?.includes(task.query_id) && task.clarification) ?? [];
+  const question = questions[0];
+  const baseline = balancePeriodsSchema.safeParse(review?.snapshot.sections.economics?.periods);
+  const candidate = balancePeriodsSchema.safeParse(review?.snapshot.sections.candidate_economics?.periods);
+  const hasWorkspace = !!report || !!standalone.length;
+  useEffect(() => {
+    if (!highlight || mode === 'closed') return;
+    const container = scroll.current;
+    const target = Array.from(container?.querySelectorAll<HTMLElement>('[data-artifact-id]') ?? [])
+      .find(element => element.dataset.artifactId === highlight);
+    if (container && target) container.scrollTo({
+      top: target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16,
+      behavior: 'smooth',
+    });
+  }, [highlight, mode]);
+
+  if (!state) return <section className="ax-review-shell ax-empty-shell" data-workspace-page="ax-review">
+    <div className="card peak-empty"><h1 tabIndex={-1}>검토 세션을 찾을 수 없습니다</h1>
+      <p>업무 홈에서 사업지를 선택해 검토를 시작해 주세요.</p>
+      <button type="button" className="peak-button" onClick={() => navigate('home')}>업무 홈</button>
+    </div>
+  </section>;
+
+  function focus(section: string) {
+    setMode(current => current === 'closed' ? 'split' : current);
+    setCollapsed(current => ({ ...current, [section]: false }));
+    setHighlight(section);
+  }
+
+  async function copyReport() {
+    if (!report) return;
+    const lines = [report.title];
+    for (const section of report.sections) {
+      lines.push('', section.title);
+      if (state?.stale || updates?.[section.id]?.stale) lines.push('이전 결과 · 재확인 필요');
+      for (const chart of report.charts.filter(item => section.table_ids.includes(item.table_id))) {
+        lines.push(chart.title, [chartScope(chart), unitLabel(chart.x_unit), unitLabel(chart.y_unit)].filter(Boolean).join(' · '));
+        for (const point of chart.points) lines.push([point.x, chartValue(point.y)].join('\t'));
+      }
+      for (const table of report.tables.filter(item => section.table_ids.includes(item.id))) {
+        lines.push(table.title, ...[table.note, table.display_status, table.display_reason].filter((v): v is string => !!v));
+        if (!table.rows.length) { lines.push('현재 조회 결과가 없습니다.'); continue; }
+        const columns = table.display_columns ?? [];
+        lines.push(columns.map(column => column.label).join('\t'));
+        for (const row of table.rows) lines.push(columns.map(column => formatValue(row[column.key])).join('\t'));
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopyStatus('보고서를 복사했습니다.');
+    } catch { setCopyStatus('보고서를 복사할 수 없습니다.'); }
+  }
+
+  const layout = hasWorkspace ? mode : 'closed';
+  return <div className="ax-review-shell" data-workspace-page="ax-review">
+    <header className="ax-context-bar">
+      <div className="ax-context-left">
+        <div className="ax-breadcrumb">
+          <button type="button" className="ax-breadcrumb-link" onClick={() => navigate('home')}>← 업무 홈</button>
+          <span aria-hidden="true">/</span><span>사업 검토</span>
+        </div>
+        <div className="ax-context-title-row"><h1 tabIndex={-1}>{state.site?.name}</h1>
+          {state.appliedContext && <span className="cv-small">적용한 대안 검토</span>}
+        </div>
+      </div>
+      <div className="ax-context-actions">
+        {state.stale && <button className="peak-button" type="button" disabled={state.busy} onClick={() => restartAxReview(id)}>세션 다시 열기</button>}
+        {state.alternative && <button className="peak-button" type="button" onClick={() => continueAxAlternative(id)}>적용한 대안에서 계속</button>}
+        {hasWorkspace && mode === 'closed' && <button className="peak-button" type="button" onClick={() => setMode('split')}>작업 공간 열기 ↗</button>}
+      </div>
+    </header>
+    {state.problem && <p className="cv-small" role="status">{state.problem}</p>}
+    <div className="ax-layout" data-mode={layout}>
+      <AxConversationPane state={state} workspaceMode={layout} activeArtifact={null}
+        onSendMessage={message => void executeAxTurn(id, message, question?.query_id)}
+        busy={state.busy} inputBlocked={state.stale}
+        clarification={question?.clarification ? {
+          question: question.clarification, onDismiss: () => dismissAxQuestion(id, question.query_id),
+        } : undefined}
+        onDemoAction={() => undefined} onResetDemo={() => undefined}
+        onOpenWorkspace={() => setMode('split')} onOpenArtifact={focus} />
+      {hasWorkspace && <section className="ax-ws-pane" aria-label="검토 작업 공간" hidden={mode === 'closed'}>
+        <div className="ax-pane-head">
+          <h2>검토 결과</h2>
+          <div className="ax-ws-controls">
+            <button type="button" className="peak-button ax-chip-btn" onClick={() => setMode(mode === 'expanded' ? 'split' : 'expanded')}>
+              {mode === 'expanded' ? '← 대화 함께 보기' : '넓게 보기'}
+            </button>
+            <button type="button" className="peak-button ax-chip-btn" onClick={() => setMode('closed')}>접기</button>
+          </div>
+        </div>
+        {report && <div className="ax-ws-toc-bar">
+          <nav className="ax-ws-toc" aria-label="산출물 섹션 목차">{report.sections.map(section =>
+            <button className="peak-button ax-chip-btn" type="button" key={section.id} onClick={() => focus(section.id)}>{section.title}</button>
+          )}</nav>
+          <button className="peak-button ax-chip-btn" type="button" onClick={() => void copyReport()}>보고서 복사</button>
+        </div>}
+        {copyStatus && <span role="status" className="cv-small">{copyStatus}</span>}
+        <div className="ax-ws-scroll" ref={scroll}><div className="ax-ws-stream">
+          {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
+          {report?.sections.map(section => <ArtifactBlock key={section.id} id={section.id} title={section.title}
+            badge={state.stale || updates?.[section.id]?.stale ? '이전 결과 · 재확인 필요' : undefined}
+            badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
+            onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
+            {report.tables.filter(table => section.table_ids.includes(table.id)).map(table => <ReportTable table={table} key={table.id} />)}
+            {report.charts.filter(chart => section.table_ids.includes(chart.table_id)).map(chart =>
+              <AxReportChart chart={chart} key={chart.id} />)}
+            {section.table_ids.includes('current_economics') &&
+              (!selected || report.charts.some(chart => chart.table_id === 'current_economics')) &&
+              baseline.success && baseline.data.length > 0 && <CashFlowChart periods={baseline.data} label={state.appliedContext ? '적용한 대안의 현재 조건' : '기준안'}
+                reference={section.table_ids.includes('candidate_economics') && candidate.success && candidate.data.length
+                  ? { label: '미채택 개발 대안', periods: candidate.data } : undefined} />}
+          </ArtifactBlock>)}
+          {standalone.filter(item => !selected || !item.prior).map(item => {
+            const task = execution?.results.find(result => item.id === execution.operation_id + '-' + result.query_id);
+            return <ArtifactBlock key={item.id} id={item.id} title={item.query}
+              badge={state.stale || item.prior ? '이전 검토 결과' : undefined}
+              highlighted={highlight === item.id} collapsed={!!collapsed[item.id]}
+              onToggle={() => setCollapsed(previous => ({ ...previous, [item.id]: !previous[item.id] }))}>
+              {item.tables.map(table => <div key={table.id}>
+                <ReportTable table={table} />
+                {task && !item.prior && eligibleAxApproval(state, task, table) &&
+                  <button type="button" className="peak-button" disabled={state.busy}
+                    aria-label={table.title + ' · 별도 검토안에 적용'}
+                    onClick={() => void applyAxAlternative(id, task, table)}>별도 검토안에 적용</button>}
+              </div>)}
+            </ArtifactBlock>;
+          })}
+        </div></div>
+      </section>}
+    </div>
+  </div>;
+}

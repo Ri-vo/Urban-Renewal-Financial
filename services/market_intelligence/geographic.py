@@ -2,6 +2,7 @@
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from datetime import date, timedelta
+from decimal import Decimal
 from math import isfinite
 import json
 import re
@@ -18,7 +19,7 @@ from services.source_geo.site_identity import JURISDICTION_ALIASES
 
 from .analysis import FILTER_KEYS, parse_filters, InvalidComparableSelection
 from .housing_review import MIN_COMPLEXES
-from .market import candidate_index, lot_pnu, match_complex, road_name, summary
+from .market import candidate_index, distribution, lot_pnu, match_complex, road_name, summary
 from .supply import anchor_lot, canonical_name, units
 
 SOURCES = {
@@ -231,9 +232,59 @@ def complex_metadata(db, edition, pnus):
     return candidate_index(candidates), meta
 
 
-def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions):
+def area_band(area):
+    """Fixed half-open 5 m² bands; no nominal housing-type inference."""
+    return int(Decimal(str(area)) // 5) * 5
+
+
+def area_price_breakdown(rows):
+    """Use the complete eligible P32 selection before observation pagination."""
+    groups = defaultdict(lambda: defaultdict(list))
+    for row in rows:
+        age = row['day'].year - row['build_year']
+        if age < 0:
+            continue
+        band = area_band(row['exclusive_m2'])
+        groups[band]['all'].append(row)
+        if age <= 5:
+            groups[band]['new'].append(row)
+        elif age >= 21:
+            groups[band]['old'].append(row)
+
+    def cohort(items):
+        complexes = len({r['transaction_complex_id'] for r in items if r['transaction_complex_id']})
+        sufficient = len(items) >= 3
+        return dict(state='reference_only' if sufficient else 'insufficient_data',
+                    transaction_count=len(items), complex_count=complexes,
+                    sparse_complexes=complexes < MIN_COMPLEXES,
+                    build_year_range=[min(r['build_year'] for r in items),
+                                      max(r['build_year'] for r in items)] if items else None,
+                    price_krw=distribution([Decimal(r['price_krw']) for r in items]) if sufficient else None,
+                    krw_per_exclusive_m2=distribution([r['price_per_m2'] for r in items]) if sufficient else None,
+                    example_observation_ids=[r['id'] for r in items[:5]])
+
+    output = []
+    for band, grouped in sorted(groups.items()):
+        old, new = cohort(grouped['old']), cohort(grouped['new'])
+        a, b = old['krw_per_exclusive_m2'], new['krw_per_exclusive_m2']
+        delta = b['median'] - a['median'] if a and b else None
+        old_price, new_price = old['price_krw'], new['price_krw']
+        total_delta = new_price['median'] - old_price['median'] if old_price and new_price else None
+        output.append(dict(area_min_m2=band, area_max_exclusive_m2=band + 5,
+                           all_transactions=cohort(grouped['all']), old=old, new=new,
+                           median_difference_krw=total_delta,
+                           median_difference_krw_per_m2=delta,
+                           median_difference_pct=round(100 * delta / a['median'], 2)
+                           if delta is not None and a['median'] else None))
+    return output
+
+
+def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions,
+                         include_area_breakdown=False):
     base = {'state': 'unsupported', 'observations': [], 'complexes': [], 'summary': None, 'period': None,
             'district_months': {}, 'missing_location': None}
+    if include_area_breakdown:
+        base['area_price_breakdown'] = []
     if 'transactions' not in sources:
         return {**base, 'state': 'unavailable'}
     if filters['property_type'] != 'apartment':
@@ -329,7 +380,8 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
                     {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
                      'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
                     for row in selected[(page-1)*TRANSACTION_PAGE_SIZE:page*TRANSACTION_PAGE_SIZE]]
-    return {**base, 'state': state, 'partial_coverage': incomplete, 'summary': stats,
+    return {**base, **({'area_price_breakdown': area_price_breakdown(selected)} if include_area_breakdown else {}),
+            'state': state, 'partial_coverage': incomplete, 'summary': stats,
             'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
             'district_months': coverage, 'indistinguishable_rows': duplicate_count, 'missing_location': unlocated if radius is not None else None}
 
@@ -440,7 +492,7 @@ def annotate_regional(db, rows, scope, args, parcel_regions):
             rows[ordinal].update(address_pnu=pnu, parcel_edition=edition, distance_m=round(distances[pnu]))
 
 
-def query(context, filters, pages, *, include_regional=True):
+def query(context, filters, pages, *, include_regional=True, include_area_breakdown=False):
     if not database_mode():
         raise InventoryUnavailable('market_database_unavailable')
     with connection() as db:
@@ -465,7 +517,7 @@ def query(context, filters, pages, *, include_regional=True):
                 db, {'region': context['region']} if 'region' in context else {}, None, {}, district_names)
             missing = context.get('pnus', [])
         analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'],
-                                        missing=missing, parcel_regions=parcel_regions)
+                                        missing=missing, parcel_regions=parcel_regions, include_area_breakdown=include_area_breakdown)
         if include_regional:
             supply, occupancy = regional_observations(db, sources, regions, pages)
             if scope and filters['radius_m'] is not None and not missing:

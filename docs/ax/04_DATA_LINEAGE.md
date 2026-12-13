@@ -1,5 +1,7 @@
 # AX 기술 지식 기반 — 04 데이터 생산·결합·소비 지도
 
+> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+
 - D6-B 통합 검증 완료(검토 SHA 및 범위는 §10). D6-A 초안 기준 main `ede86669482df465635547242f914d2cee3561ae` (2026-12-09 KST).
 - 목적: 기존 데이터와 실행 경로로 AX 업무를 구성할 수 있도록 생산자→저장→판본→결합→조회→채택→계산을 연결한다. 신규 수집기/조인/제품 기능의 구현이 아니다.
 - 근거 수준은 [D5 스키마 §1](03_DB_SCHEMA.md)과 동일. D6에서 직접 본 함수 본문/SQL은 SOURCE_VERIFIED, 기존 코드 조사 및 D1~D5의 원본 검토는 해당 문서 참조, 과거 PR의 실제 운영 및 격리 검증은 REPORTED_OPERATIONAL/REPORTED_TEST로 구분한다. PR별 수치·한계·병합 SHA는 [D5 §8](03_DB_SCHEMA.md#8-기존-검증-결과-및-pr-근거-historical)에 모아 두었다.
@@ -352,7 +354,7 @@ inspect_project는 적격 관측을 initialize_development_plan 및 initialize_p
 - 직접 관측: 동일 사업 범위의 공식 일반분양 물량을 우선한다. 일반분양은 일반공급+특별공급이며 후속 잔여·재공급 물량을 더하지 않는다.
 - 계획 추정 A: 전체 − 조합원 계획 배정 − 임대 − 기타 배정(보류지 등, 중복 차감 금지). 실제 배정 확보 시 인원 대리변수보다 우선.
 - 대리 추정 B/C: 배정 세대수 부재 시 조합원 수 또는 토지등소유자 수를 명시적 가정으로 검토한다. 인원과 세대수는 서로 다른 지표다. 기타 배정 미확인 상태의 단순 잔여는 확정 일반분양으로 승격하지 않는다.
-- 기존 지역 `raw_source` → 원천 헤더/단위/판본 검증 → 추가 필드 정규화 후보 → 기존 regional evidence/assumptions 및 C1 allocations 검토 → 사용자 확인·기존 세션 채택 경계 → C1/DEV1. **제안 경로이며 미구현.** 새로운 계산 엔진을 전제하지 않는다. C1 집계 물량은 주택형별 가격·물량 또는 매출의 확보를 뜻하지 않는다. 기존 [C1 계약](05_CALCULATION_ENGINES.md#2-c1-개발-물량) 유지.
+- 기존 지역 `raw_source` → 원천 헤더/단위/판본 검증 → 추가 필드 정규화 후보 → 기존 regional evidence/assumptions 및 C1 allocations 검토 → 사용자 확인·기존 세션 채택 경계 → C1/DEV1. **당시 제안 경로. 현재 구현과 차이는 §13 참조.** 새로운 계산 엔진을 전제하지 않는다. C1 집계 물량은 주택형별 가격·물량 또는 매출의 확보를 뜻하지 않는다. 기존 [C1 계약](05_CALCULATION_ENGINES.md#2-c1-개발-물량) 유지.
 
 | 상태 | 연구 | 범위 |
 | --- | --- | --- |
@@ -363,3 +365,31 @@ inspect_project는 적격 관측을 initialize_development_plan 및 initialize_p
 | 미착수 | NEW 04 | 계획 배정·조합원 인원·토지등소유자 대리 방식의 산정 가능률, MAE/상대오차/편향; 동일 사업·범위·기준시점의 독립 정답과 비교 |
 
 NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 아니다. 기존 191행의 유효 산정률 및 오차는 미검증. 보류지 등 기타 배정 미확인을 0으로 처리하지 않으며 관측 0과 결측을 분리한다. 기존 회차 조건을 완화하거나 전국 대표 비율을 채택하는 정책 변경은 없다.
+
+## 13. Standard 생산 → 전달 → 소비
+
+| 생산 | 전달 | 소비 / 제한 |
+| --- | --- | --- |
+| P32 district 거래 및 reviewed initial supply | market.area_comparison (ax409-market-1) | #409/#427; 5㎡ 구간, 21년 이상/0~5년, 분포 최소 3건, 실제 종전 평가 아님 |
+| 도급공시 및 retained supersession | construction_cost.contract_history (ax409-contract-history-1) | #427; 관계·VAT·금액기준 적격, 명목 증감과 범위 보정 분리 |
+| 지역 동일 단계 raw_source | regional_planned_allocations → fill_regional_allocations | #410 C1/Finance; 전체−임대−계획 배정 또는 서울 공동주택 재건축 종전 가구수 조건부 잔여 |
+| R8/DB legal_articles + 공간 관측 | retrieve → legal_constraints | #410 apply_legal_constraints → C1/Finance; #427 근거와 반영 결과 |
+| 기존 Run/P33/Risk/X1, PF 참고 | economics.produce → diagnose | #411/412/#427; 금리/일정 적격 명시 입력, Macro 미연결 |
+| 적격 기준/대안 경제 비교행 | association.association_burden | #413 → preliminary/adjust/diagnose/review; 금융비 제외 범위와 실제 분담금 구분 |
+| 위 typed 결과 | review → Live Snapshot/report | #414/#428~430 후속 소비; 영속 보존 미검증 |
+
+§12는 과거 연구. 지역 계획 배정 잔여와 서울 공동주택재건축의 종전 가구수(11열) 대리 잔여를 구현했다. 별도 적격 배정이 우선하며 동일 행 계획 전체와 명시 임대가 필요하다. 경기 유형 미분리 및 공간 대체 경로는 미지원. 실제 실행 미검증. 임대 관측 0/결측 구분, 행/단계/판본 혼합 금지. 사업지→공고 귀속 공백 유지. 대리 세대수를 실제 조합원 수로 사용하지 않는다.
+
+
+## 한국은행 ECOS 전국 참고금리
+
+[한국은행 ECOS Open API](https://ecos.bok.or.kr/api/)의 `StatisticItemList`에서 일별(`D`)·연 %(`연%`)를 확인한 뒤 `StatisticSearch` 응답을 [ecos_ingest.py](../../services/source_geo/ecos_ingest.py)에서 `macro.interest_rate_observations`와 `evidence.source_snapshots`에 적재한다. 두 지표의 적재는 단일 트랜잭션으로 처리한다. 스냅샷은 통계표·항목·주기별 날짜와 금리 쌍을 정렬해 해시하고, 키가 빠진 API 주소와 관측 건수를 기록한다. 같은 관측일의 값이 그대로면 건너뛰고, 정정된 값은 해당 응답의 스냅샷에 연결한다.
+
+| 지표 | 통계표 / 항목 | 운영 초기 적재 | 관측 기간 |
+| --- | --- | ---: | --- |
+| 한국은행 기준금리 (`bok_base_rate`) | `722Y001` / `0101000` | 363건 | 2025-12-13 ~ 2026-12-10 |
+| CD(91일) (`cd_91_day`) | `817Y002` / `010502000` | 244건 | 2025-12-15 ~ 2026-12-11 |
+
+2026-12-12 KST에 요청한 초기 조회 범위는 2025-12-13~2026-12-12다. ECOS가 반환한 관측일만 저장한다. 두 지표는 공사계약 예비 사업성 검토용 전국 참고금리다. 사업별 약정 PF 금리는 별도 근거를 요구한다. AX 연계와 Standard 통합 검증은 후속 범위다.
+
+운영자는 `SOURCE_GEO_POSTGRES_DSN`과 환경 또는 `.env`의 `ECOS_API_KEY`를 사용한다. 저장소 루트에서 `python -m services.source_geo.ecos_ingest --mode initial`은 최근 12개월, `--mode incremental`은 KST 당일을 포함한 최근 14일을 조회한다. 별도 환경 파일은 `--env-file`로 지정할 수 있다.

@@ -1,5 +1,7 @@
 # AX 기술 지식 기반 — 06 세션 생명주기와 실행 안전 경계
 
+> PR #444 코드 기준 `8096e928451fef63d4fa1eaaa7910b45c80ef9fb` (2026-12-12 KST), 정적 확인. 기존 조사 SHA 및 운영/연구 수치는 역사 기록이며 Standard 실 실행 검증이 아니다. [현재 구현 지도](09_AX_IMPLEMENTATION_MAP.md).
+
 - 검토 기준: main `76e706c9614c9d5b68228ed43f7fda69ba50ee48` (2026-12-08 KST).
 - 상태: 주요 서버·세션 함수의 정적 검토. 실제 API 실행/운영 검증 또는 #407 신규 구현 아님.
 - 함께 읽기: [기능 지도](01_FUNCTION_MAP.md), [API 실행 계약](02_API_CONTRACTS.md), [Review API 계약](../../services/review_ui/API_CONTRACT.md).
@@ -90,7 +92,7 @@ P33 apply는 baseline을 다시 확인하고 후보를 별도 Pipeline으로 구
 
 소스: [p33.py:130-202](../../services/x1_consumer/p33.py#L130), [market adoption](../../services/market_intelligence/adoption.py), [PF adoption](../../services/review_ui/pf_adoption.py), [benchmark dispatch](../../services/review_ui/construction_benchmarks.py#L462).
 
-## 6. #407 설계 시 적용할 가이드 (제안, 미구현)
+## 6. #407 설계 시 적용할 가이드 (착수 전 제안)
 
 1. 실행 시작 시 서버가 workspace와 현재 session을 결정하고 revision/event/source/plan/scenario 정보를 보유한다. 모델에는 업무에 필요한 최소 입력만 제공한다.
 2. 등록된 도구만 실행한다. 조회와 복사된 후보 검산을 우선하며, 기존 SessionStore.command의 calculate/edit를 후보 미리보기로 사용하지 않는다.
@@ -105,3 +107,11 @@ P33 apply는 baseline을 다시 확인하고 후보를 별도 Pipeline으로 구
 착수 시 [tests/test_review_ui.py](../../tests/test_review_ui.py), [tests/test_x1_snapshot_ownership.py](../../tests/test_x1_snapshot_ownership.py)와 실제 변경 경로의 기존 테스트를 우선 찾는다. 테스트 파일의 전체 케이스/실행 결과는 이번 단계에서 확인하지 않았다.
 
 필수 표적 검증 제안: 다른 workspace/session 차단, 실행 중 revision/event 변경, 동일 operation 재시도/충돌, preview 전후 canonical 입력·Run 불변, 승인된 적용/Undo/재산정, 실패 또는 미산정 상태 유지. 운영 부하·DB 활성 판본 및 frontend restore 상세 동작은 미검증이며 실제 구현과 관련된 범위만 후속 확인한다.
+
+## 8. Standard 실제 세션·승인 경계
+
+§6은 착수 전 가이드. [workflow](../../services/ax/workflow.py), [economics](../../services/ax/economics.py), [review](../../services/ax/review.py) 참조.
+
+execute는 workspace 세션을 읽고 업무 종료 전 event_version 확인. 조회/후보는 canonical 입력을 수정하지 않으며 P33/Risk 작업 등록과 순수 조회는 구분한다. preliminary_apply는 구조화 confirmed=true, event_version, candidate_hash, scope, preview_intent 요구. preview 재실행, 해시/범위 확인, build_project/Pipeline 재계산과 수량·해당 Finance 결과 대조 후 store.rebind로 fork. 일정/금리 대안은 기존 P33 result/apply의 명시 승인 후 fork 및 재계산. 원본 유지. #413은 읽기 전용 산출, 사용자 가정 자연어 자동 확인 금지.
+
+review는 live read-only, session/revision/event/source/date/input hash 및 snapshot_hash. 다른 snapshot의 탐색 결과는 reference-only, 후보 미채택/승인 참조 미노출. 새 저장 없음; Management 전체 Standard 보존 및 세션 소실 후 조회 미검증. #429는 현재값을 과거 기록으로 대체하지 않는다. Standard 승인/재계산 실제 검증 미수행.

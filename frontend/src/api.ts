@@ -3,6 +3,7 @@ import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
+import { axAppliedSchema, axExecutionSchema, type AxQuery, type DevelopmentApproval } from './features/ax-review/live-contract';
 import { pfResultsSchema, pfScheduleRiskSchema } from './features/finance/pf-contract';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
@@ -10,7 +11,7 @@ import {
   comparisonSchema, deletionSchema, healthSchema, quantityResultSchema, ratioDiagnosticSchema, ratioEvidenceInput, retainedContractSchema, sessionSchema, sourceSchema, viewSchema,
 } from './contracts';
 import type { Command, ExampleCase, RatioEvidenceInput, ReviewRequest, Session, SourceCase, SourceSelection } from './contracts';
-import { matchesComparison, matchesRegulatorySourceBinding } from './state';
+import { matchesComparison, matchesRegulatorySourceBinding, reviewState } from './state';
 import { exportCancelSchema, exportManifestSchema, exportRequestSchema, matchesExport, xlsxMime } from './features/investment-export/export-contract';
 import type { ExportManifest, ExportRequest } from './features/investment-export/export-contract';
 import { matchesRebind, rebindReplySchema, type RebindIntent } from './features/recorded-rebind/rebind-contract';
@@ -283,14 +284,17 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
         response.baseline.run_id === baseline.run_id && response.operation_id === operation_id);
       return response;
     },
-    async reverseApply(session: Session, baseline: RiskBaseline, operation_id: string, candidate_hash: string) {
+    async reverseApply(session: Session, baseline: RiskBaseline, operation_id: string, candidate_hash: string,
+      { allowScopedResult = false } = {}) {
       checkBinding(matchesRiskBaseline(baseline, session));
       const alternative = await request(sessionSchema, sessionPath(session) + '/reverse/apply', undefined,
         'POST', { baseline, operation_id, candidate_hash, confirmed: true });
       checkBinding(alternative.session_id !== session.session_id &&
         alternative.view.snapshot_id === session.view.snapshot_id &&
         alternative.view.mapping.site_id === session.view.mapping.site_id &&
-        alternative.view.result?.status === 'calculated');
+        alternative.view.mapping.site_version === session.view.mapping.site_version &&
+        alternative.event_version === 0 &&
+        (alternative.view.result?.status === 'calculated' || (allowScopedResult && reviewState.currentScopedResult(alternative))));
       return alternative;
     },
     async diagnoseRatio(session: Session, evidence: RatioEvidenceInput, signal?: AbortSignal) {
@@ -406,6 +410,34 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       const params = new URLSearchParams();
       for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params.set(key, String(value));
       return request(catalogSchema, '/api/atlas/catalog?' + params.toString(), signal);
+    },
+    async executeAx(session: Session, input: AxQuery, signal?: AbortSignal) {
+      const operation_id = crypto.randomUUID();
+      const reply = await request(axExecutionSchema, '/api/ax/sessions/' + session.session_id + '/execute', signal, 'POST', {
+        operation_id, query_mode: 'composite', ...input,
+        expected_review: { event_version: session.event_version, revision: session.view.revision,
+          request_sequence: session.view.request_sequence },
+      }, configuredTimeout ?? 90_000);
+      const matches = (binding: typeof reply.binding) => binding.session_id === session.session_id &&
+        binding.event_version === session.event_version && binding.revision === session.view.revision &&
+        binding.source_snapshot === session.view.snapshot_id;
+      checkBinding(reply.operation_id === operation_id && matches(reply.binding) &&
+        (!reply.review || (matches(reply.review.snapshot.binding) &&
+          reply.review.snapshot.binding.site_id === session.view.mapping.plan_site_id)));
+      return reply;
+    },
+    async applyAxDevelopment(session: Session, approval: DevelopmentApproval, operation_id: string) {
+      checkBinding(approval.event_version === session.event_version);
+      const reply = await request(axAppliedSchema, '/api/ax/sessions/' + session.session_id + '/execute', undefined, 'POST', {
+        operation_id, intent: { ...approval, confirmed: true },
+      }, configuredTimeout ?? 90_000);
+      const alternative = reply.alternative;
+      checkBinding(reply.baseline.session_id === session.session_id && reply.baseline.event_version === session.event_version &&
+        alternative.session_id !== session.session_id && alternative.event_version === 0 &&
+        alternative.view.snapshot_id === session.view.snapshot_id &&
+        alternative.view.mapping.site_id === session.view.mapping.site_id &&
+        alternative.view.mapping.site_version === session.view.mapping.site_version);
+      return alternative;
     },
     health: (signal?: AbortSignal) => request(healthSchema, '/health', signal),
     example: (exampleCase: ExampleCase, signal?: AbortSignal) =>

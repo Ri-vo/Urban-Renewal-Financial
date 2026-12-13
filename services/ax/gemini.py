@@ -17,12 +17,12 @@ Choose preliminary for explicit development changes, diagnose for standalone ris
 analysis, and comparables for evidence searches. Choose preliminary for a development
 candidate, diagnose for a review of current assumptions, vulnerabilities, sensitivity,
 missing evidence or reconsideration conditions, and adjust for the existing price
-reverse calculation. Diagnose is read-only. For a general diagnosis return only
+reverse calculation. For questions about association or member burden changes (조합 부담, 조합원 부담 변화), use diagnose for supported economic scenarios, preliminary for development changes, and never interpret a requested actual individual contribution as a modeled burden. Do not silently discard unsupported requested changes. Member-count confirmation and equal allocation require a separate structured input. Do not return an inferred count or consent; for per-member-only requests return unsupported. Diagnose is read-only. For a general diagnosis return only
 path=diagnose and null for floor and step. Include goal only for an explicitly stated supported metric and
 threshold: metric, op (>= or <=), value as exact KRW string or ratio object
 (numerator and denominator integer strings). Do not infer a price_row_id from a
 housing label; explicit row ID and sale_price_krw (KRW per dwelling) may be used
-only when supplied. Do not promise rate or schedule analysis in diagnose.
+only when supplied. For an economic goal with named fixed conditions, use diagnose and retain fixed as canonical names: sale_price, construction_cost, sale_start, payment_ratios, construction_duration, construction_payment, schedule, interest_rate, finance_cost, opening_cash, general_sale_units, total_units, development_scale, housing_units. For an explicit fixed current value, use fixed_values with construction_duration (months), general_sale_units or total_units (integer); the server verifies them. Use unsupported for any other fixed value. Use diagnose for economic conditions beyond legacy adjust. A housing label or area and optional floor may be given as housing_type and floor; never infer a row ID. Use goals array for multiple AND goals; goal for one. If a specific economic search grid is explicitly given, include search_bounds keyed by sale_price_krw, construction_total_krw or construction_rate_krw_m2 with lower, upper, step as KRW strings. Do not invent or drop a range. Use allowed_variables only if the user limits them. For explicit price/cost alternatives use sale_price_krw (per dwelling), construction_total_krw or construction_rate_krw_m2 (per m2), exact KRW strings. For explicit schedule alternatives return alternatives: sale_shift with signed months (earlier negative), construction_payment with pattern uniform or mid_concentrated and optional construction_end YYYY-MM, payment_transfer only when both zero-based row indices and bps are explicit. For an explicit rate scenario use interest_rate with baseline_rate_bps, alternative_rate_bps, source_note and basis; use average_balance_assumption only if average_balance_krw, months and linked_interest_krw are explicitly provided; monthly_balance_assumption only with explicit monthly_balances entries (month, balance_krw, linked_interest_krw). Convert percent to bps (1% = 100 bps) and KRW units exactly. source_note must identify the user-stated assumption, not claim an external observation. Never infer missing balances or linked interest. If required inputs are absent, return unsupported or ambiguous rather than omit a requested change.
 For comparables and preliminary return purposes from construction_cost,
 construction_duration, development_scale, market, and (preliminary only)
 public_sale_revenue. When the user limits the scope (e.g. "개발 규모 후보만"),
@@ -32,8 +32,8 @@ put each explicitly stated development input in conditions. When both quantities
 For example, "전체 1,000세대, 총연면적 17만㎡" gives total_units=1000 and
 assumed_total_gfa_m2="170000". Use null for unspecified required fields.
 Never return lower, upper, or step for development area or quantities.
-Use these condition field formats: total_units and general_sale as
-integers; housing_units as a mapping of existing type IDs to integer quantities;
+Use these condition field formats: total_units, general_sale, member_including_reserved
+and rental as integers; housing_units as a mapping of existing type IDs to integer quantities;
 assumed_total_gfa_m2, assumed_far_gfa_m2, assumed_far_percent, and
 assumed_bcr_percent as decimal strings. Use fixed for named supported fields to
 preserve. Never infer a value, area definition, housing type ID or fixed condition.
@@ -66,6 +66,8 @@ SCHEMA = {
                        'required': ['total_units', 'assumed_total_gfa_m2'], 'properties': {
             'total_units': {'type': ['integer', 'null']},
             'general_sale': {'type': 'integer'},
+            'member_including_reserved': {'type': 'integer'},
+            'rental': {'type': 'integer'},
             'assumed_total_gfa_m2': {'type': ['string', 'null']},
             **{key: {'type': 'string'} for key in ('assumed_far_gfa_m2',
                                                  'assumed_far_percent', 'assumed_bcr_percent')},
@@ -95,6 +97,34 @@ SCHEMA = {
 }
 
 
+SCHEMA['properties'].update({
+    'goals': {'type': 'array', 'items': SCHEMA['properties']['goal']},
+    'search_bounds': {'type': 'object', 'additionalProperties': False, 'properties': {
+        key: {'type': 'object', 'additionalProperties': False, 'required': ['lower', 'upper', 'step'],
+              'properties': {field: {'type': 'string'} for field in ('lower', 'upper', 'step')}}
+        for key in ('sale_price_krw', 'construction_total_krw', 'construction_rate_krw_m2')}},
+
+    'fixed_values': {'type': 'object', 'additionalProperties': False, 'properties': {
+        key: {'type': 'integer'} for key in ('construction_duration', 'general_sale_units', 'total_units')}},
+    'allowed_variables': {'type': 'array', 'items': {'type': 'string', 'enum': [
+        'sale_price', 'construction_cost', 'schedule', 'interest_rate']}},
+    **{key: {'type': 'string'} for key in ('construction_total_krw', 'construction_rate_krw_m2')},
+    'alternatives': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
+        'required': ['kind'], 'properties': {
+            'kind': {'type': 'string', 'enum': ['sale_shift', 'payment_transfer', 'construction_payment', 'interest_rate']},
+            'pattern': {'type': 'string', 'enum': ['uniform', 'mid_concentrated']},
+            'basis': {'type': 'string', 'enum': ['monthly_balance_assumption', 'average_balance_assumption']},
+            **{key: {'type': 'integer'} for key in ('months', 'from_index', 'to_index', 'bps',
+                'baseline_rate_bps', 'alternative_rate_bps', 'average_balance_krw', 'linked_interest_krw')},
+            **{key: {'type': 'string'} for key in ('construction_end', 'source_note')},
+            'monthly_balances': {'type': 'array', 'items': {'type': 'object', 'additionalProperties': False,
+                'required': ['month', 'balance_krw', 'linked_interest_krw'], 'properties': {
+                    'month': {'type': 'string'}, 'balance_krw': {'type': 'integer'},
+                    'linked_interest_krw': {'type': 'integer'}}}},
+        }}},
+})
+
+
 def _platform_request(model):
     project = os.environ.get('GOOGLE_CLOUD_PROJECT', '')
     location = os.environ.get('GOOGLE_CLOUD_LOCATION', 'global')
@@ -121,7 +151,8 @@ def _platform_request(model):
     return endpoint, headers
 
 
-def interpret(message):
+def generate_json(message, prompt, schema, *, max_output_tokens=1024):
+    """Shared ADC/REST transport; callers own the role-specific output contract."""
     auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
     key = os.environ.get('GEMINI_API_KEY')
     model = os.environ.get('AX_GEMINI_MODEL', DEFAULT_MODEL)
@@ -138,8 +169,8 @@ def interpret(message):
         raise SessionError('ax_gemini_unavailable', 503)
     config = {
         'responseMimeType': 'application/json',
-        'responseJsonSchema': SCHEMA,
-        'maxOutputTokens': 512,
+        'responseJsonSchema': schema,
+        'maxOutputTokens': max_output_tokens,
     }
     if re.fullmatch(r'gemini-3[.][0-9]+-flash-lite(?:-preview(?:-[a-z0-9-]+)?)?', model):
         config['thinkingConfig'] = {'thinkingLevel': 'MINIMAL'}
@@ -148,7 +179,7 @@ def interpret(message):
             f'{endpoint}:generateContent',
             headers=headers,
             json={
-                'systemInstruction': {'parts': [{'text': PROMPT}]},
+                'systemInstruction': {'parts': [{'text': prompt}]},
                 'contents': [{'role': 'user', 'parts': [{'text': message}]}],
                 'generationConfig': config,
             },
@@ -164,17 +195,42 @@ def interpret(message):
         if candidate['finishReason'] != 'STOP':
             raise ValueError()
         parts = candidate['content']['parts']
-        intent = json.loads(''.join(part['text'] for part in parts if not part.get('thought')))
-        if isinstance(intent, dict):
-            for field in ('floor', 'step', 'conditions'):
-                if intent.get(field) is None:
-                    intent.pop(field, None)
-            if isinstance(intent.get('conditions'), dict):
-                for field in ('total_units', 'assumed_total_gfa_m2'):
-                    if intent['conditions'].get(field) is None:
-                        intent['conditions'].pop(field, None)
-                if not intent['conditions']:
-                    intent.pop('conditions')
-        return intent
+        return json.loads(''.join(part['text'] for part in parts if not part.get('thought')),
+                          object_pairs_hook=unique_object, parse_constant=invalid_constant)
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
         raise SessionError('ax_invalid_model_response', 502) from None
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError('duplicate JSON key')
+        result[key] = value
+    return result
+
+
+def invalid_constant(value):
+    raise ValueError('non-finite JSON number')
+
+
+def normalize_intent(intent):
+    if isinstance(intent, dict):
+        intent = dict(intent)
+        for field in ('floor', 'step', 'conditions'):
+            if intent.get(field) is None:
+                intent.pop(field, None)
+        if isinstance(intent.get('conditions'), dict):
+            conditions = dict(intent['conditions'])
+            for field in ('total_units', 'assumed_total_gfa_m2'):
+                if conditions.get(field) is None:
+                    conditions.pop(field, None)
+            if conditions:
+                intent['conditions'] = conditions
+            else:
+                intent.pop('conditions', None)
+    return intent
+
+
+def interpret(message):
+    return normalize_intent(generate_json(message, PROMPT, SCHEMA))

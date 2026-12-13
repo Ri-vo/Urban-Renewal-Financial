@@ -1,5 +1,8 @@
-export const pages = ['landing', 'home', 'proposals', 'atlas', 'screening', 'spatial', 'finance', 'reverse', 'decision', 'manage'] as const;
+export const pages = ['landing', 'home', 'proposals', 'atlas', 'screening', 'spatial', 'finance', 'reverse', 'decision', 'manage', 'ax-review'] as const;
 export type WorkspacePage = typeof pages[number];
+export function axReviewIdFromHash(hash: string): string | null {
+  return /^#\/ax\/review\/([A-Za-z0-9_-]{1,128})$/.exec(hash)?.[1] ?? null;
+}
 export function managementIdFromHash(hash: string): string | null {
   return /^#\/(?:manage|management)\/([A-Za-z0-9-]{1,128})$/.exec(hash)?.[1] ?? null;
 }
@@ -25,6 +28,7 @@ export function managementAtlasReference(project: unknown, expectedId: string) {
 
 export function pageFromHash(hash: string): WorkspacePage | null {
   if (/^#\/decision\/policy\/[a-f0-9]{32}$/.test(hash)) return 'decision';
+  if (hash === '#/ax/review' || axReviewIdFromHash(hash)) return 'ax-review';
   if (proposalIdFromHash(hash)) return 'proposals';
   if (managementAtlasProjectIdFromHash(hash)) return 'atlas';
   if (managementIdFromHash(hash) || hash === '#/management') return 'manage';

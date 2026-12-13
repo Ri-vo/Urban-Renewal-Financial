@@ -1020,6 +1020,40 @@ class Handler(ApiHandler):
                 return self.respond(400, {'error': str(error)})
             except ConnectionError:
                 return
+        if parsed.path == '/api/review/member-preview':
+            from .project_review import regional_allocation_preview
+            try:
+                self.check_origin()
+                query = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=2)
+                if set(query) != {'session_id', 'event_version'} or any(len(v) != 1 for v in query.values()):
+                    raise ValueError('invalid_query')
+                session_id, event = query['session_id'][0], query['event_version'][0]
+                if not re.fullmatch(r'[a-f0-9]{32}', session_id) or not re.fullmatch(r'[0-9]{1,15}', event):
+                    raise ValueError('invalid_query')
+                session = self.store().get(session_id)
+                if session['event_version'] != int(event):
+                    raise SessionError('session_changed', 409)
+                view = session['view']
+                plan = view['request']['plan']
+                result = None
+                if (plan.get('allocations') or {}).get('member_including_reserved') is None:
+                    candidate = regional_allocation_preview(view['source'], plan)
+                    member = (candidate.get('allocations') or {}).get('member_including_reserved')
+                    refs = [ref for ref in candidate.get('evidence_ids', []) if ref not in plan.get('evidence_ids', [])]
+                    ref = next((ref for ref in refs if ref.startswith(('regional-existing-households:', 'regional-planned-member:'))), None)
+                    if type(member) is int and ref:
+                        result = dict(value=member, kind='existing' if ref.startswith('regional-existing-households:') else 'planned')
+                if self.store().get(session_id)['event_version'] != int(event):
+                    raise SessionError('session_changed', 409)
+                return self.respond(200, {'member': result})
+            except SessionError as error:
+                return self.respond(error.status, {'error': error.code})
+            except (ValueError, KeyError, TypeError):
+                return self.respond(400, {'error': 'invalid_member_preview_query'})
+            except (OSError, InventoryUnavailable):
+                return self.respond(503, {'error': 'member_preview_unavailable'})
+            except ConnectionError:
+                return
         if parsed.path == '/api/review/project-source':
             from .project_review import inspect_project, project_catalog_id
             try:

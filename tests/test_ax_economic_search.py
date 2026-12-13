@@ -116,11 +116,13 @@ def test_association_burden_constraint_and_objective_selection():
         assert Decimal(cand['objective_value']) <= selected_cost
 
 
-def test_analytical_compensation_shortcut_reuses_standard_compensate():
+def test_analytical_compensation_respects_finance_scope_and_optimality_claim():
     store, envelope = _gocheok_session()
     base_rate = _baseline_rate(envelope)
     higher_rate = base_rate + 100000
-    intent = dict(
+
+    # 1. Finance-inclusive baseline + finance_scope='included' -> uses analytical compensate() as sufficient (not proven min).
+    inc_intent = dict(
         path='diagnose',
         construction_rate_krw_m2=str(higher_rate),
         fixed=['development_scale', 'general_sale_units', 'schedule', 'finance_cost'],
@@ -128,20 +130,40 @@ def test_analytical_compensation_shortcut_reuses_standard_compensate():
             variables=dict(sale_price_change_bps={}),
             objective=dict(field='sale_price_change_bps', direction='min'),
             constraints=[
-                dict(metric='association_burden_change', op='<=', value='0',
-                     finance_scope='excluded_not_zero'),
+                dict(metric='association_burden_change', op='<=', value='0', finance_scope='included'),
             ],
         ),
     )
-    res = e2.run_economic_search(store.reverse, envelope, 'op-e2-comp', intent)
+    res = e2.run_economic_search(store.reverse, envelope, 'op-e2-comp-inc', inc_intent)
     assert res['search_method'] == 'analytical_compensation'
     assert res['status'] == 'supported'
     assert res['search_completeness'] == 'complete'
-    assert res['termination_reason'] == 'analytical_solution'
-    assert res['counts']['evaluated'] == 2
+    assert res['termination_reason'] == 'analytical_sufficient_compensation'
+    assert res['counts']['evaluated'] == 1
+    assert res['evidence']['finance_calls'] == 2
     assert res['selected_candidate'] is not None
+    assert res['selected_candidate']['optimality_claim'] == 'sufficient_compensation_not_proven_minimum'
     assert Decimal(res['selected_candidate']['variable_values']['sale_price_change_bps']) > 0
     assert Decimal(res['selected_candidate']['constraint_results'][0]['actual']) <= 0
+
+    # 2. Finance-inclusive baseline + finance_scope='excluded_not_zero' -> must NOT misuse finance-inclusive compensate().
+    excl_intent = dict(
+        path='diagnose',
+        construction_rate_krw_m2=str(higher_rate),
+        fixed=['development_scale', 'general_sale_units', 'schedule', 'finance_cost'],
+        economic_search=dict(
+            variables=dict(sale_price_change_bps={}),
+            objective=dict(field='sale_price_change_bps', direction='min'),
+            constraints=[
+                dict(metric='association_burden_change', op='<=', value='0', finance_scope='excluded_not_zero'),
+            ],
+        ),
+    )
+    excl_res = e2.run_economic_search(store.reverse, envelope, 'op-e2-comp-excl', excl_intent)
+    assert excl_res['search_method'] == 'bounded_exhaustive_grid'
+    assert excl_res['status'] == 'supported'
+    assert excl_res['selected_candidate'] is not None
+    assert Decimal(excl_res['selected_candidate']['constraint_results'][0]['actual']) <= 0
 
 
 def _detached_baseline(view):
@@ -297,6 +319,119 @@ def test_validation_guards_max_vars_fixed_conflicts_and_deferred_vars():
             economic_search=dict(variables=dict(sale_price_change_bps={})),
         ))
     assert err.value.code == 'ax_conflicting_economic_search'
+
+    # C7: top-level construction cost cannot bypass fixed=['construction_cost'] or allowed_variables.
+    with pytest.raises(SessionError) as err:
+        e2.validate_economic_search(dict(
+            path='diagnose',
+            construction_rate_krw_m2='3100000',
+            fixed=['construction_cost'],
+            economic_search=dict(variables=dict(sale_price_change_bps={})),
+        ))
+    assert err.value.code == 'ax_search_variable_fixed_or_not_allowed'
+
+    with pytest.raises(SessionError) as err:
+        e2.validate_economic_search(dict(
+            path='diagnose',
+            construction_rate_krw_m2='3100000',
+            allowed_variables=['sale_price'],
+            economic_search=dict(variables=dict(sale_price_change_bps={})),
+        ))
+    assert err.value.code == 'ax_search_variable_fixed_or_not_allowed'
+
+    # C7: top-level construction_total_krw on a rate-based baseline is blocked before execution.
+    store, envelope = _gocheok_session()
+    mismatch = e2.run_economic_search(store.reverse, envelope, 'op-e2-c7', dict(
+        path='diagnose',
+        construction_total_krw='400000000000',
+        economic_search=dict(variables=dict(sale_price_change_bps=dict(values=['0', '500']))),
+    ))
+    assert mismatch['status'] == 'blocked'
+    assert mismatch['termination_reason'] == 'construction_cost_basis_mismatch'
+
+
+def test_c8_incomplete_search_due_to_failed_candidate_marks_selected_provisional(monkeypatch):
+    store, envelope = _gocheok_session()
+    base_rate = _baseline_rate(envelope)
+    real_apply = e2._apply_candidate
+
+    def fail_one(base_req, base_rev, assignment, fixed):
+        if assignment.get('construction_rate_krw_m2') == base_rate + 200000:
+            raise ValueError('simulated_candidate_failure')
+        return real_apply(base_req, base_rev, assignment, fixed)
+
+    monkeypatch.setattr(e2, '_apply_candidate', fail_one)
+    res = e2.run_economic_search(store.reverse, envelope, 'op-e2-c8', dict(
+        path='diagnose',
+        economic_search=dict(
+            variables=dict(
+                construction_rate_krw_m2=dict(values=[str(base_rate), str(base_rate + 100000), str(base_rate + 200000)]),
+            ),
+            objective=dict(field='construction_cost', direction='max'),
+        ),
+    ))
+    assert res['status'] == 'partial'
+    assert res['search_completeness'] == 'incomplete'
+    assert res['counts']['failed'] == 1
+    assert res['counts']['feasible'] == 2
+    assert res['selected_candidate'] is not None
+    assert res['selected_candidate']['provisional'] is True
+    assert all(c['provisional'] is True for c in res['feasible_candidates'])
+
+
+def test_c6_explicit_e2_condition_bounds_and_boundaries():
+    # 1. Sale-price percent upper limit: must match 500 bps, cannot exceed or use default policy.
+    q_pct = dict(id='q1', conditions=['일반분양가 5% 이내 인상'])
+    ok_intent = dict(path='diagnose', economic_search=dict(
+        variables=dict(sale_price_change_bps=dict(lower='0', upper='500', step='100')),
+    ))
+    assert query._validate_route(dict(disposition='routable', intent=ok_intent, clarification=''),
+                                 q_pct, q_pct['conditions'], q_pct['conditions'][0], set())['disposition'] == 'routable'
+
+    for bad_spec in (dict(lower='0', upper='1000', step='100'), {}):
+        bad_intent = dict(path='diagnose', economic_search=dict(variables=dict(sale_price_change_bps=bad_spec)))
+        with pytest.raises(SessionError):
+            query._validate_route(dict(disposition='routable', intent=bad_intent, clarification=''),
+                                  q_pct, q_pct['conditions'], q_pct['conditions'][0], set())
+
+    # 2. Interest-rate change must NOT be accepted as finance_cost_change_bps.
+    q_rate = dict(id='q1', conditions=['금리 1% 인상'])
+    bad_rate_intent = dict(path='diagnose', economic_search=dict(
+        variables=dict(finance_cost_change_bps=dict(values=['100'])),
+    ))
+    with pytest.raises(SessionError):
+        query._validate_route(dict(disposition='routable', intent=bad_rate_intent, clarification=''),
+                              q_rate, q_rate['conditions'], q_rate['conditions'][0], set())
+
+    # 3. Actual individual member contribution is rejected as unsupported.
+    q_actual = dict(id='q1', conditions=['실제 조합원 개별 분담금 1억원 이하'])
+    ab_intent = dict(path='diagnose', economic_search=dict(
+        variables=dict(sale_price_change_bps={}),
+        constraints=[dict(metric='association_burden_change', op='<=', value='100000000')],
+    ))
+    res_actual = query._validate_route(dict(disposition='routable', intent=ab_intent, clarification=''),
+                                       q_actual, q_actual['conditions'], q_actual['conditions'][0], set())
+    assert res_actual == dict(disposition='unsupported', reason='actual_member_contribution_not_supported')
+
+    # 4. Schedule shift limit cannot exceed stated months.
+    q_sched = dict(id='q1', conditions=['분양 일정 2개월 이내 조정'])
+    ok_sched = dict(path='diagnose', economic_search=dict(variables=dict(sale_shift_months=dict(values=['-2', '0', '2']))))
+    assert query._validate_route(dict(disposition='routable', intent=ok_sched, clarification=''),
+                                 q_sched, q_sched['conditions'], q_sched['conditions'][0], set())['disposition'] == 'routable'
+    bad_sched = dict(path='diagnose', economic_search=dict(variables=dict(sale_shift_months=dict(values=['-3', '0', '3']))))
+    with pytest.raises(SessionError):
+        query._validate_route(dict(disposition='routable', intent=bad_sched, clarification=''),
+                              q_sched, q_sched['conditions'], q_sched['conditions'][0], set())
+
+    # 5. Association burden "늘리지 않고" requires op='<=' and value='0'.
+    q_ab = dict(id='q1', conditions=['조합 부담을 늘리지 않고'])
+    bad_ab = dict(path='diagnose', economic_search=dict(
+        variables=dict(sale_price_change_bps={}),
+        constraints=[dict(metric='association_burden_change', op='<=', value='50000000')],
+    ))
+    with pytest.raises(SessionError):
+        query._validate_route(dict(disposition='routable', intent=bad_ab, clarification=''),
+                              q_ab, q_ab['conditions'], q_ab['conditions'][0], set())
 
 
 def test_schedule_and_finance_cost_search_and_table_rendering():

@@ -129,21 +129,17 @@ function constructionEvidenceView(request: ReviewRequest) {
 }
 
 function ConstructionProvenance({ request, label }: { request: ReviewRequest; label: string }) {
-  const { appliedCost, p33Total, explicitCost, plan, observedGfa, baseConstruction, existingFinanceScope, provenance } = constructionEvidenceView(request);
+  const { p33Total, explicitCost, provenance } = constructionEvidenceView(request);
   return <section className="pf-construction-provenance" aria-label={label}>
         <p className="muted" style={{ margin: 0 }}><strong>{label}</strong> · {provenance.kindLabel}</p>
         <div className="pf-provenance-compact muted">
           {provenance.benchmark && <>
             <p>검증 표본 {provenance.benchmark.sample} · 기준시점 {provenance.benchmark.date}</p>
             <p>{provenance.benchmark.percentile === 'p50' ? '표본 공사비 단가의 중앙값을 검토 기준으로 적용합니다.' : provenance.benchmark.percentile === 'p75' ? '표본 공사비 단가의 75백분위수를 검토 기준으로 적용합니다.' : '표본 공사비 단가를 검토 기준으로 적용합니다.'} 실제 계약 공사비와는 다를 수 있습니다.</p>
-            {provenance.benchmark.source && <p>출처 · {provenance.benchmark.source}</p>}
+            {provenance.benchmark.source && <p style={{ fontSize: '0.85em' }}>출처 · {provenance.benchmark.source}</p>}
           </>}
           {explicitCost && p33Total?.value != null && <p>적용 총액 {groupNumber(String(p33Total.value))}원</p>}
-          {provenance.sourceLabel && <p>{provenance.sourceLabel}</p>}
-          {(appliedCost !== null || explicitCost) && <p>
-            {!explicitCost && <>{plan.construction_basis === 'total_gfa_m2' ? `${(parseEvidenceNote(baseConstruction?.note)?.area_basis === 'total_gfa_m2' || parseEvidenceNote(baseConstruction?.note)?.area_basis_assumption === 'total_gfa_confirmed') ? '총연면적 기준' : '총연면적 기준 (가정)'}${observedGfa ? ` · ${groupNumber(observedGfa)}㎡` : ''}` : plan.construction_basis_area_m2 ? `지정면적 ${groupNumber(String(plan.construction_basis_area_m2))}㎡` : '기준면적 미지정'} · </>}
-            {baseConstruction?.vat_basis === 'excluded' && existingFinanceScope === false ? '부가세 및 금융비용 별도' : `부가세 ${baseConstruction?.vat_basis === 'excluded' ? '별도' : baseConstruction?.vat_basis === 'included' ? '포함' : '미확인'} · 금융비용 ${existingFinanceScope === false ? '별도' : existingFinanceScope === true ? '포함' : '미확인'}`}
-          </p>}
+          {provenance.sourceLabel && <p style={{ fontSize: '0.85em' }}>{provenance.sourceLabel}</p>}
         </div>
   </section>;
 

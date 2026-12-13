@@ -209,7 +209,7 @@ export function resolveFieldProvenance(
       url: match ? safeUrl('url' in match ? match.url : match.source_url) : undefined,
     };
   } else if (lowerBoundGfa) {
-    totalGfa = { kind: 'assumed', label: '하한 가정', shortLabel: '하한 가정' };
+    totalGfa = { kind: 'assumed', label: '면적 합계 기준', shortLabel: '자동 산정' };
   } else if (areas.assumed_far_percent != null || areas.assumed_far_gfa_m2 != null) {
     totalGfa = { kind: 'derived', label: '용적률 기반 산정', shortLabel: '자동 산정' };
   } else if (plan.area_partition === 'synthetic_assumed' || plan.area_partition === 'documented_partition') {
@@ -225,7 +225,7 @@ export function resolveFieldProvenance(
   } else if (plan.construction_basis === 'total_gfa_m2') {
     constructionBasis =
       areas.observed_total_gfa_m2 != null || areas.assumed_total_gfa_m2 != null || totalGfa.kind === 'derived'
-        ? { kind: 'assumed', label: lowerBoundGfa ? '총연면적 하한 가정' : '총연면적 기준 가정' }
+        ? { kind: 'assumed', label: '총연면적 기준 가정' }
         : { kind: 'unknown', label: '총연면적 미확인' };
   } else if (plan.construction_basis === 'explicit' && plan.construction_basis_area_m2 != null) {
     constructionBasis = { kind: 'assumed', label: '별도 지정 면적' };
@@ -461,7 +461,7 @@ export function buildDevelopmentEvidenceModel(
   // 3. User-modified assumptions (field-level, never mislabeling untouched official values)
   const userAssumptions: DevelopmentEvidenceModel['userAssumptions'] = [];
   if (provenance.totalGfa.kind === 'assumed' && areas.assumed_total_gfa_m2 != null) {
-    userAssumptions.push({ label: provenance.totalGfa.label === '하한 가정' ? '총연면적 (하한 가정)' : '총연면적 (직접 가정)', value: `${formatAreaDisplay(String(areas.assumed_total_gfa_m2))} ㎡` });
+    userAssumptions.push({ label: provenance.totalGfa.label === '면적 합계 기준' ? '총연면적 (면적 합계)' : '총연면적 (직접 가정)', value: `${formatAreaDisplay(String(areas.assumed_total_gfa_m2))} ㎡` });
   } else if (provenance.totalGfa.kind === 'derived') {
     userAssumptions.push({
       label: '총연면적 산정 방식',

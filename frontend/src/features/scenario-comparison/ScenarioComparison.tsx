@@ -110,8 +110,28 @@ function resolveMetric(key: MetricKey, comparison: Comparable | null, a: Current
   return { key, label: labels[key], baseline, alternative, delta, reason };
 }
 
-const suppressionTooltip = (reason: string | null) =>
-  reason === 'partial_coverage' ? '일부 비용 범위만 산정되어 증감을 표시하지 않습니다.' : '필수 값 미확인으로 증감을 산정할 수 없습니다.';
+const suppressionTooltip = (reason: string | null, key?: MetricKey) => {
+  if (reason === 'partial_coverage') return '일부 비용 범위만 산정되어 증감을 표시하지 않습니다.';
+  if (reason === 'baseline_period_unknown') return '기준안 사업기간 미확인';
+  if (reason === 'alternative_period_unknown') return '대안 사업기간 미확인';
+  if (reason === 'incompatible_periods') return '사업기간 불일치로 월별 비교 제외';
+  if (reason === 'incompatible_construction_cost_basis') return '공사비 산정 기준 불일치';
+  if (reason === 'incompatible_revenue_scope' || reason === 'incompatible_budget_scope') return '수입·비용 산정 범위 불일치';
+  if (reason === 'incompatible_financing_basis') return '금융비용 산정 기준 불일치';
+  if (reason === 'missing_or_invalid_numeric_value' && key === 'finance_cost') return '금융비용 미확인';
+  return '필수 값 미확인으로 증감을 산정할 수 없습니다.';
+};
+
+const briefSuppressionText = (reason: string | null) => {
+  if (reason === 'partial_coverage') return '미산정 · 일부 비용 범위';
+  if (reason === 'baseline_period_unknown') return '미산정 · 기준안 사업기간 미확인';
+  if (reason === 'alternative_period_unknown') return '미산정 · 대안 사업기간 미확인';
+  if (reason === 'incompatible_periods') return '미산정 · 사업기간 불일치';
+  if (reason === 'incompatible_construction_cost_basis') return '미산정 · 공사비 산정 기준 불일치';
+  if (reason === 'incompatible_revenue_scope' || reason === 'incompatible_budget_scope') return '미산정 · 수입·비용 산정 범위 불일치';
+  if (reason === 'incompatible_financing_basis') return '미산정 · 금융비용 산정 기준 불일치';
+  return '미산정 · 필수 값 미확인';
+};
 
 const briefMetrics = ['interest_paid', 'maximum_cash_deficit', 'closing_cash'] as const;
 
@@ -157,10 +177,10 @@ export function ComparisonSummary({ comparison, a, b, brief = false, basisMismat
                   </td>
                   <td
                     className={deltaClass}
-                    title={brief ? undefined : mismatch ? '공사비 기준면적이 달라 비교할 수 없습니다.' : suppressed ? suppressionTooltip(row.reason) : formatExactWonTooltip(row.delta, true) ?? '미산정'}
+                    title={brief ? undefined : mismatch ? '공사비 기준면적이 달라 비교할 수 없습니다.' : suppressed ? suppressionTooltip(row.reason, row.key) : formatExactWonTooltip(row.delta, true) ?? '미산정'}
                   >
                     {mismatch ? <span className="bad">{brief ? '공사비 기준면적이 다릅니다.' : '기준면적 불일치'}</span>
-                      : suppressed ? (brief ? (row.reason === 'partial_coverage' ? '미산정 · 일부 비용 범위' : '미산정 · 필수 값 미확인') : <span className="pf-cmp-dash" aria-label={suppressionTooltip(row.reason)}>—</span>)
+                      : suppressed ? (brief ? briefSuppressionText(row.reason) : <span className="pf-cmp-dash" aria-label={suppressionTooltip(row.reason, row.key)}>—</span>)
                       : (brief ? comparisonAmount(row.delta) : formatComparisonDelta(row.delta))}
                   </td>
                 </tr>
@@ -196,11 +216,22 @@ function siteDisplayName(session: Session | null, fallback?: string): string {
   return typeof name === 'string' && name.trim() ? name : '현재 검토 대상';
 }
 
+export interface BaselineOption {
+  key: 'saved' | 'initial' | 'previous';
+  label: string;
+  planVersion: number;
+  scenarioVersion: number;
+  scopeNote: string;
+}
+
 export interface ScenarioComparisonProps {
   comparison: ComparisonView | null;
   baseline?: Session | null;
   alternative?: Session | null;
   baselineRequest?: ReviewRequest | null;
+  baselineOptions?: readonly BaselineOption[];
+  selectedBaselineKey?: 'saved' | 'initial' | 'previous';
+  onSelectBaseline?: (key: 'saved' | 'initial' | 'previous') => void;
   lastRun?: Session | null;
   reviewLabel?: string;
   ready: boolean;
@@ -216,7 +247,8 @@ export interface ScenarioComparisonProps {
 }
 
 export function ScenarioComparison({
-  comparison, baseline = null, alternative = null, baselineRequest = null, lastRun = null,
+  comparison, baseline = null, alternative = null, baselineRequest = null,
+  baselineOptions, selectedBaselineKey, onSelectBaseline, lastRun = null,
   reviewLabel, ready, onCompare, onEstablishBaseline, onInputs, onOpenCashflow, onOpenSpatial, onOpenDecision,
   calculating = false, baselineConfigured = false, draftBlocked = false,
 }: ScenarioComparisonProps) {
@@ -229,8 +261,21 @@ export function ScenarioComparison({
   const comparable = hasA && hasB && comparison?.state === 'comparable' ? comparison : null;
   const blocked = comparison?.state === 'not_comparable' ? comparison.reason : null;
   const basisA = basisDefinition(baseline), basisB = basisDefinition(alternative);
+  const areaOf = (s: Session | null) =>
+    quantity.safeParse((reviewState.currentResult(s) ?? reviewState.currentScopedResult(s))?.quantity).data?.values.construction_basis_area_m2 ??
+    s?.view.request.plan.construction_basis_area_m2 ?? null;
+  const areaA = areaOf(baseline), areaB = areaOf(alternative);
   const basisBlocked = blocked === 'incompatible_definition_unit_or_horizon';
-  const basisMismatch = basisBlocked && basisA !== null && basisB !== null && basisA !== basisB;
+  const basisMismatch = (basisBlocked || comparable?.metrics.cost_before_finance.reason === 'incompatible_construction_cost_basis') &&
+    basisA !== null && basisB !== null && basisA !== basisB;
+  const showConstructionBasis = (basisBlocked || comparable?.metrics.cost_before_finance.reason === 'incompatible_construction_cost_basis') &&
+    ((basisA !== null && basisB !== null && basisA !== basisB) || (areaA !== null && areaB !== null && String(areaA) !== String(areaB)));
+  const isPartialComparison = !!comparable && (
+    Object.values(comparable.metrics).some(m => !!m && m.reason !== null) || comparable.periods.length === 0
+  );
+  const monthlySuppressionReason = comparable && comparable.periods.length === 0
+    ? comparable.metrics.closing_cash.reason
+    : null;
   const includesPlanChange = comparable?.changed_input_paths.some(
     p => p !== 'plan.version' && (p === 'plan' || p.startsWith('plan.') || p.startsWith('/plan')),
   ) ?? false;
@@ -284,11 +329,29 @@ export function ScenarioComparison({
               ) : <span>현재 산정 결과를 기준안으로 지정하세요.</span>}
             </p>
           </div>
-          {onEstablishBaseline && (
+          {((baselineOptions && baselineOptions.length > 0 && onSelectBaseline) || onEstablishBaseline) && (
             <div className="pf-cmp-target-actions">
-              <button type="button" className="pf-inline-action" onClick={onEstablishBaseline}>
-                {baselineConfigured || baseline ? '현재 조건으로 기준안 갱신' : '현재 조건을 기준안으로 설정'}
-              </button>
+              {baselineOptions && baselineOptions.length > 0 && onSelectBaseline && (
+                <div className="pf-cmp-baseline-choices" role="group" aria-label="기준안 선택">
+                  {baselineOptions.map(opt => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      className={`pf-cmp-choice-btn${selectedBaselineKey === opt.key ? ' is-active' : ''}`}
+                      aria-pressed={selectedBaselineKey === opt.key}
+                      onClick={() => onSelectBaseline(opt.key)}
+                    >
+                      {opt.label} v{opt.planVersion}
+                      <span className="pf-cmp-choice-scope">{opt.scopeNote}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {onEstablishBaseline && (
+                <button type="button" className="pf-inline-action" onClick={onEstablishBaseline}>
+                  {baselineConfigured || baseline ? '현재 조건으로 기준안 갱신' : '현재 조건을 기준안으로 설정'}
+                </button>
+              )}
             </div>
           )}
         </article>
@@ -366,12 +429,13 @@ export function ScenarioComparison({
           {basisMismatch ? '기준안과 대안의 공사비 기준면적 정의가 달라 비교할 수 없습니다.' : blockedReasons[blocked] ?? '산정 기준, 기간 또는 필수 금융 입력이 맞지 않아 두 안을 비교할 수 없습니다.'}
         </p>
       )}
-      {basisBlocked && <ConstructionBasis baseline={baseline} alternative={alternative} />}
+      {showConstructionBasis && <ConstructionBasis baseline={baseline} alternative={alternative} />}
       {!comparable && !blocked && !calculating && !draftBlocked && (
         <p className="pf-cmp-empty-note muted" role="status">
-          {!hasB ? '비교 대안의 사업수지를 먼저 산정하세요.'
-            : !baselineConfigured && !baseline && baselineEligible ? '현재 산정 조건을 기준안으로 설정한 뒤 대안을 수정해 비교하세요.'
+          {!baselineConfigured && !baseline && baselineEligible ? '현재 산정 조건을 기준안으로 설정한 뒤 대안을 수정해 비교하세요.'
             : !baselineConfigured && !baseline ? '비교 가능한 지표가 하나 이상 산정되어야 기준안을 설정할 수 있습니다.'
+            : !hasB && ready ? '상단의 비교 실행을 누르면 현재 대안을 산정한 뒤 기준안과 비교합니다.'
+            : !hasB ? '비교 대안의 사업수지를 먼저 산정하세요.'
             : '상단의 비교 실행을 눌러 기준안과 대안의 사업성·자금수지 차이를 확인하세요.'}
         </p>
       )}
@@ -414,12 +478,17 @@ export function ScenarioComparison({
             </section>
 
             <section className="pf-cmp-card pf-cmp-cashflow-panel" aria-label="자금수지 비교">
-              {a && b && a.periods.length > 0 && b.periods.length > 0 ? (
+              {comparable.periods.length > 0 && a && b && a.periods.length > 0 && b.periods.length > 0 ? (
                 <CashFlowChart title="자금수지 비교" label="대안" periods={b.periods} reference={{ label: '기준안', periods: a.periods }} />
               ) : (
                 <div className="pf-cmp-cashflow-empty">
                   <h3>자금수지 비교</h3>
-                  <p className="muted">월별 자금수지 비교를 표시하려면 기준안과 대안 모두 월별 수납·지급·금융 일정이 산정되어야 합니다.</p>
+                  <p className="muted">
+                    {monthlySuppressionReason === 'incompatible_periods' ? '사업기간 불일치로 월별 비교 제외'
+                      : monthlySuppressionReason === 'baseline_period_unknown' ? '기준안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
+                      : monthlySuppressionReason === 'alternative_period_unknown' ? '대안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
+                      : '월별 자금수지 비교를 표시하려면 기준안과 대안 모두 월별 수납·지급·금융 일정이 산정되어야 합니다.'}
+                  </p>
                   {onOpenCashflow && <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지 조건 확인 →</button>}
                 </div>
               )}
@@ -428,7 +497,10 @@ export function ScenarioComparison({
 
           <section className="pf-cmp-card" aria-labelledby="cmp-detail-heading">
             <div className="pf-cmp-section-head">
-              <h3 id="cmp-detail-heading">세부 비교</h3>
+              <div className="pf-cmp-section-title">
+                <h3 id="cmp-detail-heading">세부 비교</h3>
+                {isPartialComparison && <span className="pf-cmp-status is-partial">부분 비교 · 확인된 지표 기준</span>}
+              </div>
               <span className="pf-cmp-meta-note">단위: 억 원</span>
             </div>
             <ComparisonSummary comparison={comparable} a={a} b={b} basisMismatch={basisMismatch} />

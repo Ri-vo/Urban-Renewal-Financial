@@ -152,10 +152,11 @@ export function matchesComparison(comparison: Comparable, baseline: Session, alt
         identity.request_sequence !== view.request_sequence) return false;
     const { binding } = identity;
     return comparisonBindingFields.every(key => binding[key] === result.binding[key]) &&
-      (a.result?.periods && b.result?.periods
-        ? comparison.periods.length === result.periods?.length &&
-          comparison.periods.every((period, position) => period.month === result.periods?.[position]?.month)
-        : comparison.periods.length === 0);
+      (comparison.periods.length === 0 || (
+        !!result.periods &&
+        comparison.periods.length === result.periods.length &&
+        comparison.periods.every((period, position) => period.month === result.periods?.[position]?.month)
+      ));
   });
 }
 

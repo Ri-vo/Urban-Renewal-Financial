@@ -163,3 +163,88 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result['state'],'not_comparable')
         self.assertIsNone(result['metrics'])
         self.validator.validate(result)
+
+    def test_baseline_period_unknown_allows_compatible_construction_cost_comparison(self):
+        def clear_periods(r):
+            r['scenario']['periods']=None
+            r['scenario']['receipt_weights']=None
+            r['scenario']['payment_weights']=None
+            r['finance']['schedule']=[]
+            r['semantic_scope']['cost_finance']['construction']['periods']=[]
+        a=self.alternative(clear_periods)
+        b=self.alternative(lambda r:r['scenario'].update(construction_rate_krw_m2='7'))
+        result=compare(a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        self.assertIsNone(result['metrics']['cost_before_finance']['reason'])
+        self.assertGreater(result['metrics']['cost_before_finance']['delta'],0)
+        self.assertEqual(result['metrics']['closing_cash']['reason'],'baseline_period_unknown')
+        self.assertIsNone(result['metrics']['closing_cash']['delta'])
+        self.assertIsNone(result['independent_values']['baseline']['closing_cash'])
+        self.assertIsInstance(result['independent_values']['alternative']['closing_cash'],int)
+        self.assertEqual(result['periods'],[])
+
+    def test_different_project_periods_suppress_monthly_while_preserving_aggregates(self):
+        def extend_periods(r):
+            y,m=map(int,r['scenario']['periods'][-1].split('-'))
+            nxt=f'{y+(m==12):04d}-{(m%12)+1:02d}'
+            r['scenario']['periods']=list(r['scenario']['periods'])+[nxt]
+            r['scenario']['receipt_weights']=['0.1','0.2','0.3','0.4']
+            r['scenario']['payment_weights']=['0.25','0.25','0.25','0.25']
+            extra=deepcopy(r['finance']['schedule'][-1]);extra['month']=nxt
+            r['finance']['schedule'].append(extra)
+            r['semantic_scope']['cost_finance']['construction']['periods']=list(r['scenario']['periods'])
+        b=self.alternative(extend_periods)
+        result=compare(self.a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        self.assertEqual(result['metrics']['revenue']['delta'],0)
+        self.assertEqual(result['metrics']['cost_before_finance']['delta'],0)
+        self.assertEqual(result['metrics']['scoped_margin_before_finance']['delta'],0)
+        self.assertEqual(result['metrics']['closing_cash']['reason'],'incompatible_periods')
+        self.assertEqual(result['metrics']['maximum_cash_deficit']['reason'],'incompatible_periods')
+        self.assertIsInstance(result['independent_values']['baseline']['closing_cash'],int)
+        self.assertIsInstance(result['independent_values']['alternative']['closing_cash'],int)
+        self.assertEqual(result['periods'],[])
+        # Strict _pair_blocker used by Risk/Sensitivity/Stress must still reject period mismatch.
+        from .comparison import _pair_blocker
+        self.assertEqual(_pair_blocker(self.a,b),'incompatible_definition_unit_or_horizon')
+
+    def test_missing_financing_keeps_independent_cost_and_revenue_comparable(self):
+        def strip_finance(r):
+            r['finance']['cost_assumption']=dict(mode='unknown')
+            r['finance']['schedule']=[]
+            r['finance']['loan']['borrower_id']=None
+            r['finance']['loan']['purpose']=None
+        b=self.alternative(strip_finance)
+        result=compare(self.a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        self.assertEqual(result['metrics']['revenue']['delta'],0)
+        self.assertEqual(result['metrics']['cost_before_finance']['delta'],0)
+        self.assertEqual(result['metrics']['scoped_margin_before_finance']['delta'],0)
+        self.assertIsNone(result['metrics']['finance_cost']['delta'])
+        self.assertIsNone(result['independent_values']['alternative']['finance_cost'])
+        self.assertEqual(result['independent_values']['baseline']['finance_cost'],8)
+
+    def test_incompatible_construction_basis_suppresses_cost_deltas_not_revenue(self):
+        def explicit_basis(r):
+            r['plan']['construction_basis']='explicit'
+            r['plan']['construction_basis_area_m2']='120'
+        b=self.alternative(explicit_basis)
+        result=compare(self.a,b)
+        self.assertEqual(result['state'],'comparable')
+        self.validator.validate(result)
+        self.assertEqual(result['metrics']['revenue']['delta'],0)
+        self.assertEqual(result['metrics']['cost_before_finance']['reason'],'incompatible_construction_cost_basis')
+        self.assertIsNone(result['metrics']['cost_before_finance']['delta'])
+        self.assertEqual(result['metrics']['scoped_margin_before_finance']['reason'],'incompatible_construction_cost_basis')
+        self.assertIsInstance(result['independent_values']['baseline']['cost_before_finance'],int)
+        self.assertIsInstance(result['independent_values']['alternative']['cost_before_finance'],int)
+        self.assertEqual(result['periods'],[])
+        # Export projection preserves honest suppression explanation.
+        from services.review_ui.investment_projection import MONEY, _comparison
+        summary=_comparison(result,self.a,b['request'])[0]
+        cost_row=next(row for row in summary['rows'] if row[0]==MONEY['cost_before_finance'])
+        self.assertIsNone(cost_row[3])
+        self.assertIn('공사비 산정 기준 불일치',cost_row[5])

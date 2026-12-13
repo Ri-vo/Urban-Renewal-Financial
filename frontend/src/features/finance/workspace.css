@@ -678,7 +678,12 @@
 .peak-app .pf-cmp-target-body { display:grid; gap:4px; min-width:0; }
 .peak-app .pf-cmp-target-name { font-size:15px; color:#26251e; overflow-wrap:anywhere; }
 .peak-app .pf-cmp-target-meta { margin:0; display:flex; flex-wrap:wrap; gap:4px 10px; font-size:12px; color:#77716a; font-variant-numeric:tabular-nums; }
-.peak-app .pf-cmp-target-actions { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:auto; padding-top:8px; border-top:1px solid #f0eee9; }
+.peak-app .pf-cmp-target-actions { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:auto; padding-top:8px; border-top:1px solid #f0eee9; align-items:center; }
+.peak-app .pf-cmp-baseline-choices { display:flex; flex-wrap:wrap; gap:6px; width:100%; }
+.peak-app .pf-cmp-choice-btn { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:8px; border:1px solid #dedad2; background:#faf9f6; color:#3d3a32; font-size:12px; font-weight:600; cursor:pointer; }
+.peak-app .pf-cmp-choice-btn:hover { background:#f2efe9; }
+.peak-app .pf-cmp-choice-btn.is-active { border-color:#543e35; background:#543e35; color:#fff; }
+.peak-app .pf-cmp-choice-scope { font-size:11px; font-weight:500; opacity:0.78; }
 .peak-app .pf-cmp-workspace button.pf-inline-action { border:0; background:transparent; box-shadow:none; padding:2px 0; min-height:24px; height:auto; font-size:12px; font-weight:600; color:#543e35; }
 .peak-app .pf-cmp-workspace button.pf-inline-action:hover:not(:disabled) { text-decoration:underline; }
 .peak-app .pf-cmp-section-title { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }

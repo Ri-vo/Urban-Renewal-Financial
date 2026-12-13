@@ -9,6 +9,7 @@ import {
   formatComparisonEok,
 } from '../src/features/scenario-comparison/comparison-diff';
 import { ScenarioComparison } from '../src/features/scenario-comparison/ScenarioComparison';
+import { reviewState } from '../src/state';
 
 const snap = 'b'.repeat(64);
 const hashA = '1'.repeat(64);
@@ -465,4 +466,131 @@ test('ScenarioComparison hides stale results when draftBlocked or comparison is 
   assert.match(staleHtml, /확인된 주요 변경 조건 없음/);
   assert.doesNotMatch(staleHtml, /변경된 조건 없음/);
   assert.doesNotMatch(staleHtml, /비교 결과 · 억 원/);
+});
+
+test('buildAssumptionDiff ignores empty representation differences and avoids misleading unset-to-unset rows', () => {
+  const baseReq = makeRequest(req => {
+    req.scenario.periods = [];
+    req.scenario.receipt_weights = [];
+    req.scenario.payment_weights = [];
+    req.finance.cost_assumption = { mode: 'unknown' };
+    req.finance.schedule = [];
+  });
+  const altReq = makeRequest(req => {
+    req.scenario.periods = [];
+    req.scenario.receipt_weights = [null, ''];
+    req.scenario.payment_weights = undefined;
+    req.finance.cost_assumption = undefined;
+    req.finance.schedule = [{ month: '2026-01', interest_paid: { value: null }, fees_paid: { value: null } }];
+  });
+  const diff = buildAssumptionDiff({ baselineRequest: baseReq, alternativeRequest: altReq });
+  assert.equal(diff.rows.length, 0);
+});
+
+test('ScenarioComparison shows partial badge, accurate suppression reasons, baseline choices, and hides misleading basis details when basis matches', () => {
+  const baseReq = makeRequest(req => { req.scenario.periods = ['2026-01', '2026-02', '2026-03']; });
+  const altReq = makeRequest(req => {
+    req.plan.version = 2;
+    req.scenario.plan_version = 2;
+    req.scenario.version = 2;
+    req.scenario.periods = ['2026-01', '2026-02', '2026-03', '2026-04'];
+    req.scenario.construction_rate_krw_m2 = '2200000';
+  });
+  const baseEcon = {
+    revenue: 400000000000, cost_before_finance: 200000000000, finance_cost: 15000000000,
+    scoped_margin_before_finance: 200000000000, scoped_margin_after_finance: 185000000000,
+    additional_funding_required: 0, remaining_funds: 185000000000,
+  };
+  const altEcon = {
+    revenue: 400000000000, cost_before_finance: 220000000000, finance_cost: 15000000000,
+    scoped_margin_before_finance: 180000000000, scoped_margin_after_finance: 165000000000,
+    additional_funding_required: 0, remaining_funds: 165000000000,
+  };
+  const base = makeSession('base', baseReq, hashA, baseEcon);
+  const alt = makeSession('alt', altReq, hashB, altEcon);
+  const bBind = base.view.result!.binding;
+  const aBind = alt.view.result!.binding;
+  const partialCmp = comparisonSchema.parse({
+    baseline: { session_id: 'base', event_version: 1 },
+    alternative: { session_id: 'alt', event_version: 1 },
+    comparison: {
+      contract_version: 'x1-comparison-candidate-1',
+      state: 'comparable',
+      reason: null,
+      pair_id: snap,
+      currency: 'KRW',
+      delta_definition: 'alternative_minus_baseline',
+      metrics: {
+        revenue: { baseline: baseEcon.revenue, alternative: altEcon.revenue, delta: 0, reason: null },
+        cost_before_finance: { baseline: baseEcon.cost_before_finance, alternative: altEcon.cost_before_finance, delta: 20000000000, reason: null },
+        finance_cost: { baseline: null, alternative: null, delta: null, reason: 'missing_or_invalid_numeric_value' },
+        scoped_margin_before_finance: { baseline: baseEcon.scoped_margin_before_finance, alternative: altEcon.scoped_margin_before_finance, delta: -20000000000, reason: null },
+        scoped_margin_after_finance: { baseline: null, alternative: null, delta: null, reason: 'missing_or_invalid_numeric_value' },
+        additional_funding_required: { baseline: null, alternative: null, delta: null, reason: 'missing_or_invalid_numeric_value' },
+        remaining_funds: { baseline: null, alternative: null, delta: null, reason: 'missing_or_invalid_numeric_value' },
+        pre_financing_max_cash_shortfall: { baseline: null, alternative: null, delta: null, reason: 'incompatible_periods' },
+        closing_cash: { baseline: null, alternative: null, delta: null, reason: 'incompatible_periods' },
+        maximum_cash_deficit: { baseline: null, alternative: null, delta: null, reason: 'incompatible_periods' },
+      },
+      independent_values: {
+        baseline: { ...baseEcon, finance_cost: null, scoped_margin_after_finance: null, additional_funding_required: null, remaining_funds: null, pre_financing_max_cash_shortfall: 0, closing_cash: 195000000000, maximum_cash_deficit: 0 },
+        alternative: { ...altEcon, finance_cost: null, scoped_margin_after_finance: null, additional_funding_required: null, remaining_funds: null, pre_financing_max_cash_shortfall: 0, closing_cash: 175000000000, maximum_cash_deficit: 0 },
+      },
+      periods: [],
+      changed_input_paths: ['plan.version', 'scenario.periods', 'scenario.construction_rate_krw_m2'],
+      identities: [
+        { binding: bBind, revision: 1, request_sequence: 1, source_snapshot: snap },
+        { binding: aBind, revision: 1, request_sequence: 1, source_snapshot: snap },
+      ],
+      scope: 'scenario_only',
+      legal_status: 'needs_expert',
+    },
+  });
+
+  // matchesComparison accepts suppressed monthly periods when both runs have periods.
+  assert.equal(reviewState.currentComparison(partialCmp, base, alt)?.state, 'comparable');
+
+  const html = renderToStaticMarkup(createElement(ScenarioComparison, {
+    comparison: partialCmp.comparison,
+    baseline: base,
+    baselineRequest: baseReq,
+    baselineOptions: [
+      { key: 'saved', label: '저장된 기준안', planVersion: 1, scenarioVersion: 1, scopeNote: '개발안·재무 입력' },
+      { key: 'initial', label: '최초 개발안', planVersion: 1, scenarioVersion: 1, scopeNote: '개발안 물량 기준' },
+    ],
+    selectedBaselineKey: 'saved',
+    onSelectBaseline() {},
+    alternative: alt,
+    ready: true,
+    baselineConfigured: true,
+    onCompare() {},
+  }));
+
+  assert.match(html, /부분 비교 · 확인된 지표 기준/);
+  assert.match(html, /사업기간 불일치로 월별 비교 제외/);
+  assert.match(html, /금융비용 미확인/);
+  assert.match(html, /저장된 기준안 v1/);
+  assert.match(html, /최초 개발안 v1/);
+  assert.doesNotMatch(html, /<select /);
+
+  // Blocked by incompatible_definition_unit_or_horizon when construction basis & area match must NOT show misleading basis detail.
+  const blockedHtml = renderToStaticMarkup(createElement(ScenarioComparison, {
+    comparison: {
+      contract_version: 'x1-comparison-candidate-1',
+      state: 'not_comparable',
+      reason: 'incompatible_definition_unit_or_horizon',
+      pair_id: null,
+      metrics: null,
+      periods: null,
+      scope: 'scenario_only',
+      legal_status: 'needs_expert',
+    },
+    baseline: base,
+    baselineRequest: baseReq,
+    alternative: alt,
+    ready: true,
+    baselineConfigured: true,
+    onCompare() {},
+  }));
+  assert.doesNotMatch(blockedHtml, /공사비 기준면적 불일치 상세/);
 });

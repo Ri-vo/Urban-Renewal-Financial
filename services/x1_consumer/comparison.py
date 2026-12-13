@@ -114,14 +114,123 @@ def _pair_blocker(a, b, *, baseline_basis=None):
     return None
 
 
+def _mandatory_pair_blocker(a, b):
+    """Pair-level identity, snapshot, contract, and core accounting safeguards."""
+    if (a['mapping']['site_id'], a['request']['plan']['site_id']) != (
+            b['mapping']['site_id'], b['request']['plan']['site_id']):
+        return 'different_site'
+    if (a['snapshot_id'], a['mode'], a['source']['source_version'], a['mapping']['site_version']) != (
+            b['snapshot_id'], b['mode'], b['source']['source_version'], b['mapping']['site_version']):
+        return 'different_source_snapshot'
+    ra, rb = a['request'], b['request']
+    core = lambda req: (
+        req['contract_version'], req['model_version'],
+        req['scenario']['currency'], req['plan']['plan_id'], req['scenario']['scenario_id'],
+        req['plan']['reference_date'], req['plan']['scope'], req['plan']['area_unit'],
+        req['plan']['source_version'], req['budget']['scope_note'],
+    )
+    if core(ra) != core(rb):
+        return 'incompatible_definition_unit_or_horizon'
+    return None
+
+
+def _stream_sig(streams):
+    return {
+        k: (v['basis_note'], v['vat_basis'], v['economic_total']['as_of'], v['cash_total']['as_of']) if v is not None else None
+        for k, v in (streams or {}).items()
+    }
+
+
+def _construction_sig(req):
+    plan, budget = req['plan'], req['budget']
+    total_mode = req.get('p33_construction_total') is not None
+    plan_sig = ('total',) if total_mode else ('rate', plan.get('construction_basis'), plan.get('area_partition'))
+    base_vat = (budget.get('base_evidence') or {}).get('construction', {}).get('vat_basis')
+    scope = req.get('semantic_scope')
+    cf_con = (scope.get('cost_finance') or {}).get('construction') if isinstance(scope, dict) else None
+    sem_con = {k: v for k, v in cf_con.items() if k not in ('evidence_ref', 'periods')} if isinstance(cf_con, dict) else cf_con
+    return (plan_sig, base_vat, _stream_sig(budget.get('costs')), sem_con)
+
+
+def _revenue_sig(req):
+    budget = req['budget']
+    base_vat = (budget.get('base_evidence') or {}).get('general_sale', {}).get('vat_basis')
+    scope = req.get('semantic_scope')
+    rev_kinds = scope.get('revenue_kinds') if isinstance(scope, dict) else None
+    return (base_vat, _stream_sig(budget.get('revenues')), rev_kinds)
+
+
+def _financing_sig(req):
+    loan = req['finance']['loan']
+    mode = (req['finance'].get('cost_assumption') or {}).get('mode')
+    return (loan.get('borrower_id'), loan.get('purpose'), loan.get('interest_mode'), mode)
+
+
+def _finance_uses_periods(req):
+    mode = (req['finance'].get('cost_assumption') or {}).get('mode')
+    return mode not in ('total', 'excluded', 'unknown', 'range')
+
+
+def _period_reason(ra, rb):
+    pa, pb = ra['scenario'].get('periods') or [], rb['scenario'].get('periods') or []
+    if pa and pa == pb:
+        return None
+    if not pa and not pb:
+        return 'missing_or_invalid_numeric_value'
+    if not pa:
+        return 'baseline_period_unknown'
+    if not pb:
+        return 'alternative_period_unknown'
+    return 'incompatible_periods'
+
+
+def _metric_reasons(ra, rb, av, bv):
+    cost_ok = _construction_sig(ra) == _construction_sig(rb)
+    rev_ok = _revenue_sig(ra) == _revenue_sig(rb)
+    cov_ok = ra['budget']['coverage'] == rb['budget']['coverage']
+    fin_ok = _financing_sig(ra) == _financing_sig(rb)
+    p_reason = _period_reason(ra, rb)
+    fin_p_reason = p_reason if (p_reason and (_finance_uses_periods(ra) or _finance_uses_periods(rb))) else None
+
+    def check(key, *, rev=False, cost=False, cov=False, fin=False, period=None):
+        if period:
+            return period
+        if rev and not rev_ok:
+            return 'incompatible_revenue_scope'
+        if cost and not cost_ok:
+            return 'incompatible_construction_cost_basis'
+        if cov and not cov_ok:
+            return 'incompatible_budget_scope'
+        if type(av[key]) is not int or type(bv[key]) is not int:
+            return None
+        if fin and not fin_ok:
+            return 'incompatible_financing_basis'
+        return None
+
+    reasons = {
+        'revenue': check('revenue', rev=True),
+        'cost_before_finance': check('cost_before_finance', cost=True),
+        'scoped_margin_before_finance': check('scoped_margin_before_finance', rev=True, cost=True, cov=True),
+        'finance_cost': check('finance_cost', fin=True, period=fin_p_reason),
+        'scoped_margin_after_finance': check('scoped_margin_after_finance', rev=True, cost=True, cov=True, fin=True, period=fin_p_reason),
+        'additional_funding_required': check('additional_funding_required', rev=True, cost=True, cov=True, fin=True, period=fin_p_reason),
+        'remaining_funds': check('remaining_funds', rev=True, cost=True, cov=True, fin=True, period=fin_p_reason),
+        'pre_financing_max_cash_shortfall': check('pre_financing_max_cash_shortfall', rev=True, cost=True, cov=True, period=p_reason),
+        'closing_cash': check('closing_cash', rev=True, cost=True, cov=True, fin=True, period=p_reason),
+        'maximum_cash_deficit': check('maximum_cash_deficit', rev=True, cost=True, cov=True, fin=True, period=p_reason),
+    }
+    monthly_ok = p_reason is None and cost_ok and rev_ok and cov_ok and fin_ok
+    return reasons, monthly_ok
+
+
 def _periods_match(view):
     if view['result']['periods'] is None:
         return True
     return [p['month'] for p in view['result']['periods']] == view['request']['scenario']['periods']
 
 
-def _summary_deltas(keys, baseline_values, alternative_values):
-    return {key: metric_delta(baseline_values[key], alternative_values[key])
+def _summary_deltas(keys, baseline_values, alternative_values, reasons=None):
+    return {key: metric_delta(baseline_values[key], alternative_values[key], (reasons or {}).get(key))
             for key in keys}
 
 
@@ -131,16 +240,24 @@ def compare(baseline,alternative):
         a,b=baseline,alternative
         if reason := _view_blocker(a) or _view_blocker(b):
             return _blocked(reason)
-        if reason := _pair_blocker(a, b):
+        if reason := _mandatory_pair_blocker(a, b):
             return _blocked(reason)
         if not _periods_match(a) or not _periods_match(b):
             return _blocked('incompatible_periods')
         av,bv=summary_values(a),summary_values(b)
-        metrics=_summary_deltas(SUMMARY,av,bv)
+        reasons, monthly_ok = _metric_reasons(a['request'], b['request'], av, bv)
+        metrics=_summary_deltas(SUMMARY,av,bv,reasons)
         if not any(metric['reason'] is None for metric in metrics.values()):
-            return _blocked('missing_financial_inputs')
-        periods=[dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
-                 for pa,pb in zip(a['result']['periods'] or [],b['result']['periods'] or [])]
+            incompat = any(
+                type(av[k]) is int and type(bv[k]) is int and metrics[k]['reason'] != 'missing_or_invalid_numeric_value'
+                for k in SUMMARY
+            )
+            return _blocked('incompatible_definition_unit_or_horizon' if incompat else 'missing_financial_inputs')
+        periods=(
+            [dict(month=pa['month'],metrics={k:metric_delta(pa[k],pb[k]) for k in MONTHLY})
+             for pa,pb in zip(a['result']['periods'] or [],b['result']['periods'] or [])]
+            if monthly_ok and a['result']['periods'] and b['result']['periods'] else []
+        )
         identities=[dict(binding=deepcopy(v['result']['binding']),revision=v['revision'],request_sequence=v['request_sequence'],
             source_snapshot=v['snapshot_id']) for v in (a,b)]
         # Each run's own integer value, kept even when the paired delta is suppressed (#295).

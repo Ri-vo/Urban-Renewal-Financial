@@ -228,11 +228,11 @@ export function buildAssumptionDiff({ baselineRequest, alternativeRequest, chang
       const a = getPath(baselineRequest, spec.path), b = getPath(alternativeRequest, spec.path);
       if (a === b) continue;
       covered.add(spec.path);
+      const aText = spec.map[String(a)] ?? '미확인', bText = spec.map[String(b)] ?? '미확인';
+      if (aText === bText) continue;
       rows.push({
         key: spec.key, label: spec.label, kind: 'input',
-        baseline: spec.map[String(a)] ?? '미확인',
-        alternative: spec.map[String(b)] ?? '미확인',
-        delta: '변경',
+        baseline: aText, alternative: bText, delta: '변경',
       });
     }
   }
@@ -251,9 +251,9 @@ export function buildAssumptionDiff({ baselineRequest, alternativeRequest, chang
   const aPer = getPath(baselineRequest, 'scenario.periods'), bPer = getPath(alternativeRequest, 'scenario.periods');
   if (JSON.stringify(aPer) !== JSON.stringify(bPer)) {
     covered.add('scenario.periods');
-    pushRange('project_periods', '사업기간',
-      fmtRange(Array.isArray(aPer) ? aPer.filter((v): v is string => typeof v === 'string') : []),
-      fmtRange(Array.isArray(bPer) ? bPer.filter((v): v is string => typeof v === 'string') : []));
+    const aR = fmtRange(Array.isArray(aPer) ? aPer.filter((v): v is string => typeof v === 'string') : []);
+    const bR = fmtRange(Array.isArray(bPer) ? bPer.filter((v): v is string => typeof v === 'string') : []);
+    if (aR.text !== bR.text) pushRange('project_periods', '사업기간', aR, bR);
   }
   const aCon = fmtConstructionRange(baselineRequest), bCon = fmtConstructionRange(alternativeRequest);
   if (aCon.text !== bCon.text) {
@@ -271,18 +271,31 @@ export function buildAssumptionDiff({ baselineRequest, alternativeRequest, chang
     const a = getPath(baselineRequest, path), b = getPath(alternativeRequest, path);
     if (JSON.stringify(a) !== JSON.stringify(b)) {
       covered.add(path);
-      rows.push({ key, label, kind: 'input', baseline: hasWeights(a) ? '설정됨' : '미설정', alternative: hasWeights(b) ? '설정됨' : '미설정', delta: '일정 변경' });
+      const aHas = hasWeights(a), bHas = hasWeights(b);
+      if (!aHas && !bHas) continue;
+      rows.push({ key, label, kind: 'input', baseline: aHas ? '설정됨' : '미설정', alternative: bHas ? '설정됨' : '미설정', delta: '일정 변경' });
     }
   }
   if (JSON.stringify(baselineRequest.finance.cost_assumption) !== JSON.stringify(alternativeRequest.finance.cost_assumption)) {
     covered.add('finance.cost_assumption');
     const a = fmtCostAssumption(baselineRequest), b = fmtCostAssumption(alternativeRequest);
-    const d = a.numeric !== null && b.numeric !== null ? wonDeltaCell(a.numeric, b.numeric) : { text: '조건 변경', title: undefined };
-    rows.push({ key: 'finance_cost_assumption', label: '금융비용 가정', kind: 'input', baseline: a.text, alternative: b.text, delta: d.text, baselineTitle: a.title, alternativeTitle: b.title, deltaTitle: d.title });
+    if (a.text !== b.text || a.numeric !== b.numeric) {
+      const d = a.numeric !== null && b.numeric !== null ? wonDeltaCell(a.numeric, b.numeric) : { text: '조건 변경', title: undefined };
+      rows.push({ key: 'finance_cost_assumption', label: '금융비용 가정', kind: 'input', baseline: a.text, alternative: b.text, delta: d.text, baselineTitle: a.title, alternativeTitle: b.title, deltaTitle: d.title });
+    }
   }
+  const hasFinanceSchedule = (raw: unknown) => Array.isArray(raw) && raw.some(row =>
+    !!row && typeof row === 'object' && (
+      toNum(getPath(row, 'interest_paid.value')) !== null ||
+      toNum(getPath(row, 'fees_paid.value')) !== null
+    ));
   if (JSON.stringify(baselineRequest.finance.schedule) !== JSON.stringify(alternativeRequest.finance.schedule)) {
     covered.add('finance.schedule');
-    rows.push({ key: 'finance_schedule', label: '월별 이자·수수료 일정', kind: 'input', baseline: '기준 일정', alternative: '변경 일정', delta: '일정 변경' });
+    const aHas = hasFinanceSchedule(baselineRequest.finance.schedule);
+    const bHas = hasFinanceSchedule(alternativeRequest.finance.schedule);
+    if (aHas || bHas) {
+      rows.push({ key: 'finance_schedule', label: '월별 이자·수수료 일정', kind: 'input', baseline: aHas ? '기준 일정' : '미설정', alternative: bHas ? '변경 일정' : '미설정', delta: '일정 변경' });
+    }
   }
 
   // Reference-only loan metadata

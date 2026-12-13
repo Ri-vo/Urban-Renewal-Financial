@@ -353,12 +353,21 @@
   z-index: 3;
   width: fit-content;
   max-width: calc(100% - var(--atlas-map-start) - var(--atlas-map-end));
-  padding: 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 5px 8px;
   margin: 0;
   background: var(--surface);
   border-radius: var(--radius-control);
   font-size: 12px;
 }
+.peak-app .atlas-map-workspace .cv-parcel-message > span { min-width: 0; overflow-wrap: anywhere; }
+.peak-app .atlas-map-workspace .cv-parcel-message > button {
+  flex: none; min-height: 26px; padding: 2px 8px; font-size: 12px; line-height: 1.4;
+}
+.peak-app .atlas-map-workspace:has(.cv-parcel-message) .cv-atlas-map-tools { bottom: 68px; }
 .peak-app .atlas-map-workspace .cv-layer-panel { padding: 10px 12px; }
 .atlas-inspector-mode { margin-bottom: 10px; }
 .peak-app .atlas-inspector-pane .cv-atlas-detail { padding: 0; margin: 0; border: 0; background: transparent; }

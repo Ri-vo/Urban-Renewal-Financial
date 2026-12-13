@@ -163,8 +163,11 @@ def document_fixture(rich=True):
 def mock_document_selection(message, *_args, **_kwargs):
     import json
     data = json.loads(message)['evidence']
-    return dict(sections=[dict(group=group, refs=[row['ref'] for row in rows[:5]])
-                          for group, rows in data.items()])
+    return dict(sections=[dict(group=group, items=[
+        dict(ref=row['ref'], topic='산정 범위를 확인할 수 있습니까?',
+             rationale='실제 적용 범위와 구분하여 설명하는 것이 적절한지 검토',
+             follow_up='원천 자료의 적용 조건 대조', materials='사업계획 자료')
+        for row in rows[:5]]) for group, rows in data.items()])
 
 
 @pytest.mark.parametrize('kind', ['association_meeting', 'department_review', 'management_bid'])
@@ -199,7 +202,8 @@ def test_document_invalid_reference_failure_and_missing_snapshot(monkeypatch):
     intent = dict(path='document', document_type='department_review', departments=['design'])
     original = deepcopy(review)
     monkeypatch.setattr(documents, 'generate_json', lambda *a, **kw: dict(
-        sections=[dict(group='design', refs=['unverified'])]))
+        sections=[dict(group='design', items=[dict(ref='unverified', topic='확인', rationale='검토',
+                                                      follow_up='대조', materials='계획서')])]))
     assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_invalid_document_reference'
     def fail(*a, **kw):
         raise SessionError('ax_gemini_failed', 502)
@@ -236,3 +240,54 @@ def test_document_structured_route_and_read_only_continuation(monkeypatch):
     assert original == baseline
     invalid = query.structured_route(dict(intent, unsupported=1), dict(id='q1'), [], '', set())
     assert invalid['disposition'] == 'failed'
+
+
+def test_document_qualitative_and_priority_boundaries(monkeypatch):
+    import json
+    from services.ax import documents
+    from services.data_adapter.service import digest
+    envelope, review = document_fixture()
+    snapshot = review['snapshot']
+    snapshot['sections']['next_checks'] = [
+        dict(field='construction_cost', priority='P1', reason='evidence_missing')
+        for _ in range(7)]
+    snapshot['snapshot_hash'] = digest({k: v for k, v in snapshot.items() if k != 'snapshot_hash'})
+    intent = dict(path='document', document_type='department_review', departments=['cost'])
+
+    def select_nonpriority(message, *_args, **_kwargs):
+        rows = json.loads(message)['evidence']['cost']
+        row = next(row for row in rows if row.get('priority') != 'P1')
+        return dict(sections=[dict(group='cost', items=[
+            dict(ref=row['ref'], topic='계약 범위 검토 요청', rationale='보정 조건을 별도 검토',
+                 follow_up='계약 원문 대조', materials='공사 범위 명세서')])])
+
+    monkeypatch.setattr(documents, 'generate_json', select_nonpriority)
+    result = documents.document(envelope, review, 'op', intent)
+    assert sum(row.get('priority') == 'P1' for row in result['document']['tables'][0]['rows']) == 7
+
+    def invented_number(message, *args, **kwargs):
+        raw = select_nonpriority(message, *args, **kwargs)
+        raw['sections'][0]['items'][0]['rationale'] = '공사비 999억원'
+        return raw
+    monkeypatch.setattr(documents, 'generate_json', invented_number)
+    assert documents.document(envelope, review, 'op', intent)['reason'] == 'ax_invalid_document_output'
+
+
+def test_document_uses_existing_comparison_and_market_references():
+    from services.ax import documents
+    envelope, review = document_fixture()
+    snapshot = review['snapshot']
+    cost = snapshot['sections']['comparisons']['construction_cost']
+    cost['benchmark_cohort'] = dict(status='reference_only', sample_count=3,
+        closest=[dict(sample_id='A')], observations=[dict(sample_id='A', adj_2026_10_krw_m2='2700000')])
+    cost['contract_history'] = dict(histories=[dict(state='reference_only',
+        observations=[dict(project_name='참고 사업')], amount_change=dict(amount_krw='12000000'))])
+    snapshot['sections']['comparisons']['market'] = dict(reviewed_supply=dict(prototypes=[
+        dict(public_sale_units=120, models=[dict(max_advertised_price_krw='890000000')])]))
+    snapshot['sections']['macro'] = dict(observations=[
+        dict(label='기준금리', status='reference_only', rate_percent='2.5', unit='annual_percent')])
+    catalog = documents.evidence_catalog(snapshot, {})
+    assert {'2700000', '12000000'} <= {row['value'] for row in catalog['cost']}
+    assert {'890000000', '2.5', 120} <= {row['value'] for row in catalog['finance']}
+    assert any(row['label'] == '공사비 중앙값 집계 표본 수' and row['value'] == 3
+               for row in catalog['cost'])

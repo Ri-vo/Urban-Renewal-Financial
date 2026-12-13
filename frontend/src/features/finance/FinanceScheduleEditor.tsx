@@ -570,6 +570,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     }
   }, [selectedMonth, showAllocationTable]);
   const change = (key: string, value: string) => {
+    if (key.startsWith('payment.')) setBetaMode(false);
     setDraft(d => ({
       ...d,
       values: { ...d.values, [key]: value },
@@ -589,7 +590,11 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
     setConfirmed(false); setError('');
   };
   const changePattern = (pattern: string) => {
-    if (pattern === 'beta') { setBetaMode(true); setShowAllocationTable(false); return; }
+    if (pattern === 'beta') {
+      if (!betaMode && draft.months.some(m => (draft.values[`payment.${m}`] ?? '') !== '') &&
+          !window.confirm('기존 공사비 지급 비중을 베타분포 가정으로 대체할까요?')) return;
+      setBetaMode(true); setShowAllocationTable(false); setError(''); return;
+    }
     if (pattern !== 'uniform' && pattern !== 'mid_concentrated') { setBetaMode(false); setShowAllocationTable(true); setDraft(d => ({ ...d, paymentPattern: undefined })); return; }
     try {
       const existing = hasExistingPaymentWeights(context, draft);
@@ -599,16 +604,23 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       setError(''); setNotice('지급 비중 초안을 채웠습니다. 조건 적용 후 반영됩니다.');
     } catch (err) { setError(err instanceof Error ? err.message : '지급 조건을 확인하세요.'); }
   };
-  const generateBeta = () => {
-    try {
-      const weights = betaPaymentWeights(draft.months, draft.values.construction_start ?? '', draft.values.construction_end ?? '', peak / 100, concentration);
-      if (!window.confirm('검토용 베타분포로 공사비 지급 비중을 채울까요? 기존 지급 비중은 대체됩니다.')) return;
-      const values = { ...draft.values };
-      draft.months.forEach((m, i) => { values[`payment.${m}`] = weights[i]; });
-      setDraft(d => ({ ...d, values, paymentPattern: undefined }));
-      setError(''); setNotice('베타분포 지급 가정 초안을 생성했습니다. 조건 적용 후 반영됩니다.');
-    } catch (err) { setError(err instanceof Error ? err.message : '지급 조건을 확인하세요.'); }
-  };
+  const betaMonths = draft.months.join(',');
+  const betaStart = draft.values.construction_start ?? '';
+  const betaEnd = draft.values.construction_end ?? '';
+  const betaReady = !!betaMonths && start === draft.months[0] && end === draft.months.at(-1) &&
+    month.safeParse(betaStart).success && month.safeParse(betaEnd).success &&
+    betaStart <= betaEnd && draft.months.includes(betaStart) && draft.months.includes(betaEnd);
+  useEffect(() => {
+    if (view === 'profit' || !betaMode || !betaReady) return;
+    const months = betaMonths.split(',');
+    const weights = betaPaymentWeights(months, betaStart, betaEnd, peak / 100, concentration);
+    setDraft(d => {
+      if (!d.paymentPattern && months.every((m, i) => d.values[`payment.${m}`] === weights[i])) return d;
+      const values = { ...d.values };
+      months.forEach((m, i) => { values[`payment.${m}`] = weights[i]; });
+      return { ...d, values, paymentPattern: undefined };
+    });
+  }, [view, betaMode, betaReady, betaMonths, betaStart, betaEnd, peak, concentration]);
   const generateSale = () => {
     try {
       const payments = automaticSalePayments(draft.months, draft.values.sale_start ?? '', balanceMonth || end, Number(saleShares[0]), Number(saleShares[1]), Number(saleShares[2]), Number(installmentCount));
@@ -658,6 +670,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       else assumption = {mode};
       setError(''); onEdit({...request,finance:{...request.finance,cost_assumption:assumption}}); return;
     }
+    if (betaMode && draft.months.length && !betaReady) throw Error('베타분포 배분에 필요한 공사기간을 확인하세요.');
     const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
   } catch (err) { setError(err instanceof Error ? err.message : '입력을 확인하세요.'); } }}>
     <fieldset disabled={busy} className="pf-schedule-fields">
@@ -820,7 +833,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
           <p className="muted">검토용 분포 가정 · 실제 공정률·계약 지급조건 아님</p>
           <label>지급 집중 시점 · {peak}%<input type="range" min="0" max="100" step="5" value={peak} onChange={e => setPeak(Number(e.target.value))} /></label>
           <label>지급 집중도 · {concentration}<input type="range" min="0" max="12" step="1" value={concentration} onChange={e => setConcentration(Number(e.target.value))} /></label>
-          <button type="button" className="secondary" onClick={generateBeta}>공사비 배분 생성</button>
+          {!betaReady && <p className="muted">사업기간과 공사기간을 설정하면 자동 배분됩니다.</p>}
         </div>}
         <div className="pf-field-with-help">
           <h4>월별 수납·지급 배분</h4>

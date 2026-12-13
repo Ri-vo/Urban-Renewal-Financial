@@ -283,7 +283,7 @@ export function AtlasMapCanvas({ active, panelPadding, focus, focusRequest, cand
       <Source id="atlas-projects" type="geojson" data={projectPoints}>
         <Layer id={projectPoint} type="circle" filter={['!=', ['get', 'selected'], true]} paint={{
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 2, 10, 3, 12, 4, 13, 5, 15, 6, 16, 7],
-          'circle-color': ['match', ['get', 'locationKind'], 'reference', '#3f6471', 'verified', '#274f3f', '#783b28'],
+          'circle-color': '#783b28',
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 7, .5, 10, .75, 13, 1, 16, 1.5],
         }} />
         <Layer id={projectSelected} type="circle" filter={['==', ['get', 'selected'], true]} paint={{

@@ -47,6 +47,7 @@ test('continuation preserves dismissal and applies the exact table candidate onl
   const previousFetch = globalThis.fetch;
   let applyCalls = 0;
   let continuation = false;
+  let serverSession = session;
   try {
     globalThis.fetch = async (path, options) => {
       if (String(path).endsWith('/reverse/apply')) {
@@ -65,7 +66,7 @@ test('continuation preserves dismissal and applies the exact table candidate onl
         }
         return Response.json(reply);
       }
-      return Response.json(session);
+      return Response.json(serverSession);
     };
     const store = await import('../src/features/ax-review/ax-session-store');
     const { view } = session;
@@ -91,6 +92,16 @@ test('continuation preserves dismissal and applies the exact table candidate onl
     assert.equal(store.liveAxReview(id)?.session?.session_id, session.session_id);
     await store.executeAxTurn(id, '새 요청');
     assert.equal(store.liveAxReview(id)?.dismissed, undefined);
+
+    const { openAxSession } = await import('../src/features/ax-review/live-session');
+    const target = { siteId: view.mapping.site_id, snapshot: view.snapshot_id, existing: session };
+    serverSession = { ...session, event_version: session.event_version + 1,
+      view: { ...view, request_sequence: view.request_sequence + 1 } };
+    assert.equal((await openAxSession(target, true)).event_version, serverSession.event_version);
+    serverSession = { ...serverSession, view: { ...serverSession.view, request: {
+      ...view.request, budget: { ...view.request.budget, scope_note: '변경된 비용 조건' },
+    } } };
+    await assert.rejects(openAxSession(target, true), { kind: 'binding_mismatch', status: 409 });
   } finally {
     globalThis.fetch = previousFetch;
     Reflect.deleteProperty(globalThis, 'window');

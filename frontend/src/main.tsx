@@ -1262,7 +1262,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         }}
         busy={busy} editable={!!(session || saved)} />
     </div>
-    {session && onCapture && page !== 'atlas' && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
+    {session && onCapture && page !== 'atlas' && page !== 'finance' && page !== 'reverse' && <div className={page === 'screening' ? 'cv-screening-footer' : 'cv-review-capture-slot'}>
       {onCapture && <details className="peak-inset cv-review-capture">
         <summary>현재 검토 보관</summary>
         <p>이 탭에 입력·판단·메모를 제안별로 보관합니다. 산출 이력에는 계산 상태와 입력 판본을 남깁니다.</p>

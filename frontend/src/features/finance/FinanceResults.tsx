@@ -444,6 +444,12 @@ export function Finance({ session, historicalSession = null, stress = { state: '
   };
 
   if (mode === 'hidden') return null;
+  if (mode === 'summary' && !result && !scopedResult && !draftLines && !historicalSession) {
+    const failure = session?.view.calculation_error;
+    const safety = reviewState.financeSupport(session);
+    const remedy = calculationRemedies[safety?.reason ?? ''];
+    return <section className="cv-surface pf-awaiting-results" aria-label="사업성 분석"><h3>사업성 분석</h3><div className="pf-awaiting-body"><svg width="44" height="36" viewBox="0 0 44 36" aria-hidden="true"><rect x="5" y="21" width="8" height="11" rx="2" fill="#e5e1da"/><rect x="18" y="13" width="8" height="22" rx="2" fill="#e5e1da"/><rect x="31" y="5" width="8" height="27" rx="2" fill="#e5e1da"/></svg><strong>{failure ? '산정 실패' : '미산정'}</strong><p className="muted">{failure ? '상세 조건을 확인한 후 다시 산정하세요.' : '분석 조건을 확인한 후 산정하세요.'}</p></div>{(failure || (safety && (safety.warnings.length > 0 || (remedy && !['not_yet_calculated', 'recalculation_required'].includes(safety.reason ?? ''))))) && <details><summary>산정 사유 확인</summary>{remedy && <p>{remedy}</p>}<FinanceSafetyDisclosure session={session} current={false}/></details>}</section>;
+  }
   if ((!result || !funding) && historicalSession && (mode === 'summary' || mode === 'cashflow')) {
     const previous = reviewState.currentResult(historicalSession);
     if (previous) return <section className="cv-stack pf-historical-results" aria-label="직전 산정 결과">
@@ -458,10 +464,10 @@ export function Finance({ session, historicalSession = null, stress = { state: '
     closing_cash: row.cumulative_project_cf, cash_deficit: row.cash_shortfall ?? Math.max(0, -row.cumulative_project_cf),
   }));
   if (!result || !funding) return <section aria-label="Finance 계산 결과" className="cv-stack">
-    <div className="cv-stack" hidden={mode === 'stress' && stressEnabled}>
+    <div className="cv-stack" hidden={mode === 'stress'}>
       <ScopedFinanceResults session={session} visual={mode==="summary" || mode==="all"} onOpenInput={onOpenInput} />
       <SemanticDisplayResults session={session} />
-      <FinanceSafetyDisclosure session={session} current={false} />
+      {(scopedResult || draftLines || mode !== 'summary') && <FinanceSafetyDisclosure session={session} current={false} />}
       {!scopedResult && !session?.view.calculation_error && reviewState.financeSupport(session)?.reason === 'not_yet_calculated' && <section className="cv-surface"><h3>사업성 산정 전</h3><p className="muted">산정 후 결과를 확인할 수 있습니다.</p></section>}
       {(session?.view.calculation_error || reviewState.financeSupport(session)?.reason !== 'not_yet_calculated') &&
       <p className={session?.view.calculation_error ? 'peak-notice peak-error' : 'peak-notice'} role="status">{session?.view.calculation_error
@@ -484,7 +490,7 @@ export function Finance({ session, historicalSession = null, stress = { state: '
             {scopedResult?.unavailable_metrics?.periods && <p className={scopedResult.semantic_reason ? 'bad' : 'cv-tech'}>금융 후 월별 원장 미산정: {[...new Set(scopedResult.unavailable_metrics.periods.missing_inputs.map(missingInputLabel))].join(' / ')}</p>}
             {onScheduleEdit && <button type="button" className="pf-inline-action" onClick={onScheduleEdit}>수납·지급·금융비용 일정 입력 →</button>}
           </section>
-          : <CashFlowChart periods={[]} />)}
+          : null)}
       {mode === 'summary' && (calculatedStress || stressEnabled) && <section className="cv-surface pf-stress-summary">
         <header><h3>스트레스 테스트</h3><a href="#finance-scenario" onClick={onStressView?event=>{event.preventDefault();onStressView()}:undefined}>조건 비교 보기 →</a></header>
         <p>{calculatedStress ? `${stressSummaryText(calculatedStress)} · 부분 입력 기준 산정` : '가능한 항목으로 스트레스 조건을 설정해 산정할 수 있습니다.'}</p>

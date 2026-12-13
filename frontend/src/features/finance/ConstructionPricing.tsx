@@ -265,14 +265,13 @@ export function ConstructionCostReference({ benchmark }: {
       {benchmark.cost.classification === 'insufficient_data' && <p className="bad">벤치마크 적용 차단: {benchmark.cost.reason ?? '지원하지 않는 사업유형 또는 입력 미비'}</p>}
       {(benchmark.cost.classification === 'supported_benchmark' || benchmark.cost.classification === 'reference_only') && <>
         <div className="pf-cost-hero">{benchmark.cost.p50_man_pyeong ?? '—'} <span>만원/평</span></div>
-        <p className="pf-cost-meta">중앙값 · {formatRate(benchmark.cost.unit_rate_p50_krw_m2)}원/㎡</p>
+        <p className="pf-cost-meta">{formatRate(benchmark.cost.unit_rate_p50_krw_m2)} 원/㎡</p>
         {rangePosition !== null && <div className="pf-cost-range" aria-hidden="true"><span style={{left: rangePosition + '%'}}/></div>}
         <div className="pf-cost-percentiles">
-          {([['25%', benchmark.cost.unit_rate_p25_krw_m2], ['중앙값(50%)', benchmark.cost.unit_rate_p50_krw_m2], ['75%', benchmark.cost.unit_rate_p75_krw_m2]] as const).map(([label, rate]) => <div key={label}><small>{label}</small><strong>{formatRate(rate)}</strong></div>)}
+          {([['25%', benchmark.cost.unit_rate_p25_krw_m2], ['50%', benchmark.cost.unit_rate_p50_krw_m2], ['75%', benchmark.cost.unit_rate_p75_krw_m2]] as const).map(([label, rate]) => <div key={label}><small>{label}</small><strong>{formatRate(rate)}</strong></div>)}
         </div>
-        <p className="pf-cost-meta">단위: 원/㎡ · 기준 {benchmark.cost.reference_month ?? '미확인'} · 공사비지수 {benchmark.cost.reference_index_value ?? '미확인'}</p>
-        <p className="pf-cost-meta">총연면적 기준 · 부가세 별도 · 참고 단가(가정)</p>
-        {benchmark.cost.total_construction_cost_krw != null && <p className="pf-cost-meta">중앙값 적용 시 직접공사비: {benchmark.cost.total_construction_cost_krw.toLocaleString('ko-KR')}원</p>}
+        <p className="pf-cost-meta">단위: 원/㎡ · 기준 {benchmark.cost.reference_month ?? '미확인'}</p>
+        <p className="pf-cost-meta">총연면적 기준 · 부가세 별도</p>
       </>}
       {visibleWarnings.length > 0 && <ul>{visibleWarnings.map(w => <li className={benchmark.cost.classification === 'reference_only' || benchmark.cost.classification === 'insufficient_data' ? 'bad' : 'muted'} key={w}>{formatBenchmarkWarning(w)}</li>)}</ul>}
     </section>}</div>;

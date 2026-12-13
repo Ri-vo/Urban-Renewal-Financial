@@ -42,6 +42,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   } | null>(null);
   const [viewportConfirmed, setViewportConfirmed] = useState(false);
   const [viewportMessage, setViewportMessage] = useState('');
+  const [viewportLoading, setViewportLoading] = useState(false);
   const viewportRequest = useRef(new ViewportRequests());
   const lastViewport = useRef<AtlasViewport | null>(null);
   const [layerViewport, setLayerViewport] = useState<AtlasViewport | null>(null);
@@ -136,7 +137,8 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   useEffect(() => { onSelection?.(analysisSelection); }, [analysisSelection, onSelection]);
   useEffect(() => () => onSelection?.(''), [onSelection]);
   const retained = !!displayed?.features.length && (!viewportConfirmed || !layerViewport || !viewportContains(displayed.viewport, layerViewport));
-  const status = [viewportMessage, retained ? '이전 범위 필지 표시 중' : '', staleSelected.length ? `선택 필지 정보 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
+  const viewportFailed = /실패|불러올 수 없습니다/.test(viewportMessage);
+  const status = [viewportFailed ? '조회 실패' : viewportMessage, retained ? '이전 필지 표시 중' : '', staleSelected.length ? `선택 필지 정보 변경 ${staleSelected.length}건 · 다시 선택 필요` : '', merged.conflicts.size ? `필지 판본 불일치 ${merged.conflicts.size}건 제외` : '', omitted ? `잘못된 도형 ${omitted}건 제외` : ''].filter(Boolean).join(' · ');
   const chosen = Object.values(selected).map(feature => {
     const { pnu, address, source_edition, reference_date } = feature.properties;
     const editionValid = !stale.has(pnu) && !merged.conflicts.has(pnu);
@@ -186,6 +188,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
     setDisplayed(null);
     setViewportConfirmed(false);
     setViewportMessage('');
+    setViewportLoading(false);
     viewportRequest.current.invalidate();
     lastViewport.current = null;
     setLayerViewport(null);
@@ -242,9 +245,11 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       viewportRequest.current.invalidate();
       setDisplayed(null);
       setViewportMessage('');
+      setViewportLoading(false);
       return;
     }
     void viewportRequest.current.request(requested, (reply, acquired) => {
+      setViewportLoading(false);
       const incoming = reply && (reply.state === 'ok' || reply.state === 'partial') ? reply.features : [];
       const selectedSnapshot = selectedRef.current;
       const invalid = [...new Set([...changedSelections(selectedSnapshot, incoming), ...(reply?.conflicting_pnus ?? [])])];
@@ -265,6 +270,7 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       }
       setViewportMessage(viewportStatus(reply));
     }, () => {
+      setViewportLoading(true);
       setDisplayed(previous =>
         previous &&
         (previous.viewport.zoom >= 15 || requested.zoom < 15) &&
@@ -510,13 +516,14 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       </div>
     </div>
     <div className="cv-surface cv-parcel-map">
-      {status && <div className="cv-parcel-message" role="status"><span>{status}</span>
-        {/실패|불러올 수 없습니다/.test(viewportMessage) && lastViewport.current && <button type="button" className="peak-button" aria-label="현재 범위 재조회"
-          onClick={() => { viewportRequest.current.invalidate(); if (lastViewport.current) onViewportChange(lastViewport.current); }}>재조회</button>}</div>
       <div ref={layers.frame} className="cv-atlas-map-frame">
         <div className="cv-atlas-map-dialog" role="region" aria-label="필지 지도">
           <div className="cv-parcel-canvas cv-atlas-map-canvas">
-            <AtlasMapCanvas active={active} panelPadding={panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
+            <AtlasMapCanvas active={active} refreshLoading={viewportLoading} refreshFailed={viewportFailed} refreshStatus={status}
+              onRefresh={layers.showParcels && layerViewport && layerViewport.zoom >= 14 ? () => {
+                viewportRequest.current.invalidate();
+                if (lastViewport.current) onViewportChange(lastViewport.current);
+              } : undefined} panelPadding={panelPadding} focus={focus} focusRequest={projectBounds && !searchBounds ? projectFocusRequest : undefined}
               resetFocus={projectBounds ?? candidateBounds ?? filterFocus ?? defaultFocus} loadedBounds={loadedBounds} candidateBounds={projectBounds ?? candidateBounds}
               parcels={parcels} selected={selectedIds} reference={referenceIds} official={officialIds} search={searchIds} busy={busy} onParcel={toggle} onViewportChange={onViewportChange}
               buildings={layers.buildings} planning={layers.planning} administrative={layers.administrative} redevelopment={layers.redevelopment}

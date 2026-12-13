@@ -342,60 +342,6 @@ export function SpatialStudio({
     return farPreviewCounted + draftExcluded + draftBelow;
   }, [draft.gfaMode, draft.area.assumed_total_gfa_m2, farPreviewCounted, draftExcluded, draftBelow]);
 
-  // Comparison rows (always computed from committed baseline and committed session quantities)
-  const quantities = appliedPlanQuantities(baseline, session, false);
-  const mainRows = quantities
-    .filter(row => (primaryQuantityKeys as readonly string[]).includes(row.key))
-    .sort(
-      (a, b) =>
-        primaryQuantityKeys.indexOf(a.key as typeof primaryQuantityKeys[number]) -
-        primaryQuantityKeys.indexOf(b.key as typeof primaryQuantityKeys[number]),
-    );
-  // 12/10 · 기준안·수정안 모두 값이 없는 행은 '아직 값이 없는 항목'으로 접는다.
-  const isEmptyRow = (row: (typeof quantities)[number]) => row.a === null && row.b === null && !row.aNotApplicable && !row.bNotApplicable;
-  const emptyRows = quantities.filter(isEmptyRow);
-  const detailRows = quantities.filter(row => !(primaryQuantityKeys as readonly string[]).includes(row.key) && !isEmptyRow(row));
-  const hasIncompatibleBasis = quantities.some(row => row.incompatibleBasis);
-
-  const formatCell = (key: string, value: string | null, notApplicable = false) => {
-    if (key === 'construction_basis_area_m2' && notApplicable) {
-      return <span className="cv-spatial-missing">해당 없음</span>;
-    }
-    if (value === null) return <span className="cv-spatial-missing">미확인</span>;
-    return INTEGER_KEYS.has(key) ? formatCountDisplay(value) : formatAreaDisplay(value, 2);
-  };
-
-  const renderCompareRow = (row: (typeof quantities)[number]) => {
-    const changed = row.delta !== null && row.delta !== '0';
-    const bothNotApplicable = row.aNotApplicable && row.bNotApplicable;
-    let deltaNode: ReactNode;
-    if (bothNotApplicable) {
-      deltaNode = <span className="cv-spatial-missing">—</span>;
-    } else if (row.incompatibleBasis) {
-      deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
-    } else if (row.delta === null) {
-      deltaNode = <span className="cv-spatial-missing">미산정</span>;
-    } else if (row.delta === '0') {
-      deltaNode = <span className="cv-spatial-missing" title="변경 없음">—</span>;
-    } else {
-      const formatted = INTEGER_KEYS.has(row.key)
-        ? (row.delta.startsWith('+') ? '+' : row.delta.startsWith('−') ? '−' : '') + formatCountDisplay(row.delta.replace(/^[+−]/, ''))
-        : (row.delta.startsWith('+') ? '+' : row.delta.startsWith('−') ? '−' : '') + formatAreaDisplay(row.delta.replace(/^[+−]/, ''), 2);
-      deltaNode = formatted;
-    }
-
-    return (
-      <tr key={row.key}>
-        <th scope="row">{row.label}</th>
-        <td>{formatCell(row.key, row.a, row.aNotApplicable)}</td>
-        <td className={changed || row.incompatibleBasis ? 'cv-spatial-changed' : undefined}>
-          {formatCell(row.key, row.b, row.bNotApplicable)}
-        </td>
-        <td className={changed ? 'cv-spatial-changed' : undefined}>{deltaNode}</td>
-      </tr>
-    );
-  };
-
   // Undo availability: prefer server `can_undo` when present, fallback to baseline comparison
   const withoutVersions = (val: unknown) =>
     JSON.stringify(val, (key, item) => (key === 'version' || key === 'plan_version' ? undefined : item));
@@ -442,6 +388,100 @@ export function SpatialStudio({
     ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
       : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined
     : undefined;
+
+  // Preview only: do not publish draft quantities or change the baseline binding.
+  const committedRows = appliedPlanQuantities(baseline, session, false);
+  const previewValues: Record<string, string | number | null> = {};
+  const preview = (key: string, value: unknown) => {
+    previewValues[key] = typeof value === 'number' && Number.isFinite(value) ? formatDecimalInput(value) :
+      typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value) ? value : null;
+  };
+  const siteEdited = draft.area.legal_site_area_m2 !== base.area.legal_site_area_m2;
+  const footprintEdited = siteEdited || draft.bcrMode !== base.bcrMode || draft.bcr !== base.bcr;
+  const farEdited = siteEdited || areaEdited || draft.gfaMode !== base.gfaMode || draft.far !== base.far;
+  if (siteEdited) preview('legal_site_area_m2', draftSiteArea);
+  if (footprintEdited) {
+    preview('building_footprint_m2', draft.bcrMode === 'ratio' ? derivedFootprintFromBcr : draftFootprint);
+    preview('bcr_percent', draft.bcrMode === 'ratio' ? (derivedFootprintFromBcr !== null ? draftBcrInput : null) : derivedBcr);
+  }
+  if (farEdited) {
+    preview('far_counted_gfa_m2', farPreviewCounted);
+    preview('mathematical_far_percent', draftSiteArea && farPreviewCounted !== null ? farPreviewCounted / draftSiteArea * 100 : null);
+    // The server owns residual/conservation calculations; do not reuse a stale residual.
+    preview('unallocated_far_gfa_m2', null);
+    preview('total_gfa_m2', previewTotalGfa);
+  }
+  for (const key of ['other_residential_far_m2', 'commercial_far_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2'] as const) {
+    if (draft.area[key] !== base.area[key] || draft.gfaMode !== base.gfaMode) preview(key, parseNonNegative(draft.area[key]));
+  }
+  if (allocationEdited) {
+    preview('total_units', liveTotalUnits);
+    preview('general_sale_units', liveSale);
+    preview('member_units', memberCount);
+    preview('rental_units', rentalCount);
+  }
+  if (!hasContractTotal && (basisEdited || farEdited)) preview('construction_basis_area_m2',
+    draft.basis === 'total_gfa_m2' ? previewTotalGfa : draft.basis === 'explicit' ? parseNonNegative(draft.area.construction_basis_area_m2) : null);
+  const hasPreview = Object.keys(previewValues).length > 0;
+  const quantities = committedRows.map(row => {
+    if (!Object.prototype.hasOwnProperty.call(previewValues, row.key)) return row;
+    const value = previewValues[row.key];
+    return { ...row, b: value == null ? null : String(value), delta: null,
+      incompatibleBasis: row.incompatibleBasis || (row.key === 'construction_basis_area_m2' && draft.basis !== base.basis) };
+  });
+  const mainRows = quantities
+    .filter(row => (primaryQuantityKeys as readonly string[]).includes(row.key))
+    .sort(
+      (a, b) =>
+        primaryQuantityKeys.indexOf(a.key as typeof primaryQuantityKeys[number]) -
+        primaryQuantityKeys.indexOf(b.key as typeof primaryQuantityKeys[number]),
+    );
+  // 12/10 · 기준안·수정안 모두 값이 없는 행은 '아직 값이 없는 항목'으로 접는다.
+  const isEmptyRow = (row: (typeof quantities)[number]) => row.a === null && row.b === null && !row.aNotApplicable && !row.bNotApplicable;
+  const emptyRows = quantities.filter(isEmptyRow);
+  const detailRows = quantities.filter(row => !(primaryQuantityKeys as readonly string[]).includes(row.key) && !isEmptyRow(row));
+  const hasIncompatibleBasis = quantities.some(row => row.incompatibleBasis);
+
+  const formatCell = (key: string, value: string | null, notApplicable = false) => {
+    if (key === 'construction_basis_area_m2' && notApplicable) {
+      return <span className="cv-spatial-missing">해당 없음</span>;
+    }
+    if (value === null) return <span className="cv-spatial-missing">미확인</span>;
+    return INTEGER_KEYS.has(key) ? formatCountDisplay(value) : formatAreaDisplay(value, 2);
+  };
+
+  const renderCompareRow = (row: (typeof quantities)[number]) => {
+    const changed = row.delta !== null && row.delta !== '0';
+    const bothNotApplicable = row.aNotApplicable && row.bNotApplicable;
+    let deltaNode: ReactNode;
+    if (bothNotApplicable) {
+      deltaNode = <span className="cv-spatial-missing">—</span>;
+    } else if (row.incompatibleBasis) {
+      deltaNode = <span className="cv-spatial-missing">기준 상이</span>;
+    } else if (Object.prototype.hasOwnProperty.call(previewValues, row.key)) {
+      deltaNode = <span className="cv-spatial-missing">미적용</span>;
+    } else if (row.delta === null) {
+      deltaNode = <span className="cv-spatial-missing">미산정</span>;
+    } else if (row.delta === '0') {
+      deltaNode = <span className="cv-spatial-missing" title="변경 없음">—</span>;
+    } else {
+      const formatted = INTEGER_KEYS.has(row.key)
+        ? (row.delta.startsWith('+') ? '+' : row.delta.startsWith('−') ? '−' : '') + formatCountDisplay(row.delta.replace(/^[+−]/, ''))
+        : (row.delta.startsWith('+') ? '+' : row.delta.startsWith('−') ? '−' : '') + formatAreaDisplay(row.delta.replace(/^[+−]/, ''), 2);
+      deltaNode = formatted;
+    }
+
+    return (
+      <tr key={row.key}>
+        <th scope="row">{row.label}</th>
+        <td>{formatCell(row.key, row.a, row.aNotApplicable)}</td>
+        <td className={changed || row.incompatibleBasis ? 'cv-spatial-changed' : undefined}>
+          {formatCell(row.key, row.b, row.bNotApplicable)}
+        </td>
+        <td className={changed ? 'cv-spatial-changed' : undefined}>{deltaNode}</td>
+      </tr>
+    );
+  };
 
   async function handleApply() {
     if (locked || financeDraftDirty || !dirty || !valid) return;
@@ -1052,7 +1092,7 @@ export function SpatialStudio({
                 <tr>
                   <th scope="col">항목</th>
                   <th scope="col">기준안</th>
-                  <th scope="col">수정안</th>
+                  <th scope="col">{hasPreview ? '수정안 (미적용)' : '수정안'}</th>
                   <th scope="col">증감</th>
                 </tr>
               </thead>
@@ -1093,9 +1133,9 @@ export function SpatialStudio({
             <span>아직 값이 없는 항목 {emptyRows.length}개</span>
           </button>}
 
-          {dirty && (
+          {hasPreview && (
             <p className="cv-spatial-compare-status" role="status">
-              편집 중인 변경사항은 ‘수정안 적용’ 후 비교표에 반영됩니다.
+              편집 중인 수치입니다. 증감은 수정안 적용 후 확정됩니다.
             </p>
           )}
           {!dirty && (!baseline?.quantity || !committedQuantity) && (

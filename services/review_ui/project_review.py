@@ -520,12 +520,22 @@ def initialize_development_plan(source, request):
 
     next_req = deepcopy(request)
     plan = next_req['plan']
-    if plan.get('evidence_status') == 'assumed':
-        return next_req
+    assumed = plan.get('evidence_status') == 'assumed'
 
     areas = plan.setdefault('areas', {})
     evidence_ids = list(plan.get('evidence_ids') or [])
     adopted_official = False
+
+    def can_fill_area(key):
+        if areas.get(key) is not None:
+            return False
+        # Do not mix a new official observation with an active alternative assumption.
+        alternatives = {
+            'building_footprint_m2': ('assumed_bcr_percent',),
+            'observed_total_gfa_m2': ('assumed_total_gfa_m2', 'assumed_far_percent', 'assumed_far_gfa_m2'),
+            'observed_far_gfa_m2': ('assumed_far_percent', 'assumed_far_gfa_m2', 'assumed_total_gfa_m2'),
+        }
+        return not any(areas.get(other) is not None for other in alternatives.get(key, ()))
 
     def _add_ref(ref):
         if isinstance(ref, str) and ref and ref not in evidence_ids:
@@ -552,7 +562,7 @@ def initialize_development_plan(source, request):
                     continue
                 entry = rec_vals.get(rec_key) or {}
                 if (
-                    areas.get(area_key) is None
+                    can_fill_area(area_key)
                     and entry.get('status') == 'confirmed'
                     and len(entry.get('values') or []) == 1
                 ):
@@ -579,7 +589,7 @@ def initialize_development_plan(source, request):
         ('observed_total_gfa_m2', ('gross_floor_area_m2', 'observed_total_gfa_m2'), ('총연면적',)),
         ('observed_far_gfa_m2', ('far_counted_gfa_m2', 'observed_far_gfa_m2'), ('용적률 산정용 연면적', '용적률 산정 연면적')),
     ):
-        if area_key in conflicting_areas or areas.get(area_key) is not None:
+        if area_key in conflicting_areas or not can_fill_area(area_key):
             continue
         val, obs = _pick_unambiguous_decimal_obs(observations, fields=obs_fields, labels=obs_labels)
         if val is None:
@@ -606,7 +616,7 @@ def initialize_development_plan(source, request):
         if is_excluded_official_observation(row) or row.get('status') != 'observed' or not row.get('applied'):
             continue
         area_key = spatial_field_map.get(row.get('field'))
-        if not area_key or area_key in conflicting_areas or areas.get(area_key) is not None or row.get('unit') not in ('㎡', 'm2'):
+        if not area_key or area_key in conflicting_areas or not can_fill_area(area_key) or row.get('unit') not in ('㎡', 'm2'):
             continue
         raw_val = str(row.get('value') or '').strip()
         try:
@@ -632,12 +642,15 @@ def initialize_development_plan(source, request):
         adopted_official = True
 
     # 4. Supply quantities from official observations (never inferring allocations from total_units alone)
-    allocations = plan.setdefault('allocations', dict(general_sale=None, member_including_reserved=None, rental=None))
+    allocations = plan.get('allocations')
+    if allocations is None:
+        allocations = dict(general_sale=None, member_including_reserved=None, rental=None)
+        plan['allocations'] = allocations
     official_total, official_total_obs = _pick_unambiguous_int_obs(
         observations, fields=('total_units',), labels=('총세대수', '전체 세대수'), minimum=1,
     )
     catalog_edition = (project.get('basic_information') or {}).get('catalog_edition')
-    if official_total is not None and (plan.get('total_units') is None or plan.get('source_version') == catalog_edition):
+    if official_total is not None and (plan.get('total_units') is None or (not assumed and plan.get('source_version') == catalog_edition)):
         candidate = deepcopy(plan)
         candidate['total_units'] = official_total
         try:
@@ -660,6 +673,9 @@ def initialize_development_plan(source, request):
             continue
         candidate = deepcopy(plan)
         candidate['allocations'][alloc_key] = val
+        known = sum(v for v in candidate['allocations'].values() if type(v) is int)
+        if type(candidate.get('total_units')) is int and known > candidate['total_units']:
+            continue
         try:
             c1.calculate(candidate)
             allocations[alloc_key] = val
@@ -1061,43 +1077,43 @@ def adopt_regional_assumptions(source, request, selection):
     request['plan']['evidence_status'] = 'assumed'
     request['plan']['evidence_ids'].append(option['evidence_id'])
 
-    # Reuse the exact-row, pinned-edition AX allocation producer. The user
-    # selected the public plan total; member allocation is a separate estimate.
+    # Reuse the exact-row, pinned-edition producer; no residual allocation inference.
     plan = request['plan']
-    allocations = plan.get('allocations') or dict.fromkeys(
-        ('general_sale', 'member_including_reserved', 'rental'))
-    if allocations.get('member_including_reserved') is not None:
-        return
     data = regional_planned_allocations(source)
     if (not data or data['total_units'] != option['value']
             or data['source']['reference_date'] != plan['reference_date']):
         return
+    from domain.quantity.c1_engine import calculate
+    trial = deepcopy(plan)
+    allocations = trial.get('allocations') or dict.fromkeys(
+        ('general_sale', 'member_including_reserved', 'rental'))
+    trial['allocations'] = allocations
+    candidates = []
+    rental = data['rental']
+    if type(rental) is int and allocations.get('rental') is None:
+        candidates.append(('rental', rental, 'regional-planned-rental:' + digest(dict(source=data['source'], value=rental))))
     member = data['planned_member_units']
     ref = None
     if type(member) is int:
         ref = 'regional-planned-member:' + digest(dict(source=data['source'], value=member))
-    elif type(data['rental']) is int and type(data['existing_households']) is int:
-        member = data['existing_households']
-        ref = data['existing_households_evidence_id']
-    if ref is None or type(member) is not int:
-        return
-    rental = allocations.get('rental')
-    if rental is not None and data['rental'] is not None and rental != data['rental']:
-        return
-    known_rental = rental if rental is not None else data['rental']
-    known_sale = allocations.get('general_sale')
-    if member + (known_rental or 0) + (known_sale or 0) > option['value']:
-        return
-    if known_sale is not None and rental is not None and member + known_sale + rental != option['value']:
-        return
-    trial = deepcopy(plan)
-    trial['allocations'] = {**allocations, 'member_including_reserved': member}
-    trial['evidence_ids'].append(ref)
-    from domain.quantity.c1_engine import calculate
-    try:
-        calculate(trial)
-    except (ValueError, TypeError):
-        return
+    elif type(rental) is int and type(data['existing_households']) is int:
+        if allocations.get('rental') in (None, rental):
+            member = data['existing_households']
+            ref = data['existing_households_evidence_id']
+    if ref is not None and type(member) is int and allocations.get('member_including_reserved') is None:
+        candidates.append(('member_including_reserved', member, ref))
+
+    for key, value, ref in candidates:
+        candidate = deepcopy(trial)
+        candidate['allocations'][key] = value
+        if sum(v for v in candidate['allocations'].values() if type(v) is int) > option['value']:
+            continue
+        candidate['evidence_ids'].append(ref)
+        try:
+            calculate(candidate)
+        except (ValueError, TypeError):
+            continue
+        trial = candidate
     request['plan'] = trial
 
 

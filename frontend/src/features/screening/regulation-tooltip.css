@@ -15,4 +15,4 @@
 }
 .regulation-tooltip-panel > strong { display:block; font-size:13px; font-weight:600; margin-bottom:4px; }
 .regulation-tooltip-panel > span { display:block; }
-.regulation-tooltip-panel > small { display:block; font-size:10px; color:#78716c; font-weight:400; margin-top:6px; }
+.peak-app .regulation-tooltip-panel > small { display:block; font-size:9px; line-height:1.4; color:#78716c; font-weight:400; margin-top:6px; }

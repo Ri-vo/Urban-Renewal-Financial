@@ -856,8 +856,6 @@ export function SpatialStudio({
                   </span>
                 </label>
               </div>
-              <button type="button" className="cv-link-button" disabled={primaryInputsDisabled}
-                onClick={() => switchGfaMode('direct')}>총연면적 직접 입력</button>
             </div>
           )}
 

@@ -166,9 +166,8 @@ export function resolveFieldProvenance(
     } else if (fromCatalog) {
       totalUnits = { kind: 'catalog', label: '공개 계획' };
     } else if (
-      allocations.general_sale != null &&
-      allocations.member_including_reserved != null &&
-      allocations.rental != null &&
+      [allocations.general_sale, allocations.member_including_reserved, allocations.rental].every(v => typeof v === 'number') &&
+      Number(allocations.general_sale) + Number(allocations.member_including_reserved) + Number(allocations.rental) === rawTotalUnits &&
       plan.evidence_status === 'assumed'
     ) {
       totalUnits = { kind: 'derived', label: '주택형·배정 합계' };

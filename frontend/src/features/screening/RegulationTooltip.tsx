@@ -1,7 +1,7 @@
 import { useId, useRef } from 'react';
 import './regulation-tooltip.css';
 
-export function RegulationTooltip({ label, description }: { label: string; description?: string }) {
+export function RegulationTooltip({ label, description, footnote = '개별 적용 기준 별도 확인', emphasis = false }: { label: string; description?: string; footnote?: string | null; emphasis?: boolean }) {
   const id = useId();
   const panel = useRef<HTMLSpanElement>(null);
   if (!description) return <>{label}</>;
@@ -20,7 +20,7 @@ export function RegulationTooltip({ label, description }: { label: string; descr
     if (panel.current?.matches(':popover-open')) panel.current.hidePopover();
   }
   return <>
-    <button type="button" className="regulation-tooltip-trigger" aria-describedby={id}
+    <button type="button" className="regulation-tooltip-trigger" style={emphasis ? { fontWeight: 700 } : undefined} aria-describedby={id}
       onMouseEnter={e => show(e.currentTarget)}
       onMouseLeave={e => { if (document.activeElement !== e.currentTarget) hide(); }}
       onFocus={e => show(e.currentTarget)} onBlur={hide}
@@ -29,7 +29,7 @@ export function RegulationTooltip({ label, description }: { label: string; descr
     <span id={id} ref={panel} popover="manual" role="tooltip" className="regulation-tooltip-panel">
       <strong>{label}</strong>
       <span>{description}</span>
-      <small>개별 적용 기준 별도 확인</small>
+      {footnote && <small>{footnote}</small>}
     </span>
   </>;
 }

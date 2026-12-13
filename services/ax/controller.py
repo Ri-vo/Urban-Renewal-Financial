@@ -12,7 +12,7 @@ from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .preliminary import comparison_result
 from .query import TIME_BUDGET, decompose, route_queries, structured_queries, structured_route
-from .review import DETAIL_TABLES, economic_scenarios, select_report, update_composite_review
+from .review import DETAIL_TABLES, economic_scenarios, select_report, task_tables, update_composite_review
 
 from .workflow import ECONOMIC_INPUTS
 
@@ -440,4 +440,4 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 alternative_context=dict(active_index=next((i for i, option in enumerate(
                     alternative_options(alternatives), 1) if option[3] == active_alternative), None),
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
-                review=review, results=list(results.values()))
+                review=review, results=[dict(item, tables=task_tables(item)) for item in results.values()])

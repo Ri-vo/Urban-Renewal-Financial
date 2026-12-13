@@ -57,7 +57,9 @@ import { readProposalNote } from './features/deal-pipeline/proposal-note';
 import type { ReviewStage, ReviewStatus, ReviewWorkspaceProps } from './features/deal-pipeline/PipelineWorkspace';
 import { WorkspaceShell, PageHeading, EmptyReview, useWorkspace } from './shared/design/WorkspaceShell';
 import { ProjectManagement } from './features/project-management/ProjectManagement';
+import { AxReviewWorkspace } from './features/ax-review/AxReviewWorkspace';
 import './features/finance/finance-evidence.css';
+import './features/ax-review/ax-review.css';
 
 const api = createApiClient();
 const blankNote: ReviewNote = { decision: '', note: '' };
@@ -646,7 +648,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     reverse: ['사업수지·자금', '목표를 맞추려면 한 가지 가정이 얼마여야 하는지 거꾸로 찾습니다 · 기준은 사업수지의 현재 계산 Run입니다'],
     decision: ['판단 보고서', undefined],
   };
-  const heading = page === 'landing' || page === 'home' || page === 'proposals' || page === 'manage' ? headings.atlas : headings[page];
+  const heading = page === 'landing' || page === 'home' || page === 'proposals' || page === 'manage' || page === 'ax-review' ? headings.atlas : headings[page];
   function startAssumed() {
     if (independent || caseLabel) {
       if (session && !window.confirm('현재 검토 조건을 초기화하고 직접 입력을 시작할까요?')) return;
@@ -758,7 +760,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       (target?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled])') ?? fold?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled])'))?.focus({ preventScroll: true });
     }, 0);
   }
-  return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'proposals' || page === 'landing' || page === 'manage'}>
+  return <div className="cv-review-workspace" data-workspace-page={page} hidden={page === 'home' || page === 'proposals' || page === 'landing' || page === 'manage' || page === 'ax-review'}>
     {page !== 'atlas' && <div className={`intro${(financeActive || page === 'decision' || page === 'spatial') && session ? ' has-tools' : ''}`}><PageHeading title={heading[0]}>{heading[1]}</PageHeading>
       {(financeActive || page === 'decision') && session && <div className="cv-page-tools">
         <InvestmentExport key={`${exportKey}:${page}`} api={api} session={exportSession}
@@ -1189,4 +1191,4 @@ if (alphaScope) {
     root.textContent = '검토 자료를 안전하게 분리할 수 없습니다. 새 브라우저 프로필에서 다시 접속하세요.';
   }
 }
-if (canOpen) createRoot(root).render(<WorkspaceShell><PipelineWorkspace Review={App} /><ProjectManagement /></WorkspaceShell>);
+if (canOpen) createRoot(root).render(<WorkspaceShell><PipelineWorkspace Review={App} /><AxReviewWorkspace /><ProjectManagement /></WorkspaceShell>);

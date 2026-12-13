@@ -5,7 +5,6 @@ from decimal import Decimal
 
 from services.data_adapter.service import digest
 from services.x1_consumer.api import decimal_json
-from services.review_ui.pf_evidence import query as pf_query
 from services.review_ui.project_spatial_evidence import project_spatial_evidence
 from services.x1_consumer.fixed_stress import metrics
 from services.x1_consumer.comparison import _basis, _comparable_basis
@@ -791,6 +790,94 @@ def spatial_observation_rows(spatial):
     ]
 
 
+def display_columns(rows):
+    columns = {
+        'display_label': '항목', 'value': '값', 'display_unit': '단위',
+        'display_status': '확인 상태', 'display_reason': '산정 제한',
+        'display_scope': '적용 범위', 'display_definition': '의미',
+        'baseline': '기준안', 'alternative': '대안', 'delta': '증감',
+        'display_missing_inputs': '추가 확인 자료', 'display_affected_metrics': '관련 지표',
+        'display_reasons': '확인 사유', 'display_priority': '확인 우선순위',
+        'display_limitation': '해석 시 유의사항', 'scenario_label': '변경 조건',
+        'alternative_title': '대안', 'project_name': '사업명', 'issuer': '공시 기업',
+        'sample_n': '비교 표본 수', 'reference_date': '자료 기준일',
+        'old_count': '노후주택 거래 건수', 'new_count': '신축주택 거래 건수',
+        'old_median_krw': '노후주택 거래가 중앙값', 'new_median_krw': '신축주택 거래가 중앙값',
+        'median_difference_krw': '거래가 중앙값 차이', 'median_difference_pct': '가격 차이 비율',
+        'area_min_m2': '전용면적 하한(㎡)', 'area_max_exclusive_m2': '전용면적 상한 미만(㎡)',
+        'gfa_difference_m2': '총연면적 차이(㎡)', 'source_check_row': '전체 목록 번호',
+        'display_action': '확인할 사항', 'observation_date': '관측일',
+        'rate_percent': '연 금리(%)', 'exclusive_m2': '전용면적(㎡)',
+        'price_krw': '가격(원)', 'units': '세대수', 'public_sale_units': '일반분양 세대수',
+        'name': '명칭', 'source_url': '출처', 'law_name': '법령명', 'article_title': '조문 제목',
+        'article_number': '조문 번호', 'article_no': '조문 번호',
+        'source_date': '출처 기준일', 'evidence_refs': '근거 참조', 'evidence_status': '자료 유형',
+        'display_producer_scope': '산정 근거', 'source': '출처', 'assumption_origin': '조건 출처',
+        'assumption': '가정', 'schedule': '일정', 'construction_duration': '공사기간',
+        'households': '세대수', 'gross_floor_area_m2': '연면적(㎡)', 'use_approval_date': '사용승인일',
+        'evidence_ids': '근거 식별자', 'source_version': '자료 판본', 'snapshot_id': '관측 판본', 'revision': '관측 수정 번호',
+        'as_of': '자료 기준일', 'effective_date': '시행일',
+    }
+    present = {key for row in rows for key in row}
+    return [dict(key=key, label=label) for key, label in columns.items() if key in present]
+
+
+def task_tables(task):
+    """Render standalone executor results without constructing a new review or running producers."""
+    result = task.get('result') or {}
+    if result.get('report'):
+        return []
+    if result.get('referenced_result'):
+        result = result['referenced_result']
+    path = result.get('path') or task.get('path')
+    tables = []
+
+    def add(key, title, rows, note=None):
+        rows = [display_row(row) for row in rows if isinstance(row, dict)]
+        if rows:
+            tables.append(dict(id=key, title=title, rows=rows, display_columns=display_columns(rows),
+                               **({'note': note} if note else {})))
+
+    if path == 'preliminary':
+        request = result.get('candidate_request') or {}
+        add('development', '기준안과 미채택 대안 개발조건',
+            development_rows(result.get('baseline_plan') or {}, result.get('baseline_quantity'), 'current_session') +
+            (development_rows(request['plan'], result.get('quantity'), 'unadopted_preliminary_candidate')
+             if request.get('plan') else []))
+        if result.get('association_burden'):
+            add('association', '조합 측 사업부담 변화', [result['association_burden']], LIMITATION)
+        metrics = [('construction_cost_krw', '공사비'), ('public_sale_revenue_krw', '일반분양 수입')]
+        add('development_economics', '미채택 개발 대안 조건', [
+            dict(label=label, value=result[key], unit='KRW', scope='unadopted_preliminary_candidate')
+            for key, label in metrics if result.get(key) is not None])
+    elif path in ('adjust', 'diagnose'):
+        for index, (_, _, scenario) in enumerate(economic_scenarios(result), 1):
+            title = finance_shock_label(scenario.get('terms')) or SCENARIO_LABELS.get(scenario.get('kind'), '조건 변동')
+            add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario))
+            if scenario.get('association_burden'):
+                add('association_' + str(index), '조합 측 사업부담 변화', [scenario['association_burden']], LIMITATION)
+        add('economic_candidate', '미채택 대안의 개략 사업수지',
+            (result.get('candidate_economics') or {}).get('rows') or [])
+    elif path == 'comparables':
+        purposes = result.get('purposes') or {}
+        add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
+        market = purposes.get('market') or {}
+        observed = ((market.get('observations') or {}).get('analysis') or {}).get('observations') or []
+        add('transactions', '주변 실거래 사례', observed)
+        add('supply', '비교 가능한 신규 분양 사례', [
+            dict(source=item.get('source'), public_sale_units=item.get('public_sale_units'), **model)
+            for item in (market.get('reviewed_supply') or {}).get('prototypes', []) for model in item.get('models', [])])
+        add('development_comparison', '개발 규모 비교 근거',
+            (purposes.get('development_scale') or {}).get('observations') or [])
+    elif path == 'evidence':
+        project = result.get('project_review') or {}
+        add('project_evidence', '사업지 관련 확인 자료', project.get('observations') or [])
+        add('disclosures', '사업지 관련 여부 미확인 도급공시', (result.get('disclosures') or {}).get('items') or [])
+        market = result.get('market') or {}
+        add('market_evidence', '분양시장 참고 자료', market.get('candidates') or [])
+    return tables
+
+
 def report(snapshot):
     """Fixed section order and explicit chart/table datasets, no model-generated facts."""
     sections = snapshot['sections']
@@ -1060,30 +1147,7 @@ def report(snapshot):
         table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason','scope','unit','missing_inputs')}))
         # Frontend may use these column names instead of exposing transport keys.
         # Other keys remain available in the detailed typed result.
-        columns = {
-            'display_label': '항목', 'value': '값', 'display_unit': '단위',
-            'display_status': '확인 상태', 'display_reason': '산정 제한',
-            'display_scope': '적용 범위', 'display_definition': '의미',
-            'baseline': '기준안', 'alternative': '대안', 'delta': '증감',
-            'display_missing_inputs': '추가 확인 자료', 'display_affected_metrics': '관련 지표',
-            'display_reasons': '확인 사유', 'display_priority': '확인 우선순위',
-            'display_limitation': '해석 시 유의사항', 'scenario_label': '변경 조건',
-            'alternative_title': '대안', 'project_name': '사업명', 'issuer': '공시 기업',
-            'sample_n': '비교 표본 수', 'reference_date': '자료 기준일',
-            'old_count': '노후주택 거래 건수', 'new_count': '신축주택 거래 건수',
-            'old_median_krw': '노후주택 거래가 중앙값', 'new_median_krw': '신축주택 거래가 중앙값',
-            'median_difference_krw': '거래가 중앙값 차이', 'median_difference_pct': '가격 차이 비율',
-            'area_min_m2': '전용면적 하한(㎡)', 'area_max_exclusive_m2': '전용면적 상한 미만(㎡)',
-            'gfa_difference_m2': '총연면적 차이(㎡)', 'source_check_row': '전체 목록 번호',
-            'display_action': '확인할 사항', 'observation_date': '관측일',
-            'rate_percent': '연 금리(%)', 'exclusive_m2': '전용면적(㎡)',
-            'price_krw': '가격(원)', 'units': '세대수', 'public_sale_units': '일반분양 세대수',
-            'name': '명칭', 'source_url': '출처', 'law_name': '법령명', 'article_title': '조문 제목',
-            'article_number': '조문 번호', 'article_no': '조문 번호',
-            'as_of': '자료 기준일', 'effective_date': '시행일',
-        }
-        present = {key for row in table['rows'] for key in row}
-        table['display_columns'] = [dict(key=key, label=label) for key, label in columns.items() if key in present]
+        table['display_columns'] = display_columns(table['rows'])
     charts = []
     for series in sections['macro'].get('series', []):
         points = [dict(x=row['observation_date'], y=float(row['rate_percent']),

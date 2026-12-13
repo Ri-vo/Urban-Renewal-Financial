@@ -1,6 +1,8 @@
 """Focused C+ regressions; model and executor calls are mocked."""
 import pytest
 
+from tests.test_bf1_rebinding import call, server
+
 from services.ax import query, controller
 from services.x1_consumer.sessions import SessionError
 
@@ -56,14 +58,20 @@ def test_fixed_condition_missing_rejected():
 def test_independent_result_and_dependency_block(monkeypatch):
     message = '공사비 비교 레시피 위험'
     p = query.validate_decomposition(plan(message), message)
-    monkeypatch.setattr(controller, 'decompose', lambda _: p)
-    monkeypatch.setattr(controller, 'route_queries', lambda *a: {
-        'q1': dict(disposition='routable', intent={'path': 'comparables'}),
+    monkeypatch.setattr(controller, 'decompose', lambda *_: p)
+    monkeypatch.setattr(controller, 'route_queries', lambda *a, **kw: {
+        'q1': dict(disposition='routable', intent={'path': 'comparables', 'purposes': ['construction_cost']}),
         'q2': dict(disposition='out_of_scope'),
         'q3': dict(disposition='routable', intent={'path': 'diagnose'}),
     })
     envelope = dict(session_id='s', event_version=1, view={})
     class Store:
+        def ax_review_context(self, original, token):
+            assert original == envelope and token is None
+
+        def save_ax_review_context(self, original, previous, result):
+            assert original == envelope and previous is None and result['token']
+
         def check_review_binding(self, original):
             assert original == envelope
     calls = []
@@ -72,13 +80,28 @@ def test_independent_result_and_dependency_block(monkeypatch):
         assert kwargs['from_message'] is True
         return dict(status='supported')
     result = controller.execute_composite(Store(), envelope, 'op', message, execute)
-    assert calls == [{'path': 'comparables'}]
+    assert calls == [{'path': 'comparables', 'purposes': ['construction_cost']}]
     assert [item['status'] for item in result['results']] == ['supported', 'out_of_scope', 'blocked']
     assert result['results'][2]['reason'] == 'dependency_binding_not_supported'
 
 
 def test_explicit_cost_omission_rejected():
     q = dict(id='q1')
-    c = dict(kind='explicit', field='construction_cost')
+    c = dict(kind='explicit', field='construction_cost', quote='공사비 100억')
     with pytest.raises(SessionError):
         query._validate_route(route('q1', 'routable', '{"path":"diagnose"}'), q, [c], '', set())
+
+
+
+def test_bound_structured_review_over_http(server):
+    session = call(server, '/api/x1/sessions', {'case': 'synthetic'}, status=201)
+    path = '/api/ax/sessions/' + session['session_id'] + '/execute'
+    binding = dict(event_version=session['event_version'], revision=session['view']['revision'],
+                   request_sequence=session['view']['request_sequence'])
+    body = dict(operation_id='review-smoke', query_mode='composite', expected_review=binding,
+                tasks=[dict(query='사업지 통합 사전검토', depends_on=[], intent=dict(path='review'))])
+    result = call(server, path, body)
+    assert result['binding']['session_id'] == session['session_id']
+    assert result['context_ref']
+    assert len(result['review']['report']['sections']) == 8
+    assert call(server, path, dict(body, expected_review=dict(binding, event_version=99)), status=409) == 'risk_baseline_changed'

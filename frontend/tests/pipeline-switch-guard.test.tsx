@@ -14,7 +14,7 @@ Object.assign(globalThis, {
   location: { hash: '' }, history: { state: null, replaceState: () => {} },
   addEventListener: (_: string, cb: () => void) => listeners.add(cb), removeEventListener: (_: string, cb: () => void) => listeners.delete(cb),
   requestAnimationFrame: (callback: FrameRequestCallback) => { callback(0); return 0; },
-  window: { scrollTo: () => {} }, document: { title: '', querySelector: () => null, activeElement: null },
+  window: { scrollTo: () => {} }, document: { title: '', querySelector: () => null, activeElement: null, addEventListener() {}, removeEventListener() {} },
   fetch: async () => new Response('{}', { status: 503 }),
 });
 const A = '00000000-0000-4000-8000-0000000000a1', B = '00000000-0000-4000-8000-0000000000b2';

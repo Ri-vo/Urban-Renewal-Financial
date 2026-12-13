@@ -1,0 +1,172 @@
+import { ApiError, createApiClient } from '../../api';
+import type { Session } from '../../contracts';
+import { createDemoReviewState } from './demo-fixtures';
+import type { AxExecution, AxQuery, AxTable, AxTask } from './live-contract';
+import { openAxSession, type AxSessionTarget } from './live-session';
+import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
+
+const api = createApiClient();
+let demo: AxReviewState | null = null;
+
+export interface LiveAxReview extends AxReviewState {
+  kind: 'live';
+  loadTarget: () => Promise<AxSessionTarget>;
+  session?: Session;
+  execution?: AxExecution;
+  alternative?: Session;
+  standalone?: { id: string; query: string; tables: AxTable[]; prior: boolean }[];
+  approvalOperation?: { key: string; id: string };
+  busy: boolean;
+  problem?: string;
+  stale?: boolean;
+  pending?: { message: string };
+  dismissed?: string[];
+}
+
+const live = new Map<string, LiveAxReview>();
+const routes = new Map<string, string>();
+const listeners = new Set<() => void>();
+export function subscribeAxReview(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+export function liveAxReview(id: string) { return live.get(id); }
+
+function publish(state: LiveAxReview) {
+  live.set(state.id, state);
+  listeners.forEach(listener => listener());
+}
+
+export function startAxReview(site: AxSiteSelection, prompt: string, key: string, loadTarget: LiveAxReview['loadTarget']) {
+  if (site.isDemo) return startDemoAxReview(prompt);
+  const existing = routes.get(key);
+  if (existing) {
+    const state = live.get(existing)!;
+    if (prompt.trim() && !state.busy) publish({ ...state, pending: { message: prompt } });
+    return existing;
+  }
+  const id = crypto.randomUUID();
+  routes.set(key, id);
+  publish({ id, kind: 'live', site, initialPrompt: prompt, workspace: null, turns: [],
+    loadTarget, pending: { message: prompt }, busy: false });
+  return id;
+}
+
+export function startDemoAxReview(prompt?: string): string {
+  demo = createDemoReviewState(prompt);
+  return 'demo';
+}
+export function resetDemoAxReview() { demo = createDemoReviewState(); return demo; }
+export function resolveAxReviewRoute(id: string | null) {
+  return id === 'demo' ? demo ??= createDemoReviewState() : id ? live.get(id) : undefined;
+}
+export function saveAxReviewState(next: AxReviewState) {
+  if (next.kind === 'demo') demo = next;
+}
+
+const statusLabels: Record<string, string> = {
+  supported: '완료', partial: '일부 완료', blocked: '진행 불가', failed: '실행 실패',
+  out_of_scope: '검토 범위 외', excluded: '검토 범위 외', unsupported: '지원 범위 외',
+  unsupported_scope: '지원 범위 외', needs_clarification: '추가 답변 필요',
+  unavailable: '자료 없음', insufficient_data: '자료 부족', reference_only: '참고 자료',
+  infeasible: '탐색 범위 내 충족 조건 없음', solved: '탐색 범위 내 조건 충족',
+};
+
+function turn(role: AxConversationTurn['role'], text: string): AxConversationTurn {
+  return { id: crypto.randomUUID(), role, text };
+}
+export function reviewProblem(error: unknown) {
+  if (error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch')) {
+    return '검토 조건이나 자료 판본이 변경되었거나 세션이 만료되었습니다. 사업지와 검토 조건을 다시 확인해 주세요.';
+  }
+  if (error instanceof ApiError && error.kind === 'timeout') return '응답 시간이 초과되었습니다. 기존 결과를 유지했습니다.';
+  if (error instanceof ApiError && error.status === 422) return '요청에 필요한 조건을 확인해 주세요. 기존 결과를 유지했습니다.';
+  if (error instanceof ApiError && error.status === 503) return '현재 검토 서비스 또는 자료를 사용할 수 없습니다.';
+  if (error instanceof Error && error.message === 'management_review_baseline_unavailable') return '사업관리 기준계획을 현재 검토 세션으로 열 수 없습니다.';
+  return '요청을 처리하지 못했습니다. 기존 결과를 유지했습니다.';
+}
+
+export async function executeAxTurn(id: string, message: string, answerTo?: string) {
+  const state = live.get(id);
+  if (!state || state.busy || state.stale || (answerTo && !state.execution)) return;
+  const turns = message.trim() ? [...state.turns, turn('user', message)] : state.turns;
+  let next: LiveAxReview = { ...state, turns, pending: undefined, busy: true, problem: undefined };
+  publish(next);
+  try {
+    const session = next.session ?? await openAxSession(await next.loadTarget());
+    next = { ...next, session };
+    const context_ref = next.execution?.context_ref;
+    const query: AxQuery = message.trim()
+      ? { message, ...(context_ref ? { context_ref } : {}), ...(answerTo ? { answer_to: answerTo } : {}) }
+      : { tasks: [{ query: '사업지 통합 사전검토', depends_on: [], intent: { path: 'review' } }], ...(context_ref ? { context_ref } : {}) };
+    const execution = await api.executeAx(session, query);
+    const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
+      task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
+    const response: AxConversationTurn = {
+      ...turn('peak', statusLabels[execution.status]),
+      progress: newTasks.map(task => ({ label: task.query,
+        status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
+        note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),
+    };
+    const currentTables = newTasks.filter(task => task.tables.length > 0);
+    const standalone = [
+      ...(execution.review && !state.execution?.review ? [] : (state.standalone ?? []))
+        .filter(item => !currentTables.some(task => task.query === item.query))
+        .map(item => ({ ...item, prior: true })),
+      ...currentTables.map(task => ({ id: `${execution.operation_id}-${task.query_id}`,
+        query: task.query, tables: task.tables, prior: false })),
+    ].slice(-12);
+    publish({ ...next, execution, standalone, busy: false, turns: [...turns, response], approvalOperation: undefined, dismissed: undefined });
+  } catch (error) {
+    const problem = reviewProblem(error);
+    const stale = error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch');
+    publish({ ...next, stale, busy: false, problem, turns: [...turns, turn('peak', problem)] });
+  }
+}
+
+export function dismissAxQuestion(id: string, queryId: string) {
+  const state = live.get(id);
+  if (state && !state.busy) publish({ ...state, dismissed: [...(state.dismissed ?? []), queryId] });
+}
+
+export function restartAxReview(id: string) {
+  const state = live.get(id);
+  if (!state || state.busy) return;
+  publish({ ...state, session: undefined, execution: undefined, standalone: undefined, stale: false, alternative: undefined, dismissed: undefined });
+  void executeAxTurn(id, '');
+}
+
+export async function applyAxAlternative(id: string, task: AxTask) {
+  const state = live.get(id);
+  if (!state || !state.session || state.busy || state.stale || state.alternative ||
+      !state.execution?.results.includes(task)) return;
+  const approval = task.result?.approval;
+  if (!approval || !window.confirm('이 대안을 별도 검토 세션에 적용할까요?')) return;
+  const key = approval.candidate_hash;
+  const operation = state.approvalOperation?.key === key ? state.approvalOperation.id : crypto.randomUUID();
+  const next = { ...state, busy: true, approvalOperation: { key, id: operation } };
+  publish(next);
+  try {
+    let alternative: Session;
+    if ('preview_intent' in approval) {
+      alternative = await api.applyAxDevelopment(state.session, approval, operation);
+    } else {
+      const { baseline, operation_id } = approval.operation;
+      alternative = await api.reverseApply(state.session, baseline, operation_id, approval.candidate_hash);
+    }
+    publish({ ...next, busy: false, problem: undefined,
+      alternative: { ...alternative, source_selection: state.session.source_selection },
+      turns: [...state.turns, turn('peak', '별도 검토 세션에 대안을 적용했습니다.')] });
+  } catch (error) {
+    publish({ ...next, busy: false, problem: reviewProblem(error),
+      stale: error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch') });
+  }
+}
+
+export function continueAxAlternative(id: string) {
+  const state = live.get(id);
+  if (!state?.alternative || state.busy) return;
+  publish({ ...state, session: state.alternative, alternative: undefined, execution: undefined, standalone: undefined,
+    approvalOperation: undefined, dismissed: undefined });
+  void executeAxTurn(id, '');
+}

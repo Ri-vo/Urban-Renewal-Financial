@@ -171,6 +171,9 @@ def execute(store, session_id, body):
     if not isinstance(body, dict):
         raise SessionError('ax_invalid_request')
     fields = set(body)
+    expected = body.get('expected_review')
+    has_expected = 'expected_review' in fields
+    fields = fields - {'expected_review'}
     common = {'operation_id', 'query_mode'}
     message_fields = common | {'message'}
     tasks_fields = common | {'tasks'}
@@ -192,6 +195,15 @@ def execute(store, session_id, body):
     if not isinstance(operation_id, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,96}', operation_id):
         raise SessionError('p33_invalid_request')
     envelope = store.get(session_id)
+    if has_expected:
+        keys = ('event_version', 'revision', 'request_sequence')
+        if (not composite or not isinstance(expected, dict) or set(expected) != set(keys)
+                or any(type(expected[key]) is not int or expected[key] < 0 for key in keys)):
+            raise SessionError('ax_invalid_review_binding', 422)
+        view = envelope['view']
+        if expected != dict(event_version=envelope['event_version'], revision=view['revision'],
+                            request_sequence=view['request_sequence']):
+            raise SessionError('risk_baseline_changed', 409)
 
     intent = body.get('intent')
     if 'message' in body:

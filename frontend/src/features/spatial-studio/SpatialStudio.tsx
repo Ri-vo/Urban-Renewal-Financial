@@ -581,7 +581,7 @@ export function SpatialStudio({
   };
 
   async function handleApply() {
-    if (locked || financeDraftDirty || !dirty || !valid) return;
+    if (locked || applying || !dirty || !valid) return;
     try {
       setSubmitError('');
       await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
@@ -667,7 +667,7 @@ export function SpatialStudio({
           {recovery}
           {financeDraftDirty && (
             <p className="cv-note-sand" role="status">
-              물량 입력은 계속 편집할 수 있습니다. 다른 입력의 변경사항을 적용하거나 되돌린 뒤 수정안을 적용하세요.
+              다른 영역의 미적용 입력은 보존됩니다. 물량을 적용한 뒤에는 변경된 물량 기준으로 사업수지를 다시 산정하세요.
             </p>
           )}
 
@@ -1377,7 +1377,7 @@ export function SpatialStudio({
           {dirty && (
             <Button
               kind={valid ? 'primary' : 'secondary'}
-              disabled={locked || financeDraftDirty || !valid}
+              disabled={locked || applying || !valid}
               loading={applying}
               loadingLabel="적용 중…"
               onClick={() => void handleApply()}

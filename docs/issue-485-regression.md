@@ -9,18 +9,18 @@
 
 | 경로 | 조사·수정 |
 | --- | --- |
-| Spatial·물량 편집 | 입력 잠금은 busy / needsRefresh만 사용. 후행 draft는 financeDraftDirty로 적용·Undo만 보류. 빠졌던 주택가격·금융비용 draft도 보호. |
-| 사업수지 | ConstructionPricing·HousingPrices 입력 잠금과 applyBlocked 분리. 공사비의 물량 편집 이동 링크도 dirty 중 사용 가능. |
-| 금융비용·자금수지 | FinanceScheduleEditor의 busy와 applyBlocked 분리. 적용 버튼·submit handler 모두 충돌 방지. |
+| Spatial·물량 편집 | 입력 잠금은 busy / needsRefresh만 사용. 후행 dirty만으로 물량 적용을 막지 않음. 미적용 형제 편집기는 기존 입력 판본에 유지하고 변경분만 최신 요청에 결합. Undo 보호는 유지. |
+| 사업수지 | ConstructionPricing·HousingPrices 입력·적용을 다른 편집기의 dirty와 분리. 자체 유효성·실제 요청 잠금은 유지. 다른 draft가 남으면 공사비는 계산 대신 조건 적용. |
+| 금융비용·자금수지 | FinanceScheduleEditor의 기존 입력 판본과 내부 key를 유지해 draft 소실 방지. 다른 dirty만으로 적용을 막지 않고 동일 필드 변경 충돌·자체 검증·요청 중 잠금 유지. |
 | 시나리오 분석 | 비교·스트레스·Risk·역산은 유효 Run을 요구하는 실행/소비 게이트. 시나리오 draft가 선행 입력창을 잠그는 별도 역방향 조건은 확인되지 않아 변경하지 않음. |
 
-다른 편집기에 draft가 있으면 입력은 가능하되 적용·계산은 보류한다. event_version 기반 key를 바꾸는 요청을 허용하면 후행 draft가 remount로 소실될 수 있어 적용 게이트를 유지했다. 자동 적용·삭제·덮어쓰기·새 상태관리 체계는 추가하지 않았다. 여러 draft를 만든 경우 해당 편집을 되돌려 충돌을 해소한 뒤 적용한다.
+다른 편집기에 draft가 있어도 유효한 해당 편집은 독립 적용할 수 있다. 성공한 편집기만 초기화하고 형제 편집기의 기존 request/event_version과 React key를 유지한다. 이후 형제 draft를 적용할 때 원래 입력 대비 변경분만 최신 서버 요청에 결합한다. 서로 다른 필드 변경은 보존·결합하고 동일 필드/가격 행·월별 배열의 실제 충돌 및 대상·원천 판본 교체는 거절한다. 자동 적용·삭제·덮어쓰기·새 전역 상태 체계는 추가하지 않았다. 계산·비교·내보내기는 남은 draft와 최신 Run 계약에 따라 제한한다.
 
 선행 draft가 dirty가 되면 기존 displayedReview가 결과를 숨긴다. 적용 후에는 기존 API edit와 event_version·plan·snapshot 결속 및 재산정·재검증을 사용한다. 요청 중 busy/lock, needsRefresh, 권한·판본 검증 유지. 계산 엔진·DB·디자인 변경 없음.
 
 ## 자동 검증
 
-- frontend에서 `node --import tsx --test tests/atlas-spatial-finance-regression.test.tsx tests/refresh-current-result.test.ts tests/api.test.ts tests/finance-schedule.test.ts`: 30/30 통과.
+- frontend에서 `node --import tsx --test tests/atlas-spatial-finance-regression.test.tsx tests/refresh-current-result.test.ts tests/api.test.ts tests/finance-schedule.test.ts`: 33/33 통과.
 - 추가 #485 테스트 3개: shell 잠금 연결, 후행 draft 중 물량 입력·적용 보류, 사업수지/금융비용/자금수지 입력 및 요청 전후 draft 보존.
 - 기존 결과 무효화·새 Run 결속·API 요청·일정 계약 포함.
 - `npm run build`, `git diff --check`: 통과.
@@ -32,8 +32,8 @@
 최신 빌드, file 소스, 합성 fixture 허용·임시 memory 관리 저장소. 운영 DB 연결 없음. 파일 지도 인덱스가 없으면 지도 데이터가 제한될 수 있다. HTTP 루트 응답 확인은 화면 검증을 대체하지 않는다.
 
 1. 후암1 또는 동등한 사업지/직접 가정 검토에서 공사비 미적용 입력을 만든다.
-2. 물량으로 이동해 대지면적·총연면적 편집 가능, 적용·계산 충돌 보류를 확인한다.
-3. 사업수지 복귀 시 draft 보존을 확인한다. 물량 draft만 되돌려 후행 값을 적용하거나, 후행 편집을 명시적으로 정리한 뒤 물량을 적용한다.
+2. 물량으로 이동해 대지면적·총연면적을 유효하게 편집하고, 사업수지 draft가 있어도 수정안 적용이 가능한지 확인한다.
+3. 물량 적용 후 사업수지 복귀 시 draft 보존을 확인하고, 해당 값을 적용한 뒤 최신 물량이 이전 값으로 되돌아가지 않는지 확인한다. 반대 순서도 검증한다.
 4. 선행 편집 중 이전 결과의 비교·내보내기가 제한되고 적용 후 재계산·재검증이 필요한지 확인한다.
 5. 주택가격·금융비용·자금수지 draft 및 다른 사업지에서도 반복한다. 실제 요청 중 잠금·권한·판본 충돌 보호와 시나리오 stale 소비 방지를 확인한다.
 
@@ -47,3 +47,14 @@
 동일 검토 내 사업수지 이동에서는 draft를 초기화하지 않고 기존에 마운트된 물량 편집기를 유지한다. 명시적 되돌리기·사업지 교체 보호, 적용·계산·busy·판본 게이트는 그대로 유지한다. 수정안 적용 비활성화 조건(후행 미적용 입력 또는 유효성 미충족)을 임의 완화하지 않는다.
 
 회귀 테스트에서 실제 사업수지 검토 버튼을 클릭한다. 기존 삭제 확인창을 승인하는 동작을 합성했을 때 수정 전 dirty 보존 검증이 실패하고 수정 후에는 입력값·dirty가 유지된다. 관련 30개 회귀는 통과했다. 실제 브라우저·사업지 검증과 이슈 종료는 사용자 확인 전 보류한다.
+
+
+## 상호 적용 차단 해소 (현재 동작)
+
+운영 제보 후 물량·사업수지 양쪽이 dirty일 때 서로의 적용을 막는 교착을 확인했다. 위의 초기 단계와 첫 후속에서 적용 보류를 유지했다는 설명은 당시 이력이다. 이번 수정은 해당 dirty 기반 적용 차단을 제거하고 기존 편집기의 판본·key만 유지한다.
+
+- 입력이 유효하면 각 편집을 독립 적용한다. 성공한 편집기만 초기화하며 형제 draft와 미완성 입력을 보존한다.
+- 오래된 전체 request를 그대로 제출하지 않고 원래 판본과 비교한 변경분만 최신 request에 결합한다. 최신 plan/scenario version을 보존하며 API는 최신 event_version으로 호출한다.
+- 같은 필드·가격 행·월별 배열을 양쪽에서 바꾼 경우, 다른 검토·원천 판본 또는 서버 409/검증 실패는 자동 덮어쓰기 없이 거절한다. 실패 시 draft를 보존한다. 실제 요청 중 lock/busy와 권한 검증은 유지한다.
+- 다른 draft가 남아 있으면 사업수지 상단은 계산 대신 조건 적용으로 동작한다. 기존 결과 무효화 및 현재 Run 재검증은 유지한다.
+- 회귀 33개: 실제 물량/공사비 양방향 순차 적용, 형제 주택가격·금융비용·일정 입력 보존, 최신 요청 결합, 동일 필드·가격 행 배열 충돌 거절, 취소 후 최신 판본 복귀, 실제 요청 중 중복 적용 방지와 기존 API·결과 무효화 계약을 포함한다.

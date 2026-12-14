@@ -16,6 +16,7 @@ import { InvestmentExport } from './features/investment-export/InvestmentExport'
 import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
+import { editorSource, retainEditorSessions, releaseCleanEditorSessions, mergeEditorRequest, type EditorSessions, type ReviewEditor } from './features/finance/editor-drafts';
 import { HousingPrices } from './features/finance/HousingPrices';
 import { SpatialAnalysisPanel, useSpatialSummary } from './features/spatial-studio/SpatialAnalysisPanel';
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
@@ -270,6 +271,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [developmentDirty, setDevelopmentDirty] = useState(false);
   const [housingPricesDirty, setHousingPricesDirty] = useState(false);
   const compositionFormId = useId();
+  const [draftSources, setDraftSources] = useState<EditorSessions>({});
+  const editorDirty = { development: developmentDirty, pricing: !!draft?.dirty || pricingDirty, housing: housingPricesDirty, financeCost: financeCostDirty, schedule: scheduleDirty };
+  useEffect(() => { setDraftSources(held => releaseCleanEditorSessions(held, editorDirty)); },
+    [draftSources, developmentDirty, draft?.dirty, pricingDirty, housingPricesDirty, financeCostDirty, scheduleDirty]);
   const baseline = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const savedBaselineRef = useRef<ReviewRequest | null>(liveReview?.baseline ?? null);
   const initialPlanRef = useRef<ReviewRequest | null>(liveReview?.quantityBaseline?.request ?? null);
@@ -556,12 +561,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     }
   }
 
-  function publish(reply: Session, previous: Session) {
+  function publish(reply: Session, previous: Session, appliedEditor?: ReviewEditor) {
+    const retainedDrafts = retainEditorSessions(draftSources, previous, reply, editorDirty, appliedEditor);
+    setDraftSources(retainedDrafts);
     if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
-    setPricingDirty(false);
+    if (!retainedDrafts.pricing) { setPricingDirty(false); setDraft(null); }
     setNeedsRefresh(false);
-    setDraft(null);
     setFootprintDraft(null);
     if (reviewState.currentResult(reply) || reviewState.currentScopedResult(reply)) {
       setLastRun(reply);
@@ -595,7 +601,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       : '수정안에 적용했습니다. 사업수지에서 재계산하면 변경한 조건의 결과를 볼 수 있습니다.');
   }
 
-  async function applyValidatedEdit(base: Session, request: ReviewRequest, recalculate = false) {
+  async function applyValidatedEdit(base: Session, request: ReviewRequest, recalculate = false, editor?: ReviewEditor, adoptCostReference = false) {
     if (lock.current) return;
     let issue: string | undefined;
     await task(async () => {
@@ -618,11 +624,25 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           JSON.stringify(reply.view.request.plan) !== JSON.stringify(base.view.request.plan)) {
         previousPlanRef.current = structuredClone(base.view.request);
       }
-      publish(reply, base);
+      if (adoptCostReference) rememberInitialCost(reply);
+      publish(reply, base, editor);
       if (recalculate) await calculate({ ...reply, source_selection: base.source_selection });
       else setMessage('입력을 적용했습니다. 재계산하면 현재 사업수지에 반영됩니다.');
     });
     if (issue) throw new Error(issue);
+  }
+
+  async function applyEditorRequest(editor: ReviewEditor, request: ReviewRequest, recalculate = false, adoptCostReference = false) {
+    if (lock.current || needsRefresh || !session) return;
+    try {
+      const source = editorSource(session, draftSources, editor);
+      const currentRequest = mergeEditorRequest(source, request, session);
+      await applyValidatedEdit(session, currentRequest, recalculate, editor, adoptCostReference);
+    } catch (error) {
+      setMessageError(true);
+      setMessage(error instanceof Error ? error.message : '입력을 적용하지 못했습니다. 편집 값은 보존했습니다.');
+      throw error;
+    }
   }
 
   async function refresh(base: Session, keepFootprintDraft = false) {
@@ -887,10 +907,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     else { if (page === 'reverse') navigate('finance'); setFinanceMode(value === 'risk' ? 'risk' : value === 'redevelopment' ? 'redevelopment' : 'finance'); }
   }
   const editKey = [session?.session_id, session?.event_version, draftReset].join(':');
+  const sourceFor = (editor: ReviewEditor) => editorSource(session!, draftSources, editor);
+  const editorKey = (editor: ReviewEditor) => [sourceFor(editor).session_id, sourceFor(editor).event_version, draftReset].join(':');
+  const pricingCanSubmit = !busy && !needsRefresh && (draft?.dirty ? draft.valid : !calculationBlockReason);
+  const pricingApplyOnly = developmentDirty || housingPricesDirty || financeCostDirty || scheduleDirty || pendingFootprint || !canCalculate;
   function confirmReplacement() {
     return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 자금조달 조건 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
   }
   function discardDraft() {
+    setDraftSources({});
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setFinanceCostDirty(false); setPricingDirty(false);
     setDevelopmentDirty(false); setHousingPricesDirty(false);
     resetDraft(reset => reset + 1);
@@ -1170,15 +1195,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className="cv-spatial-workspace" hidden={page !== 'spatial'}>
       {session && (
         <SpatialStudio
-          key={editKey}
-          session={session}
+          key={editorKey('development')}
+          session={sourceFor('development')}
           baseline={baselinePlan.current}
           locked={busy || needsRefresh}
           applying={busy}
           financeDraftDirty={!!draft?.dirty || housingPricesDirty || financeCostDirty || scheduleDirty || pricingDirty}
           selectedParcelArea={spatialSummary.area}
           onDirtyChange={setDevelopmentDirty}
-          onApplyRequest={request => applyValidatedEdit(session, request, false)}
+          onApplyRequest={request => applyEditorRequest('development', request)}
           onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}
           onOpenEvidence={() => setEvidenceOpen(true)}
           onNavigateFinance={() => navigate('finance')}
@@ -1207,7 +1232,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" style={{flexShrink:0,transform:targetMenuOpen && !targetSwitchBlocked ? 'rotate(180deg)' : undefined}}><path d="m6 9 6 6 6-6"/></svg>
         </button>
         <div id={targetMenuId} className="pf-target-options" hidden={!targetMenuOpen || targetSwitchBlocked}><button type="button" className="pf-target-option" disabled={targetSwitchBlocked} onClick={()=>{setTargetMenuOpen(false); if (entryMode==='candidate' && !independent) { navigate('atlas'); } else { if (!confirmReplacement()) return; discardDraft(); onOpenCandidate?.(); }}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M20 10c0 6-8 11-8 11S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span className="pf-target-option-copy"><span>사업지 변경</span><small>후보 탐색에서 선택</small></span><span aria-hidden="true" className="pf-target-arrow" style={{marginLeft:'auto',color:'#77716a'}}>↗</span></button><button type="button" className="pf-target-option" disabled={targetSwitchBlocked || (entryMode==='assumed' && caseName==='manual')} onClick={()=>{setTargetMenuOpen(false); if(independent) startAssumed(); else { if (!confirmReplacement()) return; discardDraft(); onOpenIndependent?.(); }}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span className="pf-target-option-copy"><span>직접 조건 입력</span><small>사업지 지정 없이 검토</small></span><span aria-hidden="true" className="pf-target-arrow" style={{marginLeft:'auto',color:'#77716a'}}>→</span></button></div>
-      </div><span className={'pf-calc-state' + (financeCalculationLabel === '산정 가능' ? ' pf-calc-ready' : '')}>{financeCalculationLabel}</span>{activeFinanceTab === 'summary' && financeCalculationLabel === '산정 가능' && <small className="pf-ready-description">현재 조건으로 산정을 시작할 수 있습니다.</small>}</div><div>{activeFinanceTab === "cashflow" && <button type="button" className="pf-primary" disabled={!!calculationBlockReason || !!draft?.dirty} onClick={() => void task(() => calculate(session))}>자금수지 산정</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={!!calculationBlockReason} title={calculationBlockReason || undefined}>{busy ? "산정 중" : lastRun || currentResult || scopedResult ? "재산정" : "사업수지 산정"}</button>}</div></div>}
+      </div><span className={'pf-calc-state' + (financeCalculationLabel === '산정 가능' ? ' pf-calc-ready' : '')}>{financeCalculationLabel}</span>{activeFinanceTab === 'summary' && financeCalculationLabel === '산정 가능' && <small className="pf-ready-description">현재 조건으로 산정을 시작할 수 있습니다.</small>}</div><div>{activeFinanceTab === "cashflow" && <button type="button" className="pf-primary" disabled={!!calculationBlockReason || !!draft?.dirty} onClick={() => void task(() => calculate(session))}>자금수지 산정</button>}{inlineConditions && <button type="submit" className="pf-primary" form={compositionFormId} data-recalculate disabled={!pricingCanSubmit} title={!pricingCanSubmit ? calculationBlockReason || undefined : undefined}>{busy ? "산정 중" : draft?.dirty && pricingApplyOnly ? "조건 적용" : lastRun || currentResult || scopedResult ? "재산정" : "사업수지 산정"}</button>}</div></div>}
       <div className="pf-tabs-row">
         <nav className="pf-tabs" aria-label="사업수지 분석 영역">{([['summary','사업성 분석'],['cashflow','자금수지'],['scenario','시나리오 분석']] as const).map(([key,label]) => <button type="button" key={key} aria-pressed={activeFinanceTab === key} onClick={() => selectFinanceTab(key)}>{label}</button>)}</nav>
         {session && <div className="pf-tab-links">
@@ -1250,19 +1275,18 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>}
         {benchmark?.cost && <ConstructionCostReference benchmark={benchmark} />}
         {profitInputStatus(displayedSession, '공사비 산정 기준') && <div className="pf-input-status-row"><span>공사비 조건</span><small>{profitInputStatus(displayedSession, '공사비 산정 기준')}</small></div>}
-        <ConstructionPricing key={'pricing:' + editKey} request={session.view.request} project={project}
+        <ConstructionPricing key={'pricing:' + editorKey('pricing')} request={sourceFor('pricing').view.request} project={project}
           disabled={busy || needsRefresh}
-          applyBlocked={developmentDirty || housingPricesDirty || scheduleDirty || financeCostDirty}
           onOpenDevelopment={() => {  navigate('spatial'); }}
-          onAdoptReference={request => void task(() => mutate(session, { operation: 'edit', request }, false, true))}
-          onEdit={request => void task(() => mutate(session, { operation: 'edit', request }))}
+          onAdoptReference={request => void applyEditorRequest('pricing', request, false, true).catch(() => {})}
+          onEdit={request => void applyEditorRequest('pricing', request).catch(() => {})}
           inline={{
             formId: compositionFormId,
             baseline: baseline.current ?? initialCostReference.current ?? baselinePlan.current?.request ?? null,
-            blocked: !!calculationBlockReason,
+            blocked: !pricingCanSubmit,
             onDraftChange: setDraft,
-            legacyComposition: !project && !!appliedFootprint && !!compositionInputs(session.view.request),
-            onCalculate: (request, changed) => void task(() => changed ? mutate(session, { operation: 'edit', request }, true) : calculate(session)),
+            legacyComposition: !project && !!planFootprint(sourceFor('pricing').view.request) && !!compositionInputs(sourceFor('pricing').view.request),
+            onCalculate: (request, changed) => { if (changed) void applyEditorRequest('pricing', request, !pricingApplyOnly).catch(() => {}); else void task(() => calculate(session)); },
             onApplyBenchmark: benchmark?.cost.classification === 'supported_benchmark' && benchmark.cost.unit_rate_p50_krw_m2 != null ? () => void task(async () => {
               const reply = await api.applyConstructionCostBenchmark(session, 'p50');
               rememberInitialCost(reply);
@@ -1270,14 +1294,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               setMessage('공사비 참고 단가를 적용했습니다. 산정하면 반영됩니다.');
             }) : undefined,
           }} />
-        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '일반분양 주택형별 가격') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '일반분양 주택형별 가격')}</small></div>}<HousingPrices key={'housing-prices:' + editKey} request={session.view.request} locked={busy || needsRefresh} applyBlocked={developmentDirty || pendingFootprint || !!draft?.dirty || scheduleDirty || pricingDirty || financeCostDirty} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyValidatedEdit(session, request)} onRefreshBenchmarks={async () => { await task(async () => { const reply = await api.refreshSalePriceBenchmarks(session); publish(reply, session); setMessage('미입력·갱신 대상 일반분양 가격에 시장 기준가를 반영했습니다. 직접 입력·공식 분양가는 유지됩니다.'); }); }} onAdoptBenchmarkReference={async (rowId, reference) => { await task(async () => { const reply = await api.adoptSalePriceBenchmark(session, rowId, reference); publish(reply, session); setMessage('선택한 확장 시장 참고 분양가를 시장 기반 가정으로 채택했습니다. 재산정하면 사업수지에 반영됩니다.'); }); }} /></div>
-        <div hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '금융비용') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '금융비용')}</small></div>}<FinanceScheduleEditor key={'finance-cost:' + editKey} view="profit" session={session} busy={busy || needsRefresh} applyBlocked={developmentDirty || housingPricesDirty || scheduleDirty || pricingDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void task(() => mutate(session, { operation:'edit', request }))} /></div>
+        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '일반분양 주택형별 가격') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '일반분양 주택형별 가격')}</small></div>}<HousingPrices key={'housing-prices:' + editorKey('housing')} request={sourceFor('housing').view.request} locked={busy || needsRefresh} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyEditorRequest('housing', request)} onRefreshBenchmarks={async () => { await task(async () => { const reply = await api.refreshSalePriceBenchmarks(session); publish(reply, session); setMessage('미입력·갱신 대상 일반분양 가격에 시장 기준가를 반영했습니다. 직접 입력·공식 분양가는 유지됩니다.'); }); }} onAdoptBenchmarkReference={async (rowId, reference) => { await task(async () => { const reply = await api.adoptSalePriceBenchmark(session, rowId, reference); publish(reply, session); setMessage('선택한 확장 시장 참고 분양가를 시장 기반 가정으로 채택했습니다. 재산정하면 사업수지에 반영됩니다.'); }); }} /></div>
+        <div hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '금융비용') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '금융비용')}</small></div>}<FinanceScheduleEditor key={'finance-cost:' + editorKey('financeCost')} draftKey={editorKey('financeCost')} view="profit" session={sourceFor('financeCost')} busy={busy || needsRefresh} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void applyEditorRequest('financeCost', request).catch(() => {})} /></div>
         {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} onClick={()=>navigate("spatial")}>개발안 확인 <span aria-hidden="true">→</span></button> : housingPricesDirty || scheduleDirty || pricingDirty || financeCostDirty ? <button type="button" className="pf-inline-action" onClick={()=>openFinanceInput(scheduleDirty ? '기간·수납·지급·금융비용 가정 수정' : housingPricesDirty ? '일반분양 주택형별 가격' : pricingDirty ? '공사비 산정 기준' : '금융비용')}>입력 확인 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
         {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
-      {session && <section hidden={activeFinanceTab !== 'cashflow'} className="cv-stack cv-finance-inputs pf-cashflow-editor"><div className="cv-head-row"><h2 className="cv-h2">자금수지 조건</h2>{switchDraftBlocked && <button type="button" className="pf-inline-action" disabled={busy} onClick={discardDraft}>변경 취소</button>}</div><FinanceScheduleEditor key={'schedule:' + editKey} view="cashflow" session={session} project={project} benchmark={benchmark} busy={busy || needsRefresh} applyBlocked={developmentDirty || housingPricesDirty || pricingDirty || financeCostDirty || pendingFootprint || !!draft?.dirty} onDirtyChange={setScheduleDirty} onOpenProfitFinanceCost={() => openFinanceInput('금융비용')} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} onDraftPreview={setCashflowDraftPreview} onEdit={request => void task(() => mutate(session, { operation:'edit', request }))} /><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation:'undo' }))}>↶ 직전 가정 복원</button></section>}
+      {session && <section hidden={activeFinanceTab !== 'cashflow'} className="cv-stack cv-finance-inputs pf-cashflow-editor"><div className="cv-head-row"><h2 className="cv-h2">자금수지 조건</h2>{switchDraftBlocked && <button type="button" className="pf-inline-action" disabled={busy} onClick={discardDraft}>변경 취소</button>}</div><FinanceScheduleEditor key={'schedule:' + editorKey('schedule')} draftKey={editorKey('schedule')} view="cashflow" session={sourceFor('schedule')} project={project} benchmark={benchmark} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onOpenProfitFinanceCost={() => openFinanceInput('금융비용')} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} onDraftPreview={setCashflowDraftPreview} onEdit={request => void applyEditorRequest('schedule', request).catch(() => {})} /><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation:'undo' }))}>↶ 직전 가정 복원</button></section>}
       {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" && comparison.periods.length > 0 && Object.values(comparison.metrics).every(metric => !metric?.reason || metric.reason === "missing_or_invalid_numeric_value") ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} onPfScheduleRisk={api.pfScheduleRisk} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} scheduleDraftPreview={cashflowDraftPreview} scheduleDirty={scheduleDirty} /></div>}
       </div>
       {analysisSession && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}

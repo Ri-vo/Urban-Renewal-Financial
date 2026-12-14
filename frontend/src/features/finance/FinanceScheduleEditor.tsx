@@ -531,8 +531,8 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, applyBlocked = false, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
-  session: Session; busy: boolean; applyBlocked?: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+export function FinanceScheduleEditor({ session, busy, applyBlocked = false, draftKey, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
+  session: Session; busy: boolean; applyBlocked?: boolean; draftKey?: string; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
@@ -544,7 +544,7 @@ export function FinanceScheduleEditor({ session, busy, applyBlocked = false, onE
 }) {
   const context = scheduleContext(session.view.request);
   return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} applyBlocked={applyBlocked} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
+    {context ? <ScheduleForm key={draftKey ?? `${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} applyBlocked={applyBlocked} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }

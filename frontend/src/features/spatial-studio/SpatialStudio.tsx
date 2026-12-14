@@ -591,12 +591,7 @@ export function SpatialStudio({
   }
 
   function handleNavigateFinance() {
-    if (dirty) {
-      if (!window.confirm('적용하지 않은 물량 변경사항이 있습니다. 변경사항을 버리고 사업수지 검토로 이동할까요?')) {
-        return;
-      }
-      setDraft(base);
-    }
+    // Same-review navigation keeps the mounted editor and its unapplied draft.
     onNavigateFinance();
   }
 

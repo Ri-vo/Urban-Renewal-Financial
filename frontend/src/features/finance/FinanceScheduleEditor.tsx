@@ -963,7 +963,12 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
           <h4>월별 수납·지급 배분</h4>
           <button type="button" className="pf-inline-action" aria-expanded={showAllocationTable} onClick={() => setShowAllocationTable(v => !v)}>{showAllocationTable ? '직접 입력 닫기' : '직접 입력 ↗'}</button>
         </div>
-        {!showAllocationTable && <p className="muted">{draft.payments === undefined ? '수납' : '상가 수납'} {draft.months.length ? allocationTotal('receipt') : '미확인'} · 공사비 지급 {draft.months.length ? allocationTotal('payment') : '미확인'}</p>}
+        {!showAllocationTable && (['receipt', 'payment'] as const).map(key => {
+          const total = draft.months.length ? allocationTotal(key) : '미확인';
+          if (total === '100%') return null;
+          const label = key === 'payment' ? '공사비 배분' : draft.payments === undefined ? '수납 배분' : '상가 수납 배분';
+          return <p key={key} className="pf-allocation-warning">{label} {total === '미완료' || total === '미확인' ? '미완료' : '확인 필요'}</p>;
+        })}
         {showAllocationTable && <>
         {!draft.months.length ? <p className="muted">사업기간 입력 필요</p> : <div ref={allocationTableRef} className="finance-schedule-table pf-allocation-table" tabIndex={0} role="region" aria-label="월별 수납 지급 배분"><table><thead><tr><th>월</th>{allocationRows(context).map(row => <th key={row.key} scope="col">{row.key === 'receipt' ? (draft.payments === undefined ? '분양대금 수납' : '상가 수납') : '공사비 지급'} (%)</th>)}</tr></thead><tbody>{draft.months.map(m => <tr key={m} data-month-row={m} className={m === selectedMonth ? 'pf-selected' : undefined}><th scope="row" onClick={() => onSelectMonth?.(m)}>{m}</th>{allocationRows(context).map(row => <td key={row.key}>{percentInput(row.key+'.'+m,m+' '+row.label+' (%)')}</td>)}</tr>)}</tbody><tfoot><tr><th scope="row">합계</th>{allocationRows(context).map(row => <td key={row.key}>{allocationTotal(row.key)}</td>)}</tr></tfoot></table></div>}</>}
       </div>
@@ -1002,23 +1007,26 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
         </div>
         {onOpenProfitFinanceCost && <button type="button" className="pf-inline-action" onClick={onOpenProfitFinanceCost}>사업성 분석에서 설정 ↗</button>}
       </div>
-      <div className="fields">
-        <label>금융비용 배분 방식
-          <select aria-label="금융비용 배분 방식" value={allocationChoice} onChange={e => changeAllocationChoice(e.target.value as 'cumulative_deficit' | 'uniform' | 'manual')}>
+      <div className="pf-fin-allocation-choice">
+        <details>
+          <summary><span>배분 방식</span><span className="pf-fin-change">변경</span></summary>
+          <label className="pf-fin-select"><select aria-label="금융비용 배분 방식" value={allocationChoice} onChange={e => changeAllocationChoice(e.target.value as 'cumulative_deficit' | 'uniform' | 'manual')}>
             <option value="cumulative_deficit">누적 자금 부족액 연동</option>
             <option value="uniform">균등 배분</option>
             <option value="manual">직접 입력</option>
-          </select>
-        </label>
+          </select></label>
+        </details>
+        <strong>{allocationChoice === 'manual' ? '직접 입력' : allocationChoice === 'uniform' ? '균등 배분' : '누적 자금 부족액 연동'}</strong>
+        <p className="muted">{allocationChoice === 'manual' ? '월별 금융비용을 직접 설정합니다.' : '금융비용 총액을 월별로 배분합니다.'}</p>
       </div>
       {allocationChoice !== 'manual' && !hasSavedTotalCost && <p className="muted">
         {savedCostAssumption?.mode === 'range'
           ? '범위 가정은 단일 총액으로 자동 배분하지 않습니다. 사업성 분석에서 총액을 설정하거나 직접 입력을 선택하세요.'
           : savedCostAssumption?.mode === 'excluded'
             ? '금융비용이 검토 범위에서 제외되어 있습니다. 사업성 분석에서 총액을 설정하거나 직접 입력을 선택하세요.'
-            : '사업성 분석에서 금융비용 총액을 설정하면 자동 배분됩니다. 직접 입력으로 월별 입력도 가능합니다.'}
+            : '금융비용 총액 설정 필요'}
       </p>}
-      <p className="muted">{openingNeedsApply ? '조건 적용 시 기초 현금 0원 가정을 반영합니다.' : '기초 현금 0원 가정.'} 실제 대출 약정·이자 산정과 다릅니다.</p>
+      <RegulationTooltip label="ⓘ 금융비용 산정 가정" description={(openingNeedsApply ? '조건 적용 시 기초 현금 0원 가정을 반영합니다.' : '기초 현금 0원 가정.') + ' 실제 대출 약정·이자 산정과 다릅니다.'} footnote={null} />
       {allocationChoice === 'manual' && hasSavedTotalCost && (draft.months.length ? <>
         <div ref={financeTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 배분 입력">
           <table><thead><tr><th scope="col">월</th><th scope="col">금융비용 비중 (%)</th></tr></thead>
@@ -1033,7 +1041,7 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       </section>
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">
-      <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />기존 수입 분류·금융비 포함 범위·VAT 가정을 유지합니다. 실제 약정 확인은 아닙니다.</label>
+      <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>기존 수입 분류·금융비 포함 범위·VAT 가정 유지 <span className="muted">(실제 약정 확인 아님)</span></span></label>
       <button type="submit" className="pf-primary" disabled={busy || applyBlocked || !(dirty || openingNeedsApply || defaultsNeedApply)}>{view === 'profit' && costMode === 'monthly' ? '조건 적용 및 일정 설정' : '조건 적용'}</button>
       {error && <p role="alert" className="bad">{error}</p>}
       </div>

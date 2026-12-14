@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 
 from services.ax import preliminary
+from services.ax.expected_development import reference_ratios
 from services.review_ui import project_review
 
 
@@ -99,3 +100,29 @@ def test_expected_report_redevelopment_proxy_and_different_reference_date():
     assert result['source']['reference_date'] == '2026-06-30'
     assert req['plan']['allocations']['general_sale'] == 300
     assert req['plan']['reference_date'] == '2026-10-31'
+
+
+def test_expected_far_uses_verified_linked_regional_record():
+    canonical_id = 'national:fixture:1'
+    regional_id = project_review.SOURCE_ID + ':fixture:1'
+    record = dict(record_id='fixture-1',
+                  source=dict(reference_date='2026-06-30'),
+                  fields=dict(households=dict(status='unknown'),
+                              far_percent=dict(status='observed', unit='percent',
+                                               semantic='new_build_far', value='249.5')))
+    selected = dict(canonical_catalog_id=canonical_id, record=record)
+    source = dict(project_review=dict(catalog_id=canonical_id,
+                                      regional_evidence=dict(record, catalog_id=regional_id,
+                                                             assumptions={})))
+    req = request()
+    before = deepcopy(req)
+    with patch.object(project_review, 'database_mode', return_value=True), \
+         patch.object(project_review, 'connection', return_value=nullcontext(None)), \
+         patch.object(project_review, 'read_regional_evidence', return_value=selected):
+        result = reference_ratios(source, req)['catalog_far']
+        assert result['value'] == '249.5'
+        assert result['source']['catalog_id'] == regional_id
+        assert not result['applied']
+        assert req == before
+        selected['canonical_catalog_id'] = 'national:fixture:2'
+        assert reference_ratios(source, req) == {}

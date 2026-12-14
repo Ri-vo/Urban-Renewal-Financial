@@ -257,7 +257,10 @@ export function applySchedule(request: ReviewRequest, draft: ScheduleDraft, conf
   result.finance.loan.interest_mode = nextMode;
   function costEvidence(key: string, label: string, previous: { value: number; note: string; as_of: string } | null | undefined) {
     const value = optionalWon(v[key], label);
-    const source = v[`${key}_source`]?.trim();
+    const enteredSource = v[`${key}_source`]?.trim();
+    const source = key === 'cost_total' && previous && previous.value !== value &&
+      enteredSource === previous.note && previous.note.startsWith(`자동 예상 금융비용 ${previous.value}원 · `)
+      ? '사용자 입력 금융비용' : enteredSource;
     if (value === null || !source) throw Error('금융비용 금액과 가정 출처를 입력하세요.');
     return { value, status: 'assumed' as const, unit: 'KRW' as const, note: source,
       as_of: previous?.value === value && previous.note === source ? previous.as_of : new Date().toISOString().slice(0, 10) };
@@ -768,7 +771,10 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       const mode = costMode;
       const previous = context.finance.cost_assumption;
       const amount = (key: string, label: string, old?: {value:number;note:string;as_of:string} | null) => {
-        const value = optionalWon(draft.values[key], label), note = draft.values[key + '_source']?.trim();
+        const value = optionalWon(draft.values[key], label), enteredNote = draft.values[key + '_source']?.trim();
+        const note = key === 'cost_total' && old && old.value !== value &&
+          enteredNote === old.note && old.note.startsWith(`자동 예상 금융비용 ${old.value}원 · `)
+          ? '사용자 입력 금융비용' : enteredNote;
         if (value === null || !note) throw Error('금융비용 금액과 가정 출처를 입력하세요.');
         return {value, note, unit:'KRW' as const, status:'assumed' as const, as_of:old?.value === value && old.note === note ? old.as_of : new Date().toISOString().slice(0,10)};
       };

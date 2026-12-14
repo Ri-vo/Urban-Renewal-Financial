@@ -1435,16 +1435,26 @@ def report(snapshot):
                                points=points, scope='national_reference_only',
                                period=dict(start=sections['macro'].get('period_start'),
                                            end=sections['macro'].get('reference_date'))))
-    # Page-level points are not a full transaction distribution.
-    points = [dict(x=row['exclusive_m2'], y=row['price_krw'], observation_id=row['id'])
-              for row in analysis.get('observations', [])
-              if row.get('exclusive_m2') is not None and row.get('price_krw') is not None
-              and row.get('id') is not None]
+    # Use the same wide-area selection as the old/new comparison, not a second query.
+    area_comparison = market.get('area_comparison') or {}
+    chart_sample = area_comparison.get('chart_sample') or []
+    points = []
+    for row in (chart_sample or analysis.get('observations', []))[:100]:
+        if row.get('exclusive_m2') is None or row.get('price_krw') is None or row.get('id') is None:
+            continue
+        try:
+            age = int(str(row.get('date'))[:4]) - int(row.get('build_year'))
+        except (TypeError, ValueError):
+            age = -1
+        cohort = 'new' if 0 <= age <= 5 else 'old' if age >= 21 else 'other' if age >= 6 else 'unknown'
+        points.append(dict(x=row['exclusive_m2'], y=row['price_krw'], observation_id=row['id'],
+                           cohort=cohort, name=row.get('name'), build_year=row.get('build_year')))
     if points:
-        charts.append(dict(id='transaction_page', table_id='market_transactions', title='조회된 주변 실거래 사례의 전용면적별 거래가격', kind='scatter', x_unit='m2', y_unit='KRW',
-                           points=points, scope='returned_page_only',
-                           sample_version=analysis.get('sample_version'),
-                           sources=observed.get('sources'), period=analysis.get('period')))
+        charts.append(dict(id='transaction_page', table_id='market_transactions', title='전용면적별 실거래가격 분포', kind='scatter', x_unit='m2', y_unit='KRW',
+                           points=points, scope='district_chart_sample' if chart_sample else 'returned_page_only',
+                           sample_version=area_comparison.get('sample_version') if chart_sample else analysis.get('sample_version'),
+                           sources=area_comparison.get('market_sources') if chart_sample else observed.get('sources'),
+                           period=area_comparison.get('period') if chart_sample else analysis.get('period')))
     periods = sections['economics'].get('periods') or []
     cash_points = [dict(x=row['month'], y=row['cash_deficit']) for row in periods
                    if row.get('month') is not None and row.get('cash_deficit') is not None]

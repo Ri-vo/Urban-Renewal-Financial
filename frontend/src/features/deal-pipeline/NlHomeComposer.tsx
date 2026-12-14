@@ -188,8 +188,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
               등록 기준선과 예측안 비교
             </button>}
           <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
-            <span>{!selectedSite && onDiscover && prompt.trim() ? '탐색 시작' : '검토 시작'}</span>
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+            검토 시작 <span aria-hidden="true">↑</span>
           </button>
         </div>
       </form>
@@ -199,14 +198,14 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
           <button
             key={item.label}
             type="button"
-            className="peak-button ax-chip-btn"
+            className="peak-nl-site-pill"
             disabled={busy}
             onClick={() => applySuggestion(item.promptForSite)}
           >
             {item.label}
           </button>
         ))}
-        <button type="button" className="peak-button ax-chip-btn peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
+        <button type="button" className="peak-nl-site-pill peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
           시연 예시 보기 ↗
         </button>
       </div>

@@ -1,5 +1,5 @@
-import { FactGrid, KpiGrid, KvRows, MarketRange, PfGrid, ReviewSummary } from './AxWorkspacePane';
-import { displayNumber, indicator, numeric, reviewSummary } from './report-presentation';
+import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid, ReviewSummary } from './AxWorkspacePane';
+import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns, reviewSummary } from './report-presentation';
 import type { AxReport, AxTable } from './live-contract';
 
 const primaryLimits: Record<string, number> = {
@@ -63,7 +63,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
   const details = tables.filter(item => item.rows.length && (
-    !visible.includes(item) || item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
+    !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
+    item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
   ));
   const primaryIds: Record<string, string[]> = {
@@ -74,6 +75,14 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
   const notices = tables.filter(item => primaryIds[section.id]?.includes(item.id) && !item.rows.length &&
     (item.id !== 'legal_constraints' || !rows('legal_evidence').length) &&
     (item.id !== 'contract_benchmark_cohort' || !rows('contract_history').length && !rows('contract_cost_cases').length));
+  const comparison = table('bilateral_economics');
+  const comparisonGroups = new Map<unknown, AxTable['rows']>();
+  for (const row of comparison?.rows ?? []) {
+    const key = row.alternative_id ?? row.alternative_title;
+    comparisonGroups.set(key, [...(comparisonGroups.get(key) ?? []), row]);
+  }
+  const comparisonMetrics = ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_after_finance',
+    'maximum_cash_deficit', 'construction_and_financing_cost_coverage_ratio'];
   const population = details.find(item => item.id === 'contract_benchmark_population');
   const development = table('development_conditions');
   const alternatives = development?.rows.filter(row => row.scope === 'unadopted_preliminary_candidate') ?? [];
@@ -148,6 +157,30 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
         indicator('기말 자금잔액', metric('closing_cash'), true),
       ]} />
       {table('current_economics')?.calculation_note && <p className="cv-small">{table('current_economics')?.calculation_note}</p>}
+      {comparisonGroups.size > 0 && <>
+        <h4>경제조건 대안 비교</h4>
+        {comparison?.note && <p className="cv-small">{comparison.note}</p>}
+        {[...comparisonGroups.entries()].map(([id, group], index) => {
+          const selected = comparisonMetrics.flatMap(metric => group.filter(row => row.metric === metric)).slice(0, 6);
+          const shown = selected.length ? selected : group.slice(0, 6);
+          return <div key={index}>
+            <h4>{String(group[0].alternative_title ?? id ?? '검토용 대안')} · 미채택</h4>
+            <ComparisonTable alternativeLabel="검토용 대안" rows={shown.map(row => {
+              const delta = numeric(row.delta);
+              const formatted = comparisonNumber(row.delta, row.unit);
+              const strong = row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit';
+              // Color only metrics whose improvement direction is clear.
+              const direction = ['revenue', 'scoped_margin_before_finance', 'scoped_margin_after_finance'].includes(String(row.metric)) ? 1
+                : ['cost_before_finance', 'finance_cost', 'maximum_cash_deficit'].includes(String(row.metric)) ? -1 : 0;
+              return { label: String(row.display_label ?? row.metric ?? '항목'),
+                baseline: comparisonNumber(row.baseline, row.unit), alternative: comparisonNumber(row.alternative, row.unit),
+                delta: delta !== undefined && delta > 0 ? '+' + formatted : formatted, strong,
+                deltaTone: !row.reason && delta && direction ? (delta * direction > 0 ? 'positive' : 'negative') : undefined,
+                note: [row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · ') };
+            })} />
+          </div>;
+        })}
+      </>}
     </>}
     {section.id === 'risk' && <FactGrid items={[
       staleItem(indicator('첫 자금부족 시점', metric('first_shortfall_month'), true), 'economics'),
@@ -157,9 +190,9 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
       {summary.findings.length > 0 || summary.checks.length > 0
         ? <ReviewSummary findings={summary.findings} checks={summary.checks} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
-    {visible.map(item => <div key={item.id}>{renderTable({
+    {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{renderTable({
       ...item, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
-      display_columns: item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
+      display_columns: reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
     }, true)}{item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}

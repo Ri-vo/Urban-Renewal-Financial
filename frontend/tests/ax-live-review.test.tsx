@@ -320,3 +320,34 @@ test('integrated presentation retains PF evidence and limits available area-pric
   assert.match(renderToStaticMarkup(<IntegratedReportSection report={report} section={report.sections[1]} stale={() => false}
     renderTable={table => <span>{table.rows.map(row => String(row.original_evidence ?? '')).join('')}</span>} />), /conflicting_value/);
 });
+
+test('primary report columns and comparison groups preserve returned scope and details', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'market', title: '분양시장', table_ids: ['market_transactions'] },
+      { id: 'economics', title: '경제조건', table_ids: ['bilateral_economics'] },
+    ], tables: [
+      { id: 'market_transactions', title: '거래 사례', rows: [
+        { name: '단지 A', price_krw: 100000000, display_reason: '일부 표본', revision: 2 },
+      ], display_columns: [{ key: 'price_krw', label: '가격' }, { key: 'revision', label: '판본' },
+        { key: 'display_reason', label: '산정 제한' }] },
+      { id: 'bilateral_economics', title: '대안 비교', note: '시공사 이익 아님', rows: [
+        { alternative_id: 'a', alternative_title: '개발 대안', metric: 'revenue', display_label: '일반분양 수입', baseline: '100000000', alternative: '200000000', delta: '100000000', unit: 'KRW' },
+        { alternative_id: 'b', alternative_title: '비용 변동', metric: 'finance_cost', display_label: '금융비용', baseline: '100000000', alternative: null, delta: null, unit: 'KRW', display_reason: '자료 부족' },
+      ] },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={() => false}
+    renderTable={table => <span>{table.display_columns?.map(column => column.key).join(',')}</span>} />);
+  const market = render(report.sections[0]);
+  assert.match(market, /name,price_krw,display_reason/);
+  assert.match(market, /<details>.*revision/);
+  const economics = render(report.sections[1]);
+  assert.match(economics, /개발 대안 · 미채택/);
+  assert.match(economics, /비용 변동 · 미채택/);
+  assert.match(economics, /\+1억 원/);
+  assert.match(economics, /미산정/);
+  assert.match(economics, /자료 부족/);
+  assert.match(economics, /시공사 이익 아님/);
+});

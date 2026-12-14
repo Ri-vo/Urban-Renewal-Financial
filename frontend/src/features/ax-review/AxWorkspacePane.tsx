@@ -174,21 +174,12 @@ export function AxWorkspacePane({
             badge={workspace.alternativeActive ? '대안 A · 미채택' : '기준안 유지'}
             badgeTone={workspace.alternativeActive ? 'brown' : 'neutral'}
             highlighted={highlightedArtifact === 'comparison'} collapsed={!!collapsed.comparison} onToggle={() => toggle('comparison')}>
-            <div className="ax-table-wrap">
-              <table className="cv-table ax-compact-table ax-comparison-table">
-                <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{workspace.alternativeActive ? '대안 A' : '대안 (미적용)'}</th><th scope="col">증감</th></tr></thead>
-                <tbody>
-                  {workspace.comparisonRows.map(row => (
-                    <tr key={row.label} className={row.strong ? 'is-strong' : undefined}>
-                      <th scope="row">{row.label}</th>
-                      <td>{row.baseline}</td>
-                      <td>{workspace.alternativeActive ? row.alternative : '—'}</td>
-                      <td className={workspace.alternativeActive ? `is-${row.deltaTone}` : undefined}>{workspace.alternativeActive ? row.delta : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ComparisonTable alternativeLabel={workspace.alternativeActive ? '대안 A' : '대안 (미적용)'}
+              rows={workspace.comparisonRows.map(row => ({
+                ...row, alternative: workspace.alternativeActive ? row.alternative : '—',
+                delta: workspace.alternativeActive ? row.delta : '—',
+                deltaTone: workspace.alternativeActive ? row.deltaTone : undefined,
+              }))} />
             {workspace.alternativeActive ? (
               <div className="ax-inset-box ax-scope-card">
                 <div className="cv-head-row">
@@ -288,6 +279,19 @@ export function MarketRange({ items }: { items: { kind: string; label: string; v
     <dl className="ax-market-legend">{items.map(item => <div key={item.kind}><dt>{item.label}</dt>
       <dd className={item.kind === 'assumed' ? 'is-accent' : undefined}>{item.value}</dd></div>)}</dl>
   </div>;
+}
+
+export function ComparisonTable({ rows, alternativeLabel = '대안' }: {
+  alternativeLabel?: string;
+  rows: { label: string; baseline: string; alternative: string; delta: string; strong?: boolean; deltaTone?: string; note?: string }[];
+}) {
+  return <div className="ax-table-wrap"><table className="cv-table ax-compact-table ax-comparison-table">
+    <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{alternativeLabel}</th><th scope="col">증감</th></tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index} className={row.strong ? 'is-strong' : undefined}>
+      <th scope="row">{row.label}{row.note && <div className="cv-small">{row.note}</div>}</th>
+      <td>{row.baseline}</td><td>{row.alternative}</td><td className={row.deltaTone ? 'is-' + row.deltaTone : undefined}>{row.delta}</td>
+    </tr>)}</tbody>
+  </table></div>;
 }
 
 export function ReviewSummary({ findings, checks }: { findings: string[]; checks: string[] }) {

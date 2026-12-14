@@ -10,9 +10,11 @@ interface Props {
   onDiscover?: (prompt: string) => void;
   onReassess?: (site: AxSiteSelection) => void;
   onOpenDemo: () => void;
+  onBrowseCandidates?: () => void;
+  pickedSite?: AxSiteSelection;
 }
 
-export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onDiscover, onReassess, onOpenDemo }: Props) {
+export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onDiscover, onReassess, onOpenDemo, onBrowseCandidates, pickedSite }: Props) {
   const [prompt, setPrompt] = useState('');
   const [selectedSite, setSelectedSite] = useState<AxSiteSelection | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -32,11 +34,19 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [pickerOpen]);
 
+  useEffect(() => {
+    if (pickedSite) {
+      setSelectedSite(pickedSite);
+      setPickerOpen(false);
+      setHint('');
+    }
+  }, [pickedSite]);
+
   const needle = siteQuery.trim().normalize('NFKC').toLowerCase();
   const matches = (site: AxSiteSelection) =>
     !needle || `${site.name} ${site.subtitle}`.normalize('NFKC').toLowerCase().includes(needle);
 
-  const demoMatches = [DEMO_SITE].filter(matches);
+  const demoMatches = [{ ...DEMO_SITE, name: '고척4' }].filter(matches);
   const realMatches = realSites.filter(matches);
 
   function submitReview() {
@@ -90,6 +100,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
       <form className="peak-nl-composer" onSubmit={e => { e.preventDefault(); submitReview(); }}>
         <div className="peak-nl-composer-top" ref={pickerRef}>
           <div className="peak-nl-site-controls">
+            <div className={`peak-nl-site-choice${selectedSite ? ' is-selected' : ''}`}>
             <button
               type="button"
               className={`peak-nl-site-pill${selectedSite ? ' is-selected' : ''}`}
@@ -101,10 +112,10 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
               {selectedSite ? selectedSite.name : '+ 사업지 선택'}
             </button>
             {selectedSite && (
-              <button type="button" className="cv-link-button" onClick={() => setSelectedSite(null)}>
-                선택 해제
-              </button>
+              <button type="button" className="peak-nl-site-clear" aria-label="사업지 선택 해제" disabled={busy}
+                onClick={() => { setSelectedSite(null); setHint(''); }}>×</button>
             )}
+            </div>
           </div>
 
           {pickerOpen && (
@@ -132,6 +143,9 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
               {demoMatches.length === 0 && realMatches.length === 0 && (
                 <p className="peak-nl-site-empty">일치하는 사업지가 없습니다.</p>
               )}
+              {onBrowseCandidates && <button type="button" className="cv-link-button" onClick={() => { setPickerOpen(false); onBrowseCandidates(); }}>
+                후보 탐색에서 선택 ↗
+              </button>}
             </div>
           )}
         </div>

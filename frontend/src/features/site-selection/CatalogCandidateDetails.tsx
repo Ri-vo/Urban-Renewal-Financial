@@ -2,7 +2,7 @@ import { ProjectSpatialFacts } from '../spatial-studio/ProjectSpatialFacts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, type createApiClient } from '../../api';
 import type { MarketLocation } from '../market/geographic-contract';
-import type { ProjectReview, SourceSelection } from '../../contracts';
+import { selectable, type ProjectReview, type SourceSelection } from '../../contracts';
 import type { Source } from './CandidateSelection';
 import type { ReviewEligibility } from './NationwideCatalog';
 import type { AtlasProject, AtlasProjects, CatalogRecord } from './catalog-contract';
@@ -141,6 +141,7 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
 export type ProjectActions = {
   busy: boolean; connectLock?: string; activeSnapshot?: string; activeSiteId?: string; currentReview?: string;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
+  onPickAxSite?: (selection: SourceSelection, name: string) => void;
   onResume?: () => void;
   atlasProjects?: AtlasProjects;
   onLocate?: (project: AtlasProject) => void;
@@ -154,7 +155,7 @@ type RegisteredProject = {
   onEligibility?: (state: ReviewEligibility) => void;
 };
 export function CatalogCandidateDetails({ record, registered, onBack, api, busy, connectLock, activeSnapshot, activeSiteId, currentReview,
-  onSource, onResume, onProjectMarket, atlasProjects, onGeographicMarket, onOpenCandidate, switchBlocked,
+  onSource, onResume, onProjectMarket, atlasProjects, onGeographicMarket, onOpenCandidate, switchBlocked, onPickAxSite,
   children }: ProjectActions & {
   record?: CatalogRecord; registered?: RegisteredProject; onBack: () => void; api: ProjectApi;
   onOpenCandidate?: () => void; switchBlocked?: boolean; children?: ReactNode;
@@ -277,7 +278,16 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       site_id: site.site_id, use_fallback: false, confirm_assumptions: true,
       ...(adoptSupply ? { regional_assumptions: ['total_units'] as ['total_units'] } : {}) }, selected, selected);
   }
-  const reviewButton = project && (isActive
+  const axSource = lookup.source;
+  const axSite = axSource?.records?.[0];
+  const axName = record?.raw_fields['구역명칭'] || registered?.name;
+  const reviewButton = onPickAxSite ? <button type="button" className="primary"
+    disabled={busy || !project || !axSource || !selectable(axSource) || !axSite || !axName}
+    onClick={() => {
+      if (!project || !axSource || !selectable(axSource) || !axSite || !axName) return;
+      onPickAxSite({ source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: axSource.snapshot_id,
+        site_id: axSite.site_id, use_fallback: false, confirm_assumptions: true }, axName);
+    }}>AX 검토하기</button> : project && (isActive
     ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
     : connectLock ? null
     : onOpenCandidate ? <button type="button" className="primary" disabled={busy || switchBlocked} onClick={onOpenCandidate}>사업지 검토</button>
@@ -308,7 +318,7 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
       {project ? <>
         {!isActive && connectLock && <p>{connectLock}</p>}
         {!isActive && !connectLock && onOpenCandidate && switchBlocked && !busy && <p>사업수지에서 편집 중인 값을 적용하거나 되돌린 뒤 다시 시도하세요.</p>}
-        {!isActive && !connectLock && !onOpenCandidate && <CvModal open={confirmOpen} onClose={() => setConfirmOpen(false)}
+        {!onPickAxSite && !isActive && !connectLock && !onOpenCandidate && <CvModal open={confirmOpen} onClose={() => setConfirmOpen(false)}
           title={currentReview ? '이 사업지로 검토를 바꿀까요?' : '이 사업지로 검토를 시작할까요?'} className="atlas-start-confirm">
           <p>검토는 기록된 사업지 자료와 카탈로그에 있는 범위 안에서 진행합니다. 자료에 없는 값은 자료 확인·물량 편집 단계에서 직접 입력하며, 입력한 값은 가정으로 표시됩니다.</p>
           {currentReview && <p className="cv-tech">현재 검토({currentReview})는 이 사업지 검토로 바뀝니다. 보관하지 않은 검토는 이 탭에만 남습니다.</p>}

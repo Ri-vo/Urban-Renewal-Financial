@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
-import type { Comparison, ReviewRequest, Session } from '../../contracts';
+import type { Comparison, ReviewRequest, Session, SourceSelection } from '../../contracts';
 import { reviewState } from '../../state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, setAsideProposalRuns, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
@@ -41,6 +41,7 @@ export interface ReviewWorkspaceProps {
   independent?: boolean;
   onOpenIndependent?: () => void;
   onOpenCandidate?: () => void;
+  onPickAxSite?: (selection: SourceSelection, name: string) => void;
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
@@ -105,6 +106,9 @@ const decisionTone: Record<string, string> = { '관리 사업 연결': 'cv-b-bro
 export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWorkspaceProps> }) {
   const { page, navigate, navigateAxReview, management, originProposalId } = useWorkspace();
   const homeTab: 'start' | 'existing' = page === 'proposals' ? 'existing' : 'start';
+  const [pickingAxSite, setPickingAxSite] = useState(false);
+  const [pickedAxSite, setPickedAxSite] = useState<{ site: AxSiteSelection; selection: SourceSelection }>();
+  useEffect(() => { if (page !== 'atlas') setPickingAxSite(false); }, [page]);
   const [reviewStatus, setReviewStatus] = useState<ReviewStatus | null>(null);
   const [proposalFilter, setProposalFilter] = useState<ProposalFilter>('active');
   const [addOpen, setAddOpen] = useState(false);
@@ -332,6 +336,12 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   function startNaturalReview(site: AxSiteSelection | null, prompt: string) {
     if (site?.isDemo) { navigateAxReview(startDemoAxReview(prompt)); return; }
     if (!site) return;
+    if (pickedAxSite?.site.id === site.id) {
+      const bound = pickedAxSite.selection;
+      navigateAxReview(startAxReview(site, prompt, `${site.id}:${bound.source_snapshot}`,
+        async () => ({ siteId: bound.site_id, snapshot: bound.source_snapshot, selection: bound, catalogId: bound.catalog_id })));
+      return;
+    }
     const project = management.projects.find(item => site.id === `mgmt-${item.id}`);
     if (project) {
       navigateAxReview(startAxReview(site, prompt, `${site.id}:${project.baselineVersion}`,
@@ -364,7 +374,9 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       {homeTab === 'start' ? <NlHomeComposer
         headingRef={homeHeading}
         busy={busy}
-        realSites={realHomeSites}
+        realSites={pickedAxSite ? [...realHomeSites, pickedAxSite.site] : realHomeSites}
+        pickedSite={pickedAxSite?.site}
+        onBrowseCandidates={() => { setPickingAxSite(true); navigate('atlas'); }}
         onStartReview={startNaturalReview}
         onDiscover={message => navigateAxReview(startGlobalAxReview(null, message, { message }))}
         onReassess={site => {
@@ -558,6 +570,11 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       liveReview={liveReviews.current.get(reviewId)}
       retainLiveReview={live => liveReviews.current.set(reviewId, live)}
       onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
+      onPickAxSite={pickingAxSite && page === 'atlas' ? (selection, name) => {
+        setPickedAxSite({ site: { id: `atlas-${selection.catalog_id}-${selection.site_id}`, name, subtitle: '후보 탐색', isDemo: false }, selection });
+        setPickingAxSite(false);
+        navigate('home');
+      } : undefined}
       proposalId={activeId} memoRevision={memoRevision} caseLabel={active?.display_name} manualCase={active?.entry_origin === 'manual_proposal'}
       // A saved proposal already owns its review; capturing it again would register a duplicate and move the live session.
       onCapture={active ? undefined : capture} onBusyChange={setBusy} onUnappliedChange={setUnapplied} onReviewStatus={setReviewStatus} />

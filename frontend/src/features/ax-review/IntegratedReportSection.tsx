@@ -65,7 +65,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => item.rows.length && (
+  const details = tables.filter(item => item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
@@ -236,7 +236,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             display_status: row.display_status === '자료 확보' ? '확인' : row.display_status === '자료 부족 또는 미산정' ? '미확인' : row.display_status,
           };
         }),
-      } : item.id === 'market_transactions' ? { ...item, title: item.title.replace(/\s*\(일부 조회 결과\)/g, '') } : item, true)}</div>)}
+      } : item, true)}</div>)}
     </details>}
   </>;
 }

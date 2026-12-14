@@ -63,7 +63,7 @@ export function AxConversationPane({
           <h2>검토 대화</h2>
           <span className="cv-small">
             {state.kind === 'demo'
-              ? 'UX 시연 예시 · 고정 상태'
+              ? '시연 예시'
               : state.site
                 ? `${state.site.name}`
                 : '사업 검토'}
@@ -91,7 +91,7 @@ export function AxConversationPane({
       <div className="ax-conv-footer">
         {state.kind === 'demo' ? (
           <div className="ax-followup-row" role="group" aria-label="시연 상태 전환">
-            <span className="ax-followup-label">시연 상태 전환 (고정 예시)</span>
+            <span className="ax-followup-label">시연 기능</span>
             <div className="ax-followup-chips">
               {DEMO_ACTIONS.map(action => (
                 <button

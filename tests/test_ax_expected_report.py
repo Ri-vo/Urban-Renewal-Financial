@@ -3,7 +3,7 @@ from copy import deepcopy
 from decimal import Decimal, ROUND_HALF_UP
 
 from domain.quantity import c1_engine
-from services.ax.expected_development import complete_expected_plan
+from services.ax.expected_development import complete_expected_plan, expected_ratio_references
 from services.ax.expected_finance import expected_finance, financing_rate
 from services.x1_consumer import session
 from services.x1_consumer.finance_input import sync_construction_semantic_scope
@@ -105,3 +105,47 @@ def test_gfa_without_site_and_residual_preserve_explicit_zero():
     assert values['member_units'] == 620
     assert values['rental_units'] == 0
     assert details['total_gfa']['sample_count'] == 3
+
+
+def test_expected_zoning_ceiling_without_site_area_is_reference_only():
+    request = untimed()
+    request['plan']['areas'] = {}
+    request['plan']['construction_basis_area_m2'] = None
+    request['plan']['reference_date'] = '2026-12-01'
+    source = dict(project_review=dict(catalog_id='catalog:edition:1',
+                  basic_information=dict(fields={'시도': '경기도'})))
+    spatial = dict(catalog_id='catalog:edition:1', catalog_edition='catalog:edition',
+                   zoning=dict(state='ok', coverage='full', scope='reference_point',
+                               dataset_edition='fixture', observed_at='2026-12-01T00:00:00+00:00',
+                               classifications=['제2종일반주거지역']))
+    rows = [dict(law_id='L02', article_id=article, method='direct', topic='development_scale',
+                 version_id='fixture', retained_sha256='a' * 64,
+                 text='4. 제2종일반주거지역 : ' + value)
+            for article, value in (('84', '60퍼센트 이하'), ('85', '100퍼센트 이상 250퍼센트 이하'))]
+    legal = dict(reference_date='2026-12-01', evidence=rows)
+    original = deepcopy(request)
+    refs = expected_ratio_references(source, request, spatial, legal, [], {}, None)
+    assert refs['far_percent']['value'] == '250'
+    assert refs['bcr_percent']['value'] == '60'
+    assert refs['far_percent']['basis'] == 'national_decree_upper_bound'
+    assert not refs['far_percent']['applied']
+    assert request == original
+    spatial['zoning']['state'] = 'partial'
+    assert not expected_ratio_references(source, request, spatial, legal, [], {}, None)
+
+
+def test_expected_financing_recomputes_interest_without_discarding_fees():
+    base = untimed()
+    request, meta, result = expected_finance(base, {}, {}, None)
+    month = request['finance']['schedule'][0]['month']
+    request['finance']['schedule'][0]['fees_paid'] = dict(
+        value=12345, unit='KRW', status='assumed', as_of=request['plan']['reference_date'],
+        source_ref='user-fee', note='user fee')
+    for row in request['finance']['schedule']:
+        row['interest_paid'] = None
+    rebuilt, meta, result = expected_finance(request, {}, {}, None)
+    assert rebuilt['finance']['schedule'][0]['month'] == month
+    assert rebuilt['finance']['schedule'][0]['fees_paid']['value'] == 12345
+    assert rebuilt['finance']['schedule'][0]['fees_paid']['source_ref'] == 'user-fee'
+    assert meta['financing']['supplied_fees_krw'] == 12345
+    assert result['status'] == 'calculated'

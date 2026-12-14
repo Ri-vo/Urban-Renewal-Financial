@@ -856,16 +856,56 @@ def test_bind_simple_fixed_deduplicates_keys_covered_by_fixed_values():
     assert bound['fixed_values'] == {'construction_duration': 42}
 
 
-def test_verify_conditions_accepts_two_sided_schedule_shift_range():
-    quote = '분양 시기를 3개월 앞당기거나 최대 3개월 지연하는 범위'
+@pytest.mark.parametrize('quote, lower, upper', [
+    ('분양 시기를 3개월 앞당기거나 최대 3개월 지연하는 범위', '-3', '3'),
+    ('분양 시기를 2개월 앞당기거나 5개월 지연하는 범위', '-2', '5'),
+    ('분양 시기를 5개월 지연하거나 2개월 앞당기는 범위', '-2', '5'),
+    ('sale schedule: delay 5 months or advance 2 months', '-2', '5'),
+])
+def test_verify_conditions_accepts_two_sided_schedule_shift_range(quote, lower, upper):
     intent = {
         'path': 'diagnose',
         'economic_search': {
-            'variables': {'sale_shift_months': {'lower': '-3', 'upper': '3', 'step': '1'}},
+            'variables': {'sale_shift_months': {'lower': lower, 'upper': upper, 'step': '1'}},
             'objective': {'field': 'maximum_cash_deficit', 'direction': 'min'},
         },
     }
     assert query._verify_conditions(intent, [quote], [quote]) is None
+    if lower != '-' + upper:
+        spec = intent['economic_search']['variables']['sale_shift_months']
+        spec.update(lower='-' + upper, upper=lower[1:])
+        with pytest.raises(SessionError):
+            query._verify_conditions(intent, [quote], [quote])
+
+
+def test_cohort_project_type_requires_filter_not_excluded_name():
+    selector = '성남산성구역 재개발'
+    exclusion = selector + '은 제외'
+    intent = {
+        'path': 'comparables', 'purposes': ['construction_cost'],
+        'cohort_filters': {'exclude_samples': [selector], 'project_type': 'redevelopment'},
+    }
+    raw = route_resp('routable', intent)
+    with pytest.raises(SessionError):
+        query._validate_route(raw, {'source_quotes': [exclusion]}, [exclusion], exclusion, set())
+    for project_type, label in [('redevelopment', '재개발'), ('reconstruction', '재건축')]:
+        valid = dict(intent, cohort_filters=dict(intent['cohort_filters'], project_type=project_type))
+        conditions = [label + ' 사업만', exclusion]
+        message = ' '.join(conditions)
+        result = query._validate_route(route_resp('routable', valid), {'source_quotes': [message]},
+                                       conditions, message, set())
+        assert result['disposition'] == 'routable'
+        assert result['intent']['cohort_filters']['project_type'] == project_type
+    # Explicit structured input does not require natural-language filter quotes.
+    assert query.structured_route(intent, {}, [], '', set())['disposition'] == 'routable'
+
+
+@pytest.mark.parametrize('floor, expected', [('8층', '8'), (' 8 층 ', '8'), ('8', '8')])
+def test_route_normalizes_numeric_floor_suffix(floor, expected):
+    intent = {'path': 'diagnose', 'housing_type': '74A', 'floor': floor, 'sale_price_krw': '950000000'}
+    result = query._validate_route(route_resp('routable', intent), {}, [], '', set())
+    assert result['disposition'] == 'routable'
+    assert result['intent']['floor'] == expected
 
 
 def test_route_task_retries_once_on_recoverable_validation_error_but_not_unsupported(monkeypatch):

@@ -118,6 +118,13 @@ export function HousingTypesTable({
               {expandedCols ? '기본 열만 보기' : '공용·공급·계약면적 펼치기'}
             </button>
           )}
+          {hasProducts && (
+            <button type="button" className="cv-link-button" disabled={locked}
+              title="주택형별 입력과 연결된 가격 행을 해제하고 일반분양 총세대수를 수정합니다. 적용 전에는 저장되지 않습니다."
+              onClick={() => onProductsChange([])}>
+              총세대수로 입력
+            </button>
+          )}
           <button type="button" className="cv-link-button" disabled={locked} onClick={addRow}>
             + 주택형 추가
           </button>

@@ -1,3 +1,4 @@
+import { numeric } from './report-presentation';
 import type { AxChart } from './live-contract';
 
 const labels: Record<string, string> = {
@@ -25,7 +26,7 @@ export function AxReportChart({ chart }: { chart: AxChart }) {
     typeof x === 'string' && /^\d{4}-\d{2}$/.test(x));
   const date = chart.x_unit === 'date' || calendarMonth;
   const points = chart.points.map(point => ({
-    point, x: date ? Date.parse(String(point.x)) : Number(point.x), y: Number(point.y),
+    point, x: date ? Date.parse(String(point.x)) : numeric(point.x) ?? NaN, y: numeric(point.y) ?? NaN,
   })).filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
   if (!points.length) return null;
   if (chart.kind === 'line') points.sort((first, second) => first.x - second.x);

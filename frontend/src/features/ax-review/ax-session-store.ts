@@ -3,6 +3,7 @@ import type { Session } from '../../contracts';
 import { createDemoReviewState } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
 import type { AxExecution, AxGlobalQuery, AxQuery, AxTable, AxTask } from './live-contract';
+import { reviewSummary } from './report-presentation';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
 
@@ -161,8 +162,15 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     }
     const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
       task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
+    const integratedTask = newTasks.some(task => task.path === 'review' && !task.presentation_only &&
+      (task.status === 'supported' || task.status === 'partial'));
+    const summary = integratedTask && execution.review && !Object.values(execution.review.section_updates ?? {})
+      .some(section => section.stale) ? reviewSummary(execution.review.report) : undefined;
+    const highlights = summary?.findings.slice(0, 2);
+    const followUp = summary?.checks[0];
     const response: AxConversationTurn = {
-      ...turn('peak', statusLabels[execution.status]),
+      ...turn('peak', [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ')),
+      ...(followUp ? { boundaryNote: '우선 확인 · ' + followUp } : {}),
       progress: newTasks.map(task => ({ label: task.query,
         status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
         note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),

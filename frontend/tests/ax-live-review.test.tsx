@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
-import { axExecutionSchema } from '../src/features/ax-review/live-contract';
+import { IntegratedReportSection } from '../src/features/ax-review/IntegratedReportSection';
+import { indicator } from '../src/features/ax-review/report-presentation';
+import { reportSchema, axExecutionSchema } from '../src/features/ax-review/live-contract';
 
 const originalFetch = globalThis.fetch;
 let axFetch = originalFetch;
@@ -248,4 +250,39 @@ test('document workspace renders and copies draft metadata, evidence and values'
     else Reflect.deleteProperty(globalThis, 'navigator');
     if (renderer) await act(async () => renderer!.unmount());
   }
+});
+
+
+test('integrated presentation preserves missing indicators, zero values and source sample metadata', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [],
+    sections: [
+      { id: 'profile', title: '사업 규모 및 현황', table_ids: ['project_profile'] },
+      { id: 'market', title: '분양시장', table_ids: ['market_transactions'] },
+    ],
+    tables: [
+      { id: 'project_profile', title: '사업지', rows: [{ field: 'project_name', value: '검토 사업지' }] },
+      { id: 'current_economics', title: '사업수지', rows: [
+        { metric: 'maximum_cash_deficit', value: '0', unit: 'KRW', status: 'supported' },
+      ] },
+      { id: 'market_transactions', title: '실거래 사례', period: ['2026-01-01', '2026-12-01'],
+        sample: { transaction_weighted_krw_per_exclusive_m2: { q1: 500, median: 600, q3: 900 }, transaction_count: 277 },
+        rows: Array.from({ length: 8 }, (_, index) => ({ price_krw: index })),
+      },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={id => id === 'economics'}
+    renderTable={table => <span>{table.rows.length}행</span>} />);
+  assert.match(render(report.sections[0]), /검토 사업지/);
+  assert.match(render(report.sections[0]), /0원/);
+  assert.match(render(report.sections[0]), /미산정/);
+  assert.match(render(report.sections[0]), /재확인 필요/);
+  const market = render(report.sections[1]);
+  assert.match(market, /277건/);
+  assert.match(market, /left:30%/);
+  assert.match(market, /5행/);
+  assert.match(market, /<details>.*8행/);
+  assert.equal(indicator('표시', { value: 0, unit: 'KRW', status: 'not_applicable' }).value, '해당 없음');
+  assert.equal(indicator('표시', { value: '3.25', unit: 'annual_percent', status: 'reference_only' }).value, '3.25% · 참고');
 });

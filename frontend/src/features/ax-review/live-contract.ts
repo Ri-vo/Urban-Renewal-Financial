@@ -25,6 +25,10 @@ export const tableSchema = z.object({
   id: z.string(), title: z.string(), rows: z.array(row),
   display_columns: z.array(z.object({ key: z.string(), label: z.string() })).optional(),
   note: z.string().optional(), display_status: z.string().optional(), display_reason: z.string().optional(),
+  sample: row.nullish(), period: z.union([row, z.array(z.string())]).nullish(),
+  sample_count: z.number().nullish(), p50_krw_m2: decimal.nullish(),
+  reference_date: z.string().nullish(), calculation_note: z.string().nullish(),
+  total_check_count: z.number().nullish(), sources: z.union([row, z.array(z.unknown())]).nullish(),
   approval: approvalSchema.optional(),
 });
 export const reportSchema = z.object({

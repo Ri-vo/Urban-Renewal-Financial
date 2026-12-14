@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
+import { IntegratedReportSection } from './IntegratedReportSection';
+import { cellUnits, displayNumber, numeric } from './report-presentation';
 import { ArtifactBlock } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
@@ -41,22 +43,25 @@ function safeLink(value: unknown) {
   } catch { /* Plain source references are displayed as text. */ }
 }
 
-function ReportTable({ table, selectRow }: { table: AxTable; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
+function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: boolean; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
   const columns = table.display_columns ?? [];
-  return <div className="ax-inset-box">
+  return <div className={compact ? undefined : "ax-inset-box"}>
     <h4>{table.title}</h4>
     {(table.display_status || table.display_reason) && <p className="cv-small">
       {[table.display_status, table.display_reason].filter(Boolean).join(' · ')}
     </p>}
     {table.note && <p className="cv-small">{table.note}</p>}
-    {table.rows.length > 0 && columns.length > 0 ? <div className="ax-live-table">
-      <table className="cv-table">
+    {table.rows.length > 0 && columns.length > 0 ? <div className="ax-live-table ax-table-wrap">
+      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '')}>
         <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
           {selectRow && <td>{selectRow(row)}</td>}
           {columns.map(({ key }) => {
             const link = key === 'source_url' ? safeLink(row[key]) : undefined;
-            return <td key={key}>{link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatValue(row[key])}</td>;
+            const comparison = key === 'baseline' || key === 'alternative' || key === 'delta';
+            const unit = comparison ? (row.unit === 'KRW' ? 'KRW_100M' : row.unit) : key === 'value' ? row.unit : cellUnits[key];
+            const formatted = displayNumber(row[key], unit, key === 'value' ? row.metric ?? row.field : key);
+            return <td key={key}>{link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatted ?? formatValue(row[key])}</td>;
           })}
         </tr>)}</tbody>
       </table>
@@ -162,6 +167,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const question = questions[0];
   const baseline = balancePeriodsSchema.safeParse(review?.snapshot.sections.economics?.periods);
   const candidate = balancePeriodsSchema.safeParse(review?.snapshot.sections.candidate_economics?.periods);
+  const integrated = !selected && !!report && report.sections.length === 8 && !report.selection;
+  const sectionStale = (section: string) => !!(state?.stale || updates?.[section]?.stale);
   const hasWorkspace = !!report || !!standalone.length;
   useEffect(() => {
     if (!highlight || mode === 'closed') return;
@@ -205,6 +212,28 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       await navigator.clipboard.writeText(lines.join('\n'));
       setCopyStatus('보고서를 복사했습니다.');
     } catch { setCopyStatus('보고서를 복사할 수 없습니다.'); }
+  }
+
+  function sectionCharts(section: AxReport['sections'][number]) {
+    if (!report) return null;
+    const hasCashFlow = baseline.success && baseline.data.length > 0;
+    const cashFlowHere = integrated ? section.id === 'risk' : section.table_ids.includes('current_economics') &&
+      (!selected || report.charts.some(chart => chart.table_id === 'current_economics'));
+    const charts = report.charts.filter(chart => {
+      if (integrated && chart.table_id === 'current_economics') return cashFlowHere && !hasCashFlow;
+      if (!section.table_ids.includes(chart.table_id)) return false;
+      if (!integrated || chart.table_id !== 'macro_reference') return true;
+      return new Set(chart.points.filter(point => numeric(point.y) !== undefined).map(point => point.x)).size > 1;
+    });
+    return <>
+      {charts.map(chart => <AxReportChart chart={chart} key={chart.id} />)}
+      {cashFlowHere && hasCashFlow && <div className="ax-cashflow-embed">
+        {integrated && sectionStale('economics') && <p className="cv-small">현금흐름 재확인 필요</p>}
+        <CashFlowChart periods={baseline.data} label={state?.appliedContext ? '적용한 대안의 현재 조건' : '기준안'}
+          reference={(integrated || section.table_ids.includes('candidate_economics')) && candidate.success && candidate.data.length
+            ? { label: '미채택 개발 대안', periods: candidate.data } : undefined} />
+      </div>}
+    </>;
   }
 
   const layout = hasWorkspace ? mode : 'closed';
@@ -257,18 +286,17 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
         {copyStatus && <span role="status" className="cv-small">{copyStatus}</span>}
         <div className="ax-ws-scroll" ref={scroll}><div className="ax-ws-stream">
           {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
-          {report?.sections.map(section => <ArtifactBlock key={section.id} id={section.id} title={section.title}
+          {report?.sections.map(section => <ArtifactBlock key={section.id} id={section.id} title={integrated && section.id === 'summary' ? '검토 요약 및 후속 확인' : section.title}
             badge={state.stale || updates?.[section.id]?.stale ? '이전 결과 · 재확인 필요' : undefined}
             badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
             onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
-            {report.tables.filter(table => section.table_ids.includes(table.id)).map(table => <ReportTable table={table} key={table.id} />)}
-            {report.charts.filter(chart => section.table_ids.includes(chart.table_id)).map(chart =>
-              <AxReportChart chart={chart} key={chart.id} />)}
-            {section.table_ids.includes('current_economics') &&
-              (!selected || report.charts.some(chart => chart.table_id === 'current_economics')) &&
-              baseline.success && baseline.data.length > 0 && <CashFlowChart periods={baseline.data} label={state.appliedContext ? '적용한 대안의 현재 조건' : '기준안'}
-                reference={section.table_ids.includes('candidate_economics') && candidate.success && candidate.data.length
-                  ? { label: '미채택 개발 대안', periods: candidate.data } : undefined} />}
+            {integrated ? <IntegratedReportSection report={report} section={section} stale={sectionStale}
+              renderTable={(table, compact) => <ReportTable table={table} compact={compact} />}>
+              {sectionCharts(section)}
+            </IntegratedReportSection> : <>
+              {report.tables.filter(table => section.table_ids.includes(table.id)).map(table => <ReportTable table={table} key={table.id} />)}
+              {sectionCharts(section)}
+            </>}
           </ArtifactBlock>)}
           {standalone.filter(item => !selected || !item.prior).map(item => {
             const task = execution?.results.find(result => item.id === execution.operation_id + '-' + result.query_id);

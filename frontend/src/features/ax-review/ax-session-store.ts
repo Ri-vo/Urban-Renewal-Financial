@@ -1,6 +1,6 @@
 import { ApiError, createApiClient } from '../../api';
 import type { Session } from '../../contracts';
-import { createDemoReviewState } from './demo-fixtures';
+import { createDemoReviewState, integratedReviewPrompt } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
 import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxTable, AxTask } from './live-contract';
 import { reviewSummary } from './report-presentation';
@@ -154,9 +154,12 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     }
     next = { ...next, session };
     const context_ref = recover ? undefined : next.execution?.context_ref;
-    const query: AxQuery = message.trim()
+    // The unchanged first-party preset already has a known executor.
+    // Modified requests and clarification answers must still use natural-language routing.
+    const isReviewPreset = !answerTo && message.trim() === integratedReviewPrompt(state.site?.name);
+    const query: AxQuery = message.trim() && !isReviewPreset
       ? { message, ...(context_ref ? { context_ref } : {}), ...(answerTo ? { answer_to: answerTo } : {}) }
-      : { tasks: [{ query: '사업지 통합 사전검토', depends_on: [], intent: { path: 'review' } }], ...(context_ref ? { context_ref } : {}) };
+      : { tasks: [{ query: message.trim() || '사업지 통합 사전검토', depends_on: [], intent: { path: 'review' } }], ...(context_ref ? { context_ref } : {}) };
     const execution = await api.executeAx(session, query);
     if (recover && !execution.review) {
       publish({ ...next, stale: true, busy: false, problem: '새 보고서를 생성하지 못했습니다. 이전 결과를 유지했습니다.' });

@@ -401,3 +401,39 @@ test('interpretation renders in integrated summary, respects stale state, and pr
   assert.doesNotMatch(fallback, /기준안 일반분양 수입이 확보되었으나/);
   assert.match(fallback, /주요 검토 결과|현재 확인된 검토 수치/);
 });
+
+
+test('unchanged integrated review preset uses the structured executor; edits and clarification stay natural-language', async () => {
+  const requests: Record<string, unknown>[] = [];
+  try {
+    axFetch = async (path, options) => {
+      if (String(path).endsWith('/execute')) {
+        const request = JSON.parse(String(options?.body));
+        requests.push(request);
+        return Response.json(result(request.operation_id));
+      }
+      return Response.json(session);
+    };
+    const store = await import('../src/features/ax-review/ax-session-store');
+    const { integratedReviewPrompt } = await import('../src/features/ax-review/demo-fixtures');
+    const prompt = integratedReviewPrompt('후암1');
+    const id = store.startAxReview({ id: 'preset-review', name: '후암1', subtitle: '', isDemo: false },
+      prompt, 'preset-review', async () => ({
+        siteId: session.view.mapping.site_id, snapshot: session.view.snapshot_id, existing: session,
+      }));
+    await store.executeAxTurn(id, prompt);
+    assert.deepEqual(requests[0].tasks, [{ query: prompt, depends_on: [], intent: { path: 'review' } }]);
+    assert.equal(requests[0].message, undefined);
+    assert.equal(store.liveAxReview(id)?.turns[0].text, prompt);
+    const edited = prompt + ' 공사비를 10% 높여서 비교해 줘.';
+    await store.executeAxTurn(id, edited);
+    assert.equal(requests[1].message, edited);
+    assert.equal(requests[1].tasks, undefined);
+    await store.executeAxTurn(id, prompt, 'q1');
+    assert.equal(requests[2].message, prompt);
+    assert.equal(requests[2].answer_to, 'q1');
+    assert.equal(requests[2].tasks, undefined);
+  } finally {
+    axFetch = originalFetch;
+  }
+});

@@ -15,11 +15,13 @@ export const DEMO_SITE: AxSiteSelection = {
   isDemo: true,
 };
 
+export const integratedReviewPrompt = (siteName?: string) =>
+  `${siteName ?? '예시 사업지'}의 사업 개요, 최근 도급 사례와 분양시장, 수주 조건을 사전검토해 줘.`;
+
 export const SUGGESTED_HOME_REQUESTS: { label: string; promptForSite: (siteName?: string) => string }[] = [
   {
     label: '수주 사전검토',
-    promptForSite: siteName =>
-      `${siteName ?? '예시 사업지'}의 사업 개요, 최근 도급 사례와 분양시장, 수주 조건을 사전검토해 줘.`,
+    promptForSite: integratedReviewPrompt,
   },
   {
     label: '유사 도급 사례 비교',

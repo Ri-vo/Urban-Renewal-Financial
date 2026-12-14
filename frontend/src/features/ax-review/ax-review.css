@@ -1132,3 +1132,25 @@
 .peak-app .ax-risk-subsection { margin-top: 24px; }
 .peak-app .ax-risk-subsection > h4,
 .peak-app .ax-risk-subsection > div > h4 { margin-top: 0; }
+
+/* AX workspace header actions */
+.peak-app .ax-ws-controls .ax-ws-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.peak-app .ax-ws-controls .ax-ws-icon-btn:hover {
+  background: var(--line);
+}
+.peak-app .ax-ws-controls .ax-ws-icon-btn:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

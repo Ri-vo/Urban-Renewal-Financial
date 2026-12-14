@@ -4,10 +4,10 @@ import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
 import { cellUnits, comparisonNumber, displayNumber, humanToken, indicator, numeric, reportPrimaryColumns } from './report-presentation';
-import { ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
+import { AxWorkspaceControls, ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
-import { AxReportChart, chartValue, chartScope, unitLabel } from './AxReportChart';
+import { AxReportChart } from './AxReportChart';
 import { balancePeriodsSchema, type AxReport, type AxTable } from './live-contract';
 import type { AxWorkspaceMode } from './types';
 
@@ -226,7 +226,6 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const [mode, setMode] = useState<AxWorkspaceMode>('split');
   const [highlight, setHighlight] = useState<string>();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
-  const [copyStatus, setCopyStatus] = useState('');
   const scroll = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -280,34 +279,6 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     setMode(current => current === 'closed' ? 'split' : current);
     setCollapsed(current => ({ ...current, [section]: false }));
     setHighlight(section);
-  }
-
-  async function copyReport() {
-    if (!report) return;
-    const lines = [report.title];
-    for (const section of report.sections) {
-      lines.push('', section.title);
-      if (sectionStale(section.id) || (section.id === 'summary' && (reportHasStale || integratedInterpretation?.stale)))
-        lines.push('이전 결과 · 재확인 필요');
-      if (section.id === 'summary' && integratedInterpretation) {
-        lines.push(integratedInterpretation.conclusion.text);
-        for (const [label, items] of [['주요 시사점', integratedInterpretation.insights],
-          ['주요 리스크·한계', integratedInterpretation.risks], ['우선 확인', integratedInterpretation.follow_up]] as const) {
-          if (items.length) lines.push(label, ...items.map(item => '- ' + item.text));
-        }
-      }
-      for (const chart of report.charts.filter(item => section.table_ids.includes(item.table_id))) {
-        lines.push(chart.title, [chartScope(chart), unitLabel(chart.x_unit), unitLabel(chart.y_unit)].filter(Boolean).join(' · '));
-        for (const point of chart.points) lines.push([point.x, chartValue(point.y)].join('\t'));
-      }
-      for (const table of report.tables.filter(item => section.table_ids.includes(item.id))) {
-        lines.push(...tableText(table));
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      setCopyStatus('보고서를 복사했습니다.');
-    } catch { setCopyStatus('보고서를 복사할 수 없습니다.'); }
   }
 
   function sectionCharts(section: AxReport['sections'][number]) {
@@ -368,20 +339,13 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       {hasWorkspace && <section className="ax-ws-pane" aria-label="검토 작업 공간" hidden={mode === 'closed'}>
         <div className="ax-pane-head">
           <h2>검토 결과</h2>
-          <div className="ax-ws-controls">
-            <button type="button" className="peak-button ax-chip-btn" onClick={() => setMode(mode === 'expanded' ? 'split' : 'expanded')}>
-              {mode === 'expanded' ? '← 대화 함께 보기' : '넓게 보기'}
-            </button>
-            <button type="button" className="peak-button ax-chip-btn" onClick={() => setMode('closed')}>접기</button>
-          </div>
+          <AxWorkspaceControls mode={mode} onToggleExpand={() => setMode(mode === 'expanded' ? 'split' : 'expanded')} onCollapse={() => setMode('closed')} />
         </div>
         {report && <div className="ax-ws-toc-bar">
           <nav className="ax-ws-toc" aria-label="산출물 섹션 목차">{report.sections.map(section =>
             <button className="peak-button ax-chip-btn" type="button" key={section.id} onClick={() => focus(section.id)}>{section.title}</button>
           )}</nav>
-          <button className="peak-button ax-chip-btn" type="button" onClick={() => void copyReport()}>보고서 복사</button>
         </div>}
-        {copyStatus && <span role="status" className="cv-small">{copyStatus}</span>}
         <div className="ax-ws-scroll" ref={scroll}><div className="ax-ws-stream">
           {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
           {report?.sections.map(section => {

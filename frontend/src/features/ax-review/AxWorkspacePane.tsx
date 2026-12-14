@@ -27,6 +27,23 @@ const TOC_ITEMS: { id: AxArtifactId; label: string }[] = [
   { id: 'summary', label: '검토 요약' },
 ];
 
+export function AxWorkspaceControls({ mode, onToggleExpand, onCollapse }: Pick<Props, 'mode' | 'onToggleExpand' | 'onCollapse'>) {
+  const expanded = mode === 'expanded';
+  const label = expanded ? '대화 함께 보기' : '넓게 보기';
+  return <div className="ax-ws-controls">
+    <button type="button" className="ax-ws-icon-btn" onClick={onToggleExpand} title={label} aria-label={label} aria-pressed={expanded}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        {expanded ? <path d="M4 9h5V4M20 15h-5v5M9 9 4 4m11 11 5 5" /> : <path d="M9 4H4v5m11 11h5v-5M4 4l6 6m10 10-6-6" />}
+      </svg>
+    </button>
+    <button type="button" className="ax-ws-icon-btn" onClick={onCollapse} title="접기" aria-label="접기">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16m-6-11 3 3-3 3" />
+      </svg>
+    </button>
+  </div>;
+}
+
 export function AxWorkspacePane({
   workspace,
   mode,
@@ -64,14 +81,7 @@ export function AxWorkspacePane({
           <h2>검토 결과</h2>
           <span className="cv-small">대화와 연동되는 작업 공간</span>
         </div>
-        <div className="ax-ws-controls">
-          <button type="button" className="peak-button ax-chip-btn" onClick={onToggleExpand}>
-            {mode === 'expanded' ? '← 대화 함께 보기' : '넓게 보기'}
-          </button>
-          <button type="button" className="peak-button ax-chip-btn" onClick={onCollapse}>
-            접기
-          </button>
-        </div>
+        <AxWorkspaceControls mode={mode} onToggleExpand={onToggleExpand} onCollapse={onCollapse} />
       </div>
 
       <div className="ax-ws-toc-bar">

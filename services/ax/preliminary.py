@@ -10,6 +10,8 @@ from services.review_ui.project_review import (
     initialize_development_plan, initialize_project_finance, regional_planned_allocations,
 )
 from services.review_ui.legal_retrieval import retrieve as retrieve_legal
+from services.review_ui.atlas_parcels import InventoryUnavailable
+from services.review_ui.project_spatial_evidence import project_spatial_evidence
 from services.x1_consumer import session
 from services.x1_consumer.finance_input import reason as semantic_reason
 from services.x1_consumer.finance_input import unsupported_totals, sync_construction_semantic_scope
@@ -17,7 +19,8 @@ from services.data_adapter.service import digest
 from services.review_ui.construction_benchmarks import build_cost_adoption_request, recommend_for_session
 from services.x1_consumer.sessions import SessionError
 
-from .comparables import PURPOSES, collect, scale_evidence
+from .comparables import (PURPOSES, benchmark_cohort, collect, expected_construction_recommendation,
+                          reference, scale_evidence)
 from .cohort_reselection import select_for_view
 from .expected_finance import expected_finance
 from .expected_development import (
@@ -65,27 +68,76 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
     product = results.get('construction_cost') or {}
     cost = product.get('evidence') or {}
     source = view.get('source') or {}
+    missing_benchmark_total = (cost.get('classification') in ('supported_benchmark', 'reference_only')
+                               and cost.get('unit_rate_p50_krw_m2') is not None
+                               and cost.get('area_basis') == 'total_gfa_m2')
+    proxy_needed = (cost.get('classification') == 'insufficient_data'
+                    and cost.get('normalized_scope') == 'residential_improvement')
     if (not (source.get('project_review') or {}).get('identity_conflict')
-            and cost.get('classification') in ('supported_benchmark', 'reference_only')
             and cost.get('total_construction_cost_krw') is None
-            and cost.get('unit_rate_p50_krw_m2') is not None
-            and cost.get('area_basis') == 'total_gfa_m2'):
-        inputs = product['inputs_used']
-        request = deepcopy(view['request'])
-        plan = request['plan']
-        if plan.get('total_units') is None and inputs.get('households'):
-            plan['total_units'] = inputs['households']
-            plan['evidence_status'] = 'assumed'
-        scale = scale_evidence(inputs, plan['reference_date'], expected_report=True)
-        details = complete_expected_plan(source, request, scale.get('gfa_per_household_m2'), scale)
-        gfa = c1_engine.calculate(request['plan'])['values']['total_gfa_m2']
-        if gfa is not None:
-            estimated = resolve_cost_assumption(**dict(inputs, total_gfa_m2=str(gfa)))
-            if (estimated.get('total_construction_cost_krw') is not None
-                    and estimated.get('source_ref') == cost.get('source_ref')):
-                product['evidence'] = estimated
-                product['expected_total'] = dict(status='assumed', total_gfa_m2=str(gfa),
-                                                 area_evidence=details.get('total_gfa'))
+            and (missing_benchmark_total or proxy_needed)):
+        try:
+            request = initialize_development_plan(source, deepcopy(view['request']))
+            if view['request']['plan'].get('total_units') is not None:
+                request['plan']['total_units'] = view['request']['plan']['total_units']
+            catalog_id = (source.get('project_review') or {}).get('catalog_id')
+            spatial = {}
+            if catalog_id:
+                try:
+                    spatial = project_spatial_evidence(catalog_id)
+                except (InventoryUnavailable, ValueError, OSError):
+                    pass
+            assumptions = {}
+            try:
+                regional = fill_regional_allocations(source, request, dict(path='preliminary'), expected_report=True)
+                if regional:
+                    assumptions['regional_planned_allocations'] = regional
+                prepare_expected_development(source, request, spatial,
+                                             {'construction_cost', 'development_scale'}, {}, [], assumptions)
+            except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
+                # Preserve the existing scale fallback when an optional reference is unavailable.
+                request = deepcopy(view['request'])
+                assumptions = {}
+            inputs = recommend_for_session(dict(view, request=request))['inputs_used']
+            plan = request['plan']
+            if plan.get('total_units') is None and inputs.get('households'):
+                plan['total_units'] = inputs['households']
+                plan['evidence_status'] = 'assumed'
+            scale = scale_evidence(inputs, plan['reference_date'], expected_report=True)
+            assumptions.update(complete_expected_plan(source, request, scale.get('gfa_per_household_m2'), scale))
+            gfa = c1_engine.calculate(request['plan'])['values']['total_gfa_m2']
+            if gfa is not None:
+                # Recollect the cost and its cohort together on the same detached plan.
+                try:
+                    enriched = collect(dict(view, request=request), {'construction_cost'},
+                                       standard=True, expected_report=True,
+                                       expected_cost=True)['construction_cost']
+                except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
+                    # Keep a same-source fallback, but bind its target area and cohort together.
+                    fallback_inputs = dict(product['inputs_used'], total_gfa_m2=str(gfa))
+                    estimated = resolve_cost_assumption(**fallback_inputs)
+                    if (estimated.get('source_ref') != cost.get('source_ref')
+                            or estimated.get('total_construction_cost_krw') is None):
+                        return comparison_result(envelope, operation_id, results)
+                    try:
+                        cohort = benchmark_cohort(estimated, fallback_inputs, plan['reference_date'], reference())
+                    except (InventoryUnavailable, ValueError, TypeError, KeyError, OSError):
+                        # The original static population is still valid for the same source.
+                        # Only its target-specific nearest-case selection is no longer valid.
+                        cohort = dict(product.get('benchmark_cohort') or {},
+                                      target_total_gfa_m2=None, closest=[], closest_status='unavailable',
+                                      closest_reason='target_cohort_refresh_failed')
+                    enriched = dict(product, evidence=estimated, inputs_used=fallback_inputs,
+                                    benchmark_cohort=cohort)
+                if (enriched['evidence'].get('classification') in ('supported_benchmark', 'reference_only')
+                        and enriched['evidence'].get('total_construction_cost_krw') is not None):
+                    enriched['expected_total'] = dict(
+                        status='assumed', total_gfa_m2=str(gfa),
+                        area_evidence=assumptions.get('total_gfa') or dict(basis='existing_plan_total_gfa'))
+                    results['construction_cost'] = enriched
+        except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
+            # A failed optional estimate must not erase the observed benchmark.
+            pass
     return comparison_result(envelope, operation_id, results)
 
 
@@ -533,6 +585,71 @@ def finalize_legal_constraints(application, quantity):
     return application
 
 
+def prepare_expected_development(source, request, spatial, purposes, changes, fixed, assumptions):
+    """Shared AX expected-plan inputs and legal references, on a detached request only."""
+    plan = request['plan']
+    project = source.get('project_review') or {}
+    catalog_id = project.get('catalog_id')
+    basic = project.get('basic_information') or {}
+    raw_total = (basic.get('fields') or {}).get('공급 예정 세대수')
+    if (not project.get('identity_conflict') and catalog_id
+            and basic.get('catalog_edition') == catalog_id.rpartition(':')[0]
+            and basic.get('status') == 'observed' and plan.get('total_units') is None
+            and isinstance(raw_total, str) and raw_total.isascii() and raw_total.isdecimal()
+            and 0 < int(raw_total) < 10**9):
+        trial = deepcopy(plan)
+        trial['total_units'] = int(raw_total)
+        trial['evidence_status'] = 'assumed'
+        trial['evidence_ids'].append(catalog_id)
+        try:
+            validate_partial_allocations(trial)
+            c1_engine.calculate(trial)
+        except (ValueError, TypeError):
+            pass
+        else:
+            request['plan'] = plan = trial
+            assumptions['catalog_total_units'] = dict(status='assumed', value=int(raw_total),
+                source={key: basic.get(key) for key in ('reference_date', 'source_url', 'catalog_edition')})
+    if catalog_area := catalog_site_area(source, request):
+        assumptions['reference_site_area'] = catalog_area
+        plan = request['plan']
+    boundary = (spatial or {}).get('boundary') or {}
+    if (catalog_id and not project.get('identity_conflict')
+            and (spatial or {}).get('catalog_id') == catalog_id
+            and (spatial or {}).get('catalog_edition') == catalog_id.rpartition(':')[0]
+            and boundary.get('scope') == 'reference_boundary'
+            and boundary.get('boundary_id') and boundary.get('source_version')
+            and plan['areas'].get('legal_site_area_m2') is None):
+        trial = deepcopy(plan)
+        try:
+            area = c1_engine.number(str(boundary.get('area_m2')), 'legal_site_area_m2', positive=True)
+            trial['areas']['legal_site_area_m2'] = format(area, 'f')
+            trial['evidence_status'] = 'assumed'
+            trial['evidence_ids'].append(str(boundary['boundary_id']))
+            c1_engine.calculate(trial)
+        except (ValueError, TypeError):
+            pass
+        else:
+            request['plan'] = trial
+            assumptions['reference_site_area'] = dict(status='assumed', value=format(area, 'f'),
+                basis='reference_boundary_area', source=deepcopy(boundary))
+    published_refs = _published_scale_references(source, request['plan'])
+    published = use_published_ratios(request, published_refs)
+    if published:
+        assumptions['published_plan_ratios'] = dict(status='observed', source=published)
+    # Same-project planned ratio precedes generic zoning ceilings.
+    if not published_refs.get('far_percent'):
+        assumptions.update(reference_ratios(source, request))
+    legal = legal_evidence(source, request['plan'], purposes, changes)
+    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source,
+                                                expected_report=True)
+    ratio_refs = expected_ratio_references(source, request, spatial, legal, legal_application,
+                                            published_refs, assumptions.get('catalog_far'))
+    if ratio_refs:
+        assumptions['expected_ratios'] = ratio_refs
+    return legal, legal_application
+
+
 def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None,
                          report_baseline=None, expected_report=False, spatial=None, macro=None, project_pf=None):
     purposes = _purposes(intent)
@@ -576,68 +693,11 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         if regional:
             assumptions['regional_planned_allocations'] = regional
     if expected_report:
-        plan = request['plan']
-        project = source.get('project_review') or {}
-        catalog_id = project.get('catalog_id')
-        basic = project.get('basic_information') or {}
-        raw_total = (basic.get('fields') or {}).get('공급 예정 세대수')
-        if (not project.get('identity_conflict') and catalog_id
-                and basic.get('catalog_edition') == catalog_id.rpartition(':')[0]
-                and basic.get('status') == 'observed' and plan.get('total_units') is None
-                and isinstance(raw_total, str) and raw_total.isascii() and raw_total.isdecimal()
-                and 0 < int(raw_total) < 10**9):
-            trial = deepcopy(plan)
-            trial['total_units'] = int(raw_total)
-            trial['evidence_status'] = 'assumed'
-            trial['evidence_ids'].append(catalog_id)
-            try:
-                validate_partial_allocations(trial)
-                c1_engine.calculate(trial)
-            except (ValueError, TypeError):
-                pass
-            else:
-                request['plan'] = plan = trial
-                assumptions['catalog_total_units'] = dict(status='assumed', value=int(raw_total),
-                    source={key: basic.get(key) for key in ('reference_date', 'source_url', 'catalog_edition')})
-        if catalog_area := catalog_site_area(project, request):
-            assumptions['reference_site_area'] = catalog_area
-            plan = request['plan']
-        boundary = (spatial or {}).get('boundary') or {}
-        if (catalog_id and not project.get('identity_conflict')
-                and (spatial or {}).get('catalog_id') == catalog_id
-                and (spatial or {}).get('catalog_edition') == catalog_id.rpartition(':')[0]
-                and boundary.get('scope') == 'reference_boundary'
-                and boundary.get('boundary_id') and boundary.get('source_version')
-                and plan['areas'].get('legal_site_area_m2') is None):
-            trial = deepcopy(plan)
-            try:
-                area = c1_engine.number(str(boundary.get('area_m2')), 'legal_site_area_m2', positive=True)
-                trial['areas']['legal_site_area_m2'] = format(area, 'f')
-                trial['evidence_status'] = 'assumed'
-                trial['evidence_ids'].append(str(boundary['boundary_id']))
-                c1_engine.calculate(trial)
-            except (ValueError, TypeError):
-                pass
-            else:
-                request['plan'] = trial
-                assumptions['reference_site_area'] = dict(status='assumed', value=format(area, 'f'),
-                    basis='reference_boundary_area', source=deepcopy(boundary))
-    if expected_report:
-        published_refs = _published_scale_references(source, request['plan'])
-        published = use_published_ratios(request, published_refs)
-        if published:
-            assumptions['published_plan_ratios'] = dict(status='observed', source=published)
-        # Same-project planned ratio precedes generic zoning ceilings.
-        if not published_refs.get('far_percent'):
-            assumptions.update(reference_ratios(source, request))
-    legal = legal_evidence(source, request['plan'], purposes, changes)
-    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source,
-                                                expected_report=expected_report)
-    if expected_report:
-        ratio_refs = expected_ratio_references(source, request, spatial, legal, legal_application,
-                                                published_refs, assumptions.get('catalog_far'))
-        if ratio_refs:
-            assumptions['expected_ratios'] = ratio_refs
+        legal, legal_application = prepare_expected_development(
+            source, request, spatial, purposes, changes, fixed, assumptions)
+    else:
+        legal = legal_evidence(source, request['plan'], purposes, changes)
+        legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source)
     legal_changed = any(row['status'] in ('applied_conditional', 'applied_published_reference')
                         for row in legal_application)
     if legal_changed:
@@ -822,19 +882,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         no_cost = (request['scenario'].get('construction_rate_krw_m2') is None
                    and not request.get('p33_construction_total'))
         if (replace_auto or no_cost) and c1_engine.calculate(request['plan'])['values']['total_gfa_m2']:
-            rec = recommend_for_session(dict(view, request=request), use_direct_cost=False)
-            # A residential improvement project can obtain a detached direct
-            # construction scenario from the nationwide residential proxy.
-            # Keep the project classification and the unsupported actual cost.
-            if (rec['cost'].get('normalized_scope') == 'residential_improvement'
-                    and request['plan'].get('total_units')):
-                rec['cost'] = resolve_cost_assumption(
-                    province=None, project_type='redevelopment', households=request['plan']['total_units'],
-                    total_gfa_m2=rec['inputs_used']['total_gfa_m2'])
-                assumptions['construction_cost_proxy'] = dict(
-                    status='assumed', basis='national_residential_construction_proxy',
-                    original_scope='residential_improvement', sample_count=rec['cost'].get('sample_n'),
-                    source_ref=rec['cost'].get('source_ref'))
+            rec = expected_construction_recommendation(dict(view, request=request))
+            if rec.get('expected_cost_proxy'):
+                assumptions['construction_cost_proxy'] = rec['expected_cost_proxy']
             if rec['cost'].get('unit_rate_p50_krw_m2') is not None:
                 if replace_auto:
                     assumptions['construction_cost_reference_replaced'] = dict(

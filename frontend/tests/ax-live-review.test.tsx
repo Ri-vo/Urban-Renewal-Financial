@@ -7,7 +7,7 @@ import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
 import { IntegratedReportSection } from '../src/features/ax-review/IntegratedReportSection';
 import { AxDisplayValue, FactGrid, KpiGrid } from '../src/features/ax-review/AxWorkspacePane';
-import { comparisonNumber, displayNumber, indicator, reportNumeric } from '../src/features/ax-review/report-presentation';
+import { comparisonNumber, constructionAreaNote, displayNumber, indicator, reportNumeric } from '../src/features/ax-review/report-presentation';
 import { reportSchema, axExecutionSchema } from '../src/features/ax-review/live-contract';
 
 const originalFetch = globalThis.fetch;
@@ -588,4 +588,36 @@ test('report tables without definitions still receive readable layout and numeri
   assert.match(html, /ax-label-cell/);
   assert.match(html, /ax-number-cell/);
   assert.doesNotMatch(html, /regulation-tooltip-trigger/);
+});
+
+
+test('AX profile uses a valid duplicate address and financing shows the applied expected rate', () => {
+  const profile = { id: 'profile', title: '사업 현황', table_ids: ['project_profile'] };
+  const financing = { id: 'financing', title: '금융', table_ids: ['expected_financing_rate'] };
+  const report = reportSchema.parse({ title: '검토', sections: [profile, financing], charts: [], tables: [
+    { id: 'project_profile', title: '사업 현황', rows: [
+      { field: 'address', value: null }, { field: 'address', value: '서울특별시 용산구' },
+    ] },
+    { id: 'expected_financing_rate', title: '예상 금리', rows: [
+      { field: 'applied_financing_rate', value: '6.31', unit: 'annual_percent', status: 'available',
+        scope: 'expected_report', value_origin: 'assumed', rate_basis: 'CD 91일 + 표준 가산금리' },
+    ] },
+  ] });
+  const markup = (section: typeof profile) => renderToStaticMarkup(
+    <IntegratedReportSection report={report} section={section} stale={() => false} renderTable={() => null} />);
+  assert.match(markup(profile), /서울특별시 용산구/);
+  assert.match(markup(financing), /6\.31%/);
+  assert.match(markup(financing), /CD 91일 \+ 표준 가산금리/);
+});
+
+
+test('expected contract cost note preserves area and source without inventing evidence', () => {
+  const row = { field: 'total_construction_cost_krw', value: '13000000000',
+    total_gfa_m2: '13000', area_evidence: { basis: 'reference_median' },
+    expected_cost_proxy: { basis: 'national_residential_construction_proxy' } };
+  assert.equal(constructionAreaNote(row), '총연면적 13,000㎡ 기준 · 유사사업 세대당 연면적 중앙값 · 전국 주거용 공사비 참고');
+  assert.equal(constructionAreaNote({ ...row, area_evidence: undefined, expected_cost_proxy: undefined }),
+    '총연면적 13,000㎡ 기준');
+  assert.equal(constructionAreaNote({ ...row, value: null }), undefined);
+  assert.equal(constructionAreaNote({ field: 'unit_rate_p50_krw_m2', value: 100 }), undefined);
 });

@@ -147,14 +147,34 @@ def _cross_project_finance_basis(view):
     )
 
 
-def _extract_profile(view, *, binding, retained_review=None, include_comparisons=True, include_finance=True):
+def _extract_profile(view, *, binding, retained_review=None, retained_baseline=None,
+                     include_comparisons=True, include_finance=True):
     meta = _project_meta(view)
     snapshot = (retained_review or {}).get('snapshot') or {}
     sections = snapshot.get('sections') or {}
     reused_snapshot = bool(snapshot.get('snapshot_hash'))
 
-    plan = (view.get('request') or {}).get('plan') or {}
-    dev_rows = development_rows(plan, view.get('quantity_result') or {}, binding.get('source_origin', 'ephemeral'))
+    development = sections.get('development') or {}
+    expected = reused_snapshot and (snapshot.get('input_basis') or {}).get('current_plan_scope') == 'expected_report'
+    plan = (development.get('current_plan') if reused_snapshot else None) or (view.get('request') or {}).get('plan') or {}
+    quantity = development.get('current_quantity') if reused_snapshot else view.get('quantity_result')
+    if quantity is None and not expected:
+        quantity = view.get('quantity_result')
+    scope = development.get('current_scope') or binding.get('source_origin', 'ephemeral')
+    dev_rows = development_rows(plan, quantity or {}, scope)
+    # Reuse per-field origin from the already rendered, identity-bound report.
+    if reused_snapshot:
+        table = next((t for t in (retained_review.get('report') or {}).get('tables', [])
+                      if t['id'] == 'development_conditions'), {})
+        indexed = {row['field']: row for row in table.get('rows', [])
+                   if row.get('scope') == scope and row.get('field')}
+        dev_rows = [indexed.get(row['field'], row) for row in dev_rows]
+    finance_view = view
+    if expected:
+        # Never compare expected monetary results with the original session's accounting basis.
+        ref = (sections.get('economics') or {}).get('baseline_reference')
+        finance_view = (retained_baseline.view if retained_baseline is not None
+                        and retained_baseline.reference == ref else None)
 
     # C6: consume sections['economics'] from eligible Review Snapshot; never fall back to stale view['result'].
     if not include_finance:
@@ -210,7 +230,8 @@ def _extract_profile(view, *, binding, retained_review=None, include_comparisons
             baseline_context=economics.get('baseline_context'),
             missing_inputs=economics.get('missing_inputs', []),
             rows=economics.get('rows', []),
-            comparable_basis=_cross_project_finance_basis(view) if economics.get('status') in ('supported', 'partial') else None,
+            comparable_basis=_cross_project_finance_basis(finance_view) if finance_view is not None
+                and economics.get('status') in ('supported', 'partial') else None,
         ),
         market=dict(
             state=market_area.get('state', 'unavailable'),
@@ -239,6 +260,16 @@ def _blocked_profile(target, reason, message):
     )
 
 
+def _retained_baseline(store, envelope, retained):
+    baseline = retained.get('report_baseline')
+    if baseline is not None:
+        try:
+            baseline.check_binding(store, envelope)
+        except SessionError:
+            return None
+    return baseline
+
+
 def load_project_profile(target, *, store=None, active_envelope=None,
                          include_comparisons=True, include_finance=True):
     """Load one bounded project profile without creating persistent sessions."""
@@ -250,6 +281,7 @@ def load_project_profile(target, *, store=None, active_envelope=None,
         binding = dict(source_origin='active_session', session_id=active_envelope.get('session_id'),
                        event_version=active_envelope.get('event_version'), label=target.get('label'))
         return _extract_profile(active_envelope['view'], binding=binding, retained_review=retained.get('review'),
+                                retained_baseline=_retained_baseline(store, active_envelope, retained),
                                 include_comparisons=include_comparisons, include_finance=include_finance)
 
     if kind == 'session':
@@ -263,6 +295,7 @@ def load_project_profile(target, *, store=None, active_envelope=None,
         binding = dict(source_origin='existing_session', session_id=envelope.get('session_id'),
                        event_version=envelope.get('event_version'), label=target.get('label'))
         return _extract_profile(envelope['view'], binding=binding, retained_review=retained.get('review'),
+                                retained_baseline=_retained_baseline(store, envelope, retained),
                                 include_comparisons=include_comparisons, include_finance=include_finance)
 
     catalog_id = target['catalog_id']
@@ -409,8 +442,8 @@ def compare_project_profiles(profiles, *, priorities=None):
                 cbasis = (unit, field)
             out[field] = dict(
                 label=r['label'], unit=unit, value=r['value'], status=r['status'], reason=r.get('reason'),
-                origin='observed' if r.get('evidence_status') == 'observed' else (
-                    'assumed' if r.get('evidence_status') == 'assumed' else 'calculated'),
+                origin='observed' if (r.get('value_origin') or r.get('evidence_status')) == 'observed' else (
+                    'assumed' if (r.get('value_origin') or r.get('evidence_status')) == 'assumed' else 'calculated'),
                 compat_basis=cbasis,
             )
         return out
@@ -436,7 +469,7 @@ def compare_project_profiles(profiles, *, priorities=None):
         return {
             r['metric']: dict(
                 label=r['label'], unit=r['unit'], value=r['value'], status=r['status'], reason=r.get('reason'),
-                origin='calculated' if r['value'] is not None else 'unavailable',
+                origin=(r.get('value_origin') or 'calculated') if r['value'] is not None else 'unavailable',
                 compat_basis=(r['unit'], cbasis) if (cbasis is not None and r.get('unit')) else None,
             )
             for r in econ.get('rows', [])

@@ -4,7 +4,7 @@ import { CashFlowChart } from '../finance/CashFlowChart';
 import { RegulationTooltip } from '../screening/RegulationTooltip';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
-import { cellUnits, comparisonNumber, displayNumber, humanToken, indicator, numeric, reportNumeric, reportPrimaryColumns } from './report-presentation';
+import { cellUnits, comparisonNumber, constructionAreaNote, displayNumber, humanToken, indicator, numeric, reportNumeric, reportPrimaryColumns } from './report-presentation';
 import { AxDisplayValue, AxWorkspaceControls, ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
@@ -204,7 +204,7 @@ function StandaloneTableView({ table, busy, onCompare }: {
       <KpiGrid items={table.rows.map(row => {
         const item = indicator(String(row.display_label ?? row.label ?? '지표'), row, true);
         return { ...item, value: item.value.replace(/ · 참고$/, ''), badge: undefined,
-          note: [row.reference_date, displayNumber(row.sample_n, 'count')]
+          note: [row.reference_date, displayNumber(row.sample_n, 'count'), constructionAreaNote(row)]
             .filter(part => typeof part === 'string' && part).join(' · ') };
       })} />
     </div>;

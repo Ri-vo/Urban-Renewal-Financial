@@ -154,3 +154,192 @@ def test_expected_financing_recomputes_interest_without_discarding_fees():
     assert rebuilt['finance']['schedule'][0]['fees_paid']['source_ref'] == 'user-fee'
     assert meta['financing']['supplied_fees_krw'] == 12345
     assert result['status'] == 'calculated'
+
+
+def test_expected_site_area_reuses_verified_linked_regional_record(monkeypatch):
+    from services.ax import expected_development as dev
+
+    request = untimed()
+    request['plan']['areas']['legal_site_area_m2'] = None
+    source = {'project_review': {'catalog_id': 'national:1', 'regional_evidence': {}}}
+    record = dict(record_id='linked-record', source={'reference_date': '2026-01-01'},
+                  fields={'area_m2': dict(status='observed', semantic='site_area', unit='m2', value='10000')})
+    monkeypatch.setattr(dev, 'verified_regional_record', lambda source, allow_linked: ('regional:2', record))
+    monkeypatch.setattr(dev, '_apply', lambda request, trial, ref: request.update(plan=trial) is None)
+    result = dev.catalog_site_area(source, request)
+    assert result['value'] == '10000'
+    assert result['source']['catalog_id'] == 'regional:2'
+    assert request['plan']['areas']['legal_site_area_m2'] == '10000'
+    source['project_review']['identity_conflict'] = True
+    assert dev.catalog_site_area(source, request) is None
+
+
+def test_cross_project_profile_uses_retained_expected_plan_and_finance_basis(monkeypatch):
+    from types import SimpleNamespace
+    from services.ax import project_comparison as pc
+
+    original = {'request': {'plan': {'total_units': None}}, 'quantity_result': {'values': {}}}
+    plan = {'total_units': 100, 'evidence_status': 'assumed'}
+    quantity = {'values': {'total_units': 100, 'total_gfa_m2': 13000}}
+    expected_view = {'request': {'plan': plan}, 'quantity_result': quantity}
+    reference = {'report_basis': 'expected_report'}
+    economics = {'status': 'partial', 'rows': [], 'baseline_reference': reference}
+    retained = {'snapshot': {'snapshot_hash': 'hash', 'input_basis': {'current_plan_scope': 'expected_report'},
+                'sections': {'economics': economics, 'comparisons': {}, 'development': {
+                    'current_plan': plan, 'current_quantity': quantity, 'current_scope': 'expected_report'}}}}
+    monkeypatch.setattr(pc, '_project_meta', lambda view: dict(catalog_id='p', official_project_id=None,
+                        source_snapshot='s', source_version='v', identity_conflict=False))
+    monkeypatch.setattr(pc, '_cross_project_finance_basis', lambda view: {'units': view['request']['plan']['total_units']})
+    baseline = SimpleNamespace(view=expected_view, reference=reference)
+    profile = pc._extract_profile(original, binding={}, retained_review=retained, retained_baseline=baseline)
+    assert next(row for row in profile['development_rows'] if row['field'] == 'total_gfa_m2')['value'] == 13000
+    assert profile['economics']['comparable_basis'] == {'units': 100}
+    assert pc._extract_profile(original, binding={}, retained_review=retained)['economics']['comparable_basis'] is None
+
+
+def test_standalone_cost_reuses_expected_development_and_recollects_cohort(monkeypatch):
+    from services.ax import preliminary as pre
+    request = untimed()
+    before = deepcopy(request)
+    product = dict(evidence=dict(classification='supported_benchmark', area_basis='total_gfa_m2',
+                                 unit_rate_p50_krw_m2=1000000, total_construction_cost_krw=None),
+                   inputs_used={'households': 100})
+    enriched = dict(evidence=dict(classification='supported_benchmark', total_construction_cost_krw=100000000),
+                    benchmark_cohort={'cohort_ref': 'new-cohort'})
+    calls = []
+    def collect(view, purposes, **kwargs):
+        calls.append(view['request'])
+        return {'construction_cost': product if len(calls) == 1 else enriched}
+    monkeypatch.setattr(pre, 'collect', collect)
+    monkeypatch.setattr(pre, 'initialize_development_plan', lambda source, request: request)
+    monkeypatch.setattr(pre, 'fill_regional_allocations', lambda *args, **kwargs: None)
+    prepared = []
+    monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: prepared.append(args[1]))
+    monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
+    monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
+    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
+    envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
+    result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
+    assert len(prepared) == 1 and prepared[0] is not request
+    assert len(calls) == 2 and calls[1] is prepared[0]
+    assert result['purposes']['construction_cost']['benchmark_cohort']['cohort_ref'] == 'new-cohort'
+    assert request == before
+
+
+def test_expected_financing_rate_table_uses_calculated_rate_not_macro_latest():
+    from services.ax.review import expected_financing_rate_table
+    expected = {'assumptions': {'financing': {'rate_bps': 631,
+                'rate_evidence': {'basis': 'ecos_cd91_plus_standard_spread', 'spread_bps': 350,
+                                  'source': {'observation_date': '2026-01-01', 'rate_percent': '2.81'}}}}}
+    table = expected_financing_rate_table(expected)
+    row = table['rows'][0]
+    assert table['id'] == 'expected_financing_rate'
+    assert row['value'] == '6.31'
+    assert row['reference_date'] == '2026-01-01'
+    assert '350bp' in row['rate_basis']
+    assert expected_financing_rate_table({}) is None
+
+
+
+def test_expected_cost_policy_preserves_project_scope_and_uses_existing_resolver(monkeypatch):
+    from services.ax import comparables as comp
+    request = untimed()
+    request['plan']['total_units'] = 100
+    before = deepcopy(request)
+    inputs = {'province': '서울특별시', 'project_type': 'residential_improvement',
+              'households': 100, 'total_gfa_m2': '13000'}
+    calls = []
+    def resolve(**kwargs):
+        calls.append(kwargs)
+        return dict(classification='supported_benchmark', source_ref='national',
+                    sample_n=24, total_construction_cost_krw=13000000)
+    monkeypatch.setattr(comp, 'recommend_for_session', lambda view, use_direct_cost:
+                        dict(cost={'normalized_scope': 'residential_improvement'}, inputs_used=inputs))
+    monkeypatch.setattr(comp, 'resolve_cost_assumption', resolve)
+    rec = comp.expected_construction_recommendation({'request': request})
+    assert calls == [dict(province=None, project_type='redevelopment', households=100,
+                          total_gfa_m2='13000')]
+    assert rec['expected_cost_proxy']['original_scope'] == 'residential_improvement'
+    assert rec['inputs_used']['project_type'] == 'residential_improvement'
+    assert request == before
+
+
+def test_standalone_cost_proxy_can_start_from_unsupported_scope(monkeypatch):
+    from services.ax import preliminary as pre
+    request = untimed()
+    before = deepcopy(request)
+    product = dict(evidence=dict(classification='insufficient_data',
+                                 normalized_scope='residential_improvement',
+                                 total_construction_cost_krw=None), inputs_used={'households': 100})
+    calls = []
+    def collect(view, purposes, **kwargs):
+        calls.append(kwargs)
+        if not kwargs.get('expected_cost'):
+            return {'construction_cost': product}
+        return {'construction_cost': dict(evidence=dict(classification='supported_benchmark',
+                    total_construction_cost_krw=100000000),
+                    expected_cost_proxy={'basis': 'national_residential_construction_proxy'})}
+    monkeypatch.setattr(pre, 'collect', collect)
+    monkeypatch.setattr(pre, 'initialize_development_plan', lambda source, request: request)
+    monkeypatch.setattr(pre, 'fill_regional_allocations', lambda *args, **kwargs: None)
+    monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: None)
+    monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
+    monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
+    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
+    envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
+    result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
+    assert result['status'] == 'supported'
+    assert calls[-1]['expected_cost'] is True
+    assert result['purposes']['construction_cost']['expected_cost_proxy']['basis'] == 'national_residential_construction_proxy'
+    assert request == before
+
+
+def test_cost_fallback_never_retains_old_nearest_case_target(monkeypatch):
+    from services.ax import preliminary as pre
+    request = untimed()
+    cost = dict(classification='supported_benchmark', source_ref='same',
+                area_basis='total_gfa_m2', unit_rate_p50_krw_m2=1000000,
+                total_construction_cost_krw=None)
+    product = dict(evidence=cost, inputs_used={'households': 100, 'total_gfa_m2': None},
+                   benchmark_cohort={'observations': [{'sample_id': 'old'}],
+                                     'closest': [{'sample_id': 'old'}], 'target_total_gfa_m2': '1'})
+    def collect(view, purposes, **kwargs):
+        if kwargs.get('expected_cost'):
+            raise OSError('refresh unavailable')
+        return {'construction_cost': product}
+    monkeypatch.setattr(pre, 'collect', collect)
+    monkeypatch.setattr(pre, 'initialize_development_plan', lambda source, request: request)
+    monkeypatch.setattr(pre, 'fill_regional_allocations', lambda *args, **kwargs: None)
+    monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: None)
+    monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
+    monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
+    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
+    monkeypatch.setattr(pre, 'resolve_cost_assumption', lambda **kwargs:
+                        dict(cost, total_construction_cost_krw=100000000))
+    def unavailable(*args):
+        raise OSError('cohort unavailable')
+    monkeypatch.setattr(pre, 'reference', unavailable)
+    envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
+    result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
+    enriched = result['purposes']['construction_cost']
+    assert enriched['inputs_used']['total_gfa_m2'] == enriched['expected_total']['total_gfa_m2']
+    assert enriched['benchmark_cohort']['closest'] == []
+    assert enriched['benchmark_cohort']['target_total_gfa_m2'] is None
+    assert enriched['benchmark_cohort']['observations'] == product['benchmark_cohort']['observations']
+    assert product['benchmark_cohort']['closest'] == [{'sample_id': 'old'}]
+    # If the cohort producer is available, reuse its result with the new target.
+    monkeypatch.setattr(pre, 'reference', lambda: {})
+    monkeypatch.setattr(pre, 'benchmark_cohort', lambda cost, inputs, day, data:
+                        dict(target_total_gfa_m2=inputs['total_gfa_m2'], closest=[{'sample_id': 'new'}]))
+    result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
+    enriched = result['purposes']['construction_cost']
+    assert enriched['benchmark_cohort']['target_total_gfa_m2'] == enriched['expected_total']['total_gfa_m2']
+    assert enriched['benchmark_cohort']['closest'] == [{'sample_id': 'new'}]
+
+
+def test_expected_financing_rate_preserves_existing_input_as_of():
+    from services.ax.review import expected_financing_rate_table
+    table = expected_financing_rate_table({'assumptions': {'financing': {
+        'rate_bps': 600, 'rate_evidence': {'basis': 'existing_rate',
+                                          'source': {'as_of': '2026-01-02'}}}}})
+    assert table['rows'][0]['reference_date'] == '2026-01-02'

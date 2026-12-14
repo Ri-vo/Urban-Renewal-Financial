@@ -112,7 +112,7 @@ export function AxConversationPane({
             </button>
           </div>
         ) : null}
-        {busy && <p role="status" className="cv-small">검토 중…</p>}
+        {busy && <p role="status" className="cv-small ax-review-loading">검토 중<span className="ax-review-loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>}
         {clarification && <div className="ax-followup-row">
           <span>{clarification.question}</span>
           <button className="cv-link-button" type="button" disabled={busy} onClick={clarification.onDismiss}>이 질문 건너뛰기</button>

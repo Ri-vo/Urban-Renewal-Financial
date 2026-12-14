@@ -589,6 +589,25 @@ class SessionStore:
                 from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
                 market_bundle = load_evidence_bundle(prefetch[0], prefetch[1])
 
+        # Resolve the optional default outside the global lock. The command's revision
+        # check below still guards the exact inputs used by the detached estimate.
+        automatic_cost = None
+        if isinstance(body, dict) and body.get('operation') in ('begin', 'calculate'):
+            with self._lock:
+                pipeline = self._get(session_id)
+                project = pipeline.response.get('project_review') or {}
+                envelope = (self.get(session_id) if body.get('revision') == pipeline.revision
+                            and pipeline.screening_input is not None and project.get('catalog_id')
+                            and not project.get('identity_conflict')
+                            and body.get('operation_id') not in self._commands[session_id] else None)
+            if envelope is not None:
+                from services.ax.expected_finance import expected_total_assumption
+                try:
+                    automatic_cost = expected_total_assumption(envelope)
+                except (ValueError, TypeError, KeyError):
+                    # An unavailable estimate must not block the ordinary calculation.
+                    pass
+
         calculation = None
         with self._lock:
             pipeline=self._get(session_id)
@@ -662,7 +681,7 @@ class SessionStore:
                 elif operation=='begin':
                     if len(self._jobs[session_id]) >= self.max_jobs:
                         raise SessionError('job_capacity',503)
-                    ticket=pipeline.begin()
+                    ticket=pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin()
                     job_id=uuid4().hex
                     self._jobs[session_id][job_id]=ticket
                     extra={'job_id':job_id}
@@ -681,7 +700,7 @@ class SessionStore:
                     if calculation is None:
                         self._jobs[session_id].clear()
                 elif operation=='calculate':
-                    ticket=pipeline.begin()
+                    ticket=pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin()
                     calculation = ticket
             except SessionError:
                 raise

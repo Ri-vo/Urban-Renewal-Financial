@@ -133,7 +133,7 @@ export function WorkspaceShell({
       layer.style.opacity = '0';
     };
     const move = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' || motion.matches ||
+      if (event.pointerType === 'touch' ||
           !(event.target instanceof Element) ||
           event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
         hide();
@@ -148,7 +148,14 @@ export function WorkspaceShell({
         active = true;
       }
       layer.style.opacity = '1';
-      if (frame === null) frame = requestAnimationFrame(tick);
+      if (motion.matches) {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        x = targetX; y = targetY;
+        paint();
+      } else if (frame === null) {
+        frame = requestAnimationFrame(tick);
+      }
     };
     workspace.addEventListener('pointermove', move, true);
     workspace.addEventListener('pointerleave', hide);

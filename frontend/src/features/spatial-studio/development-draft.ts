@@ -322,7 +322,9 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
       farChanged ||
       base.partition !== draft.partition ||
       (draft.farMode === 'ratio' && base.area.legal_site_area_m2 !== draft.area.legal_site_area_m2) ||
-      (draft.gfaMode !== 'direct' && (componentAreaChanged || productAreaEdited)) ||
+      (draft.gfaMode !== 'direct' && componentAreaChanged) ||
+      // A fixed FAR is independent of the housing mix; only component-derived area depends on it.
+      (draft.gfaMode === 'components' && productAreaEdited) ||
       (draft.gfaMode === 'direct' && draft.partition === 'synthetic_assumed' && (componentAreaChanged || productAreaEdited));
     if (physicalScaleInvalidatesObservedGfa) {
       areas.observed_total_gfa_m2 = null;

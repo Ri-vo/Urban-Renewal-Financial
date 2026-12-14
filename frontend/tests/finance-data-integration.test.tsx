@@ -383,7 +383,7 @@ test('R4 ProjectFinanceInputs shows p33 total, direct unit-rate provenance, and 
     onEdit: () => {},
   }));
   assert.match(htmlTotal, /616,808,000,000원/);
-  assert.match(htmlTotal, /직접 도급계약 근거/);
+  assert.match(htmlTotal, /도급계약 공시 \(파생 합계 총액\)/);
 });
 
 test('R2.2/R4 ConstructionPricing rejects prior observations and ProjectReviewEvidence derives live adoption flags', () => {

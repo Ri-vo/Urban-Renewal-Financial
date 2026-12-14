@@ -277,8 +277,8 @@ export function ConstructionCostReference({ benchmark }: {
     </section>}</div>;
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
-  request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
+export function ConstructionPricing({ request, currentRequest = request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
+  request: ReviewRequest; currentRequest?: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
   onAdoptReference?: (request: ReviewRequest) => void;
@@ -367,7 +367,11 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       ...preservedSource,
     });
   }
-  const currentArea = basisMode === 'total_gfa_m2' ? availableTotalGfa : basisArea;
+  const appliedPlan = currentRequest.plan as Record<string, any>;
+  const previewBasis = basisChanged ? basisMode : appliedPlan.construction_basis;
+  const currentArea = previewBasis === 'total_gfa_m2'
+    ? appliedPlan.areas?.observed_total_gfa_m2 ?? appliedPlan.areas?.assumed_total_gfa_m2 ?? null
+    : basisChanged ? basisArea : appliedPlan.construction_basis_area_m2;
   const rateNumber = value.trim() ? Number(value) : NaN;
   const areaNumber = currentArea == null || String(currentArea).trim() === '' ? NaN : Number(currentArea);
   const preview = Number.isFinite(rateNumber) && rateNumber >= 0 && (mode === 'total' || (Number.isFinite(areaNumber) && areaNumber > 0))
@@ -381,7 +385,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {legacy && <ConditionRow label="기준 건축면적 가정 (㎡)" baseline={baseComposition?.plan.areas.building_footprint_m2} value={footprint}><GroupedNumberInput aria-label="기준 건축면적 가정 (㎡)" value={footprint} onRawChange={setFootprint} decimals={1} min={0.1} required/></ConditionRow>}
         <ConditionRow key={mode} label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} baseline={mode==='total'?baseTotal:baseRate} value={value}><GroupedNumberInput aria-label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} decimals={mode==='total'?0:6} value={value} onRawChange={setValue}/></ConditionRow>
       </div>
-      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
+      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
       {mode==='rate' && !value && inline.onApplyBenchmark && <button type="button" className="cv-link-button" disabled={dirty || legacyDirty} onClick={inline.onApplyBenchmark}>{inline.benchmarkLabel ?? '참고 단가 적용'}</button>}
       {lowerBoundGfa && <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다.</p>}
       <div className="pf-cost-grid">
@@ -402,7 +406,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
     {!inline && <div className="pf-cost-total"><span>예상 직접공사비 <small>입력 조건 기준 · 추정</small></span><strong>{preview != null && Number.isSafeInteger(preview) ? preview.toLocaleString('ko-KR') + '원' : '—'}</strong></div>}
     {!inline && mode === 'rate' && !(Number.isFinite(areaNumber) && areaNumber > 0) && <div className="pf-cost-missing">
       <span>{basisMode === 'total_gfa_m2' ? '총연면적 입력이 필요합니다.' : '별도 기준면적 입력이 필요합니다.'}</span>
-      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
+      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
     </div>}
     {!inline && <fieldset disabled={disabled} className="pf-cost-inputs">
       <details className="pf-cost-advanced" open={mode === 'total' || basisMode === 'explicit' ? true : undefined}>

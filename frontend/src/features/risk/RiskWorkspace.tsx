@@ -432,7 +432,7 @@ export function RiskWorkspace({
   }
 
   const promote1D = caps.supportedMode === 'construction_only' || caps.supportedMode === 'sale_only';
-  const singleVariableContent = session && result && baseline ? (
+  const singleVariableContent = session && original !== null ? (
     <div className="risk-secondary-body">
       {promote1D && (
         <p className="muted" role="status">
@@ -443,9 +443,9 @@ export function RiskWorkspace({
       )}
       <form onSubmit={event => {
         event.preventDefault();
-        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: analysisKey });
+        if (caps.canRun1D && form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: analysisKey });
       }}>
-        <fieldset disabled={calculating || !caps.canRun1D}>
+        <fieldset disabled={calculating || busy || needsRefresh}>
           <legend>독립 실행 조건</legend>
           <div className="fields">
             <label>
@@ -509,7 +509,7 @@ export function RiskWorkspace({
               </label>
             )}
           </div>
-          <button type="submit" disabled={!form?.success}>단일 변수 분석</button>
+          <button type="submit" disabled={!caps.canRun1D || !form?.success}>단일 변수 분석</button>
         </fieldset>
       </form>
       {activeRunError && <p role="alert" className="bad">{activeRunError.message}</p>}

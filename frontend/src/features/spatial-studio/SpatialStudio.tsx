@@ -1,3 +1,4 @@
+import type { AutomaticValue } from '../../state';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import type { ProjectReview, ReviewRequest, Session } from '../../contracts';
@@ -80,6 +81,7 @@ function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request:
 
 export function SpatialStudio({
   session,
+  liveSession = session,
   baseline,
   locked,
   applying,
@@ -88,12 +90,14 @@ export function SpatialStudio({
   recovery,
   secondarySpatial,
   onDirtyChange,
+  onAutomaticValue,
   onApplyRequest,
   onUndo,
   onOpenEvidence,
   onNavigateFinance,
 }: {
   session: Session;
+  liveSession?: Session;
   baseline: BaselinePlan | null;
   locked: boolean;
   applying: boolean;
@@ -102,6 +106,7 @@ export function SpatialStudio({
   recovery?: ReactNode;
   secondarySpatial?: ReactNode;
   onDirtyChange: (dirty: boolean) => void;
+  onAutomaticValue?: (value: AutomaticValue) => void;
   onApplyRequest: (request: ReviewRequest) => Promise<void>;
   onUndo: () => void;
   onOpenEvidence?: () => void;
@@ -146,7 +151,6 @@ export function SpatialStudio({
   })();
   const [draft, setDraft] = useState<DevelopmentDraft>(() => {
     // Prefer FAR for an unfilled plan; preserve an existing calculation method and values.
-    if (locked || applying || financeDraftDirty) return base;
     const defaults = !base.scopeType && catalogScopeType ? { ...base, scopeType: catalogScopeType } : base;
     if (base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return defaults;
     return {
@@ -154,11 +158,7 @@ export function SpatialStudio({
       gfaMode: 'far',
       farMode: 'ratio',
       far: sourceFar,
-      area: {
-        ...base.area,
-        above_grade_excluded_m2: '',
-        below_grade_gfa_m2: '',
-      },
+      area: { ...base.area },
       references: { ...base.references, regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
     };
   });
@@ -166,10 +166,10 @@ export function SpatialStudio({
   const memberTouched = useRef(false);
   const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' }>();
   useEffect(() => {
-    if (locked || applying || financeDraftDirty || base.member !== '' || draft.member !== '' ||
+    if (locked || applying || base.member !== '' || draft.member !== '' ||
         memberTouched.current || !screening.permitted || !project?.regional_evidence) return;
     const controller = new AbortController();
-    const query = new URLSearchParams({ session_id: session.session_id, event_version: String(session.event_version) });
+    const query = new URLSearchParams({ session_id: liveSession.session_id, event_version: String(liveSession.event_version) });
     const schema = z.object({ member: z.object({
       value: z.number().int().nonnegative(), kind: z.enum(['existing', 'planned']),
     }).nullable() });
@@ -179,18 +179,19 @@ export function SpatialStudio({
         if (!member || controller.signal.aborted || memberTouched.current) return;
         memberTouched.current = true;
         setMemberSuggestion(member);
+        onAutomaticValue?.({ field: 'member', value: String(member.value), kind: member.kind });
         setDraft(prev => prev.member !== '' ? prev : { ...prev, member: String(member.value) });
       })
       .catch(() => { /* An unavailable suggestion leaves the field unknown. */ });
     return () => controller.abort();
-  }, [locked, applying, financeDraftDirty, base.member, draft.member, screening.permitted,
-    project?.regional_evidence, session.session_id, session.event_version]);
+  }, [locked, applying, base.member, draft.member, screening.permitted,
+    project?.regional_evidence, liveSession.session_id, liveSession.event_version]);
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
   const [automaticSiteArea, setAutomaticSiteArea] = useState<{ value: string; source: 'parcel' | 'reference' }>();
   const siteAreaTouched = useRef(false);
   const eligibleSelectedParcelArea = !project?.regional_evidence ? selectedParcelArea : undefined;
   useEffect(() => {
-    if (locked || applying || financeDraftDirty || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
+    if (locked || applying || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
         siteAreaTouched.current || base.area.legal_site_area_m2.trim()) return;
     const currentVal = draft.area.legal_site_area_m2.trim();
     const isUntouchedAutomatic = automaticSiteArea !== undefined && currentVal === automaticSiteArea.value;
@@ -203,6 +204,7 @@ export function SpatialStudio({
         JSON.stringify(draft.references.parcel) === JSON.stringify(eligibleSelectedParcelArea.evidenceIds);
       if (sameParcel) return;
       setAutomaticSiteArea({ value: formatted, source: 'parcel' });
+      onAutomaticValue?.({ field: 'legal_site_area_m2', value: formatted, kind: 'parcel', evidenceIds: eligibleSelectedParcelArea.evidenceIds });
       setDraft(prev => {
         const prevVal = prev.area.legal_site_area_m2.trim();
         if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
@@ -218,6 +220,7 @@ export function SpatialStudio({
       const formatted = formatDecimalInput(referenceSiteArea);
       if (automaticSiteArea?.source === 'reference' && automaticSiteArea.value === formatted) return;
       setAutomaticSiteArea({ value: formatted, source: 'reference' });
+      onAutomaticValue?.({ field: 'legal_site_area_m2', value: formatted, kind: 'reference' });
       setDraft(prev => {
         const prevVal = prev.area.legal_site_area_m2.trim();
         if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
@@ -237,7 +240,7 @@ export function SpatialStudio({
         references: { ...prev.references, parcel: [] },
       }));
     }
-  }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2,
+  }, [locked, applying, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2,
     draft.references.parcel, base.area.legal_site_area_m2, eligibleSelectedParcelArea, referenceSiteArea, automaticSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
@@ -581,7 +584,7 @@ export function SpatialStudio({
   };
 
   async function handleApply() {
-    if (locked || financeDraftDirty || !dirty || !valid) return;
+    if (locked || applying || !dirty || !valid) return;
     try {
       setSubmitError('');
       await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
@@ -591,12 +594,7 @@ export function SpatialStudio({
   }
 
   function handleNavigateFinance() {
-    if (dirty) {
-      if (!window.confirm('적용하지 않은 물량 변경사항이 있습니다. 변경사항을 버리고 사업수지 검토로 이동할까요?')) {
-        return;
-      }
-      setDraft(base);
-    }
+    // Same-review navigation keeps the mounted editor and its unapplied draft.
     onNavigateFinance();
   }
 
@@ -672,7 +670,7 @@ export function SpatialStudio({
           {recovery}
           {financeDraftDirty && (
             <p className="cv-note-sand" role="status">
-              사업수지에서 편집 중인 입력을 먼저 적용하거나 되돌린 뒤 물량을 수정하세요.
+              다른 영역의 미적용 입력은 보존됩니다. 물량을 적용한 뒤에는 변경된 물량 기준으로 사업수지를 다시 산정하세요.
             </p>
           )}
 
@@ -1031,7 +1029,7 @@ export function SpatialStudio({
             <button type="button" className="cv-spatial-collapse-btn"
               aria-expanded={areaDetailOpen}
               onClick={() => {
-                if (!areaDetailOpen && !primaryInputsDisabled && !financeDraftDirty &&
+                if (!areaDetailOpen && !primaryInputsDisabled &&
                     draft.gfaMode !== 'components' && farPreviewCounted === null && previewTotalGfa === null &&
                     summaryTotalGfa == null && committedValues.far_counted_gfa_m2 == null && !draft.far.trim() &&
                     !draft.area.assumed_total_gfa_m2.trim()) {
@@ -1382,7 +1380,7 @@ export function SpatialStudio({
           {dirty && (
             <Button
               kind={valid ? 'primary' : 'secondary'}
-              disabled={locked || financeDraftDirty || !valid}
+              disabled={locked || applying || !valid}
               loading={applying}
               loadingLabel="적용 중…"
               onClick={() => void handleApply()}

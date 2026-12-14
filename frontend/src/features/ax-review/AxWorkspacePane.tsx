@@ -268,7 +268,7 @@ export function AxWorkspacePane({
           </ArtifactBlock>
 
           <ArtifactBlock id="summary" title="검토 요약 및 후속 확인" subtitle="누적 분석 정리 및 보고서 분리 원칙"
-            badge="요약" highlighted={highlightedArtifact === 'summary'} collapsed={!!collapsed.summary} onToggle={() => toggle('summary')}>
+            badge="AI" highlighted={highlightedArtifact === 'summary'} collapsed={!!collapsed.summary} onToggle={() => toggle('summary')}>
             <div className="ax-summary-cols">
               <div>
                 <h4>주요 검토 결과</h4>
@@ -325,7 +325,15 @@ export function ArtifactBlock({
         <div>
           <div className="ax-artifact-title-row">
             <h3 id={`ax-heading-${id}`}>{title}</h3>
-            {badge && <span className={`cv-badge cv-b-${badgeTone}`}>{badge}</span>}
+            {badge === 'AI' ? (
+              <span className="cv-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#eeebf8', color: '#6250a4', fontWeight: 500 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                  <path d="M10 2c1.2 5.2 2.8 6.8 8 8-5.2 1.2-6.8 2.8-8 8-1.2-5.2-2.8-6.8-8-8 5.2-1.2 6.8-2.8 8-8Z" />
+                  <path d="M19 2c.5 2 1 2.5 3 3-2 .5-2.5 1-3 3-.5-2-1-2.5-3-3 2-.5 2.5-1 3-3Z" />
+                </svg>
+                AI
+              </span>
+            ) : badge && <span className={`cv-badge cv-b-${badgeTone}`}>{badge}</span>}
           </div>
           {subtitle && <p className="cv-small ax-artifact-sub">{subtitle}</p>}
         </div>

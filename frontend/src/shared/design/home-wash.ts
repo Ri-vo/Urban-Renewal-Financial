@@ -1,161 +1,117 @@
-// A lightweight, non-physical approximation of wet pigment on paper.
-function makeStamp(seed: number) {
-  const stamp = document.createElement('canvas');
-  const size = 192;
-  stamp.width = stamp.height = size;
-  const ctx = stamp.getContext('2d')!;
-  const image = ctx.createImageData(size, size);
-  const smooth = (a: number, b: number, t: number) => {
-    const v = Math.max(0, Math.min(1, (t - a) / (b - a)));
-    return v * v * (3 - 2 * v);
-  };
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const u = (x + .5 - size / 2) / (size * .43);
-    const v = (y + .5 - size / 2) / (size * .43);
-    const angle = Math.atan2(v, u);
-    const edge = .89 + .11 * Math.sin(3 * angle + seed) + .07 * Math.sin(5 * angle - seed * 2) + .035 * Math.sin(11 * angle + seed);
-    const r = Math.hypot(u, v) / edge;
-    const cloud = .76 + .13 * Math.sin(u * 9 + v * 5 + seed) + .11 * Math.sin(v * 12 - u * 6 + seed);
-    const grain = ((Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263) ^ seed) >>> 0) % 97 / 96;
-    const body = (1 - smooth(.05, 1, r)) * cloud;
-    const rim = Math.exp(-Math.pow((r - .77) / .095, 2)) * .16;
-    const alpha = Math.max(0, (body + rim) * (0.87 + .23 * grain)) * .32;
-    const i = (y * size + x) * 4;
-    image.data[i] = 183 + Math.round(29 * cloud);
-    image.data[i + 1] = 117 + Math.round(32 * cloud);
-    image.data[i + 2] = 73 + Math.round(27 * cloud);
-    image.data[i + 3] = Math.round(alpha * 255);
+// Rasterize a single ink wash once; only transform and opacity change at runtime.
+function paintWash(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  canvas.width = 680;
+  canvas.height = 520;
+  ctx.scale(2, 2);
+  const wash = ctx.createRadialGradient(165, 124, 12, 165, 124, 145);
+  wash.addColorStop(0, 'rgba(186,121,69,.38)');
+  wash.addColorStop(.55, 'rgba(201,151,101,.25)');
+  wash.addColorStop(1, 'rgba(211,174,136,.025)');
+  ctx.fillStyle = wash;
+  ctx.fill(new Path2D('M28 157 C13 126 41 86 82 67 C110 48 153 66 191 43 C228 22 278 48 292 81 C307 112 277 126 286 157 C297 191 258 206 219 201 C173 194 152 230 109 211 C75 196 47 188 28 157Z'));
+  const dilute = ctx.createLinearGradient(60, 200, 270, 70);
+  dilute.addColorStop(0, 'rgba(155,116,86,.06)');
+  dilute.addColorStop(.45, 'rgba(185,136,96,.25)');
+  dilute.addColorStop(1, 'rgba(210,168,121,.04)');
+  ctx.fillStyle = dilute;
+  ctx.fill(new Path2D('M49 170 C54 140 82 133 105 105 C125 79 155 91 184 75 C223 49 252 65 267 90 C242 103 235 126 206 144 C171 169 141 156 112 189 C88 204 63 191 49 170Z'));
+  ctx.fillStyle = 'rgba(166,117,79,.105)';
+  ctx.fill(new Path2D('M75 148 C93 127 115 133 145 106 C168 84 204 90 222 82 C199 103 184 116 156 124 C119 134 108 164 75 148Z'));
+  // Distort the painted edge and add paper grain once, not on every frame.
+  const { width, height } = canvas;
+  const source = ctx.getImageData(0, 0, width, height);
+  const result = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const sx = Math.round(x + 5 * Math.sin(y * .13 + x * .04) + 3 * Math.sin(y * .33));
+    const sy = Math.round(y + 5 * Math.sin(x * .12 - y * .035) + 3 * Math.sin(x * .29));
+    if (sx < 0 || sx >= width || sy < 0 || sy >= height) continue;
+    const from = (sy * width + sx) * 4, to = (y * width + x) * 4;
+    const grain = ((Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263)) >>> 0) % 97 / 96;
+    result.data[to] = source.data[from];
+    result.data[to + 1] = source.data[from + 1];
+    result.data[to + 2] = source.data[from + 2];
+    result.data[to + 3] = source.data[from + 3] * (.86 + .24 * grain);
   }
-  ctx.putImageData(image, 0, 0);
-  return stamp;
+  ctx.putImageData(result, 0, 0);
+  return true;
 }
-
-type Dab = { x: number; y: number; time: number; stamp: HTMLCanvasElement; rotation: number };
 
 export function attachHomeWash(canvas: HTMLCanvasElement) {
   const workspace = canvas.parentElement;
-  const ctx = canvas.getContext('2d');
-  if (!workspace || !ctx) return;
+  if (!workspace || !paintWash(canvas)) return;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const stamps = [1, 4, 9, 15].map(makeStamp);
-  let dabs: Dab[] = [];
   let frame: number | null = null;
-  let sequence = 0;
-  let width = 0, height = 0;
-  let pending: { x: number; y: number } | null = null;
-  let last: { x: number; y: number } | null = null;
-  let dirty: { x: number; y: number; right: number; bottom: number } | null = null;
-  let lastRender = -Infinity;
-  const clearPaint = () => {
-    if (dirty) ctx.clearRect(dirty.x, dirty.y, dirty.right - dirty.x, dirty.bottom - dirty.y);
-    dirty = null;
+  let active = false, positioned = false;
+  let x = 0, y = 0, tx = 0, ty = 0, stretch = 0, angle = 0, opacity = 0;
+  let previous = 0;
+  const paint = () => {
+    canvas.style.transform = `translate3d(${x - 170}px, ${y - 130}px, 0) rotate(${angle}deg) scale(${1 + stretch}, ${1 - stretch * .5})`;
+    canvas.style.opacity = String(opacity);
   };
-  const clear = () => {
+  const stop = () => {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
-    dabs = [];
-    pending = last = null;
-    clearPaint();
-    lastRender = -Infinity;
+    previous = 0;
   };
-  const resize = () => {
-    clear();
-    const bounds = canvas.getBoundingClientRect();
-    width = bounds.width; height = bounds.height;
-    const scale = .75;
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  const reset = () => {
+    stop();
+    active = positioned = false;
+    opacity = stretch = angle = 0;
+    canvas.style.opacity = '0';
   };
-  const lifetime = 1400;
-  const spacing = 26;
-  const schedule = () => {
-    if (frame === null) frame = requestAnimationFrame(render);
-  };
-  const deposit = (now: number, reduced: boolean) => {
-    if (!pending) return;
-    const point = pending;
-    pending = null;
-    const add = (x: number, y: number) => {
-      const index = sequence++;
-      dabs.push({ x, y, time: now, stamp: stamps[index % stamps.length], rotation: index * 2.39996 });
-      last = { x, y };
-    };
-    if (!last || reduced) {
-      if (reduced) dabs = [];
-      add(point.x, point.y);
-      return;
-    }
-    const dx = point.x - last.x, dy = point.y - last.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance < spacing || dabs.length >= 32) return;
-    const origin = last;
-    const count = Math.min(4, Math.floor(distance / spacing), 32 - dabs.length);
-    for (let i = 1; i <= count; i++) {
-      const fraction = Math.min(1, i * spacing / distance);
-      add(origin.x + dx * fraction, origin.y + dy * fraction);
-    }
-    if (count === 4 && distance > spacing * 4) last = point;
-  };
-  function render(now: number) {
-    if (!ctx) return;
-    frame = null;
-    if (now - lastRender < 15) { schedule(); return; }
-    lastRender = now;
-    const reduced = motion.matches;
-    if (!reduced) dabs = dabs.filter(d => now - d.time < lifetime);
-    deposit(now, reduced);
-    clearPaint();
-    ctx.globalAlpha = 1;
-    for (const dab of dabs) {
-      const age = Math.max(0, (now - dab.time) / lifetime);
-      const bloom = reduced ? 1 : 1 - Math.exp(-5 * age);
-      const size = 225 + 115 * bloom;
-      // Rotated stamps fit within this conservative bounding square.
-      const radius = size * Math.SQRT1_2 + 3;
-      const x = Math.max(0, Math.floor(dab.x - radius));
-      const y = Math.max(0, Math.floor(dab.y - radius));
-      const right = Math.min(width, Math.ceil(dab.x + radius));
-      const bottom = Math.min(height, Math.ceil(dab.y + radius));
-      dirty = dirty ? { x: Math.min(dirty.x, x), y: Math.min(dirty.y, y), right: Math.max(dirty.right, right), bottom: Math.max(dirty.bottom, bottom) } : { x, y, right, bottom };
-      ctx.save();
-      ctx.translate(dab.x, dab.y);
-      ctx.rotate(dab.rotation);
-      ctx.globalAlpha = reduced ? .68 : (.34 + .13 * bloom) * Math.pow(Math.max(0, 1 - age), 1.15);
-      ctx.drawImage(dab.stamp, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    }
-    if (!reduced && dabs.length) schedule();
-    else if (!dabs.length) last = null;
+  function schedule() {
+    if (frame === null) frame = requestAnimationFrame(tick);
   }
+  function tick(now: number) {
+    frame = null;
+    const dt = previous ? Math.min(48, now - previous) : 16.7;
+    previous = now;
+    const ease = 1 - Math.exp(-dt / 75);
+    const dx = tx - x, dy = ty - y;
+    const speed = Math.min(1, Math.hypot(dx, dy) / 145);
+    x += dx * ease; y += dy * ease;
+    stretch += ((active ? .10 * speed : 0) - stretch) * ease;
+    angle += ((active ? 8 * Math.max(-1, Math.min(1, dx / 145)) : 0) - angle) * ease;
+    const targetOpacity = active ? .90 - .18 * speed : 0;
+    opacity += (targetOpacity - opacity) * (1 - Math.exp(-dt / 100));
+    if (!active && opacity < .008) { reset(); return; }
+    if (active && Math.hypot(tx - x, ty - y) < .3 && Math.abs(stretch) < .001 && Math.abs(angle) < .03 && Math.abs(opacity - .90) < .003) {
+      x = tx; y = ty; stretch = angle = 0; opacity = .90;
+      paint(); stop(); return;
+    }
+    paint(); schedule();
+  }
+  const leave = () => {
+    if (!active) return;
+    active = false;
+    if (motion.matches) reset();
+    else schedule();
+  };
   const move = (event: PointerEvent) => {
     if (event.pointerType === 'touch' || !(event.target instanceof Element) ||
         event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
-      clear();
-      return;
+      reset(); return;
     }
-    const bounds = canvas.getBoundingClientRect();
-    const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
-    if (x < 0 || y < 0 || x > width || y > height) return;
-    pending = { x, y };
-    schedule();
+    tx = event.clientX; ty = event.clientY;
+    active = true;
+    if (!positioned) { x = tx; y = ty; positioned = true; }
+    if (motion.matches) {
+      stop(); x = tx; y = ty; stretch = angle = 0; opacity = .90; paint();
+    } else schedule();
   };
-  const leave = () => {
-    pending = last = null;
-    if (motion.matches) clear();
-  };
-  resize();
   workspace.addEventListener('pointermove', move, true);
   workspace.addEventListener('pointerleave', leave);
-  window.addEventListener('blur', clear);
-  window.addEventListener('resize', resize);
-  motion.addEventListener('change', clear);
+  window.addEventListener('blur', reset);
+  window.addEventListener('resize', reset);
+  motion.addEventListener('change', reset);
   return () => {
     workspace.removeEventListener('pointermove', move, true);
     workspace.removeEventListener('pointerleave', leave);
-    window.removeEventListener('blur', clear);
-    window.removeEventListener('resize', resize);
-    motion.removeEventListener('change', clear);
-    clear();
+    window.removeEventListener('blur', reset);
+    window.removeEventListener('resize', reset);
+    motion.removeEventListener('change', reset);
+    reset();
   };
 }

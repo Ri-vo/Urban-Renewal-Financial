@@ -1188,11 +1188,13 @@
 }
 .peak-workspace[data-workspace-route="home"] > .peak-ambient-background {
   position: fixed;
-  inset: var(--peak-nav-height, 60px) 0 0;
+  inset: 0 auto auto 0;
   z-index: 0;
   pointer-events: none;
-  width: 100%;
-  height: calc(100% - var(--peak-nav-height, 60px));
+  width: 340px;
+  height: 260px;
+  opacity: 0;
+  will-change: transform, opacity;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-main {
   position: relative;

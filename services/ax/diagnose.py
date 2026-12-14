@@ -271,10 +271,12 @@ def diagnose(reverse, context, envelope, request_id, intent, *, shared_compariso
                 comparisons.update(collect(view, purposes))
             except Exception:
                 limitations.append(dict(reason='comparison_retrieval_failed', purposes=sorted(purposes)))
-    findings = assumptions(view, comparisons, project)
     detached = standard_baseline is not None and standard_baseline.provenance['origin'] == 'detached_report'
     if detached:
         standard_baseline.check_binding(reverse.store, envelope)
+    if detached and standard_baseline.provenance.get('report_basis') == 'expected_report':
+        view = standard_baseline.view
+    findings = assumptions(view, comparisons, project)
     if standard_review or detached:
         context = standard_baseline.analysis
         binding['report_baseline'] = standard_baseline.reference

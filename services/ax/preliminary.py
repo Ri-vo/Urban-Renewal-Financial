@@ -4,19 +4,26 @@ from decimal import Decimal
 from fractions import Fraction
 
 from domain.quantity import c1_engine
+from domain.finance.construction_benchmarks import resolve_cost_assumption
 from domain.finance.c1_finance_bridge import quantity_valuation
 from services.review_ui.project_review import (
     initialize_development_plan, initialize_project_finance, regional_planned_allocations,
 )
 from services.review_ui.legal_retrieval import retrieve as retrieve_legal
 from services.x1_consumer import session
+from services.x1_consumer.finance_input import reason as semantic_reason
 from services.x1_consumer.finance_input import unsupported_totals, sync_construction_semantic_scope
 from services.data_adapter.service import digest
-from services.review_ui.construction_benchmarks import build_cost_adoption_request
+from services.review_ui.construction_benchmarks import build_cost_adoption_request, recommend_for_session
 from services.x1_consumer.sessions import SessionError
 
 from .comparables import PURPOSES, collect
 from .cohort_reselection import select_for_view
+from .expected_finance import expected_finance
+from .expected_development import (
+    catalog_site_area, complete_expected_plan, expected_ratio_references, is_auto_contract_cost,
+    reference_ratios, use_published_ratios,
+)
 
 
 def _purposes(intent):
@@ -193,7 +200,7 @@ def apply_conditions(request, intent):
     return changes, fixed, derived
 
 
-def fill_regional_allocations(source, request, intent):
+def fill_regional_allocations(source, request, intent, *, expected_report=False):
     """Use same-row regional plan quantities only where official/user inputs are absent."""
     changes = set(intent.get('conditions') or {})
     fixed = set(intent.get('fixed') or [])
@@ -201,11 +208,12 @@ def fill_regional_allocations(source, request, intent):
         return None
     plan = request['plan']
     allocations = plan.get('allocations') or {}
-    if (plan.get('products') is not None or allocations.get('general_sale') is not None
-            or plan.get('evidence_status') == 'assumed'):
+    if not expected_report and (plan.get('products') is not None or allocations.get('general_sale') is not None
+                                or plan.get('evidence_status') == 'assumed'):
         return None
-    data = regional_planned_allocations(source)
-    if not data or data['source']['reference_date'] != plan['reference_date']:
+    data = (regional_planned_allocations(source, include_redevelopment_proxy=True, allow_linked=True)
+            if expected_report else regional_planned_allocations(source))
+    if not data or (not expected_report and data['source']['reference_date'] != plan['reference_date']):
         return None
     total, rental, member = data['total_units'], data['rental'], data['planned_member_units']
     if plan.get('total_units') not in (None, total):
@@ -232,7 +240,8 @@ def fill_regional_allocations(source, request, intent):
                  and type(proxy) is int and proxy > 0 and bool(proxy_id))
     if use_proxy:
         values['member_including_reserved'] = proxy
-    if all(type(values[key]) is int for key in ('member_including_reserved', 'rental')):
+    if values['general_sale'] is None and all(
+            type(values[key]) is int for key in ('member_including_reserved', 'rental')):
         residual = total - values['member_including_reserved'] - values['rental']
         if residual < 0:
             return None
@@ -259,14 +268,16 @@ def fill_regional_allocations(source, request, intent):
                             if use_proxy else 'Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate.'))
 
 
-def fill_supply(request, market, fixed):
+def fill_supply(request, market, fixed, *, use_notice_prices=True):
     plan, scenario = request['plan'], request['scenario']
     if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
         return None
     total = (plan.get('allocations') or {}).get('general_sale')
     if type(total) is not int or total <= 0:
         return None
-    for prototype in (market.get('reviewed_supply') or {}).get('prototypes', []):
+    supply = market.get('reviewed_supply') or {}
+    prototypes = (supply.get('mix_prototypes') or supply.get('prototypes') or [])
+    for prototype in prototypes:
         models = sorted(prototype['models'], key=lambda row: tuple(row['key']))
         if any(not m.get('exclusive_m2') or not m.get('supply_m2') for m in models):
             continue
@@ -293,7 +304,7 @@ def fill_supply(request, market, fixed):
         scenario['price_rows'] = [
             dict(row_id='ax-notice-' + row['type_id'], type_id=row['type_id'], floor=None,
                  units=row['units'], price_krw=prices[row['type_id']] if
-                 type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
+                 use_notice_prices and type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
             for row in trial['products']]
         return prototype['source']
     return None
@@ -364,7 +375,7 @@ def _published_scale_references(source, plan):
         return {}
 
 
-def apply_legal_constraints(request, legal, purposes, changes, fixed, *, source=None):
+def apply_legal_constraints(request, legal, purposes, changes, fixed, *, source=None, expected_report=False):
     """Use conditional ordinary limits only for a missing scale candidate.
 
     Existing observed/user values remain intact; a reference limit is not
@@ -439,7 +450,7 @@ def apply_legal_constraints(request, legal, purposes, changes, fixed, *, source=
             row['status'] = 'existing_area_preserved'
             continue
         trial = deepcopy(plan)
-        if official and official_value is None:
+        if official and official_value is None and not expected_report:
             row['status'] = 'published_plan_reference_not_comparable'
             continue
         trial['areas'][field] = str(official_value) if official_value is not None else constraint['value']
@@ -498,8 +509,10 @@ def finalize_legal_constraints(application, quantity):
 
 
 def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None,
-                         report_baseline=None):
+                         report_baseline=None, expected_report=False, spatial=None, macro=None, project_pf=None):
     purposes = _purposes(intent)
+    if expected_report and (report_baseline is None or intent.get('conditions') or intent.get('fixed') or intent.get('fixed_values')):
+        raise SessionError('ax_invalid_expected_report_policy')
     view = envelope['view']
     source = view.get('source') or {}
     request = initialize_development_plan(source, deepcopy(view['request']))
@@ -534,11 +547,72 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         raise SessionError('ax_conflicting_development_conditions', 422) from None
     assumptions = {}
     if 'public_sale_revenue' in purposes:
-        regional = fill_regional_allocations(source, request, intent)
+        regional = fill_regional_allocations(source, request, intent, expected_report=expected_report)
         if regional:
             assumptions['regional_planned_allocations'] = regional
+    if expected_report:
+        plan = request['plan']
+        project = source.get('project_review') or {}
+        catalog_id = project.get('catalog_id')
+        basic = project.get('basic_information') or {}
+        raw_total = (basic.get('fields') or {}).get('공급 예정 세대수')
+        if (not project.get('identity_conflict') and catalog_id
+                and basic.get('catalog_edition') == catalog_id.rpartition(':')[0]
+                and basic.get('status') == 'observed' and plan.get('total_units') is None
+                and isinstance(raw_total, str) and raw_total.isascii() and raw_total.isdecimal()
+                and 0 < int(raw_total) < 10**9):
+            trial = deepcopy(plan)
+            trial['total_units'] = int(raw_total)
+            trial['evidence_status'] = 'assumed'
+            trial['evidence_ids'].append(catalog_id)
+            try:
+                validate_partial_allocations(trial)
+                c1_engine.calculate(trial)
+            except (ValueError, TypeError):
+                pass
+            else:
+                request['plan'] = plan = trial
+                assumptions['catalog_total_units'] = dict(status='assumed', value=int(raw_total),
+                    source={key: basic.get(key) for key in ('reference_date', 'source_url', 'catalog_edition')})
+        if catalog_area := catalog_site_area(project, request):
+            assumptions['reference_site_area'] = catalog_area
+            plan = request['plan']
+        boundary = (spatial or {}).get('boundary') or {}
+        if (catalog_id and not project.get('identity_conflict')
+                and (spatial or {}).get('catalog_id') == catalog_id
+                and (spatial or {}).get('catalog_edition') == catalog_id.rpartition(':')[0]
+                and boundary.get('scope') == 'reference_boundary'
+                and boundary.get('boundary_id') and boundary.get('source_version')
+                and plan['areas'].get('legal_site_area_m2') is None):
+            trial = deepcopy(plan)
+            try:
+                area = c1_engine.number(str(boundary.get('area_m2')), 'legal_site_area_m2', positive=True)
+                trial['areas']['legal_site_area_m2'] = format(area, 'f')
+                trial['evidence_status'] = 'assumed'
+                trial['evidence_ids'].append(str(boundary['boundary_id']))
+                c1_engine.calculate(trial)
+            except (ValueError, TypeError):
+                pass
+            else:
+                request['plan'] = trial
+                assumptions['reference_site_area'] = dict(status='assumed', value=format(area, 'f'),
+                    basis='reference_boundary_area', source=deepcopy(boundary))
+    if expected_report:
+        published_refs = _published_scale_references(source, request['plan'])
+        published = use_published_ratios(request, published_refs)
+        if published:
+            assumptions['published_plan_ratios'] = dict(status='observed', source=published)
+        # Same-project planned ratio precedes generic zoning ceilings.
+        if not published_refs.get('far_percent'):
+            assumptions.update(reference_ratios(source, request))
     legal = legal_evidence(source, request['plan'], purposes, changes)
-    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source)
+    legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source,
+                                                expected_report=expected_report)
+    if expected_report:
+        ratio_refs = expected_ratio_references(source, request, spatial, legal, legal_application,
+                                                published_refs, assumptions.get('catalog_far'))
+        if ratio_refs:
+            assumptions['expected_ratios'] = ratio_refs
     legal_changed = any(row['status'] in ('applied_conditional', 'applied_published_reference')
                         for row in legal_application)
     if legal_changed:
@@ -548,7 +622,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             else 'conditional_ordinary_ordinance_upper_bound_scenario'))
     plan = request['plan']
     baseline_plan = view['request']['plan']
-    physical_change = (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or
+    physical_change = not expected_report and (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or
                        any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
                        any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
     if physical_change:
@@ -614,12 +688,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     if 'construction_cost' in purposes:
         wanted.add('development_scale')
     # Reuse observations only for an identical request and complete purpose set.
-    if (shared_comparisons is not None and request == view['request']
-            and wanted <= shared_comparisons.keys()):
+    if (shared_comparisons is not None and wanted <= shared_comparisons.keys()
+            and (expected_report or request == view['request'])):
         evidence = deepcopy({key: shared_comparisons[key] for key in wanted})
     else:
         evidence = collect(dict(view, request=request), wanted, standard=True,
-                           use_direct_cost=not physical_change)
+                           use_direct_cost=not physical_change, expected_report=expected_report)
     if physical_change and 'construction_cost' in evidence:
         evidence['construction_cost']['candidate_applicability'] = (
             'Original project contract evidence requires reassessment for the modified plan.')
@@ -628,7 +702,11 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     q = c1_engine.calculate(plan)
     scale = evidence.get('development_scale', {})
     ratio = scale.get('gfa_per_household_m2')
-    if ('construction_cost' in purposes and ratio and q['values']['total_gfa_m2'] is None
+    if expected_report:
+        assumptions.update(complete_expected_plan(source, request, ratio, scale))
+        plan = request['plan']
+        q = c1_engine.calculate(plan)
+    if (not expected_report and 'construction_cost' in purposes and ratio and q['values']['total_gfa_m2'] is None
             and plan.get('total_units') and 'assumed_total_gfa_m2' not in fixed
             and not request.get('p33_construction_total')
             and (physical_change or evidence['construction_cost']['evidence'].get('total_construction_cost_krw') is None)
@@ -645,16 +723,33 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             pass
         else:
             request['plan'] = trial
+            plan = trial
             assumptions['total_gfa'] = dict(value=trial['areas']['assumed_total_gfa_m2'],
-                                            evidence='development_scale', status='assumed')
+                                            evidence='development_scale', status='assumed',
+                                             source={key: scale.get(key) for key in ('reference_date', 'source_url', 'edition')})
     if needs_market:
         market_ev = evidence.get('market', {})
+        if expected_report and plan.get('products') is None:
+            supply = fill_supply(request, market_ev, fixed, use_notice_prices=False)
+            if supply is None and (plan.get('allocations') or {}).get('general_sale'):
+                standard_models = [
+                    dict(key=['59'], exclusive_m2='59', supply_m2='82', general_units=60, special_units=0),
+                    dict(key=['84'], exclusive_m2='84', supply_m2='110', general_units=40, special_units=0)]
+                standard_source = dict(edition='ax_expected_report_v1', basis='standard_housing_mix_59_84',
+                                       reference_date=plan['reference_date'], sample_count=0)
+                model = dict(models=standard_models, public_sale_units=100, source=standard_source)
+                supply = fill_supply(request, {'reviewed_supply': {'prototypes': [model]}}, fixed,
+                                     use_notice_prices=False)
+            if supply:
+                assumptions['housing_units'] = dict(source=supply, status='assumed')
+                plan = request['plan']
         if plan.get('products') is not None:
             from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
             request, sale_bench_res = populate_sale_price_benchmarks(
                 source,
                 request,
                 create_missing_rows=True,
+                expected_report=expected_report,
                 market_comparison_data=market_ev.get('area_comparison'),
                 reviewed_supply=market_ev.get('reviewed_supply'),
             )
@@ -668,7 +763,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                     'rows': deepcopy(applied_bench_rows),
                     'unresolved_types': [
                         item['type_id'] for item in sale_bench_res.get('rows', [])
-                        if item.get('eligibility_status') not in ('eligible', 'preserved')
+                        if item.get('eligibility_status') not in ('eligible', 'preserved', 'expected_reference')
                     ],
                 }
             if expanded_refs:
@@ -679,7 +774,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                     'applied_to_baseline': False,
                     'rows': deepcopy(expanded_refs),
                 }
-        elif supply := fill_supply(request, market_ev, fixed):
+        elif not expected_report and (supply := fill_supply(request, market_ev, fixed)):
             assumptions['housing_units'] = dict(source=supply, status='assumed')
             assumptions['sale_prices'] = dict(source=supply, status='assumed',
                 basis='comparable_notice_max_advertised_price', vat_basis='unknown')
@@ -696,14 +791,53 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     request = initialize_project_finance(source, request, cost='construction_cost' in purposes and not physical_change,
                                          duration='construction_duration' in purposes and not physical_change,
                                          sale_prices=False)
-
+    if expected_report:
+        cost = request['budget']['base_evidence']['construction']
+        replace_auto = is_auto_contract_cost(request) and semantic_reason(request)
+        no_cost = (request['scenario'].get('construction_rate_krw_m2') is None
+                   and not request.get('p33_construction_total'))
+        if (replace_auto or no_cost) and c1_engine.calculate(request['plan'])['values']['total_gfa_m2']:
+            rec = recommend_for_session(dict(view, request=request), use_direct_cost=False)
+            # A residential improvement project can obtain a detached direct
+            # construction scenario from the nationwide residential proxy.
+            # Keep the project classification and the unsupported actual cost.
+            if (rec['cost'].get('normalized_scope') == 'residential_improvement'
+                    and request['plan'].get('total_units')):
+                rec['cost'] = resolve_cost_assumption(
+                    province=None, project_type='redevelopment', households=request['plan']['total_units'],
+                    total_gfa_m2=rec['inputs_used']['total_gfa_m2'])
+                assumptions['construction_cost_proxy'] = dict(
+                    status='assumed', basis='national_residential_construction_proxy',
+                    original_scope='residential_improvement', sample_count=rec['cost'].get('sample_n'),
+                    source_ref=rec['cost'].get('source_ref'))
+            if rec['cost'].get('unit_rate_p50_krw_m2') is not None:
+                if replace_auto:
+                    assumptions['construction_cost_reference_replaced'] = dict(
+                        status='assumed', basis='observed_cost_scope_unresolved', source=deepcopy(cost))
+                request = build_cost_adoption_request(
+                    request, rec, preserve_construction_basis=request['plan'].get('construction_basis_area_m2') is not None,
+                    confirmation='auto_initial')
+    finance = None
+    baseline_is_expected = report_baseline and report_baseline.reference.get('report_basis') == 'expected_report'
+    if expected_report or (baseline_is_expected and request != view['request']):
+        if baseline_is_expected and (report_baseline.provenance['assumptions'].get('expected') or {}).get('financing'):
+            # Recompute AX interest only; retain the original fees for each month.
+            request['finance']['schedule'] = [dict(row, interest_paid=None)
+                for row in (request['finance'].get('schedule') or [])]
+        try:
+            request, expected_assumptions, finance = expected_finance(
+                request, source.get('project_review') or {}, macro, project_pf)
+        except (ValueError, TypeError, KeyError):
+            pass
+        else:
+            assumptions.update(expected_assumptions)
     if condition_values(request['plan'], fixed) != fixed_values:
         raise SessionError('ax_conflicting_development_conditions', 422)
-    missing, limitations = [], [
+    missing, limitations = [], ([] if expected_report else [
         'Candidate is a preview until explicit approval creates a separate session.',
         'Legal applicability remains unconfirmed and requires expert review.',
         'Comparable notice maximum prices yield a hypothetical revenue scenario, not a verified target price, legal ceiling, revenue forecast or approved Finance input.',
-    ]
+    ])
     if physical_change:
         limitations.append('Retained prices, rates, areas and schedules are comparison assumptions, not revised observed terms. Previous direct contract totals and duration evidence require reassessment.')
         if 'construction_duration' in purposes:
@@ -729,10 +863,11 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     if any_legal_conflict:
         missing.append('conditional_legal_limit_conflict_review')
         limitations.append('A retained or requested candidate exceeds a conditional reference limit; no legal applicability or compliance conclusion is made.')
-    finance = None
     if {'construction_cost', 'public_sale_revenue'} & purposes:
         try:
-            if report_baseline is not None and request == view['request']:
+            if finance is not None:
+                pass  # Already evaluated by the detached expected-finance path.
+            elif report_baseline is not None and request == view['request']:
                 finance = report_baseline.result
                 if finance is None:
                     missing.append(report_baseline.provenance['reason'])

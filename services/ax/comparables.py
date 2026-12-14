@@ -110,7 +110,7 @@ def benchmark_cohort(item, inputs, as_of, data):
                 limitation='Static R3 benchmark members; nearest cases are illustrative, not a new estimate.')
 
 
-def scale_evidence(inputs, as_of):
+def scale_evidence(inputs, as_of, *, expected_report=False):
     data = reference()
     households = inputs['households']
     gfa = Decimal(inputs['total_gfa_m2']) if inputs['total_gfa_m2'] else None
@@ -119,6 +119,9 @@ def scale_evidence(inputs, as_of):
             r['households'] > 0 and r['gross_floor_area_m2'] > 0]
     eligible = [r for r in rows if households and province.startswith(r['province'])
                 and households / 2 <= r['households'] <= households * 2]
+    if expected_report and len(eligible) < 3:
+        comparable = [r for r in rows if not households or households / 2 <= r['households'] <= households * 2]
+        eligible = comparable
     rows = eligible
     rows.sort(key=lambda r: (
         not province.startswith(r['province']),
@@ -132,6 +135,7 @@ def scale_evidence(inputs, as_of):
     usable = len(selected) >= 3
     return dict(classification='reference_only' if selected else 'insufficient_data',
                 observations=selected, sample_count=len(selected), edition=data['edition'],
+                scope=('retained_reference_cohort' if expected_report else 'same_province_similar_scale'),
                 gfa_per_household_m2=median([r['gfa_per_household_m2'] for r in selected]) if usable else None,
                 selection_rationale='Recent recap/title projects ordered by region, GFA, households and floors.',
                 missing_fields=[] if usable else ['local_scale_matched_gfa_ratio'],
@@ -140,7 +144,7 @@ def scale_evidence(inputs, as_of):
                              'Reference ratio is not a validated project prediction.'])
 
 
-def supply_references(region, as_of, target_units):
+def supply_references(region, as_of, target_units, *, expected_report=False):
     prototypes, responses, follow_up = [], [], []
     sites = get_sites()
     if sites is None:
@@ -152,14 +156,16 @@ def supply_references(region, as_of, target_units):
             continue
         for notice in supply.get('announcements', []):
             day = notice.get('published_date')
-            if (not day or day > as_of or address_region(notice.get('official_address')) != region
-                    or notice.get('state') != 'observed'):
+            notice_region = address_region(notice.get('official_address'))
+            if (not day or day > as_of or notice.get('state') != 'observed'
+                    or not notice_region or (notice_region != region and not expected_report)):
                 continue
+            local = notice_region == region
             source = dict(site=key, edition=evidence_version(entry), notice_key=notice['key'],
                           reference_date=day, provenance=notice.get('provenance'))
-            if notice.get('kind') in ('remaining', 'resupply'):
+            if local and notice.get('kind') in ('remaining', 'resupply'):
                 follow_up.append(dict(source=source, kind=notice['kind'], units=notice.get('notice_supply_units')))
-            if notice.get('competition'):
+            if local and notice.get('competition'):
                 responses.append(dict(source=source, competition=notice['competition']))
             models = notice.get('models') or []
             if (notice.get('kind') != 'initial' or notice.get('models_state') != 'observed'
@@ -168,17 +174,26 @@ def supply_references(region, as_of, target_units):
                 continue
             total = sum(m['general_units'] + m['special_units'] for m in models)
             if total > 0 and total == notice.get('notice_supply_units') == supply.get('new_supply_units'):
-                prototypes.append(dict(source=source, models=models, public_sale_units=total))
-    prototypes.sort(key=lambda p: (abs(p['public_sale_units'] - target_units) if target_units else 0,
-                                   p['source']['reference_date'], p['source']['site']))
-    return dict(state='reference_only' if prototypes else 'insufficient_data',
-                reason=None if prototypes else 'no_eligible_initial_supply',
-                prototypes=prototypes[:5], sample_count=len(prototypes), competition=responses,
+                scope = ('district' if local else
+                         'province' if notice_region.split()[0] == region.split()[0] else 'national')
+                prototypes.append(dict(source=dict(source, region=notice_region, cohort_scope=scope),
+                                       models=models, public_sale_units=total))
+    prototypes.sort(key=lambda p: (
+        ('district', 'province', 'national').index(p['source']['cohort_scope']),
+        abs(p['public_sale_units'] - target_units) if target_units else 0,
+        p['source']['reference_date'], p['source']['site']))
+    local_prototypes = [p for p in prototypes if p['source']['cohort_scope'] == 'district']
+    return dict(state='reference_only' if local_prototypes else 'insufficient_data',
+                reason=None if local_prototypes else 'no_eligible_initial_supply',
+                prototypes=local_prototypes[:5], sample_count=len(local_prototypes), competition=responses,
+                **(dict(mix_prototypes=prototypes[:5], mix_sample_count=len(prototypes)) if expected_report else {}),
                 remaining_or_resupply=follow_up,
-                selection_rationale='Reviewed initial notices in the same district with reconciled model totals.')
+                selection_rationale=('Reviewed initial notices by district, province, then national similarity.'
+                                     if expected_report else
+                                     'Reviewed initial notices in the same district with reconciled model totals.'))
 
 
-def collect(view, purposes, *, standard=False, use_direct_cost=True):
+def collect(view, purposes, *, standard=False, use_direct_cost=True, expected_report=False):
     """Return independent evidence sections without changing the review session."""
     result = {}
     project = (view.get('source') or {}).get('project_review') or {}
@@ -199,7 +214,8 @@ def collect(view, purposes, *, standard=False, use_direct_cost=True):
                                        unconfirmed_contract_candidates=recommendation['unconfirmed_contract_candidates'])
         if 'development_scale' in purposes:
             result['development_scale'] = scale_evidence(recommendation['inputs_used'],
-                                                         view['request']['plan']['reference_date'])
+                                                         view['request']['plan']['reference_date'],
+                                                         expected_report=expected_report)
         if 'construction_cost' in purposes:
             data = reference()
             inputs = recommendation['inputs_used']
@@ -238,7 +254,8 @@ def collect(view, purposes, *, standard=False, use_direct_cost=True):
             try:
                 plan = view['request']['plan']
                 result['market']['reviewed_supply'] = supply_references(
-                    region, plan['reference_date'], (plan.get('allocations') or {}).get('general_sale'))
+                    region, plan['reference_date'], (plan.get('allocations') or {}).get('general_sale'),
+                    expected_report=expected_report)
             except Exception:
                 result['market']['reviewed_supply'] = dict(state='unavailable', reason='reviewed_supply_retrieval_failed')
     if standard and 'market' in purposes:

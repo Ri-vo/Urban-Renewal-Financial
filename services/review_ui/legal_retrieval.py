@@ -401,6 +401,55 @@ def _manifest(rows, full_metadata=()):
     return result
 
 
+ORDINARY_RESIDENTIAL_ZONES = frozenset({
+    '제1종전용주거지역', '제2종전용주거지역', '제1종일반주거지역',
+    '제2종일반주거지역', '제3종일반주거지역', '준주거지역',
+})
+
+
+def ordinary_zone_constraint(result, zones, metric, *, law='L14'):
+    """One retained-provision numeric lookup for both review and AX scenarios."""
+    article = {('L14', 'bcr_percent'): '44', ('L14', 'far_percent'): '48',
+               ('L02', 'bcr_percent'): '84', ('L02', 'far_percent'): '85'}[law, metric]
+    zones = {re.sub(r'\s+', '', name) for name in zones}
+    if not zones or not zones <= ORDINARY_RESIDENTIAL_ZONES:
+        return None, dict(metric=metric, reason='mixed_or_unsupported_reference_zoning')
+    rows = [r for r in result['evidence'] if r['law_id'] == law
+            and r['article_id'] == article and r['method'] == 'direct'
+            and r['topic'] == 'development_scale']
+    if len(rows) != 1:
+        return None, dict(metric=metric, reason='ordinance_direct_provision_unavailable')
+    row, = rows
+    eligible = [(effective, version) for key, version, effective in APPROVED_FULL_PACKETS
+                if key == law and effective <= result['reference_date']]
+    if eligible:
+        latest = max(effective for effective, _ in eligible)
+        versions = {version for effective, version in eligible if effective == latest}
+        if row['effective_date'] < latest or (row['effective_date'] == latest
+                and (len(versions) != 1 or row['version_id'] not in versions)):
+            return None, dict(metric=metric, reason='latest_registered_ordinance_edition_unavailable',
+                              expected_effective_date=latest, expected_versions=sorted(versions))
+    suffix = r'(\d+)퍼센트' if law == 'L14' else r'(?:\d+퍼센트\s*이상\s*)?(\d+)퍼센트\s*이하'
+    caps = []
+    for name in sorted(zones):
+        matches = re.findall(r'^\s*\d+\.\s*' + re.escape(name)
+                             + r'\s*:\s*' + suffix + r'\s*$', row['text'], re.M)
+        if len(matches) != 1 or not 0 < int(matches[0]) <= (100 if metric == 'bcr_percent' else 1000):
+            return None, dict(metric=metric, reason='ordinary_ordinance_value_unresolved')
+        caps.append(int(matches[0]))
+    evidence = {key: row.get(key) for key in ('law_id', 'document_id', 'version_id', 'effective_date',
+        'article_effective_date', 'article_id', 'locator', 'source_url', 'raw_response_sha256',
+        'retained_sha256', 'article_xml_sha256')}
+    return dict(metric=metric, operator='<=', value=str(min(caps)), unit='percent',
+                denominator='legal_site_area_m2',
+                numerator='building_footprint_m2' if metric == 'bcr_percent' else 'far_counted_gfa_m2',
+                source_kind='municipal_ordinance_general' if law == 'L14' else 'national_decree_general',
+                applicability='conditional',
+                assumptions=['reference_zoning_represents_candidate_site', 'retained_edition_applicable',
+                             'ordinary_rule_without_exceptions_or_individual_plan_override'],
+                zoning=next(iter(zones)) if len(zones) == 1 else sorted(zones), evidence=evidence), None
+
+
 def _development_constraints(result, regulatory, regulatory_status):
     """Selected ordinance general limits, never a project-wide legal threshold."""
     from .project_regulatory_evaluation import _spatial
@@ -435,61 +484,25 @@ def _development_constraints(result, regulatory, regulatory_status):
         missing.append(dict(metric='bcr_far', reason='zoning_' + zone['status']))
         return out
     zones = {re.sub(r'\s+', '', m.get('label') or '') for q in queries for m in q['matches']}
-    allowed = {'제1종전용주거지역', '제2종전용주거지역', '제1종일반주거지역',
-               '제2종일반주거지역', '제3종일반주거지역', '준주거지역'}
-    if len(zones) != 1 or not zones <= allowed:
+    if len(zones) != 1 or not zones <= ORDINARY_RESIDENTIAL_ZONES:
         missing.append(dict(metric='bcr_far', reason='mixed_or_unsupported_reference_zoning'))
         return out
     if any(not isinstance(q.get('observed_at'), str) or not q['observed_at']
            or q['observed_at'][:10] > result['reference_date'] for q in queries):
         missing.append(dict(metric='bcr_far', reason='zoning_date_unverified_or_after_reference_date'))
         return out
-    name, = zones
-    for metric, article in (('bcr_percent', '44'), ('far_percent', '48')):
-        rows = [r for r in result['evidence'] if r['law_id'] == 'L14'
-                and r['article_id'] == article and r['method'] == 'direct'
-                and r['topic'] == 'development_scale']
-        if len(rows) != 1:
-            missing.append(dict(metric=metric, reason='ordinance_direct_provision_unavailable'))
-            continue
-        row, = rows
-        # A known newer eligible edition must not be replaced by an older
-        # retrieved edition for numerical constraints. Same-edition pinned
-        # excerpts remain eligible; the advisory path is unchanged.
-        eligible = [(effective, version) for law, version, effective in APPROVED_FULL_PACKETS
-                    if law == 'L14' and effective <= result['reference_date']]
-        if eligible:
-            latest = max(effective for effective, _ in eligible)
-            versions = {version for effective, version in eligible if effective == latest}
-            if row['effective_date'] < latest or (row['effective_date'] == latest
-                    and (len(versions) != 1 or row['version_id'] not in versions)):
-                missing.append(dict(metric=metric, reason='latest_registered_ordinance_edition_unavailable',
-                                    expected_effective_date=latest, expected_versions=sorted(versions)))
-                continue
-        # Exact whole line from the reviewed ordinary residential-zone table.
-        # No fallback extraction, exceptions, ranges or special commercial subcases.
-        matches = re.findall(r'^\s*\d+\.\s*' + re.escape(name)
-                             + r'\s*:\s*(\d+)퍼센트\s*$', row['text'], re.M)
-        if len(matches) != 1 or not 0 < int(matches[0]) <= (100 if article == '44' else 1000):
-            missing.append(dict(metric=metric, reason='ordinary_ordinance_value_unresolved'))
-            continue
-        evidence = {key: row.get(key) for key in ('law_id', 'document_id', 'version_id', 'effective_date',
-            'article_effective_date', 'article_id', 'locator', 'source_url', 'raw_response_sha256',
-            'retained_sha256', 'article_xml_sha256')}
-        out['constraints'].append(dict(
-            metric=metric, operator='<=', value=matches[0], unit='percent',
-            denominator='legal_site_area_m2',
-            numerator='building_footprint_m2' if article == '44' else 'far_counted_gfa_m2',
-            source_kind='municipal_ordinance_general', applicability='conditional',
-            assumptions=['reference_zoning_represents_candidate_site', 'retained_edition_applicable',
-                         'ordinary_rule_without_exceptions_or_individual_plan_override'],
-            zoning=name, evidence=evidence))
+    for metric in ('bcr_percent', 'far_percent'):
+        constraint, reason = ordinary_zone_constraint(result, zones, metric)
+        if constraint:
+            out['constraints'].append(constraint)
+        else:
+            missing.append(reason)
     if out['constraints']:
         out['status'] = 'conditional'
     return out
 
 
-def retrieve(source, *, site_id, reference_date, review_topics):
+def retrieve(source, *, site_id, reference_date, review_topics, expected_reference=False):
     """Consume a trusted server-selected ProjectReview source; never fetch URLs from an LLM."""
     if not isinstance(review_topics,(list,tuple)) or not review_topics or any(
             not isinstance(t,str) or t not in TOPICS for t in review_topics):
@@ -512,9 +525,10 @@ def retrieve(source, *, site_id, reference_date, review_topics):
                       current_legal_threshold=None, activation_enabled=False))
     if (not site_id or binding['site_id']!=site_id or project.get('identity_conflict')
             or not binding['site_version'] or not binding['source_snapshot']
-            or province not in ('서울','서울시','서울특별시')
-            or project_type not in ('redevelopment','reconstruction')
-            or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))):
+            or (not expected_reference and (
+                province not in ('서울','서울시','서울특별시')
+                or project_type not in ('redevelopment','reconstruction')
+                or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))))):
         return result | dict(status='unsupported_scope',source_state='not_queried',
                              manifest=_manifest([]))
     regulatory, regulatory_status = checked_regulatory_evidence(source)
@@ -526,9 +540,13 @@ def retrieve(source, *, site_id, reference_date, review_topics):
         planning=[{k:item.get(k) for k in ('layer','status','scope','project_coverage')} 
                   for item in spatial.get('planning') or ()],
         scope='project_wide_applicability_unverified')
-    if jurisdiction.get('status')=='conflicting' or jurisdiction.get('province') not in (None,'서울','서울시','서울특별시'):
+    if jurisdiction.get('status')=='conflicting' or (not expected_reference and jurisdiction.get('province') not in (None,'서울','서울시','서울특별시')):
         return result | dict(status='unsupported_scope',source_state='not_queried',manifest=_manifest([]))
     laws = {law for topic in topics for law in TOPICS[topic][0]}
+    if expected_reference:
+        # AX reference scenario only: national decree and the retained local
+        # ordinance, never an applicability/approval decision.
+        laws &= ({'L02', 'L14'} if province in ('서울','서울시','서울특별시') else {'L02'})
     rows = []
     source_state = {}
     try:
@@ -604,6 +622,8 @@ def retrieve(source, *, site_id, reference_date, review_topics):
     for topic in topics:
         locators, query = TOPICS[topic]
         for law, wanted in sorted(locators.items()):
+            if law not in laws:
+                continue
             available = selected.get(law,[])
             exact = [row for row in available if row['article_id'] in wanted]
             missing = sorted(set(wanted)-{row['article_id'] for row in exact})
@@ -626,6 +646,8 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             and source_state['retained_xml']!='available' and source_state['database']!='queried'
             and source_state['approved_full_packets']!='available'):
         result['status']='source_unavailable'
+    if expected_reference:
+        return result
     try:
         result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
     except (ValueError, KeyError, TypeError, AttributeError):

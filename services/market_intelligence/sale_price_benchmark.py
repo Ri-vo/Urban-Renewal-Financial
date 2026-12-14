@@ -6,6 +6,7 @@ supply references, and scenario.price_rows without duplicating aggregation.
 from __future__ import annotations
 
 from copy import deepcopy
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlencode, urlsplit
 
@@ -104,10 +105,10 @@ def extract_project_region(source: dict | None) -> str | None:
     return None
 
 
-def _default_market_loader(region: str) -> dict | None:
+def _default_market_loader(region: str, *, allow_province=False) -> dict | None:
     try:
         canonical = region_name(region)
-        if ' ' not in canonical:
+        if ' ' not in canonical and not allow_province:
             return None
         return query_geographic_market(
             *parse_market_query(urlencode(dict(region=canonical, area_min=1, area_max=1000))),
@@ -290,7 +291,8 @@ def _evaluate_transaction_cohort(
         value_kind='market_assumed',
         source_date=period[1] if isinstance(period, list) and len(period) >= 2 else None,
         source_edition=market.get('edition'),
-        geographic_scope=dict(scope='district', region=region, districts=list(market.get('districts') or []),
+        geographic_scope=dict(scope=market.get('scope', 'district'), region=region,
+                              districts=list(market.get('districts') or []),
                               area_band_m2=[band, band + width], area_band_width_m2=width),
         temporal_scope=dict(period=period, building_age_years=[0, age_max], age_basis='contract_year_minus_build_year'),
         transaction_count=tx_n, complex_count=cx_n,
@@ -403,16 +405,22 @@ def _resolve_candidate(source: dict, bundle: dict, row_id: str, type_id: str | N
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, unavailability_reason='private_area_missing')
     if not region:
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, unavailability_reason='region_missing')
-    tx, tx_reason, tx_diag = _resolve_transactions(bundle.get('market'), region, area, ref_date)
-    if tx is not None:
+    benchmark_date = date.today().isoformat() if bundle.get('expected_report') else ref_date
+    market = bundle.get('market')
+    comparison_region = (market or {}).get('region') or region
+    tx, tx_reason, tx_diag = _resolve_transactions(market, comparison_region, area, benchmark_date)
+    if tx is not None and comparison_region == region:
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **tx)
-    notice, notice_refs, _ = _resolve_notices(bundle.get('supply'), region, area, site_key, ref_date)
+    notice, notice_refs, _ = _resolve_notices(bundle.get('supply'), region, area, site_key, benchmark_date)
     if notice is not None:
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, benchmark_level='L1', **notice)
-    expanded = _resolve_expanded_transactions(bundle.get('market'), region, area, ref_date)
-    if expanded is not None:
+    selected = tx or _resolve_expanded_transactions(market, comparison_region, area, benchmark_date)
+    if selected is not None:
+        if comparison_region != region:
+            selected.update(eligibility_status='reference_only', confirmation='reference_only',
+                            resolution_method='area_normalized_province_transaction_median')
         extra = {'reference_observations': notice_refs[:5]} if notice_refs else {}
-        return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **expanded, **extra)
+        return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **selected, **extra)
     geo = dict(scope='district', region=region, **({'area_band_m2': tx_diag['area_band_m2']} if 'area_band_m2' in tx_diag else {}))
     status = ('reference_only' if notice_refs else
               'ineligible' if tx_reason in ('insufficient_comparable_transactions', 'insufficient_independent_complexes', 'market_period_after_reference_date')
@@ -765,6 +773,7 @@ def populate_sale_price_benchmarks(
     target_row_ids: set[str] | None = None,
     refresh_stale: bool = False,
     create_missing_rows: bool = False,
+    expected_report: bool = False,
     bundle: dict | None = None,
     sites=None,
     market_comparison_data: dict | None = None,
@@ -800,6 +809,15 @@ def populate_sale_price_benchmarks(
     elif bundle is None:
         bundle = dict(region=extract_project_region(source), sites=None, market=None, supply=None, unavailable=False)
 
+    if expected_report:
+        bundle = dict(bundle, expected_report=True)
+        local = bundle.get('market') or {}
+        region = bundle.get('region')
+        if needs_ev and region and not local.get('districts') and not local.get('progressive_cohorts'):
+            province = region.split()[0]
+            broader = _normalize_market(_default_market_loader(province, allow_province=True), None)
+            if broader and broader.get('progressive_cohorts'):
+                bundle['market'] = dict(broader, scope='province', region=province)
     resolution = resolve_project_sale_price_benchmarks(
         source, next_req, bundle=bundle, target_row_ids=target_row_ids, check_staleness=refresh_stale,
     )
@@ -818,9 +836,15 @@ def populate_sale_price_benchmarks(
             continue
         item = by_id.get(rid)
         if row.get('price_krw') is None:
-            if item and item['eligibility_status'] == 'eligible' and _pos_int(item.get('resolved_price_krw')):
+            expanded = bool(expected_report and item and item.get('eligibility_status') == 'reference_only'
+                            and (item.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                                 or (item.get('geographic_scope') or {}).get('scope') == 'province'))
+            if item and (item['eligibility_status'] == 'eligible' or expanded) and _pos_int(item.get('resolved_price_krw')):
                 row['price_krw'] = item['resolved_price_krw']
                 stored_rows[rid] = {k: v for k, v in item.items() if k != 'reference_observations'}
+                if expanded:
+                    stored_rows[rid].update(eligibility_status='expected_reference', confirmation='ax_expected_report')
+                    item['eligibility_status'] = 'expected_reference'
                 stored_refs.pop(rid, None)
                 changed = True
             else:

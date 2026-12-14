@@ -21,7 +21,8 @@ from .comparables import PURPOSES, collect
 from .cohort_reselection import select_for_view
 from .expected_finance import expected_finance
 from .expected_development import (
-    catalog_site_area, complete_expected_plan, is_auto_contract_cost, reference_ratios, use_published_ratios,
+    catalog_site_area, complete_expected_plan, expected_ratio_references, is_auto_contract_cost,
+    reference_ratios, use_published_ratios,
 )
 
 
@@ -597,12 +598,21 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 assumptions['reference_site_area'] = dict(status='assumed', value=format(area, 'f'),
                     basis='reference_boundary_area', source=deepcopy(boundary))
     if expected_report:
-        published = use_published_ratios(request, _published_scale_references(source, request['plan']))
+        published_refs = _published_scale_references(source, request['plan'])
+        published = use_published_ratios(request, published_refs)
         if published:
             assumptions['published_plan_ratios'] = dict(status='observed', source=published)
+        # Same-project planned ratio precedes generic zoning ceilings.
+        if not published_refs.get('far_percent'):
+            assumptions.update(reference_ratios(source, request))
     legal = legal_evidence(source, request['plan'], purposes, changes)
     legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source,
                                                 expected_report=expected_report)
+    if expected_report:
+        ratio_refs = expected_ratio_references(source, request, spatial, legal, legal_application,
+                                                published_refs, assumptions.get('catalog_far'))
+        if ratio_refs:
+            assumptions['expected_ratios'] = ratio_refs
     legal_changed = any(row['status'] in ('applied_conditional', 'applied_published_reference')
                         for row in legal_application)
     if legal_changed:
@@ -693,7 +703,6 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     scale = evidence.get('development_scale', {})
     ratio = scale.get('gfa_per_household_m2')
     if expected_report:
-        assumptions.update(reference_ratios(source, request))
         assumptions.update(complete_expected_plan(source, request, ratio, scale))
         plan = request['plan']
         q = c1_engine.calculate(plan)

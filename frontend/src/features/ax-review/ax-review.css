@@ -63,7 +63,7 @@
 
 .peak-app .peak-nl-composer {
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   background: var(--surface);
   border: 1px solid #D6C6B8;
   border-radius: 16px;
@@ -236,7 +236,7 @@
 
 .peak-app .peak-nl-suggestions {
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

@@ -1644,6 +1644,23 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
         if (observed_spatial.get('catalog_id') == catalog_id
                 and observed_spatial.get('catalog_edition') == catalog_id.rpartition(':')[0]):
             spatial = observed_spatial | {'retrieval': 'current_reference_lookup'}
+    # Reuse the already identity-bound Atlas location; no additional lookup.
+    address_fields = ('address', '위치', '소재지', '주소', '지번주소', '사업지 주소', '대표주소')
+    if not identity_conflict and not any(
+            row['field'] in address_fields and isinstance(row.get('value'), str) and row['value'].strip()
+            for row in profile['rows']):
+        location = spatial.get('location') or {}
+        regional = project.get('regional_evidence') or {}
+        regional_address = (regional.get('address') or {}) if regional.get('catalog_id') == catalog_id else {}
+        for value, origin in (
+                (location.get('address'), location),
+                (regional_address.get('normalized_lot'), regional.get('source') or {}),
+                (regional_address.get('raw'), regional.get('source') or {})):
+            if isinstance(value, str) and value.strip():
+                profile['rows'].append(dict(field='address', value=value.strip(),
+                    scope='project_review_basic_information', status='reference_only',
+                    reference_date=origin.get('reference_date'), source_url=origin.get('source_url')))
+                break
     discovery = unavailable('catalog_id_missing')
     if catalog_id and not identity_conflict:
         discovery = attempt(lambda: evidence(reverse, None, envelope, operation_id,

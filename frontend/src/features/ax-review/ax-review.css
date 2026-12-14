@@ -312,8 +312,30 @@
   border-color: var(--accent);
 }
 
-.peak-app .peak-nl-demo-link {
-  margin-left: auto;
+.peak-app .peak-nl-composer .peak-nl-site-controls {
+  width: 100%;
+}
+
+.peak-app .peak-nl-composer button.peak-nl-demo-link {
+  margin: 0 0 0 auto;
+  flex: 0 0 auto;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.peak-app .peak-nl-composer button.peak-nl-demo-link:hover:not(:disabled) {
+  background: var(--surface-alt);
+  color: var(--accent);
+  text-decoration: none;
 }
 
 .peak-app .peak-workspace-home {

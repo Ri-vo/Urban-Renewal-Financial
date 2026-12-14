@@ -38,3 +38,15 @@
 - `ho_diag_sale_price_floor`: Model emitted `'8층'` instead of `'8'` for `floor`.
 - `ho_e1_cohort_amended_bottom`: Model inferred `project_type: 'redevelopment'` from excluded sample name `'성남산성구역 재개발'`.
 - `ho_review_sections_risk_fin`: Model added adjacent section `'economics'` alongside requested `['financing', 'risk']`.
+
+## 5. C1–C4 post-experiment review corrections
+
+The tables above are historical measurements of the original experiment at `712fc010`, not a rerun of the corrected code. The evaluator fixes classification and assesses routing/validation; it does not execute the downstream Executors.
+
+- “Explicit Cond” is whole-case pass rate among supported cases with explicit conditions, not independently measured field-level condition preservation.
+- “Context/Ref” is whole-case pass rate among reference-bearing cases, not independently measured reference-field accuracy.
+- “Incorrect Exec” is incorrect routing acceptance (wrong parameters or non-routable cases accepted as routable), not observed Executor execution. Existing JSON metric keys remain for baseline comparisons; the printed labels are corrected.
+- C1: bind each asymmetric schedule bound to its own advance/delay direction, rejecting ambiguous direction assignment.
+- C2: exclude named sample text from project-type filter evidence, requiring independent explicit support for a natural-language project-type filter.
+- C3: normalize an unambiguous numeric Korean floor suffix at natural-language route validation.
+- Regression cases added; Gemini evaluation and pytest not rerun for these corrections. The previously inspected holdout remains historical and is no longer an untouched final evaluation set.

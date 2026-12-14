@@ -1116,6 +1116,10 @@
 .peak-app .ax-kpi-grid > .ax-kpi-card,
 .peak-app .ax-fact-grid > .ax-fact-cell { margin-top: 0; }
 .peak-app .ax-fact-grid { grid-auto-rows: 1fr; align-items: stretch; }
+.peak-app .ax-ws-stream .ax-fact-grid > .ax-fact-cell { margin-top: 0; }
+@media (min-width: 761px) {
+  .peak-app .ax-fact-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (min-width: 761px) {
   .peak-app .ax-kpi-grid-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }

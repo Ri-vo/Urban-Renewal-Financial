@@ -22,7 +22,7 @@ export function displayNumber(value: unknown, unit: unknown, field?: unknown): s
     case 'KRW':
       if (field === 'price_krw' || Math.abs(number) >= 1e8) return format(1e8, field === 'price_krw' ? 2 : 1, '억 원');
       return Math.abs(number) >= 1e4 ? format(1e4, 1, '만 원') : format(1, 0, '원');
-    case 'KRW_100M': return format(1e8, 1, '억 원');
+    case 'KRW_100M': return format(1e8, field === 'price_krw' ? 2 : 1, '억 원');
     case 'KRW/m2': return format(1, 0, '원/㎡');
     case 'm2': return format(1, field === 'exclusive_m2' ? 1 : 0, '㎡');
     case 'units': return format(1, 0, '세대');

@@ -44,7 +44,11 @@ function safeLink(value: unknown) {
 }
 
 function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: boolean; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
-  const columns = table.display_columns ?? [];
+  const columns = [...(table.display_columns ?? [])];
+  if (table.id === 'market_area_supply' && table.rows.some(row => Array.isArray(row.advertised_max_price_range_krw)) &&
+      !columns.some(column => column.key === 'advertised_max_price_range_krw')) {
+    columns.push({ key: 'advertised_max_price_range_krw', label: '공고 최고가 범위' });
+  }
   return <div className={compact ? undefined : "ax-inset-box"}>
     <h4>{table.title}</h4>
     {(table.display_status || table.display_reason) && <p className="cv-small">
@@ -60,8 +64,13 @@ function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: 
             const link = key === 'source_url' ? safeLink(row[key]) : undefined;
             const comparison = key === 'baseline' || key === 'alternative' || key === 'delta';
             const unit = comparison ? (row.unit === 'KRW' ? 'KRW_100M' : row.unit) : key === 'value' ? row.unit : cellUnits[key];
-            const formatted = displayNumber(row[key], unit, key === 'value' ? row.metric ?? row.field : key);
-            return <td key={key}>{link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatted ?? formatValue(row[key])}</td>;
+            const priceRange = row[key];
+            const formatted = key === 'advertised_max_price_range_krw' && Array.isArray(priceRange)
+              ? priceRange.map(value => displayNumber(value, 'KRW', 'price_krw') ?? '—').join(' ~ ')
+              : displayNumber(row[key], unit, key === 'value' ? row.metric ?? row.field : key);
+            return <td key={key}>{key === 'original_evidence' && typeof row[key] === 'string'
+              ? <details><summary>원본 보기</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row[key]}</pre></details>
+              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatted ?? formatValue(row[key])}</td>;
           })}
         </tr>)}</tbody>
       </table>

@@ -85,7 +85,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
     const item = row.observation as Record<string, unknown> | undefined;
     const value = item?.unit === 'percent' && !row.conflicting ? numeric(item.value) : undefined;
     return { ...row, display_label: '공시 PF 금리 후보', value, unit: 'annual_percent',
-      status: 'reference_only', display_status: row.conflicting ? '상충 자료' : row.superseded ? '정정 공시 확인 필요' : '참고',
+      status: 'reference_only', display_status: row.conflicting ? '상충 자료' : row.superseded ? '정정 공시 확인 필요' : value === undefined ? '미확인' : '참고',
       reference_date: item?.as_of_date, source_url: row.disclosure_url,
       original_evidence: JSON.stringify(row) };
   });

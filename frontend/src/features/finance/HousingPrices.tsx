@@ -11,8 +11,8 @@ import {
   type SalePriceBenchmarkRow,
 } from './price-adoption';
 
-export function HousingPrices({ request, locked, applyBlocked = false, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: {
-  request: ReviewRequest; locked: boolean; applyBlocked?: boolean; onDirty: (dirty: boolean) => void;
+export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: {
+  request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
   onOpenDevelopment?: () => void;
   onRefreshBenchmarks?: () => Promise<void>;
@@ -42,7 +42,7 @@ export function HousingPrices({ request, locked, applyBlocked = false, onDirty, 
     return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
       {state.canCreate
         ? <div role="status"><p>주택형은 있으나 가격 행이 아직 없습니다(정상 미입력). 행을 만든 뒤 가격을 입력하세요. 가격은 비어 있는 채로 만들어집니다.</p>
-          <Button type="button" disabled={locked || applyBlocked} onClick={async () => {
+          <Button type="button" disabled={locked} onClick={async () => {
             try {
               setError('');
               await onApply({ ...request, scenario: { ...request.scenario, price_rows: initialPriceRows(request) } });
@@ -64,7 +64,7 @@ export function HousingPrices({ request, locked, applyBlocked = false, onDirty, 
   return <details id="housing-prices" className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
     <form onSubmit={async event => {
       event.preventDefault();
-      if (!dirty || locked || applyBlocked) return;
+      if (!dirty || locked) return;
       // 빈 세대수는 0으로 바꾸지 않고 미확정(null)으로 둔다.
       const changed = rows.map(row => ({ ...row, price_krw: prices[row.row_id] === undefined
         ? row.price_krw : prices[row.row_id] === '' ? null : Number(prices[row.row_id]),
@@ -141,7 +141,7 @@ export function HousingPrices({ request, locked, applyBlocked = false, onDirty, 
                   <button
                     type="button"
                     className="cv-link-button"
-                    disabled={locked || applyBlocked || dirty}
+                    disabled={locked || dirty}
                     onClick={async event => {
                       event.preventDefault();
                       try {
@@ -170,10 +170,10 @@ export function HousingPrices({ request, locked, applyBlocked = false, onDirty, 
       {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
       {error && <p role="alert">{error}</p>}
       <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setVatBasis(initialVat); setError(''); }}>편집 취소</Button>{' '}
-      <Button type="submit" kind="primary" disabled={locked || applyBlocked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
+      <Button type="submit" kind="primary" disabled={locked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
       {onRefreshBenchmarks && <>
         {' '}
-        <Button type="button" disabled={locked || applyBlocked || dirty} onClick={async () => {
+        <Button type="button" disabled={locked || dirty} onClick={async () => {
           try {
             setError('');
             await onRefreshBenchmarks();

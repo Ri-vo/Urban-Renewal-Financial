@@ -131,7 +131,7 @@ interface Props {
   onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source, location?: MarketLocation) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
-  onPickAxSite?: (selection: SourceSelection, name: string) => void;
+  onPickAxSite?: (selection: SourceSelection, name: string, address?: string) => void;
 }
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate,

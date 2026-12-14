@@ -153,14 +153,20 @@ def _calculate(plan):
         if counts["general_sale"] is not None and totals["general_sale_units"] is not None and (
                 counts["general_sale"] != totals["general_sale_units"]):
             raise ContractError("general sale unit conservation")
-        if plan.get("products") is None and counts["general_sale"] is not None:
+        if counts["general_sale"] is not None and totals["general_sale_units"] is None:
+            # An independently supplied total remains known even if its detailed mix is incomplete.
+            # Known detail cannot exceed that total; do not invent the missing product quantities.
+            known_product_units = sum(p["units"] for p in products if p["units"] is not None)
+            if known_product_units > counts["general_sale"]:
+                raise ContractError("general sale unit conservation")
             totals["general_sale_units"] = counts["general_sale"]
         totals["member_units"] = counts["member_including_reserved"]
         totals["rental_units"] = counts["rental"]
     general_sale_coverage = (
-        "products"
-        if plan.get("products") is not None
-        else ("aggregate" if totals.get("general_sale_units") is not None else "none")
+        "aggregate"
+        if totals.get("general_sale_units") is not None
+        and (plan.get("products") is None or any(p["units"] is None for p in products))
+        else ("products" if plan.get("products") is not None else "none")
     )
     a = {k: number(plan.get("areas", {}).get(k), k,
                    positive=k == "legal_site_area_m2") for k in AREA_FIELDS}

@@ -68,11 +68,17 @@ def eligible_project_rate(envelope, pf):
     return rows[0] if len(keys) == 1 else {}
 
 
-def catalog_site_area(project, request):
-    regional = project.get('regional_evidence') or {}
-    if (project.get('identity_conflict') or regional.get('catalog_id') != project.get('catalog_id')
-            or not regional.get('record_id')):
+def catalog_site_area(source, request):
+    project = source.get('project_review') or {}
+    if project.get('identity_conflict'):
         return None
+    regional = project.get('regional_evidence') or {}
+    if regional.get('catalog_id') != project.get('catalog_id') or not regional.get('record_id'):
+        resolved = verified_regional_record(source, allow_linked=True)
+        if not resolved:
+            return None
+        catalog_id, record = resolved
+        regional = dict(record, catalog_id=catalog_id)
     area = (regional.get('fields') or {}).get('area_m2') or {}
     # Redevelopment-zone area is a different denominator from legal site area.
     semantic = area.get('semantic')

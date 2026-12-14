@@ -55,7 +55,9 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const staleItem = (item: ReturnType<typeof indicator>, source: string) => stale(source)
     ? { ...item, note: ['재확인 필요', item.note].filter(Boolean).join(' · ') } : item;
   const profile = (label: string, ...keys: string[]) => indicator(label,
-    keys.map(key => field('project_profile', key)).find(row => row?.value != null));
+    keys.map(key => rows('project_profile').find(row => row.field === key &&
+      row.value != null && (typeof row.value !== 'string' || row.value.trim() !== '')))
+      .find(row => row !== undefined));
   const market = table('market_transactions');
   const distribution = market?.sample?.transaction_weighted_krw_per_exclusive_m2 as
     { q1?: unknown; median?: unknown; q3?: unknown } | null | undefined;
@@ -184,6 +186,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   };
   const period = Array.isArray(market?.period) ? market.period.join(' ~ ') : undefined;
   const macro = table('macro_reference');
+  const appliedRate = field('expected_financing_rate', 'applied_financing_rate');
   const pfObservations = rows('pf_rates').map(row => {
     const item = row.observation as Record<string, unknown> | undefined;
     const value = item?.unit === 'percent' && !row.conflicting ? numeric(item.value) : undefined;
@@ -260,6 +263,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     })} />)}
     {section.id === 'financing' && <><PfGrid items={[
       rate('bok_base_rate', '한국은행 기준금리'), rate('cd_91_day', 'CD 91일 시장금리'),
+      ...(appliedRate ? [{ ...indicator('예상 적용 금리', appliedRate, true),
+        note: [appliedRate.rate_basis, appliedRate.reference_date].filter(Boolean).join(' · ') }] : []),
     ]} />
       {pfReferences.length > 0 && renderTable({
         id: 'pf_rate_references', title: '공시 PF 금리 참고 후보', rows: pfReferences.slice(0, 2),

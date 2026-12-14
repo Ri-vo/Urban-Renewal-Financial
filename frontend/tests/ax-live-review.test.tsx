@@ -541,3 +541,23 @@ test('AX expected values retain the qualification with lower visual emphasis', (
   assert.equal(renderToStaticMarkup(<AxDisplayValue value="1,000세대" />), '1,000세대');
   assert.equal(renderToStaticMarkup(<AxDisplayValue value="예상 개발계획" />), '예상 개발계획');
 });
+
+
+test('AX profile uses a valid duplicate address and financing shows the applied expected rate', () => {
+  const profile = { id: 'profile', title: '사업 현황', table_ids: ['project_profile'] };
+  const financing = { id: 'financing', title: '금융', table_ids: ['expected_financing_rate'] };
+  const report = reportSchema.parse({ title: '검토', sections: [profile, financing], charts: [], tables: [
+    { id: 'project_profile', title: '사업 현황', rows: [
+      { field: 'address', value: null }, { field: 'address', value: '서울특별시 용산구' },
+    ] },
+    { id: 'expected_financing_rate', title: '예상 금리', rows: [
+      { field: 'applied_financing_rate', value: '6.31', unit: 'annual_percent', status: 'available',
+        scope: 'expected_report', value_origin: 'assumed', rate_basis: 'CD 91일 + 표준 가산금리' },
+    ] },
+  ] });
+  const markup = (section: typeof profile) => renderToStaticMarkup(
+    <IntegratedReportSection report={report} section={section} stale={() => false} renderTable={() => null} />);
+  assert.match(markup(profile), /서울특별시 용산구/);
+  assert.match(markup(financing), /6\.31%/);
+  assert.match(markup(financing), /CD 91일 \+ 표준 가산금리/);
+});

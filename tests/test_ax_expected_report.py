@@ -154,3 +154,44 @@ def test_expected_financing_recomputes_interest_without_discarding_fees():
     assert rebuilt['finance']['schedule'][0]['fees_paid']['source_ref'] == 'user-fee'
     assert meta['financing']['supplied_fees_krw'] == 12345
     assert result['status'] == 'calculated'
+
+
+def test_expected_site_area_reuses_verified_linked_regional_record(monkeypatch):
+    from services.ax import expected_development as dev
+
+    request = untimed()
+    request['plan']['areas']['legal_site_area_m2'] = None
+    source = {'project_review': {'catalog_id': 'national:1', 'regional_evidence': {}}}
+    record = dict(record_id='linked-record', source={'reference_date': '2026-01-01'},
+                  fields={'area_m2': dict(status='observed', semantic='site_area', unit='m2', value='10000')})
+    monkeypatch.setattr(dev, 'verified_regional_record', lambda source, allow_linked: ('regional:2', record))
+    monkeypatch.setattr(dev, '_apply', lambda request, trial, ref: request.update(plan=trial) is None)
+    result = dev.catalog_site_area(source, request)
+    assert result['value'] == '10000'
+    assert result['source']['catalog_id'] == 'regional:2'
+    assert request['plan']['areas']['legal_site_area_m2'] == '10000'
+    source['project_review']['identity_conflict'] = True
+    assert dev.catalog_site_area(source, request) is None
+
+
+def test_cross_project_profile_uses_retained_expected_plan_and_finance_basis(monkeypatch):
+    from types import SimpleNamespace
+    from services.ax import project_comparison as pc
+
+    original = {'request': {'plan': {'total_units': None}}, 'quantity_result': {'values': {}}}
+    plan = {'total_units': 100, 'evidence_status': 'assumed'}
+    quantity = {'values': {'total_units': 100, 'total_gfa_m2': 13000}}
+    expected_view = {'request': {'plan': plan}, 'quantity_result': quantity}
+    reference = {'report_basis': 'expected_report'}
+    economics = {'status': 'partial', 'rows': [], 'baseline_reference': reference}
+    retained = {'snapshot': {'snapshot_hash': 'hash', 'input_basis': {'current_plan_scope': 'expected_report'},
+                'sections': {'economics': economics, 'comparisons': {}, 'development': {
+                    'current_plan': plan, 'current_quantity': quantity, 'current_scope': 'expected_report'}}}}
+    monkeypatch.setattr(pc, '_project_meta', lambda view: dict(catalog_id='p', official_project_id=None,
+                        source_snapshot='s', source_version='v', identity_conflict=False))
+    monkeypatch.setattr(pc, '_cross_project_finance_basis', lambda view: {'units': view['request']['plan']['total_units']})
+    baseline = SimpleNamespace(view=expected_view, reference=reference)
+    profile = pc._extract_profile(original, binding={}, retained_review=retained, retained_baseline=baseline)
+    assert next(row for row in profile['development_rows'] if row['field'] == 'total_gfa_m2')['value'] == 13000
+    assert profile['economics']['comparable_basis'] == {'units': 100}
+    assert pc._extract_profile(original, binding={}, retained_review=retained)['economics']['comparable_basis'] is None

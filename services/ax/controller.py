@@ -12,7 +12,7 @@ from .documents import document
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .interpretation import interpret_composite
-from .preliminary import comparison_result, preliminary_workflow
+from .preliminary import comparable_workflow, comparison_result, preliminary_workflow
 from .query import (TIME_BUDGET, decompose, has_explicit_economic_condition,
                     resolve_clarification, route_queries, structured_queries, structured_route)
 from .review import DETAIL_TABLES, compare_development_finance, economic_scenarios, select_report, task_tables, update_composite_review
@@ -225,6 +225,11 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     if path == 'review':
         return execute_intent(store, envelope, child_id, intent, from_message=True,
                               report_candidates=report_candidates, report_baselines=report_baselines)
+    if path == 'comparables' and expected and 'cohort_filters' not in intent:
+        baseline.check_binding(store, envelope)
+        result = comparable_workflow(store.reverse, None, dict(envelope, view=baseline.view), child_id, intent)
+        baseline.check_binding(store, envelope)
+        return result
     if path == 'preliminary' and expected:
         baseline.check_binding(store, envelope)
         result = preliminary_workflow(store.reverse, None, dict(envelope, view=baseline.view), child_id, intent,

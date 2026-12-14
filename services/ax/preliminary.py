@@ -193,7 +193,7 @@ def apply_conditions(request, intent):
     return changes, fixed, derived
 
 
-def fill_regional_allocations(source, request, intent):
+def fill_regional_allocations(source, request, intent, *, expected_report=False):
     """Use same-row regional plan quantities only where official/user inputs are absent."""
     changes = set(intent.get('conditions') or {})
     fixed = set(intent.get('fixed') or [])
@@ -204,8 +204,9 @@ def fill_regional_allocations(source, request, intent):
     if (plan.get('products') is not None or allocations.get('general_sale') is not None
             or plan.get('evidence_status') == 'assumed'):
         return None
-    data = regional_planned_allocations(source)
-    if not data or data['source']['reference_date'] != plan['reference_date']:
+    data = (regional_planned_allocations(source, include_redevelopment_proxy=True, allow_linked=True)
+            if expected_report else regional_planned_allocations(source))
+    if not data or (not expected_report and data['source']['reference_date'] != plan['reference_date']):
         return None
     total, rental, member = data['total_units'], data['rental'], data['planned_member_units']
     if plan.get('total_units') not in (None, total):
@@ -259,7 +260,7 @@ def fill_regional_allocations(source, request, intent):
                             if use_proxy else 'Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate.'))
 
 
-def fill_supply(request, market, fixed):
+def fill_supply(request, market, fixed, *, use_notice_prices=True):
     plan, scenario = request['plan'], request['scenario']
     if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
         return None
@@ -293,7 +294,7 @@ def fill_supply(request, market, fixed):
         scenario['price_rows'] = [
             dict(row_id='ax-notice-' + row['type_id'], type_id=row['type_id'], floor=None,
                  units=row['units'], price_krw=prices[row['type_id']] if
-                 type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
+                 use_notice_prices and type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
             for row in trial['products']]
         return prototype['source']
     return None
@@ -498,8 +499,10 @@ def finalize_legal_constraints(application, quantity):
 
 
 def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, shared_comparisons=None,
-                         report_baseline=None):
+                         report_baseline=None, expected_report=False, spatial=None):
     purposes = _purposes(intent)
+    if expected_report and (report_baseline is None or intent.get('conditions') or intent.get('fixed') or intent.get('fixed_values')):
+        raise SessionError('ax_invalid_expected_report_policy')
     view = envelope['view']
     source = view.get('source') or {}
     request = initialize_development_plan(source, deepcopy(view['request']))
@@ -534,9 +537,33 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         raise SessionError('ax_conflicting_development_conditions', 422) from None
     assumptions = {}
     if 'public_sale_revenue' in purposes:
-        regional = fill_regional_allocations(source, request, intent)
+        regional = fill_regional_allocations(source, request, intent, expected_report=expected_report)
         if regional:
             assumptions['regional_planned_allocations'] = regional
+    if expected_report:
+        plan = request['plan']
+        project = source.get('project_review') or {}
+        catalog_id = project.get('catalog_id')
+        boundary = (spatial or {}).get('boundary') or {}
+        if (catalog_id and not project.get('identity_conflict')
+                and (spatial or {}).get('catalog_id') == catalog_id
+                and (spatial or {}).get('catalog_edition') == catalog_id.rpartition(':')[0]
+                and boundary.get('scope') == 'reference_boundary'
+                and boundary.get('boundary_id') and boundary.get('source_version')
+                and plan['areas'].get('legal_site_area_m2') is None):
+            trial = deepcopy(plan)
+            try:
+                area = c1_engine.number(str(boundary.get('area_m2')), 'legal_site_area_m2', positive=True)
+                trial['areas']['legal_site_area_m2'] = format(area, 'f')
+                trial['evidence_status'] = 'assumed'
+                trial['evidence_ids'].append(str(boundary['boundary_id']))
+                c1_engine.calculate(trial)
+            except (ValueError, TypeError):
+                pass
+            else:
+                request['plan'] = trial
+                assumptions['reference_site_area'] = dict(status='assumed', value=format(area, 'f'),
+                    basis='reference_boundary_area', source=deepcopy(boundary))
     legal = legal_evidence(source, request['plan'], purposes, changes)
     legal_application = apply_legal_constraints(request, legal, purposes, changes, fixed, source=source)
     legal_changed = any(row['status'] in ('applied_conditional', 'applied_published_reference')
@@ -645,10 +672,16 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             pass
         else:
             request['plan'] = trial
+            plan = trial
             assumptions['total_gfa'] = dict(value=trial['areas']['assumed_total_gfa_m2'],
                                             evidence='development_scale', status='assumed')
     if needs_market:
         market_ev = evidence.get('market', {})
+        if expected_report and plan.get('products') is None:
+            supply = fill_supply(request, market_ev, fixed, use_notice_prices=False)
+            if supply:
+                assumptions['housing_units'] = dict(source=supply, status='assumed')
+                plan = request['plan']
         if plan.get('products') is not None:
             from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
             request, sale_bench_res = populate_sale_price_benchmarks(
@@ -679,7 +712,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                     'applied_to_baseline': False,
                     'rows': deepcopy(expanded_refs),
                 }
-        elif supply := fill_supply(request, market_ev, fixed):
+        elif not expected_report and (supply := fill_supply(request, market_ev, fixed)):
             assumptions['housing_units'] = dict(source=supply, status='assumed')
             assumptions['sale_prices'] = dict(source=supply, status='assumed',
                 basis='comparable_notice_max_advertised_price', vat_basis='unknown')

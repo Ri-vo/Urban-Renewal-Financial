@@ -688,4 +688,77 @@ def test_c6_edit_prefetches_market_outside_global_session_lock_and_skips_unrelat
         assert calls == [True]
         assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
 
+def test_f1_explicit_adoption_removes_automatic_benchmark_and_refresh_preserves_price():
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale', units=100,
+                     private_m2='59.9', supply_m2='82.0')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정')]
+    req, _ = populate_sale_price_benchmarks(
+        source, _request(products=products, price_rows=rows), sites={},
+        market_loader=lambda _: _market_packet(), reviewed_supply={})
+    store, env = _make_store(source, req)
+    candidate = dict(row_id='r-59', price_krw=920_000_000,
+                     method='user_assumption_with_market_observation',
+                     observation=dict(id='obs-59', date='2026-10-20', price_krw=920_000_000))
+    adopted = store.command(env['session_id'], dict(
+        operation='adopt_market_price', operation_id='f1', revision=env['view']['revision'],
+        selection={}, confirmed=True, confirmation_token='test'),
+        market_price_resolver=lambda *_: candidate)['view']['request']
+    assert 'sale_price_benchmarks' not in adopted
+    assert adopted['p32_price_adoptions']['r-59'] == candidate
+    refreshed, _ = populate_sale_price_benchmarks(
+        source, adopted, refresh_stale=True, sites={}, market_loader=lambda _: _market_packet('new'),
+        reviewed_supply={})
+    assert refreshed == adopted
 
+
+def test_f2_stale_official_price_cannot_be_replaced_by_market_assumption():
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale', units=100,
+                     private_m2='59.9', supply_m2='82.0')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정')]
+    sites = _official_sites()
+    req, _ = populate_sale_price_benchmarks(
+        source, _request(products=products, price_rows=rows), sites=sites,
+        market_loader=lambda _: _market_packet(), reviewed_supply={})
+    sites['dongjak_1']['_evidence_version'] = 'f' * 64
+    sites['dongjak_1']['indicators']['supply']['announcements'] = []
+    refreshed, _ = populate_sale_price_benchmarks(
+        source, req, refresh_stale=True, sites=sites, market_loader=lambda _: _market_packet(),
+        reviewed_supply={})
+    assert refreshed['scenario']['price_rows'][0]['price_krw'] == 890_000_000
+    rec = refreshed['sale_price_benchmarks']['rows']['r-59']
+    assert rec['source_classification'] == 'official_project_sale_notice'
+    assert rec['eligibility_status'] == 'stale_assumption'
+    assert refreshed['budget']['base_evidence']['general_sale']['status'] == 'assumed'
+
+
+def test_f3_restore_rejects_tampered_provenance_and_drops_unbound_record():
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale', units=100,
+                     private_m2='59.9', supply_m2='82.0')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정')]
+    req = _request(products=products, price_rows=rows)
+    saved, _ = populate_sale_price_benchmarks(
+        source, req, sites={}, market_loader=lambda _: _market_packet(), reviewed_supply={})
+    for mismatch in (False, True):
+        tampered = deepcopy(saved)
+        rec = tampered['sale_price_benchmarks']['rows']['r-59']
+        rec['transaction_count'] = 999999
+        if mismatch:
+            rec['resolved_price_krw'] += 1
+        store, env = _make_store(source, req)
+        with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=_market_packet()), \
+             patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}):
+            result = store.command(env['session_id'], dict(
+                operation='restore', operation_id='f3', revision=env['view']['revision'],
+                request=tampered))['view']
+        assert result['restore_verification']['items'][0]['state'] == 'unverified'
+        assert result['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+        if mismatch:
+            assert 'sale_price_benchmarks' not in result['request']
+        else:
+            restored = result['request']['sale_price_benchmarks']['rows']['r-59']
+            assert restored['eligibility_status'] == 'unverified_restored'
+            assert 'transaction_count' not in restored
+            assert 'supporting_distribution_krw' not in restored

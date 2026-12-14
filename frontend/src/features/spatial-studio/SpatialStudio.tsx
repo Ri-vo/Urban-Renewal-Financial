@@ -33,6 +33,7 @@ import { salePriceReferences, salePriceTypeReference } from '../finance/price-ad
 import { buildScreeningModel } from '../screening/screening-presentation';
 
 const planDetailSchema = z.object({
+  evidence_ids: z.array(z.string()).optional(),
   total_units: z.int().nonnegative().nullish(),
   products: z
     .array(
@@ -1228,6 +1229,8 @@ export function SpatialStudio({
         productsMode={draft.productsMode}
         baseProducts={base.products}
         rawProducts={rawProducts}
+        expectedMix={JSON.stringify(draft.products) === JSON.stringify(base.products) &&
+          parsedPlan?.evidence_ids?.some(id => id.startsWith('housing-mix|expected|'))}
         aggregateGeneralSale={draft.generalSale}
         observedTotalUnits={retainedTotal != null && Number.isSafeInteger(Number(retainedTotal)) && Number(retainedTotal) >= 0 ? Number(retainedTotal) : null}
         memberReference={memberReference}

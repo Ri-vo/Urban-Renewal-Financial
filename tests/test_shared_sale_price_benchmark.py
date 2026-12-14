@@ -785,3 +785,111 @@ def test_expanded_market_reference_is_applied_only_to_expected_report():
     assert expected['sale_price_benchmarks']['rows']['r-59']['confirmation'] == 'ax_expected_report'
     assert expected['budget']['base_evidence']['general_sale']['status'] == 'assumed'
     assert req == before
+
+def test_missing_mix_flows_to_finance_risk_and_saved_restore(monkeypatch):
+    from domain.quantity.c1_engine import calculate as quantity
+    from services.market_intelligence import sale_price_benchmark as pricing
+
+    source = _source()
+    saved = _request()
+    saved['plan']['total_units'] = 1564
+    saved['plan']['allocations']['general_sale'] = 300
+    monkeypatch.setattr(pricing, 'get_sites', lambda: {})
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region: _market_packet())
+    monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_args: None)
+    with patch.object(pricing, 'populate_sale_price_benchmarks', wraps=pricing.populate_sale_price_benchmarks) as populate:
+        current = initialize_project_finance(source, saved, cost=False, duration=False)
+        call = populate.call_args
+        assert call.kwargs == {'create_missing_rows': True}
+        assert all(r['price_krw'] is None for r in call.args[1]['scenario']['price_rows'])
+
+    products = current['plan']['products']
+    rows = current['scenario']['price_rows']
+    assert [(p['type_id'], p['private_m2'], p['supply_m2'], p['units']) for p in products] == [
+        ('59', '59', '82', 180), ('84', '84', '110', 120),
+    ]
+    assert current['plan']['total_units'] == 1564
+    assert quantity(current['plan'])['values']['general_sale_units'] == 300
+    assert [(r['type_id'], r['units'], r['price_krw']) for r in rows] == [
+        ('59', 180, 837_800_000), ('84', 120, 1_108_800_000),
+    ]
+    assert any(ref.startswith('housing-mix|expected|ax_expected_report_v1|')
+               for ref in current['plan']['evidence_ids'])
+    assert initialize_project_finance(source, current, cost=False, duration=False) == current
+
+    before_store, before = _make_store(source, saved)
+    before = before_store.command(before['session_id'], dict(
+        operation='calculate', operation_id='before', revision=before['view']['revision'],
+    ))
+    assert before['view']['result']['economics'] is None
+
+    store, env = _make_store(source, current)
+    env = store.command(env['session_id'], dict(
+        operation='calculate', operation_id='calc-generated', revision=env['view']['revision'],
+    ))
+    baseline = store.risk_baseline(env['session_id'])
+    group = store.run_risk(baseline, 'generated-sale-risk', 'sale_price', [837_800_000, 900_000_000],
+                           row_id=rows[0]['row_id'])
+    assert group['state'] == 'finished'
+    assert all(p['state'] == 'calculated' for p in group['points'])
+    assert group['points'][0]['metrics']['revenue']['baseline'] == 283_860_000_000
+    assert group['points'][1]['metrics']['revenue']['delta'] == 11_196_000_000
+
+    store, env = _make_store(source, saved)
+    command = dict(operation='restore', operation_id='restore-missing-mix', revision=env['view']['revision'],
+                   request=saved)
+    restored = store.command(env['session_id'], command)
+    assert restored['view']['revision'] == env['view']['revision'] + 1
+    assert restored['view']['request']['plan']['products'] == products
+    assert restored['view']['request']['scenario']['price_rows'] == rows
+    assert restored['view']['restore_verification']['items'] == []
+    assert store.command(env['session_id'], command) == restored
+    undone = store.command(env['session_id'], dict(operation='undo', operation_id='undo-mix',
+                                                  revision=restored['view']['revision']))
+    assert undone['view']['request']['plan']['products'] is None
+    assert undone['view']['request']['scenario']['price_rows'] is None
+
+
+def test_mix_prefers_exact_official_then_comparable_and_keeps_explicit_inputs(monkeypatch):
+    from services.market_intelligence import sale_price_benchmark as pricing
+
+    source = _source()
+    saved = _request()
+    saved['plan']['total_units'] = 1564
+    saved['plan']['allocations']['general_sale'] = 300
+    own = _official_sites()
+    other = _official_sites(official_id='OTHER', key='another')
+    for key, entry, house_type, units in (
+            ('dongjak_1', own['dongjak_1'], '59A', 300), ('another', other['another'], '59B', 150)):
+        supply = entry['indicators']['supply']
+        supply['new_supply_units'] = units
+        notice = supply['announcements'][0]
+        notice.update(models_state='observed', notice_supply_units=units,
+                      official_address='서울특별시 동작구 노량진동' if key == 'dongjak_1' else '서울특별시 마포구 공덕동')
+        notice['models'][0].update(key=[house_type], house_type=house_type, supply_m2='82',
+                                   general_units=units-20, special_units=20)
+
+    sites = dict(own, **other)
+    monkeypatch.setattr(pricing, 'get_sites', lambda: sites)
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region: None)
+    monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_args: None)
+
+    official = initialize_project_finance(source, saved, cost=False, duration=False)
+    assert [(p['type_id'], p['units']) for p in official['plan']['products']] == [('59A', 300)]
+    assert official['scenario']['price_rows'][0]['price_krw'] == 890_000_000
+    assert any(ref.startswith('housing-mix|official|') for ref in official['plan']['evidence_ids'])
+
+    sites.pop('dongjak_1')
+    comparable = initialize_project_finance(source, saved, cost=False, duration=False)
+    assert [(p['type_id'], p['units']) for p in comparable['plan']['products']] == [('59B', 300)]
+    assert comparable['scenario']['price_rows'][0]['price_krw'] is None
+    assert any('|another|notice-initial-1|' in ref for ref in comparable['plan']['evidence_ids'])
+
+    manual = deepcopy(official)
+    manual['scenario']['price_rows'][0]['price_krw'] = 777_000_000
+    manual.pop('sale_price_benchmarks')
+    assert initialize_project_finance(source, manual, cost=False, duration=False) == manual
+    zero = deepcopy(saved)
+    zero['plan']['allocations']['general_sale'] = 0
+    assert initialize_project_finance(source, zero, cost=False, duration=False) == zero
+

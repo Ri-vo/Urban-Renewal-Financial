@@ -321,7 +321,15 @@ class Session:
 
     def edit(self, expected_revision, replacement, *, market_bundle=None):
         self._check(expected_revision)
-        self._record_edit(self._edited(replacement, market_bundle=market_bundle), scenario_only=False)
+        candidate = self._edited(replacement, market_bundle=market_bundle)
+        plan = candidate['plan']
+        previous = self.request['plan']
+        retained = previous['evidence_ids'] if plan.get('products') == previous.get('products') else []
+        if isinstance(plan.get('evidence_ids'), list):
+            plan['evidence_ids'] = [ref for ref in plan['evidence_ids']
+                                    if not (isinstance(ref, str) and ref.startswith('housing-mix|'))
+                                    or ref in retained]
+        self._record_edit(candidate, scenario_only=False)
 
     def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None,
                 trusted_benchmarks=None, market_bundle=None):
@@ -660,6 +668,11 @@ class Session:
             trusted_prices=dict(rows=verified_rows, latest=latest) if verified_rows else None,
             trusted_benchmarks=trusted_benchmarks, market_bundle=market_bundle,
         )
+        from services.review_ui.project_review import initialize_housing_mix
+        initialized = initialize_housing_mix(self.response, replacement, bundle=market_bundle)
+        if initialized is not replacement:
+            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
+            replacement, _ = populate_sale_price_benchmarks(self.response, initialized, bundle=market_bundle)
         self._record_edit(replacement, scenario_only=False)
         items = [dict(kind='pf', target=target, row_id=None, state='unverified' if reason else 'verified', reason=reason)
                  for target, reason in pf_reasons.items()]

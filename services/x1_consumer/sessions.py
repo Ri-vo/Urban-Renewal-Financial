@@ -583,8 +583,11 @@ class SessionStore:
                             auto_targets = set()
                         if auto_targets and isinstance(candidate.get('plan'), dict):
                             prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
-                    elif isinstance(candidate.get('sale_price_benchmarks'), dict) and isinstance(candidate.get('plan'), dict):
-                        prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
+                    elif isinstance(candidate.get('plan'), dict):
+                        from services.review_ui.project_review import needs_housing_mix
+                        if (isinstance(candidate.get('sale_price_benchmarks'), dict)
+                                or needs_housing_mix(pipeline.response, candidate)):
+                            prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
             if prefetch is not None:
                 from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
                 market_bundle = load_evidence_bundle(prefetch[0], prefetch[1])

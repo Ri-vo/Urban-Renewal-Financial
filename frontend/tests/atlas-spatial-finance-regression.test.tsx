@@ -39,6 +39,33 @@ const { SpatialStudio } = await import('../src/features/spatial-studio/SpatialSt
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
+test('server-generated housing mix displays as expected without a pending edit', async () => {
+  const session = makeSession();
+  const { plan, scenario } = session.view.request;
+  plan.evidence_ids = ['housing-mix|expected|ax_expected_report_v1||standard_housing_mix_59_84|2026-12-01'];
+  plan.total_units = 1564;
+  plan.allocations = { general_sale: 300, member_including_reserved: null, rental: null };
+  plan.products = [
+    { type_id: '59', units: 180, private_m2: '59', supply_m2: '82' },
+    { type_id: '84', units: 120, private_m2: '84', supply_m2: '110' },
+  ];
+  scenario.price_rows = [
+    { row_id: 'studio-0', type_id: '59', floor: '미지정', units: 180, price_krw: 837800000 },
+    { row_id: 'studio-1', type_id: '84', floor: '미지정', units: 120, price_krw: 1108800000 },
+  ];
+  let dirty: boolean | undefined;
+  let renderer!: ReactTestRenderer;
+  await act(async () => {
+    renderer = create(<SpatialStudio session={session} baseline={null} locked={false} applying={false}
+      financeDraftDirty={false} onDirtyChange={value => { dirty = value; }}
+      onApplyRequest={async () => { assert.fail('expected initialization does not apply a draft'); }}
+      onUndo={() => {}} onNavigateFinance={() => {}} />);
+  });
+  assert.ok(renderer.root.findAllByType('h2').some(h => h.children.join('') === '주택형·세대 구성 (예상)'));
+  assert.equal(dirty, false);
+  await act(async () => { renderer.unmount(); });
+});
+
 function makeSummary(area: number, edition = 'seoul-2026-12', region = '11'): SpatialSummary {
   return {
     parcel_sources: [{ edition, region, reference_date: '2026-12-01' }],

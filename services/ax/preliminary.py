@@ -1,11 +1,11 @@
 """Construct an unadopted preliminary review using existing calculation boundaries."""
 from copy import deepcopy
 from decimal import Decimal
-from fractions import Fraction
 
 from domain.quantity import c1_engine
 from domain.finance.construction_benchmarks import resolve_cost_assumption
 from domain.finance.c1_finance_bridge import quantity_valuation
+from services.market_intelligence.housing_mix import fill_expected_supply, fill_supply
 from services.review_ui.project_review import (
     initialize_development_plan, initialize_project_finance, regional_planned_allocations,
 )
@@ -343,48 +343,6 @@ def fill_regional_allocations(source, request, intent, *, expected_report=False)
                    if use_proxy else {}),
                 limitation=('Existing households are a proxy for member/reserved allocation, not an actual member count, entitlement or contribution denominator. Other/reserved allocations are unverified; residual is approximate.'
                             if use_proxy else 'Planned counts, not actual allocation or entitlement. Other/reserved allocations are unverified; residual is approximate.'))
-
-
-def fill_supply(request, market, fixed, *, use_notice_prices=True):
-    plan, scenario = request['plan'], request['scenario']
-    if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
-        return None
-    total = (plan.get('allocations') or {}).get('general_sale')
-    if type(total) is not int or total <= 0:
-        return None
-    supply = market.get('reviewed_supply') or {}
-    prototypes = (supply.get('mix_prototypes') or supply.get('prototypes') or [])
-    for prototype in prototypes:
-        models = sorted(prototype['models'], key=lambda row: tuple(row['key']))
-        if any(not m.get('exclusive_m2') or not m.get('supply_m2') for m in models):
-            continue
-        ids = [m['key'][-1] for m in models]
-        if len(set(ids)) != len(ids):
-            continue
-        shares = [Fraction(total * (m['general_units'] + m['special_units']),
-                           prototype['public_sale_units']) for m in models]
-        counts = [int(x) for x in shares]
-        order = sorted(range(len(models)), key=lambda i: (counts[i] - shares[i], ids[i]))
-        for i in order[:total - sum(counts)]:
-            counts[i] += 1
-        trial = deepcopy(plan)
-        trial['evidence_status'] = 'assumed'
-        trial['products'] = [dict(type_id=k, permit_type_id=k, units=n, allocation='general_sale',
-                                  private_m2=str(m['exclusive_m2']), supply_m2=str(m['supply_m2']))
-                             for k, n, m in zip(ids, counts, models) if n]
-        try:
-            c1_engine.calculate(trial)
-        except c1_engine.ContractError:
-            continue
-        request['plan'] = trial
-        prices = {k: m.get('max_advertised_price_krw') for k, m in zip(ids, models)}
-        scenario['price_rows'] = [
-            dict(row_id='ax-notice-' + row['type_id'], type_id=row['type_id'], floor=None,
-                 units=row['units'], price_krw=prices[row['type_id']] if
-                 use_notice_prices and type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
-            for row in trial['products']]
-        return prototype['source']
-    return None
 
 
 def condition_values(plan, keys):
@@ -815,16 +773,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     if needs_market:
         market_ev = evidence.get('market', {})
         if expected_report and plan.get('products') is None:
-            supply = fill_supply(request, market_ev, fixed, use_notice_prices=False)
-            if supply is None and (plan.get('allocations') or {}).get('general_sale'):
-                standard_models = [
-                    dict(key=['59'], exclusive_m2='59', supply_m2='82', general_units=60, special_units=0),
-                    dict(key=['84'], exclusive_m2='84', supply_m2='110', general_units=40, special_units=0)]
-                standard_source = dict(edition='ax_expected_report_v1', basis='standard_housing_mix_59_84',
-                                       reference_date=plan['reference_date'], sample_count=0)
-                model = dict(models=standard_models, public_sale_units=100, source=standard_source)
-                supply = fill_supply(request, {'reviewed_supply': {'prototypes': [model]}}, fixed,
-                                     use_notice_prices=False)
+            supply = fill_expected_supply(request, market_ev, fixed)
             if supply:
                 assumptions['housing_units'] = dict(source=supply, status='assumed')
                 plan = request['plan']

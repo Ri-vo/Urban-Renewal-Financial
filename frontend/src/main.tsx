@@ -153,7 +153,7 @@ const financeStatusMessages = ['현재 자금조달 조건으로 산정했습니
   '산정 완료 · 기준안과 대안의 비교 결과를 확인하세요.', '대안 산정 완료 · 기준안 비교 범위를 확인하세요.',
   '대안 산정 완료 · 기준안 비교는 미산정입니다. 기준안 조건을 확인하세요.'];
 function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, onUnappliedChange, onReviewStatus, independent, onOpenIndependent, onOpenCandidate, entryRequest, onEntryHandled, onDraftSaved,
-  liveReview, retainLiveReview, proposalId, memoRevision }: ReviewWorkspaceProps) {
+  liveReview, retainLiveReview, proposalId, memoRevision, onPickAxSite }: ReviewWorkspaceProps) {
   const { page, navigate, managementAtlasProjectId, reloadManagement } = useWorkspace();
   const [market, setMarket] = useState<{ entry: string; opener: HTMLElement; siteId?: string; siteVersion?: string; snapshot?: string; label?: string; reference?: MarketReference; officialId?: string; location?: MarketLocation } | null>(null);
   const screeningHeading = useRef<HTMLHeadingElement>(null);
@@ -1075,6 +1075,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     <div className="atlas-route" hidden={page !== 'atlas'}>
       {caseLabel && !managementAtlasProjectId && <p className="cv-note-sand">현재 독립 제안 검토 중 · 후보 목록과 지도는 열람할 수 있지만 다른 사업지 연결은 <a href="#/home">업무 홈</a>에서 시작하세요.</p>}
       <CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
+        onPickAxSite={managementAtlasProjectId ? undefined : onPickAxSite}
         onParcelSelection={updateSpatialSelection}
         selectionResetKey={parcelResetKey}
         onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>

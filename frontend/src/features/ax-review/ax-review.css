@@ -63,7 +63,7 @@
 
 .peak-app .peak-nl-composer {
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   background: var(--surface);
   border: 1px solid #D6C6B8;
   border-radius: 16px;
@@ -100,6 +100,30 @@
   color: var(--accent);
   font-size: 13px;
   font-weight: 600;
+}
+
+.peak-app .peak-nl-site-choice {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+}
+.peak-app .peak-nl-site-choice.is-selected {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-pill {
+  padding-right: 4px;
+}
+.peak-app button.peak-nl-site-clear {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 17px;
+  line-height: 1;
 }
 
 .peak-app button.peak-nl-site-pill.is-selected {
@@ -236,7 +260,7 @@
 
 .peak-app .peak-nl-suggestions {
   width: 100%;
-  max-width: 820px;
+  max-width: 860px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -779,6 +803,7 @@
 
 .peak-app .ax-kpi-grid {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
@@ -1007,3 +1032,4 @@
 
 .ax-live-table { overflow-x: auto; }
 .ax-ws-stream .ax-inset-box + .ax-inset-box { margin-top: 12px; }
+.peak-app .ax-kpi-grid > .ax-kpi-card { margin-top: 0; }

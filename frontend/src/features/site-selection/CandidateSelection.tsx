@@ -131,11 +131,12 @@ interface Props {
   onMarket?: (opener: HTMLElement, siteId: string, siteVersion: string, snapshot: string, label: string) => void;
   onProjectMarket?: (opener: HTMLElement, source: Source, location?: MarketLocation) => void;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
+  onPickAxSite?: (selection: SourceSelection, name: string) => void;
 }
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate,
   currentReview, sessionControls, sessionAlert, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket,
-  onGeographicMarket, onParcelSelection, selectionResetKey }: Props) {
+  onGeographicMarket, onParcelSelection, selectionResetKey, onPickAxSite }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
   const [parcelSlot, setParcelSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -558,7 +559,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
             } : undefined}
             onGeographicMarket={onGeographicMarket} onProjectMarket={onProjectMarket} onBack={closeDetail}
             connectLock={connectLock ?? (managementProjectId ? '등록 당시 사업지 자료를 참고용으로 열었습니다.' : undefined)}
-            onOpenCandidate={onOpenCandidate} switchBlocked={switchBlocked} currentReview={currentReview}
+            onPickAxSite={onPickAxSite} onOpenCandidate={onOpenCandidate} switchBlocked={switchBlocked} currentReview={currentReview}
             activeSnapshot={activeCandidate?.snapshot} activeSiteId={activeCandidate?.id} onSource={onSource} onResume={onResume}>
             <div ref={setReaderOpenerContainer} />
           </CatalogCandidateDetails>}

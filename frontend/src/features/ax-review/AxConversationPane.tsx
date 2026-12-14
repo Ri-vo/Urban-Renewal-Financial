@@ -27,7 +27,6 @@ export function AxConversationPane({
   activeArtifact,
   onSendMessage,
   onDemoAction,
-  onResetDemo,
   onOpenArtifact,
   onOpenWorkspace,
   onOpenDemo, busy, inputBlocked, inputBlockedNote, promptLabel, clarification, discovery,
@@ -45,7 +44,6 @@ export function AxConversationPane({
   }, [state.turns.length]);
 
   const ws = state.workspace;
-  const hasDemoUpdates = !!ws && (ws.evidenceRefined || ws.alternativeActive || ws.extraInvestigationAdded);
 
   function submitDraft() {
     const trimmed = draft.trim();
@@ -65,7 +63,7 @@ export function AxConversationPane({
           <h2>검토 대화</h2>
           <span className="cv-small">
             {state.kind === 'demo'
-              ? 'UX 시연 예시 · 고정 상태'
+              ? '시연 예시'
               : state.site
                 ? `${state.site.name}`
                 : '사업 검토'}
@@ -93,7 +91,7 @@ export function AxConversationPane({
       <div className="ax-conv-footer">
         {state.kind === 'demo' ? (
           <div className="ax-followup-row" role="group" aria-label="시연 상태 전환">
-            <span className="ax-followup-label">시연 상태 전환 (고정 예시)</span>
+            <span className="ax-followup-label">시연 기능</span>
             <div className="ax-followup-chips">
               {DEMO_ACTIONS.map(action => (
                 <button
@@ -105,11 +103,6 @@ export function AxConversationPane({
                   {action.label}
                 </button>
               ))}
-              {hasDemoUpdates && (
-                <button type="button" className="cv-link-button" onClick={onResetDemo}>
-                  초기 상태
-                </button>
-              )}
             </div>
           </div>
         ) : onOpenDemo ? (
@@ -233,7 +226,8 @@ function ConversationTurnItem({
               <strong>{ref.title}</strong>
               <span>{ref.subtitle}</span>
             </span>
-            <span className="ax-artifact-card-action">{ref.actionLabel ?? '산출물 열기 ↗'}</span>
+            <span className="ax-artifact-card-action" aria-hidden="true">↗</span>
+            <span className="peak-sr-only">{(ref.actionLabel ?? '산출물 열기').replace(/\s*↗$/, '')}</span>
           </button>
         );
       })}

@@ -86,14 +86,6 @@ export function AxWorkspacePane({
             </button>
           ))}
         </nav>
-        <button
-          type="button"
-          className="peak-button ax-chip-btn"
-          disabled
-          title="실제 AX 보고서 내보내기는 백엔드 연동 후 지원 예정입니다"
-        >
-          ▤ AX 보고서 (연동 예정)
-        </button>
       </div>
 
       <div className="ax-ws-scroll" ref={scrollRef}>
@@ -276,7 +268,7 @@ export function AxWorkspacePane({
           </ArtifactBlock>
 
           <ArtifactBlock id="summary" title="검토 요약 및 후속 확인" subtitle="누적 분석 정리 및 보고서 분리 원칙"
-            badge="요약" highlighted={highlightedArtifact === 'summary'} collapsed={!!collapsed.summary} onToggle={() => toggle('summary')}>
+            badge="AI" highlighted={highlightedArtifact === 'summary'} collapsed={!!collapsed.summary} onToggle={() => toggle('summary')}>
             <div className="ax-summary-cols">
               <div>
                 <h4>주요 검토 결과</h4>
@@ -289,14 +281,11 @@ export function AxWorkspacePane({
             </div>
             <div className="cv-panel ax-report-separation">
               <div>
-                <strong>작업 공간과 보고서·판단 기록은 분리되어 있습니다</strong>
+                <strong>판단 기록은 별도로 관리합니다</strong>
                 <p className="cv-small">
-                  이 작업 공간은 자연어 기반 누적 검토 화면이며, AX 보고서 생성은 백엔드 연동 후 지원됩니다. 실제 사업지 판단 기록은 상단 내비게이션의 <strong>판단 기록</strong> 메뉴에서 별도로 수행합니다.
+                  실제 사업지 판단 기록은 상단 내비게이션의 <strong>판단 기록</strong> 메뉴에서 별도로 수행합니다.
                 </p>
               </div>
-              <button type="button" className="peak-button" disabled title="AX 백엔드 연동 후 지원 예정">
-                AX 보고서 생성 (연동 예정)
-              </button>
             </div>
           </ArtifactBlock>
         </div>
@@ -336,7 +325,15 @@ export function ArtifactBlock({
         <div>
           <div className="ax-artifact-title-row">
             <h3 id={`ax-heading-${id}`}>{title}</h3>
-            {badge && <span className={`cv-badge cv-b-${badgeTone}`}>{badge}</span>}
+            {badge === 'AI' ? (
+              <span className="cv-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: '#eeebf8', color: '#6250a4', fontWeight: 500 }}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                  <path d="M10 2c1.2 5.2 2.8 6.8 8 8-5.2 1.2-6.8 2.8-8 8-1.2-5.2-2.8-6.8-8-8 5.2-1.2 6.8-2.8 8-8Z" />
+                  <path d="M19 2c.5 2 1 2.5 3 3-2 .5-2.5 1-3 3-.5-2-1-2.5-3-3 2-.5 2.5-1 3-3Z" />
+                </svg>
+                AI
+              </span>
+            ) : badge && <span className={`cv-badge cv-b-${badgeTone}`}>{badge}</span>}
           </div>
           {subtitle && <p className="cv-small ax-artifact-sub">{subtitle}</p>}
         </div>

@@ -114,8 +114,8 @@ export function createDemoWorkspace(): AxWorkspaceSnapshot {
       { label: 'VAT 및 금융비 포함 기준', value: '직접공사비 VAT 별도 · 금융비 제외', status: '범위 명시' },
     ],
     legalEvidence: {
-      statusLabel: '법적 판단 비활성',
-      notice: 'PEAK는 법규 적합 여부를 자동 판정하지 않습니다. 확인된 고시 사실과 미확인 항목을 구분해 표시합니다.',
+      statusLabel: '참고 정보',
+      notice: '제공된 법규·정비계획 정보는 검토 참고용이며, 법적 적합성을 보장하지 않습니다.',
       items: [
         { label: '정비구역 지정 고시', value: '고시 판본 확인 (시연 예시)', state: '확인', tone: 'brown' },
         { label: '용적률 완화·기부채납 기준', value: '조례 상한 수치 별도 확인 필요', state: '일부 확인', tone: 'neutral' },
@@ -167,7 +167,6 @@ export function createDemoWorkspace(): AxWorkspaceSnapshot {
     summaryPending: [
       '시공사 공사비 확정 견적(VAT 및 금융비 포함 범위) 확인',
       '법정 대지 경계 및 용적률 완화 고시 원문 확인 (법적 판단 비활성)',
-      '실제 AX 백엔드 연동 후 공식 보고서 및 판단 기록 저장 경로 연결',
     ],
   };
 }
@@ -184,7 +183,7 @@ export function createDemoReviewState(initialPrompt?: string): AxReviewState {
       {
         id: 'demo-peak-0',
         role: 'peak',
-        text: 'UX 시연용 예시 사업지 기준으로 초기 사전검토 산출물 10개 섹션을 구성했습니다. 아래 카드 또는 시연 상태 전환 버튼으로 작업 공간 연동 흐름을 확인할 수 있습니다.',
+        text: 'UX 시연용 예시 사업지 기준으로 초기 사전검토 산출물 10개 섹션을 구성했습니다. 우측 작업 공간에서 검토 결과를 확인할 수 있습니다.',
         progress: [
           { label: '검토 범위 정리', status: 'done' },
           { label: '시연 산출물 구성', status: 'done' },
@@ -204,7 +203,7 @@ export function createDemoReviewState(initialPrompt?: string): AxReviewState {
             actionLabel: '산출물 열기 ↗',
           },
         ],
-        boundaryNote: '이 화면의 수치와 응답은 실제 AX 백엔드 연동 전 UI/UX 시연용 고정 예시입니다.',
+        boundaryNote: '이 화면의 수치와 응답은 UI/UX 시연용 고정 예시이며 실제 검토 결과가 아닙니다.',
       },
     ],
     workspace: createDemoWorkspace(),
@@ -286,7 +285,7 @@ export function appendDemoFollowUp(state: AxReviewState, message: string): AxRev
       {
         id: `peak-${n + 1}`,
         role: 'peak',
-        text: '시연 경로에는 실제 분석이 연결되지 않았습니다.',
+        text: '시연 화면에서는 실제 분석을 실행하지 않습니다.',
       },
     ],
   };

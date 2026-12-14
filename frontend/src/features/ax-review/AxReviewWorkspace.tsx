@@ -19,7 +19,7 @@ function DemoWorkspace() {
   const [state, setState] = useState<AxReviewState | null>(() =>
     page === 'ax-review' ? resolveAxReviewRoute(axReviewId) ?? null : null,
   );
-  const [workspaceMode, setWorkspaceMode] = useState<AxWorkspaceMode>('closed');
+  const [workspaceMode, setWorkspaceMode] = useState<AxWorkspaceMode>('split');
   const [highlightedArtifact, setHighlightedArtifact] = useState<AxArtifactId | null>(null);
   const [scrollTrigger, setScrollTrigger] = useState<{ artifactId: AxArtifactId; seq: number } | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -32,7 +32,7 @@ function DemoWorkspace() {
     const routeKey = `${axReviewId ?? ''}:${resolved?.kind ?? 'missing'}`;
     if (routeKey !== loadedRouteRef.current) {
       loadedRouteRef.current = routeKey;
-      setWorkspaceMode('closed');
+      setWorkspaceMode('split');
       setHighlightedArtifact(null);
       setScrollTrigger(null);
     }
@@ -52,7 +52,7 @@ function DemoWorkspace() {
         <section className="card peak-empty">
           <h1 tabIndex={-1}>검토 세션을 찾을 수 없습니다</h1>
           <p className="muted">
-            요청하신 경로에 연결된 AX 검토 세션이 없습니다. 백엔드 세션 저장소가 연결되기 전에는 전용 시연 예시 경로에서만 작업 공간을 확인할 수 있습니다.
+            요청하신 경로에 연결된 AX 검토 세션이 없습니다. 업무 홈에서 새 검토를 시작해 주세요.
           </p>
           <div className="actions">
             <button type="button" className="peak-button" onClick={() => navigate('home')}>
@@ -112,7 +112,7 @@ function DemoWorkspace() {
               ← 업무 홈
             </button>
             <span aria-hidden="true">/</span>
-            <span>{state.kind === 'demo' ? '사업 검토 · UX 시연 예시' : '사업 검토 · AX 미연동'}</span>
+            <span>{state.kind === 'demo' ? '사업 검토 · UX 시연 예시' : '사업 검토'}</span>
           </div>
           <div className="ax-context-title-row">
             <h1 tabIndex={-1}>{ws ? ws.siteName : state.site?.name ?? '자연어 검토 요청'}</h1>
@@ -121,9 +121,7 @@ function DemoWorkspace() {
                 <span className="cv-badge cv-b-brown">시연 예시 · 가상 수치</span>
                 <span className="cv-badge cv-b-neutral">{ws.baselineStatusLabel}</span>
               </>
-            ) : (
-              <span className="cv-badge cv-b-sand">AX 실행 엔진 미연동</span>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -133,14 +131,6 @@ function DemoWorkspace() {
               작업 공간 열기 ↗
             </button>
           )}
-          <button
-            type="button"
-            className="peak-button"
-            disabled
-            title="AX 보고서 내보내기는 백엔드 연동 후 지원 예정입니다"
-          >
-            AX 보고서 (연동 예정)
-          </button>
         </div>
       </header>
 

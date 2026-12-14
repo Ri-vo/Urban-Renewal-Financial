@@ -127,8 +127,16 @@ def fill_financing(request, base, macro, project_pf=None):
     existing = finance.get('schedule') or []
     if existing and any((row.get('interest_paid') or {}).get('value') is not None for row in existing):
         return None
-    if (finance['loan'].get('interest_mode') != 'explicit_schedule'
-            and (finance['loan'].get('facility_id') or 'unknown') != 'unknown'):
+    loan = finance['loan']
+    # P33 research imports use a structural sentinel, not an actual facility.
+    # Do not replace an identified loan or a placeholder with known debt/limit.
+    research_placeholder = (
+        loan.get('facility_id') == loan.get('borrower_id') == 'unknown-research-placeholder'
+        and (loan.get('limit') or {}).get('value') is None
+        and (finance.get('opening_debt') or {}).get('value') in (None, 0))
+    if (loan.get('interest_mode') != 'explicit_schedule'
+            and (loan.get('facility_id') or 'unknown') != 'unknown'
+            and not research_placeholder):
         return None
     if finance['opening_balance_date'] not in (None, periods[0] + '-01'):
         return None

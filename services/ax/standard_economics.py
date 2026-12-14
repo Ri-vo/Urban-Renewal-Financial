@@ -128,8 +128,11 @@ def expected_review_baseline(envelope, original, candidate):
     """Reuse one server-calculated preliminary result as a report-only baseline."""
     current = envelope['view']
     request, quantity, finance = (candidate.get(k) for k in ('candidate_request', 'quantity', 'finance'))
+    # A missing Screening attachment blocks the registered Pipeline run, not
+    # this separately calculated, non-approvable AX expected report.
     if (not request or request == current['request'] or not quantity or not finance
-            or original.provenance.get('reason') not in (None, 'canonical_calculation_pending')
+            or original.provenance.get('reason') not in (
+                None, 'canonical_calculation_pending', 'screening_attachment_required')
             or finance.get('status') not in ('calculated', 'blocked_missing_inputs')
             or (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price'
             or ((current.get('source') or {}).get('project_review') or {}).get('identity_conflict')):

@@ -76,6 +76,44 @@ export const cellUnits: Record<string, string> = {
   adj_2026_10_krw_m2: 'KRW/m2', base_months_p50: 'month',
 };
 
+const INTERNAL_TOKEN_LABELS: Record<string, string> = {
+  observed: '관측 자료', calculated: '산정값', assumed: '가정값', reference_only: '참고 자료',
+  explicit_user_scenario: '사용자 지정 가정', unavailable: '자료 부족',
+  not_applicable: '해당 없음', not_executed: '미실행',
+  ax_default_scenario: '기본 민감도 시나리오',
+  ax_default_largest_volume_row_10_percent_decrease: '최대 물량 주택형 분양가 -10% 가정',
+  'standard-economic-reference-1': '표준 경제성 검토 기준',
+  bounded_exhaustive_grid: '제한 범위 격자 탐색',
+  analytical_compensation: '해석적 보전 산정',
+  missing_baseline_inputs: '기준 사업수지 입력 부족',
+  risk_baseline_not_calculable: '기준 사업수지 산정 불가',
+  incomplete_budget: '탐색 시간 한도 초과',
+  candidate_budget_exhausted: '후보 평가 시간 한도 초과',
+  execution_budget_exhausted: '실행 시간 한도 초과',
+  eligible_current_run_required: '현재 조건의 유효한 사업수지 계산 필요',
+  eligible_finance_result_required: '유효한 사업수지 계산 결과 부족',
+  no_feasible_candidate: '탐색 범위 내 충족 후보 없음',
+};
+
+const INTERNAL_RULE_RE = /^(?:urf-[a-z0-9-]+:|p33-data-[a-z0-9-]+|[a-f0-9]{64})$/i;
+
+export function humanToken(value: string): string {
+  const trimmed = value.trim();
+  if (INTERNAL_TOKEN_LABELS[trimmed]) return INTERNAL_TOKEN_LABELS[trimmed];
+  if (trimmed.startsWith('urf-r3-')) return '도급 벤치마크 기준';
+  if (INTERNAL_RULE_RE.test(trimmed)) return '공식 참고 자료';
+  return trimmed;
+}
+
+export function humanSource(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.trim()) return undefined;
+  const trimmed = value.trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed.includes('dart.fss.or.kr') ? 'DART 공시' : '공시 원문';
+  }
+  return humanToken(trimmed);
+}
+
 export function indicator(label: string, row?: ReportRow, calculation = false) {
   const status = row?.status ?? row?.state;
   const origin = row?.value_origin ?? row?.evidence_status ?? row?.classification ?? status;
@@ -88,8 +126,8 @@ export function indicator(label: string, row?: ReportRow, calculation = false) {
   const usable = (typeof raw === 'number' || typeof raw === 'string') && raw !== '' &&
     status !== 'not_applicable' && status !== 'unsupported';
   const value = usable ? displayNumber(raw, row?.unit, row?.metric ?? row?.field) ?? String(raw) : missing;
-  const source = row?.source ?? row?.source_family ?? row?.source_ref;
-  const note = [row?.display_scope, typeof source === 'string' ? source : undefined,
+  const source = humanSource(row?.source ?? row?.source_family ?? row?.source_ref);
+  const note = [row?.display_scope, source,
     row?.observation_date ?? row?.reference_date ?? row?.source_date,
     displayNumber(row?.sample_n, 'count'), row?.display_reason, row?.display_definition].filter(part => typeof part === 'string' && part).join(' · ');
   return { label, value: tag ? value + ' · ' + tag : value, note, badge: tag };

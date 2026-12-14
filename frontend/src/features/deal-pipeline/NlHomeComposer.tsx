@@ -36,7 +36,10 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
   useEffect(() => {
     if (pickedSite) {
-      setSelectedSite(pickedSite);
+      setSelectedSite(prev => {
+        if (prev && prev.id !== pickedSite.id) setPrompt('');
+        return pickedSite;
+      });
       setPickerOpen(false);
       setHint('');
     }
@@ -121,7 +124,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
             </button>
             {selectedSite && (
               <button type="button" className="peak-nl-site-clear" aria-label="사업지 선택 해제" disabled={busy}
-                onClick={() => { setSelectedSite(null); setHint(''); }}>×</button>
+                onClick={() => { setSelectedSite(null); setPrompt(''); setHint(''); }}>×</button>
             )}
             </div>
             <button type="button" className="peak-home-link peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>

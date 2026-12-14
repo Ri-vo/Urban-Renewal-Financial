@@ -3,7 +3,7 @@ import type { Session } from '../../contracts';
 import { createDemoReviewState, integratedReviewPrompt } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
 import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxTable, AxTask } from './live-contract';
-import { reviewSummary } from './report-presentation';
+import { humanToken, reviewSummary } from './report-presentation';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
 
@@ -85,6 +85,29 @@ const statusLabels: Record<string, string> = {
   infeasible: '탐색 범위 내 충족 조건 없음', solved: '탐색 범위 내 조건 충족',
 };
 
+const REPORTABLE_TASK_STATUSES = new Set(['supported', 'partial', 'solved', 'all_feasible']);
+
+function explainTaskLimitation(task: AxTask): string | undefined {
+  if (task.clarification) return task.clarification;
+  const reason = task.reason;
+  if (reason) {
+    const label = humanToken(reason);
+    if (label !== reason) return `${label} · 수주 사전검토나 개발 조건 입력으로 누락 항목을 먼저 확인해 주세요.`;
+  }
+  if (task.status === 'blocked' || task.status === 'failed') {
+    return '현재 사업지의 기준 입력 또는 계산 조건이 부족해 해당 검토를 실행하지 못했습니다. 수주 사전검토로 가용 자료와 누락 조건을 먼저 확인해 주세요.';
+  }
+  if (task.status === 'unsupported' || task.status === 'out_of_scope' || task.status === 'excluded') {
+    return '현재 지원 범위에서 처리할 수 없는 요청입니다. 조건을 구체화하거나 지원되는 검토 항목으로 요청해 주세요.';
+  }
+  if (task.status === 'infeasible') {
+    return '지정한 탐색 범위 내에서 목표 조건을 충족하는 조합을 찾지 못했습니다. 탐색 범위나 조건을 조정해 다시 검토해 주세요.';
+  }
+  if (task.status === 'partial' && task.tables.length === 0) {
+    return '일부 기준 입력(개발계획·분양가·공사비 조건 등)이 부족해 비교 산출물을 생성하지 못했습니다. 수주 사전검토로 현재 가용 자료를 확인해 주세요.';
+  }
+  return undefined;
+}
 function turn(role: AxConversationTurn['role'], text: string): AxConversationTurn {
   return { id: crypto.randomUUID(), role, text };
 }
@@ -117,7 +140,7 @@ export async function executeGlobalAxTurn(id: string, message: string, query: Ax
     }].slice(-12);
     const response: AxConversationTurn = {
       ...turn('peak', interp ? interp.conclusion.text : statusLabels[result.status]),
-      ...(result.reason ? { boundaryNote: `처리 제한 사유: ${result.reason}` } : {}),
+      ...(result.reason ? { boundaryNote: `처리 제한 사유: ${humanToken(result.reason)}` } : {}),
     };
     publish({ ...next, busy: false, standalone, turns: [...turns, response] });
   } catch (error) {
@@ -175,8 +198,21 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     const summary = integratedTask && execution.review && !hasStale ? reviewSummary(execution.review.report) : undefined;
     const highlights = summary?.findings.slice(0, 2);
     const followUp = summary?.checks[0];
-    const turnText = interp ? interp.conclusion.text : [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ');
-    const boundaryNote = hasStale ? '이전 결과가 포함되어 있습니다 · 재확인 필요' : (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
+    const currentTables = execution.results.filter(task =>
+      REPORTABLE_TASK_STATUSES.has(task.status) && task.tables.length > 0);
+    const standaloneInterp = interp?.scope === 'standalone_task' ? interp : undefined;
+    const attachToTask = !!standaloneInterp && execution.results.length === 1 && currentTables.length === 1;
+    const firstLimitation = !interp && !execution.review && currentTables.length === 0
+      ? newTasks.map(explainTaskLimitation).find(Boolean)
+      : (!interp && currentTables.length === 0 && newTasks.some(t => !REPORTABLE_TASK_STATUSES.has(t.status))
+        ? newTasks.filter(t => !REPORTABLE_TASK_STATUSES.has(t.status)).map(explainTaskLimitation).find(Boolean)
+        : undefined);
+    const turnText = interp
+      ? interp.conclusion.text
+      : [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ');
+    const boundaryNote = hasStale
+      ? '이전 결과가 포함되어 있습니다 · 재확인 필요'
+      : firstLimitation ?? (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
     const response: AxConversationTurn = {
       ...turn('peak', turnText),
       ...(boundaryNote ? { boundaryNote } : {}),
@@ -184,10 +220,8 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
         status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
         note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),
     };
-    const currentTables = execution.results.filter(task => task.tables.length > 0);
-    const standaloneInterp = interp?.scope === 'standalone_task' ? interp : undefined;
-    const attachToTask = !!standaloneInterp && execution.results.length === 1 && currentTables.length === 1;
-    const standalone = [
+    const hasNewStandalone = currentTables.length > 0 || !!standaloneInterp;
+    const standalone = (hasNewStandalone || recover || (execution.review && !state.execution?.review)) ? [
       ...(recover || (execution.review && !state.execution?.review) ? [] : (state.standalone ?? []))
         .filter(item => !currentTables.some(task => task.query === item.query))
         .map(item => ({ ...item, prior: true })),
@@ -196,7 +230,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
         ...(idx === 0 && attachToTask ? { interpretation: standaloneInterp } : {}) })),
       ...(standaloneInterp && !attachToTask ? [{ id: `${execution.operation_id}-interpretation`,
         query: '요청 종합 해석', tables: [], prior: false, interpretation: standaloneInterp }] : []),
-    ].slice(-12);
+    ].slice(-12) : (state.standalone ?? []);
     publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
       approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });
   } catch (error) {

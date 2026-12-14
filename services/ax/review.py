@@ -306,6 +306,30 @@ REASON_LABELS = {
     'verified_member_count_and_allocation_assumptions_required': '조합원 수와 균등 배분 가정 확인 필요',
     'association_component_unavailable_or_inconsistent': '수입·비용의 비교 금액 또는 기준 불일치',
     'current_core_totals_available': '현재 조건에 주요 경제지표가 확보되어 별도 개발 가정 미구성',
+    'missing_baseline_inputs': '기준 사업수지 산정에 필요한 입력 자료 부족',
+    'risk_baseline_not_calculable': '현재 검토 조건의 기준 사업수지를 산정할 수 없음',
+    'not_executed': '미실행',
+    'incomplete_budget': '탐색 시간 한도 초과로 중단됨',
+    'candidate_budget_exhausted': '후보 평가 시간 한도 초과로 중단됨',
+    'execution_budget_exhausted': '실행 시간 한도 초과로 중단됨',
+    'no_feasible_candidate': '탐색 범위 내 목표 충족 후보 없음',
+}
+ASSUMPTION_ORIGIN_LABELS = {
+    'ax_default_scenario': '기본 민감도 시나리오',
+    'ax_default_largest_volume_row_10_percent_decrease': '최대 물량 주택형 분양가 -10% 가정',
+    'standard-economic-reference-1': '표준 경제성 검토 기준',
+    'explicit_user_scenario': '사용자 지정 가정',
+}
+SEARCH_VALUE_LABELS = {
+    'bounded_exhaustive_grid': '제한 범위 격자 탐색',
+    'analytical_compensation': '해석적 보전 산정',
+    'complete': '범위 내 전체 탐색 완료',
+    'partial': '일부 구간 탐색 완료',
+    'not_executed': '미실행',
+    'feasible': '목표 충족 후보 발견',
+    'infeasible': '탐색 범위 내 충족 후보 없음',
+    'missing_baseline_inputs': '기준 사업수지 입력 부족',
+    'incomplete_budget': '탐색 시간 한도 초과',
 }
 SCENARIO_LABELS = {
     'construction_cost': '공사비 변동', 'sale_price': '일부 주택형 분양가격 변동',
@@ -446,6 +470,9 @@ def display_row(row):
             out['display_definition'] = METRIC_DISPLAY[identifier][1]
     elif isinstance(row.get('label'), str):
         out['display_label'] = row['label']
+    origin = row.get('assumption_origin')
+    if isinstance(origin, str):
+        out['display_assumption_origin'] = ASSUMPTION_ORIGIN_LABELS.get(origin, '표준 검토 조건')
     for key in ('scope', 'producer_scope'):
         value = row.get(key)
         if isinstance(value, str):
@@ -812,7 +839,7 @@ def display_columns(rows):
         'name': '명칭', 'source_url': '출처', 'law_name': '법령명', 'article_title': '조문 제목',
         'article_number': '조문 번호', 'article_no': '조문 번호',
         'source_date': '출처 기준일', 'evidence_refs': '근거 참조', 'evidence_status': '자료 유형',
-        'display_producer_scope': '산정 근거', 'source': '출처', 'assumption_origin': '조건 출처',
+        'display_producer_scope': '산정 근거', 'source': '출처', 'display_assumption_origin': '조건 출처',
         'assumption': '가정', 'schedule': '일정', 'construction_duration': '공사기간',
         'households': '세대수', 'gross_floor_area_m2': '연면적(㎡)', 'use_approval_date': '사용승인일',
         'evidence_ids': '근거 식별자', 'source_version': '자료 판본', 'snapshot_id': '관측 판본', 'revision': '관측 수정 번호',
@@ -998,34 +1025,48 @@ def task_tables(task):
             for key, label in metrics if result.get(key) is not None])
     elif path in ('adjust', 'diagnose'):
         if result.get('operation') == 'economic_search':
-            counts = result.get('counts') or {}
-            add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
-                dict(label='탐색 방식', value=result.get('search_method')),
-                dict(label='탐색 완결성', value=result.get('search_completeness')),
-                dict(label='탐색 결과', value=result.get('search_outcome')),
-                dict(label='종료 사유', value=result.get('termination_reason')),
-                dict(label='요청 후보 수', value=counts.get('requested')),
-                dict(label='평가 후보 수', value=counts.get('evaluated')),
-                dict(label='충족 후보 수', value=counts.get('feasible')),
-                dict(label='미충족 후보 수', value=counts.get('infeasible')),
-                dict(label='산정 불가 후보 수', value=counts.get('unavailable')),
-                dict(label='계산 실패 후보 수', value=counts.get('failed')),
-            ], note='유한 격자 기반 조건부 참고 탐색 결과이며 자동 승인·채택 또는 전역 최적해를 의미하지 않습니다.')
+            executed = (task.get('status') in ('supported', 'partial', 'solved', 'all_feasible', 'infeasible')
+                        and result.get('search_completeness') != 'not_executed')
+            if executed:
+                counts = result.get('counts') or {}
+                term = result.get('termination_reason')
+                add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
+                    dict(label='탐색 방식', value=SEARCH_VALUE_LABELS.get(result.get('search_method'), '조건부 범위 탐색')),
+                    dict(label='탐색 상태', value=SEARCH_VALUE_LABELS.get(result.get('search_completeness'), '탐색 완료')),
+                    dict(label='탐색 결과', value=SEARCH_VALUE_LABELS.get(result.get('search_outcome'), '결과 확인')),
+                    *([dict(label='종료 사유', value=REASON_LABELS.get(term, SEARCH_VALUE_LABELS.get(term, '탐색 종료')))] if term else []),
+                    dict(label='평가 후보 수', value=counts.get('evaluated'), unit='count'),
+                    dict(label='충족 후보 수', value=counts.get('feasible'), unit='count'),
+                    dict(label='미충족 후보 수', value=counts.get('infeasible'), unit='count'),
+                ], note='유한 격자 기반 조건부 참고 탐색 결과이며 자동 승인·채택 또는 전역 최적해를 의미하지 않습니다.')
             selected = result.get('selected_candidate')
-            if selected:
+            if executed and selected:
                 add('economic_search_comparison', '선정 후보 경제성 비교 · 미채택 대안',
                     selected.get('comparison') or [])
                 if selected.get('association_burden'):
                     add('economic_search_association', '선정 후보 조합 측 사업부담 변화',
                         [selected['association_burden']], LIMITATION)
-            candidates = result.get('feasible_candidates') or []
+            candidates = (result.get('feasible_candidates') or []) if executed else []
             if candidates:
+                var_labels = {
+                    'construction_rate_krw_m2': '공사비 단가(원/㎡)',
+                    'construction_total_krw': '총공사비(원)',
+                    'sale_price_krw': '분양가(원)',
+                    'sale_price_change_bps': '분양가 변동(bps)',
+                    'interest_rate_bps': '금리(bps)',
+                }
+                scope_labels = {
+                    'excluded_not_zero': '금융비 제외(0원 아님)',
+                    'included': '금융비 포함',
+                    'partial': '부분 포함',
+                }
                 add('economic_search_candidates', '대표 충족 후보 조합 (최대 5건)', [
                     dict(candidate_id=c['candidate_id'],
-                         variables=', '.join(f'{k}={v}' for k, v in (c.get('variable_values') or {}).items()),
+                         variables=', '.join(f"{var_labels.get(k, k)} {v}" for k, v in (c.get('variable_values') or {}).items()),
                          objective_value=c.get('objective_value'),
                          association_burden_delta=(c.get('association_burden') or {}).get('delta'),
-                         finance_scope=(c.get('association_burden') or {}).get('finance_scope'),
+                         finance_scope=scope_labels.get((c.get('association_burden') or {}).get('finance_scope'),
+                                                        (c.get('association_burden') or {}).get('finance_scope')),
                          provisional=c.get('provisional'))
                     for c in candidates
                 ], columns=[dict(key=key, label=label) for key, label in (
@@ -1082,6 +1123,13 @@ def task_tables(task):
                     columns=columns(sample_id='표본 ID', reasons='제외 사유'))
             return tables
         add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
+        cohort_rows = ((purposes.get('construction_cost') or {}).get('benchmark_cohort') or {}).get('observations') or []
+        if cohort_rows:
+            add('contract_benchmark_cohort', '유사 도급 사례 (상위 비교 사례)', cohort_rows[:12],
+                columns=[dict(key=k, label=v) for k, v in (
+                    ('project_name', '사업지'), ('district', '지역'), ('total_gfa_m2', '총연면적'),
+                    ('adj_2026_10_krw_m2', '보정 단가'), ('price_reference_date', '가격 기준일'), ('source_url', '출처'),
+                )])
         market = purposes.get('market') or {}
         observed = ((market.get('observations') or {}).get('analysis') or {}).get('observations') or []
         add('transactions', '주변 실거래 사례', observed)

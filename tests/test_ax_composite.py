@@ -950,3 +950,41 @@ def test_route_task_retries_once_on_recoverable_validation_error_but_not_unsuppo
     res2 = query.route_task('공사비 ㎡당 260만원, 법인세율 25% 적용', unsup_task, set())
     assert res2['disposition'] == 'unsupported'
     assert len(calls) == 1
+
+
+def test_blocked_economic_search_omits_diagnostic_tables_and_translates_assumption_origin():
+    from services.ax.review import display_row, task_tables
+
+    blocked_task = {
+        'query_id': 'q1', 'query': '개발·경제조건 검토', 'path': 'diagnose', 'status': 'blocked',
+        'reason': 'risk_baseline_not_calculable',
+        'result': {
+            'path': 'diagnose', 'operation': 'economic_search', 'status': 'blocked',
+            'search_method': 'bounded_exhaustive_grid', 'search_completeness': 'not_executed',
+            'search_outcome': 'missing_baseline_inputs', 'termination_reason': 'risk_baseline_not_calculable',
+            'counts': {'requested': 0, 'evaluated': 0, 'feasible': 0, 'infeasible': 0, 'unavailable': 0, 'failed': 0},
+        },
+    }
+    assert task_tables(blocked_task) == []
+
+    row = display_row({'assumption_origin': 'ax_default_scenario', 'status': 'partial'})
+    assert row['display_assumption_origin'] == '기본 민감도 시나리오'
+    row2 = display_row({'assumption_origin': 'standard-economic-reference-1', 'status': 'blocked'})
+    assert row2['display_assumption_origin'] == '표준 경제성 검토 기준'
+
+    comp_task = {
+        'query_id': 'q2', 'query': '유사 도급 사례 비교', 'path': 'comparables', 'status': 'supported',
+        'result': {
+            'path': 'comparables',
+            'purposes': {
+                'construction_cost': {
+                    'evidence': {'classification': 'supported_benchmark', 'unit_rate_p50_krw_m2': '2667401', 'sample_n': 17},
+                    'benchmark_cohort': {'observations': [
+                        {'project_name': '사례A', 'district': '구로구', 'total_gfa_m2': '120000', 'adj_2026_10_krw_m2': '2600000', 'price_reference_date': '2026-01-01'},
+                    ]},
+                },
+            },
+        },
+    }
+    comp_tables = task_tables(comp_task)
+    assert [t['id'] for t in comp_tables] == ['contract_benchmarks', 'contract_benchmark_cohort']

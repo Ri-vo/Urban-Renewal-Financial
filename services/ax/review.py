@@ -1882,12 +1882,17 @@ def update_composite_review(view, previous, tasks):
                 reason = 'session_source_snapshot_changed'
         elif eligible and path == 'preliminary':
             eligible = bool(result.get('quantity'))
+            expected = snapshot['input_basis'].get('current_plan_scope') == 'expected_report'
+            if expected and (result.get('report_baseline_reference') != sections['economics'].get('baseline_reference')
+                             or not isinstance(result.get('report_candidate_economics'), dict)):
+                eligible = False
+                reason = 'review_economic_baseline_binding_mismatch'
             if eligible:
                 candidate_request = result['candidate_request']
                 old_hash = snapshot['input_basis'].get('candidate_input_hash')
                 new_hash = digest(candidate_request)
-                economics = compare_development_finance(
-                    view, result, sections['economics'])
+                economics = (result['report_candidate_economics'] if expected else
+                             compare_development_finance(view, result, sections['economics']))
                 if old_hash != new_hash:
                     sections.pop('candidate_analysis', None)
                     sections.pop('economic_analysis', None)
@@ -1971,6 +1976,8 @@ def update_composite_review(view, previous, tasks):
         sections['economics'], sections['candidate_economics'], sections['risk'], snapshot['binding'],
         sections.get('economic_analysis'))
     sections['next_checks'] = next_checks(sections['evidence'], sections['development']['candidate'], sections['risk'])
+    if sections['development'].get('expected'):
+        sections['next_checks'].extend(next_checks({}, sections['development']['expected'], {}))
     if sections.get('economic_analysis'):
         sections['next_checks'].extend(dict(row, scope='unadopted_economic_alternative')
                                        for row in sections['economic_analysis'].get('research_priorities', []))

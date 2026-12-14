@@ -165,16 +165,29 @@ export function SpatialStudio({
       references: { ...base.references, regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
     };
   });
-  const [initialDraft] = useState(savedDraft?.initialDraft ?? draft);
+  const [initialDraft, setInitialDraft] = useState(() => {
+    const initial = savedDraft?.initialDraft ?? draft;
+    if (!savedDraft) return initial;
+    const member = savedDraft.memberSuggestion;
+    const site = savedDraft.automaticSiteArea;
+    return {
+      ...initial,
+      ...(member && draft.member === String(member.value) ? { member: draft.member } : {}),
+      ...(site && draft.area.legal_site_area_m2 === site.value ? {
+        area: { ...initial.area, legal_site_area_m2: site.value },
+        references: { ...initial.references, parcel: draft.references.parcel },
+      } : {}),
+    };
+  });
   const memberTouched = useRef(savedDraft?.memberTouched ?? false);
-  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' } | undefined>(savedDraft?.memberSuggestion);
+  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned'; evidence_id?: string } | undefined>(savedDraft?.memberSuggestion);
   useEffect(() => {
     if (locked || applying || base.member !== '' || draft.member !== '' ||
-        memberTouched.current || !screening.permitted || !project?.regional_evidence) return;
+        memberTouched.current || !screening.permitted || !project?.catalog_id || project.identity_conflict) return;
     const controller = new AbortController();
     const query = new URLSearchParams({ session_id: liveSession.session_id, event_version: String(liveSession.event_version) });
     const schema = z.object({ member: z.object({
-      value: z.number().int().nonnegative(), kind: z.enum(['existing', 'planned']),
+      value: z.number().int().nonnegative(), kind: z.enum(['existing', 'planned']), evidence_id: z.string().optional(),
     }).nullable() });
     void fetch('/api/review/member-preview?' + query, { signal: controller.signal })
       .then(async response => response.ok ? schema.parse(await response.json()).member : null)
@@ -182,69 +195,42 @@ export function SpatialStudio({
         if (!member || controller.signal.aborted || memberTouched.current) return;
         memberTouched.current = true;
         setMemberSuggestion(member);
-        onAutomaticValue?.({ field: 'member', value: String(member.value), kind: member.kind });
+        setInitialDraft(prev => ({ ...prev, member: String(member.value) }));
+        onAutomaticValue?.({ field: 'member', value: String(member.value), kind: member.kind,
+          evidenceIds: member.evidence_id ? [member.evidence_id] : undefined });
         setDraft(prev => prev.member !== '' ? prev : { ...prev, member: String(member.value) });
       })
       .catch(() => { /* An unavailable suggestion leaves the field unknown. */ });
     return () => controller.abort();
   }, [locked, applying, base.member, draft.member, screening.permitted,
-    project?.regional_evidence, liveSession.session_id, liveSession.event_version]);
-  const [referenceSiteArea, setReferenceSiteArea] = useState<number | undefined>(savedDraft?.referenceSiteArea);
+    project?.catalog_id, project?.identity_conflict, liveSession.session_id, liveSession.event_version]);
+  const [projectAreas, setProjectAreas] = useState<{
+    reference?: ParcelAreaReference; intersection?: ParcelAreaReference;
+  }>({});
+  const referenceSiteArea = projectAreas.reference?.area ?? savedDraft?.referenceSiteArea;
   const [automaticSiteArea, setAutomaticSiteArea] = useState<{ value: string; source: 'parcel' | 'reference' } | undefined>(savedDraft?.automaticSiteArea);
   const siteAreaTouched = useRef(savedDraft?.siteAreaTouched ?? false);
-  const eligibleSelectedParcelArea = !project?.regional_evidence ? selectedParcelArea : undefined;
+  const eligibleSelectedParcelArea = project?.identity_conflict ? undefined : selectedParcelArea;
+  const spatialArea = projectAreas.intersection ?? eligibleSelectedParcelArea;
   useEffect(() => {
-    if (locked || applying || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
-        siteAreaTouched.current || base.area.legal_site_area_m2.trim()) return;
-    const currentVal = draft.area.legal_site_area_m2.trim();
-    const isUntouchedAutomatic = automaticSiteArea !== undefined && currentVal === automaticSiteArea.value;
-    if (currentVal && !isUntouchedAutomatic) return;
-    if (eligibleSelectedParcelArea !== undefined) {
-      const formatted = formatDecimalInput(eligibleSelectedParcelArea.area);
-      const sameParcel =
-        automaticSiteArea?.source === 'parcel' &&
-        automaticSiteArea.value === formatted &&
-        JSON.stringify(draft.references.parcel) === JSON.stringify(eligibleSelectedParcelArea.evidenceIds);
-      if (sameParcel) return;
-      setAutomaticSiteArea({ value: formatted, source: 'parcel' });
-      onAutomaticValue?.({ field: 'legal_site_area_m2', value: formatted, kind: 'parcel', evidenceIds: eligibleSelectedParcelArea.evidenceIds });
-      setDraft(prev => {
-        const prevVal = prev.area.legal_site_area_m2.trim();
-        if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
-        return {
-          ...prev,
-          area: { ...prev.area, legal_site_area_m2: formatted },
-          references: { ...prev.references, parcel: eligibleSelectedParcelArea.evidenceIds },
-        };
-      });
-      return;
-    }
-    if (referenceSiteArea != null) {
-      const formatted = formatDecimalInput(referenceSiteArea);
-      if (automaticSiteArea?.source === 'reference' && automaticSiteArea.value === formatted) return;
-      setAutomaticSiteArea({ value: formatted, source: 'reference' });
-      onAutomaticValue?.({ field: 'legal_site_area_m2', value: formatted, kind: 'reference' });
-      setDraft(prev => {
-        const prevVal = prev.area.legal_site_area_m2.trim();
-        if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
-        return {
-          ...prev,
-          area: { ...prev.area, legal_site_area_m2: formatted },
-          references: { ...prev.references, parcel: [] },
-        };
-      });
-      return;
-    }
-    if (automaticSiteArea?.source === 'parcel' && isUntouchedAutomatic) {
-      setAutomaticSiteArea(undefined);
-      setDraft(prev => prev.area.legal_site_area_m2.trim() !== automaticSiteArea.value ? prev : ({
-        ...prev,
-        area: { ...prev.area, legal_site_area_m2: '' },
-        references: { ...prev.references, parcel: [] },
-      }));
-    }
-  }, [locked, applying, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2,
-    draft.references.parcel, base.area.legal_site_area_m2, eligibleSelectedParcelArea, referenceSiteArea, automaticSiteArea]);
+    if (locked || applying || siteAreaTouched.current || base.area.legal_site_area_m2.trim()) return;
+    const current = draft.area.legal_site_area_m2.trim();
+    if (current && current !== automaticSiteArea?.value) return;
+    const area = spatialArea?.area ?? referenceSiteArea;
+    const formatted = area == null ? '' : formatDecimalInput(area);
+    const evidenceIds = spatialArea?.evidenceIds ?? projectAreas.reference?.evidenceIds ?? [];
+    const source = spatialArea ? 'parcel' : 'reference';
+    if (current === formatted && JSON.stringify(draft.references.parcel) === JSON.stringify(evidenceIds)) return;
+    const withArea = (prev: DevelopmentDraft) => ({
+      ...prev, area: { ...prev.area, legal_site_area_m2: formatted },
+      references: { ...prev.references, parcel: evidenceIds },
+    });
+    setInitialDraft(withArea);
+    setDraft(withArea);
+    setAutomaticSiteArea(formatted ? { value: formatted, source } : undefined);
+    if (formatted) onAutomaticValue?.({ field: 'legal_site_area_m2', value: formatted, kind: source, evidenceIds });
+  }, [locked, applying, draft.area.legal_site_area_m2, draft.references.parcel,
+    base.area.legal_site_area_m2, spatialArea, projectAreas.reference, referenceSiteArea, automaticSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farInfoOpen, setFarInfoOpen] = useState(false);
@@ -266,14 +252,15 @@ export function SpatialStudio({
     );
   const effectiveDraft: DevelopmentDraft = deferredFar ? {
     ...draft, gfaMode: base.gfaMode, farMode: base.farMode, far: base.far,
-    area: { ...draft.area, legal_site_area_m2: base.area.legal_site_area_m2,
+    area: { ...draft.area,
       above_grade_excluded_m2: base.area.above_grade_excluded_m2, below_grade_gfa_m2: base.area.below_grade_gfa_m2 },
-    references: { ...draft.references, parcel: base.references.parcel, regionalFar: base.references.regionalFar },
+    references: { ...draft.references, regionalFar: base.references.regionalFar },
   } : draft;
   const applyDraft = withFarSubtotalAssumption(base, effectiveDraft);
   const subtotalAssumption = farSubtotalAssumption(applyDraft);
   const usesSubtotal = subtotalAssumption !== null && applyDraft.area.assumed_total_gfa_m2 === subtotalAssumption;
-  const dirty = JSON.stringify(base) !== JSON.stringify(applyDraft);
+  const dirty = JSON.stringify(initialDraft) !== JSON.stringify(draft);
+  const hasChangesToApply = JSON.stringify(base) !== JSON.stringify(applyDraft);
   useDraftSnapshot({ draft, initialDraft, memberTouched: memberTouched.current, siteAreaTouched: siteAreaTouched.current,
     memberSuggestion, referenceSiteArea, automaticSiteArea }, dirty, onDraftState);
   const provenance = resolveFieldProvenance(request, project);
@@ -284,8 +271,8 @@ export function SpatialStudio({
   }, [dirty, onDirtyChange]);
 
   const validationError = useMemo(
-    () => (dirty ? validateDraft(base, applyDraft, request, preserveTotal) : null),
-    [dirty, base, applyDraft, request, preserveTotal],
+    () => (hasChangesToApply ? validateDraft(base, applyDraft, request, preserveTotal) : null),
+    [hasChangesToApply, base, applyDraft, request, preserveTotal],
   );
   const valid = validationError === null;
 
@@ -297,7 +284,6 @@ export function SpatialStudio({
   const patchArea = (key: typeof areaFields[number][0], val: string) => {
     if (key === 'legal_site_area_m2') {
       siteAreaTouched.current = true;
-      setAutomaticSiteArea(undefined);
     }
     setSubmitError('');
     setDraft(prev => ({
@@ -305,7 +291,8 @@ export function SpatialStudio({
       area: { ...prev.area, [key]: val },
       references: {
         ...prev.references,
-        ...(key === 'legal_site_area_m2' ? { parcel: [] } : key === 'assumed_total_gfa_m2' ? { gfa: [] } : {}),
+        ...(key === 'legal_site_area_m2' ? { parcel: val === initialDraft.area[key] ? initialDraft.references.parcel : [] }
+          : key === 'assumed_total_gfa_m2' ? { gfa: val === initialDraft.area[key] ? initialDraft.references.gfa : [] } : {}),
       },
     }));
   };
@@ -487,7 +474,7 @@ export function SpatialStudio({
   const totalEdited = allocationEdited && liveTotalUnits !== summaryTotalUnits;
   const memberReference = memberSuggestion && draft.member === String(memberSuggestion.value) &&
     !base.member
-    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정' : '공개 계획 참고 · 적용 시 사용자 가정'
+    ? memberSuggestion.kind === 'existing' ? '기존 세대수 기준 추정' : '공개 계획 참고'
     : draft.member === base.member && draft.member !== '' && Array.isArray(request.plan.evidence_ids)
     ? request.plan.evidence_ids.some(id => id.startsWith('regional-existing-households:')) ? '기존 세대수 기준 추정'
       : request.plan.evidence_ids.some(id => id.startsWith('regional-planned-member:')) ? '공개 계획 참고' : undefined
@@ -589,10 +576,17 @@ export function SpatialStudio({
   };
 
   async function handleApply() {
-    if (locked || applying || !dirty || !valid) return;
+    if (locked || applying || !hasChangesToApply || !valid) return;
     try {
       setSubmitError('');
-      await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
+      const next = developmentRequest(request, base, applyDraft, preserveTotal);
+      if (memberSuggestion?.evidence_id && applyDraft.member === String(memberSuggestion.value)) {
+        const evidence = next.plan.evidence_ids as string[];
+        if (!evidence.includes(memberSuggestion.evidence_id)) {
+          next.plan.evidence_ids = [...evidence, memberSuggestion.evidence_id];
+        }
+      }
+      await onApplyRequest(next);
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '입력을 확인하세요.');
     }
@@ -670,7 +664,7 @@ export function SpatialStudio({
           </div>
 
           {project?.catalog_id && !project.identity_conflict && <div hidden>
-            <ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} onReferenceArea={setReferenceSiteArea} />
+            <ProjectSpatialFacts key={project.catalog_id} catalogId={project.catalog_id} hasMarker={false} onAreas={setProjectAreas} />
           </div>}
           {recovery}
           {financeDraftDirty && (
@@ -694,16 +688,13 @@ export function SpatialStudio({
               </span>
             </label>
             {automaticSiteMatches && automaticSiteArea.source === 'parcel' && (
-              <p className="cv-tech">선택 필지 합계 면적을 초기 가정으로 사용합니다. 사업지 공식 경계와 별도입니다.</p>
+              <p className="cv-tech">{draft.references.parcel.some(id => id.startsWith('parcel-intersection|')) ? '참고 경계 내 교차 필지 면적' : '선택 필지 합계 면적'}을 초기 검토 가정으로 사용합니다. 사업지 공식 경계와 별도입니다.</p>
             )}
             {automaticSiteMatches && automaticSiteArea.source === 'reference' && (
               <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 공식 사업 경계와 별도입니다.</p>
             )}
             {!automaticSiteMatches && draft.references.parcel.length > 0 && (
-              <p className="cv-tech">선택 필지 합계 면적 가정 적용 중 · 사업지 공식 경계와 별도입니다.</p>
-            )}
-            {project?.regional_evidence && selectedParcelArea !== undefined && (
-              <p className="cv-tech">선택 필지 면적은 해당 필지의 공간 조회값입니다. 사업 전체 대지면적은 별도로 입력하세요.</p>
+              <p className="cv-tech">{draft.references.parcel.some(id => id.startsWith('reference-boundary-area|')) ? '참고 구역' : draft.references.parcel.some(id => id.startsWith('parcel-intersection|')) ? '참고 경계 내 교차 필지' : '선택 필지 합계'} 면적 가정 적용 중</p>
             )}
             {eligibleSelectedParcelArea !== undefined && (
               <button
@@ -1294,7 +1285,7 @@ export function SpatialStudio({
             generalSale: '0',
           })
         }
-        onMemberChange={member => { memberTouched.current = true; setMemberSuggestion(undefined); patch({ member }); }}
+        onMemberChange={member => { memberTouched.current = true; patch({ member }); }}
         onRentalChange={rental => patch({ rental })}
       />
 
@@ -1370,7 +1361,7 @@ export function SpatialStudio({
             <button type="button" className="cv-spatial-reset-action"
               disabled={applying}
               onClick={() => {
-                setDraft(base);
+                setDraft(initialDraft);
                 setSubmitError('');
               }}
             >
@@ -1382,7 +1373,7 @@ export function SpatialStudio({
               직전 적용 되돌리기
             </Button>
           )}
-          {dirty && (
+          {hasChangesToApply && (
             <Button
               kind={valid ? 'primary' : 'secondary'}
               disabled={locked || applying || !valid}

@@ -267,21 +267,6 @@ def _demote_pf(request, target):
     finance['loan']['annual_rate_bps'] = value
 
 
-def clear_regional_parcel_area(response, request):
-    """Retire selected-parcel provenance in restored regional project plans."""
-    if not (response.get('project_review') or {}).get('regional_evidence'):
-        return
-    plan = request['plan']
-    refs = plan.get('evidence_ids')
-    if not isinstance(refs, list) or not any(isinstance(ref, str) and ref.startswith('parcel-area|') for ref in refs):
-        return
-    plan['areas'].update(legal_site_area_m2=None, assumed_far_percent=None, assumed_bcr_percent=None)
-    options = response['project_review']['regional_evidence'].get('assumptions', {})
-    far_ref = options.get('assumed_far_percent', {}).get('evidence_id')
-    plan['evidence_ids'] = [ref for ref in refs if not isinstance(ref, str)
-                            or (not ref.startswith('parcel-area|') and ref != far_ref)]
-
-
 class Session:
     def __init__(self, response, request, mapping, *, trusted_pf=False):
         response, request, mapping = deepcopy((response, request, mapping))
@@ -297,7 +282,6 @@ class Session:
         for value in (request['finance']['loan'].get('annual_rate_bps'),):
             if not trusted_pf and isinstance(value, dict) and str(value.get('source_ref', '')).startswith('pf:'):
                 raise ValueError('invalid_pf_adoption_initialization')
-        clear_regional_parcel_area(response, request)
         binding(request)
         self.response, self.request, self.mapping = response, request, mapping
         self.revision, self.sequence = 1, 0
@@ -345,7 +329,6 @@ class Session:
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id','plan_id')):
             raise ValueError('plan_identity_not_editable')
-        clear_regional_parcel_area(self.response, replacement)
         plan, previous_plan = replacement['plan'], self.request['plan']
         evidence_ids = plan.get('evidence_ids')
         if isinstance(evidence_ids, list):
@@ -353,13 +336,19 @@ class Session:
             regional_ids = {value['evidence_id']: key for key, value in options.items()}
             old_member = (previous_plan.get('allocations') or {}).get('member_including_reserved')
             new_member = (plan.get('allocations') or {}).get('member_including_reserved')
+            member_refs = [ref for ref in evidence_ids if isinstance(ref, str)
+                           and ref.startswith(('regional-existing-households:', 'regional-planned-member:'))]
+            preview = None
+            if (old_member is None and type(new_member) is int and member_refs
+                    and plan.get('evidence_status') == 'assumed'):
+                from services.review_ui.project_review import member_input_preview
+                preview = member_input_preview(self.response, previous_plan)
             for ref in list(evidence_ids):
                 if isinstance(ref, str) and ref.startswith(('regional-existing-households:', 'regional-planned-member:')):
-                    # Only retain server-issued member provenance for the same value.
-                    # A client edit cannot introduce or reattach this evidence.
-                    if (ref not in previous_plan['evidence_ids'] or type(old_member) is not int
-                            or type(new_member) is not int or old_member != new_member
-                            or plan.get('evidence_status') != 'assumed'):
+                    retained = (ref in previous_plan['evidence_ids'] and type(old_member) is int
+                                and type(new_member) is int and old_member == new_member)
+                    verified = preview and preview['evidence_id'] == ref and preview['value'] == new_member
+                    if plan.get('evidence_status') != 'assumed' or not (retained or verified):
                         evidence_ids.remove(ref)
                     continue
                 if not isinstance(ref, str) or not ref.startswith('regional-assumption:'):
@@ -589,7 +578,6 @@ class Session:
         candidate = convert_legacy_request(saved)
         if any(candidate['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
             raise ValueError('plan_identity_not_editable')
-        clear_regional_parcel_area(self.response, candidate)
         claimed_prices = _price_adoptions(candidate)
         claimed_latest = candidate.get('p32_price_adoption')
         claimed_bench_meta = candidate.get('sale_price_benchmarks')

@@ -44,7 +44,7 @@ function makeSummary(area: number, edition = 'seoul-2026-12', region = '11'): Sp
     parcel_sources: [{ edition, region, reference_date: '2026-12-01' }],
     building_sources: [],
     missing_building_regions: [],
-    parcel_count: 2,
+    parcel_count: 1,
     parcel_area_m2: area,
     missing_pnus: [],
     duplicate_geometry_pnus: [],
@@ -424,7 +424,8 @@ test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea i
 
   try {
     // Case A: Empty site area in default FAR mode -> auto-populated from selectedParcelArea, and FAR apply succeeds.
-    const emptySession = makeSession({ siteArea: null, totalGfa: null });
+    const emptySession = makeSession({ siteArea: null, totalGfa: null, regional: true });
+    let dirty = false;
     let appliedRequest: Session['view']['request'] | undefined;
     let renderer!: ReactTestRenderer;
     await act(async () => {
@@ -436,7 +437,7 @@ test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea i
           applying={false}
           financeDraftDirty={false}
           selectedParcelArea={parcelRef}
-          onDirtyChange={() => {}}
+          onDirtyChange={value => { dirty = value; }}
           onApplyRequest={async req => {
             appliedRequest = req;
           }}
@@ -449,7 +450,12 @@ test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea i
     const siteInput = renderer.root.findAllByType('input')[0];
     assert.equal(siteInput.props.value, '3250.5');
     const html = JSON.stringify(renderer.toJSON());
-    assert.match(html, /선택 필지 합계 면적을 초기 가정으로 사용합니다/);
+    assert.match(html, /선택 필지 합계 면적/);
+    assert.equal(dirty, false);
+    await act(async () => { siteInput.props.onChange({ target: { value: '3000' } }); });
+    assert.equal(dirty, true);
+    await act(async () => { siteInput.props.onChange({ target: { value: '3250.5' } }); });
+    assert.equal(dirty, false);
     assert.match(html, /사업지 공식 경계와 별도/);
 
     // Enter FAR 250% and apply
@@ -620,11 +626,12 @@ test('#485: 사업수지·자금수지의 자동 기준과 미완성 수정안�
   const original = JSON.stringify(request);
   let calls = 0;
   const write = () => { calls++; };
+  const scheduleDirty: boolean[] = [];
   const editors = [
     <ConstructionPricing request={request} disabled={false} onEdit={write}
       inline={{ formId: 'test', baseline: null, blocked: false, onDraftChange: () => {}, onCalculate: write }} />,
     <HousingPrices request={request} locked={false} onDirty={() => {}} onApply={async () => write()} />,
-    ...(['profit', 'cashflow'] as const).map(view => <FinanceScheduleEditor session={session} view={view} busy={false} onEdit={write} />),
+    ...(['profit', 'cashflow'] as const).map(view => <FinanceScheduleEditor session={session} view={view} busy={false} onDirtyChange={dirty => scheduleDirty.push(dirty)} onEdit={write} />),
   ];
   for (const [index, rawEditor] of editors.entries()) {
     const editorId = (['pricing', 'housing', 'financeCost', 'schedule'] as const)[index];
@@ -632,6 +639,7 @@ test('#485: 사업수지·자금수지의 자동 기준과 미완성 수정안�
     const editor = React.cloneElement(rawEditor, { key: session.session_id + ':' + session.event_version });
     let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(editor); });
+    if (editorId === 'financeCost' || editorId === 'schedule') assert.equal(scheduleDirty.at(-1), false);
     assert.ok(renderer.root.findAllByType('fieldset').length > 0);
     for (const fieldset of renderer.root.findAllByType('fieldset')) assert.equal(fieldset.props.disabled, false);
     if (editor.props.view === 'profit') {
@@ -834,6 +842,12 @@ test('#485 설계: 단계 소유 필드만 적용하고 선행 값·자동 원�
   assert.equal((applied.plan.areas as Record<string, unknown>).legal_site_area_m2, '1200');
   assert.equal(applied.scenario.construction_rate_krw_m2, '123');
   assert.deepEqual(applied.finance.cost_assumption, latest.view.request.finance.cost_assumption);
+  const development = structuredClone(latest.view.request);
+  development.plan.construction_basis = 'explicit';
+  development.plan.construction_basis_area_m2 = '2468';
+  const developmentApplied = applyStageChanges('development', latest, development, latest);
+  assert.equal(developmentApplied.plan.construction_basis, 'explicit');
+  assert.equal(developmentApplied.plan.construction_basis_area_m2, '2468');
   const cost = structuredClone(source.view.request);
   cost.finance.cost_assumption = { mode: 'total', total: { value: 200, note: 'edit', unit: 'KRW', status: 'assumed', as_of: '2026-12-14' } };
   const costApplied = applyStageChanges('financeCost', source, cost, latest);
@@ -1125,4 +1139,55 @@ test('#492: 일정 생성 보조 입력도 원문으로 새로고침 보존하�
   assert.deepEqual(data, before);
   assert.equal(calls, 0);
   await act(async () => { renderer.unmount(); });
+});
+
+test('Atlas evidence fills site area and member without creating a user draft', async () => {
+  const session = makeSession();
+  const project = session.view.source.project_review!;
+  project.catalog_id = 'molit:fixture:1';
+  session.view.snapshot_id = 'a'.repeat(64);
+  session.view.source.records = [{
+    site_id: 'site-1', version: 'v1', usage_rights: 'open', fields: {},
+  }] as Session['view']['source']['records'];
+  const axis = { state: 'limited' as const, reason: 'fixture', source: [], as_of: [],
+    scope: 'recorded', next_action: 'inspect' };
+  session.view.claim_boundary = {
+    version: 'x1-claim-boundary-1', source_snapshot: session.view.snapshot_id,
+    plan_version: 1, legal_rule_active: false, legal_threshold: null,
+    source_state: 'ready', mode: 'recorded', usage_rights: 'open',
+    axes: { catalog: axis, official_identity: axis, spatial: axis, administrative_edition: axis,
+      legal_applicability: axis, finance_input: axis, scenario: axis },
+  };
+  const previous = globalThis.fetch;
+  let renderer: ReactTestRenderer | undefined;
+  try {
+    for (const state of ['ok', 'partial']) {
+      globalThis.fetch = (async url => new Response(JSON.stringify(String(url).includes('member-preview')
+        ? { member: { value: 125, kind: 'planned' } }
+        : {
+          catalog_id: project.catalog_id, catalog_edition: 'molit:fixture', state: 'ready',
+          boundary: { area_m2: 4500, boundary_id: 'b1', source_version: 'v1' },
+          parcels: { state, coverage: state === 'ok' ? 'full' : 'partial',
+            intersection_area_sum_m2: 3900, parcel_sources: [{ source_edition: 'p1' }] },
+        }))) as typeof fetch;
+      let dirty: boolean | undefined;
+      const automatic = new Map<string, string>();
+      await act(async () => {
+        renderer = create(<SpatialStudio session={session} baseline={null} locked={false} applying={false}
+          financeDraftDirty={false} selectedParcelArea={{ area: 4100, evidenceIds: ['parcel-area|p1|1111010100100010000'] }}
+          onAutomaticValue={value => automatic.set(value.field, value.value)}
+          onDirtyChange={value => { dirty = value; }} onApplyRequest={async () => {}}
+          onUndo={() => {}} onNavigateFinance={() => {}} />);
+      });
+      await act(async () => {});
+      assert.equal(renderer!.root.findAllByType('input')[0].props.value, state === 'ok' ? '3900' : '4100');
+      assert.equal(automatic.get('member'), '125');
+      assert.equal(dirty, false);
+      await act(async () => { renderer!.unmount(); });
+      renderer = undefined;
+    }
+  } finally {
+    if (renderer) await act(async () => { renderer!.unmount(); });
+    globalThis.fetch = previous;
+  }
 });

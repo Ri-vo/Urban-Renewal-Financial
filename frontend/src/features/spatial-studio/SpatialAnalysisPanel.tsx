@@ -14,7 +14,8 @@ const format = (value: number | null) => value === null ? '미확인' : value.to
 export function parcelAreaFromSummary(value: SpatialSummary, selection: string): ParcelAreaReference | null {
   const editions = new Map(value.parcel_sources?.map(ref => [ref.region, ref.edition]));
   const pnus = [...new Set(selection.split(',').filter(Boolean))].sort();
-  if (!pnus.length) return null;
+  if (!pnus.length || value.parcel_count !== pnus.length || value.missing_pnus.length ||
+      value.duplicate_geometry_pnus.length) return null;
   const ids = pnus.map(pnu => ({ pnu, edition: editions.get(pnu.slice(0, 2)) }));
   return value.parcel_area_m2 !== null && value.parcel_area_m2 > 0 && ids.every(ref => ref.edition)
     ? { area: value.parcel_area_m2, evidenceIds: ids.map(ref => `parcel-area|${ref.edition}|${ref.pnu}`) }

@@ -126,3 +126,35 @@ def test_expected_far_uses_verified_linked_regional_record():
         assert req == before
         selected['canonical_catalog_id'] = 'national:fixture:2'
         assert reference_ratios(source, req) == {}
+
+
+def test_spatial_member_preview_resolves_confirmed_alias_without_direct_evidence():
+    edition = 'molit:15160169:' + 'a' * 64
+    catalog_id = f'{edition}:1'
+    regional_edition = project_review.SOURCE_ID + ':fixture'
+    source = dict(project_review=dict(catalog_id=catalog_id))
+    record = dict(
+        record_id='fixture-2',
+        source=dict(source_name='gg-main.xlsx', edition='fixture',
+                    reference_date='2026-06-30', source_url='https://example.test/source'),
+        fields=dict(households=dict(status='observed', unit='households',
+                                    semantic='project_implementation_households', value=1000,
+                                    source_column=16), far_percent=dict(status='unknown')),
+        raw_source={'17': {'value': 600}, '19': {'value': 100}},
+    )
+    selected = dict(canonical_catalog_id=catalog_id, record=record)
+    plan = request()['plan']
+    with patch.object(project_review, 'database_mode', return_value=True), \
+         patch.object(project_review, 'connection', return_value=nullcontext(None)), \
+         patch.object(project_review, 'catalog_snapshot', return_value=([], {}, regional_edition, {})), \
+         patch('services.review_ui.source_geo_postgres._active_aliases', return_value=({}, {1: [2]})), \
+         patch.object(project_review, 'read_regional_evidence', return_value=selected) as read:
+        preview = project_review.member_input_preview(source, plan)
+        assert preview['value'] == 600
+        assert preview['kind'] == 'planned'
+        assert preview['evidence_id'].startswith('regional-planned-member:')
+        read.assert_called_once_with(None, regional_edition + ':2')
+        assert plan['allocations']['member_including_reserved'] is None
+
+        selected['canonical_catalog_id'] = f'{edition}:9'
+        assert project_review.member_input_preview(source, plan) is None

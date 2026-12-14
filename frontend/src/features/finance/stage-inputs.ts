@@ -73,7 +73,7 @@ function changes(base: unknown, draft: unknown, prefix: string): string[] {
 }
 function owns(editor: ReviewEditor, path: string) {
   if (!ownedPaths[editor].some(root => path === root || path.startsWith(root + '.'))) return false;
-  if (editor === 'development' && /^plan\.(site_id|plan_id|version|source_version|construction_basis|construction_basis_area_m2)$/.test(path)) return false;
+  if (editor === 'development' && /^plan\.(site_id|plan_id|version|source_version)$/.test(path)) return false;
   if (editor === 'financeCost' && /\.(allocation_method|allocation_weights)(\.|$)/.test(path)) return false;
   if (editor === 'pricing' && path.startsWith('semantic_scope.') && path.endsWith('.periods')) return false;
   if (editor === 'schedule' && path.startsWith('semantic_scope.') && !path.endsWith('.periods')) return false;

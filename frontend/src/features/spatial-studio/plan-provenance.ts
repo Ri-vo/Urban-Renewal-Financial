@@ -238,13 +238,21 @@ export function resolveFieldProvenance(
     const hasParcelRef =
       Array.isArray(plan.evidence_ids) &&
       plan.evidence_ids.some(id => typeof id === 'string' && id.startsWith('parcel-area|'));
-    const match = !hasParcelRef && (
+    const hasIntersectionRef = Array.isArray(plan.evidence_ids) &&
+      plan.evidence_ids.some(id => typeof id === 'string' && id.startsWith('parcel-intersection|'));
+    const hasBoundaryRef = Array.isArray(plan.evidence_ids) &&
+      plan.evidence_ids.some(id => typeof id === 'string' && id.startsWith('reference-boundary-area|'));
+    const match = !hasParcelRef && !hasIntersectionRef && !hasBoundaryRef && (
       findMatchingSpatialRow(project, ['site_area_m2', 'legal_site_area_m2'], siteAreaVal, plan) ??
       findMatchingApprovedObs(project, ['site_area_m2', 'legal_site_area_m2'], ['대지면적'], siteAreaVal, plan)
     );
     siteArea = match
       ? { kind: 'official', label: '인가 문서 기록', shortLabel: '인가 문서' }
-      : hasParcelRef
+      : hasBoundaryRef
+        ? { kind: 'assumed', label: '참고 구역 면적 가정', shortLabel: '참고 구역' }
+      : hasIntersectionRef
+        ? { kind: 'assumed', label: '참고 경계 내 교차 면적 가정', shortLabel: '교차 면적' }
+        : hasParcelRef
         ? { kind: 'assumed', label: '선택 필지 합계 가정', shortLabel: '선택 필지' }
         : { kind: 'assumed', label: '사용자 가정', shortLabel: '사용자 가정' };
   }

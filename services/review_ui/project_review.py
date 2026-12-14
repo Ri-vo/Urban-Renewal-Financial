@@ -1004,7 +1004,7 @@ def verified_regional_record(source, *, allow_linked=False):
     canonical_id = project.get('catalog_id')
     if project.get('identity_conflict') or not isinstance(canonical_id, str):
         return None
-    # AX-only: reuse the same confirmed, edition-bound alias lookup as Atlas.
+    # Reuse the confirmed, edition-bound alias lookup used by Atlas.
     if allow_linked and not regional and not canonical_id.startswith(SOURCE_ID + ':'):
         from .source_geo_postgres import _active_aliases
         try:
@@ -1017,7 +1017,7 @@ def verified_regional_record(source, *, allow_linked=False):
                     if len(matches) == 1:
                         selected = read_regional_evidence(db, f'{reg_edition}:{matches[0]}')
                         if selected and selected['canonical_catalog_id'] == canonical_id:
-                            regional = regional_project_evidence(selected, f'{reg_edition}:{matches[0]}')
+                            return f'{reg_edition}:{matches[0]}', selected['record']
         except (InventoryUnavailable, ValueError, KeyError):
             return None
     catalog_id = regional.get('catalog_id')
@@ -1119,9 +1119,9 @@ def adopt_regional_assumptions(source, request, selection):
     request['plan'] = regional_allocation_preview(source, request['plan'])
 
 
-def regional_allocation_preview(source, plan):
+def regional_allocation_preview(source, plan, *, allow_linked=False):
     """Return a detached plan with eligible blank allocations filled."""
-    data = regional_planned_allocations(source)
+    data = regional_planned_allocations(source, allow_linked=allow_linked)
     if (not data or data['total_units'] != plan.get('total_units')
             or data['source']['reference_date'] != plan.get('reference_date')):
         return plan
@@ -1177,15 +1177,16 @@ def regional_allocation_preview(source, plan):
 
 def member_input_preview(source, plan):
     """Manual review default only: existing households are an editable proxy, not verified members."""
-    candidate = regional_allocation_preview(source, plan)
+    candidate = regional_allocation_preview(source, plan, allow_linked=True)
     member = (candidate.get('allocations') or {}).get('member_including_reserved')
     refs = [ref for ref in candidate.get('evidence_ids', []) if ref not in plan.get('evidence_ids', [])]
     ref = next((ref for ref in refs if ref.startswith(('regional-existing-households:', 'regional-planned-member:'))), None)
     if type(member) is int and ref:
-        return dict(value=member, kind='existing' if ref.startswith('regional-existing-households:') else 'planned')
+        return dict(value=member, kind='existing' if ref.startswith('regional-existing-households:') else 'planned',
+                    evidence_id=ref)
     if (plan.get('allocations') or {}).get('member_including_reserved') is not None:
         return None
-    data = regional_planned_allocations(source, include_redevelopment_proxy=True)
+    data = regional_planned_allocations(source, include_redevelopment_proxy=True, allow_linked=True)
     if not data or not data.get('existing_households_evidence_id'):
         return None
     member = data.get('existing_households')
@@ -1204,7 +1205,7 @@ def member_input_preview(source, plan):
         calculate(trial)
     except (ValueError, TypeError):
         return None
-    return dict(value=member, kind='existing')
+    return dict(value=member, kind='existing', evidence_id=data['existing_households_evidence_id'])
 
 
 def build_project(source, request):

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 
 const edition = z.object({ edition: z.string(), region: z.string(), reference_date: z.string().nullable() });
@@ -7,48 +7,135 @@ const schema = z.object({ parcel_sources: z.array(edition).optional(), building_
   duplicate_geometry_pnus: z.array(z.string()), building_state: z.enum(['partial', 'unavailable', 'outside_or_missing']),
   mapped_building_count: z.number().nullable(), geometry_footprint_m2: z.number().nullable(),
   building_use_distribution: z.array(z.object({ category: z.string(), count: z.number() })) });
-type Summary = z.infer<typeof schema>;
+export type SpatialSummary = z.infer<typeof schema>;
 export type ParcelAreaReference = { area: number; evidenceIds: string[] };
 const format = (value: number | null) => value === null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function SpatialAnalysisPanel({ selection, onArea }: {
-  selection: string; onArea?: (area: ParcelAreaReference | null, selection: string) => void;
-}) {
-  const [summary, setSummary] = useState<Summary | null>(null);
-  const [message, setMessage] = useState('');
+export function parcelAreaFromSummary(value: SpatialSummary, selection: string): ParcelAreaReference | null {
+  const editions = new Map(value.parcel_sources?.map(ref => [ref.region, ref.edition]));
+  const pnus = [...new Set(selection.split(',').filter(Boolean))].sort();
+  if (!pnus.length) return null;
+  const ids = pnus.map(pnu => ({ pnu, edition: editions.get(pnu.slice(0, 2)) }));
+  return value.parcel_area_m2 !== null && value.parcel_area_m2 > 0 && ids.every(ref => ref.edition)
+    ? { area: value.parcel_area_m2, evidenceIds: ids.map(ref => `parcel-area|${ref.edition}|${ref.pnu}`) }
+    : null;
+}
+
+export async function fetchSpatialSummary(selection: string, signal?: AbortSignal): Promise<SpatialSummary> {
+  const response = await fetch('/api/atlas/spatial-summary', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pnus: selection.split(',').filter(Boolean) }),
+    signal,
+  });
+  if (!response.ok) throw new Error();
+  return schema.parse(await response.json());
+}
+
+export function useSpatialSummary(selection: string, enabled: boolean) {
+  const [state, setState] = useState<{
+    selection: string;
+    summary: SpatialSummary | null;
+    area?: ParcelAreaReference;
+    status: 'idle' | 'loading' | 'ready' | 'error';
+  }>({ selection: '', summary: null, area: undefined, status: 'idle' });
   const sequence = useRef(0);
-  useEffect(() => {
-    setSummary(null);
-    setMessage('');
-    return () => { sequence.current++; };
-  }, [selection]);
-  async function load() {
+  const attempted = useRef('');
+  const controllerRef = useRef<AbortController | null>(null);
+
+  const runFetch = useCallback((targetSelection: string) => {
+    const pnus = targetSelection.split(',').filter(Boolean);
+    if (!pnus.length || pnus.length > 1000) return Promise.resolve();
+    controllerRef.current?.abort();
+    attempted.current = targetSelection;
     const id = ++sequence.current;
-    onArea?.(null, selection);
-    setMessage('공간 집계 조회 중');
-    try {
-      const response = await fetch('/api/atlas/spatial-summary', { method: 'POST',
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pnus: selection.split(',') }) });
-      if (!response.ok) throw new Error();
-      const value = schema.parse(await response.json());
-      if (id === sequence.current) {
-        setSummary(value);
-        const editions = new Map(value.parcel_sources?.map(ref => [ref.region, ref.edition]));
-        const pnus = [...new Set(selection.split(','))].sort();
-        const ids = pnus.map(pnu => ({ pnu, edition: editions.get(pnu.slice(0, 2)) }));
-        onArea?.(value.parcel_area_m2 !== null && value.parcel_area_m2 > 0 && ids.every(ref => ref.edition)
-          ? { area: value.parcel_area_m2, evidenceIds: ids.map(ref => `parcel-area|${ref.edition}|${ref.pnu}`) } : null, selection);
-        setMessage('');
-      }
-    } catch {
-      if (id === sequence.current) setMessage('공간 집계를 사용할 수 없습니다. 선택은 유지됩니다.');
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setState(prev =>
+      prev.selection === targetSelection
+        ? { ...prev, status: 'loading' }
+        : { selection: targetSelection, summary: null, area: undefined, status: 'loading' },
+    );
+
+    return fetchSpatialSummary(targetSelection, controller.signal)
+      .then(value => {
+        if (id !== sequence.current || controller.signal.aborted) return;
+        const area = parcelAreaFromSummary(value, targetSelection) ?? undefined;
+        setState({ selection: targetSelection, summary: value, area, status: 'ready' });
+      })
+      .catch(() => {
+        if (id !== sequence.current || controller.signal.aborted) return;
+        setState(prev =>
+          prev.selection === targetSelection
+            ? { ...prev, status: 'error' }
+            : { selection: targetSelection, summary: null, area: undefined, status: 'error' },
+        );
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!selection) {
+      sequence.current++;
+      attempted.current = '';
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      setState(prev =>
+        prev.selection === '' && prev.status === 'idle'
+          ? prev
+          : { selection: '', summary: null, area: undefined, status: 'idle' },
+      );
+      return;
     }
-  }
+    if (attempted.current && attempted.current !== selection) {
+      sequence.current++;
+      attempted.current = '';
+      controllerRef.current?.abort();
+      controllerRef.current = null;
+      setState({ selection, summary: null, area: undefined, status: 'idle' });
+    }
+    if (!enabled || attempted.current === selection) return;
+    void runFetch(selection);
+  }, [selection, enabled, runFetch]);
+
+  useEffect(() => () => {
+    sequence.current++;
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+  }, []);
+
+  const refresh = useCallback(() => {
+    if (!selection) return Promise.resolve();
+    return runFetch(selection);
+  }, [selection, runFetch]);
+
+  const current = state.selection === selection;
+  return {
+    summary: current ? state.summary : null,
+    area: current ? state.area : undefined,
+    status: current ? state.status : 'idle' as const,
+    refresh,
+  };
+}
+
+export type SpatialSummaryState = ReturnType<typeof useSpatialSummary>;
+
+export function SpatialAnalysisPanel({ selection, state }: {
+  selection: string;
+  state?: SpatialSummaryState;
+}) {
+  const local = useSpatialSummary(state ? '' : selection, false);
+  const active = state ?? local;
   if (!selection) return null;
   const count = selection.split(',').length;
+  const message = active.status === 'loading'
+    ? '공간 집계 조회 중'
+    : active.status === 'error'
+      ? '공간 집계를 사용할 수 없습니다. 선택은 유지됩니다.'
+      : '';
+  const summary = active.summary;
   return <section aria-label="선택 필지 공간 분석" className="cv-panel cv-parcel-analysis">
     <p>Atlas에서 선택한 필지 {count}건 · 사업지 공식 범위와 별도</p>
-    <button type="button" className="peak-button" disabled={count > 1000} onClick={() => void load()}>공간 집계 조회</button>
+    <button type="button" className="peak-button" disabled={count > 1000} onClick={() => void active.refresh()}>공간 집계 조회</button>
     {message && <p role="status">{message}</p>}
     {summary && <div>
       <p>집계된 필지 {summary.parcel_count}건 · 면적 {format(summary.parcel_area_m2)} m² · 미조회 {summary.missing_pnus.length}건</p>

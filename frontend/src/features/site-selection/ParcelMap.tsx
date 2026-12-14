@@ -21,11 +21,12 @@ const defaultFocus: Bounds = [126.94, 37.51, 127.01, 37.56];
 
 const format = (value: number | null | undefined) => value == null ? '미확인' : value.toLocaleString('ko-KR');
 
-export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, projectFocusRequest, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, panelPadding }: {
+export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, projectReply, projectFocus, projectFocusRequest, selectedProjectId, filterFocus, externalSearch, clearAddressTrigger, hideAddressForm = false, onViewportSettle, onGeographicMarket, busy, anchorSiteId, referenceSiteId, addressSlot, parcelSlot, onSelection, onParcelCount, onParcelInspect, selectionResetKey, panelPadding }: {
   active: boolean; sourceVersion: string; siteIds: readonly string[]; onSite: (id: string) => void; busy: boolean;
   anchorSiteId?: string; referenceSiteId?: string; addressSlot?: HTMLElement | null; parcelSlot?: HTMLElement | null;
   onParcelCount?: (count: number) => void; onParcelInspect?: () => void; onProjectRetry?: () => void;
   onSelection?: (selection: string) => void;
+  selectionResetKey?: number;
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onProject?: (project: AtlasProject) => void;
   projectReply?: AtlasProjects; projectFailed: boolean; projectFocus?: AtlasProject; projectFocusRequest?: number;
@@ -173,8 +174,30 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   const emptyTitle = { loading: '필지를 불러오는 중입니다', empty: '표시할 필지가 없습니다', unsupported: '지도에서 필지를 확인할 수 없습니다', error: '필지를 불러오지 못했습니다' }[emptyTone];
   const summaryItems: [string, string][] = [['선택 필지', `${chosen.length}필지`], ['지도 산출 면적 합계', area === null ? '–' : `${format(area)} m²`]];
 
+  const initializedAnchorKey = useRef<string | null>(null);
+  const lastSelectionResetKey = useRef(selectionResetKey);
+  useEffect(() => {
+    if (selectionResetKey === undefined || selectionResetKey === lastSelectionResetKey.current) return;
+    lastSelectionResetKey.current = selectionResetKey;
+    request.invalidate();
+    setCandidates([]);
+    setPagination(undefined);
+    setSearching(false);
+    setSearchParcelsAt([]);
+    setMessage('');
+    setSelected({});
+    setDetails({});
+    setStale(new Set());
+    for (const controller of detailControllers.current.values()) controller.abort();
+    detailControllers.current.clear();
+    detailRequests.current.clear();
+  }, [selectionResetKey, request]);
+
   useEffect(() => {
     if (!active) return;
+    const anchorKey = `${anchorSiteId ?? ''}|${referenceSiteId ?? ''}|${sourceVersion}|${revision}`;
+    if (initializedAnchorKey.current === anchorKey) return;
+    initializedAnchorKey.current = anchorKey;
     setCandidates([]);
     setPagination(undefined);
     setReferenceParcels([]);
@@ -211,12 +234,13 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
       setReferenceParcels(reply.value.anchors);
       setMessage(reply.value.anchors.length ? '후보 참고 필지 · 공식 소속 별도 확인' : '표시할 후보 참고 필지가 없습니다');
     });
-    return () => {
-      candidateRequest.invalidate();
-      request.invalidate();
-      viewportRequest.current.invalidate();
-    };
   }, [active, anchorSiteId, referenceSiteId, sourceVersion, request, candidateRequest, revision]);
+
+  useEffect(() => () => {
+    candidateRequest.invalidate();
+    request.invalidate();
+    viewportRequest.current.invalidate();
+  }, [candidateRequest, request]);
 
   useEffect(() => {
     const conflicts = new Set([...merged.conflicts, ...changedSelections(selectedRef.current, merged.features)]);

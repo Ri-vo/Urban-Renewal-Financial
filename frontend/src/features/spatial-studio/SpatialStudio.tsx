@@ -462,7 +462,7 @@ export function SpatialStudio({
     applyDraft.far !== base.far || applyDraft.partition !== base.partition ||
     (Object.keys(base.area) as (keyof DevelopmentDraft['area'])[]).some(key =>
       key !== 'construction_basis_area_m2' && applyDraft.area[key] !== base.area[key]) ||
-    (applyDraft.gfaMode !== 'direct' && JSON.stringify(applyDraft.products) !== JSON.stringify(base.products));
+    (applyDraft.gfaMode === 'components' && JSON.stringify(applyDraft.products) !== JSON.stringify(base.products));
   const liveGfa = areaEdited ? previewTotalGfa : summaryTotalGfa;
   const basisEdited = areaEdited || draft.basis !== base.basis ||
     draft.area.construction_basis_area_m2 !== base.area.construction_basis_area_m2;

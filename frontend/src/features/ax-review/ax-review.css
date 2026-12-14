@@ -108,8 +108,8 @@
   border-radius: 9999px;
 }
 .peak-app .peak-nl-site-choice.is-selected {
-  background: var(--accent);
-  color: var(--accent-text);
+  background: var(--selection);
+  color: var(--accent);
 }
 .peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-pill {
   padding-right: 4px;
@@ -121,23 +121,23 @@
   border: 0;
   border-radius: 9999px;
   background: transparent;
-  color: var(--accent-text);
+  color: var(--accent);
   font-size: 17px;
   line-height: 1;
 }
 
 .peak-app button.peak-nl-site-pill.is-selected {
   background: transparent;
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 .peak-app .peak-nl-site-choice.is-selected:has(button.peak-nl-site-pill:hover:not(:disabled)) {
-  background: color-mix(in srgb, var(--accent) 86%, white);
+  background: color-mix(in srgb, var(--selection) 85%, var(--accent));
 }
 
 .peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-pill:hover:not(:disabled) {
   background: transparent;
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 .peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-clear {
@@ -147,13 +147,24 @@
   display: inline-grid;
   place-items: center;
   background: transparent;
-  color: var(--accent-text);
+  color: var(--accent);
 }
 
 .peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-clear:hover:not(:disabled) {
-  background: radial-gradient(circle 10px at center, rgb(255 255 255 / 22%) 98%, transparent);
-  color: var(--accent-text);
+  background: radial-gradient(circle 10px at center, color-mix(in srgb, var(--accent) 15%, transparent) 98%, transparent);
+  color: var(--accent);
 }
+
+.peak-app .peak-nl-site-address {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: .8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.peak-app .peak-nl-site-choice { max-width: 100%; min-width: 0; }
+.peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-pill { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 
 .peak-app .peak-nl-site-popover {
   position: absolute;

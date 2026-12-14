@@ -42,39 +42,92 @@ export function attachHomeWash(canvas: HTMLCanvasElement) {
   let frame: number | null = null;
   let sequence = 0;
   let width = 0, height = 0;
+  let pending: { x: number; y: number } | null = null;
+  let last: { x: number; y: number } | null = null;
+  let dirty: { x: number; y: number; right: number; bottom: number } | null = null;
+  let lastRender = -Infinity;
+  const clearPaint = () => {
+    if (dirty) ctx.clearRect(dirty.x, dirty.y, dirty.right - dirty.x, dirty.bottom - dirty.y);
+    dirty = null;
+  };
   const clear = () => {
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
     dabs = [];
-    ctx.clearRect(0, 0, width, height);
+    pending = last = null;
+    clearPaint();
+    lastRender = -Infinity;
   };
   const resize = () => {
     clear();
     const bounds = canvas.getBoundingClientRect();
     width = bounds.width; height = bounds.height;
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+    const scale = .75;
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
   };
-  const render = (now: number) => {
+  const lifetime = 1400;
+  const spacing = 26;
+  const schedule = () => {
+    if (frame === null) frame = requestAnimationFrame(render);
+  };
+  const deposit = (now: number, reduced: boolean) => {
+    if (!pending) return;
+    const point = pending;
+    pending = null;
+    const add = (x: number, y: number) => {
+      const index = sequence++;
+      dabs.push({ x, y, time: now, stamp: stamps[index % stamps.length], rotation: index * 2.39996 });
+      last = { x, y };
+    };
+    if (!last || reduced) {
+      if (reduced) dabs = [];
+      add(point.x, point.y);
+      return;
+    }
+    const dx = point.x - last.x, dy = point.y - last.y;
+    const distance = Math.hypot(dx, dy);
+    if (distance < spacing || dabs.length >= 32) return;
+    const origin = last;
+    const count = Math.min(4, Math.floor(distance / spacing), 32 - dabs.length);
+    for (let i = 1; i <= count; i++) {
+      const fraction = Math.min(1, i * spacing / distance);
+      add(origin.x + dx * fraction, origin.y + dy * fraction);
+    }
+    if (count === 4 && distance > spacing * 4) last = point;
+  };
+  function render(now: number) {
+    if (!ctx) return;
     frame = null;
+    if (now - lastRender < 15) { schedule(); return; }
+    lastRender = now;
     const reduced = motion.matches;
-    if (!reduced) dabs = dabs.filter(d => now - d.time < 1400);
-    ctx.clearRect(0, 0, width, height);
+    if (!reduced) dabs = dabs.filter(d => now - d.time < lifetime);
+    deposit(now, reduced);
+    clearPaint();
+    ctx.globalAlpha = 1;
     for (const dab of dabs) {
-      const age = Math.max(0, (now - dab.time) / 1400);
+      const age = Math.max(0, (now - dab.time) / lifetime);
       const bloom = reduced ? 1 : 1 - Math.exp(-5 * age);
       const size = 225 + 115 * bloom;
+      // Rotated stamps fit within this conservative bounding square.
+      const radius = size * Math.SQRT1_2 + 3;
+      const x = Math.max(0, Math.floor(dab.x - radius));
+      const y = Math.max(0, Math.floor(dab.y - radius));
+      const right = Math.min(width, Math.ceil(dab.x + radius));
+      const bottom = Math.min(height, Math.ceil(dab.y + radius));
+      dirty = dirty ? { x: Math.min(dirty.x, x), y: Math.min(dirty.y, y), right: Math.max(dirty.right, right), bottom: Math.max(dirty.bottom, bottom) } : { x, y, right, bottom };
       ctx.save();
       ctx.translate(dab.x, dab.y);
       ctx.rotate(dab.rotation);
-      ctx.globalAlpha = reduced ? .68 : (.60 + .22 * bloom) * Math.pow(Math.max(0, 1 - age), 1.15);
+      ctx.globalAlpha = reduced ? .68 : (.34 + .13 * bloom) * Math.pow(Math.max(0, 1 - age), 1.15);
       ctx.drawImage(dab.stamp, -size / 2, -size / 2, size, size);
       ctx.restore();
     }
-    if (!reduced && dabs.length) frame = requestAnimationFrame(render);
-  };
+    if (!reduced && dabs.length) schedule();
+    else if (!dabs.length) last = null;
+  }
   const move = (event: PointerEvent) => {
     if (event.pointerType === 'touch' || !(event.target instanceof Element) ||
         event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
@@ -84,15 +137,13 @@ export function attachHomeWash(canvas: HTMLCanvasElement) {
     const bounds = canvas.getBoundingClientRect();
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
     if (x < 0 || y < 0 || x > width || y > height) return;
-    const now = performance.now();
-    const last = dabs[dabs.length - 1];
-    if (last && Math.hypot(x - last.x, y - last.y) < 52) return;
-    const index = sequence++;
-    dabs.push({ x, y, time: now, stamp: stamps[index % stamps.length], rotation: index * 2.39996 });
-    dabs = dabs.slice(motion.matches ? -3 : -6);
-    if (frame === null) render(now);
+    pending = { x, y };
+    schedule();
   };
-  const leave = () => { if (motion.matches) clear(); };
+  const leave = () => {
+    pending = last = null;
+    if (motion.matches) clear();
+  };
   resize();
   workspace.addEventListener('pointermove', move, true);
   workspace.addEventListener('pointerleave', leave);

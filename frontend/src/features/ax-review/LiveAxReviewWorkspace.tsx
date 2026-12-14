@@ -55,7 +55,6 @@ function reportCellNumber(row: AxTable['rows'][number], key: string) {
 const legalColumns = [
   { key: 'title', label: '법적 근거' },
   { key: 'text', label: '핵심 내용' },
-  { key: 'locator', label: '원문 위치' },
   { key: 'source_url', label: '원문' },
 ];
 const legalSourceKinds: Record<string, string> = {
@@ -142,6 +141,7 @@ export function ReportTable({ table, selectRow, compact }: { table: AxTable; com
                   label !== title && title,
                   effective != null && `시행일 ${formatValue(effective)}`,
                   row.reference_date != null && `자료 기준일 ${formatValue(row.reference_date)}`,
+                  row.locator != null && `원문 위치 ${formatValue(row.locator)}`,
                 ].filter(Boolean).join(' · ');
                 const kind = legalSourceKinds[String(row.source_kind)];
                 return <th key={key} scope="row">
@@ -158,7 +158,7 @@ export function ReportTable({ table, selectRow, compact }: { table: AxTable; com
                 {original && <details><summary>원문 보기</summary><pre>{original}</pre></details>}
                 {!link && !original && formatValue(row.source_url)}
               </td>;
-              return <td key={key}>{formatValue(row.locator)}</td>;
+              return null;
             }
             const formatted = reportCellNumber(row, key);
             const text = formatted ?? formatValue(row[key]);

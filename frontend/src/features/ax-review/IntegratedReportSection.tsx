@@ -401,7 +401,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_benchmark_cohort' ? '유사 도급 사례' : item.id === 'contract_cost_cases' ? '별도 유사사업 공사비 비교' : item.id === 'association_burden' ? '조합 사업부담 변화' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
       note: item.id === 'contract_cost_cases' ? '참고 공사비 산정 표본과 별도' : item.id === 'association_burden' ? '다른 조건을 고정한 부분 부담 변화이며, 실제 분담금·전체 사업수지와는 다릅니다.' : item.note,
       display_columns: (reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)))?.map(column => item.id === 'contract_cost_cases' && column.key === 'adj_2026_10_krw_m2' ? { ...column, label: '물가 보정 단가' } : column),
-    }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.id !== 'contract_cost_cases' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+    }, true)}{item.id !== 'legal_evidence' && item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.id !== 'contract_cost_cases' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}
     {notices.length > 0 && <p className="cv-small">{notices.map(item =>

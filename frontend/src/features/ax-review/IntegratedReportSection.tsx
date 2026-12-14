@@ -56,7 +56,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     return indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
   };
   const summary = reviewSummary(report);
-  const summaryStale = report.sections.some(item => stale(item.id));
+  const summaryStale = report.sections.some(item => stale(item.id)) || report.tables.some(item => item.rows.some(row => row.stale === true));
   const tables = report.tables.filter(item => section.table_ids.includes(item.id));
   const primaryRows = (item: AxTable) => item.id === 'market_age_area'
     ? item.rows.filter(row => numeric(row.old_median_krw) !== undefined || numeric(row.new_median_krw) !== undefined)

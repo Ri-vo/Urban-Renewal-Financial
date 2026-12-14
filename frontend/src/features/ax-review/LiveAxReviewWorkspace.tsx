@@ -182,6 +182,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     && reportInterpretation.snapshot_hash === review?.snapshot.snapshot_hash
     ? reportInterpretation : undefined;
   const sectionStale = (section: string) => !!(state?.stale || updates?.[section]?.stale);
+  const reportHasStale = Object.values(updates ?? {}).some(update => update.stale)
+    || !!review?.report.tables.some(table => table.rows.some(row => row.stale === true));
   const hasWorkspace = !!report || !!standalone.length;
   useEffect(() => {
     if (!highlight || mode === 'closed') return;
@@ -212,7 +214,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     const lines = [report.title];
     for (const section of report.sections) {
       lines.push('', section.title);
-      if (state?.stale || updates?.[section.id]?.stale) lines.push('이전 결과 · 재확인 필요');
+      if (sectionStale(section.id) || (section.id === 'summary' && (reportHasStale || integratedInterpretation?.stale)))
+        lines.push('이전 결과 · 재확인 필요');
       if (section.id === 'summary' && integratedInterpretation) {
         lines.push(integratedInterpretation.conclusion.text);
         for (const [label, items] of [['주요 시사점', integratedInterpretation.insights],
@@ -310,7 +313,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
           {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
           {report?.sections.map(section => {
             const isSummary = integrated && section.id === 'summary';
-            const isStale = state.stale || updates?.[section.id]?.stale || (isSummary && !!integratedInterpretation?.stale);
+            const isStale = state.stale || updates?.[section.id]?.stale || (isSummary && (reportHasStale || !!integratedInterpretation?.stale));
             return <ArtifactBlock key={section.id} id={section.id} title={isSummary ? '검토 요약 및 후속 확인' : section.title}
               badge={isStale ? '이전 결과 · 재확인 필요' : (isSummary && integratedInterpretation ? 'AI' : undefined)}
               badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}

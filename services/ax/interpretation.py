@@ -84,6 +84,7 @@ TABLE_META_KEYS = (
     'state', 'missing_inputs', 'missing', 'candidate_price_basis', 'candidate_constraints',
     'candidate_application', 'spatial_context', 'candidate_status', 'candidate_reason',
     'reference_index_value', 'target_total_gfa_m2', 'sources', 'unit', 'candidate_evidence',
+    'cohort_basis', 'coverage', 'notice_price_reference', 'comparison_reason', 'reference_policy',
 )
 KRW_METRICS = {
     'revenue', 'cost_before_finance', 'finance_cost',
@@ -148,12 +149,17 @@ def _compact_obj(obj, *, parent_unit=None, parent_metric=None):
     return obj
 
 
-def _compact_risk_row(row):
+def _compact_risk_row(row, objective=''):
     """Reuse canonical comparison rows and keep search/point boundaries without raw calculation dumps."""
     if row.get('stale') is True:
         return _compact_obj(row)
     keep = {k: v for k, v in row.items() if k != 'result'
             and not (k in ('baseline', 'alternative', 'baseline_impact', 'candidate') and isinstance(v, dict))}
+    # A reverse search already exposes its grid, feasible regions, best point and goal checks.
+    # Keep full evaluation points for detailed requests; otherwise omit the duplicated grid dump.
+    if ('search' in row and 'regions' in row and isinstance(keep.get('evaluations'), list)
+            and not re.search(r'전체|모든|상세|세부|격자|평가점|후보별', objective or '')):
+        keep['evaluation_count'] = len(keep.pop('evaluations'))
     comparison = scenario_rows(row)
     if comparison:
         keep['comparison'] = comparison
@@ -163,7 +169,8 @@ def _compact_risk_row(row):
                    if k not in ('result', 'comparison', 'points', 'baseline', 'alternative', 'periods')}
         if reply.get('points'):
             details['points'] = [{k: v for k, v in pt.items()
-                                  if k not in ('result', 'periods', 'baseline_impact', 'candidate')}
+                                  if k not in ('result', 'periods', 'baseline_impact', 'candidate')
+                                  and not (k == 'metrics' and comparison and len(reply['points']) == 1)}
                                  for pt in reply['points']]
         if isinstance(reply.get('result'), dict) and not comparison:
             details['result_summary'] = {k: v for k, v in reply['result'].items()
@@ -175,7 +182,7 @@ def _compact_risk_row(row):
 
 def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
     """F3: Preserve scope/allocation separation; keep floor detail when explicitly requested."""
-    if len(rows) <= 15 or DETAIL_PRICE_RE.search(objective or ''):
+    if len(rows) <= 15 or DETAIL_PRICE_RE.search(objective or '') or any(r.get('stale') for r in rows):
         return [{'evidence_id': add_ref(section_id, tid, str(r.get('type_id') or tid)), **_compact_obj(r)} for r in rows], None
     grouped = {}
     for r in rows:
@@ -249,7 +256,7 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
     c_rows = []
     for r in shown:
         if tid in ('risk_sensitivity', 'risk_reverse'):
-            cr = _compact_risk_row(r)
+            cr = _compact_risk_row(r, objective)
         elif tid in ('priority_checks', 'next_checks'):
             cr = _compact_obj({k: r[k] for k in ('priority', 'field', 'label', 'state', 'status', 'reason',
                                                  'scope', 'affected_metrics', 'missing_inputs')
@@ -307,18 +314,17 @@ def build_compact_context(objective, *, review=None, results=None, global_result
         updates = review.get('section_updates') or {}
         stale_sections = sorted(sec for sec, info in updates.items() if info.get('stale'))
         table_to_section = {tid: sec['id'] for sec in (rep.get('sections') or []) for tid in sec.get('table_ids', [])}
+        row_stale = {table_to_section.get(t.get('id')) for t in rep.get('tables') or []
+                     if any(r.get('stale') is True for r in t.get('rows') or [])} - {None}
         tables = []
         for t in rep.get('tables') or []:
             tid = t.get('id')
             sec_id = table_to_section.get(tid)
-            is_stale = (sec_id in stale_sections) or (tid == 'review_highlights' and bool(stale_sections))
+            is_stale = (sec_id in stale_sections) or (tid == 'review_highlights' and bool(stale_sections or row_stale))
             ct = _compact_table(t, add_ref, section_id=sec_id, stale=is_stale, objective=objective)
             if ct:
                 tables.append(ct)
-        # Individual retained risk rows can be stale even when their section was refreshed.
-        row_stale = {table_to_section.get(t.get('id')) for t in rep.get('tables') or []
-                     if any(r.get('stale') is True for r in t.get('rows') or [])}
-        stale_sections = sorted(set(stale_sections) | (row_stale - {None}))
+        stale_sections = sorted(set(stale_sections) | row_stale)
         stale_meta = [
             {'evidence_id': add_ref(sec, None, f'{sec} 섹션 미갱신'), 'section': sec, 'reason': updates.get(sec, {}).get('reason') or 'retained_scenario_requires_reconfirmation'}
             for sec in stale_sections
@@ -360,7 +366,7 @@ def build_compact_context(objective, *, review=None, results=None, global_result
                             or v in (None, [], {})):
                         continue
                     if k in ('sensitivity_results', 'reverse_results') and isinstance(v, list):
-                        extra[k] = [{'evidence_id': add_ref(None, k, str(r.get('scenario_label') or k)), **_compact_risk_row(r)}
+                        extra[k] = [{'evidence_id': add_ref(None, k, str(r.get('scenario_label') or k)), **_compact_risk_row(r, objective)}
                                     for r in v]
                     elif k == 'baseline_metrics' and isinstance(v, dict):
                         extra[k] = {'evidence_id': add_ref(None, k, '기준안 지표'), **_compact_obj(v)}
@@ -479,7 +485,7 @@ def _invoke(payload, evidence_index, *, scope, operation_id, snapshot_hash, stal
     if not evidence_index:
         return None
     try:
-        serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False, default=decimal_json)
+        serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False, default=decimal_json, separators=(',', ':'))
     except (TypeError, ValueError):
         return None
     if len(serialized) > MAX_INPUT_CHARS:

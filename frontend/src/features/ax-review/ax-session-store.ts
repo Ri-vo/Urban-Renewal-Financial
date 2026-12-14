@@ -165,7 +165,8 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
       task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
     const interp = execution.interpretation ?? undefined;
-    const hasStale = !!interp?.stale || Object.values(execution.review?.section_updates ?? {}).some(section => section.stale);
+    const hasStale = !!interp?.stale || Object.values(execution.review?.section_updates ?? {}).some(section => section.stale)
+      || !!execution.review?.report.tables.some(table => table.rows.some(row => row.stale === true));
     const integratedTask = newTasks.some(task => task.path === 'review' && !task.presentation_only &&
       (task.status === 'supported' || task.status === 'partial'));
     const summary = integratedTask && execution.review && !hasStale ? reviewSummary(execution.review.report) : undefined;

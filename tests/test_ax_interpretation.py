@@ -336,3 +336,24 @@ def test_table_presence_does_not_drop_risk_or_legal_evidence():
     assert task['result_details']['baseline_metrics']['revenue'] == '0원'
     assert task['result_details']['assumption_findings'][0]['reason'] == 'missing'
     assert task['result_details']['reverse_results'][0]['comparison'][0]['delta'] == '100원'
+
+
+def test_reverse_grid_compaction_preserves_search_and_explicit_detail():
+    row = {'search': {'lower': '100', 'upper': '200', 'step': '100'},
+           'regions': [{'lower': '100', 'upper': '100'}], 'status': 'solved', 'best': '100',
+           'evaluations': [{'value': '100', 'state': 'feasible'}, {'value': '200', 'state': 'infeasible'}]}
+    compact = ax_interp._compact_risk_row(row, '역산 결과 해석')
+    assert compact['search'] == row['search']
+    assert compact['regions'] == row['regions']
+    assert compact['evaluation_count'] == 2 and 'evaluations' not in compact
+    assert ax_interp._compact_risk_row(row, '전체 격자 상세 분석')['evaluations'] == row['evaluations']
+
+
+def test_row_stale_withholds_report_highlights():
+    report = {'sections': [{'id': 'risk', 'table_ids': ['risk_reverse']},
+                           {'id': 'summary', 'table_ids': ['review_highlights']}],
+              'tables': [{'id': 'risk_reverse', 'rows': [{'stale': True, 'value': 123456789}]},
+                         {'id': 'review_highlights', 'rows': [{'value': 123456789}]}]}
+    payload, _, stale = ax_interp.build_compact_context('검토', review={'report': report})
+    assert stale == ['risk']
+    assert '123456789' not in json.dumps(payload)

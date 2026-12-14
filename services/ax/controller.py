@@ -531,4 +531,4 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
                 review=review, results=rendered_results,
                 **({'interpretation': interpretation} if interpretation else {}),
-                 **({'report_interpretation': retained_next} if retained_next else {}))
+                 **({'report_interpretation': retained_next} if retained_next and retained_next is not interpretation else {}))

@@ -226,7 +226,8 @@ function ConversationTurnItem({
               <strong>{ref.title}</strong>
               <span>{ref.subtitle}</span>
             </span>
-            <span className="ax-artifact-card-action">{ref.actionLabel ?? '산출물 열기 ↗'}</span>
+            <span className="ax-artifact-card-action" aria-hidden="true">↗</span>
+            <span className="peak-sr-only">{(ref.actionLabel ?? '산출물 열기').replace(/\s*↗$/, '')}</span>
           </button>
         );
       })}

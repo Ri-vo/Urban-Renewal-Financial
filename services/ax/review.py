@@ -1423,7 +1423,17 @@ def report(snapshot):
         table.update(display_row({k:v for k,v in table.items() if k in ('status','state','reason','scope','unit','missing_inputs')}))
         # Frontend may use these column names instead of exposing transport keys.
         # Other keys remain available in the detailed typed result.
-        table['display_columns'] = display_columns(table['rows'])
+        if table['id'] == 'legal_evidence':
+            # Legal sources are references, not alternatives awaiting adoption.
+            # Preserve the original evidence and applicability flags in each row.
+            columns = (
+                ('title', '법령명'), ('locator', '조문·원문 위치'),
+                ('text', '조문 내용'), ('effective_date', '시행일'),
+                ('reference_date', '자료 기준일'), ('source_url', '원문'),
+            )
+            table['display_columns'] = [dict(key=key, label=label) for key, label in columns]
+        else:
+            table['display_columns'] = display_columns(table['rows'])
     charts = []
     for series in sections['macro'].get('series', []):
         points = [dict(x=row['observation_date'], y=float(row['rate_percent']),

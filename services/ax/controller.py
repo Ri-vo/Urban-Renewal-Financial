@@ -12,10 +12,10 @@ from .documents import document
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
 from .interpretation import interpret_composite
-from .preliminary import comparison_result
+from .preliminary import comparison_result, preliminary_workflow
 from .query import (TIME_BUDGET, decompose, has_explicit_economic_condition,
                     resolve_clarification, route_queries, structured_queries, structured_route)
-from .review import DETAIL_TABLES, economic_scenarios, select_report, task_tables, update_composite_review
+from .review import DETAIL_TABLES, compare_development_finance, economic_scenarios, select_report, task_tables, update_composite_review
 
 from .workflow import ECONOMIC_INPUTS
 
@@ -101,6 +101,8 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
                            if task['status'] in ('supported', 'partial')
                            and task.get('result', {}).get('snapshot')), previous_review)
     path = intent['path']
+    baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    expected = bool(current_review and baseline and baseline.reference.get('report_basis') == 'expected_report')
     if 'association_assumptions' in intent:
         raise SessionError('ax_association_assumptions_require_structured_confirmation', 422)
     if path in ('discover', 'compare_projects', 'reassess', 'precedents', 'exception_alternative'):
@@ -189,7 +191,9 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
             return dict(status='blocked', reason=reason or 'candidate_reference_unavailable')
         return analyze_candidate(envelope, child_id, candidate, intent)
     if path in ('adjust', 'diagnose') and intent.get('fixed_values'):
-        checks = fixed_value_checks(envelope['view'], intent['fixed_values'])
+        if expected:
+            baseline.check_binding(store, envelope)
+        checks = fixed_value_checks(baseline.view if expected else envelope['view'], intent['fixed_values'])
         if any(check['status'] != 'met' for check in checks):
             return dict(path=path, status='blocked', fixed_value_checks=checks,
                         reason=('fixed_conditions_conflicting' if any(check['status'] == 'unmet' for check in checks)
@@ -221,7 +225,15 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
     if path == 'review':
         return execute_intent(store, envelope, child_id, intent, from_message=True,
                               report_candidates=report_candidates, report_baselines=report_baselines)
-    baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    if path == 'preliminary' and expected:
+        baseline.check_binding(store, envelope)
+        result = preliminary_workflow(store.reverse, None, dict(envelope, view=baseline.view), child_id, intent,
+                                      report_baseline=baseline)
+        baseline.check_binding(store, envelope)
+        result['report_baseline_reference'] = baseline.reference
+        result['report_candidate_economics'] = compare_development_finance(
+            baseline.view, result, current_review['snapshot']['sections']['economics'])
+        return result
     if path in ('adjust', 'diagnose') and 'economic_search' in intent:
         from .economic_search import run_economic_search
         use_baseline = baseline if current_review else None

@@ -843,12 +843,30 @@ _SMALL_WORD_INTS = {
 }
 
 
+_MONTH_VALUE_RE = re.compile(
+    r'(?<![\w.])([+-]?[0-9]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:개월|months?\b)',
+    re.IGNORECASE,
+)
+
+
 def _parse_month_values(quote):
-    matches = re.findall(
-        r'(?<![\w.])([+-]?[0-9]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(?:개월|months?\b)',
-        quote, re.IGNORECASE,
-    )
-    return [_SMALL_WORD_INTS.get(m.lower()) if m.lower() in _SMALL_WORD_INTS else int(m) for m in matches]
+    return [_SMALL_WORD_INTS.get(m.lower()) if m.lower() in _SMALL_WORD_INTS else int(m)
+            for m in _MONTH_VALUE_RE.findall(quote)]
+
+
+def _two_sided_month_bounds(quote, months):
+    """Bind each magnitude to its own direction; do not assume clause order."""
+    first, second = _MONTH_VALUE_RE.finditer(quote)
+    pieces = (quote[:first.start()], quote[first.end():second.start()], quote[second.end():])
+    directions = [{sign for sign, pattern in ((-1, _SCHED_ADV_RE), (1, _SCHED_DELAY_RE))
+                   if pattern.search(piece)} for piece in pieces]
+    candidates = set()
+    for left, right in zip(directions, directions[1:]):
+        if len(left) == len(right) == 1 and left != right:
+            signs = (next(iter(left)), next(iter(right)))
+            if all(month >= 0 or sign < 0 for month, sign in zip(months, signs)):
+                candidates.add(tuple(sorted(abs(month) * sign for month, sign in zip(months, signs))))
+    return next(iter(candidates)) if len(candidates) == 1 else None
 
 
 _STEP_PCT_RE = re.compile(r'([0-9]+(?:\.[0-9]+)?)\s*(?:%|퍼센트)\s*(?:간격|단위)')
@@ -1252,7 +1270,11 @@ def _verify_conditions(intent, conditions, source_quotes=()):
                         if len(month_nums) == 2 and (_RANGE_RE.search(quote) or (adv and delay)):
                             a, b = month_nums[0], month_nums[1]
                             if adv and delay:
-                                a, b = -abs(a), abs(b)
+                                pair = _two_sided_month_bounds(quote, month_nums)
+                                if pair is None:
+                                    return dict(disposition='ambiguous',
+                                                clarification='앞당김과 지연 각각의 개월 수를 명확히 지정해 주세요.')
+                                a, b = pair
                             elif adv and not delay:
                                 a, b = -abs(a), -abs(b)
                             if lo != min(a, b) or hi != max(a, b):
@@ -1619,6 +1641,11 @@ def _validate_route(raw, q, conditions, message, evidence_fields, *, structured=
             or intent['path'] not in PATHS or raw['clarification']):
         raise _bad()
     intent = _normalize_numeric_fields(intent)
+    # Model output may retain the Korean floor suffix; the selector uses a numeric string.
+    if not structured and isinstance(intent.get('floor'), str):
+        floor = re.fullmatch(r'([0-9]+)\s*층', intent['floor'].strip())
+        if floor:
+            intent['floor'] = floor[1]
     path = intent['path']
     if path == 'document':
         validate_document_intent(intent)
@@ -1686,8 +1713,19 @@ def _validate_route(raw, q, conditions, message, evidence_fields, *, structured=
         raise _bad()
     if path == 'comparables' and 'cohort_filters' in intent:
         filters = intent['cohort_filters']
+        def filter_quote(field, quote):
+            if not structured and field == 'project_type':
+                for selector in filters.get('exclude_samples', []):
+                    quote = quote.replace(selector, '')
+            return quote
+
+        if not structured and 'project_type' in filters:
+            quotes = [*conditions, *(q or {}).get('source_quotes', ())]
+            if not any(_cohort_quote_matches('project_type', filter_quote('project_type', quote), filters) is True
+                       for quote in quotes):
+                raise _bad("Apply project_type only when explicitly requested as a cohort filter, not from an excluded sample name.")
         for quote in conditions:
-            outcomes = [_cohort_quote_matches(field, quote, filters) for field in filters]
+            outcomes = [_cohort_quote_matches(field, filter_quote(field, quote), filters) for field in filters]
             if any(outcome is False for outcome in outcomes):
                 raise _bad()
             if not any(outcome is True for outcome in outcomes):

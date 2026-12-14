@@ -1189,19 +1189,18 @@
   border-top: 1px solid var(--line);
 }
 
-/* Home only: explicit paint order keeps the canvas above the base and below content. */
+/* Home only: explicit paint order keeps the brush above the base and below content. */
 .peak-workspace[data-workspace-route="home"] {
   isolation: isolate;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-ambient-background {
   position: fixed;
-  inset: 0 auto auto 0;
+  inset: var(--peak-nav-height, 60px) 0 0;
   z-index: 0;
   pointer-events: none;
-  width: 340px;
-  height: 260px;
+  width: 100%;
+  height: calc(100% - var(--peak-nav-height, 60px));
   opacity: 0;
-  will-change: transform, opacity;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-main {
   position: relative;

@@ -1,116 +1,116 @@
-// Rasterize a single ink wash once; only transform and opacity change at runtime.
-function paintWash(canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return false;
-  canvas.width = 680;
-  canvas.height = 520;
-  ctx.scale(2, 2);
-  const wash = ctx.createRadialGradient(165, 124, 12, 165, 124, 145);
-  wash.addColorStop(0, 'rgba(186,121,69,.38)');
-  wash.addColorStop(.55, 'rgba(201,151,101,.25)');
-  wash.addColorStop(1, 'rgba(211,174,136,.025)');
-  ctx.fillStyle = wash;
-  ctx.fill(new Path2D('M28 157 C13 126 41 86 82 67 C110 48 153 66 191 43 C228 22 278 48 292 81 C307 112 277 126 286 157 C297 191 258 206 219 201 C173 194 152 230 109 211 C75 196 47 188 28 157Z'));
-  const dilute = ctx.createLinearGradient(60, 200, 270, 70);
-  dilute.addColorStop(0, 'rgba(155,116,86,.06)');
-  dilute.addColorStop(.45, 'rgba(185,136,96,.25)');
-  dilute.addColorStop(1, 'rgba(210,168,121,.04)');
-  ctx.fillStyle = dilute;
-  ctx.fill(new Path2D('M49 170 C54 140 82 133 105 105 C125 79 155 91 184 75 C223 49 252 65 267 90 C242 103 235 126 206 144 C171 169 141 156 112 189 C88 204 63 191 49 170Z'));
-  ctx.fillStyle = 'rgba(166,117,79,.105)';
-  ctx.fill(new Path2D('M75 148 C93 127 115 133 145 106 C168 84 204 90 222 82 C199 103 184 116 156 124 C119 134 108 164 75 148Z'));
-  // Distort the painted edge and add paper grain once, not on every frame.
-  const { width, height } = canvas;
-  const source = ctx.getImageData(0, 0, width, height);
-  const result = ctx.createImageData(width, height);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const sx = Math.round(x + 5 * Math.sin(y * .13 + x * .04) + 3 * Math.sin(y * .33));
-    const sy = Math.round(y + 5 * Math.sin(x * .12 - y * .035) + 3 * Math.sin(x * .29));
-    if (sx < 0 || sx >= width || sy < 0 || sy >= height) continue;
-    const from = (sy * width + sx) * 4, to = (y * width + x) * 4;
-    const grain = ((Math.imul(x + 1, 374761393) ^ Math.imul(y + 1, 668265263)) >>> 0) % 97 / 96;
-    result.data[to] = source.data[from];
-    result.data[to + 1] = source.data[from + 1];
-    result.data[to + 2] = source.data[from + 2];
-    result.data[to + 3] = source.data[from + 3] * (.86 + .24 * grain);
+// A bounded, tapered ribbon generated from the pointer path, not a moving texture.
+type Point = { x: number; y: number; time: number; width: number };
+type XY = { x: number; y: number };
+const lifetime = 1000;
+const maxPoints = 48;
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+const xy = (p: XY) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+function smoothPath(points: XY[]) {
+  if (!points.length) return '';
+  let d = `M${xy(points[0])}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    d += `Q${xy(a)} ${xy({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })}`;
   }
-  ctx.putImageData(result, 0, 0);
-  return true;
+  return `${d}L${xy(points[points.length - 1])}`;
 }
 
-export function attachHomeWash(canvas: HTMLCanvasElement) {
-  const workspace = canvas.parentElement;
-  if (!workspace || !paintWash(canvas)) return;
+export function attachHomeWash(svg: SVGSVGElement) {
+  const workspace = svg.parentElement;
+  const ribbon = svg.querySelector('[data-brush-main]');
+  const detail = svg.querySelector('[data-brush-detail]');
+  if (!workspace || !ribbon || !detail) return;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let points: Point[] = [];
+  let pending: Omit<Point, 'width'> | null = null;
   let frame: number | null = null;
-  let active = false, positioned = false;
-  let x = 0, y = 0, tx = 0, ty = 0, stretch = 0, angle = 0, opacity = 0;
-  let previous = 0;
-  const paint = () => {
-    canvas.style.transform = `translate3d(${x - 170}px, ${y - 130}px, 0) rotate(${angle}deg) scale(${1 + stretch}, ${1 - stretch * .5})`;
-    canvas.style.opacity = String(opacity);
-  };
-  const stop = () => {
-    if (frame !== null) cancelAnimationFrame(frame);
-    frame = null;
-    previous = 0;
-  };
+  let timer: number | null = null;
+  let bounds = svg.getBoundingClientRect();
   const reset = () => {
-    stop();
-    active = positioned = false;
-    opacity = stretch = angle = 0;
-    canvas.style.opacity = '0';
+    if (frame !== null) cancelAnimationFrame(frame);
+    if (timer !== null) window.clearTimeout(timer);
+    frame = timer = null;
+    points = []; pending = null;
+    ribbon.setAttribute('d', ''); detail.setAttribute('d', '');
+    svg.style.opacity = '0';
   };
-  function schedule() {
-    if (frame === null) frame = requestAnimationFrame(tick);
+  const resize = () => { reset(); bounds = svg.getBoundingClientRect(); };
+  const append = () => {
+    if (!pending) return;
+    const p = pending; pending = null;
+    const last = points[points.length - 1];
+    if (!last || p.time - last.time > 180 || Math.hypot(p.x - last.x, p.y - last.y) > 180) {
+      points = [{ ...p, width: 14 }]; return;
+    }
+    const distance = Math.hypot(p.x - last.x, p.y - last.y);
+    if (distance < 2) return;
+    const speed = distance / Math.max(8, p.time - last.time);
+    const width = last.width * .65 + clamp(20 - speed * 7, 6, 20) * .35;
+    points.push({ ...p, width });
+    if (points.length > maxPoints) points.shift();
+    let length = 0;
+    for (let i = points.length - 1; i > 0; i--) {
+      length += Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+      if (length > 360) { points.splice(0, i); break; }
+    }
+  };
+  function draw(now: number) {
+    points = points.filter(p => now - p.time < lifetime);
+    append();
+    if (points.length < 2) {
+      ribbon!.setAttribute('d', ''); detail!.setAttribute('d', '');
+      svg.style.opacity = '0'; return;
+    }
+    const upper: XY[] = [], lower: XY[] = [], accent: XY[] = [];
+    const n = points.length;
+    for (let i = 0; i < n; i++) {
+      const p = points[i], a = points[Math.max(0, i - 1)], b = points[Math.min(n - 1, i + 1)];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      const taper = Math.min(1, i / 4, (n - 1 - i) / 3);
+      const age = clamp(1 - (now - p.time) / lifetime, 0, 1);
+      const half = p.width * .5 * (.04 + .96 * taper) * Math.sqrt(age);
+      upper.push({ x: p.x + nx * half, y: p.y + ny * half });
+      lower.push({ x: p.x - nx * half, y: p.y - ny * half });
+      accent.push({ x: p.x + nx * half * 1.5, y: p.y + ny * half * 1.5 });
+    }
+    const back = smoothPath(lower.reverse()).replace(/^M/, 'L');
+    ribbon!.setAttribute('d', `${smoothPath(upper)}${back}Z`);
+    detail!.setAttribute('d', smoothPath(accent));
+    const idle = now - points[n - 1].time;
+    svg.style.opacity = String(motion.matches ? 1 : clamp((lifetime - idle) / 450, 0, 1));
   }
   function tick(now: number) {
     frame = null;
-    const dt = previous ? Math.min(48, now - previous) : 16.7;
-    previous = now;
-    const ease = 1 - Math.exp(-dt / 75);
-    const dx = tx - x, dy = ty - y;
-    const speed = Math.min(1, Math.hypot(dx, dy) / 145);
-    x += dx * ease; y += dy * ease;
-    stretch += ((active ? .10 * speed : 0) - stretch) * ease;
-    angle += ((active ? 8 * Math.max(-1, Math.min(1, dx / 145)) : 0) - angle) * ease;
-    const targetOpacity = active ? .90 - .18 * speed : 0;
-    opacity += (targetOpacity - opacity) * (1 - Math.exp(-dt / 100));
-    if (!active && opacity < .008) { reset(); return; }
-    if (active && Math.hypot(tx - x, ty - y) < .3 && Math.abs(stretch) < .001 && Math.abs(angle) < .03 && Math.abs(opacity - .90) < .003) {
-      x = tx; y = ty; stretch = angle = 0; opacity = .90;
-      paint(); stop(); return;
-    }
-    paint(); schedule();
+    draw(now);
+    if (points.length || pending) frame = requestAnimationFrame(tick);
   }
-  const leave = () => {
-    if (!active) return;
-    active = false;
-    if (motion.matches) reset();
-    else schedule();
-  };
   const move = (event: PointerEvent) => {
     if (event.pointerType === 'touch' || !(event.target instanceof Element) ||
         event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
       reset(); return;
     }
-    tx = event.clientX; ty = event.clientY;
-    active = true;
-    if (!positioned) { x = tx; y = ty; positioned = true; }
+    const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    if (x < 0 || y < 0 || x > bounds.width || y > bounds.height) { reset(); return; }
+    pending = { x, y, time: performance.now() };
     if (motion.matches) {
-      stop(); x = tx; y = ty; stretch = angle = 0; opacity = .90; paint();
-    } else schedule();
+      draw(pending.time);
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(reset, lifetime);
+    } else if (frame === null) frame = requestAnimationFrame(tick);
   };
+  const leave = () => { pending = null; if (motion.matches) reset(); };
   workspace.addEventListener('pointermove', move, true);
   workspace.addEventListener('pointerleave', leave);
   window.addEventListener('blur', reset);
-  window.addEventListener('resize', reset);
+  window.addEventListener('resize', resize);
   motion.addEventListener('change', reset);
   return () => {
     workspace.removeEventListener('pointermove', move, true);
     workspace.removeEventListener('pointerleave', leave);
     window.removeEventListener('blur', reset);
-    window.removeEventListener('resize', reset);
+    window.removeEventListener('resize', resize);
     motion.removeEventListener('change', reset);
     reset();
   };

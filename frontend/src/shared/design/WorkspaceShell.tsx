@@ -101,7 +101,7 @@ export function WorkspaceShell({
       window.scrollTo(0, 0);
     }
   }, [page, managementProjectId, managementAtlasProjectId]);
-  const ambientRef = useRef<HTMLCanvasElement>(null);
+  const ambientRef = useRef<SVGSVGElement>(null);
   useEffect(() => {
     if (page !== 'home' || !ambientRef.current) return;
     return attachHomeWash(ambientRef.current);
@@ -141,7 +141,10 @@ export function WorkspaceShell({
       <a className="peak-skip" href={page === 'landing' ? '#landing-main' : '#workspace-main'}>본문으로 바로가기</a>
       {page === 'landing' && <Landing />}
       <div className="peak-workspace" data-workspace-route={page} hidden={page === 'landing'}>
-        {page === 'home' && <canvas ref={ambientRef} className="peak-ambient-background" aria-hidden="true" />}
+        {page === 'home' && <svg ref={ambientRef} className="peak-ambient-background" aria-hidden="true">
+          <path data-brush-main fill="#a4704c" fillOpacity=".38" />
+          <path data-brush-detail fill="none" stroke="#9c6540" strokeOpacity=".30" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>}
         <header className="peak-topbar">
           <a className="peak-logo" href="#/" aria-label="peak 소개로 이동"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a>
           <nav aria-label="peak 작업 흐름">

@@ -71,11 +71,11 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const primaryRows = (item: AxTable) => item.id === 'market_age_area'
     ? item.rows.filter(row => numeric(row.old_median_krw) !== undefined || numeric(row.new_median_krw) !== undefined)
     : item.rows;
-  const visible = tables.filter(item => primaryLimits[item.id] && primaryRows(item).length &&
+  const visible = tables.filter(item => !['risk_sensitivity', 'risk_reverse'].includes(item.id) && primaryLimits[item.id] && primaryRows(item).length &&
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => section.id !== 'financing' && !(item.id === 'association_burden' && !item.rows.some(row => ['supported', 'partial'].includes(String(row.status)))) && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
+  const details = tables.filter(item => section.id !== 'financing' && !(item.id === 'association_burden' && !item.rows.some(row => ['supported', 'partial'].includes(String(row.status)))) && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases', 'risk_assumptions', 'risk_metric_gaps', 'risk_sensitivity', 'risk_reverse'].includes(item.id) && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
@@ -83,7 +83,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const primaryIds: Record<string, string[]> = {
     market: ['market_transactions'], contracts: ['contract_benchmark_cohort'],
     development: ['legal_constraints'], financing: ['macro_reference'],
-    economics: ['current_economics'], risk: ['risk_sensitivity'],
+    economics: ['current_economics'],
   };
   const notices = tables.filter(item => primaryIds[section.id]?.includes(item.id) && !item.rows.length &&
     (item.id !== 'legal_constraints' || !rows('legal_evidence').length) &&
@@ -97,6 +97,27 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const item = indicator(label, row, true);
     return { ...item, note: [definition, row?.observation_date ?? row?.reference_date ?? row?.source_date, economyReason(row)].filter(Boolean).join(' · ') };
   };
+  const riskChecks = rows('risk_assumptions').map(row => {
+    const messages: Record<string, string> = {
+      'Comparable benchmark reference; confirm contract scope and date.': '계약 공사비의 적용 범위와 기준일 확인',
+      'Verify that construction-duration definitions and dates match.': '공사기간의 정의 및 일정 확인',
+      'Total GFA, FAR GFA and allocations are distinct.': '총연면적·용적률 산입 면적·세대 배정 구분 확인',
+      'Check official plan edition and scope.': '공식 개발계획의 판본 및 범위 확인',
+      'Reference notice maxima are neither actual contract prices nor demand forecasts.': '공고 최고가와 실제 계약가격 구분',
+      'Interest effects require eligible balance, period and rate basis.': '차입잔액·기간·금리 확인',
+      'Confirm area, VAT and separation of finance costs.': '공사비 산정 면적·부가세·금융비 포함 여부 확인',
+    };
+    return { label: row.display_label ?? row.label, scope: row.display_scope,
+      check: economyReason(row) ?? (typeof row.reason === 'string' ? messages[row.reason] : undefined) };
+  }).filter(row => row.check);
+  const riskGaps = rows('risk_metric_gaps').map(row => {
+    const inputs = Array.isArray(row.display_missing_inputs) ? row.display_missing_inputs.filter(value =>
+      typeof value === 'string' && value !== '세부 자료 확인') : [];
+    return { label: row.display_label ?? row.label, scope: row.display_scope,
+      check: [economyReason(row), inputs.length ? inputs.join(', ') : undefined].filter(Boolean).join(' · ') };
+  }).filter(row => row.check);
+  const riskFollowups = [...new Map([...riskChecks, ...riskGaps].map(row =>
+    [JSON.stringify([row.label, row.scope, row.check]), row])).values()];
   const association = table('association_burden');
   const hasAssociationComparison = association?.rows.some(row => ['supported', 'partial'].includes(String(row.status))) ?? false;
   const comparison = table('bilateral_economics');
@@ -236,10 +257,31 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         })}
       </>}
     </>}
-    {section.id === 'risk' && <FactGrid items={[
-      staleItem(indicator('첫 자금부족 시점', metric('first_shortfall_month'), true), 'economics'),
-      staleItem(indicator('최대 자금부족 시점', metric('maximum_cash_deficit_month'), true), 'economics'),
-    ]} />}
+    {section.id === 'risk' && <>
+      <FactGrid items={[
+        staleItem(economyIndicator('첫 자금부족 시점', 'first_shortfall_month', '최초 자금부족 발생 월'), 'economics'),
+        staleItem(economyIndicator('최대 자금부족 시점', 'maximum_cash_deficit_month', '자금부족액이 가장 큰 월'), 'economics'),
+      ]} />
+      {[['risk_sensitivity', '민감도 분석'], ['risk_reverse', '비용 충당 조건']].map(([id, title]) => {
+        const item = table(id);
+        const results = item?.rows.filter(row => ['supported', 'partial', 'solved', 'all_feasible', 'infeasible'].includes(String(row.analysis_status ?? row.status ?? row.state))) ?? [];
+        const reasons = [...new Set((item?.rows ?? []).map(economyReason).filter(Boolean))];
+        return <div key={id} className="ax-risk-subsection">
+          {item && results.length ? renderTable({
+            ...item, title, rows: results, display_status: undefined, display_reason: undefined,
+            note: id === 'risk_reverse' ? '비용 충당을 위한 참고 조건이며 수주 승인 기준이나 시장가격 예측은 아닙니다.' : item.note,
+            display_columns: item.display_columns?.filter(column =>
+              !['display_assumption_origin', 'display_reason'].includes(column.key) || (column.key === 'display_reason' && results.some(row => economyReason(row)))),
+          }, true) : <><h4>{title}</h4><p className="cv-small">미산정</p></>}
+          {reasons.length > 0 && <p className="cv-small">{reasons.join(' · ')}</p>}
+        </div>;
+      })}
+      {riskFollowups.length > 0 && <div className="ax-risk-subsection">{renderTable({
+        id: 'risk_followups', title: '추가 확인 사항', rows: riskFollowups,
+        display_columns: [{ key: 'label', label: '항목' }, { key: 'check', label: '확인 사항' },
+          ...(riskFollowups.some(row => row.scope) ? [{ key: 'scope', label: '적용 범위' }] : [])],
+      }, true)}</div>}
+    </>} 
     {section.id === 'summary' && <>{(summaryStale || interpretation?.stale) && <p className="cv-small">요약에 이전 검토 결과가 포함될 수 있습니다 · 재확인 필요</p>}
       {interpretation || summary.findings.length > 0 || summary.checks.length > 0
         ? <ReviewSummary findings={summary.findings} checks={summary.checks}

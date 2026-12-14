@@ -520,6 +520,18 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     except Exception:
         # Interpretation is optional; its failure must not discard completed analysis.
         pass
+    # Row references are valid only for the report used in this invocation.
+    legal_summaries = interpretation.pop('legal_summaries', {}) if interpretation else {}
+    response_review = review
+    if legal_summaries and review and review.get('report'):
+        report = review['report']
+        tables = [
+            dict(table, rows=[{**row, **legal_summaries.get(index, {})}
+                              for index, row in enumerate(table['rows'])])
+            if table['id'] == 'legal_evidence' else table
+            for table in report['tables']
+        ]
+        response_review = dict(review, report=dict(report, tables=tables))
     retained_next = (interpretation if interpretation and interpretation.get('scope') == 'integrated_review'
                      else retained_interp if (retained_interp and snap_hash
                                               and retained_interp.get('snapshot_hash') == snap_hash
@@ -550,6 +562,6 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                 alternative_context=dict(active_index=next((i for i, option in enumerate(
                     alternative_options(alternatives), 1) if option[3] == active_alternative), None),
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
-                review=review, results=rendered_results,
+                review=response_review, results=rendered_results,
                 **({'interpretation': interpretation} if interpretation else {}),
                  **({'report_interpretation': retained_next} if retained_next and retained_next is not interpretation else {}))

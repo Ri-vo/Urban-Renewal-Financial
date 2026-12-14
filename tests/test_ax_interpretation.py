@@ -369,3 +369,68 @@ def test_interpretation_transport_uses_remaining_budget(monkeypatch):
     import pytest
     with pytest.raises(SessionError):
         gemini._remaining_timeout(100.0, 3, 15)
+
+
+def test_legal_summary_delivery_is_bound_to_current_report_rows(monkeypatch):
+    store = SessionStore(fixture)
+    env = store.create('gocheok')
+    original = '제1조\n해당 요건을 충족하는 경우 250% 이하로 한다.'
+    legal_rows = [
+        {'title': '서울특별시 조례', 'source_kind': 'municipal_ordinance_reference',
+         'text': original, 'locator': '제1조', 'source_url': 'https://example.org/ordinance'},
+        {'title': '서울특별시 계획', 'text': '다른 적용 조건', 'locator': 'PDF page 2'},
+    ]
+    build = controller.update_composite_review
+    deterministic_tables = {}
+
+    def sample_report(*args):
+        result = build(*args)
+        tables = {table['id']: table for table in result['report']['tables']}
+        tables['legal_evidence']['rows'] = deepcopy(legal_rows)
+        deterministic_tables.update(deepcopy(tables))
+        return result
+
+    monkeypatch.setattr(controller, 'update_composite_review', sample_report)
+    calls = []
+
+    def generate(msg, prompt, schema, **kwargs):
+        calls.append(msg)
+        if len(calls) == 2:
+            raise SessionError('ax_gemini_failed', 502)
+        payload = json.loads(msg)
+        tables = {table['table_id']: table for table in payload['review']['tables']}
+        rows = tables['legal_evidence']['rows']
+        ref = rows[0]['evidence_id']
+        assert rows[0]['text'] == original
+        assert rows[0]['source_kind'] == legal_rows[0]['source_kind']
+        assert 'legal_summaries' in schema['properties']
+        output = _sample_valid_output({ref: None})
+        output['legal_summaries'] = [
+            {'text': '요건 충족 시 250% 이하', 'evidence_refs': [ref]},
+            {'text': '잘못된 참조', 'evidence_refs': ['unknown']},
+            {'text': '여러 행 참조', 'evidence_refs': [ref, rows[1]['evidence_id']]},
+        ]
+        return output
+
+    monkeypatch.setattr(ax_interp, 'generate_json', generate)
+
+    def run(operation_id):
+        result = workflow.execute(store, env['session_id'], {
+            'operation_id': operation_id, 'query_mode': 'composite',
+            'tasks': [{'query': '사업지 통합 사전검토', 'depends_on': [], 'intent': {'path': 'review'}}],
+        })
+        return result, {t['id']: t for t in result['review']['report']['tables']}
+
+    result, tables = run('op-legal-summary')
+    row, omitted = tables['legal_evidence']['rows']
+    assert result['interpretation']['scope'] == 'integrated_review'
+    assert row == {**legal_rows[0], 'legal_summary': '요건 충족 시 250% 이하',
+                   'legal_summary_evidence_id': result['interpretation']['conclusion']['evidence_refs'][0]}
+    assert omitted == legal_rows[1]
+    for key in ('current_economics', 'candidate_economics', 'legal_constraints'):
+        assert tables[key] == deterministic_tables[key]
+
+    result, tables = run('op-legal-fallback')
+    assert result['status'] in ('supported', 'partial')
+    assert tables['legal_evidence']['rows'] == legal_rows
+    assert len(calls) == 2

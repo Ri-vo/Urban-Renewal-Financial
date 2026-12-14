@@ -14,6 +14,28 @@ const originalFetch = globalThis.fetch;
 let axFetch = originalFetch;
 globalThis.fetch = (...args) => axFetch(...args);
 const { DiscoveryTable, ReportTable, WorkingDocument } = await import('../src/features/ax-review/LiveAxReviewWorkspace');
+
+test('legal evidence shows a bound summary or a bounded excerpt and keeps the source', () => {
+  const title = '서울특별시 도시계획 조례';
+  const original = `${title}\n해당 요건을 충족하는 경우 250% 이하.\n${title}\n${'추가 조건 '.repeat(60)}마지막 원문`;
+  const render = (summary?: string) => renderToStaticMarkup(<ReportTable table={{
+    id: 'legal_evidence', title: '법률 근거', rows: [{
+      title, text: original, effective_date: '2026-01-02', reference_date: '2026-02-01',
+      source_kind: 'municipal_plan_reference', source_url: 'https://example.org/plan.pdf#page=2',
+      locator: 'PDF page 2', ...(summary ? { legal_summary: summary } : {}),
+    }],
+  }} />);
+  for (const html of [render('요건 충족 시 250% 이하'), render()]) {
+    assert.match(html, /법적 근거.*핵심 내용.*원문 위치.*원문/);
+    assert.match(html, /시행일 2026-01-02.*자료 기준일 2026-02-01/);
+    assert.match(html, /행정계획/);
+    assert.match(html, /PDF page 2/);
+    assert.match(html, /plan\.pdf#page=2/);
+    assert.match(html, /<details><summary>원문 보기<\/summary><pre>[\s\S]*마지막 원문/);
+  }
+  assert.match(render('요건 충족 시 250% 이하'), /<td>요건 충족 시 250% 이하<\/td>/);
+  assert.match(render(), /<td>[^<]{1,160}…<\/td>/);
+});
 globalThis.fetch = originalFetch;
 
 const program = `

@@ -17,6 +17,7 @@ from .gemini import generate_json
 from .review import scenario_rows
 
 MAX_ITEMS = 3
+MAX_LEGAL_SUMMARY_CHARS = 240
 MAX_INPUT_CHARS = 90000
 MAX_OUTPUT_TOKENS = 2048
 MIN_REMAINING_SECONDS = 10
@@ -43,6 +44,7 @@ OUTPUT_SCHEMA = {
         'insights': {'type': 'array', 'items': ITEM_SCHEMA},
         'risks': {'type': 'array', 'items': ITEM_SCHEMA},
         'follow_up': {'type': 'array', 'items': ITEM_SCHEMA},
+        'legal_summaries': {'type': 'array', 'items': ITEM_SCHEMA},
     },
 }
 
@@ -54,6 +56,7 @@ PROMPT = """당신은 건설사 도시정비 수주 영업 담당자를 위한 �
 - insights: 실무 시사점 최대 3개 (근거 부족 시 빈 배열 []).
 - risks: 핵심 리스크·한계·누락 조건 최대 3개 (해당 없으면 []).
 - follow_up: 우선 확인·후속 조치 최대 3개 (해당 없으면 []).
+- legal_summaries: review.tables의 legal_evidence 중 원문(text)이 있는 활성 근거 행에 한해 행별 최대 240자. 각 항목은 해당 행의 evidence_id 하나만 인용하세요. 검토 목적에 관련된 규정, 적용 조건, 주요 수치·단위, 예외·제한을 원문 범위에서 요약하세요. source_kind에 따라 법령·조례·행정규칙·행정계획 등을 구분하고 조건부 내용을 해당 사업지에 적용 확정된 것처럼 표현하지 마세요. PDF 줄바꿈·반복 머리말·깨진 문자는 요약에서 제외하되 수치, 수식, 법적 의미를 보존하세요. 원문이 불명확하거나 요약할 근거가 없으면 해당 항목을 생략하세요.
 - 모든 항목의 evidence_refs에는 입력 JSON에 실제 존재하는 evidence_id(예: "E01")만 인용하세요.
 
 해석 원칙:
@@ -216,7 +219,7 @@ def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
     return out, {'grouped_by': ['scope', 'allocation', 'type_id'], 'total_raw_rows': len(rows)}
 
 
-def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''):
+def _compact_table(table, add_ref, *, section_id=None, stale=False, objective='', report_table=False):
     tid = table.get('id', 'table')
     title = table.get('title', tid)
     rows = table.get('rows') or []
@@ -275,7 +278,7 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
     max_rows = None if tid in keep_all else row_limits.get(tid, 12)
     shown = rows[:max_rows] if max_rows else rows
     c_rows = []
-    for r in shown:
+    for row_index, r in enumerate(shown):
         if tid in ('risk_sensitivity', 'risk_reverse'):
             cr = _compact_risk_row(r, objective)
         elif tid in ('priority_checks', 'next_checks'):
@@ -285,7 +288,11 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
         else:
             cr = _compact_obj(r)
         label = str(r.get('display_label') or r.get('label') or r.get('scenario_label') or r.get('project_name') or title)
-        c_rows.append({'evidence_id': add_ref(section_id, tid, label), **cr})
+        legal_text = r.get('text')
+        legal_ref = (report_table and tid == 'legal_evidence' and r.get('stale') is not True
+                     and isinstance(legal_text, str) and bool(legal_text.strip()))
+        ref = add_ref(section_id, tid, label, **({'legal_row_index': row_index} if legal_ref else {}))
+        c_rows.append({**cr, 'evidence_id': ref})
 
     out = {'table_id': tid, 'title': title, **meta, 'rows': c_rows}
     if max_rows and len(rows) > max_rows:
@@ -298,9 +305,9 @@ def build_compact_context(objective, *, review=None, results=None, global_result
     """Build F1-F6 compliant Compact Report/Result JSON and stable evidence index."""
     evidence_index = {}
 
-    def add_ref(section_id, table_id, label):
+    def add_ref(section_id, table_id, label, **metadata):
         eid = f'E{len(evidence_index) + 1:02d}'
-        evidence_index[eid] = {'section_id': section_id, 'table_id': table_id, 'label': label[:80]}
+        evidence_index[eid] = {'section_id': section_id, 'table_id': table_id, 'label': label[:80], **metadata}
         return eid
 
     stale_sections = []
@@ -342,7 +349,8 @@ def build_compact_context(objective, *, review=None, results=None, global_result
             tid = t.get('id')
             sec_id = table_to_section.get(tid)
             is_stale = (sec_id in stale_sections) or (tid == 'review_highlights' and bool(stale_sections or row_stale))
-            ct = _compact_table(t, add_ref, section_id=sec_id, stale=is_stale, objective=objective)
+            ct = _compact_table(t, add_ref, section_id=sec_id, stale=is_stale,
+                                objective=objective, report_table=True)
             if ct:
                 tables.append(ct)
         stale_sections = sorted(set(stale_sections) | row_stale)
@@ -427,7 +435,8 @@ def build_compact_context(objective, *, review=None, results=None, global_result
 
 def validate_interpretation(raw, evidence_index):
     """Deterministically validate structured output and resolve cited evidence references."""
-    if not isinstance(raw, dict) or set(raw) != {'conclusion', 'insights', 'risks', 'follow_up'}:
+    required = {'conclusion', 'insights', 'risks', 'follow_up'}
+    if not isinstance(raw, dict) or not required <= set(raw) <= required | {'legal_summaries'}:
         return None
     cited_map = {}
 
@@ -462,6 +471,21 @@ def validate_interpretation(raw, evidence_index):
                 return None
             parsed.append(valid)
         out[key] = parsed
+    summaries = raw.get('legal_summaries')
+    if isinstance(summaries, list):
+        accepted = {}
+        for item in summaries:
+            if not isinstance(item, dict) or set(item) != {'text', 'evidence_refs'}:
+                continue
+            refs = item['evidence_refs']
+            if not isinstance(refs, list) or len(refs) != 1 or not isinstance(refs[0], str):
+                continue
+            index = evidence_index.get(refs[0], {}).get('legal_row_index')
+            value = item['text']
+            if index is not None and isinstance(value, str) and 0 < len(value.strip()) <= MAX_LEGAL_SUMMARY_CHARS:
+                accepted.setdefault(index, {'legal_summary': value.strip(), 'legal_summary_evidence_id': refs[0]})
+        if accepted:
+            out['legal_summaries'] = accepted
     out['evidence_map'] = cited_map
     return out
 

@@ -1255,3 +1255,22 @@
   table-layout: auto;
 }
 .peak-app .ax-table-note { margin: 8px 0 0; }
+
+.peak-app .ax-live-table .cv-table.ax-legal-table {
+  min-width: 38rem;
+  table-layout: fixed;
+}
+.peak-app .cv-table.ax-legal-table :is(th, td) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.ax-legal-table thead th:nth-child(1) { width: 27%; }
+.ax-legal-table thead th:nth-child(2) { width: 42%; }
+.ax-legal-table thead th:nth-child(3) { width: 15%; }
+.ax-legal-table .ax-legal-kind { display: block; }
+.ax-legal-table details[open] pre {
+  max-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  font: inherit;
+}

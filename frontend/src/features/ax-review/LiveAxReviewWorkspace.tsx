@@ -52,9 +52,34 @@ function reportCellNumber(row: AxTable['rows'][number], key: string) {
   return displayNumber(raw, unit, key === 'value' ? row.metric ?? row.field : key);
 }
 
+const legalColumns = [
+  { key: 'title', label: '법적 근거' },
+  { key: 'text', label: '핵심 내용' },
+  { key: 'locator', label: '원문 위치' },
+  { key: 'source_url', label: '원문' },
+];
+const legalSourceKinds: Record<string, string> = {
+  general_statutory_reference: '법령',
+  municipal_ordinance_reference: '조례',
+  administrative_rule_reference: '행정규칙',
+  municipal_plan_reference: '행정계획',
+  municipal_seoul_notice_reference: '고시',
+};
+
+function legalExcerpt(text: string, title: unknown) {
+  let seenTitle = false;
+  const cleaned = text.split(/\r?\n/).filter(line => {
+    if (line.trim() !== title) return true;
+    if (seenTitle) return false;
+    seenTitle = true;
+    return true;
+  }).join(' ').replace(/\uFFFD+/g, ' ').replace(/\s+/g, ' ').trim();
+  return cleaned.length > 160 ? cleaned.slice(0, 160).trimEnd() + '…' : cleaned;
+}
+
 export function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: boolean; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
-  const legalEvidence = table.id === 'legal_evidence';
-  let columns = [...(table.display_columns ?? [])].filter(column => !legalEvidence || column.key !== 'locator');
+  const legal = table.id === 'legal_evidence';
+  let columns = legal ? legalColumns : [...(table.display_columns ?? [])];
   if (table.id === 'market_area_supply' && table.rows.some(row => Array.isArray(row.advertised_max_price_range_krw)) &&
       !columns.some(column => column.key === 'advertised_max_price_range_krw')) {
     columns.push({ key: 'advertised_max_price_range_krw', label: '공고 최고가 범위' });
@@ -101,20 +126,48 @@ export function ReportTable({ table, selectRow, compact }: { table: AxTable; com
       {[tableStatus, table.display_reason].filter(Boolean).join(' · ')}
     </p>}
     {table.rows.length > 0 && columns.length > 0 ? <div className={'ax-live-table ax-table-wrap' + (compact && ['risk_sensitivity', 'risk_reverse', 'risk_followups', 'contract_benchmark_cohort', 'contract_cost_cases', 'contract_history'].includes(table.id) ? ' ax-fit-table' : '')}>
-      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '') + (readable ? ' ax-readable-table' : '')} style={legalEvidence ? { minWidth: 1100, tableLayout: 'auto' } : undefined}>
-        <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col" style={legalEvidence ? { minWidth: column.key === 'text' ? 640 : column.key === 'title' ? 200 : column.key === 'source_url' ? 56 : 100, whiteSpace: 'nowrap' } : undefined} className={column.key === layoutLabelKey ? 'ax-label-cell' : numericColumn(column.key) ? 'ax-number-cell' : undefined}>{column.label}</th>)}</tr></thead>
+      <table className={'cv-table ax-compact-table' + (legal ? ' ax-legal-table' : '') + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '') + (readable ? ' ax-readable-table' : '')}>
+        <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col" className={column.key === layoutLabelKey ? 'ax-label-cell' : numericColumn(column.key) ? 'ax-number-cell' : undefined}>{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
           {selectRow && <td>{selectRow(row)}</td>}
           {columns.map(({ key }) => {
             const link = key === 'source_url' ? safeLink(row[key]) : undefined;
+            if (legal) {
+              const original = typeof row.text === 'string' ? row.text : '';
+              if (key === 'title') {
+                const title = formatValue(row.title);
+                const label = title.length > 52 ? title.slice(0, 52).trimEnd() + '…' : title;
+                const effective = row.article_effective_date ?? row.effective_date;
+                const description = [
+                  label !== title && title,
+                  effective != null && `시행일 ${formatValue(effective)}`,
+                  row.reference_date != null && `자료 기준일 ${formatValue(row.reference_date)}`,
+                ].filter(Boolean).join(' · ');
+                const kind = legalSourceKinds[String(row.source_kind)];
+                return <th key={key} scope="row">
+                  <RegulationTooltip label={label} description={description} footnote={null} />
+                  {kind && <span className="cv-small ax-legal-kind">{kind}</span>}
+                </th>;
+              }
+              if (key === 'text') return <td key={key}>
+                {row.stale !== true && typeof row.legal_summary === 'string' && row.legal_summary.trim()
+                  ? row.legal_summary : legalExcerpt(original, row.title) || '—'}
+              </td>;
+              if (key === 'source_url') return <td key={key}>
+                {link && <a href={link} target="_blank" rel="noreferrer">원문 링크</a>}
+                {original && <details><summary>원문 보기</summary><pre>{original}</pre></details>}
+                {!link && !original && formatValue(row.source_url)}
+              </td>;
+              return <td key={key}>{formatValue(row.locator)}</td>;
+            }
             const formatted = reportCellNumber(row, key);
             const text = formatted ?? formatValue(row[key]);
             if (key === layoutLabelKey && !link) return <th key={key} scope="row" className="ax-label-cell ax-meaning-cell">
               {key === labelKey && meaning(row) ? <RegulationTooltip label={text} description={meaning(row)} footnote={null} /> : <AxDisplayValue value={text} />}
             </th>;
-            return <td key={key} style={legalEvidence ? { whiteSpace: key === 'text' || key === 'title' ? 'normal' : 'nowrap', wordBreak: 'keep-all', overflowWrap: 'normal', lineHeight: 1.6 } : undefined} className={key === layoutLabelKey ? 'ax-label-cell' : numericColumn(key) ? 'ax-number-cell' : undefined}>{key === 'original_evidence' && typeof row[key] === 'string'
+            return <td key={key} className={key === layoutLabelKey ? 'ax-label-cell' : numericColumn(key) ? 'ax-number-cell' : undefined}>{key === 'original_evidence' && typeof row[key] === 'string'
               ? <details><summary>원본 보기</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row[key]}</pre></details>
-              : link ? <a href={link} target="_blank" rel="noreferrer" title={legalEvidence && typeof row.locator === 'string' ? row.locator : undefined}>원문</a> : key === 'display_status' && reportNormalStatus(row[key]) ? null : <AxDisplayValue value={text} />}</td>;
+              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : key === 'display_status' && reportNormalStatus(row[key]) ? null : <AxDisplayValue value={text} />}</td>;
           })}
         </tr>)}</tbody>
       </table>

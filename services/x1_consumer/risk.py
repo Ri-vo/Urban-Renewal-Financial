@@ -281,25 +281,22 @@ def prepare_baseline(view):
 
 
 def prepare_expanded_reference_baseline(view, screening_service, *, bundle=None):
-    """Build a detached Risk-only analytical baseline using eligible L2-L4 sale references.
+    """Build a detached Risk-only analytical baseline using verified L2-L4 sale references.
 
     Preserves all existing valid prices and never mutates the authoritative Finance session.
-    Returns ``(analytical_view, reference_assumptions)``. When no missing row can be resolved
-    with an eligible expanded reference, returns ``(view, None)``.
+    Revalidates displayed stored references against current server evidence so stale or
+    changed references are rejected rather than silently substituted.
     """
     from services.market_intelligence.sale_price_benchmark import (
-        EXPANDED_BENCHMARK_LEVELS, resolve_project_sale_price_benchmarks,
+        EXPANDED_BENCHMARK_LEVELS, default_price_rows,
+        resolve_project_sale_price_benchmarks, verify_expanded_reference,
     )
+    from .sessions import SessionError
 
     request = deepcopy(view['request'])
     plan, scenario = request.get('plan') or {}, request.get('scenario') or {}
     if scenario.get('price_rows') is None:
-        generated = [
-            dict(row_id=f'studio-{i}', type_id=p['type_id'], units=p['units'], price_krw=None, floor='미지정')
-            for i, p in enumerate(plan.get('products') or [])
-            if isinstance(p, dict) and p.get('allocation') == 'general_sale'
-            and isinstance(p.get('type_id'), str) and type(p.get('units')) is int and p['units'] > 0
-        ]
+        generated = default_price_rows(plan)
         if generated:
             scenario['price_rows'] = generated
     rows = [r for r in (scenario.get('price_rows') or []) if isinstance(r, dict)]
@@ -311,11 +308,11 @@ def prepare_expanded_reference_baseline(view, screening_service, *, bundle=None)
     candidates = {}
     unresolved = set()
     for rid in missing_ids:
-        ref = stored_refs.get(rid)
-        if (isinstance(ref, dict) and ref.get('eligibility_status') == 'reference_only'
-                and ref.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
-                and type(ref.get('resolved_price_krw')) is int and ref['resolved_price_krw'] > 0):
-            candidates[rid] = deepcopy(ref)
+        if rid in stored_refs:
+            reason = verify_expanded_reference(view['source'], request, rid, stored_refs[rid], bundle=bundle)
+            if reason is not None:
+                raise SessionError(reason, 409)
+            candidates[rid] = deepcopy(stored_refs[rid])
         else:
             unresolved.add(rid)
     if unresolved and bundle is not None:
@@ -342,6 +339,7 @@ def prepare_expanded_reference_baseline(view, screening_service, *, bundle=None)
                 'benchmark_level': ref.get('benchmark_level'),
                 'source_classification': ref.get('source_classification'),
                 'source_date': ref.get('source_date'),
+                'source_edition': ref.get('source_edition'),
                 'geographic_scope': ref.get('geographic_scope'),
                 'temporal_scope': ref.get('temporal_scope'),
                 'transaction_count': ref.get('transaction_count'),

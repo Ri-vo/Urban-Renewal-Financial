@@ -8,6 +8,7 @@ import {
   formatCompactSalePrice,
   salePriceReferenceFor,
   salePriceRowProvenance,
+  type SalePriceBenchmarkRow,
 } from './price-adoption';
 
 export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: {
@@ -15,7 +16,7 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
   onApply: (request: ReviewRequest) => Promise<void>;
   onOpenDevelopment?: () => void;
   onRefreshBenchmarks?: () => Promise<void>;
-  onAdoptBenchmarkReference?: (rowId: string) => Promise<void>;
+  onAdoptBenchmarkReference?: (rowId: string, reference: SalePriceBenchmarkRow) => Promise<void>;
 }) {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
@@ -145,7 +146,7 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
                       event.preventDefault();
                       try {
                         setError('');
-                        await onAdoptBenchmarkReference(row.row_id);
+                        await onAdoptBenchmarkReference(row.row_id, expandedRef);
                       } catch (reason) {
                         setError(reason instanceof Error ? reason.message : '참고 분양가를 채택하지 못했습니다.');
                       }

@@ -22,6 +22,7 @@ const benchmarkRowSchema = z.looseObject({
   eligibility_status: z.string().optional(),
   confirmation: z.string().optional(),
   source_date: z.string().nullable().optional(),
+  source_edition: z.string().nullable().optional(),
   geographic_scope: z.looseObject({
     region: z.string().nullable().optional(),
     area_band_m2: z.array(z.number()).length(2).optional(),

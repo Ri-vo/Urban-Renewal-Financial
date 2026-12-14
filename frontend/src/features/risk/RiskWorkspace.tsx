@@ -196,6 +196,7 @@ export function RiskWorkspace({
   const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
   const caps = riskCapabilities(session, { busy, needsRefresh, draftBlocked, useExpandedSaleReferences });
   const currentKey = baselineIdentityKey(session, result);
+  const analysisKey = currentKey ? JSON.stringify([currentKey, caps.usingExpandedReferences]) : '';
 
   const [loader] = useState(() => new LatestRequest());
   const [gridRunner] = useState(() => new LatestRequest());
@@ -231,21 +232,29 @@ export function RiskWorkspace({
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
   const [goalTarget, setGoalTarget] = useState('');
-  const latestKeyRef = useRef(currentKey);
-  latestKeyRef.current = currentKey;
+  const latestKeyRef = useRef(analysisKey);
+  latestKeyRef.current = analysisKey;
 
   useEffect(() => {
-    // Clear baseline-bound single-axis state, errors, retries, and pending 2D state on baseline change.
-    // Completed 2D grids remain in gridState so the heatmap can surface the stale-result notice.
+    setUseExpandedSaleReferences(false);
+  }, [currentKey]);
+
+  useEffect(() => {
+    // Clear mode-bound single-axis state, errors, retries, and pending 2D state on baseline or reference-mode change.
+    gridRunner.invalidate();
+    runner.invalidate();
+    gridActiveToken.current = null;
+    singleActiveToken.current = null;
+    setGridCalculating(false);
+    setCalculating(false);
     setGroupState(null);
     setAttempt(null);
     setRunError(null);
     setRowId(null);
     setGridAttempt(null);
     setGridError(null);
-    setUseExpandedSaleReferences(false);
-    setGridState(prev => (prev && prev.key !== currentKey && prev.grid.state === 'calculating' ? null : prev));
-  }, [currentKey]);
+    setGridState(prev => (prev && prev.key !== analysisKey && prev.grid.state === 'calculating' ? null : prev));
+  }, [analysisKey, gridRunner, runner]);
 
   useEffect(() => {
     // Explicitly release any invalidated in-flight execution locks and calculating flags.
@@ -286,11 +295,11 @@ export function RiskWorkspace({
   }, [currentKey]);
 
   const gridAxes = resolveGridAxes(saleRangePct, costRangePct, stepPct);
-  const activeGridError = gridError?.key === currentKey ? gridError : null;
-  const activeGridAttempt = gridAttempt?.baselineKey === currentKey ? gridAttempt : null;
+  const activeGridError = gridError?.key === analysisKey ? gridError : null;
+  const activeGridAttempt = gridAttempt?.baselineKey === analysisKey ? gridAttempt : null;
   const pendingGrid = Boolean(
     gridState?.grid.state === 'calculating'
-    && gridState.key === currentKey
+    && gridState.key === analysisKey
     && activeGridAttempt
     && !draftBlocked
     && !needsRefresh,
@@ -298,8 +307,8 @@ export function RiskWorkspace({
   const finishedGrid: FinishedRiskGrid | null = gridState?.grid.state === 'finished' ? gridState.grid : null;
   const gridIsStale = Boolean(
     finishedGrid && (
-      !currentKey || gridState?.key !== currentKey || draftBlocked || needsRefresh
-      || (activeGridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(activeGridError.code))
+      !analysisKey || gridState?.key !== analysisKey || draftBlocked || needsRefresh
+      || (activeGridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable', 'expanded_benchmark_reference_changed'].includes(activeGridError.code))
     ),
   );
   const visibleGrid = gridIsStale ? null : finishedGrid;
@@ -312,7 +321,7 @@ export function RiskWorkspace({
   const gridRetry = Boolean(activeGridError && ['timeout', 'network', 'risk_operation_failed'].includes(activeGridError.code));
 
   function executeGrid(next: GridAttempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun2D || next.baselineKey !== currentKey || gridActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun2D || next.baselineKey !== analysisKey || gridActiveToken.current !== null) return;
     const token = ++gridSeq.current;
     gridActiveToken.current = token;
     setGridAttempt(next);
@@ -346,7 +355,7 @@ export function RiskWorkspace({
   function runDefaultGrid() {
     if (!caps.canRun2D || !baseline || gridCalculating) return;
     executeGrid({
-      baselineKey: currentKey,
+      baselineKey: analysisKey,
       request: {
         operation_id: crypto.randomUUID(),
         sale_price_pcts: gridAxes.salePcts,
@@ -379,7 +388,7 @@ export function RiskWorkspace({
     : caps.supportedMode === 'sale_only'
       ? 'sale_price'
       : variable;
-  const rowOptions = session ? priceRowOptions(session) : [];
+  const rowOptions = session ? priceRowOptions(session, { useExpandedSaleReferences: caps.usingExpandedReferences }) : [];
   const targetRowId = activeVariable !== 'sale_price' || rowOptions.length < 2 ? null :
     rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
   const original = session
@@ -395,13 +404,13 @@ export function RiskWorkspace({
     ...(caps.usingExpandedReferences ? { use_expanded_sale_references: true } : {}),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
-  const activeGroup = groupState?.key === currentKey ? groupState.group : null;
-  const activeAttempt = attempt?.baselineKey === currentKey ? attempt : null;
-  const activeRunError = runError?.key === currentKey ? runError : null;
+  const activeGroup = groupState?.key === analysisKey ? groupState.group : null;
+  const activeAttempt = attempt?.baselineKey === analysisKey ? attempt : null;
+  const activeRunError = runError?.key === analysisKey ? runError : null;
   const retry1D = Boolean(activeRunError && ['timeout', 'network', 'risk_operation_failed'].includes(activeRunError.code));
 
   function execute1D(next: Attempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun1D || next.baselineKey !== currentKey || singleActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun1D || next.baselineKey !== analysisKey || singleActiveToken.current !== null) return;
     const token = ++singleSeq.current;
     singleActiveToken.current = token;
     setAttempt(next);
@@ -434,7 +443,7 @@ export function RiskWorkspace({
       )}
       <form onSubmit={event => {
         event.preventDefault();
-        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: currentKey });
+        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: analysisKey });
       }}>
         <fieldset disabled={calculating || !caps.canRun1D}>
           <legend>독립 실행 조건</legend>
@@ -474,7 +483,7 @@ export function RiskWorkspace({
             </label>
           </div>
           <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
-          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
+          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId, { useExpandedSaleReferences: caps.usingExpandedReferences })}</p>}
           <label>실험 조건 ({modeLabel})
             <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
               aria-describedby={activeVariable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />

@@ -206,6 +206,15 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk[session_id][operation_id][1])
 
+    def _prepare_risk_analytical_view(self, view, screening_service, *, use_expanded_sale_references):
+        """Fetch one evidence bundle outside self._lock and prepare the Risk-only analytical baseline."""
+        if not use_expanded_sale_references:
+            return view, None
+        from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
+        from .risk import prepare_expanded_reference_baseline
+        bundle = load_evidence_bundle(view['source'], view['request']['plan'])
+        return prepare_expanded_reference_baseline(view, screening_service, bundle=bundle)
+
     def run_risk(self, baseline, operation_id, variable, values, *, goal=None, row_id=None,
                  use_expanded_sale_references=False):
         """Run one axis off a current baseline; retries are scoped to that baseline.
@@ -214,7 +223,7 @@ class SessionStore:
         """
         from .risk import (
             AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline,
-            prepare_expanded_reference_baseline, run_point, target_row,
+            run_point, target_row,
         )
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
@@ -257,31 +266,22 @@ class SessionStore:
                          state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
             groups[operation_id] = (fingerprint, reply)
 
-        active_view = view
-        ref_assumptions = None
-        if use_expanded_sale_references:
-            bundle = None
-            raw_rows = (view['request'].get('scenario') or {}).get('price_rows')
-            stored_refs = ((view['request'].get('sale_price_benchmarks') or {}).get('references') or {})
-            needs_bundle = (raw_rows is None or any(
-                isinstance(r, dict) and r.get('price_krw') is None and r.get('row_id') not in stored_refs
-                for r in raw_rows
-            ))
-            if needs_bundle:
-                from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
-                bundle = load_evidence_bundle(view['source'], view['request']['plan'])
-            try:
-                active_view, ref_assumptions = prepare_expanded_reference_baseline(
-                    view, screening_service, bundle=bundle,
-                )
-            except Exception:
-                with self._lock:
-                    groups.pop(operation_id, None)
-                raise SessionError('risk_baseline_not_calculable', 409) from None
-            if ref_assumptions is not None:
-                baseline_context = prepare_baseline(active_view)
-                reply = dict(reply, target_row=target_row(active_view['request'], variable, row_id),
-                             reference_assumptions=ref_assumptions)
+        try:
+            active_view, ref_assumptions = self._prepare_risk_analytical_view(
+                view, screening_service, use_expanded_sale_references=use_expanded_sale_references,
+            )
+        except SessionError:
+            with self._lock:
+                groups.pop(operation_id, None)
+            raise
+        except Exception:
+            with self._lock:
+                groups.pop(operation_id, None)
+            raise SessionError('risk_baseline_not_calculable', 409) from None
+        if ref_assumptions is not None:
+            baseline_context = prepare_baseline(active_view)
+            reply = dict(reply, target_row=target_row(active_view['request'], variable, row_id),
+                         reference_assumptions=ref_assumptions)
 
         points, seen = [], {}
         unit = axis(variable, active_view['request'])[1]
@@ -327,7 +327,7 @@ class SessionStore:
         """
         from .risk import (
             GRID_MAX_AXIS_POINTS, GRID_MAX_CELLS, inspect_grid_axes, parse_grid_pct,
-            prepare_baseline, prepare_expanded_reference_baseline, run_grid_cell,
+            prepare_baseline, run_grid_cell,
         )
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(sale_price_pcts, list) or not isinstance(construction_cost_pcts, list)
@@ -386,32 +386,20 @@ class SessionStore:
             )
             groups[operation_id] = (fingerprint, reply)
 
-        active_view = view
         started = monotonic()
         cells = []
         try:
-            if use_expanded_sale_references:
-                bundle = None
-                raw_rows = (view['request'].get('scenario') or {}).get('price_rows')
-                stored_refs = ((view['request'].get('sale_price_benchmarks') or {}).get('references') or {})
-                needs_bundle = (raw_rows is None or any(
-                    isinstance(r, dict) and r.get('price_krw') is None and r.get('row_id') not in stored_refs
-                    for r in raw_rows
-                ))
-                if needs_bundle:
-                    from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
-                    bundle = load_evidence_bundle(view['source'], view['request']['plan'])
-                active_view, ref_assumptions = prepare_expanded_reference_baseline(
-                    view, screening_service, bundle=bundle,
+            active_view, ref_assumptions = self._prepare_risk_analytical_view(
+                view, screening_service, use_expanded_sale_references=use_expanded_sale_references,
+            )
+            if ref_assumptions is not None:
+                baseline_context = prepare_baseline(active_view)
+                axes_info = inspect_grid_axes(active_view['request'])
+                reply = dict(
+                    reply,
+                    axes=dict(sale_price=axes_info['sale_price'], construction_cost=axes_info['construction_cost']),
+                    reference_assumptions=ref_assumptions,
                 )
-                if ref_assumptions is not None:
-                    baseline_context = prepare_baseline(active_view)
-                    axes_info = inspect_grid_axes(active_view['request'])
-                    reply = dict(
-                        reply,
-                        axes=dict(sale_price=axes_info['sale_price'], construction_cost=axes_info['construction_cost']),
-                        reference_assumptions=ref_assumptions,
-                    )
 
             cost_meta = axes_info['construction_cost']
             for row_idx, (sale_dec, sale_text) in enumerate(parsed_sale):
@@ -617,7 +605,9 @@ class SessionStore:
                 fields['adopt_construction_benchmark'] = {'action', 'params'}
             if sale_price_benchmark_resolver is not None:
                 fields['refresh_sale_price_benchmarks'] = set()
-                fields['adopt_sale_price_benchmark'] = {'row_id'}
+                fields['adopt_sale_price_benchmark'] = {
+                    'row_id', 'expected_price_krw', 'expected_benchmark_level', 'expected_source_edition',
+                }
             if (not isinstance(operation,str) or operation not in fields or not isinstance(key,str) or not key.strip() or len(key)>128
                     or set(body) != {'operation','operation_id','revision'} | fields[operation]
                     or type(body.get('revision')) is not int):

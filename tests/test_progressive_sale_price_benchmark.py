@@ -213,13 +213,29 @@ def test_explicit_finance_adoption_and_saved_review_verification_and_refresh():
     assert populated['scenario']['price_rows'][0]['price_krw'] is None
     assert populated['sale_price_benchmarks']['references']['r-84']['benchmark_level'] == 'L3'
 
-    # Case 12: Explicit adoption via shared adoption function
+    # Case 12 & C3: Explicit adoption requires displayed reference binding
+    expected_v1 = int(round(Decimal('11500000') * Decimal('84.9')))
     with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=packet_v1), \
          patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}), \
          patch('services.market_intelligence.sale_price_benchmark._default_supply_loader', return_value={'state': 'insufficient_data', 'prototypes': []}):
-        adopted = adopt_expanded_sale_price_benchmark(source, populated, 'r-84')
+        # C3: Reject mismatched displayed price or source edition
+        with pytest.raises(SessionError) as mismatch_exc:
+            adopt_expanded_sale_price_benchmark(
+                source, populated, 'r-84',
+                expected_price_krw=expected_v1 + 10_000_000,
+                expected_benchmark_level='L3',
+                expected_source_edition='molit:ed-v1',
+            )
+        assert mismatch_exc.value.code == 'expanded_benchmark_reference_changed'
+        assert mismatch_exc.value.status == 409
 
-    expected_v1 = int(round(Decimal('11500000') * Decimal('84.9')))
+        adopted = adopt_expanded_sale_price_benchmark(
+            source, populated, 'r-84',
+            expected_price_krw=expected_v1,
+            expected_benchmark_level='L3',
+            expected_source_edition='molit:ed-v1',
+        )
+
     assert adopted['scenario']['price_rows'][0]['price_krw'] == expected_v1
     rec = adopted['sale_price_benchmarks']['rows']['r-84']
     assert rec['benchmark_level'] == 'L3'
@@ -229,9 +245,28 @@ def test_explicit_finance_adoption_and_saved_review_verification_and_refresh():
     assert adopted['budget']['base_evidence']['general_sale']['status'] == 'assumed'
     assert 'references' not in adopted['sale_price_benchmarks']
 
+    # C3: Reject when server evidence changed to a newer edition after display
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=packet_v2), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}), \
+         patch('services.market_intelligence.sale_price_benchmark._default_supply_loader', return_value={'state': 'insufficient_data', 'prototypes': []}):
+        with pytest.raises(SessionError) as stale_adopt_exc:
+            adopt_expanded_sale_price_benchmark(
+                source, populated, 'r-84',
+                expected_price_krw=expected_v1,
+                expected_benchmark_level='L3',
+                expected_source_edition='molit:ed-v1',
+            )
+        assert stale_adopt_exc.value.code == 'expanded_benchmark_reference_changed'
+        assert stale_adopt_exc.value.status == 409
+
     # Cannot overwrite already priced row
     with pytest.raises(SessionError) as exc:
-        adopt_expanded_sale_price_benchmark(source, adopted, 'r-84')
+        adopt_expanded_sale_price_benchmark(
+            source, adopted, 'r-84',
+            expected_price_krw=expected_v1,
+            expected_benchmark_level='L3',
+            expected_source_edition='molit:ed-v1',
+        )
     assert exc.value.code == 'sale_price_row_already_priced'
 
     # Case 19: Saved review verification passes for valid adopted L3, rejects tampered metadata
@@ -247,18 +282,64 @@ def test_explicit_finance_adoption_and_saved_review_verification_and_refresh():
     tampered['sale_price_benchmarks']['rows']['r-84']['benchmark_level'] = 'L1'
     assert verify_applied_benchmark(source, tampered, 'r-84', tampered['sale_price_benchmarks']['rows']['r-84'], bundle=bundle_v1) == 'market_sample_changed'
 
-    # Case 18: Refresh on new edition updates stale adopted L3 while retaining L3 provenance (never silently L1)
+    # C1: Refresh on new edition (even with newly eligible L1!) MUST NOT overwrite explicitly adopted L3!
+    packet_v2_with_l1 = _progressive_packet(
+        edition='molit:ed-v2',
+        l1_bands=[{'area_min_m2': 80, 'area_max_exclusive_m2': 85, 'new': _cohort(15, 5, 13_500_000)}],
+        cohorts={'10:5': {'80': _cohort(12, 5, 12_000_000)}},
+    )
     refreshed, _ = populate_sale_price_benchmarks(
-        source, adopted, refresh_stale=True, sites={}, market_loader=lambda _r: packet_v2,
+        source, adopted, refresh_stale=True, sites={}, market_loader=lambda _r: packet_v2_with_l1,
         supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
     )
-    expected_v2 = int(round(Decimal('12000000') * Decimal('84.9')))
-    assert refreshed['scenario']['price_rows'][0]['price_krw'] == expected_v2
+    assert refreshed['scenario']['price_rows'][0]['price_krw'] == expected_v1
     refreshed_rec = refreshed['sale_price_benchmarks']['rows']['r-84']
     assert refreshed_rec['benchmark_level'] == 'L3'
     assert refreshed_rec['confirmation'] == 'explicit_user_adoption'
-    assert refreshed_rec['eligibility_status'] == 'adopted_reference'
-    assert refreshed_rec['source_edition'] == 'molit:ed-v2'
+    assert refreshed_rec['eligibility_status'] == 'stale_assumption'
+    assert refreshed_rec['stale'] is True
+    assert refreshed_rec['unavailability_reason'] == 'expanded_reference_reverification_required'
+    assert refreshed_rec['source_edition'] == 'molit:ed-v1'
+
+
+def test_c2_legacy_pr474_saved_benchmark_restoration_compatibility():
+    """C2: Legacy PR #474 saved benchmarks (without benchmark_level or area_band_width_m2) restore cleanly; tampered ones fail."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+        {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 80, 'private_m2': '84.9', 'supply_m2': '112.0'},
+    ]
+    price_rows = [
+        {'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'},
+        {'row_id': 'r-84', 'type_id': '84A', 'units': 80, 'price_krw': None, 'floor': '미지정'},
+    ]
+    req = _request(products=products, price_rows=price_rows)
+    pkt = _market_packet()
+    populated, _ = populate_sale_price_benchmarks(
+        source, req, sites=_official_sites(price_59=890_000_000), market_loader=lambda _r: pkt,
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    # Strip the two newly introduced PR #478 fields to simulate a PR #474 saved review
+    legacy = deepcopy(populated)
+    legacy['sale_price_benchmarks']['rows']['r-59'].pop('benchmark_level', None)
+    legacy['sale_price_benchmarks']['rows']['r-84'].pop('benchmark_level', None)
+    legacy['sale_price_benchmarks']['rows']['r-84']['geographic_scope'].pop('area_band_width_m2', None)
+
+    bundle = {
+        'region': '서울특별시 동작구',
+        'sites': _official_sites(price_59=890_000_000),
+        'market': {'rows': pkt['analysis']['area_price_breakdown'], 'progressive_cohorts': {},
+                   'period': pkt['analysis']['period'], 'districts': ['11590'], 'edition': 'molit:ed-2026-10'},
+        'supply': {'state': 'insufficient_data', 'prototypes': []},
+        'unavailable': False,
+    }
+    assert verify_applied_benchmark(source, legacy, 'r-59', legacy['sale_price_benchmarks']['rows']['r-59'], bundle=bundle) is None
+    assert verify_applied_benchmark(source, legacy, 'r-84', legacy['sale_price_benchmarks']['rows']['r-84'], bundle=bundle) is None
+
+    # Tampered legacy record (altered transaction_count) must still be rejected
+    tampered_legacy = deepcopy(legacy)
+    tampered_legacy['sale_price_benchmarks']['rows']['r-84']['transaction_count'] = 999
+    assert verify_applied_benchmark(source, tampered_legacy, 'r-84', tampered_legacy['sale_price_benchmarks']['rows']['r-84'], bundle=bundle) == 'market_sample_changed'
 
 
 def test_risk_2d_and_1d_with_expanded_references_isolated_from_finance():
@@ -286,34 +367,91 @@ def test_risk_2d_and_1d_with_expanded_references_isolated_from_finance():
     assert grid_default['axes']['sale_price']['available'] is False
     assert 'reference_assumptions' not in grid_default
 
-    # With explicitly selected expanded references -> 2D matrix executes cleanly!
-    grid_ref = store.run_risk_grid(
-        baseline, 'grid-expanded', ['-5', '0', '5'], ['-5', '0', '5'],
-        use_expanded_sale_references=True,
-    )
-    assert grid_ref['state'] == 'finished'
-    assert grid_ref['axes']['sale_price']['available'] is True
-    assert grid_ref['axes']['construction_cost']['available'] is True
-    assert grid_ref['reference_assumptions']['mode'] == 'risk_expanded_sale_benchmark'
-    assert grid_ref['reference_assumptions']['isolated_from_finance'] is True
-    assert grid_ref['reference_assumptions']['applied_rows'][0]['benchmark_level'] == 'L3'
-    assert all(cell['state'] == 'calculated' for cell in grid_ref['cells'])
-    assert all(cell['metrics']['scoped_margin_before_finance']['reason'] is None for cell in grid_ref['cells'])
+    # With explicitly selected expanded references -> 2D matrix executes cleanly with ONE market retrieval!
+    loader_calls = []
 
-    # 1D sale_price also works with expanded references
-    ref_price = int(round(Decimal('11500000') * Decimal('84.9')))
-    group_ref = store.run_risk(
-        baseline, 'risk-1d-expanded', 'sale_price', [ref_price, int(ref_price * 1.05)],
-        row_id='r-84', use_expanded_sale_references=True,
-    )
-    assert group_ref['state'] == 'finished'
-    assert group_ref['reference_assumptions']['isolated_from_finance'] is True
-    assert all(pt['state'] == 'calculated' for pt in group_ref['points'])
+    def counting_loader(region):
+        loader_calls.append(region)
+        return packet
+
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', side_effect=counting_loader), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}), \
+         patch('services.market_intelligence.sale_price_benchmark._default_supply_loader', return_value={'state': 'insufficient_data', 'prototypes': []}):
+        grid_ref = store.run_risk_grid(
+            baseline, 'grid-expanded', ['-5', '0', '5'], ['-5', '0', '5'],
+            use_expanded_sale_references=True,
+        )
+        # C7 #13: Only 1 market query for the entire 9-cell 2D grid!
+        assert loader_calls == ['서울특별시 동작구']
+        assert grid_ref['state'] == 'finished'
+        assert grid_ref['axes']['sale_price']['available'] is True
+        assert grid_ref['axes']['construction_cost']['available'] is True
+        assert grid_ref['reference_assumptions']['mode'] == 'risk_expanded_sale_benchmark'
+        assert grid_ref['reference_assumptions']['isolated_from_finance'] is True
+        assert grid_ref['reference_assumptions']['applied_rows'][0]['benchmark_level'] == 'L3'
+        assert all(cell['state'] == 'calculated' for cell in grid_ref['cells'])
+        assert all(cell['metrics']['scoped_margin_before_finance']['reason'] is None for cell in grid_ref['cells'])
+
+        # 1D sale_price also works with expanded references
+        ref_price = int(round(Decimal('11500000') * Decimal('84.9')))
+        group_ref = store.run_risk(
+            baseline, 'risk-1d-expanded', 'sale_price', [ref_price, int(ref_price * 1.05)],
+            row_id='r-84', use_expanded_sale_references=True,
+        )
+        assert group_ref['state'] == 'finished'
+        assert group_ref['reference_assumptions']['isolated_from_finance'] is True
+        assert all(pt['state'] == 'calculated' for pt in group_ref['points'])
+
+    # C5.1: Stale/changed market edition MUST reject stored reference rather than silently substituting!
+    packet_v2 = _progressive_packet(edition='molit:ed-2026-11', cohorts={'10:5': {'80': _cohort(12, 5, 12_500_000)}})
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=packet_v2), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}), \
+         patch('services.market_intelligence.sale_price_benchmark._default_supply_loader', return_value={'state': 'insufficient_data', 'prototypes': []}):
+        with pytest.raises(SessionError) as stale_risk_exc:
+            store.run_risk_grid(
+                baseline, 'grid-expanded-stale', ['-5', '0', '5'], ['-5', '0', '5'],
+                use_expanded_sale_references=True,
+            )
+        assert stale_risk_exc.value.code == 'expanded_benchmark_reference_changed'
+        assert stale_risk_exc.value.status == 409
 
     # Case 14: Authoritative Finance scenario and results are 100% untouched!
     after_view = store.get(env['session_id'])['view']
     assert after_view == before_view
     assert after_view['request']['scenario']['price_rows'][0]['price_krw'] is None
+
+
+def test_c4_risk_1d_with_temporary_price_rows_when_authoritative_rows_absent():
+    """C4: Risk 1D sale_price works with temporary studio-0 row when authoritative scenario.price_rows is None."""
+    source = _source()
+    products = [{'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '84.9', 'supply_m2': '112.0'}]
+    req = _request(products=products, price_rows=None, construction_rate='8500000', total_gfa='15000')
+    packet = _progressive_packet(cohorts={'10:5': {'80': _cohort(10, 4, 11_500_000)}})
+
+    populated, _ = populate_sale_price_benchmarks(
+        source, req, create_missing_rows=True, sites={}, market_loader=lambda _r: packet,
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    assert populated['scenario']['price_rows'] is None
+    assert 'studio-0' in populated['sale_price_benchmarks']['references']
+
+    store, env = _make_store(source, populated)
+    env = store.command(env['session_id'], {'operation': 'calculate', 'operation_id': 'calc-temp', 'revision': env['view']['revision']})
+    baseline = store.risk_baseline(env['session_id'])
+    ref_price = int(round(Decimal('11500000') * Decimal('84.9')))
+
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=packet), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}), \
+         patch('services.market_intelligence.sale_price_benchmark._default_supply_loader', return_value={'state': 'insufficient_data', 'prototypes': []}):
+        group = store.run_risk(
+            baseline, 'risk-1d-temp', 'sale_price', [ref_price, int(ref_price * 1.1)],
+            row_id='studio-0', use_expanded_sale_references=True,
+        )
+    assert group['state'] == 'finished'
+    assert group['target_row']['row_id'] == 'studio-0'
+    assert all(pt['state'] == 'calculated' for pt in group['points'])
+    # Authoritative Finance price_rows stays None!
+    assert store.get(env['session_id'])['view']['request']['scenario']['price_rows'] is None
 
 
 def test_ax_preliminary_exposes_expanded_references_without_promoting_baseline():

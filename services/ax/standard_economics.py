@@ -18,6 +18,7 @@ from services.x1_consumer.p33 import analysis_inputs, exact, model_for, evaluate
 from services.x1_consumer.sessions import SessionError
 
 from .association import scenario_rows
+from .expected_development import is_auto_contract_cost
 from .economics import (COVERAGE, decimal, delta_rows, produce, scenario_result,
                         shift_month, with_timing, assumed, goal_checks)
 
@@ -147,11 +148,17 @@ def expected_review_baseline(envelope, original, candidate):
         if any(value is not None and value != (plan.get(group) or {}).get(key)
                for key, value in (old.get(group) or {}).items()):
             return original
-    for key in ('construction_rate_krw_m2',):
-        if previous['scenario'].get(key) is not None and previous['scenario'][key] != request['scenario'].get(key):
+    replaced_auto_cost = (is_auto_contract_cost(previous)
+                          and (candidate.get('assumptions') or {}).get('construction_cost_reference_replaced')
+                          and (original.result or {}).get('semantic_reason') in (
+                              'finance_cost_scope_unresolved', 'finance_inclusive_cost_unsupported'))
+    if not replaced_auto_cost:
+        old_rate = previous['scenario'].get('construction_rate_krw_m2')
+        if old_rate is not None and old_rate != request['scenario'].get('construction_rate_krw_m2'):
             return original
-    if previous.get('p33_construction_total') is not None and previous['p33_construction_total'] != request.get('p33_construction_total'):
-        return original
+        old_total = previous.get('p33_construction_total')
+        if old_total is not None and old_total != request.get('p33_construction_total'):
+            return original
     old_prices = previous['scenario'].get('price_rows') or []
     new_prices = {row['row_id']: row for row in request['scenario'].get('price_rows') or []}
     if any(any(value is not None and value != new_prices.get(row['row_id'], {}).get(key)

@@ -103,7 +103,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const label = String(row.display_label ?? row.label ?? '확인 수치').replace(/^대표 /, '참고 ');
     const basis = row.source_table_id === 'candidate_economics' ? '미채택 대안' :
       row.source_table_id === 'contract_benchmark' ? '참고' :
-      row.source_table_id === 'current_economics' ? (expected ? '예상' : '기준안') : row.scope === 'expected_report' ? '예상' : '사업 현황';
+      row.value_origin === 'assumed' && row.scope === 'expected_report' ? '예상' : row.source_table_id === 'current_economics' ? '기준안' : '사업 현황';
     return { label, result: displayNumber(row.value, row.unit, row.metric ?? row.field) ?? String(row.value),
       basis, reference_date: row.reference_date ?? row.observation_date ?? row.source_date };
   });

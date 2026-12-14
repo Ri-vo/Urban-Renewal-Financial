@@ -455,6 +455,20 @@ def test_normal_finance_default_reuses_expected_total_without_adopting_schedule(
     assert original['finance']['schedule'] == []
     assert original['scenario']['periods'] is None
     assert expected_total_assumption(envelope, macro={}, project_pf={}) == default
+
+    from services.x1_consumer.pipeline import Pipeline
+    template = fixture('gocheok')
+    pipeline = Pipeline(template.response, before, template.mapping, template.screening_service)
+    pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id,
+                              template.screening_mapping)
+    ticket = pipeline.begin(automatic_cost=default)
+    assert pipeline.accept(Pipeline.execute(ticket, pipeline.screening_service))
+    assert pipeline.request['plan'] == before['plan']
+    assert pipeline.request['scenario']['periods'] is None
+    assert pipeline.request['finance']['schedule'] == []
+    assert pipeline.current['binding'] == session.binding(pipeline.request)
+    assert pipeline.current['scoped_metrics']['finance_cost'] == default['total']['value']
+
     for assumption in (dict(mode='excluded'), dict(mode='monthly'),
                        dict(mode='total', total=evidence(1200))):
         original['finance']['cost_assumption'] = assumption

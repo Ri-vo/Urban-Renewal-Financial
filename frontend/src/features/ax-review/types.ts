@@ -17,6 +17,7 @@ export type AxWorkspaceMode = 'closed' | 'split' | 'expanded';
 export type AxDemoActionId = 'evidence_refinement' | 'alternative' | 'extra_investigation';
 
 export interface AxSiteSelection {
+  address?: string;
   id: string;
   name: string;
   subtitle: string;

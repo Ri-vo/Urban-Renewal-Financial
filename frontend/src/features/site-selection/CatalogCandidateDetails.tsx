@@ -141,7 +141,7 @@ function AtlasEvidenceSummary({ project, hasCatalogSource, hasMarketAction, reco
 export type ProjectActions = {
   busy: boolean; connectLock?: string; activeSnapshot?: string; activeSiteId?: string; currentReview?: string;
   onSource: (selection: SourceSelection, source: Source, original: Source) => void;
-  onPickAxSite?: (selection: SourceSelection, name: string) => void;
+  onPickAxSite?: (selection: SourceSelection, name: string, address?: string) => void;
   onResume?: () => void;
   atlasProjects?: AtlasProjects;
   onLocate?: (project: AtlasProject) => void;
@@ -286,7 +286,9 @@ export function CatalogCandidateDetails({ record, registered, onBack, api, busy,
     onClick={() => {
       if (!project || !axSource || !selectable(axSource) || !axSite || !axName) return;
       onPickAxSite({ source_case: 'recorded', catalog_id: project.catalog_id, source_snapshot: axSource.snapshot_id,
-        site_id: axSite.site_id, use_fallback: false, confirm_assumptions: true }, axName);
+        site_id: axSite.site_id, use_fallback: false, confirm_assumptions: true }, axName,
+        marker?.location.address && !/^\d{19}$/.test(marker.location.address.trim())
+          ? marker.location.address.trim() || marketLocation.region : marketLocation.region || undefined);
     }}>AX 검토하기</button> : project && (isActive
     ? <button type="button" className="primary" onClick={onResume}>자료 확인 계속</button>
     : connectLock ? null

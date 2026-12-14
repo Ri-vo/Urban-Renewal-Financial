@@ -709,6 +709,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 source,
                 request,
                 create_missing_rows=True,
+                expected_report=expected_report,
                 market_comparison_data=market_ev.get('area_comparison'),
                 reviewed_supply=market_ev.get('reviewed_supply'),
             )
@@ -722,7 +723,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                     'rows': deepcopy(applied_bench_rows),
                     'unresolved_types': [
                         item['type_id'] for item in sale_bench_res.get('rows', [])
-                        if item.get('eligibility_status') not in ('eligible', 'preserved')
+                        if item.get('eligibility_status') not in ('eligible', 'preserved', 'expected_reference')
                     ],
                 }
             if expanded_refs:

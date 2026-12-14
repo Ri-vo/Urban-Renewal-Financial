@@ -22,7 +22,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const rows = (id: string) => table(id)?.rows ?? [];
   const field = (id: string, key: string) => rows(id).find(row => row.field === key);
   const current = (key: string) => rows('development_conditions').find(row =>
-    row.scope === 'current_session' && row.field === key);
+    (row.scope === 'current_session' || row.scope === 'expected_report') && row.field === key);
+  const expected = rows('development_conditions').some(row => row.scope === 'expected_report');
   const metric = (key: string) => rows('current_economics').find(row => row.metric === key);
   const contractIndicator = (label: string, key: string) => {
     const row = field('contract_benchmark', key);
@@ -100,7 +101,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const label = String(row.display_label ?? row.label ?? '확인 수치').replace(/^대표 /, '참고 ');
     const basis = row.source_table_id === 'candidate_economics' ? '미채택 대안' :
       row.source_table_id === 'contract_benchmark' ? '참고' :
-      row.source_table_id === 'current_economics' ? '기준안' : '사업 현황';
+      row.source_table_id === 'current_economics' ? (expected ? '예상' : '기준안') : row.scope === 'expected_report' ? '예상' : '사업 현황';
     return { label, result: displayNumber(row.value, row.unit, row.metric ?? row.field) ?? String(row.value),
       basis, reference_date: row.reference_date ?? row.observation_date ?? row.source_date };
   });
@@ -116,8 +117,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const coreNames: Record<string, string> = { revenue: '일반분양 수입', cost_before_finance: '공사비', finance_cost: '금융비용' };
   const summaryConclusion = [
     summaryFacts.some(row => row.basis === '참고') ? '비교 사례에 기반한 참고 수치가 확보되었습니다.' : undefined,
-    missingCore.length ? '기준안의 ' + missingCore.map(key => coreNames[key]).join('·') + ' 미산정으로 사업수지 판단이 제한됩니다.' :
-      '기준안의 일반분양 수입·공사비·금융비용 산정값이 확보되었습니다. 해당 범위의 부분 사업수지이며 전체 사업이익은 아닙니다.',
+    missingCore.length ? missingCore.map(key => coreNames[key]).join('·') + ' 미산정' :
+      (expected ? '예상 부분 사업수지 산정 완료' : '부분 사업수지 산정 완료') + ' · 전체 사업이익과 구분',
     summaryFacts.some(row => row.basis === '미채택 대안') ? '검토 대안의 산정값은 기준안에 반영되지 않았습니다.' : undefined,
   ].filter(Boolean).join(' ');
   const riskChecks = rows('risk_assumptions').map(row => {
@@ -169,7 +170,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const developmentValue = (label: string, row?: AxTable['rows'][number]) => {
     const value = indicator(label, row, true).value;
     const reason = developmentReason(row);
-    return [value, reason].filter(Boolean).join(' · ');
+    return row?.scope === 'expected_report' ? value : [value, reason].filter(Boolean).join(' · ');
   };
   const period = Array.isArray(market?.period) ? market.period.join(' ~ ') : undefined;
   const macro = table('macro_reference');
@@ -187,9 +188,9 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   return <>
     {section.id === 'profile' && <>
       <FactGrid items={[
-        profile('사업명', 'project_name', 'name', '구역명칭'), profile('소재지', 'address', '위치', '소재지'),
+        profile('사업명', 'project_name', 'name', '구역명칭'), profile('소재지', 'address', '위치', '소재지', '주소', '지번주소', '사업지 주소', '대표주소'),
         profile('사업 유형', 'project_type', '사업유형'), profile('추진 단계', 'project_stage', 'stage', '추진단계', '현 사업추진단계'),
-        staleItem(indicator('법정 대지면적', current('legal_site_area_m2'), true), 'development'),
+        staleItem(indicator(String(current('legal_site_area_m2')?.display_label ?? '법정 대지면적'), current('legal_site_area_m2'), true), 'development'),
         staleItem(indicator('총연면적', current('total_gfa_m2'), true), 'development'),
         profile('자료 기준일', 'reference_date'), profile('시군구', 'district', '시군구'),
       ]} />
@@ -210,7 +211,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       ...development,
       id: 'development_comparison_summary',
       title: '개발계획 비교',
-      note: '검토 대안은 미채택 상태입니다.',
+      note: undefined,
       display_status: undefined,
       display_reason: undefined,
       display_columns: [
@@ -232,6 +233,10 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
           alternative_date: developmentDate(alternative),
         };
       }),
+    }, true) : expected ? renderTable({
+      id: 'expected_development_summary', title: '예상 개발계획',
+      rows: developmentFields.map(key => ({ label: developmentLabel(key), value: developmentValue(developmentLabel(key), current(key)), reference_date: developmentDate(current(key)) })),
+      display_columns: [{ key: 'label', label: '항목' }, { key: 'value', label: '값' }, { key: 'reference_date', label: '자료 기준일' }],
     }, true) : <KvRows items={developmentFields.map(key => {
       const row = current(key);
       const label = developmentLabel(key);

@@ -323,8 +323,8 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
             path == 'adjust' and set(intent) & ECONOMIC_INPUTS):
         execution_envelope = envelope
-        if (path == 'comparables' and 'construction_cost' in intent.get('purposes', [])
-                and 'cohort_filters' not in intent):
+        if (path == 'comparables' and isinstance(intent.get('purposes'), list)
+                and 'construction_cost' in intent['purposes'] and 'cohort_filters' not in intent):
             retained = store.ax_review_context(envelope, None) or {}
             baseline = retained.get('report_baseline')
             snapshot = ((retained.get('review') or {}).get('snapshot') or {})

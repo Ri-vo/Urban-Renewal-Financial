@@ -1,6 +1,7 @@
 import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid } from './AxWorkspacePane';
 import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns } from './report-presentation';
 import type { AxInterpretation, AxReport, AxTable } from './live-contract';
+import type { AxReportChange } from './types';
 
 const primaryLimits: Record<string, number> = {
   market_age_area: 5, market_area_supply: 5, market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
@@ -10,12 +11,13 @@ const primaryLimits: Record<string, number> = {
 
 const evidenceColumns = /(?:^id$|_id$|_ids$|_ref$|version|revision|snapshot|binding|^status$|^state$|^reason$|^unit$|^source_check_row$)/;
 
-export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, children }: {
+export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, reportChanges, children }: {
   report: AxReport; section: AxReport['sections'][number];
   renderTable: (table: AxTable, compact?: boolean) => React.ReactNode;
   stale: (id: string) => boolean;
   interpretation?: AxInterpretation;
   onFocusSection?: (id: string) => void;
+  reportChanges?: AxReportChange[];
   children?: React.ReactNode;
 }) {
   const table = (id: string) => report.tables.find(item => item.id === id);
@@ -203,10 +205,14 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       {(period || market?.display_status || market?.display_reason) && <p className="cv-small">
         {[period, market?.display_status, market?.display_reason].filter(Boolean).join(' · ')}
       </p>}</>}
-    {section.id === 'contracts' && <FactGrid items={[
-      contractIndicator('참고 공사비 단가', 'unit_rate_p50_krw_m2'),
-      contractIndicator('참고 공사기간', 'base_months_p50'),
-    ]} />}
+    {section.id === 'contracts' && <>
+      <FactGrid items={[
+        contractIndicator('참고 공사비 단가', 'unit_rate_p50_krw_m2'),
+        contractIndicator('참고 공사기간', 'base_months_p50'),
+      ]} />
+      {!['contract_benchmark_cohort', 'contract_history', 'contract_cost_cases'].some(id => rows(id).length) &&
+        !notices.length && <p className="cv-small">표시할 개별 비교 사례가 없습니다.</p>}
+    </>}
     {section.id === 'development' && (development && alternatives.some(row => row.value != null) ? renderTable({
       ...development,
       id: 'development_comparison_summary',
@@ -252,6 +258,10 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         display_columns: pfColumns,
       }, true)}
       {macro?.note && <p className="cv-small">실제 PF 조달금리는 사업 및 금융약정 조건에 따라 다릅니다.</p>}
+      <div className="ax-excluded-row"><span className="cv-small">계산 제외</span>
+        <div className="ax-scope-badges">{['IRR', 'DSCR', '대출 트랜치·워터폴 약정'].map(label =>
+          <span className="cv-badge cv-b-neutral" key={label}>{label}</span>)}</div>
+      </div>
     </>}
     {section.id === 'economics' && <>
       <FactGrid items={[
@@ -283,6 +293,12 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             })} />
           </div>;
         })}
+        {!!reportChanges?.length && <div className="ax-inset-box">
+          <h4>보고서 변경 범위</h4>
+          <div className="ax-scope-badges">{reportChanges.map(change => <span key={change.id}
+            className={'cv-badge ' + (change.status === 'updated' ? 'cv-b-brown' : change.status === 'stale' ? 'cv-b-sand' : 'cv-b-muted')}>
+            {change.label} · {change.status === 'updated' ? '갱신' : change.status === 'stale' ? '재확인 필요' : '유지'}</span>)}</div>
+        </div>}
       </>}
     </>}
     {section.id === 'risk' && <>
@@ -346,6 +362,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
               {report.sections.find(item => item.id === id)?.title ?? id}
             </button>)}
         </div>}
+        <p className="cv-small ax-summary-boundary">검토 결과는 최종 사업 판단과 구분됩니다.</p>
       </div>
     </>}
     {section.id === 'economics' && association && !hasAssociationComparison && <div><h4>조합 사업부담 변화</h4><p className="cv-small">비교 가능한 대안 없음</p></div>}
@@ -367,7 +384,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         { key: 'median_difference_pct', label: '증감률' },
       ],
     }, true) : renderTable({
-      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_cost_cases' ? '유사사업 공사비 비교' : item.id === 'association_burden' ? '조합 사업부담 변화' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
+      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_benchmark_cohort' ? '유사 도급 사례' : item.id === 'contract_cost_cases' ? '별도 유사사업 공사비 비교' : item.id === 'association_burden' ? '조합 사업부담 변화' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
       note: item.id === 'contract_cost_cases' ? '참고 공사비 산정 표본과 별도' : item.id === 'association_burden' ? '기타 조건이 동일하다고 가정한 부분 사업부담 변화이며, 실제 분담금이나 전체 사업수지와는 다릅니다.' : item.note,
       display_columns: (reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)))?.map(column => item.id === 'contract_cost_cases' && column.key === 'adj_2026_10_krw_m2' ? { ...column, label: '물가 보정 단가' } : column),
     }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.id !== 'contract_cost_cases' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
@@ -377,7 +394,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       [item.title, item.display_reason ?? item.display_status ?? '미확인'].join(' · ')).join(' / ')}</p>}
     {children}
     {details.length > 0 && <details>
-      <summary>{population ? '전체 사례 보기 (' + (population.sample_count ?? population.rows.length).toLocaleString('ko-KR') + '건) · 상세 근거' : '상세 근거'}</summary>
+      <summary>{population ? '전체 산정 표본 보기 (' + (population.sample_count ?? population.rows.length).toLocaleString('ko-KR') + '건)' : '상세 근거'}</summary>
       {details.map(item => <div key={item.id}>{renderTable(item.id === 'pf_rates' ? {
         ...item, rows: pfObservations,
         display_columns: [...pfColumns, ...(item.display_columns ?? []).filter(column => !pfColumns.some(pf => pf.key === column.key)),

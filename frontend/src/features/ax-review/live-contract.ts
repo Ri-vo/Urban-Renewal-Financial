@@ -10,7 +10,7 @@ export const axBinding = z.object({
   session_id: token, event_version: z.number().int().nonnegative(),
   revision: z.number().int().nonnegative(), source_snapshot: hash,
 });
-const sectionUpdates = z.record(z.string(), z.object({ stale: z.boolean(), status: z.string() }));
+const sectionUpdates = z.record(z.string(), z.object({ stale: z.boolean(), status: z.string(), query_id: z.string().optional() }));
 const developmentApproval = z.object({
   path: z.literal('preliminary_apply'), preview_intent: z.looseObject({ path: z.literal('preliminary') }),
   event_version: z.number().int().nonnegative(), scope: z.string(), candidate_hash: hash,

@@ -142,7 +142,7 @@ function DemoWorkspace() {
           onSendMessage={handleSendMessage}
           onDemoAction={handleDemoAction}
           onResetDemo={handleResetDemo}
-          onOpenArtifact={focusArtifact}
+          onOpenArtifact={artifactId => focusArtifact(artifactId as AxArtifactId)}
           onOpenWorkspace={() => focusArtifact('profile')}
           onOpenDemo={() => navigateAxReview(startDemoAxReview())}
         />

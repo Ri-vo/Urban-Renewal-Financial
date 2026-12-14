@@ -430,7 +430,7 @@
   gap: 16px;
   padding: 12px 28px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
 }
 
 .peak-app .ax-context-left {
@@ -599,39 +599,30 @@
 .peak-app .ax-progress-list {
   list-style: none;
   margin: 0;
-  padding: 8px 12px;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .peak-app .ax-progress-list li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 12px;
 }
 
 .peak-app .ax-progress-mark {
-  width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--track);
+  flex: 0 0 16px;
+  color: #b45353;
+  font-size: 18px;
+  line-height: 16px;
+  text-align: center;
 }
 
-.peak-app .ax-progress-list li.is-done .ax-progress-mark {
-  background: var(--accent);
-  color: #FFFFFF;
-}
-
-.peak-app .ax-progress-list li.is-blocked .ax-progress-mark {
-  background: var(--warning-bg);
-  color: var(--warning);
+.peak-app .ax-progress-list small {
+  display: block;
+  margin-top: 3px;
 }
 
 .peak-app .ax-partial-box {
@@ -1157,4 +1148,58 @@
 .peak-app .ax-ws-controls .ax-ws-icon-btn:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+
+/* Keep the loading label and composer stationary while the dots cycle. */
+.peak-app .ax-review-loading-dots { display: inline-flex; }
+.peak-app .ax-review-loading-dots > span { animation: ax-review-dot 1.2s infinite; }
+.peak-app .ax-review-loading-dots > span:nth-child(2) { animation-delay: 0.2s; }
+.peak-app .ax-review-loading-dots > span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ax-review-dot {
+  0%, 75%, 100% { opacity: 0.15; }
+  25%, 50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peak-app .ax-review-loading-dots > span { animation: none; opacity: 1; }
+}
+
+/* Keep primary contract/risk tables readable within the split report pane. */
+.peak-app .ax-fit-table .cv-table.ax-compact-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.peak-app .ax-fit-table .cv-table.ax-compact-table :is(th, td) {
+  padding: 8px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  vertical-align: top;
+}
+.peak-app .ax-summary-boundary {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+/* Home only: explicit paint order keeps the canvas above the base and below content. */
+.peak-workspace[data-workspace-route="home"] {
+  isolation: isolate;
+}
+.peak-workspace[data-workspace-route="home"] > .peak-ambient-background {
+  position: fixed;
+  inset: var(--peak-nav-height, 60px) 0 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 160px at var(--ambient-x, -200px) var(--ambient-y, -200px), rgba(222, 111, 43, .45), transparent);
+  transition: opacity 300ms ease;
+}
+.peak-workspace[data-workspace-route="home"] > .peak-main {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce) {
+  .peak-ambient-background { display: none; }
 }

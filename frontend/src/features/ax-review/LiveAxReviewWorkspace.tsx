@@ -50,7 +50,7 @@ function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: 
       {[table.display_status, table.display_reason].filter(Boolean).join(' · ')}
     </p>}
     {table.note && <p className="cv-small">{table.note}</p>}
-    {table.rows.length > 0 && columns.length > 0 ? <div className="ax-live-table ax-table-wrap">
+    {table.rows.length > 0 && columns.length > 0 ? <div className={'ax-live-table ax-table-wrap' + (compact && ['risk_sensitivity', 'risk_reverse', 'risk_followups', 'contract_benchmark_cohort', 'contract_cost_cases', 'contract_history'].includes(table.id) ? ' ax-fit-table' : '')}>
       <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '')}>
         <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
@@ -225,6 +225,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const state = useSyncExternalStore(subscribeAxReview, () => liveAxReview(id));
   const [mode, setMode] = useState<AxWorkspaceMode>('split');
   const [highlight, setHighlight] = useState<string>();
+  const [focusSequence, setFocusSequence] = useState(0);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const scroll = useRef<HTMLDivElement>(null);
 
@@ -266,7 +267,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       top: target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16,
       behavior: 'smooth',
     });
-  }, [highlight, mode]);
+  }, [highlight, mode, focusSequence]);
 
   if (!state) return <section className="ax-review-shell ax-empty-shell" data-workspace-page="ax-review">
     <div className="card peak-empty"><h1 tabIndex={-1}>검토 세션을 찾을 수 없습니다</h1>
@@ -279,6 +280,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     setMode(current => current === 'closed' ? 'split' : current);
     setCollapsed(current => ({ ...current, [section]: false }));
     setHighlight(section);
+    setFocusSequence(value => value + 1);
   }
 
   function sectionCharts(section: AxReport['sections'][number]) {
@@ -296,6 +298,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       {integrated && sectionStale('economics') && charts.some(chart => chart.table_id === 'current_economics') &&
         <p className="cv-small">현금흐름 재확인 필요</p>}
       {charts.map(chart => <AxReportChart chart={chart} key={chart.id} />)}
+      {integrated && cashFlowHere && !hasCashFlow && !charts.some(chart => chart.table_id === 'current_economics' && chart.points.some(point => numeric(point.y) !== undefined)) &&
+        <div className="ax-inset-box"><h4>월별 현금흐름</h4><p className="cv-small">미산정 · 사업 일정과 월별 수입·지출 정보 확인 필요</p></div>}
       {cashFlowHere && hasCashFlow && <div className="ax-cashflow-embed">
         {integrated && sectionStale('economics') && <p className="cv-small">현금흐름 재확인 필요</p>}
         <CashFlowChart periods={baseline.data} label={state?.appliedContext ? '적용한 대안의 현재 조건' : '기준안'}
@@ -325,7 +329,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     </header>
     {state.problem && <p className="cv-small" role="status">{state.problem}</p>}
     <div className="ax-layout" data-mode={layout}>
-      <AxConversationPane state={state} workspaceMode={layout} activeArtifact={null}
+      <AxConversationPane state={state} workspaceMode={layout} activeArtifact={highlight ?? null}
+        availableArtifactIds={[...(report?.sections.map(section => section.id) ?? []), ...standalone.filter(item => !selected || !item.prior).map(item => item.id)]}
         onSendMessage={message => void executeAxTurn(id, message, question?.query_id)}
         busy={state.busy} inputBlocked={state.stale || (!state.loadTarget && state.globalMode !== 'discover')}
         discovery={state.globalMode === 'discover'}
@@ -352,11 +357,12 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
             const isSummary = integrated && section.id === 'summary';
             const isStale = state.stale || updates?.[section.id]?.stale || (isSummary && (reportHasStale || !!integratedInterpretation?.stale));
             return <ArtifactBlock key={section.id} id={section.id} title={isSummary ? '검토 요약 및 후속 확인' : section.title}
-              badge={isStale ? '이전 결과 · 재확인 필요' : (isSummary && integratedInterpretation ? 'AI' : undefined)}
+              badge={isStale ? '이전 결과 · 재확인 필요' : (isSummary && integratedInterpretation && !integratedInterpretation.stale ? '✦ AI' : undefined)}
               badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
               onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
               {integrated ? <IntegratedReportSection report={report} section={section} stale={sectionStale}
                 interpretation={isSummary ? integratedInterpretation : undefined} onFocusSection={focus}
+                reportChanges={!state.stale ? state.reportChanges : undefined}
                 renderTable={(table, compact) => <ReportTable table={table} compact={compact} />}>
                 {sectionCharts(section)}
               </IntegratedReportSection> : <>

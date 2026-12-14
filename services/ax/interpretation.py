@@ -59,7 +59,7 @@ PROMPT = """당신은 건설사 도시정비 수주 영업 담당자를 위한 �
 해석 원칙:
 1. 수치를 불필요하게 반복 나열하지 말고 의미와 관계를 중심으로 설명하세요. 수치를 인용할 때는 입력에 표기된 값과 단위를 그대로 유지하고, 기준안(baseline)·대안(alternative)·증감(delta)을 혼동하지 마세요.
 2. 수치를 새로 계산하거나 누락 값을 추정하지 말고, 외부 사실이나 시세 전망을 추가하지 마세요.
-3. 현행 기준안(current_session)과 미채택 대안·시나리오·역산 후보(unadopted_*, sensitivity/reverse, economic_search, exception_alternative)를 명확히 구분하세요.
+3. 현행 기준안(current_session), 보고서 전용 예상 기준안(expected_report), 조건 변경 대안·시나리오·역산 후보(unadopted_*, sensitivity/reverse, economic_search, exception_alternative)를 구분하세요. 예상 기준안 수치는 필요한 곳에서 '(예상)'으로 간단히 표시하고 반복 설명하지 마세요.
 4. 참고 벤치마크·지역 시세(reference_only, reference_not_adopted, regional_reference_only)는 확정 분양가·도급비가 아니며 표본 범위·면적·부가세 기준 대조가 필요함을 구분하세요.
 5. 유효한 0원(status="supported")과 미산정·자료 부족(null/unavailable/blocked)을 구분하세요.
 6. 부분 사업성 지표(scoped_margin_* 등)는 토지비·간접비·제세공과금이 제외된 값이며 전체 사업이익이나 개별 조합원 확정 분담금이 아닙니다.

@@ -179,13 +179,19 @@ export function ParcelMap({ active, sourceVersion, siteIds, onSite, onProject, p
   useEffect(() => {
     if (selectionResetKey === undefined || selectionResetKey === lastSelectionResetKey.current) return;
     lastSelectionResetKey.current = selectionResetKey;
+    request.invalidate();
+    setCandidates([]);
+    setPagination(undefined);
+    setSearching(false);
+    setSearchParcelsAt([]);
+    setMessage('');
     setSelected({});
     setDetails({});
     setStale(new Set());
     for (const controller of detailControllers.current.values()) controller.abort();
     detailControllers.current.clear();
     detailRequests.current.clear();
-  }, [selectionResetKey]);
+  }, [selectionResetKey, request]);
 
   useEffect(() => {
     if (!active) return;

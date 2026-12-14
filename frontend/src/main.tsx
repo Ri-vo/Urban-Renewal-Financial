@@ -989,8 +989,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                     <SpatialAnalysisPanel
                       key={spatialSelection}
                       selection={spatialSelection}
-                      initialSummary={spatialSummary.summary}
-                      onSummary={spatialSummary.updateSummary}
+                      state={spatialSummary}
                     />
                   )}
                 </details>

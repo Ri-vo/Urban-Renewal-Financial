@@ -43,13 +43,47 @@ export function useSpatialSummary(selection: string, enabled: boolean) {
   const attempted = useRef('');
   const controllerRef = useRef<AbortController | null>(null);
 
+  const runFetch = useCallback((targetSelection: string) => {
+    const pnus = targetSelection.split(',').filter(Boolean);
+    if (!pnus.length || pnus.length > 1000) return Promise.resolve();
+    controllerRef.current?.abort();
+    attempted.current = targetSelection;
+    const id = ++sequence.current;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    setState(prev =>
+      prev.selection === targetSelection
+        ? { ...prev, status: 'loading' }
+        : { selection: targetSelection, summary: null, area: undefined, status: 'loading' },
+    );
+
+    return fetchSpatialSummary(targetSelection, controller.signal)
+      .then(value => {
+        if (id !== sequence.current || controller.signal.aborted) return;
+        const area = parcelAreaFromSummary(value, targetSelection) ?? undefined;
+        setState({ selection: targetSelection, summary: value, area, status: 'ready' });
+      })
+      .catch(() => {
+        if (id !== sequence.current || controller.signal.aborted) return;
+        setState(prev =>
+          prev.selection === targetSelection
+            ? { ...prev, status: 'error' }
+            : { selection: targetSelection, summary: null, area: undefined, status: 'error' },
+        );
+      });
+  }, []);
+
   useEffect(() => {
     if (!selection) {
       sequence.current++;
       attempted.current = '';
       controllerRef.current?.abort();
       controllerRef.current = null;
-      setState(prev => prev.selection === '' && prev.status === 'idle' ? prev : { selection: '', summary: null, area: undefined, status: 'idle' });
+      setState(prev =>
+        prev.selection === '' && prev.status === 'idle'
+          ? prev
+          : { selection: '', summary: null, area: undefined, status: 'idle' },
+      );
       return;
     }
     if (attempted.current && attempted.current !== selection) {
@@ -59,27 +93,9 @@ export function useSpatialSummary(selection: string, enabled: boolean) {
       controllerRef.current = null;
       setState({ selection, summary: null, area: undefined, status: 'idle' });
     }
-    if (!enabled) return;
-    const pnus = selection.split(',').filter(Boolean);
-    if (!pnus.length || pnus.length > 1000 || attempted.current === selection) return;
-
-    attempted.current = selection;
-    const id = ++sequence.current;
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    setState({ selection, summary: null, area: undefined, status: 'loading' });
-
-    void fetchSpatialSummary(selection, controller.signal)
-      .then(value => {
-        if (id !== sequence.current || controller.signal.aborted) return;
-        const area = parcelAreaFromSummary(value, selection) ?? undefined;
-        setState({ selection, summary: value, area, status: 'ready' });
-      })
-      .catch(() => {
-        if (id !== sequence.current || controller.signal.aborted) return;
-        setState({ selection, summary: null, area: undefined, status: 'error' });
-      });
-  }, [selection, enabled]);
+    if (!enabled || attempted.current === selection) return;
+    void runFetch(selection);
+  }, [selection, enabled, runFetch]);
 
   useEffect(() => () => {
     sequence.current++;
@@ -87,68 +103,39 @@ export function useSpatialSummary(selection: string, enabled: boolean) {
     controllerRef.current = null;
   }, []);
 
-  const updateSummary = useCallback((value: SpatialSummary | null, targetSelection: string) => {
-    if (!targetSelection || targetSelection !== selection) return;
-    sequence.current++;
-    controllerRef.current?.abort();
-    controllerRef.current = null;
-    attempted.current = targetSelection;
-    if (value === null) {
-      setState({ selection: targetSelection, summary: null, area: undefined, status: 'loading' });
-      return;
-    }
-    const area = parcelAreaFromSummary(value, targetSelection) ?? undefined;
-    setState({ selection: targetSelection, summary: value, area, status: 'ready' });
-  }, [selection]);
+  const refresh = useCallback(() => {
+    if (!selection) return Promise.resolve();
+    return runFetch(selection);
+  }, [selection, runFetch]);
 
   const current = state.selection === selection;
   return {
     summary: current ? state.summary : null,
     area: current ? state.area : undefined,
     status: current ? state.status : 'idle' as const,
-    updateSummary,
+    refresh,
   };
 }
 
-export function SpatialAnalysisPanel({ selection, initialSummary, onArea, onSummary }: {
+export type SpatialSummaryState = ReturnType<typeof useSpatialSummary>;
+
+export function SpatialAnalysisPanel({ selection, state }: {
   selection: string;
-  initialSummary?: SpatialSummary | null;
-  onArea?: (area: ParcelAreaReference | null, selection: string) => void;
-  onSummary?: (summary: SpatialSummary | null, selection: string) => void;
+  state?: SpatialSummaryState;
 }) {
-  const [summary, setSummary] = useState<SpatialSummary | null>(initialSummary ?? null);
-  const [message, setMessage] = useState('');
-  const sequence = useRef(0);
-  useEffect(() => {
-    setSummary(initialSummary ?? null);
-    setMessage('');
-    return () => { sequence.current++; };
-  }, [selection]);
-  useEffect(() => {
-    if (initialSummary !== undefined) setSummary(initialSummary);
-  }, [initialSummary]);
-  async function load() {
-    const id = ++sequence.current;
-    onArea?.(null, selection);
-    onSummary?.(null, selection);
-    setMessage('공간 집계 조회 중');
-    try {
-      const value = await fetchSpatialSummary(selection);
-      if (id === sequence.current) {
-        setSummary(value);
-        onSummary?.(value, selection);
-        onArea?.(parcelAreaFromSummary(value, selection), selection);
-        setMessage('');
-      }
-    } catch {
-      if (id === sequence.current) setMessage('공간 집계를 사용할 수 없습니다. 선택은 유지됩니다.');
-    }
-  }
+  const local = useSpatialSummary(state ? '' : selection, false);
+  const active = state ?? local;
   if (!selection) return null;
   const count = selection.split(',').length;
+  const message = active.status === 'loading'
+    ? '공간 집계 조회 중'
+    : active.status === 'error'
+      ? '공간 집계를 사용할 수 없습니다. 선택은 유지됩니다.'
+      : '';
+  const summary = active.summary;
   return <section aria-label="선택 필지 공간 분석" className="cv-panel cv-parcel-analysis">
     <p>Atlas에서 선택한 필지 {count}건 · 사업지 공식 범위와 별도</p>
-    <button type="button" className="peak-button" disabled={count > 1000} onClick={() => void load()}>공간 집계 조회</button>
+    <button type="button" className="peak-button" disabled={count > 1000} onClick={() => void active.refresh()}>공간 집계 조회</button>
     {message && <p role="status">{message}</p>}
     {summary && <div>
       <p>집계된 필지 {summary.parcel_count}건 · 면적 {format(summary.parcel_area_m2)} m² · 미조회 {summary.missing_pnus.length}건</p>

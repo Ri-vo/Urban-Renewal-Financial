@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as nodeModule from 'node:module';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { LatestRequest } from '../src/api';
 import type { Session } from '../src/contracts';
 import {
   SpatialAnalysisPanel,
@@ -200,8 +201,7 @@ test('C1: useSpatialSummary retrieves spatial summary without opening modal, ded
     return modalOpen ? (
       <SpatialAnalysisPanel
         selection={selection}
-        initialSummary={hook.summary}
-        onSummary={hook.updateSummary}
+        state={hook}
       />
     ) : null;
   }
@@ -297,6 +297,118 @@ test('C1: unavailable spatial-summary endpoint degrades gracefully without throw
   } finally {
     globalThis.fetch = oldFetch;
   }
+});
+
+test('F1: manual refresh preserves existing valid summary on failure and modal closure during retrieval does not interrupt or leave loading stuck', async () => {
+  const oldFetch = globalThis.fetch;
+  const resolvers: Array<{ resolve: (res: Response) => void; reject: (err: unknown) => void; signal?: AbortSignal }> = [];
+  globalThis.fetch = ((_input, init) =>
+    new Promise<Response>((resolve, reject) => {
+      resolvers.push({ resolve, reject, signal: init?.signal ?? undefined });
+    })) as typeof fetch;
+
+  let latest: ReturnType<typeof useSpatialSummary> | undefined;
+  function Harness({ selection, modalOpen }: { selection: string; modalOpen: boolean }) {
+    const hook = useSpatialSummary(selection, true);
+    latest = hook;
+    return modalOpen ? <SpatialAnalysisPanel selection={selection} state={hook} /> : null;
+  }
+
+  let renderer!: ReactTestRenderer;
+  const selA = '1111010100100010000';
+  const selB = '1111010100100020000';
+  try {
+    // 1. Initial automatic retrieval succeeds.
+    await act(async () => {
+      renderer = create(<Harness selection={selA} modalOpen={true} />);
+    });
+    assert.equal(resolvers.length, 1);
+    await act(async () => {
+      resolvers[0].resolve(new Response(JSON.stringify(makeSummary(2400))));
+      await Promise.resolve();
+    });
+    assert.equal(latest?.status, 'ready');
+    assert.equal(latest?.area?.area, 2400);
+
+    // 2. Manual refresh from panel fails (503): valid summary & area are preserved, and status settles to 'error' (never stuck in 'loading').
+    const refreshBtn = renderer.root.findByType('button');
+    await act(async () => {
+      void refreshBtn.props.onClick();
+    });
+    assert.equal(resolvers.length, 2);
+    assert.equal(latest?.status, 'loading');
+    assert.equal(latest?.area?.area, 2400);
+
+    await act(async () => {
+      resolvers[1].resolve(new Response('unavailable', { status: 503 }));
+      await Promise.resolve();
+    });
+    assert.equal(latest?.status, 'error');
+    assert.equal(latest?.area?.area, 2400);
+    assert.equal(latest?.summary?.parcel_area_m2, 2400);
+
+    // 3. Trigger manual refresh, then IMMEDIATELY close modal while request is in flight:
+    // closing modal must NOT abort or invalidate; response still updates shared state to 'ready'.
+    await act(async () => {
+      void renderer.root.findByType('button').props.onClick();
+    });
+    assert.equal(resolvers.length, 3);
+    assert.equal(latest?.status, 'loading');
+
+    await act(async () => {
+      renderer.update(<Harness selection={selA} modalOpen={false} />);
+    });
+    assert.equal(resolvers[2].signal?.aborted, false);
+
+    await act(async () => {
+      resolvers[2].resolve(new Response(JSON.stringify(makeSummary(2600))));
+      await Promise.resolve();
+    });
+    assert.equal(latest?.status, 'ready');
+    assert.equal(latest?.area?.area, 2600);
+
+    // 4. Changing selection immediately invalidates previous evidence and aborts any superseded request.
+    await act(async () => {
+      renderer.update(<Harness selection={selB} modalOpen={false} />);
+    });
+    assert.equal(latest?.summary, null);
+    assert.equal(latest?.area, undefined);
+    assert.equal(resolvers.length, 4);
+
+    await act(async () => {
+      renderer.unmount();
+    });
+  } finally {
+    globalThis.fetch = oldFetch;
+  }
+});
+
+test('F2: LatestRequest invalidation during project transition discards delayed search responses', async () => {
+  const req = new LatestRequest();
+  let resolveSearch!: (val: string) => void;
+  let published: string | undefined;
+  let aborted = false;
+
+  const pending = req.run<string>(
+    signal =>
+      new Promise<string>(resolve => {
+        signal.addEventListener('abort', () => {
+          aborted = true;
+        });
+        resolveSearch = resolve;
+      }),
+    outcome => {
+      if ('value' in outcome) published = outcome.value;
+    },
+  );
+
+  // Project transition invalidates pending search before delayed response arrives.
+  req.invalidate();
+  assert.equal(aborted, true);
+
+  resolveSearch('1111010100100010000');
+  await pending;
+  assert.equal(published, undefined);
 });
 
 test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea in default FAR mode, preserves parcel provenance, and never overwrites verified or user values', async () => {

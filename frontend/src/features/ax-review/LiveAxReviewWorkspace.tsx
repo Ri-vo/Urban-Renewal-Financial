@@ -136,7 +136,7 @@ export function combineAxSelections(full: AxReport, selections: AxReport[]): AxR
 export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const { navigate } = useWorkspace();
   const state = useSyncExternalStore(subscribeAxReview, () => liveAxReview(id));
-  const [mode, setMode] = useState<AxWorkspaceMode>('closed');
+  const [mode, setMode] = useState<AxWorkspaceMode>('split');
   const [highlight, setHighlight] = useState<string>();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [copyStatus, setCopyStatus] = useState('');

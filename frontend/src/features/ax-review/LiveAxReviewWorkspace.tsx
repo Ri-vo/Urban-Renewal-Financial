@@ -119,7 +119,7 @@ function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: 
         </tr>)}</tbody>
       </table>
     </div> : <p className="cv-small">{table.rows.length ? '표시할 수 있는 항목이 없습니다.' : '현재 조회 결과가 없습니다.'}</p>}
-    {(table.note || commonScope) && <p className="cv-small ax-table-note">{[commonScope && !table.title.includes('예상') ? '예상 사업안 기준' : undefined, table.note].filter(Boolean).join(' · ')}</p>}
+    {(table.note || (commonScope && !table.title.includes('예상'))) && <p className="cv-small ax-table-note">{[commonScope && !table.title.includes('예상') ? '예상 사업안 기준' : undefined, table.note].filter(Boolean).join(' · ')}</p>}
   </div>;
 }
 

@@ -104,7 +104,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
       <div className="peak-nl-hero-head">
         <p className="peak-nl-eyebrow">정비사업 검토 워크스페이스</p>
         <h1 id="nl-home-heading" ref={headingRef} tabIndex={-1}>오늘은 어떤 사업을 검토할까요?</h1>
-        <p className="peak-nl-desc">사업지를 선택하거나 필요한 검토를 자연어로 요청하세요.</p>
+        <p className="peak-nl-desc">사업지를 선택하거나 필요한 검토를 요청하세요.</p>
       </div>
 
       <form className="peak-nl-composer" onSubmit={e => { e.preventDefault(); submitReview(); }}>

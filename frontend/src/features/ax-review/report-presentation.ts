@@ -39,6 +39,8 @@ export function displayNumber(value: unknown, unit: unknown, field?: unknown): s
 export const cellUnits: Record<string, string> = {
   price_krw: 'KRW', exclusive_m2: 'm2', total_gfa_m2: 'm2', rate_percent: 'annual_percent',
   public_sale_units: 'units', sample_n: 'count', old_count: 'count', new_count: 'count',
+  area_min_m2: 'm2', area_max_exclusive_m2: 'm2', old_median_krw: 'KRW', new_median_krw: 'KRW',
+  median_difference_krw: 'KRW', median_difference_pct: 'percent',
   adj_2026_10_krw_m2: 'KRW/m2', base_months_p50: 'month',
 };
 

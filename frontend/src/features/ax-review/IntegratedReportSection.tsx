@@ -3,7 +3,7 @@ import { displayNumber, indicator, numeric, reviewSummary } from './report-prese
 import type { AxReport, AxTable } from './live-contract';
 
 const primaryLimits: Record<string, number> = {
-  market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
+  market_age_area: 5, market_area_supply: 5, market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
   legal_constraints: 3, legal_evidence: 3, bilateral_economics: 6, association_burden: 3,
   risk_sensitivity: 5, risk_reverse: 3,
 };
@@ -55,12 +55,15 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
   const summary = reviewSummary(report);
   const summaryStale = report.sections.some(item => stale(item.id));
   const tables = report.tables.filter(item => section.table_ids.includes(item.id));
-  const visible = tables.filter(item => primaryLimits[item.id] && item.rows.length &&
+  const primaryRows = (item: AxTable) => item.id === 'market_age_area'
+    ? item.rows.filter(row => numeric(row.old_median_krw) !== undefined || numeric(row.new_median_krw) !== undefined)
+    : item.rows;
+  const visible = tables.filter(item => primaryLimits[item.id] && primaryRows(item).length &&
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
   const details = tables.filter(item => item.rows.length && (
-    !visible.includes(item) || item.rows.length > primaryLimits[item.id] ||
+    !visible.includes(item) || item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
   ));
   const primaryIds: Record<string, string[]> = {
@@ -78,22 +81,22 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
     'mathematical_far_percent', 'bcr_percent'];
   const period = Array.isArray(market?.period) ? market.period.join(' ~ ') : undefined;
   const macro = table('macro_reference');
-  const pfObservations = rows('pf_rates').flatMap(row => {
+  const pfObservations = rows('pf_rates').map(row => {
     const item = row.observation as Record<string, unknown> | undefined;
-    if (item?.unit !== 'percent' || numeric(item.value) === undefined) return [];
-    return [{ display_label: '공시 PF 금리 후보', value: item.value, unit: 'annual_percent',
+    const value = item?.unit === 'percent' && !row.conflicting ? numeric(item.value) : undefined;
+    return { ...row, display_label: '공시 PF 금리 후보', value, unit: 'annual_percent',
       status: 'reference_only', display_status: row.conflicting ? '상충 자료' : row.superseded ? '정정 공시 확인 필요' : '참고',
-      reference_date: item.as_of_date,
-      source_url: row.disclosure_url }];
+      reference_date: item?.as_of_date, source_url: row.disclosure_url,
+      original_evidence: JSON.stringify(row) };
   });
-  const pfReferences = pfObservations.filter(row => row.display_status === '참고');
+  const pfReferences = pfObservations.filter(row => row.display_status === '참고' && row.value !== undefined);
   const pfColumns = [{ key: 'value', label: '금리' }, { key: 'reference_date', label: '기준일' },
     { key: 'display_status', label: '확인 상태' }, { key: 'source_url', label: '출처' }];
   return <>
     {section.id === 'profile' && <>
       <FactGrid items={[
         profile('사업명', 'project_name', 'name', '구역명칭'), profile('소재지', 'address', '위치', '소재지'),
-        profile('사업 유형', 'project_type', '사업유형'), profile('추진 단계', 'project_stage', 'stage', '추진단계'),
+        profile('사업 유형', 'project_type', '사업유형'), profile('추진 단계', 'project_stage', 'stage', '추진단계', '현 사업추진단계'),
         staleItem(indicator('법정 대지면적', current('legal_site_area_m2'), true), 'development'),
         staleItem(indicator('총연면적', current('total_gfa_m2'), true), 'development'),
         profile('자료 기준일', 'reference_date'), profile('시군구', 'district', '시군구'),
@@ -155,19 +158,20 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
         ? <ReviewSummary findings={summary.findings} checks={summary.checks} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
     {visible.map(item => <div key={item.id}>{renderTable({
-      ...item, rows: item.rows.slice(0, primaryLimits[item.id]),
+      ...item, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
       display_columns: item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
-    }, true)}{item.rows.length > primaryLimits[item.id] && <p className="cv-small">
-      반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {primaryLimits[item.id]}건
+    }, true)}{item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+      반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}
     {notices.length > 0 && <p className="cv-small">{notices.map(item =>
       [item.title, item.display_reason ?? item.display_status ?? '미확인'].join(' · ')).join(' / ')}</p>}
     {children}
     {details.length > 0 && <details>
       <summary>{population ? '전체 사례 보기 (' + (population.sample_count ?? population.rows.length).toLocaleString('ko-KR') + '건) · 상세 근거' : '상세 근거'}</summary>
-      {details.map(item => <div key={item.id}>{renderTable(item.id === 'pf_rates' && pfReferences.length ? {
-        ...item, rows: pfReferences,
-        display_columns: pfColumns,
+      {details.map(item => <div key={item.id}>{renderTable(item.id === 'pf_rates' ? {
+        ...item, rows: pfObservations,
+        display_columns: [...pfColumns, ...(item.display_columns ?? []).filter(column => !pfColumns.some(pf => pf.key === column.key)),
+          { key: 'original_evidence', label: '원본 근거' }],
       } : item, true)}</div>)}
     </details>}
   </>;

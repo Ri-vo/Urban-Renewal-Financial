@@ -1,4 +1,4 @@
-import { numeric } from './report-presentation';
+import { displayNumber, numeric } from './report-presentation';
 import type { AxChart } from './live-contract';
 
 const labels: Record<string, string> = {
@@ -38,21 +38,25 @@ export function AxReportChart({ chart }: { chart: AxChart }) {
     min === max ? (start + end) / 2 : start + (value - min) / (max - min) * (end - start);
   const x = (value: number) => scale(value, xMin, xMax, plot.left, plot.right);
   const y = (value: number) => scale(value, yMin, yMax, plot.bottom, plot.top);
-  const xTick = (value: number) => date ? new Date(value).toISOString().slice(0, calendarMonth ? 7 : 10) : chartValue(value);
+  const yUnit = chart.y_unit === 'KRW' && Math.max(Math.abs(yMin), Math.abs(yMax)) >= 1e8 ? 'KRW_100M' : chart.y_unit;
+  const yLabel = yUnit === 'KRW_100M' ? '억 원' : yUnit === 'KRW' ? '금액' : unitLabel(yUnit);
+  const yTick = (value: number | string) => displayNumber(value, yUnit, chart.table_id === 'market_transactions' ? 'price_krw' : undefined) ?? chartValue(value);
+  const xTick = (value: number) => date ? new Date(value).toISOString().slice(0, calendarMonth ? 7 : 10)
+    : chart.x_unit === 'm2' ? displayNumber(value, 'm2', 'exclusive_m2') ?? chartValue(value) : chartValue(value);
   return <figure className="cv-surface cv-chart pf-balance-chart">
     <div className="cv-chart-head"><figcaption className="cv-h2">{chart.title}</figcaption>
-      <span className="pf-chart-unit">{calendarMonth ? '산정 월' : unitLabel(chart.x_unit)} / {unitLabel(chart.y_unit)}</span></div>
+      <span className="pf-chart-unit">{calendarMonth ? '산정 월' : unitLabel(chart.x_unit)} / {yLabel}</span></div>
     <svg viewBox="0 0 760 208" className="pf-line-chart" role="img" aria-label={chart.title}>
       {ticks(yMin, yMax).map(value => <g key={value}>
         <line x1={plot.left} x2={plot.right} y1={y(value)} y2={y(value)} stroke="#deddd6" />
-        <text x={plot.left - 9} y={y(value) + 4} textAnchor="end">{chartValue(value)}</text>
+        <text x={plot.left - 9} y={y(value) + 4} textAnchor="end">{yTick(value)}</text>
       </g>)}
       {ticks(xMin, xMax).map(value => <text key={value} x={x(value)} y={plot.bottom + 23}
         textAnchor="middle">{xTick(value)}</text>)}
       {chart.kind === 'line' && <polyline points={points.map(row => [x(row.x), y(row.y)].join(',')).join(' ')}
         stroke="#a84d1d" strokeWidth="2" vectorEffect="non-scaling-stroke" fill="none" />}
       {points.map((row, i) => <circle key={i} cx={x(row.x)} cy={y(row.y)} r={chart.kind === 'scatter' ? 3.5 : 2.5}
-        fill="#a84d1d"><title>{[row.point.x, chartValue(row.point.y) + ' ' + unitLabel(chart.y_unit)].join(' · ')}</title></circle>)}
+        fill="#a84d1d"><title>{[xTick(row.x), yTick(row.point.y)].join(' · ')}</title></circle>)}
     </svg>
     {chartScope(chart) && <p className="pf-chart-note">{chartScope(chart)}</p>}
   </figure>;

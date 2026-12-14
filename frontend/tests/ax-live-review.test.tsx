@@ -122,7 +122,7 @@ test('the structured cash-deficit series plots calendar months and returned valu
     kind: 'line', x_unit: 'month', y_unit: 'KRW', points: [{ x: '2027-04', y: '123456789' }],
   }} />);
   assert.match(html, /산정 월/);
-  assert.match(html, /2027-04 · 123456789 원/);
+  assert.match(html, /2027-04 · 1.2억 원/);
 });
 
 test('session Extension results keep the Standard report and accept an unbound blocked document', async () => {
@@ -261,7 +261,8 @@ test('integrated presentation preserves missing indicators, zero values and sour
       { id: 'market', title: '분양시장', table_ids: ['market_transactions'] },
     ],
     tables: [
-      { id: 'project_profile', title: '사업지', rows: [{ field: 'project_name', value: '검토 사업지' }] },
+      { id: 'project_profile', title: '사업지', rows: [{ field: 'project_name', value: '검토 사업지' },
+        { field: '현 사업추진단계', value: '7)착공' }] },
       { id: 'current_economics', title: '사업수지', rows: [
         { metric: 'maximum_cash_deficit', value: '0', unit: 'KRW', status: 'supported' },
       ] },
@@ -275,6 +276,7 @@ test('integrated presentation preserves missing indicators, zero values and sour
     report={report} section={section} stale={id => id === 'economics'}
     renderTable={table => <span>{table.rows.length}행</span>} />);
   assert.match(render(report.sections[0]), /검토 사업지/);
+  assert.match(render(report.sections[0]), /7\)착공/);
   assert.match(render(report.sections[0]), /0원/);
   assert.match(render(report.sections[0]), /미산정/);
   assert.match(render(report.sections[0]), /재확인 필요/);
@@ -285,4 +287,36 @@ test('integrated presentation preserves missing indicators, zero values and sour
   assert.match(market, /<details>.*8행/);
   assert.equal(indicator('표시', { value: 0, unit: 'KRW', status: 'not_applicable' }).value, '해당 없음');
   assert.equal(indicator('표시', { value: '3.25', unit: 'annual_percent', status: 'reference_only' }).value, '3.25% · 참고');
+});
+
+test('integrated presentation retains PF evidence and limits available area-price comparisons', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'market', title: '분양시장', table_ids: ['market_age_area', 'market_area_supply'] },
+      { id: 'financing', title: '외부 경제환경 및 PF', table_ids: ['pf_rates'] },
+    ], tables: [
+      { id: 'market_age_area', title: '면적별 가격', rows: [
+        { old_median_krw: null, new_median_krw: null },
+        ...Array.from({ length: 6 }, (_, i) => ({ old_median_krw: i + 100 })),
+      ] },
+      { id: 'market_area_supply', title: '면적별 공급', rows: [{ public_sale_units: 10 }] },
+      { id: 'pf_rates', title: 'PF 근거', rows: [
+        { observation: { unit: 'percent', value: '3.25' }, validation: { state: 'reference' } },
+        { conflicting: true, observation: { unit: 'percent', value: null, conflicting_value: '4.5' } },
+        { superseded: true, observation: { unit: 'percent', value: '5' } },
+      ] },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={() => false}
+    renderTable={table => <span>{table.id}:{table.rows.length}:{table.rows.map(row => row.display_status ?? '').join(',')}</span>} />);
+  const market = render(report.sections[0]);
+  assert.match(market, /market_age_area:5:/);
+  assert.match(market, /market_area_supply:1:/);
+  assert.match(market, /<details>.*market_age_area:7:/);
+  const pf = render(report.sections[1]);
+  assert.match(pf, /pf_rate_references:1:참고/);
+  assert.match(pf, /<details>.*pf_rates:3:참고,상충 자료,정정 공시 확인 필요/);
+  assert.match(renderToStaticMarkup(<IntegratedReportSection report={report} section={report.sections[1]} stale={() => false}
+    renderTable={table => <span>{table.rows.map(row => String(row.original_evidence ?? '')).join('')}</span>} />), /conflicting_value/);
 });

@@ -226,6 +226,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       return new Set(chart.points.filter(point => numeric(point.y) !== undefined).map(point => point.x)).size > 1;
     });
     return <>
+      {integrated && sectionStale('economics') && charts.some(chart => chart.table_id === 'current_economics') &&
+        <p className="cv-small">현금흐름 재확인 필요</p>}
       {charts.map(chart => <AxReportChart chart={chart} key={chart.id} />)}
       {cashFlowHere && hasCashFlow && <div className="ax-cashflow-embed">
         {integrated && sectionStale('economics') && <p className="cv-small">현금흐름 재확인 필요</p>}

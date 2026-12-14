@@ -114,8 +114,8 @@ export function createDemoWorkspace(): AxWorkspaceSnapshot {
       { label: 'VAT 및 금융비 포함 기준', value: '직접공사비 VAT 별도 · 금융비 제외', status: '범위 명시' },
     ],
     legalEvidence: {
-      statusLabel: '법적 판단 비활성',
-      notice: 'PEAK는 법규 적합 여부를 자동 판정하지 않습니다. 확인된 고시 사실과 미확인 항목을 구분해 표시합니다.',
+      statusLabel: '참고 정보',
+      notice: '제공된 법규·정비계획 정보는 검토 참고용이며, 법적 적합성을 보장하지 않습니다.',
       items: [
         { label: '정비구역 지정 고시', value: '고시 판본 확인 (시연 예시)', state: '확인', tone: 'brown' },
         { label: '용적률 완화·기부채납 기준', value: '조례 상한 수치 별도 확인 필요', state: '일부 확인', tone: 'neutral' },

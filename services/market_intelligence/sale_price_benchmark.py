@@ -475,6 +475,12 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
     if record.get('private_m2') != area_str:
         return 'finance_target_row_unverified'
     plan = request.get('plan') or {}
+    meta = request.get('sale_price_benchmarks') or {}
+    if (meta.get('benchmark_version') != BENCHMARK_VERSION
+            or meta.get('site_id') != plan.get('site_id')
+            or meta.get('scenario_id') != (request.get('scenario') or {}).get('scenario_id')
+            or meta.get('region') != extract_project_region(source)):
+        return 'market_evidence_changed'
     if bundle is None:
         bundle = load_evidence_bundle(source, plan)
     src_cls = record.get('source_classification')
@@ -487,8 +493,12 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
     area = _pos_dec(area_str)
     if _is_benchmark_stale(record, source, bundle, area, plan.get('reference_date')):
         return 'market_evidence_changed'
-    recomputed = _resolve_candidate(source, bundle, row_id, row.get('type_id'), area, plan.get('reference_date'), bool(record.get('uniform_across_floors')))
-    if recomputed['eligibility_status'] != 'eligible' or recomputed['resolved_price_krw'] != record.get('resolved_price_krw'):
+    uniform = sum(isinstance(r, dict) and r.get('type_id') == row.get('type_id')
+                  for r in (request['scenario'].get('price_rows') or [])) > 1
+    recomputed = _resolve_candidate(source, bundle, row_id, row.get('type_id'), area, plan.get('reference_date'), uniform)
+    canonical = {k: v for k, v in recomputed.items() if k != 'reference_observations'}
+    # Only restore an exact server-recomputed record, not merely an equal price.
+    if recomputed['eligibility_status'] != 'eligible' or canonical != record:
         return 'market_sample_changed'
     return None
 
@@ -646,14 +656,18 @@ def populate_sale_price_benchmarks(
         elif refresh_stale and rid in stored_rows and item and item.get('stale'):
             area = _pos_dec((products.get(row.get('type_id')) or {}).get('private_m2'))
             replacement = _resolve_candidate(source, bundle, rid, row.get('type_id'), area, ref_date, counts.get(row.get('type_id'), 0) > 1)
-            if replacement['eligibility_status'] == 'eligible' and _pos_int(replacement.get('resolved_price_krw')):
+            protected_official = stored_rows[rid].get('source_classification') == 'official_project_sale_notice'
+            if (replacement['eligibility_status'] == 'eligible'
+                    and _pos_int(replacement.get('resolved_price_krw'))
+                    and (not protected_official or replacement.get('value_kind') == 'observed')):
                 row['price_krw'] = replacement['resolved_price_krw']
                 stored_rows[rid] = {k: v for k, v in replacement.items() if k != 'reference_observations'}
                 changed = True
             else:
                 # Replacement unavailable: retain previous value explicitly marked stale (C2).
                 rec = dict(stored_rows[rid], stale=True, eligibility_status='stale_assumption',
-                           unavailability_reason=replacement.get('unavailability_reason'))
+                           unavailability_reason=('official_price_reverification_required'
+                                                  if protected_official else replacement.get('unavailability_reason')))
                 if rec != stored_rows[rid]:
                     stored_rows[rid] = rec
                     changed = True

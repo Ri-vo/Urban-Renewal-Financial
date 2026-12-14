@@ -102,29 +102,30 @@ export function WorkspaceShell({
   }, [page, managementProjectId, managementAtlasProjectId]);
   const ambientRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (page !== 'home' && page !== 'ax-review') return;
+    if (page !== 'home') return;
     const layer = ambientRef.current;
     const workspace = layer?.parentElement;
     if (!layer || !workspace) return;
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hide = () => { layer.style.opacity = '0'; };
     const move = (event: PointerEvent) => {
-      if (motion.matches || event.pointerType !== 'mouse' ||
+      if (motion.matches || event.pointerType === 'touch' ||
           !(event.target instanceof Element) ||
           event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
         hide();
         return;
       }
-      layer.style.setProperty('--ambient-x', event.clientX + 'px');
-      layer.style.setProperty('--ambient-y', event.clientY + 'px');
+      const bounds = layer.getBoundingClientRect();
+      layer.style.setProperty('--ambient-x', (event.clientX - bounds.left) + 'px');
+      layer.style.setProperty('--ambient-y', (event.clientY - bounds.top) + 'px');
       layer.style.opacity = '1';
     };
-    workspace.addEventListener('pointermove', move);
+    workspace.addEventListener('pointermove', move, true);
     workspace.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
     motion.addEventListener('change', hide);
     return () => {
-      workspace.removeEventListener('pointermove', move);
+      workspace.removeEventListener('pointermove', move, true);
       workspace.removeEventListener('pointerleave', hide);
       window.removeEventListener('blur', hide);
       motion.removeEventListener('change', hide);
@@ -166,7 +167,7 @@ export function WorkspaceShell({
       <a className="peak-skip" href={page === 'landing' ? '#landing-main' : '#workspace-main'}>본문으로 바로가기</a>
       {page === 'landing' && <Landing />}
       <div className="peak-workspace" data-workspace-route={page} hidden={page === 'landing'}>
-        {(page === 'home' || page === 'ax-review') && <div ref={ambientRef} className="peak-ambient-background" aria-hidden="true" />}
+        {page === 'home' && <div ref={ambientRef} className="peak-ambient-background" aria-hidden="true" />}
         <header className="peak-topbar">
           <a className="peak-logo" href="#/" aria-label="peak 소개로 이동"><img src="/design/peak-v04/peak-logo.png" alt="peak" width={99} height={28} /></a>
           <nav aria-label="peak 작업 흐름">

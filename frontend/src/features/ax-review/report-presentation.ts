@@ -127,9 +127,10 @@ export function indicator(label: string, row?: ReportRow, calculation = false) {
     status !== 'not_applicable' && status !== 'unsupported';
   const value = usable ? displayNumber(raw, row?.unit, row?.metric ?? row?.field) ?? String(raw) : missing;
   const source = humanSource(row?.source ?? row?.source_family ?? row?.source_ref);
-  const note = [row?.display_scope, source,
+  const note = [row?.display_scope === '현재 검토 조건(기준안)' ? undefined : row?.display_scope, source,
     row?.observation_date ?? row?.reference_date ?? row?.source_date,
-    displayNumber(row?.sample_n, 'count'), row?.display_reason, row?.display_definition].filter(part => typeof part === 'string' && part).join(' · ');
+    displayNumber(row?.sample_n, 'count'),
+    !usable && row?.display_reason === '상세 근거 및 산정 제한 확인 필요' ? undefined : row?.display_reason, row?.display_definition].filter(part => typeof part === 'string' && part).join(' · ');
   return { label, value: tag ? value + ' · ' + tag : value, note, badge: tag };
 }
 

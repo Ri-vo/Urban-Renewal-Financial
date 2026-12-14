@@ -112,10 +112,10 @@ export function AxWorkspacePane({
             subtitle={`${workspace.marketRange.areaName} · ${workspace.marketRange.sampleCount}`}
             badge="시장 비교" highlighted={highlightedArtifact === 'market'} collapsed={!!collapsed.market} onToggle={() => toggle('market')}>
             <MarketRange items={[
-              { kind: 'q1', label: '하단 (Q1)', value: workspace.marketRange.q1WonPerM2 },
+              { kind: 'q1', label: '하위 25%', value: workspace.marketRange.q1WonPerM2 },
               { kind: 'median', label: '참고 중앙값', value: workspace.marketRange.medianWonPerM2 },
               { kind: 'assumed', label: '현재 분양가 가정', value: workspace.marketRange.assumedWonPerM2 },
-              { kind: 'q3', label: '상단 (Q3)', value: workspace.marketRange.q3WonPerM2 },
+              { kind: 'q3', label: '하위 75%', value: workspace.marketRange.q3WonPerM2 },
             ]} />
             <div className="ax-table-wrap">
               <table className="cv-table ax-compact-table">
@@ -249,7 +249,7 @@ export function AxWorkspacePane({
 type Indicator = { label: string; value: string; note?: string; deltaTone?: string };
 
 export function FactGrid({ items }: { items: Indicator[] }) {
-  return <dl className="ax-fact-grid">{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
+  return <dl className={`ax-fact-grid${items.length === 2 ? ' ax-fact-grid-two' : ''}`}>{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
     <dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
   </div>)}</dl>;
 }

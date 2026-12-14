@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { DEMO_ACTIONS } from './demo-fixtures';
+import { DEMO_ACTIONS, integratedReviewPrompt } from './demo-fixtures';
 import type { AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
 
 interface Props {
@@ -88,6 +88,9 @@ export function AxConversationPane({
             activeArtifact={activeArtifact}
             availableArtifactIds={availableArtifactIds}
             onOpenArtifact={onOpenArtifact}
+            onPreReview={state.kind === 'live' && state.site && !discovery && !busy && !inputBlocked && !clarification && turn.id === state.turns[state.turns.length - 1]?.id && turn.boundaryNote?.includes('수주 사전검토')
+              ? () => { setDraft(integratedReviewPrompt(state.site?.name)); document.getElementById(inputId)?.focus(); }
+              : undefined}
           />
         ))}
       </div>
@@ -173,39 +176,58 @@ function ConversationTurnItem({
   activeArtifact,
   availableArtifactIds,
   onOpenArtifact,
+  onPreReview,
 }: {
   turn: AxConversationTurn;
   workspaceOpen: boolean;
   activeArtifact: string | null;
   availableArtifactIds?: readonly string[];
   onOpenArtifact: (artifactId: string) => void;
+  onPreReview?: () => void;
 }) {
   if (turn.role === 'user') {
     return (
       <article className="ax-turn is-user" aria-label="내 요청">
         <div className="ax-user-bubble">
           <p>{turn.text}</p>
-          <span className="ax-turn-who">나</span>
         </div>
       </article>
     );
   }
 
+  const blocked = turn.progress?.filter(step => step.status === 'blocked') ?? [];
+  const singleBlocked = blocked.length === 1 && turn.progress?.length === 1;
+  const genericFailure = /^(진행 불가|실행 실패|검토 결과 확인 필요) 상태입니다\.$/.test(turn.text);
+  const conciseFailure = singleBlocked && genericFailure && !!turn.boundaryNote;
+  const failureNote = turn.boundaryNote === '현재 사업지의 기준 입력 또는 계산 조건이 부족해 해당 검토를 실행하지 못했습니다. 수주 사전검토로 가용 자료와 누락 조건을 먼저 확인해 주세요.'
+    ? '현재 확보된 사업 정보 또는 계산 조건이 부족해 검토를 완료하지 못했습니다. 수주 사전검토를 통해 가용 자료와 필요한 조건을 확인할 수 있습니다.'
+    : turn.boundaryNote;
+
   return (
     <article className="ax-turn is-peak" aria-label="PEAK 응답">
-      <div className="ax-peak-label">PEAK</div>
-      <p className="ax-peak-text">{turn.text}</p>
+      <div className="ax-peak-label">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M10 1.5 12.3 7.7 18.5 10 12.3 12.3 10 18.5 7.7 12.3 1.5 10 7.7 7.7Z" fill="currentColor" />
+        </svg>
+        PEAK
+      </div>
+      <p className="ax-peak-text">
+        {singleBlocked && <span className="ax-progress-mark" aria-label="미완료">×</span>}
+        {conciseFailure ? failureNote : turn.text}
+      </p>
 
-      {turn.progress?.some(step => step.status === 'blocked') && (
+      {blocked.length > 0 && !singleBlocked && (
         <ul className="ax-progress-list" aria-label="미완료 검토">
-          {turn.progress.filter(step => step.status === 'blocked').map((step, index) => (
+          {blocked.map((step, index) => (
             <li key={index} className="is-blocked">
               <span className="ax-progress-mark" aria-hidden="true">×</span>
-              <span><strong>미완료</strong> · {step.label}{step.note && <small>{step.note}</small>}</span>
+              <span>{step.label}{step.note && <small>{step.note}</small>}</span>
             </li>
           ))}
         </ul>
       )}
+      {singleBlocked && blocked[0]?.note && !['진행 불가', '실행 실패', '결과 확인 필요'].includes(blocked[0].note) &&
+        <p className="cv-small ax-boundary-note">{blocked[0].note}</p>}
 
       {!!turn.partialItems?.length && (
         <div className="ax-inset-box ax-partial-box">
@@ -242,7 +264,8 @@ function ConversationTurnItem({
         );
       })}
 
-      {turn.boundaryNote && <p className="cv-small ax-boundary-note">{turn.boundaryNote}</p>}
+      {!conciseFailure && failureNote && <p className="cv-small ax-boundary-note">{failureNote}</p>}
+      {onPreReview && <div><button type="button" className="peak-button ax-chip-btn" onClick={onPreReview}>수주 사전검토 →</button></div>}
     </article>
   );
 }

@@ -41,7 +41,7 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
     rows.filter(other => other.type_id === row.type_id).length > 1;
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   if (state.kind === 'empty') {
-    return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
+    return <section className="cv-panel"><h4 style={{margin:"0 0 10px",fontSize:14,fontWeight:600}}>일반분양 주택형별 가격</h4>
       {state.canCreate
         ? <div role="status"><p>주택형은 있으나 가격 행이 아직 없습니다(정상 미입력). 행을 만든 뒤 가격을 입력하세요. 가격은 비어 있는 채로 만들어집니다.</p>
           <Button type="button" disabled={locked} onClick={async () => {
@@ -54,16 +54,16 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
           }}>주택형으로 가격 행 만들기</Button></div>
         : <div className="pf-housing-empty"><p role="status">등록된 일반분양 주택형이 없습니다.</p>{onOpenDevelopment && <button type="button" className="pf-inline-action" disabled={locked} onClick={onOpenDevelopment}>물량 편집 ↗</button>}</div>}
       {error && <p role="alert">{error}</p>}
-    </details>;
+    </section>;
   }
   if (state.kind === 'invalid') {
-    return <details className="cv-panel" open><summary>일반분양 주택형별 가격</summary>
+    return <section className="cv-panel"><h4 style={{margin:"0 0 10px",fontSize:14,fontWeight:600}}>일반분양 주택형별 가격</h4>
       <div role="alert"><p>가격 행의 형식이 올바르지 않습니다.</p>
         <ul>{state.problems.map(problem => <li key={problem}>{problem}</li>)}</ul>
         <p>저장된 값은 바꾸거나 지우지 않았습니다. 형식 오류가 있는 동안에는 이 화면에서 편집하지 않습니다. 현재 검토를 다시 불러오거나 물량 편집에서 주택형을 확인하세요.</p></div>
-    </details>;
+    </section>;
   }
-  return <details id="housing-prices" className="cv-panel" open={dirty || undefined}><summary>일반분양 주택형별 가격</summary>
+  return <section id="housing-prices" className="cv-panel"><h4 style={{margin:"0 0 10px",fontSize:14,fontWeight:600}}>일반분양 주택형별 가격</h4>
     <form onSubmit={async event => {
       event.preventDefault();
       if (!dirty || locked) return;
@@ -185,5 +185,5 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
         }}>시장 기준가 새로고침</Button>
       </>}
     </form>
-  </details>;
+  </section>;
 }

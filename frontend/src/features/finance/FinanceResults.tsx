@@ -273,7 +273,7 @@ export function FinanceCostDisclosure({ assumption, scenarios }: {
   if (!assumption || assumption.mode === 'monthly') return null;
   if (assumption.mode === 'unknown') return <p>{reasons.finance_cost_unknown}</p>;
   if (assumption.mode === 'excluded') return <p>{reasons.finance_cost_excluded}</p>;
-  if (assumption.mode === 'total') return assumption.total && <p>기간 전체 금융비용 가정 · 지급 이자와 금융 수수료 · 출처 {assumption.total.note}</p>;
+  if (assumption.mode === 'total') return null;
   return assumption.mode === 'range' && scenarios && <table>
     <caption>금융비용 범위 가정의 조건부 결과 · 지급 이자와 금융 수수료</caption>
     <thead><tr><th scope="col">적용 가정</th><th scope="col">금융비용</th><th scope="col">금융비용 후 부분 수지</th><th scope="col">가정 출처</th></tr></thead>

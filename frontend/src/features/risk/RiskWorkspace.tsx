@@ -7,6 +7,7 @@ import type { Session } from '../../contracts';
 import {
   baselineRiskValue,
   GRID_MAX_CELLS,
+  GRID_MAX_AXIS_POINTS,
   GRID_STEP_OPTIONS,
   priceRowOptions,
   resolveGridAxes,
@@ -295,6 +296,9 @@ export function RiskWorkspace({
   }, [currentKey]);
 
   const gridAxes = resolveGridAxes(saleRangePct, costRangePct, stepPct);
+  // Keep both slider scales fixed for the selected step. Capacity only limits
+  // the value of the axis being edited, never the other slider's position.
+  const sliderMaxRange = Math.min(Math.floor((GRID_MAX_AXIS_POINTS - 1) / 2), Math.floor(30 / gridAxes.step)) * gridAxes.step;
   const activeGridError = gridError?.key === analysisKey ? gridError : null;
   const activeGridAttempt = gridAttempt?.baselineKey === analysisKey ? gridAttempt : null;
   const pendingGrid = Boolean(
@@ -644,11 +648,15 @@ export function RiskWorkspace({
               type="range"
               aria-label="분양가 분석 범위 (%)"
               min={gridAxes.step}
-              max={gridAxes.saleMaxRange}
+              max={sliderMaxRange}
               step={gridAxes.step}
               value={gridAxes.saleRange}
               disabled={gridCalculating}
-              onChange={event => setSaleRangePct(Math.min(gridAxes.saleMaxRange, Number(event.target.value)))}
+              onChange={event => {
+                const value = Math.min(gridAxes.saleMaxRange, Number(event.target.value));
+                event.currentTarget.value = String(value);
+                setSaleRangePct(value);
+              }}
             />
           </label>
           <label className="risk-slider-field">
@@ -660,11 +668,15 @@ export function RiskWorkspace({
               type="range"
               aria-label="공사비 분석 범위 (%)"
               min={gridAxes.step}
-              max={gridAxes.costMaxRange}
+              max={sliderMaxRange}
               step={gridAxes.step}
               value={gridAxes.costRange}
               disabled={gridCalculating}
-              onChange={event => setCostRangePct(Math.min(gridAxes.costMaxRange, Number(event.target.value)))}
+              onChange={event => {
+                const value = Math.min(gridAxes.costMaxRange, Number(event.target.value));
+                event.currentTarget.value = String(value);
+                setCostRangePct(value);
+              }}
             />
           </label>
           <label className="risk-step-field">

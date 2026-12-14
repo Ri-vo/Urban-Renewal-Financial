@@ -473,3 +473,22 @@ def test_normal_finance_default_reuses_expected_total_without_adopting_schedule(
                        dict(mode='total', total=evidence(1200))):
         original['finance']['cost_assumption'] = assumption
         assert expected_total_assumption(envelope, macro={}, project_pf={}) is None
+
+def test_normal_finance_default_uses_applied_schedule():
+    from services.ax.expected_finance import expected_total_assumption
+    original = untimed()
+    original['project_schedule'] = dict(construction_start='2027-01',
+                                        construction_end='2028-12', sale_start='2027-09',
+                                        payments=None)
+    original['scenario']['periods'] = [
+        f'{2027 + offset // 12}-{offset % 12 + 1:02d}' for offset in range(24)]
+    sync_construction_semantic_scope(original)
+    envelope = dict(view=dict(request=original, source=dict(
+        project_review=dict(catalog_id='catalog:fixture:1'))))
+    before = deepcopy(original)
+    assumption = expected_total_assumption(envelope, macro={}, project_pf={})
+    assert original == before
+    assert assumption['mode'] == 'total'
+    assert '24개월' in assumption['total']['note']
+    _, _, expected = expected_finance(original, {}, {}, None)
+    assert assumption['total']['value'] == expected['economics']['finance_cost']

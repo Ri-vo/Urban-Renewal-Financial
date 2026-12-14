@@ -73,7 +73,7 @@ function changes(base: unknown, draft: unknown, prefix: string): string[] {
 }
 function owns(editor: ReviewEditor, path: string) {
   if (!ownedPaths[editor].some(root => path === root || path.startsWith(root + '.'))) return false;
-  if (editor === 'development' && /^plan\.(site_id|plan_id|version|source_version|construction_basis|construction_basis_area_m2)$/.test(path)) return false;
+  if (editor === 'development' && /^plan\.(site_id|plan_id|version|source_version)$/.test(path)) return false;
   if (editor === 'financeCost' && /\.(allocation_method|allocation_weights)(\.|$)/.test(path)) return false;
   if (editor === 'pricing' && path.startsWith('semantic_scope.') && path.endsWith('.periods')) return false;
   if (editor === 'schedule' && path.startsWith('semantic_scope.') && !path.endsWith('.periods')) return false;
@@ -84,12 +84,26 @@ export function applyStageChanges(editor: ReviewEditor, source: Session, draft: 
     throw Error('검토 대상이나 판본이 달라 적용하지 않았습니다. 편집값은 보존했습니다.');
   }
   const result = structuredClone(current.view.request);
+  const beforeCost = source.view.request.finance.cost_assumption;
+  const nextCost = draft.finance.cost_assumption;
+  const latestCost = current.view.request.finance.cost_assumption;
+  const modeOf = (value: unknown) => (value as { mode?: string } | undefined)?.mode;
+  // A mode change replaces the discriminated assumption as a unit, including obsolete allocation fields.
+  const changesCostMode = modeOf(beforeCost) !== modeOf(nextCost) &&
+    (editor === 'financeCost' || (editor === 'schedule' && modeOf(nextCost) === 'monthly'));
+  if (changesCostMode) {
+    if (!equal(beforeCost, latestCost) && !equal(nextCost, latestCost)) {
+      throw Error('같은 금융비용 조건이 다른 편집에서 변경되었습니다. 편집값은 보존했습니다.');
+    }
+    put(result as Record<string, unknown>, 'finance.cost_assumption', nextCost);
+  }
   for (const path of changes(source.view.request, draft, '')) {
     if (path.split('.').some(key => ['__proto__', 'prototype', 'constructor'].includes(key))) throw Error('지원하지 않는 입력 필드입니다.');
     if (editor === 'pricing' && path.startsWith('semantic_scope.cost_finance.') && path.endsWith('.periods') && at(current.view.request, path) === undefined) {
       put(result as Record<string, unknown>, path, current.view.request.scenario.periods);
       continue;
     }
+    if (changesCostMode && (path === 'finance.cost_assumption' || path.startsWith('finance.cost_assumption.'))) continue;
     if (!owns(editor, path)) continue;
     const previous = at(source.view.request, path), next = at(draft, path), latest = at(current.view.request, path);
     if (!equal(previous, latest) && !equal(next, latest)) {

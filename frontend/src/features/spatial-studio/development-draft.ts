@@ -81,7 +81,7 @@ export function developmentDraft(request: ReviewRequest) {
 
   return {
     references: {
-      parcel: refs.filter(id => id.startsWith('parcel-area|')),
+      parcel: refs.filter(id => /^(parcel-area|parcel-intersection|reference-boundary-area)\|/.test(id)),
       footprint: refs.filter(id => id.startsWith('planning-footprint|')),
       gfa: refs.filter(id => id.startsWith('planning-gfa|')),
       regionalFar: [] as string[],
@@ -176,7 +176,7 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
   const plan: ReviewRequest['plan'] = { ...request.plan, evidence_status: 'assumed' };
   plan.evidence_ids = [
     ...((request.plan.evidence_ids as string[]) ?? []).filter(
-      id => !/^(parcel-area|planning-footprint|planning-gfa)\|/.test(id) && !base.references.regionalFar.includes(id),
+      id => !/^(parcel-area|parcel-intersection|reference-boundary-area|planning-footprint|planning-gfa)\|/.test(id) && !base.references.regionalFar.includes(id),
     ),
     ...draft.references.parcel,
     ...draft.references.footprint,

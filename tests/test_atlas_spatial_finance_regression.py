@@ -112,6 +112,7 @@ def test_c4_unavailable_market_evidence_does_not_block_finance_init_or_session_e
 
 def test_c5_spatial_parcel_area_far_edit_propagates_to_review_request_quantity_and_finance():
     source = _base_source()
+    source['project_review']['regional_evidence'] = {'assumptions': {}}
     request = catalog_only_request('site-reg-1', '2026-12-01', 'cat-reg-1')
     request['plan']['evidence_status'] = 'assumed'
     mapping = {
@@ -131,8 +132,8 @@ def test_c5_spatial_parcel_area_far_edit_propagates_to_review_request_quantity_a
         assumed_far_percent='250',
         assumed_total_gfa_m2='10000',
     )
-    edited['plan']['construction_basis'] = 'total_gfa_m2'
-    edited['plan']['construction_basis_area_m2'] = None
+    edited['plan']['construction_basis'] = 'explicit'
+    edited['plan']['construction_basis_area_m2'] = '9000'
     edited['plan']['products'] = [
         {
             'type_id': '59A',
@@ -192,7 +193,7 @@ def test_c5_spatial_parcel_area_far_edit_propagates_to_review_request_quantity_a
     assert 'parcel-area|seoul-2026-12|1117010100100010000' in plan['evidence_ids']
     assert qty['legal_site_area_m2'] == Decimal('4000')
     assert qty['total_gfa_m2'] == Decimal('10000')
-    assert qty['construction_basis_area_m2'] == Decimal('10000')
+    assert qty['construction_basis_area_m2'] == Decimal('9000')
     assert qty['total_units'] == 220
     assert qty['member_units'] == 120
     assert qty['general_sale_units'] == 80
@@ -201,6 +202,6 @@ def test_c5_spatial_parcel_area_far_edit_propagates_to_review_request_quantity_a
     # Finance calculation consumes updated committed development values.
     calc_result = calculate(session.request, binding(session.request))
     scoped = calc_result.get('scoped_metrics') or {}
-    # 50 * 800M + 30 * 1,100M = 73,000,000,000 KRW; construction = 10,000 m2 * 3,000,000 = 30,000,000,000 KRW
+    # 50 * 800M + 30 * 1,100M = 73,000,000,000 KRW; construction = 9,000 m2 * 3,000,000 = 27,000,000,000 KRW
     assert scoped.get('revenue') == 73_000_000_000
-    assert scoped.get('cost_before_finance') == 30_000_000_000
+    assert scoped.get('cost_before_finance') == 27_000_000_000

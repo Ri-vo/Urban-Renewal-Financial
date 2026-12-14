@@ -31,7 +31,7 @@ const schedule: z.ZodType<ScheduleDraft> = z.object({
 });
 export const rawDraftSchemas = {
   development: z.object({ draft: development, initialDraft: development, memberTouched: z.boolean(), siteAreaTouched: z.boolean(),
-    memberSuggestion: z.object({ value: z.number(), kind: z.enum(['existing', 'planned']) }).optional(),
+    memberSuggestion: z.object({ value: z.number(), kind: z.enum(['existing', 'planned']), evidence_id: z.string().optional() }).optional(),
     referenceSiteArea: z.number().optional(), automaticSiteArea: z.object({ value: text, source: z.enum(['parcel', 'reference']) }).optional() }),
   pricing: z.object({ mode: text, value: text, note: text, vatBasis: text, includesFinance: text,
     basisMode: z.enum(['total_gfa_m2', 'explicit']), basisArea: text, price: text, footprint: text }),

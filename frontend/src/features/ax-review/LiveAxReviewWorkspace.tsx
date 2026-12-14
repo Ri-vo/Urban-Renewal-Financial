@@ -53,7 +53,8 @@ function reportCellNumber(row: AxTable['rows'][number], key: string) {
 }
 
 export function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: boolean; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
-  let columns = [...(table.display_columns ?? [])];
+  const legalEvidence = table.id === 'legal_evidence';
+  let columns = [...(table.display_columns ?? [])].filter(column => !legalEvidence || column.key !== 'locator');
   if (table.id === 'market_area_supply' && table.rows.some(row => Array.isArray(row.advertised_max_price_range_krw)) &&
       !columns.some(column => column.key === 'advertised_max_price_range_krw')) {
     columns.push({ key: 'advertised_max_price_range_krw', label: '공고 최고가 범위' });
@@ -100,8 +101,8 @@ export function ReportTable({ table, selectRow, compact }: { table: AxTable; com
       {[tableStatus, table.display_reason].filter(Boolean).join(' · ')}
     </p>}
     {table.rows.length > 0 && columns.length > 0 ? <div className={'ax-live-table ax-table-wrap' + (compact && ['risk_sensitivity', 'risk_reverse', 'risk_followups', 'contract_benchmark_cohort', 'contract_cost_cases', 'contract_history'].includes(table.id) ? ' ax-fit-table' : '')}>
-      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '') + (readable ? ' ax-readable-table' : '')}>
-        <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col" className={column.key === layoutLabelKey ? 'ax-label-cell' : numericColumn(column.key) ? 'ax-number-cell' : undefined}>{column.label}</th>)}</tr></thead>
+      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '') + (readable ? ' ax-readable-table' : '')} style={legalEvidence ? { minWidth: 1100, tableLayout: 'auto' } : undefined}>
+        <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col" style={legalEvidence ? { minWidth: column.key === 'text' ? 640 : column.key === 'title' ? 200 : column.key === 'source_url' ? 56 : 100, whiteSpace: 'nowrap' } : undefined} className={column.key === layoutLabelKey ? 'ax-label-cell' : numericColumn(column.key) ? 'ax-number-cell' : undefined}>{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
           {selectRow && <td>{selectRow(row)}</td>}
           {columns.map(({ key }) => {
@@ -111,9 +112,9 @@ export function ReportTable({ table, selectRow, compact }: { table: AxTable; com
             if (key === layoutLabelKey && !link) return <th key={key} scope="row" className="ax-label-cell ax-meaning-cell">
               {key === labelKey && meaning(row) ? <RegulationTooltip label={text} description={meaning(row)} footnote={null} /> : <AxDisplayValue value={text} />}
             </th>;
-            return <td key={key} className={key === layoutLabelKey ? 'ax-label-cell' : numericColumn(key) ? 'ax-number-cell' : undefined}>{key === 'original_evidence' && typeof row[key] === 'string'
+            return <td key={key} style={legalEvidence ? { whiteSpace: key === 'text' || key === 'title' ? 'normal' : 'nowrap', wordBreak: 'keep-all', overflowWrap: 'normal', lineHeight: 1.6 } : undefined} className={key === layoutLabelKey ? 'ax-label-cell' : numericColumn(key) ? 'ax-number-cell' : undefined}>{key === 'original_evidence' && typeof row[key] === 'string'
               ? <details><summary>원본 보기</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row[key]}</pre></details>
-              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : key === 'display_status' && reportNormalStatus(row[key]) ? null : <AxDisplayValue value={text} />}</td>;
+              : link ? <a href={link} target="_blank" rel="noreferrer" title={legalEvidence && typeof row.locator === 'string' ? row.locator : undefined}>원문</a> : key === 'display_status' && reportNormalStatus(row[key]) ? null : <AxDisplayValue value={text} />}</td>;
           })}
         </tr>)}</tbody>
       </table>

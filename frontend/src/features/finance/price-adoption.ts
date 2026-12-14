@@ -93,7 +93,7 @@ export function salePriceRowProvenance(request: ReviewRequest, rowId: string, pr
   }
   const bench = salePriceBenchmarkFor(request, rowId);
   if (bench && bench.row_id === rowId && bench.resolved_price_krw === priceKrw) {
-    const isOfficial = bench.value_kind === 'observed' && bench.eligibility_status !== 'unverified_restored';
+    const isOfficial = bench.value_kind === 'observed' && !bench.stale && bench.eligibility_status !== 'stale_assumption' && bench.eligibility_status !== 'unverified_restored';
     return { label: isOfficial ? '공식 분양가' : '시장 기반 가정', kind: isOfficial ? 'official' : 'market_assumed', detail: benchmarkDetail(bench), benchmark: bench };
   }
   const gs = (request.budget?.base_evidence as Record<string, Record<string, unknown> | undefined> | undefined)?.general_sale;

@@ -267,17 +267,13 @@
   gap: 10px;
 }
 
-.peak-app .peak-nl-suggestions > button.ax-chip-btn {
-  height: 44px;
-  min-height: 44px;
-  padding: 0 16px;
-  border-radius: 8px;
-  font-size: 15px;
-  font-weight: 500;
+.peak-app .peak-nl-suggestions > button.peak-nl-site-pill {
+  background: var(--surface);
+  border: 1px solid var(--line);
 }
 
-.peak-app .peak-nl-suggestions > button.ax-chip-btn:hover:not(:disabled) {
-  background: var(--selection);
+.peak-app .peak-nl-suggestions > button.peak-nl-site-pill:hover:not(:disabled) {
+  background: var(--surface-alt);
   border-color: var(--accent);
 }
 

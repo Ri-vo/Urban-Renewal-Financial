@@ -1691,6 +1691,7 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
         original_values = {row['metric']: row.get('value') for row in economics['rows']}
         economics = finance_section(baseline.result, 'expected_report', standard_baseline=True)
         for row in economics['rows']:
+            row['scope'] = 'expected_report'
             if row.get('value') is not None and row['value'] != original_values.get(row['metric']):
                 row['value_origin'] = 'assumed'
         economics.update(baseline_context=baseline.provenance, baseline_reference=baseline.reference,

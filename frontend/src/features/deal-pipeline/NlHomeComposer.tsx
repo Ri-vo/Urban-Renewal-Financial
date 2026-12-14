@@ -126,6 +126,9 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
                 onClick={() => { setSelectedSite(null); setHint(''); }}>×</button>
             )}
             </div>
+            <button type="button" className="peak-home-link peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
+              시연 예시 보기 ↗
+            </button>
           </div>
 
           {pickerOpen && (
@@ -205,9 +208,6 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
             {item.label}
           </button>
         ))}
-        <button type="button" className="peak-nl-site-pill peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
-          시연 예시 보기 ↗
-        </button>
       </div>
     </section>
   );

@@ -544,6 +544,26 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         plan = request['plan']
         project = source.get('project_review') or {}
         catalog_id = project.get('catalog_id')
+        basic = project.get('basic_information') or {}
+        raw_total = (basic.get('fields') or {}).get('공급 예정 세대수')
+        if (not project.get('identity_conflict') and catalog_id
+                and basic.get('catalog_edition') == catalog_id.rpartition(':')[0]
+                and basic.get('status') == 'observed' and plan.get('total_units') is None
+                and isinstance(raw_total, str) and raw_total.isascii() and raw_total.isdecimal()
+                and 0 < int(raw_total) < 10**9):
+            trial = deepcopy(plan)
+            trial['total_units'] = int(raw_total)
+            trial['evidence_status'] = 'assumed'
+            trial['evidence_ids'].append(catalog_id)
+            try:
+                validate_partial_allocations(trial)
+                c1_engine.calculate(trial)
+            except (ValueError, TypeError):
+                pass
+            else:
+                request['plan'] = plan = trial
+                assumptions['catalog_total_units'] = dict(status='assumed', value=int(raw_total),
+                    source={key: basic.get(key) for key in ('reference_date', 'source_url', 'catalog_edition')})
         boundary = (spatial or {}).get('boundary') or {}
         if (catalog_id and not project.get('identity_conflict')
                 and (spatial or {}).get('catalog_id') == catalog_id
@@ -575,7 +595,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             else 'conditional_ordinary_ordinance_upper_bound_scenario'))
     plan = request['plan']
     baseline_plan = view['request']['plan']
-    physical_change = (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or
+    physical_change = not expected_report and (bool(changes) or legal_changed) and (plan.get('total_units') != initialized_plan.get('total_units') or
                        any(plan['areas'].get(k) != initialized_plan['areas'].get(k) for k in AREA) or
                        any(plan.get(k) != initialized_plan.get(k) for k in ('allocations', 'products')))
     if physical_change:
@@ -674,7 +694,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             request['plan'] = trial
             plan = trial
             assumptions['total_gfa'] = dict(value=trial['areas']['assumed_total_gfa_m2'],
-                                            evidence='development_scale', status='assumed')
+                                            evidence='development_scale', status='assumed',
+                                             source={key: scale.get(key) for key in ('reference_date', 'source_url', 'edition')})
     if needs_market:
         market_ev = evidence.get('market', {})
         if expected_report and plan.get('products') is None:

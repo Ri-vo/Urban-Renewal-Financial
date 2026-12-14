@@ -1190,8 +1190,12 @@ def report(snapshot):
                     'total_units', 'general_sale_units', 'member_units', 'rental_units') else
                     assumptions.get('reference_site_area') if key == 'legal_site_area_m2' else
                     assumptions.get('total_gfa') if key == 'total_gfa_m2' else None) or {}
+                if key == 'total_units' and not detail:
+                    detail = assumptions.get('catalog_total_units') or {}
                 source = detail.get('source') or {}
-                if isinstance(source, dict) and source.get('reference_date'):
+                if not isinstance(source, dict):
+                    source = {}
+                if source.get('reference_date'):
                     row['reference_date'] = source['reference_date']
                 elif detail and not source.get('reference_date'):
                     row['reference_date'] = None
@@ -1587,6 +1591,9 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
         profile['rows'].append(dict(field=field, value=value, scope='project_review_basic_information',
                                     status='reference_only' if identity_conflict else
                                            'available' if value is not None else 'unavailable'))
+    if not identity_conflict and isinstance(project.get('vicinity'), str) and project['vicinity'].strip():
+        profile['rows'].append(dict(field='address', value=project['vicinity'], scope='project_review_basic_information',
+                                    status='reference_only', reference_date=project.get('catalog_date')))
     comparisons, failures = {}, []
     if not identity_conflict:
         for purposes in ({'construction_cost', 'construction_duration', 'development_scale'}, {'market'}):

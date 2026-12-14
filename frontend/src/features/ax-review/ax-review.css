@@ -779,6 +779,7 @@
 
 .peak-app .ax-kpi-grid {
   display: grid;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
@@ -1007,3 +1008,4 @@
 
 .ax-live-table { overflow-x: auto; }
 .ax-ws-stream .ax-inset-box + .ax-inset-box { margin-top: 12px; }
+.peak-app .ax-kpi-grid > .ax-kpi-card { margin-top: 0; }

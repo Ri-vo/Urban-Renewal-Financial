@@ -1706,9 +1706,17 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
     if expected:
         original_values = {row['metric']: row.get('value') for row in economics['rows']}
         economics = finance_section(baseline.result, 'expected_report', standard_baseline=True)
+        base_evidence = report_request['budget']['base_evidence']
+        assumed_core = {
+            'revenue': base_evidence.get('general_sale', {}).get('status') == 'assumed',
+            'cost_before_finance': base_evidence.get('construction', {}).get('status') == 'assumed',
+            'finance_cost': bool((candidate.get('assumptions') or {}).get('financing')),
+        }
         for row in economics['rows']:
             row['scope'] = 'expected_report'
-            if row.get('value') is not None and row['value'] != original_values.get(row['metric']):
+            key = row['metric']
+            inferred = assumed_core.get(key, any(assumed_core.values()))
+            if row.get('value') is not None and (inferred or row['value'] != original_values.get(key)):
                 row['value_origin'] = 'assumed'
         economics.update(baseline_context=baseline.provenance, baseline_reference=baseline.reference,
                          project_cash_flow=baseline.result.get('project_cash_flow'),

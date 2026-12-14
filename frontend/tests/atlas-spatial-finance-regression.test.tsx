@@ -543,14 +543,15 @@ test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea i
 });
 
 
-test('#485: 후행 draft 중 물량 입력 가능, 적용 보류 및 요청 중 잠금', async () => {
+test('#485: 후행 draft 중 물량 입력·사업수지 이동 시 draft 보존 및 요청 중 잠금', async () => {
   const session = makeSession({ siteArea: '1000', totalGfa: '3000' });
   let renderer!: ReactTestRenderer;
   let calls = 0;
   let dirty = false;
+  let navigations = 0;
   const props = { session, baseline: null, locked: false, applying: false,
     financeDraftDirty: true, onDirtyChange: (value: boolean) => { dirty = value; },
-    onApplyRequest: async () => { calls++; }, onUndo: () => {}, onNavigateFinance: () => {} };
+    onApplyRequest: async () => { calls++; }, onUndo: () => {}, onNavigateFinance: () => { navigations++; } };
   await act(async () => { renderer = create(<SpatialStudio {...props} />); });
   const siteInput = renderer.root.findAllByType('input').find(i => i.props.value === '1000')!;
   assert.equal(siteInput.props.disabled, false);
@@ -559,6 +560,19 @@ test('#485: 후행 draft 중 물량 입력 가능, 적용 보류 및 요청 중 
   const apply = renderer.root.findAllByType('button').find(b => b.children.includes('수정안 적용'))!;
   assert.equal(apply.props.disabled, true);
   await act(async () => { await apply.props.onClick(); });
+  assert.equal(calls, 0);
+  const finance = renderer.root.findAllByType('button').find(b => b.children.includes('사업수지 검토 →'))!;
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { confirm: () => true } });
+  try {
+    await act(async () => { finance.props.onClick(); });
+  } finally {
+    if (previousWindow) Object.defineProperty(globalThis, 'window', previousWindow);
+    else Reflect.deleteProperty(globalThis, 'window');
+  }
+  assert.equal(navigations, 1);
+  assert.equal(dirty, true);
+  assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
   assert.equal(calls, 0);
   await act(async () => { renderer.update(<SpatialStudio {...props} locked applying />); });
   assert.equal(renderer.root.findAllByType('input').find(i => i.props.value === '1200')!.props.disabled, true);

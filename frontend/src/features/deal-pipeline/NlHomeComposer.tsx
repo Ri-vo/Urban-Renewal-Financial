@@ -51,6 +51,16 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
   function submitReview() {
     if (busy) return;
+    if (!selectedSite && onDiscover && prompt.trim()) {
+      if (prompt.trim().length > 2000) {
+        setHint('사업지 탐색 조건은 2,000자 이내로 입력해 주세요.');
+        textareaRef.current?.focus();
+        return;
+      }
+      setHint('');
+      onDiscover(prompt.trim());
+      return;
+    }
     if (!selectedSite) {
       setHint('검토 요청을 보낼 사업지를 선택해 주세요.');
       setPickerOpen(true);
@@ -171,17 +181,15 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
         <div className="peak-nl-composer-foot">
           <p className="peak-nl-support" role={hint ? 'status' : undefined}>
-            {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 없이 지역·유형·세대수 조건으로 사업지를 탐색할 수 있습니다.')}
+            {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 또는 탐색 조건 입력')}
           </p>
           {onReassess && selectedSite?.id.startsWith('mgmt-') &&
             <button type="button" className="peak-button" disabled={busy} onClick={() => onReassess(selectedSite)}>
               등록 기준선과 예측안 비교
             </button>}
-          {onDiscover && !selectedSite && <button type="button" className="peak-button"
-            disabled={busy || !prompt.trim() || prompt.trim().length > 2000}
-            onClick={() => onDiscover(prompt)}>사업지 탐색</button>}
           <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
-            검토 시작 <span aria-hidden="true">↑</span>
+            <span>{!selectedSite && onDiscover && prompt.trim() ? '탐색 시작' : '검토 시작'}</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
           </button>
         </div>
       </form>

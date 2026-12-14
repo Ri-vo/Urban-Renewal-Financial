@@ -133,14 +133,6 @@ function DemoWorkspace() {
               작업 공간 열기 ↗
             </button>
           )}
-          <button
-            type="button"
-            className="peak-button"
-            disabled
-            title="AX 보고서 내보내기는 백엔드 연동 후 지원 예정입니다"
-          >
-            AX 보고서 (연동 예정)
-          </button>
         </div>
       </header>
 

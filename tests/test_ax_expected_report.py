@@ -195,3 +195,46 @@ def test_cross_project_profile_uses_retained_expected_plan_and_finance_basis(mon
     assert next(row for row in profile['development_rows'] if row['field'] == 'total_gfa_m2')['value'] == 13000
     assert profile['economics']['comparable_basis'] == {'units': 100}
     assert pc._extract_profile(original, binding={}, retained_review=retained)['economics']['comparable_basis'] is None
+
+
+def test_standalone_cost_reuses_expected_development_and_recollects_cohort(monkeypatch):
+    from services.ax import preliminary as pre
+    request = untimed()
+    before = deepcopy(request)
+    product = dict(evidence=dict(classification='supported_benchmark', area_basis='total_gfa_m2',
+                                 unit_rate_p50_krw_m2=1000000, total_construction_cost_krw=None),
+                   inputs_used={'households': 100})
+    enriched = dict(evidence=dict(classification='supported_benchmark', total_construction_cost_krw=100000000),
+                    benchmark_cohort={'cohort_ref': 'new-cohort'})
+    calls = []
+    def collect(view, purposes, **kwargs):
+        calls.append(view['request'])
+        return {'construction_cost': product if len(calls) == 1 else enriched}
+    monkeypatch.setattr(pre, 'collect', collect)
+    monkeypatch.setattr(pre, 'initialize_development_plan', lambda source, request: request)
+    monkeypatch.setattr(pre, 'fill_regional_allocations', lambda *args, **kwargs: None)
+    prepared = []
+    monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: prepared.append(args[1]))
+    monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
+    monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
+    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
+    envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
+    result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
+    assert len(prepared) == 1 and prepared[0] is not request
+    assert len(calls) == 2 and calls[1] is prepared[0]
+    assert result['purposes']['construction_cost']['benchmark_cohort']['cohort_ref'] == 'new-cohort'
+    assert request == before
+
+
+def test_expected_financing_rate_table_uses_calculated_rate_not_macro_latest():
+    from services.ax.review import expected_financing_rate_table
+    expected = {'assumptions': {'financing': {'rate_bps': 631,
+                'rate_evidence': {'basis': 'ecos_cd91_plus_standard_spread', 'spread_bps': 350,
+                                  'source': {'observation_date': '2026-01-01', 'rate_percent': '2.81'}}}}}
+    table = expected_financing_rate_table(expected)
+    row = table['rows'][0]
+    assert table['id'] == 'expected_financing_rate'
+    assert row['value'] == '6.31'
+    assert row['reference_date'] == '2026-01-01'
+    assert '350bp' in row['rate_basis']
+    assert expected_financing_rate_table({}) is None

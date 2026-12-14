@@ -1167,6 +1167,35 @@ def task_tables(task):
     return tables
 
 
+def expected_financing_rate_table(expected):
+    """Project only the rate actually used by the detached financing calculation."""
+    financing = ((expected.get('assumptions') or {}).get('financing') or {})
+    rate_bps = financing.get('rate_bps')
+    if type(rate_bps) is not int:
+        return None
+    rate_evidence = financing.get('rate_evidence') or {}
+    source = rate_evidence.get('source') or {}
+    rate_basis = {
+        'existing_rate': '기존 입력 금리',
+        'eligible_project_pf_rate': '해당 사업 적격 PF 금리',
+        'ecos_cd91_plus_standard_spread': 'CD 91일 + 표준 가산금리',
+        'standard_scenario': '표준 금리 가정',
+    }.get(rate_evidence.get('basis'), '예상 금융비용 계산 근거')
+    if type(rate_evidence.get('spread_bps')) is int:
+        rate_basis += f" ({rate_evidence['spread_bps']}bp)"
+    rate_row = dict(field='applied_financing_rate', label='예상 적용 금리',
+                    value=str(Decimal(rate_bps) / 100), unit='annual_percent',
+                    status='available', scope='expected_report', value_origin='assumed',
+                    rate_basis=rate_basis, rate_evidence=rate_evidence,
+                    reference_date=source.get('observation_date') or source.get('reference_date')
+                    or source.get('as_of_date') or rate_evidence.get('reference_date'))
+    return dict(id='expected_financing_rate', title='예상 금융비용 적용 금리',
+                       rows=[display_row(rate_row)],
+                       display_columns=[dict(key=key, label=label) for key, label in (
+                           ('display_label', '항목'), ('value', '금리'), ('rate_basis', '산정 근거'),
+                           ('reference_date', '자료 기준일'))])
+
+
 def report(snapshot):
     """Fixed section order and explicit chart/table datasets, no model-generated facts."""
     sections = snapshot['sections']
@@ -1528,28 +1557,9 @@ def report(snapshot):
                            sample_version=area_comparison.get('sample_version') if chart_sample else analysis.get('sample_version'),
                            sources=area_comparison.get('market_sources') if chart_sample else observed.get('sources'),
                            period=area_comparison.get('period') if chart_sample else analysis.get('period')))
-    financing = ((expected.get('assumptions') or {}).get('financing') or {})
-    rate_bps = financing.get('rate_bps')
-    if type(rate_bps) is int:
-        rate_evidence = financing.get('rate_evidence') or {}
-        source = rate_evidence.get('source') or {}
-        rate_basis = {
-            'existing_rate': '기존 입력 금리',
-            'eligible_project_pf_rate': '해당 사업 적격 PF 금리',
-            'ecos_cd91_plus_standard_spread': 'CD 91일 + 표준 가산금리',
-            'standard_scenario': '표준 금리 가정',
-        }.get(rate_evidence.get('basis'), '예상 금융비용 계산 근거')
-        rate_row = dict(field='applied_financing_rate', label='예상 적용 금리',
-                        value=str(Decimal(rate_bps) / 100), unit='annual_percent',
-                        status='available', scope='expected_report', value_origin='assumed',
-                        rate_basis=rate_basis, rate_evidence=rate_evidence,
-                        reference_date=source.get('observation_date') or source.get('reference_date')
-                        or rate_evidence.get('reference_date'))
-        tables.append(dict(id='expected_financing_rate', title='예상 금융비용 적용 금리',
-                           rows=[display_row(rate_row)],
-                           display_columns=[dict(key=key, label=label) for key, label in (
-                               ('display_label', '항목'), ('value', '금리'), ('rate_basis', '산정 근거'),
-                               ('reference_date', '자료 기준일'))]))
+    applied_rate = expected_financing_rate_table(expected)
+    if applied_rate:
+        tables.append(applied_rate)
     periods = sections['economics'].get('periods') or []
     if periods and expected:
         tables.append(dict(id='expected_monthly_cash_flow', title='예상 월별 자금수지',
@@ -1573,7 +1583,7 @@ def report(snapshot):
                     dict(id='market', table_ids=['market_age_area','market_area_supply','market_transactions','market_supply'] + extra_market_ids, title='분양시장', source_sections=['comparisons', 'standard_evidence', 'evidence']),
                     dict(id='contracts', table_ids=['contract_benchmark','contract_history','contract_benchmark_cohort','contract_benchmark_population','contract_cost_cases','contract_observations','contract_disclosures'], title='유사사업 및 도급조건', source_sections=['comparisons', 'evidence']),
                     dict(id='development', table_ids=['development_conditions','development_quantity_evidence','association_evidence','development_housing_mix','development_sale_price','development_assumptions','development_schedule','legal_evidence','legal_constraints','legal_observations'], title='개발계획 및 법률 근거', source_sections=['development', 'legal']),
-                    dict(id='financing', table_ids=['macro_reference','pf_rates'] + (['expected_financing_rate'] if type(rate_bps) is int else []),
+                    dict(id='financing', table_ids=['macro_reference','pf_rates'] + (['expected_financing_rate'] if applied_rate else []),
                          title='외부 경제환경 및 PF', source_sections=['macro', 'pf', 'development']),
                     dict(id='economics', table_ids=['bilateral_economics','current_economics','candidate_economics','association_burden']
                          + (['expected_monthly_cash_flow'] if periods and expected else []), title='건설사·조합 경제조건', source_sections=['economics', 'candidate_economics', 'bilateral']),

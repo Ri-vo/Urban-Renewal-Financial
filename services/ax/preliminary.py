@@ -84,9 +84,16 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
                 except (InventoryUnavailable, ValueError, OSError):
                     pass
             assumptions = {}
-            fill_regional_allocations(source, request, dict(path='preliminary'), expected_report=True)
-            prepare_expected_development(source, request, spatial,
-                                         {'construction_cost', 'development_scale'}, {}, [], assumptions)
+            try:
+                regional = fill_regional_allocations(source, request, dict(path='preliminary'), expected_report=True)
+                if regional:
+                    assumptions['regional_planned_allocations'] = regional
+                prepare_expected_development(source, request, spatial,
+                                             {'construction_cost', 'development_scale'}, {}, [], assumptions)
+            except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
+                # Preserve the existing scale fallback when an optional reference is unavailable.
+                request = deepcopy(view['request'])
+                assumptions = {}
             inputs = recommend_for_session(dict(view, request=request))['inputs_used']
             plan = request['plan']
             if plan.get('total_units') is None and inputs.get('households'):
@@ -97,8 +104,12 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
             gfa = c1_engine.calculate(request['plan'])['values']['total_gfa_m2']
             if gfa is not None:
                 # Recollect the cost and its cohort together on the same detached plan.
-                enriched = collect(dict(view, request=request), {'construction_cost'},
-                                   standard=True, expected_report=True)['construction_cost']
+                try:
+                    enriched = collect(dict(view, request=request), {'construction_cost'},
+                                       standard=True, expected_report=True)['construction_cost']
+                except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
+                    estimated = resolve_cost_assumption(**dict(product['inputs_used'], total_gfa_m2=str(gfa)))
+                    enriched = dict(product, evidence=estimated) if estimated.get('source_ref') == cost.get('source_ref') else product
                 if enriched['evidence'].get('total_construction_cost_krw') is not None:
                     enriched['expected_total'] = dict(
                         status='assumed', total_gfa_m2=str(gfa),

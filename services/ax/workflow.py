@@ -322,7 +322,18 @@ def execute_intent(store, envelope, operation_id, intent, *, from_message, repor
         return result
     if path in ('evidence', 'comparables', 'preliminary', 'diagnose') or (
             path == 'adjust' and set(intent) & ECONOMIC_INPUTS):
-        result = WORKFLOWS[path](store.reverse, None, envelope, operation_id, intent)
+        execution_envelope = envelope
+        if (path == 'comparables' and 'construction_cost' in intent.get('purposes', [])
+                and 'cohort_filters' not in intent):
+            retained = store.ax_review_context(envelope, None) or {}
+            baseline = retained.get('report_baseline')
+            snapshot = ((retained.get('review') or {}).get('snapshot') or {})
+            reference = ((snapshot.get('sections') or {}).get('economics') or {}).get('baseline_reference')
+            if (baseline is not None and baseline.reference.get('report_basis') == 'expected_report'
+                    and baseline.reference == reference):
+                baseline.check_binding(store, envelope)
+                execution_envelope = dict(envelope, view=baseline.view)
+        result = WORKFLOWS[path](store.reverse, None, execution_envelope, operation_id, intent)
         if path == 'preliminary':
             result['association_burden'] = preliminary_association(envelope['view'], result)
         if store.get(session_id)['event_version'] != envelope['event_version']:

@@ -73,7 +73,7 @@ def district_universe(path):
             if not any(other.startswith(name + " ") for other in units.values())}
 
 
-def transaction_frame(packet):
+def transaction_frame(packet, *, include_floor=False):
     # Same source validity and exact public-copy exclusion as geographic.transaction_analysis.
     candidates = [r for r in packet["trades"] if r[9] == "observed" and r[10] is False
                   and r[3] and r[4] is not None and 1 <= float(r[4]) <= 1000
@@ -88,8 +88,9 @@ def transaction_frame(packet):
         pnu = lot_pnu(raw)
         xy = loc.get(active_lookup_pnu(pnu, packet["parcels"]) if pnu else None, (np.nan, np.nan))
         records.append((complex_id, day, float(area), float(price), district, int(day[:4]) - year,
-                        raw.get("aptNm"), *xy))
-    frame = pd.DataFrame(records, columns="complex day area price district age name x y".split())
+                        raw.get("aptNm"), *xy, *([raw.get("floor")] if include_floor else [])))
+    columns = "complex day area price district age name x y".split()
+    frame = pd.DataFrame(records, columns=[*columns, "floor"] if include_floor else columns)
     frame["month"] = pd.PeriodIndex(frame.day.str[:7], freq="M")
     frame["band"] = frame.area.map(area_band)
     frame["unit"] = frame.price / frame.area
@@ -164,21 +165,23 @@ def predictions(frame, pages, district, area, cutoff, exclude_names):
     return rows
 
 
+REVIEWED_LOCATIONS = {
+    "gocheok4": ("서울특별시 구로구", ["고척푸르지오힐스테이트", "고척 푸르지오 힐스테이트"]),
+    "cheolsan10_11": ("경기도 광명시", ["철산자이브리에르", "철산자이 브리에르"]),
+    "gwacheon4": ("경기도 과천시", ["프레스티어자이"]),
+    "daeyeon3": ("부산광역시 남구", ["대연디아이엘", "대연 디아이엘"]),
+    "choryang3": ("부산광역시 동구", ["호반써밋 초량"]),
+    "sindang10": ("서울특별시 중구", []),
+    "yeouido_sibeom": ("서울특별시 영등포구", []),
+    "lh_daejeon_daedong_2_1bl": ("대전광역시 동구", []),
+}
+
+
 def reviewed_projects(sites, pdf, hug, frame, districts, pages, end):
     by_name = {v: k for k, v in districts.items()}
-    names = {
-        "gocheok4": ("서울특별시 구로구", ["고척푸르지오힐스테이트", "고척 푸르지오 힐스테이트"]),
-        "cheolsan10_11": ("경기도 광명시", ["철산자이브리에르", "철산자이 브리에르"]),
-        "gwacheon4": ("경기도 과천시", ["프레스티어자이"]),
-        "daeyeon3": ("부산광역시 남구", ["대연디아이엘", "대연 디아이엘"]),
-        "choryang3": ("부산광역시 동구", ["초량 베스티움 센트럴베이"]),
-        "sindang10": ("서울특별시 중구", []),
-        "yeouido_sibeom": ("서울특별시 영등포구", []),
-        "lh_daejeon_daedong_2_1bl": ("대전광역시 동구", []),
-    }
     label_rows, project_rows, notice_inventory = [], [], []
     for key, entry in sites.items():
-        district_name, aliases = names[key]
+        district_name, aliases = REVIEWED_LOCATIONS[key]
         district = by_name[district_name]
         supply = entry["indicators"]["supply"]
         notices = supply.get("announcements", [])
@@ -296,6 +299,20 @@ def parity(frame, pages, coverage, end, edition):
     return matched
 
 
+def boundary_adjacency(boundary, universe):
+    adjacency = {}
+    if boundary:
+        names = {name: code for code, name in universe.items()}
+        units = {code: names.get(f"{province} {name}".replace("세종특별자치시 세종시", "세종특별자치시"))
+                 for _, code, province, name in boundary["units"]}
+        adjacency = {code: [] for code in units.values() if code}
+        for a, b in boundary["edges"]:
+            if units.get(a) and units.get(b):
+                adjacency[units[a]].append(units[b])
+                adjacency[units[b]].append(units[a])
+    return adjacency
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for name in ("market", "catalog", "bundle", "districts", "reviewed", "output"):
@@ -326,17 +343,8 @@ def main():
     catalog_rows = read(args.catalog)
     catalog = catalog_coverage(catalog_rows, frame, pages, bundle["districts"], universe, end)
     from diagnostics import write_diagnostics
-    adjacency = {}
-    if args.adjacency:
-        boundary = read(args.adjacency)
-        names = {name: code for code, name in universe.items()}
-        units = {code: names.get(f"{province} {name}".replace("세종특별자치시 세종시", "세종특별자치시"))
-                 for _, code, province, name in boundary["units"]}
-        adjacency = {code: [] for code in units.values() if code}
-        for a, b in boundary["edges"]:
-            if units.get(a) and units.get(b):
-                adjacency[units[a]].append(units[b])
-                adjacency[units[b]].append(units[a])
+    boundary = read(args.adjacency) if args.adjacency else None
+    adjacency = boundary_adjacency(boundary, universe)
     write_diagnostics(frame, end, project_labels, args.output, adjacency)
 
     coverage = coverage.assign(source=coverage.months.gt(0), eligible=coverage.status.eq("eligible"))

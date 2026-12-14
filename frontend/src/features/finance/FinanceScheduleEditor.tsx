@@ -533,7 +533,7 @@ export function retainedDurations(project: ProjectReview | undefined) {
   });
 }
 export function FinanceScheduleEditor({ savedDraft, onDraftState, session, busy, applyBlocked = false, draftKey, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: DraftProps<'schedule'> & {
-  session: Session; busy: boolean; applyBlocked?: boolean; draftKey?: string; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+  session: Session; busy: boolean; applyBlocked?: boolean; draftKey?: string; onEdit: (r: ReviewRequest) => void | Promise<void>; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
@@ -550,7 +550,7 @@ export function FinanceScheduleEditor({ savedDraft, onDraftState, session, busy,
   </div>;
 }
 function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyBlocked, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: DraftProps<'schedule'> & {
-  context: Context; request: ReviewRequest; busy: boolean; applyBlocked: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+  context: Context; request: ReviewRequest; busy: boolean; applyBlocked: boolean; onEdit: (r: ReviewRequest) => void | Promise<void>; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
@@ -761,7 +761,7 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
         paymentPattern: d.months.join() === nextMonths.join() ? d.paymentPattern : undefined }));
     } catch (err) { setError(err instanceof Error ? err.message : '기간을 확인하세요.'); }
   };
-  return <form noValidate onSubmit={e => { e.preventDefault(); if (busy || applyBlocked) return; try {
+  return <form noValidate onSubmit={async e => { e.preventDefault(); if (busy || applyBlocked) return; try {
     if (start !== (draft.months[0] ?? '') || end !== (draft.months.at(-1) ?? '')) throw Error('사업 시작 월과 종료 월을 확인하세요.');
     if (view === 'profit') {
       if (!confirmed) throw Error('분류·비용 포함범위 확인이 필요합니다.');
@@ -783,9 +783,10 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
         const lower = amount('cost_lower','금융비용 하한',previous?.mode === 'range' ? previous.lower : null), upper = amount('cost_upper','금융비용 상한',previous?.mode === 'range' ? previous.upper : null);
         if (lower.value > upper.value) throw Error('금융비용 상한은 하한 이상이어야 합니다.');
         assumption = {mode,lower,upper};
-      } else if (mode === 'monthly') { onOpenCashflow?.(); return; }
-      else assumption = {mode};
-      setError(''); onEdit({...request,finance:{...request.finance,cost_assumption:assumption}}); return;
+      } else assumption = {mode};
+      setError(''); await onEdit({...request,finance:{...request.finance,cost_assumption:assumption}});
+      if (mode === 'monthly') onOpenCashflow?.();
+      return;
     }
     if (betaMode && draft.months.length && !betaReady) throw Error('베타분포 배분에 필요한 공사기간을 확인하세요.');
     const edited = applySchedule(request, { ...draft, costMode: !draft.months.length && costMode === 'monthly' ? 'unknown' : costMode }, confirmed); setError(''); onEdit(edited);
@@ -986,7 +987,7 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       </div>
       {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요.</p>}
       {(costMode === 'unknown' || costMode === 'excluded') && <p>일반분양 수입과 직접공사비가 확보되면 금융비용 전 부분 수지를 산정합니다.</p>}
-      {costMode === 'monthly' && <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지에서 월별 일정 설정 ↗</button>}
+      {costMode === 'monthly' && (dirty ? <p className="muted">조건 적용 후 자금수지에서 월별 일정을 설정합니다.</p> : <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지에서 월별 일정 설정 ↗</button>)}
       </> : <>
       <div className="pf-fin-summary">
         <div className="pf-fin-summary-row">
@@ -1027,7 +1028,7 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">
       <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />기존 수입 분류·금융비 포함 범위·VAT 가정을 유지합니다. 실제 약정 확인은 아닙니다.</label>
-      <button type="submit" className="pf-primary" disabled={busy || applyBlocked || !(dirty || openingNeedsApply || defaultsNeedApply) || (view === 'profit' && costMode === 'monthly')}>조건 적용</button>
+      <button type="submit" className="pf-primary" disabled={busy || applyBlocked || !(dirty || openingNeedsApply || defaultsNeedApply)}>{view === 'profit' && costMode === 'monthly' ? '조건 적용 및 일정 설정' : '조건 적용'}</button>
       {error && <p role="alert" className="bad">{error}</p>}
       </div>
     </fieldset>

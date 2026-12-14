@@ -354,6 +354,9 @@ def aggregate(results):
     cond_all = [r for r in results if r['has_explicit_conditions']]
     ctx_ref = [r for r in results if r['has_context_ref']]
 
+    # Legacy JSON metric keys are retained for comparison with archived results.
+    # Condition/context metrics count whole-case passes, not individual field matches.
+    # A routable result is not evidence that an Executor actually ran.
     exact_match = sum(1 for r in supported if r['passed'])
     val_pass = sum(1 for r in supported if r['actual_disposition'] == 'routable')
     cond_preserved = sum(1 for r in cond_supported if r['passed'])
@@ -415,10 +418,10 @@ def print_summary(variant, dataset_name, summary, results, compare_to=None):
     keys = [
         ('Overall pass', 'overall_pass', 'overall_pass_rate', True),
         ('Exact param match (supported)', 'exact_param_match', 'exact_param_match_rate', True),
-        ('Explicit cond preservation', 'explicit_condition_preservation', 'explicit_condition_preservation_rate', True),
-        ('Context/ref accuracy', 'context_ref_accuracy', 'context_ref_accuracy_rate', True),
+        ('Condition-case pass (supported)', 'explicit_condition_preservation', 'explicit_condition_preservation_rate', True),
+        ('Context/reference-case pass', 'context_ref_accuracy', 'context_ref_accuracy_rate', True),
         ('Validation pass (supported)', 'validation_pass_supported', 'validation_pass_supported_rate', True),
-        ('Incorrect execution', 'incorrect_execution', 'incorrect_execution_rate', False),
+        ('Incorrect routing acceptance', 'incorrect_execution', 'incorrect_execution_rate', False),
         ('Silent cond omission', 'silent_condition_omission', 'silent_condition_omission_rate', False),
     ]
     for label, text_k, num_k, _ in keys:

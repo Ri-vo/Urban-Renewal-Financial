@@ -1591,8 +1591,10 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
         profile['rows'].append(dict(field=field, value=value, scope='project_review_basic_information',
                                     status='reference_only' if identity_conflict else
                                            'available' if value is not None else 'unavailable'))
-    if not identity_conflict and isinstance(project.get('vicinity'), str) and project['vicinity'].strip():
-        profile['rows'].append(dict(field='address', value=project['vicinity'], scope='project_review_basic_information',
+    vicinity = project.get('vicinity')
+    address = vicinity.get('address') if isinstance(vicinity, dict) else vicinity
+    if not identity_conflict and isinstance(address, str) and address.strip():
+        profile['rows'].append(dict(field='address', value=address, scope='project_review_basic_information',
                                     status='reference_only', reference_date=project.get('catalog_date')))
     comparisons, failures = {}, []
     if not identity_conflict:
@@ -1650,7 +1652,12 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
             shared_comparisons=comparisons, report_baseline=baseline,
             expected_report=True, spatial=spatial))
     if candidate.get('candidate_request'):
-        baseline = expected_review_baseline(envelope, baseline, candidate)
+        proposed = expected_review_baseline(envelope, baseline, candidate)
+        if proposed is not baseline:
+            proposed_rows = finance_section(proposed.result, 'expected_report', standard_baseline=True)['rows']
+            proposed_present = {row['metric'] for row in proposed_rows if row['value'] is not None}
+            if present & {'revenue', 'cost_before_finance', 'finance_cost'} <= proposed_present:
+                baseline = proposed
     expected = baseline.provenance.get('report_basis') == 'expected_report'
     report_request = baseline.view['request'] if expected else request
     report_quantity = baseline.view['quantity_result'] if expected else view.get('quantity_result')

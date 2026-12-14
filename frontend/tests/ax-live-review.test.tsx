@@ -52,6 +52,30 @@ test('AX parses a concrete P33 root and table approval, and rejects invalid oper
   }).success, false);
 });
 
+test('AX accepts expected report tables with omitted or null notes', () => {
+  const report = {
+    title: '예상 사업안',
+    tables: ['development_schedule', 'development_housing_mix', 'development_sale_price']
+      .map(id => ({ id, title: id, rows: [{ scope: 'expected_report', value: 100 }], note: null })),
+    sections: [], charts: [],
+  };
+  const reply = { ...result('expected-review'), results: [{
+    query_id: 'q1', query: '예상 사업안', path: 'review', status: 'supported',
+    result: { report }, tables: [],
+  }], review: { report, snapshot: { snapshot_hash: hash,
+    binding: { ...binding, site_id: session.view.mapping.plan_site_id }, sections: {} } } };
+  const parsed = axExecutionSchema.parse(reply);
+  assert.equal(parsed.review?.report.tables[0].note, null);
+  assert.equal(parsed.review?.report.tables[0].rows[0].value, 100);
+  assert.equal(reportSchema.safeParse({ ...report, tables: [
+    { id: 't', title: 't', rows: [] },
+    { id: 't2', title: 't2', rows: [], note: '근거' },
+  ] }).success, true);
+  assert.equal(reportSchema.safeParse({ ...report, tables: [
+    { id: 't', title: 't', rows: [], note: 123 },
+  ] }).success, false);
+});
+
 test('continuation preserves dismissal and applies the exact table candidate only after confirmation', async () => {
   let applyCalls = 0;
   let continuation = false;

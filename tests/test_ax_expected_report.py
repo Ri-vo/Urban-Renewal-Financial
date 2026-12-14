@@ -437,3 +437,58 @@ def test_expected_report_without_screening_remains_detached_and_preserves_guards
     assert not store.reverse.operations
     with pytest.raises(ValueError, match='screening_attachment_required'):
         pipeline.begin()
+
+def test_normal_finance_default_reuses_expected_total_without_adopting_schedule():
+    from services.ax.expected_finance import expected_total_assumption
+    original = untimed()
+    envelope = dict(view=dict(request=original, source=dict(
+        project_review=dict(catalog_id='catalog:fixture:1'))))
+    before = deepcopy(original)
+    default = expected_total_assumption(envelope, macro={}, project_pf={})
+    assert original == before
+    assert default['mode'] == 'total'
+    assert default['total']['value'] > 0
+    assert default['allocation_method'] == 'cumulative_deficit'
+    original['finance']['cost_assumption'] = default
+    partial = session.calculate(original, session.binding(original))
+    assert partial['scoped_metrics']['finance_cost'] == default['total']['value']
+    assert original['finance']['schedule'] == []
+    assert original['scenario']['periods'] is None
+    assert expected_total_assumption(envelope, macro={}, project_pf={}) == default
+
+    from services.x1_consumer.pipeline import Pipeline
+    template = fixture('gocheok')
+    pipeline = Pipeline(template.response, before, template.mapping, template.screening_service)
+    pipeline.attach_screening(pipeline.revision, template.screening_input, template.rule_id,
+                              template.screening_mapping)
+    ticket = pipeline.begin(automatic_cost=default)
+    assert pipeline.accept(Pipeline.execute(ticket, pipeline.screening_service))
+    assert pipeline.request['plan'] == before['plan']
+    assert pipeline.request['scenario']['periods'] is None
+    assert pipeline.request['finance']['schedule'] == []
+    assert pipeline.current['binding'] == session.binding(pipeline.request)
+    assert pipeline.current['scoped_metrics']['finance_cost'] == default['total']['value']
+
+    for assumption in (dict(mode='excluded'), dict(mode='monthly'),
+                       dict(mode='total', total=evidence(1200))):
+        original['finance']['cost_assumption'] = assumption
+        assert expected_total_assumption(envelope, macro={}, project_pf={}) is None
+
+def test_normal_finance_default_uses_applied_schedule():
+    from services.ax.expected_finance import expected_total_assumption
+    original = untimed()
+    original['project_schedule'] = dict(construction_start='2027-01',
+                                        construction_end='2028-12', sale_start='2027-09',
+                                        payments=None)
+    original['scenario']['periods'] = [
+        f'{2027 + offset // 12}-{offset % 12 + 1:02d}' for offset in range(24)]
+    sync_construction_semantic_scope(original)
+    envelope = dict(view=dict(request=original, source=dict(
+        project_review=dict(catalog_id='catalog:fixture:1'))))
+    before = deepcopy(original)
+    assumption = expected_total_assumption(envelope, macro={}, project_pf={})
+    assert original == before
+    assert assumption['mode'] == 'total'
+    assert '24개월' in assumption['total']['note']
+    _, _, expected = expected_finance(original, {}, {}, None)
+    assert assumption['total']['value'] == expected['economics']['finance_cost']

@@ -1,4 +1,4 @@
-"""AX-only schedule and financing assumptions for a detached expected report."""
+"""Detached expected schedule and financing assumptions shared by AX and Finance."""
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -203,3 +203,78 @@ def expected_finance(request, project, macro, project_pf):
     if result:
         metadata['financing'] = result
     return trial, metadata, final
+
+AUTO_TOTAL_NOTE = '자동 예상 금융비용'
+
+
+def _automatic_total(assumption):
+    total = assumption.get('total') or {}
+    return (assumption.get('mode') == 'total'
+            and type(total.get('value')) is int
+            and str(total.get('note', '')).startswith(f"{AUTO_TOTAL_NOTE} {total['value']}원 · "))
+
+
+def expected_total_assumption(envelope, *, macro=None, project_pf=None):
+    """Normal Finance default: reuse AX's estimate, return only a total assumption."""
+    view = envelope['view']
+    request = view['request']
+    project = (view.get('source') or {}).get('project_review') or {}
+    if not project.get('catalog_id') or project.get('identity_conflict'):
+        return None
+    finance = request['finance']
+    existing = finance.get('cost_assumption') or {}
+    auto = _automatic_total(existing)
+    if existing and existing.get('mode') != 'unknown' and not (
+            existing.get('mode') == 'total' and (auto or existing.get('total') is None)):
+        return None
+    if any((row.get(key) or {}).get('value') is not None
+           for row in finance.get('schedule') or [] for key in ('interest_paid', 'fees_paid')):
+        return None
+
+    # Business totals must not require the user to complete the downstream cash-flow editor.
+    # The standard timetable lives only in this detached copy.
+    trial = deepcopy(request)
+    trial['finance'].pop('cost_assumption', None)
+    # Preserve applied periods, milestones, payment/receipt weights and opening cash.
+    # expected_finance fills only missing inputs on its own copy.
+    if not trial['scenario'].get('periods'):
+        # Empty schedule placeholders must not prevent the existing AX horizon fallback.
+        trial['finance']['schedule'] = []
+    sync_construction_semantic_scope(trial, create_if_missing=False)
+    # Do not fetch market evidence when the direct cost is still unavailable.
+    base = session.calculate(trial, session.binding(trial))
+    cost = (base.get('scoped_metrics') or base.get('economics') or {}).get('cost_before_finance')
+    if cost is None or base.get('semantic_reason'):
+        return dict(mode='unknown') if auto else None
+
+    from .review import attempt
+    from .economics import macro_reference, pf_reference
+    from .expected_development import eligible_project_rate
+    if macro is None:
+        macro = attempt(macro_reference)
+    if project_pf is None:
+        project_pf = {}
+        if (finance['loan'].get('annual_rate_bps') or {}).get('value') is None:
+            pf = attempt(lambda: pf_reference(project['catalog_id']))
+            project_pf = attempt(lambda: eligible_project_rate(envelope, pf))
+    _, metadata, result = expected_finance(
+        trial, project, macro, project_pf if project_pf.get('value') is not None else None)
+    info = metadata.get('financing')
+    metrics = (result or {}).get('economics') or (result or {}).get('scoped_metrics') or {}
+    value = metrics.get('finance_cost')
+    if not info or type(value) is not int or value < 0 or (result or {}).get('semantic_reason'):
+        return dict(mode='unknown') if auto else None
+    evidence = info['rate_evidence']
+    source = evidence.get('source') or {}
+    note = (f"{AUTO_TOTAL_NOTE} {value}원 · 연 {info['rate_bps'] / 100:g}% · "
+            f"{metadata['project_schedule']['construction_months']}개월 · "
+            f"{evidence['basis']} · {info['exposure_basis']}")
+    if source.get('observation_date') or source.get('as_of'):
+        note += ' · ' + (source.get('observation_date') or source['as_of'])
+    total = dict(value=value, status='assumed', unit='KRW',
+                 note=note, as_of=request['plan']['reference_date'])
+    assumption = dict(mode='total', total=total,
+                      allocation_method=existing.get('allocation_method') or 'cumulative_deficit')
+    if assumption['allocation_method'] == 'manual':
+        assumption['allocation_weights'] = deepcopy(existing['allocation_weights'])
+    return assumption

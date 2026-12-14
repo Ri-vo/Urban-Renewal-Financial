@@ -431,10 +431,10 @@ export function RiskWorkspace({
     );
   }
 
-  const promote1D = caps.supportedMode === 'construction_only' || caps.supportedMode === 'sale_only';
+  const singleAxisOnly = caps.supportedMode === 'construction_only' || caps.supportedMode === 'sale_only';
   const singleVariableContent = session && original !== null ? (
     <div className="risk-secondary-body">
-      {promote1D && (
+      {singleAxisOnly && (
         <p className="muted" role="status">
           {caps.supportedMode === 'construction_only'
             ? '일반분양 가격이 미확인 상태이므로 금융 전 비용(공사비 축) 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'
@@ -633,17 +633,6 @@ export function RiskWorkspace({
         )}
       </div>
 
-      {promote1D && singleVariableContent && (
-        <section className="risk-primary-1d" aria-label={caps.supportedMode === 'construction_only' ? '공사비 단독 민감도 분석' : '분양가 단독 민감도 분석'}>
-          <h4 className="risk-section-title">
-            {caps.supportedMode === 'construction_only' ? '공사비 단독 민감도 분석' : '분양가 단독 민감도 분석'}
-          </h4>
-          {singleVariableContent}
-        </section>
-      )}
-
-      {!promote1D && (
-        <>
       <section className="risk-range-card" aria-label="분석 범위 설정">
         <div className="risk-range-controls">
           <label className="risk-slider-field">
@@ -732,7 +721,7 @@ export function RiskWorkspace({
       )}
 
       <Heatmap
-        grid={visibleGrid}
+        grid={singleAxisOnly ? null : visibleGrid}
         salePcts={gridAxes.salePctStrings}
         costPcts={gridAxes.costPctStrings}
         metric={metric}
@@ -740,12 +729,12 @@ export function RiskWorkspace({
         stale={gridIsStale}
         calculating={gridCalculating}
       />
-        </>
-      )}
 
-      {!promote1D && singleVariableContent && (
+      {singleVariableContent && (
         <details className="risk-secondary-mode">
-          <summary>단일 변수 세부 분석 (특정 가격 행·목표 경계)</summary>
+          <summary>{singleAxisOnly
+            ? (caps.supportedMode === 'construction_only' ? '공사비 단독 민감도 분석' : '분양가 단독 민감도 분석')
+            : '단일 변수 세부 분석 (특정 가격 행·목표 경계)'}</summary>
           {singleVariableContent}
         </details>
       )}

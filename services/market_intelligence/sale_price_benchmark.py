@@ -183,18 +183,24 @@ def load_evidence_bundle(
     return dict(region=region, sites=sites, market=market, supply=supply, unavailable=unavailable)
 
 
-def _expected_market_bundle(bundle):
+def _expected_market_bundle(bundle, *, finance=False):
     """Same market fallback as AX, without mutating the historical bundle."""
     if 'finance_expected_bundle' in bundle:
         return bundle['finance_expected_bundle']
     result = dict(bundle, expected_report=True)
     local = result.get('market') or {}
     region = result.get('region')
-    if region and not local.get('districts') and not local.get('progressive_cohorts'):
+    if region and (finance or (not local.get('districts') and not local.get('progressive_cohorts'))):
         province = region.split()[0]
-        broader = _normalize_market(_default_market_loader(province, allow_province=True), None)
-        if broader and broader.get('progressive_cohorts'):
-            result['market'] = dict(broader, scope='province', region=province)
+        try:
+            broader = _normalize_market(_default_market_loader(province, allow_province=True), None)
+        except (InventoryUnavailable, OSError, ValueError, TypeError):
+            broader = None
+        if broader and (broader.get('rows') or broader.get('progressive_cohorts')):
+            if finance:
+                result['province_market'] = dict(broader, scope='province', region=province)
+            elif broader.get('progressive_cohorts'):
+                result['market'] = dict(broader, scope='province', region=province)
     return result
 
 
@@ -202,7 +208,7 @@ def load_finance_evidence_bundle(source, plan):
     bundle = load_evidence_bundle(source, plan)
     project = source.get('project_review') or {}
     if project.get('catalog_id') and not project.get('identity_conflict'):
-        bundle = dict(bundle, finance_expected_bundle=_expected_market_bundle(bundle))
+        bundle = dict(bundle, finance_expected_bundle=_expected_market_bundle(bundle, finance=True))
     return bundle
 
 
@@ -448,6 +454,11 @@ def _resolve_candidate(source: dict, bundle: dict, row_id: str, type_id: str | N
     if notice is not None:
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, benchmark_level='L1', **notice)
     selected = tx or _resolve_expanded_transactions(market, comparison_region, area, benchmark_date)
+    if selected is None and bundle.get('expected_report') and bundle.get('province_market'):
+        broader = bundle['province_market']
+        comparison_region = broader['region']
+        selected, _, _ = _resolve_transactions(broader, comparison_region, area, benchmark_date)
+        selected = selected or _resolve_expanded_transactions(broader, comparison_region, area, benchmark_date)
     if selected is not None:
         if comparison_region != region:
             selected.update(eligibility_status='reference_only', confirmation='reference_only',
@@ -472,7 +483,8 @@ def _is_benchmark_stale(record: dict, source: dict, bundle: dict, area: Decimal 
         return True
     src_cls, saved_ed = record.get('source_classification'), record.get('source_edition')
     if src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS:
-        cur = (bundle.get('market') or {}).get('edition')
+        market = (bundle.get('province_market') if (record.get('geographic_scope') or {}).get('scope') == 'province' else None) or bundle.get('market')
+        cur = (market or {}).get('edition')
         return bool(cur and saved_ed and cur != saved_ed)
     if src_cls == 'comparable_initial_sale_notices' and area is not None:
         site_key, _ = _matched_site(source, bundle.get('sites'))
@@ -684,9 +696,10 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
     expected_finance = (record.get('confirmation') == 'finance_expected_report'
                         and record.get('eligibility_status') == 'expected_reference')
     if expected_finance:
-        bundle = _expected_market_bundle(bundle)
+        bundle = _expected_market_bundle(bundle, finance=True)
     if (bundle.get('unavailable')
-            or (src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS and bundle.get('market') is None)
+            or (src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS and bundle.get('market') is None
+                and not (expected_finance and bundle.get('province_market')))
             or (src_cls == 'official_project_sale_notice' and bundle.get('sites') is None)
             or (src_cls == 'comparable_initial_sale_notices'
                 and (not isinstance(bundle.get('supply'), dict) or bundle['supply'].get('state') == 'unavailable'))):
@@ -857,7 +870,7 @@ def populate_sale_price_benchmarks(
         bundle = dict(region=extract_project_region(source), sites=None, market=None, supply=None, unavailable=False)
 
     if expected_report and needs_ev:
-        bundle = _expected_market_bundle(bundle)
+        bundle = _expected_market_bundle(bundle, finance=finance_expected)
     resolution = resolve_project_sale_price_benchmarks(
         source, next_req, bundle=bundle, target_row_ids=target_row_ids, check_staleness=refresh_stale,
     )
@@ -909,7 +922,8 @@ def populate_sale_price_benchmarks(
             if rid in stored_refs:
                 stored_refs.pop(rid, None)
                 changed = True
-            if refresh_stale and rid in stored_rows and item and item.get('stale'):
+            if refresh_stale and rid in stored_rows and item and (item.get('stale')
+                    or (finance_expected and stored_rows[rid].get('confirmation') == 'finance_expected_report')):
                 protected_official = stored_rows[rid].get('source_classification') == 'official_project_sale_notice'
                 protected_explicit_expanded = (
                     stored_rows[rid].get('confirmation') == 'explicit_user_adoption'
@@ -925,12 +939,19 @@ def populate_sale_price_benchmarks(
                 else:
                     area = _pos_dec((products.get(row.get('type_id')) or {}).get('private_m2'))
                     replacement = _resolve_candidate(source, bundle, rid, row.get('type_id'), area, ref_date, counts.get(row.get('type_id'), 0) > 1)
-                    if (replacement['eligibility_status'] == 'eligible'
+                    expanded = (finance_expected and replacement.get('eligibility_status') == 'reference_only'
+                                and (replacement.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                                     or (replacement.get('geographic_scope') or {}).get('scope') == 'province'))
+                    if ((replacement['eligibility_status'] == 'eligible' or expanded)
                             and _pos_int(replacement.get('resolved_price_krw'))
                             and (not protected_official or replacement.get('value_kind') == 'observed')):
-                        row['price_krw'] = replacement['resolved_price_krw']
-                        stored_rows[rid] = {k: v for k, v in replacement.items() if k != 'reference_observations'}
-                        changed = True
+                        rec = {k: v for k, v in replacement.items() if k != 'reference_observations'}
+                        if finance_expected and rec.get('value_kind') == 'market_assumed':
+                            rec.update(eligibility_status='expected_reference', confirmation='finance_expected_report')
+                        if row['price_krw'] != replacement['resolved_price_krw'] or stored_rows[rid] != rec:
+                            row['price_krw'] = replacement['resolved_price_krw']
+                            stored_rows[rid] = rec
+                            changed = True
                     else:
                         # Replacement unavailable: retain previous value explicitly marked stale (C2).
                         rec = dict(stored_rows[rid], stale=True, eligibility_status='stale_assumption',
@@ -961,6 +982,11 @@ def populate_sale_price_benchmarks(
     return next_req, resolution
 
 
+def finance_expected_row_ids(request):
+    return {rid for rid, rec in ((request.get('sale_price_benchmarks') or {}).get('rows') or {}).items()
+            if isinstance(rec, dict) and rec.get('confirmation') == 'finance_expected_report'}
+
+
 def populate_finance_sale_prices(source, request, *, target_row_ids=None, bundle=None,
                                  create_missing_rows=False, refresh_stale=False):
     """Preserve ordinary/official prices first, then reuse AX estimates for unresolved catalog rows."""
@@ -971,10 +997,18 @@ def populate_finance_sale_prices(source, request, *, target_row_ids=None, bundle
         if rows:
             request = deepcopy(request)
             request['scenario']['price_rows'] = rows
-    if catalog and needs_finance_sale_prices(source, request) and bundle is None:
+    expected_ids = finance_expected_row_ids(request) if catalog and refresh_stale else set()
+    if target_row_ids is not None:
+        expected_ids &= target_row_ids
+    if catalog and (needs_finance_sale_prices(source, request) or expected_ids) and bundle is None:
         bundle = load_finance_evidence_bundle(source, request['plan'])
+    ordinary_targets = target_row_ids
+    if expected_ids:
+        ordinary_targets = ({r['row_id'] for r in request['scenario'].get('price_rows') or []
+                             if isinstance(r, dict) and isinstance(r.get('row_id'), str)}
+                            if target_row_ids is None else target_row_ids) - expected_ids
     updated, resolution = populate_sale_price_benchmarks(
-        source, request, target_row_ids=target_row_ids, bundle=bundle,
+        source, request, target_row_ids=ordinary_targets, bundle=bundle,
         create_missing_rows=create_missing_rows, refresh_stale=refresh_stale,
     )
     if not catalog:
@@ -982,11 +1016,12 @@ def populate_finance_sale_prices(source, request, *, target_row_ids=None, bundle
     missing = {row['row_id'] for row in updated['scenario'].get('price_rows') or []
                if isinstance(row, dict) and row.get('price_krw') is None
                and (target_row_ids is None or row['row_id'] in target_row_ids)}
-    if not missing:
+    targets = missing | expected_ids
+    if not targets:
         return updated, resolution
     return populate_sale_price_benchmarks(
-        source, updated, target_row_ids=missing, bundle=bundle,
-        expected_report=True, finance_expected=True,
+        source, updated, target_row_ids=targets, bundle=bundle,
+        expected_report=True, finance_expected=True, refresh_stale=refresh_stale,
     )
 
 

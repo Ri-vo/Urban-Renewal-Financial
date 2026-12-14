@@ -929,3 +929,34 @@ def test_finance_recalculation_retries_unpriced_rows_and_preserves_manual_price(
     assert pricing.verify_applied_benchmark(source, current, 'r-59', record, bundle=bundle) is None
     assert pricing.verify_applied_benchmark(source, current, 'r-59', dict(record, transaction_count=999), bundle=bundle) is not None
     assert env['view']['result']['scoped_metrics']['revenue'] == 100 * 850_580_000 + 20 * 777_000_000
+
+def test_finance_province_fallback_is_per_housing_type_and_refreshes_expected_price():
+    from services.market_intelligence import sale_price_benchmark as pricing
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale',
+                     units=100, private_m2='59.9', supply_m2='82'),
+                dict(type_id='84A', permit_type_id='84A', allocation='general_sale',
+                     units=20, private_m2='84', supply_m2='110')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정'),
+            dict(row_id='r-84', type_id='84A', units=20, price_krw=None, floor='미지정')]
+    req = _request(products=products, price_rows=rows)
+    local = pricing._normalize_market(_market_packet(bands=_market_packet()['analysis']['area_price_breakdown'][:1]), None)
+    broader = pricing._normalize_market(_market_packet(), None)
+    broader.update(scope='province', region='서울특별시')
+    bundle = dict(region='서울특별시 동작구', sites={}, market=local, supply=None, unavailable=False)
+    def prepared(market):
+        return dict(bundle, finance_expected_bundle=dict(bundle, expected_report=True, province_market=market))
+    current, _ = pricing.populate_finance_sale_prices(source, req, bundle=prepared(broader))
+    assert current['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+    assert current['scenario']['price_rows'][1]['price_krw'] == 1_108_800_000
+    rec = current['sale_price_benchmarks']['rows']['r-84']
+    assert rec['geographic_scope']['scope'] == 'province'
+    assert pricing.verify_applied_benchmark(source, current, 'r-84', rec, bundle=prepared(broader)) is None
+    updated_market = deepcopy(broader)
+    updated_market['edition'] = 'new-edition'
+    updated_market['rows'][1]['new']['krw_per_exclusive_m2']['median'] = 14_000_000
+    updated, _ = pricing.populate_finance_sale_prices(source, current, bundle=prepared(updated_market),
+                                                       refresh_stale=True, target_row_ids={'r-84'})
+    assert updated['scenario']['price_rows'][1]['price_krw'] == 1_176_000_000
+    assert updated['scenario']['price_rows'][0] == current['scenario']['price_rows'][0]
+    assert updated['sale_price_benchmarks']['rows']['r-84']['confirmation'] == 'finance_expected_report'

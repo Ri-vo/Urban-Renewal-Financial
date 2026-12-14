@@ -609,14 +609,19 @@ class SessionStore:
             if envelope is not None:
                 from services.review_ui.project_review import needs_housing_mix, initialize_housing_mix
                 from services.market_intelligence.sale_price_benchmark import (
-                    load_finance_evidence_bundle, needs_finance_sale_prices, populate_finance_sale_prices,
+                    finance_expected_row_ids, load_finance_evidence_bundle, needs_finance_sale_prices, populate_finance_sale_prices,
                 )
                 source, request = envelope['view']['source'], envelope['view']['request']
-                if needs_housing_mix(source, request) or needs_finance_sale_prices(source, request):
+                expected_ids = finance_expected_row_ids(request)
+                if needs_housing_mix(source, request) or needs_finance_sale_prices(source, request) or expected_ids:
                     bundle = load_finance_evidence_bundle(source, request['plan'])
                     initialized = initialize_housing_mix(source, request, bundle=bundle)
+                    targets = expected_ids | {row['row_id'] for row in initialized['scenario'].get('price_rows') or []
+                                              if isinstance(row, dict) and row.get('price_krw') is None}
                     priced, _ = populate_finance_sale_prices(
-                        source, initialized, bundle=bundle, create_missing_rows=True)
+                        source, initialized, bundle=bundle, create_missing_rows=True,
+                        target_row_ids=targets if initialized['scenario'].get('price_rows') else None,
+                        refresh_stale=bool(expected_ids))
                     if priced != request:
                         automatic_housing = priced
                         envelope['view']['request'] = automatic_housing

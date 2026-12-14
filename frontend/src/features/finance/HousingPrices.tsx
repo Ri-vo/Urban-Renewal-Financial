@@ -27,23 +27,28 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
   const [units, setUnits] = useState<Record<string, string>>(savedDraft?.units ?? {});
   const [vatBasis, setVatBasis] = useState(savedDraft?.vatBasis ?? initialVat);
   const [error, setError] = useState('');
+  const [editing, setEditing] = useState(false);
   const dirty = Object.keys(prices).length > 0 || Object.keys(units).length > 0 || vatBasis !== initialVat;
   useDraftSnapshot({ prices, units, vatBasis }, dirty, onDraftState);
   // #300 잔여: 같은 주택형에 가격 행이 둘 이상이고 그 행 세대수가 미확정(null)이며 주택형 세대수가
   // 확정된 경우에만 층별 세대수를 입력받는다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾼다.
   const productUnits = new Map<string, number>();
+  const productAreas = new Map<string, string>();
   for (const product of Array.isArray(request.plan.products) ? request.plan.products as Record<string, unknown>[] : []) {
     if (typeof product.type_id === 'string' && typeof product.units === 'number' && Number.isSafeInteger(product.units) && product.units > 0) {
       productUnits.set(product.type_id, productUnits.has(product.type_id) ? NaN : product.units);
+      const area = Number(product.private_m2);
+      if (Number.isFinite(area) && area > 0) productAreas.set(product.type_id, area.toLocaleString('ko-KR', {maximumFractionDigits: 2}));
     }
   }
   const unitsEditable = (row: PriceRowValue) => row.units === null && Number.isSafeInteger(productUnits.get(row.type_id)) &&
     rows.filter(other => other.type_id === row.type_id).length > 1;
+  const editMode = editing || dirty;
   useEffect(() => { onDirty(dirty); return () => onDirty(false); }, [dirty, onDirty]);
   if (state.kind === 'empty') {
     return <section className="cv-panel"><h4 style={{margin:"0 0 10px",fontSize:14,fontWeight:600}}>일반분양 주택형별 가격</h4>
       {state.canCreate
-        ? <div role="status"><p>주택형은 있으나 가격 행이 아직 없습니다(정상 미입력). 행을 만든 뒤 가격을 입력하세요. 가격은 비어 있는 채로 만들어집니다.</p>
+        ? <div role="status"><p>주택형별 예상 분양가는 재산정 시 자동 조회합니다.</p>
           <Button type="button" disabled={locked} onClick={async () => {
             try {
               setError('');
@@ -109,20 +114,17 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
       }
     }}>
       <fieldset disabled={locked}>
-        <legend>분양 단가 (원/세대)</legend>
-        {rows.map(row => {
+        <div style={{overflowX:'auto'}}>
+        <table style={{width:'100%',fontSize:12,borderCollapse:'collapse'}}>
+        <thead><tr><th scope="col" style={{textAlign:'left'}}>전용면적</th><th scope="col">세대수</th><th scope="col" style={{textAlign:'right'}}>분양가 (원/세대)</th><th scope="col">근거</th></tr></thead>
+        <tbody>{rows.map(row => {
           const provenance = salePriceRowProvenance(request, row.row_id, row.price_krw);
           const expandedRef = row.price_krw === null ? salePriceReferenceFor(request, row.row_id) : null;
-          return <label key={row.row_id}>{row.type_id} · {String(row.floor ?? row.row_id)} · {row.units ?? '미확인'}세대
-          <span className="cv-badge cv-b-stone" style={{ marginLeft: 6, fontSize: '0.78em' }}>{provenance.label}</span>
-          <GroupedNumberInput placeholder="미입력" value={prices[row.row_id] ?? row.price_krw ?? ''}
-            onRawChange={next => { setPrices(previous => {
-              const entries = { ...previous };
-              if (next === String(row.price_krw ?? '')) delete entries[row.row_id];
-              else entries[row.row_id] = next;
-              return entries;
-            }); }} />
-          {unitsEditable(row) && <input aria-label={`세대수 ${row.type_id} ${String(row.floor ?? row.row_id)}`} inputMode="numeric"
+          const area = productAreas.get(row.type_id);
+          return <tr key={row.row_id} style={{borderBottom:'1px solid var(--border, #e6e3df)'}}>
+          <th scope="row" style={{textAlign:'left',padding:'9px 3px',fontWeight:500}} title={row.type_id}>{area ? area + '㎡' : row.type_id}{row.floor && row.floor !== '미지정' && <small style={{display:'block'}}>{row.floor}</small>}</th>
+          <td style={{textAlign:'center'}}>{!(editMode && unitsEditable(row)) && (row.units ?? '—')}
+          {editMode && unitsEditable(row) && <input aria-label={`세대수 ${row.type_id} ${String(row.floor ?? row.row_id)}`} inputMode="numeric" style={{width:65}}
             placeholder="미확정" value={units[row.row_id] ?? ''} onChange={event => {
               const next = event.target.value.trim();
               setUnits(previous => {
@@ -131,9 +133,17 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
                 else entries[row.row_id] = next;
                 return entries;
               });
-            }} />}
-          {provenance.detail &&
-            <small className="cv-input-provenance"> 단가 출처 · {provenance.detail}</small>}
+            }} />}</td>
+          <td style={{textAlign:'right',padding:'6px 3px'}}>
+          {editMode ? <GroupedNumberInput aria-label={`${area ?? row.type_id} 분양가`} placeholder="미산정" value={prices[row.row_id] ?? row.price_krw ?? ''}
+            onRawChange={next => { setPrices(previous => {
+              const entries = { ...previous };
+              if (next === String(row.price_krw ?? '')) delete entries[row.row_id];
+              else entries[row.row_id] = next;
+              return entries;
+            }); }} /> : (row.price_krw == null ? <span className="muted">미산정</span> : row.price_krw.toLocaleString('ko-KR'))}</td>
+          <td style={{textAlign:'right',padding:'6px 3px'}} title={provenance.detail ?? undefined}><span className="cv-badge cv-b-stone" style={{fontSize:'0.78em'}}>{provenance.benchmark?.confirmation === 'finance_expected_report' && !provenance.benchmark.stale && provenance.benchmark.eligibility_status === 'expected_reference' ? '예상' : provenance.label}</span>
+          {editMode && provenance.detail && <small className="cv-input-provenance"> 단가 출처 · {provenance.detail}</small>}
           {expandedRef && (
             <small className="cv-input-provenance">
               {' '}참고 분양가 {formatCompactSalePrice(expandedRef.resolved_price_krw)} · {formatBenchmarkEvidenceDetail(expandedRef)}
@@ -160,20 +170,22 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
               )}
             </small>
           )}
-        </label>;
-        })}
-        <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
+        </td></tr>;
+        })}</tbody></table></div>
+        {!editMode && <button type="button" className="cv-link-button" disabled={locked} onClick={()=>setEditing(true)}>가격 수정</button>}
+        {editMode && <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>
           <option value="not_applicable">해당 없음</option>
           <option value="included">VAT 포함</option>
           <option value="excluded">VAT 별도</option>
-        </select></label>
+        </select></label>}
       </fieldset>
       {rows.some(unitsEditable) && <p role="status">층별 세대수 입력은 사용자 가정입니다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾸며, 같은 주택형 행의 세대수 합이 주택형 세대수({[...new Set(rows.filter(unitsEditable).map(row => row.type_id))].map(typeId => `${typeId} ${productUnits.get(typeId)}세대`).join(', ')})와 같아야 적용됩니다. 비워 둔 행은 미확정으로 남습니다.</p>}
       {rows.some(row => row.units === null) && <p role="status">세대수가 미확정(미확인)인 행이 있어 일반분양 수입이 산정되지 않습니다. ‘직전 가정 되돌리기’로 이전 층별 세대수를 복원할 수 있습니다.</p>}
       {error && <p role="alert">{error}</p>}
-      <Button type="button" disabled={!dirty} onClick={() => { setPrices({}); setUnits({}); setVatBasis(initialVat); setError(''); }}>편집 취소</Button>{' '}
-      <Button type="submit" kind="primary" disabled={locked || !dirty}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>
-      {onRefreshBenchmarks && <>
+      {rows.some(row => row.price_krw === null) && !editMode && <p className="muted">재산정 시 미산정 가격을 다시 조회합니다.</p>}
+      {editMode && <Button type="button" onClick={() => { setPrices({}); setUnits({}); setVatBasis(initialVat); setError(''); setEditing(false); }}>편집 취소</Button>}{' '}
+      {dirty && <Button type="submit" kind="primary" disabled={locked}>{Object.keys(units).length ? '가격·세대수 적용' : '가격 적용'}</Button>}
+      {editMode && onRefreshBenchmarks && <>
         {' '}
         <Button type="button" disabled={locked || dirty} onClick={async () => {
           try {

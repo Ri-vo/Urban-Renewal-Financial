@@ -284,3 +284,55 @@ def test_global_compare_projects_eligible_while_discover_excluded(monkeypatch):
     assert res['interpretation']['scope'] == 'cross_project_comparison'
     assert ax_interp.interpret_global('탐색', {'path': 'discover', 'status': 'supported', 'tables': [{'id': 't', 'rows': [{}]}]}) is None
     assert ax_interp.interpret_global('재검토', {'path': 'reassess', 'status': 'supported', 'tables': [{'id': 't', 'rows': [{}]}]}) is None
+
+
+def test_previous_section_updates_do_not_promote_standalone_search():
+    rev = {'snapshot': {'snapshot_hash': 'a' * 64},
+           'section_updates': {'economics': {'query_id': 'q1', 'stale': False}}}
+    task = {'query_id': 'q1', 'path': 'diagnose', 'status': 'supported',
+            'result': {'operation': 'economic_search'}}
+    assert ax_interp.composite_scope([task], rev, review_updated=False) == 'standalone_task'
+    assert ax_interp.composite_scope([task], rev, review_updated=True) == 'standalone_task'
+    task['result'] = {}
+    assert ax_interp.composite_scope([task], rev, review_updated=True) == 'integrated_review'
+
+
+def test_stale_metadata_rows_and_task_results_not_sent():
+    review = {
+        'report': {'sections': [{'id': 'economics', 'table_ids': ['current_economics']},
+                                {'id': 'risk', 'table_ids': ['risk_reverse']}],
+                   'tables': [{'id': 'current_economics', 'sample': {'median': 123456789},
+                               'p50_krw_m2': 987654321, 'rows': [{'value': 456789123}]},
+                              {'id': 'risk_reverse', 'rows': [{'stale': True, 'comparison': [{'delta': 11223344}]},
+                                                              {'comparison': [{'metric': 'revenue', 'delta': 42}]}]}]},
+        'section_updates': {'economics': {'stale': True, 'query_id': 'q1'}},
+    }
+    payload, _, stale = ax_interp.build_compact_context('검토', review=review, results=[
+        {'query_id': 'q1', 'path': 'diagnose', 'status': 'supported', 'result': {'value': 99887766}}])
+    encoded = json.dumps(payload)
+    assert all(str(value) not in encoded for value in (123456789, 987654321, 456789123, 11223344, 99887766))
+    assert stale == ['economics', 'risk']
+    assert 'stale_requires_reconfirmation' in encoded
+
+
+def test_optional_call_skipped_when_execution_budget_exhausted(monkeypatch):
+    def unexpected(*args, **kwargs):
+        raise AssertionError('unexpected model call')
+    monkeypatch.setattr(ax_interp, 'generate_json', unexpected)
+    assert ax_interp.interpret_composite('검토', results=[{'path': 'diagnose', 'status': 'supported'}],
+                                        review=None, operation_id='op', deadline=0) is None
+
+
+def test_table_presence_does_not_drop_risk_or_legal_evidence():
+    payload, _, _ = ax_interp.build_compact_context('검토', results=[
+        {'path': 'diagnose', 'status': 'supported', 'tables': [{'id': 'legal_constraints',
+          'candidate_application': [{'status': 'conditional'}], 'missing': ['site_identity'],
+          'rows': [{'field': 'far'}]}], 'result': {'baseline_metrics': {'revenue': '0'},
+          'assumption_findings': [{'reason': 'missing'}], 'reverse_results': [
+              {'comparison': [{'metric': 'revenue', 'baseline': '100', 'alternative': '200', 'delta': '100'}]}]}}])
+    task = payload['results'][0]
+    assert task['tables'][0]['candidate_application'][0]['status'] == 'conditional'
+    assert task['tables'][0]['missing'] == ['site_identity']
+    assert task['result_details']['baseline_metrics']['revenue'] == '0원'
+    assert task['result_details']['assumption_findings'][0]['reason'] == 'missing'
+    assert task['result_details']['reverse_results'][0]['comparison'][0]['delta'] == '100원'

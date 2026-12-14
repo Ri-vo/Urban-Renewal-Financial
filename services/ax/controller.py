@@ -489,16 +489,16 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     all_conditions = [c for q in decomposition['queries'] for c in q.get('conditions', [])]
     snap_hash = (review or {}).get('snapshot', {}).get('snapshot_hash')
     retained_interp = (prior or {}).get('interpretation')
-    if (results and all(item.get('presentation_only') for item in results.values())
-            and retained_interp and retained_interp.get('scope') == 'integrated_review'
-            and snap_hash and retained_interp.get('snapshot_hash') == snap_hash
-            and not any(u.get('stale') for u in (review or {}).get('section_updates', {}).values())):
-        interpretation = retained_interp
-    else:
+    interpretation = None
+    try:
         interpretation = interpret_composite(
             objective, results=rendered_results, review=review,
-            operation_id=operation_id, conditions=all_conditions,
+            operation_id=operation_id, conditions=all_conditions, changed=changed,
+            review_updated=review is not (prior or {}).get('review'), deadline=deadline,
         )
+    except Exception:
+        # Interpretation is optional; its failure must not discard completed analysis.
+        pass
     retained_next = (interpretation if interpretation and interpretation.get('scope') == 'integrated_review'
                      else retained_interp if (retained_interp and snap_hash
                                               and retained_interp.get('snapshot_hash') == snap_hash
@@ -530,4 +530,5 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                     alternative_options(alternatives), 1) if option[3] == active_alternative), None),
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
                 review=review, results=rendered_results,
-                **({'interpretation': interpretation} if interpretation else {}))
+                **({'interpretation': interpretation} if interpretation else {}),
+                 **({'report_interpretation': retained_next} if retained_next else {}))

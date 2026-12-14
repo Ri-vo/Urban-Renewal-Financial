@@ -94,6 +94,7 @@ export const axExecutionSchema = z.object({
     section_updates: sectionUpdates.optional(),
   }).nullable(),
   interpretation: axInterpretationSchema.nullish(),
+  report_interpretation: axInterpretationSchema.nullish(),
 });
 export const axGlobalExecutionSchema = z.object({
   operation_id: z.string(), path: z.enum(['discover', 'compare_projects', 'reassess']),

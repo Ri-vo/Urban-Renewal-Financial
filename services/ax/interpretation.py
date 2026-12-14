@@ -7,15 +7,19 @@ from decimal import Decimal, InvalidOperation
 import json
 import os
 import re
+from time import monotonic
 
 from services.x1_consumer.api import decimal_json
 from services.x1_consumer.sessions import SessionError
 
 from .gemini import generate_json
+from .review import scenario_rows
 
 MAX_ITEMS = 3
 MAX_INPUT_CHARS = 90000
 MAX_OUTPUT_TOKENS = 2048
+# Reserve existing ADC refresh and HTTP connect/read timeout allowance.
+MIN_REMAINING_SECONDS = 28
 
 ELIGIBLE_PATHS = {'review', 'comparables', 'preliminary', 'diagnose', 'adjust', 'exception_alternative'}
 ELIGIBLE_STATUSES = {'supported', 'partial', 'infeasible', 'solved', 'all_feasible'}
@@ -77,6 +81,9 @@ TABLE_META_KEYS = (
     'display_status', 'reason', 'display_reason', 'area_basis', 'vat_basis',
     'selection_basis', 'reference_date', 'reference_month', 'as_of',
     'calculation_note', 'total_check_count', 'p50_krw_m2', 'limitations', 'note',
+    'state', 'missing_inputs', 'missing', 'candidate_price_basis', 'candidate_constraints',
+    'candidate_application', 'spatial_context', 'candidate_status', 'candidate_reason',
+    'reference_index_value', 'target_total_gfa_m2', 'sources', 'unit', 'candidate_evidence',
 )
 KRW_METRICS = {
     'revenue', 'cost_before_finance', 'finance_cost',
@@ -122,6 +129,9 @@ def _is_krw_field(key, parent_unit=None, parent_metric=None):
 
 def _compact_obj(obj, *, parent_unit=None, parent_metric=None):
     if isinstance(obj, dict):
+        if obj.get('stale') is True:
+            return {**{k: obj[k] for k in ('scope', 'metric', 'kind', 'scenario_label', 'status', 'reason', 'replacement_reason') if k in obj},
+                    'stale_requires_reconfirmation': True}
         unit = obj.get('unit') or parent_unit
         metric = obj.get('metric') or parent_metric
         out = {}
@@ -139,56 +149,28 @@ def _compact_obj(obj, *, parent_unit=None, parent_metric=None):
 
 
 def _compact_risk_row(row):
-    """Preserve scenario terms, comparison metrics, goal_checks; drop raw P33 calculation dumps."""
-    keep = {}
-    for k, v in row.items():
-        if k in TRANSPORT_KEYS or v in (None, [], {}):
-            continue
-        if k in ('baseline', 'alternative', 'baseline_impact', 'candidate') and isinstance(v, dict):
-            continue
-        if k == 'association_burden' and isinstance(v, dict):
-            ab = {ak: _fmt_krw(v[ak]) if ak in ('value', 'baseline', 'alternative', 'delta') else v[ak]
-                  for ak in ('status', 'value', 'delta', 'reason', 'limitation') if v.get(ak) not in (None, [], {})}
-            if ab:
-                keep[k] = ab
-            continue
-        if k == 'result' and isinstance(v, dict):
-            pts = v.get('points') or []
-            if pts:
-                keep['points'] = [
-                    {
-                        'label': pt.get('label') or pt.get('shock') or pt.get('delta_bps') or pt.get('value'),
-                        'metrics': {
-                            mk: _compact_obj(mv, parent_metric=mk)
-                            for mk, mv in (pt.get('metrics') or {}).items()
-                            if mk in KRW_METRICS or mk.endswith('_ratio')
-                        },
-                    }
-                    for pt in pts
-                ]
-            elif v.get('comparison'):
-                keep['comparison'] = [
-                    _compact_obj({ck: cv for ck, cv in c.items()
-                                  if ck in ('metric', 'label', 'baseline', 'alternative', 'delta', 'unit', 'reason') and cv is not None})
-                    for c in v['comparison']
-                ]
-            else:
-                r_sum = {rk: _fmt_krw(v[rk]) if _is_krw_field(rk) else v[rk]
-                         for rk in ('status', 'reason', 'best', 'minimum_grid_price') if v.get(rk) is not None}
-                if r_sum:
-                    keep['result_summary'] = r_sum
-            continue
-        if k == 'comparison' and isinstance(v, list):
-            keep['comparison'] = [
-                _compact_obj({ck: cv for ck, cv in c.items()
-                              if ck in ('metric', 'label', 'baseline', 'alternative', 'delta', 'unit', 'reason') and cv is not None})
-                for c in v
-            ]
-        elif _is_krw_field(k) and not isinstance(v, (dict, list)):
-            keep[k] = _fmt_krw(v)
-        else:
-            keep[k] = _compact_obj(v)
-    return keep
+    """Reuse canonical comparison rows and keep search/point boundaries without raw calculation dumps."""
+    if row.get('stale') is True:
+        return _compact_obj(row)
+    keep = {k: v for k, v in row.items() if k != 'result'
+            and not (k in ('baseline', 'alternative', 'baseline_impact', 'candidate') and isinstance(v, dict))}
+    comparison = scenario_rows(row)
+    if comparison:
+        keep['comparison'] = comparison
+    reply = row.get('result')
+    if isinstance(reply, dict):
+        details = {k: v for k, v in reply.items()
+                   if k not in ('result', 'comparison', 'points', 'baseline', 'alternative', 'periods')}
+        if reply.get('points'):
+            details['points'] = [{k: v for k, v in pt.items()
+                                  if k not in ('result', 'periods', 'baseline_impact', 'candidate')}
+                                 for pt in reply['points']]
+        if isinstance(reply.get('result'), dict) and not comparison:
+            details['result_summary'] = {k: v for k, v in reply['result'].items()
+                                         if k not in ('baseline', 'stress', 'delta', 'periods', 'candidate')}
+        if details:
+            keep['result_summary'] = details
+    return _compact_obj(keep)
 
 
 def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
@@ -229,6 +211,10 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
     tid = table.get('id', 'table')
     title = table.get('title', tid)
     rows = table.get('rows') or []
+    if stale:
+        return {'evidence_id': add_ref(section_id, tid, f'{title} (미갱신)'),
+                'table_id': tid, 'title': title, 'stale_requires_reconfirmation': True,
+                'row_count': len(rows)}
     meta = {k: _compact_obj(table[k]) for k in TABLE_META_KEYS if table.get(k) not in (None, [], {})}
 
     if not rows:
@@ -237,16 +223,7 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
         return {
             'evidence_id': add_ref(section_id, tid, title),
             'table_id': tid, 'title': title, 'empty': True,
-            **({'stale_requires_reconfirmation': True} if stale else {}),
             **meta,
-        }
-
-    # F5: Do not expose stale numerical rows as current findings; keep compact stale marker.
-    if stale:
-        return {
-            'evidence_id': add_ref(section_id, tid, f'{title} (미갱신)'),
-            'table_id': tid, 'title': title, 'stale_requires_reconfirmation': True,
-            'row_count': len(rows), **meta,
         }
 
     if tid == 'development_sale_price':
@@ -330,19 +307,20 @@ def build_compact_context(objective, *, review=None, results=None, global_result
         updates = review.get('section_updates') or {}
         stale_sections = sorted(sec for sec, info in updates.items() if info.get('stale'))
         table_to_section = {tid: sec['id'] for sec in (rep.get('sections') or []) for tid in sec.get('table_ids', [])}
-        skip_tables = {'development_quantity_evidence', 'risk_assumptions'}
         tables = []
         for t in rep.get('tables') or []:
             tid = t.get('id')
-            if tid in skip_tables:
-                continue
             sec_id = table_to_section.get(tid)
             is_stale = (sec_id in stale_sections) or (tid == 'review_highlights' and bool(stale_sections))
             ct = _compact_table(t, add_ref, section_id=sec_id, stale=is_stale, objective=objective)
             if ct:
                 tables.append(ct)
+        # Individual retained risk rows can be stale even when their section was refreshed.
+        row_stale = {table_to_section.get(t.get('id')) for t in rep.get('tables') or []
+                     if any(r.get('stale') is True for r in t.get('rows') or [])}
+        stale_sections = sorted(set(stale_sections) | (row_stale - {None}))
         stale_meta = [
-            {'evidence_id': add_ref(sec, None, f'{sec} 섹션 미갱신'), 'section': sec, 'reason': updates[sec].get('reason')}
+            {'evidence_id': add_ref(sec, None, f'{sec} 섹션 미갱신'), 'section': sec, 'reason': updates.get(sec, {}).get('reason') or 'retained_scenario_requires_reconfirmation'}
             for sec in stale_sections
         ]
         payload['review'] = {
@@ -351,6 +329,8 @@ def build_compact_context(objective, *, review=None, results=None, global_result
             'tables': tables,
         }
 
+    stale_queries = {info.get('query_id') for info in (review or {}).get('section_updates', {}).values()
+                     if info.get('stale')} - {None}
     task_entries = []
     for item in results or []:
         path = item.get('path')
@@ -364,7 +344,9 @@ def build_compact_context(objective, *, review=None, results=None, global_result
             **({'reason': item['reason']} if item.get('reason') else {}),
             **({'clarification': item['clarification']} if item.get('clarification') else {}),
         }
-        if path != 'review' or not review:
+        if item.get('query_id') in stale_queries:
+            entry['stale_requires_reconfirmation'] = True
+        elif path != 'review' or not review or (item.get('result') or {}).get('referenced_result'):
             if item.get('tables'):
                 t_tables = [ct for tbl in item['tables'] if (ct := _compact_table(tbl, add_ref, objective=objective))]
                 if t_tables:
@@ -374,25 +356,16 @@ def build_compact_context(objective, *, review=None, results=None, global_result
                 # F2: Preserve meaningful analytical fields even when tables are absent or partial.
                 extra = {}
                 for k, v in res.items():
-                    if (k in TRANSPORT_KEYS or k in ('snapshot', 'report', 'path', 'status', 'tables',
-                                                     'assumption_findings', 'review_conditions')
-                            or (k == 'purposes' and item.get('tables'))
+                    if (k in TRANSPORT_KEYS or k in ('snapshot', 'report', 'path', 'status', 'tables')
                             or v in (None, [], {})):
                         continue
                     if k in ('sensitivity_results', 'reverse_results') and isinstance(v, list):
-                        if not item.get('tables'):
-                            extra[k] = [{'evidence_id': add_ref(None, k, str(r.get('scenario_label') or k)), **_compact_risk_row(r)}
-                                        for r in v]
+                        extra[k] = [{'evidence_id': add_ref(None, k, str(r.get('scenario_label') or k)), **_compact_risk_row(r)}
+                                    for r in v]
                     elif k == 'baseline_metrics' and isinstance(v, dict):
-                        if not item.get('tables'):
-                            extra[k] = {'evidence_id': add_ref(None, k, '기준안 지표'), **_compact_obj(v)}
+                        extra[k] = {'evidence_id': add_ref(None, k, '기준안 지표'), **_compact_obj(v)}
                     elif k == 'research_priorities' and isinstance(v, list):
-                        if not item.get('tables'):
-                            extra[k] = [{'evidence_id': add_ref(None, k, str(p.get('label') or p.get('field') or k)),
-                                         **_compact_obj({pk: p[pk] for pk in ('priority', 'field', 'label', 'reason', 'affected_metrics') if p.get(pk) not in (None, [], {})})}
-                                        for p in v[:10]]
-                    elif k in ('sensitivity_results', 'reverse_results', 'baseline_metrics', 'research_priorities'):
-                        continue
+                        extra[k] = _compact_obj(v)
                     elif isinstance(v, dict) and 'periods' in v and 'metrics' in v:
                         continue
                     else:
@@ -447,48 +420,42 @@ def validate_interpretation(raw, evidence_index):
     return out
 
 
-def composite_scope(results, review):
-    """Determine eligibility and binding scope without extra LLM calls."""
-    if not results:
-        return None
-    if all(item.get('presentation_only') or item.get('cohort_reselection') for item in results):
-        return None
-    if all(item.get('path') in ('document', 'evidence', 'preliminary_apply', None) for item in results):
-        return None
-    if all(item.get('status') in ('needs_clarification', 'out_of_scope', 'unsupported') for item in results):
-        return None
-    substantive = [
-        item for item in results
-        if item.get('path') in ELIGIBLE_PATHS
-        and not item.get('presentation_only')
-        and not item.get('cohort_reselection')
-        and item.get('status') in ELIGIBLE_STATUSES
-    ]
+def composite_scope(results, review, *, review_updated=False):
+    """Only a newly produced or actually updated report can receive a new integrated conclusion."""
+    substantive = [item for item in results or []
+                   if item.get('path') in ELIGIBLE_PATHS
+                   and not item.get('presentation_only') and not item.get('cohort_reselection')
+                   and item.get('status') in ELIGIBLE_STATUSES]
     if not substantive:
         return None
-    has_review = bool(review and review.get('snapshot')) and any(
-        item.get('path') == 'review' or (review.get('section_updates') and item.get('path') in ('comparables', 'preliminary', 'diagnose', 'adjust'))
-        for item in substantive
-    )
-    return 'integrated_review' if has_review else 'standalone_task'
+    if review and review.get('snapshot'):
+        fresh_ids = {info.get('query_id') for info in review.get('section_updates', {}).values()} - {None}
+        if any(item.get('path') == 'review' and not (item.get('result') or {}).get('referenced_result')
+               or (review_updated and item.get('query_id') in fresh_ids
+                   and (item.get('result') or {}).get('operation') != 'economic_search'
+                   and item.get('path') in ('comparables', 'preliminary', 'diagnose', 'adjust'))
+               for item in substantive):
+            return 'integrated_review'
+    return 'standalone_task'
 
 
-def interpret_composite(objective, *, results, review, operation_id, conditions=None):
-    """Generate at most one interpretation for an eligible composite execution; return None on fallback."""
+def interpret_composite(objective, *, results, review, operation_id, conditions=None,
+                        review_updated=False, changed=None, deadline=None):
+    """At most one optional call, with the existing execution deadline respected conservatively."""
     if os.environ.get('AX_INTERPRETATION_ENABLED', '1') == '0':
         return None
-    scope = composite_scope(results, review)
-    if scope is None:
+    scope = composite_scope(results if changed is None else changed, review, review_updated=review_updated)
+    if scope is None or (deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS):
         return None
     use_review = review if scope == 'integrated_review' else None
     payload, evidence_index, stale_sections = build_compact_context(
         objective, review=use_review, results=results, conditions=conditions,
     )
-    return _invoke(
-        payload, evidence_index, scope=scope, operation_id=operation_id,
-        snapshot_hash=(use_review or {}).get('snapshot', {}).get('snapshot_hash'),
-        stale_sections=stale_sections,
-    )
+    if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
+        return None
+    return _invoke(payload, evidence_index, scope=scope, operation_id=operation_id,
+                   snapshot_hash=(use_review or {}).get('snapshot', {}).get('snapshot_hash'),
+                   stale_sections=stale_sections)
 
 
 def interpret_global(objective, global_result):

@@ -198,7 +198,10 @@ def execute_global(store, body, *, management_service=None):
         from .interpretation import interpret_global
         from .project_comparison import compare_projects
         result = compare_projects(store, intent, operation_id=operation_id)
-        interpretation = interpret_global('선택한 사업지 비교 검토', result)
+        try:
+            interpretation = interpret_global(body.get('message') or '선택한 사업지 비교 검토', result)
+        except Exception:
+            interpretation = None
         return dict(result, interpretation=interpretation) if interpretation else result
     if path == 'reassess':
         from .reassessment import reassess_project

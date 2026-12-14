@@ -172,7 +172,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     const highlights = summary?.findings.slice(0, 2);
     const followUp = summary?.checks[0];
     const turnText = interp ? interp.conclusion.text : [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ');
-    const boundaryNote = interp?.stale ? '이전 결과가 포함되어 있습니다 · 재확인 필요' : (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
+    const boundaryNote = hasStale ? '이전 결과가 포함되어 있습니다 · 재확인 필요' : (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
     const response: AxConversationTurn = {
       ...turn('peak', turnText),
       ...(boundaryNote ? { boundaryNote } : {}),
@@ -182,13 +182,16 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     };
     const currentTables = execution.results.filter(task => task.tables.length > 0);
     const standaloneInterp = interp?.scope === 'standalone_task' ? interp : undefined;
+    const attachToTask = !!standaloneInterp && execution.results.length === 1 && currentTables.length === 1;
     const standalone = [
       ...(recover || (execution.review && !state.execution?.review) ? [] : (state.standalone ?? []))
         .filter(item => !currentTables.some(task => task.query === item.query))
         .map(item => ({ ...item, prior: true })),
       ...currentTables.map((task, idx) => ({ id: `${execution.operation_id}-${task.query_id}`,
         query: task.query, tables: task.tables, prior: false, document: task.result?.document,
-        ...(idx === 0 && standaloneInterp ? { interpretation: standaloneInterp } : {}) })),
+        ...(idx === 0 && attachToTask ? { interpretation: standaloneInterp } : {}) })),
+      ...(standaloneInterp && !attachToTask ? [{ id: `${execution.operation_id}-interpretation`,
+        query: '요청 종합 해석', tables: [], prior: false, interpretation: standaloneInterp }] : []),
     ].slice(-12);
     publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
       approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });

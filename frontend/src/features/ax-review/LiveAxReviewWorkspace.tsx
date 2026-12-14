@@ -177,9 +177,10 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const baseline = balancePeriodsSchema.safeParse(review?.snapshot.sections.economics?.periods);
   const candidate = balancePeriodsSchema.safeParse(review?.snapshot.sections.candidate_economics?.periods);
   const integrated = !selected && !!report && report.sections.length === 8 && !report.selection;
-  const integratedInterpretation = !state?.stale && execution?.interpretation?.scope === 'integrated_review'
-    && execution.interpretation.snapshot_hash === review?.snapshot.snapshot_hash
-    ? execution.interpretation : undefined;
+  const reportInterpretation = execution?.report_interpretation ?? execution?.interpretation;
+  const integratedInterpretation = !state?.stale && reportInterpretation?.scope === 'integrated_review'
+    && reportInterpretation.snapshot_hash === review?.snapshot.snapshot_hash
+    ? reportInterpretation : undefined;
   const sectionStale = (section: string) => !!(state?.stale || updates?.[section]?.stale);
   const hasWorkspace = !!report || !!standalone.length;
   useEffect(() => {

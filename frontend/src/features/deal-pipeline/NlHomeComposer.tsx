@@ -14,7 +14,7 @@ interface Props {
   pickedSite?: AxSiteSelection;
 }
 
-export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onDiscover, onReassess, onOpenDemo, onBrowseCandidates, pickedSite }: Props) {
+export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onDiscover, onOpenDemo, onBrowseCandidates, pickedSite }: Props) {
   const [prompt, setPrompt] = useState('');
   const [selectedSite, setSelectedSite] = useState<AxSiteSelection | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -187,10 +187,6 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
           <p className="peak-nl-support" role={hint ? 'status' : undefined}>
             {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 또는 탐색 조건 입력')}
           </p>
-          {onReassess && selectedSite?.id.startsWith('mgmt-') &&
-            <button type="button" className="peak-button" disabled={busy} onClick={() => onReassess(selectedSite)}>
-              등록 기준선과 예측안 비교
-            </button>}
           <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
             검토 시작 <span aria-hidden="true">↑</span>
           </button>

@@ -4,7 +4,8 @@ import * as nodeModule from 'node:module';
 import React from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { LatestRequest } from '../src/api';
-import type { Session } from '../src/contracts';
+import type { Session, ReviewRequest } from '../src/contracts';
+import { editorSource, retainEditorSessions, releaseCleanEditorSessions, mergeEditorRequest, type EditorDirty, type EditorSessions } from '../src/features/finance/editor-drafts';
 import {
   SpatialAnalysisPanel,
   useSpatialSummary,
@@ -558,9 +559,9 @@ test('#485: 후행 draft 중 물량 입력·사업수지 이동 시 draft 보존
   await act(async () => { siteInput.props.onChange({ target: { value: '1200' } }); });
   assert.equal(dirty, true);
   const apply = renderer.root.findAllByType('button').find(b => b.children.includes('수정안 적용'))!;
-  assert.equal(apply.props.disabled, true);
+  assert.equal(apply.props.disabled, false);
   await act(async () => { await apply.props.onClick(); });
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
   const finance = renderer.root.findAllByType('button').find(b => b.children.includes('사업수지 검토 →'))!;
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', { configurable: true, value: { confirm: () => true } });
@@ -573,8 +574,12 @@ test('#485: 후행 draft 중 물량 입력·사업수지 이동 시 draft 보존
   assert.equal(navigations, 1);
   assert.equal(dirty, true);
   assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
-  assert.equal(calls, 0);
+  assert.equal(calls, 1);
   await act(async () => { renderer.update(<SpatialStudio {...props} locked applying />); });
+  const busyApply = renderer.root.findAllByType('button').find(b => b.props['aria-busy'])!;
+  assert.equal(busyApply.props.disabled, true);
+  await act(async () => { busyApply.props.onClick(); });
+  assert.equal(calls, 1);
   assert.equal(renderer.root.findAllByType('input').find(i => i.props.value === '1200')!.props.disabled, true);
   await act(async () => { renderer.update(<SpatialStudio {...props} />); });
   assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
@@ -593,6 +598,13 @@ test('#485: 공통 shell은 dirty를 입력 잠금 대신 적용·계산 조건�
     }
   }
   assert.ok(source.includes('financeDraftDirty={!!draft?.dirty || housingPricesDirty || financeCostDirty || scheduleDirty || pricingDirty}'));
+  assert.doesNotMatch(source, /applyBlocked=\{(?:developmentDirty|housingPricesDirty)/);
+  assert.ok(source.includes('retainEditorSessions(draftSources, previous, reply, editorDirty, appliedEditor)'));
+  for (const editor of ['development', 'pricing', 'housing', 'financeCost', 'schedule']) {
+    assert.ok(source.includes(`editorKey('${editor}')`));
+    assert.ok(source.includes(`sourceFor('${editor}')`));
+    assert.ok(source.includes(`applyEditorRequest('${editor}', request`));
+  }
 });
 
 test('#485: 사업수지·자금수지 입력과 적용 조건을 분리한다', async () => {
@@ -612,7 +624,10 @@ test('#485: 사업수지·자금수지 입력과 적용 조건을 분리한다',
     <HousingPrices request={request} locked={false} applyBlocked onDirty={() => {}} onApply={async () => write()} />,
     ...(['profit', 'cashflow'] as const).map(view => <FinanceScheduleEditor session={session} view={view} busy={false} applyBlocked onEdit={write} />),
   ];
-  for (const editor of editors) {
+  for (const [index, rawEditor] of editors.entries()) {
+    const editorId = (['pricing', 'housing', 'financeCost', 'schedule'] as const)[index];
+    const draftText = editorId === 'housing' ? '-' : '123';
+    const editor = React.cloneElement(rawEditor, { key: session.session_id + ':' + session.event_version });
     let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(editor); });
     assert.ok(renderer.root.findAllByType('fieldset').length > 0);
@@ -624,18 +639,152 @@ test('#485: 사업수지·자금수지 입력과 적용 조건을 분리한다',
     assert.ok(input);
     await act(async () => {
       if (input.props.onInput) input.props.onInput({ currentTarget: {
-        value: '123', selectionStart: 3, setSelectionRange() {}, setCustomValidity() {},
+        value: draftText, selectionStart: draftText.length, setSelectionRange() {}, setCustomValidity() {},
       } });
-      else input.props.onChange({ target: { value: '123' } });
+      else input.props.onChange({ target: { value: draftText } });
     });
-    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '123'));
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === draftText));
     await act(async () => { await renderer.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
     assert.equal(calls, 0);
     await act(async () => { renderer.update(React.cloneElement(editor, { busy: true, disabled: true, locked: true } as any)); });
     await act(async () => { renderer.update(editor); });
-    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '123'));
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === draftText));
+    const updated = structuredClone(session); updated.event_version++;
+    (updated.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2 = '12000';
+    const retained = retainEditorSessions({}, session, updated, allDirty, 'development');
+    const source = editorSource(updated, retained, editorId);
+    await act(async () => { renderer.update(React.cloneElement(editor, {
+      key: source.session_id + ':' + source.event_version, request: source.view.request, session: source,
+    } as any)); });
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === draftText));
 
     await act(async () => { renderer.unmount(); });
   }
   assert.equal(JSON.stringify(request), original);
+});
+
+
+const allDirty: EditorDirty = { development: true, pricing: true, housing: true, financeCost: true, schedule: true };
+
+test('#485: 적용한 편집기만 초기화하고 미적용 형제 draft의 원래 판본을 보존한다', () => {
+  const original = makeSession({ siteArea: '1000', totalGfa: '3000' });
+  const next = structuredClone(original); next.event_version++;
+  (next.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2 = '1200';
+  const held = retainEditorSessions({}, original, next, allDirty, 'development');
+  assert.equal(editorSource(next, held, 'development'), next);
+  for (const id of ['pricing', 'housing', 'financeCost', 'schedule'] as const) assert.equal(editorSource(next, held, id), original);
+  const afterFinance = structuredClone(next); afterFinance.event_version++;
+  const retained = retainEditorSessions(held, next, afterFinance, allDirty, 'financeCost');
+  assert.equal(editorSource(afterFinance, retained, 'pricing'), original);
+  assert.equal(editorSource(afterFinance, retained, 'financeCost'), afterFinance);
+  assert.equal(editorSource(afterFinance, retained, 'development'), next);
+  const released = releaseCleanEditorSessions(retained, { ...allDirty, pricing: false });
+  assert.equal(editorSource(afterFinance, released, 'pricing'), afterFinance);
+  assert.equal(editorSource(afterFinance, released, 'housing'), original);
+  const replacement = { ...afterFinance, session_id: 'different-review' };
+  assert.deepEqual(retainEditorSessions(retained, afterFinance, replacement, allDirty), {});
+});
+
+test('#485: 원래 draft의 변경분만 최신 판본에 결합하고 동일 필드 충돌·대상 교체는 거절한다', () => {
+  const original = makeSession({ siteArea: '1000', totalGfa: '3000' });
+  const draft = structuredClone(original.view.request);
+  draft.scenario.construction_rate_krw_m2 = '123';
+  const latest = structuredClone(original); latest.event_version++;
+  (latest.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2 = '1200';
+  latest.view.request.plan.version = 2;
+  const saved = JSON.stringify([original, draft, latest]);
+  const merged = mergeEditorRequest(original, draft, latest);
+  assert.equal((merged.plan.areas as Record<string, unknown>).legal_site_area_m2, '1200');
+  assert.equal(merged.plan.version, 2);
+  assert.equal(merged.scenario.construction_rate_krw_m2, '123');
+  assert.equal(JSON.stringify([original, draft, latest]), saved);
+  latest.view.request.scenario.construction_rate_krw_m2 = '456';
+  assert.throws(() => mergeEditorRequest(original, draft, latest), /같은 입력/);
+  assert.equal(draft.scenario.construction_rate_krw_m2, '123');
+  assert.equal(latest.view.request.scenario.construction_rate_krw_m2, '456');
+  const arrayBase = structuredClone(original), arrayDraft = structuredClone(original.view.request), arrayLatest = structuredClone(latest);
+  arrayBase.view.request.scenario.price_rows = [{ row_id: 'r1', units: 10, price_krw: 100 }];
+  arrayDraft.scenario.price_rows = [{ row_id: 'r1', units: 10, price_krw: 123 }];
+  arrayLatest.view.request.scenario.price_rows = [{ row_id: 'r1', units: 20, price_krw: 100 }];
+  assert.throws(() => mergeEditorRequest(arrayBase, arrayDraft, arrayLatest), /같은 입력/);
+  assert.equal((arrayDraft.scenario.price_rows as Array<{ price_krw: number }>)[0].price_krw, 123);
+
+  assert.throws(() => mergeEditorRequest(original, draft, { ...latest, session_id: 'different-review' }), /검토 대상/);
+  const differentSource = structuredClone(latest); differentSource.view.snapshot_id = 'changed';
+  assert.throws(() => mergeEditorRequest(original, draft, differentSource), /검토 대상/);
+});
+
+test('#485: 물량·사업수지 양방향 순차 적용 시 형제 draft 보존 및 최신 판본 결합', async () => {
+  const { ConstructionPricing } = await import('../src/features/finance/ConstructionPricing');
+  const { displayedReview } = await import('../src/state');
+  for (const first of ['development', 'pricing'] as const) {
+  let current = makeSession({ siteArea: '1000', totalGfa: '3000' });
+  let held: EditorSessions = {};
+  const dirty: EditorDirty = { development: false, pricing: false, housing: false, financeCost: false, schedule: false };
+  let renderer!: ReactTestRenderer;
+  const writes: Array<{ event: number; request: ReviewRequest }> = [];
+  let rejectNext = false;
+  function save(editor: 'development' | 'pricing', request: ReviewRequest) {
+    const rebased = mergeEditorRequest(editorSource(current, held, editor), request, current);
+    if (rejectNext) { rejectNext = false; throw Error('합성 서버 검증 실패'); }
+    writes.push({ event: current.event_version, request: rebased });
+    const next = structuredClone(current); next.event_version++;
+    next.view.request = rebased;
+    next.view.calculation_state = 'stale'; next.view.calculation_status = 'recalculation_required'; next.view.result = null;
+    held = retainEditorSessions(held, current, next, dirty, editor);
+    current = next;
+  }
+  function editorTree() {
+    const spatial = editorSource(current, held, 'development');
+    const pricing = editorSource(current, held, 'pricing');
+    return <>
+      <SpatialStudio key={'spatial:' + spatial.event_version} session={spatial} baseline={null} locked={false} applying={false}
+        financeDraftDirty={dirty.pricing} onDirtyChange={value => { dirty.development = value; }}
+        onApplyRequest={async request => save('development', request)} onUndo={() => {}} onNavigateFinance={() => {}} />
+      <ConstructionPricing key={'pricing:' + pricing.event_version} request={pricing.view.request} disabled={false}
+        onEdit={request => save('pricing', request)} inline={{ formId: 'pricing', baseline: null, blocked: false,
+          onDraftChange: value => { dirty.pricing = value.dirty; }, onCalculate: request => save('pricing', request) }} />
+    </>;
+  }
+  await act(async () => { renderer = create(editorTree()); });
+  const costInput = renderer.root.findAllByType('input').find(i => i.props['aria-label'] === '공사비 단가 (원/㎡)')!;
+  await act(async () => { costInput.props.onInput({ currentTarget: { value: '123', selectionStart: 3, setSelectionRange() {}, setCustomValidity() {} } }); });
+  const siteInput = renderer.root.findAllByType('input').find(i => i.props.value === '1000')!;
+  await act(async () => { siteInput.props.onChange({ target: { value: '1200' } }); });
+  assert.equal(dirty.development, true); assert.equal(dirty.pricing, true);
+  async function applyEditor(editor: 'development' | 'pricing') {
+    await act(async () => {
+      if (editor === 'pricing') renderer.root.findByProps({ id: 'pricing' }).props.onSubmit({ preventDefault() {} });
+      else {
+        const apply = renderer.root.findAllByType('button').find(b => b.children.includes('수정안 적용'))!;
+        assert.equal(apply.props.disabled, false);
+        apply.props.onClick();
+      }
+    });
+    await act(async () => { renderer.update(editorTree()); });
+  }
+  if (first === 'development') {
+    rejectNext = true;
+    await applyEditor(first);
+    assert.equal(writes.length, 0);
+    assert.equal(dirty.development, true); assert.equal(dirty.pricing, true);
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '123'));
+  }
+  await applyEditor(first);
+  assert.equal(writes.length, 1); assert.equal(writes[0].event, 1);
+  const pending = first === 'development' ? 'pricing' : 'development';
+  assert.equal(dirty[pending], true);
+  assert.equal(current.view.request.scenario.construction_rate_krw_m2, first === 'development' ? null : '123');
+  assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
+  assert.equal(renderer.root.findAllByType('input').find(i => i.props['aria-label'] === '공사비 단가 (원/㎡)')!.props.value, '123');
+  assert.equal(displayedReview(current, { busy: false, needsRefresh: false, draftBlocked: true, redevelopment: false }).hidden, true);
+  await applyEditor(pending);
+  assert.equal(writes.length, 2); assert.equal(writes[1].event, 2);
+  assert.equal((current.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2, '1200');
+  assert.equal(String(current.view.request.scenario.construction_rate_krw_m2), '123');
+  await act(async () => { renderer.update(editorTree()); });
+  assert.equal(dirty.pricing, false); assert.equal(dirty.development, false);
+  await act(async () => { renderer.unmount(); });
+  }
 });

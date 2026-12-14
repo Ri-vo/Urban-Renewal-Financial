@@ -1,14 +1,15 @@
 """Fill missing AX development quantities using the existing C1 contract."""
 from copy import deepcopy
 import json
-import re
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 
 from domain.quantity import c1_engine as c1
 from services.review_ui.atlas_parcels import InventoryUnavailable
 from services.review_ui.pf_adoption import _evaluate
-from services.review_ui.legal_retrieval import retrieve as retrieve_legal
+from services.review_ui.legal_retrieval import (
+    ORDINARY_RESIDENTIAL_ZONES, ordinary_zone_constraint, retrieve as retrieve_legal,
+)
 from services.review_ui.project_review import member_input_preview
 from services.x1_consumer.sessions import SessionError
 
@@ -162,15 +163,15 @@ def expected_ratio_references(source, request, spatial, legal, application, publ
     refs = {}
     metrics = (
         ('far_percent', 'mathematical_far_percent', 'assumed_far_percent',
-         '용적률', '48', '85', 'far_counted_floor_area_over_site_area',
+         '용적률', 'far_counted_floor_area_over_site_area',
          ('observed_far_gfa_m2', 'assumed_far_gfa_m2')),
         ('bcr_percent', 'bcr_percent', 'assumed_bcr_percent',
-         '건폐율', '44', '84', 'footprint_over_site_area', ('building_footprint_m2',)),
+         '건폐율', 'footprint_over_site_area', ('building_footprint_m2',)),
     )
     if project.get('identity_conflict'):
         return refs
     by_metric = {row['constraint']['metric']: row for row in application}
-    for metric, key, field, label, _, _, definition, _ in metrics:
+    for metric, key, _, label, definition, _ in metrics:
         row = by_metric.get(metric) or {}
         if row.get('status') == 'applied_conditional':
             constraint = row['constraint']
@@ -205,10 +206,8 @@ def expected_ratio_references(source, request, spatial, legal, application, publ
             or zone.get('scope') not in ('reference_point', 'reference_parcel', 'reference_boundary')
             or not zone.get('dataset_edition')):
         return refs
-    labels = {re.sub(r'\s+', '', value) for value in zone.get('classifications', []) if isinstance(value, str)}
-    allowed = {'제1종전용주거지역', '제2종전용주거지역', '제1종일반주거지역',
-               '제2종일반주거지역', '제3종일반주거지역', '준주거지역'}
-    if not labels or not labels <= allowed:
+    labels = {''.join(value.split()) for value in zone.get('classifications', []) if isinstance(value, str)}
+    if not labels or not labels <= ORDINARY_RESIDENTIAL_ZONES:
         return refs
     # The current spatial lookup can be newer than the catalog plan. Keep its
     # date separate from the plan and use legislation as of that reference date.
@@ -228,29 +227,15 @@ def expected_ratio_references(source, request, spatial, legal, application, publ
             return refs
     province = ((project.get('basic_information') or {}).get('fields') or {}).get('시도')
     is_seoul = province in ('서울', '서울시', '서울특별시')
-    for metric, key, field, label, municipal_article, national_article, _, numerators in metrics:
+    for metric, key, field, label, _, numerators in metrics:
         if metric not in needed:
             continue
-        for law, article in ([('L14', municipal_article)] if is_seoul else []) + [('L02', national_article)]:
-            rows = [row for row in legal_refs.get('evidence', [])
-                    if row.get('law_id') == law and row.get('article_id') == article
-                    and row.get('method') == 'direct' and row.get('topic') == 'development_scale']
-            if len(rows) != 1:
+        for law in (('L14', 'L02') if is_seoul else ('L02',)):
+            constraint, _ = ordinary_zone_constraint(legal_refs, labels, metric, law=law)
+            if not constraint:
                 continue
-            law_row = rows[0]
-            caps = []
-            for zoning in sorted(labels):
-                suffix = r'(\d+)퍼센트' if law == 'L14' else r'(?:\d+퍼센트\s*이상\s*)?(\d+)퍼센트\s*이하'
-                matches = re.findall(r'^\s*\d+\.\s*' + re.escape(zoning)
-                                     + r'\s*:\s*' + suffix + r'\s*$', law_row['text'], re.M)
-                if len(matches) == 1 and 0 < int(matches[0]) <= (100 if metric == 'bcr_percent' else 1000):
-                    caps.append(int(matches[0]))
-            if len(caps) != len(labels):
-                continue
-            value = str(min(caps))
-            source_row = {k: law_row.get(k) for k in ('law_id', 'article_id', 'version_id', 'document_id',
-                          'source_url', 'effective_date', 'article_effective_date', 'retained_sha256')}
-            source_row['reference_date'] = reference
+            value = constraint['value']
+            source_row = dict(constraint['evidence'], reference_date=reference)
             detail = dict(status='assumed', value=value,
                           label=label + ('(조례 상한 기준)' if law == 'L14' else '(시행령 상한 기준)'),
                           basis='municipal_ordinance_upper_bound' if law == 'L14' else 'national_decree_upper_bound',
@@ -263,7 +248,7 @@ def expected_ratio_references(source, request, spatial, legal, application, publ
                 trial = deepcopy(current)
                 trial['areas'][field] = value
                 detail['applied'] = _apply(request, trial, 'legal:' + ':'.join(
-                    str(law_row[k]) for k in ('law_id', 'version_id', 'article_id', 'retained_sha256')))
+                    str(source_row[k]) for k in ('law_id', 'version_id', 'article_id', 'retained_sha256')))
             refs[metric] = detail
             break
     return refs

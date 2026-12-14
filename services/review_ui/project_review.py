@@ -1004,8 +1004,8 @@ def initialize_project_finance(source, request, *, cost=True, duration=True, sal
 
     # 4) Connect eligible shared sale price benchmarks for missing general-sale prices
     if sale_prices:
-        from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
-        next_req, _ = populate_sale_price_benchmarks(
+        from services.market_intelligence.sale_price_benchmark import populate_finance_sale_prices
+        next_req, _ = populate_finance_sale_prices(
             source, initialize_housing_mix(source, next_req), create_missing_rows=True,
         )
 

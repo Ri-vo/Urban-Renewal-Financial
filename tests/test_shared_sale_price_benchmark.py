@@ -795,12 +795,12 @@ def test_missing_mix_flows_to_finance_risk_and_saved_restore(monkeypatch):
     saved['plan']['total_units'] = 1564
     saved['plan']['allocations']['general_sale'] = 300
     monkeypatch.setattr(pricing, 'get_sites', lambda: {})
-    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region: _market_packet())
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kwargs: _market_packet())
     monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_args: None)
     with patch.object(pricing, 'populate_sale_price_benchmarks', wraps=pricing.populate_sale_price_benchmarks) as populate:
         current = initialize_project_finance(source, saved, cost=False, duration=False)
         call = populate.call_args
-        assert call.kwargs == {'create_missing_rows': True}
+        assert call.kwargs['create_missing_rows'] is True
         assert all(r['price_krw'] is None for r in call.args[1]['scenario']['price_rows'])
 
     products = current['plan']['products']
@@ -821,7 +821,8 @@ def test_missing_mix_flows_to_finance_risk_and_saved_restore(monkeypatch):
     before = before_store.command(before['session_id'], dict(
         operation='calculate', operation_id='before', revision=before['view']['revision'],
     ))
-    assert before['view']['result']['economics'] is None
+    assert before['view']['request']['scenario']['price_rows'] == rows
+    assert before['view']['result']['scoped_metrics']['revenue'] == 283_860_000_000
 
     store, env = _make_store(source, current)
     env = store.command(env['session_id'], dict(
@@ -871,7 +872,7 @@ def test_mix_prefers_exact_official_then_comparable_and_keeps_explicit_inputs(mo
 
     sites = dict(own, **other)
     monkeypatch.setattr(pricing, 'get_sites', lambda: sites)
-    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region: None)
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kwargs: None)
     monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_args: None)
 
     official = initialize_project_finance(source, saved, cost=False, duration=False)
@@ -893,3 +894,38 @@ def test_mix_prefers_exact_official_then_comparable_and_keeps_explicit_inputs(mo
     zero['plan']['allocations']['general_sale'] = 0
     assert initialize_project_finance(source, zero, cost=False, duration=False) == zero
 
+
+def test_finance_recalculation_retries_unpriced_rows_and_preserves_manual_price(monkeypatch):
+    from services.market_intelligence import sale_price_benchmark as pricing
+
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale',
+                     units=100, private_m2='59.9', supply_m2='82'),
+                dict(type_id='84A', permit_type_id='84A', allocation='general_sale',
+                     units=20, private_m2='84', supply_m2='110')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정'),
+            dict(row_id='r-84', type_id='84A', units=20, price_krw=777_000_000, floor='미지정')]
+    req = _request(products=products, price_rows=rows)
+    packet = _market_packet(bands=[])
+    packet['analysis']['progressive_cohorts'] = {'5:10': {'50': {
+        'transaction_count': 12, 'complex_count': 4,
+        'krw_per_exclusive_m2': {'median': 14_200_000}}}}
+    monkeypatch.setattr(pricing, 'get_sites', lambda: {})
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kwargs: packet)
+    monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_args: None)
+    store, env = _make_store(source, req)
+    saved_plan = deepcopy(env['view']['request']['plan'])
+    env = store.command(env['session_id'], dict(operation='calculate', operation_id='retry-prices',
+                                               revision=env['view']['revision']))
+    current = env['view']['request']
+    assert current['plan'] == saved_plan
+    assert current['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+    assert current['scenario']['price_rows'][1]['price_krw'] == 777_000_000
+    record = current['sale_price_benchmarks']['rows']['r-59']
+    assert record['confirmation'] == 'finance_expected_report'
+    assert record['eligibility_status'] == 'expected_reference'
+    assert current['budget']['base_evidence']['general_sale']['status'] == 'assumed'
+    bundle = pricing.load_finance_evidence_bundle(source, current['plan'])
+    assert pricing.verify_applied_benchmark(source, current, 'r-59', record, bundle=bundle) is None
+    assert pricing.verify_applied_benchmark(source, current, 'r-59', dict(record, transaction_count=999), bundle=bundle) is not None
+    assert env['view']['result']['scoped_metrics']['revenue'] == 100 * 850_580_000 + 20 * 777_000_000

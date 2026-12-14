@@ -148,13 +148,14 @@ class Pipeline(Session):
         if automatic_housing is not None or (automatic_cost is not None and automatic_cost != self.request['finance'].get('cost_assumption')):
             # Apply server-owned defaults before binding the ticket.
             replacement = deepcopy(automatic_housing if automatic_housing is not None else self.request)
-            if automatic_housing is not None:
+            plan_changed = replacement['plan'] != self.request['plan']
+            if plan_changed:
                 replacement['plan']['version'] = self.request['plan']['version'] + 1
                 replacement['scenario']['plan_version'] = replacement['plan']['version']
             if automatic_cost is not None:
                 replacement['finance']['cost_assumption'] = automatic_cost
             replacement['scenario']['version'] += 1
-            self._record_edit(replacement, scenario_only=automatic_housing is None)
+            self._record_edit(replacement, scenario_only=not plan_changed)
         finance_ticket = super().begin()
         # Session.begin already owns the finance ticket's input copy.
         ticket = dict(finance=finance_ticket, **deepcopy(dict(screening_input=self.screening_input,

@@ -590,8 +590,8 @@ class SessionStore:
                                 or needs_housing_mix(pipeline.response, candidate)):
                             prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
             if prefetch is not None:
-                from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
-                market_bundle = load_evidence_bundle(prefetch[0], prefetch[1])
+                from services.market_intelligence.sale_price_benchmark import load_finance_evidence_bundle
+                market_bundle = load_finance_evidence_bundle(prefetch[0], prefetch[1])
 
         # Resolve the optional default outside the global lock. The command's revision
         # check below still guards the exact inputs used by the detached estimate.
@@ -609,14 +609,16 @@ class SessionStore:
             if envelope is not None:
                 from services.review_ui.project_review import needs_housing_mix, initialize_housing_mix
                 from services.market_intelligence.sale_price_benchmark import (
-                    load_evidence_bundle, populate_sale_price_benchmarks,
+                    load_finance_evidence_bundle, needs_finance_sale_prices, populate_finance_sale_prices,
                 )
                 source, request = envelope['view']['source'], envelope['view']['request']
-                if needs_housing_mix(source, request):
-                    bundle = load_evidence_bundle(source, request['plan'])
+                if needs_housing_mix(source, request) or needs_finance_sale_prices(source, request):
+                    bundle = load_finance_evidence_bundle(source, request['plan'])
                     initialized = initialize_housing_mix(source, request, bundle=bundle)
-                    if initialized is not request:
-                        automatic_housing, _ = populate_sale_price_benchmarks(source, initialized, bundle=bundle)
+                    priced, _ = populate_finance_sale_prices(
+                        source, initialized, bundle=bundle, create_missing_rows=True)
+                    if priced != request:
+                        automatic_housing = priced
                         envelope['view']['request'] = automatic_housing
                 from services.ax.expected_finance import expected_total_assumption, _automatic_total
                 try:

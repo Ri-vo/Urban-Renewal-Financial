@@ -332,8 +332,8 @@ class Session:
         from services.review_ui.project_review import initialize_housing_mix
         initialized = initialize_housing_mix(self.response, candidate, bundle=market_bundle)
         if initialized is not candidate:
-            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
-            candidate, _ = populate_sale_price_benchmarks(self.response, initialized, bundle=market_bundle)
+            from services.market_intelligence.sale_price_benchmark import populate_finance_sale_prices
+            candidate, _ = populate_finance_sale_prices(self.response, initialized, bundle=market_bundle)
         self._record_edit(candidate, scenario_only=False)
 
     def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None,
@@ -408,7 +408,7 @@ class Session:
         # 공유 분양가 기준가 메타데이터는 서버만 소유한다. 클라이언트가 보낸 키는 버리고
         # 단일 공유 수명주기 함수로 생존·무효화·자동 채움·총 분양수입 출처를 일괄 정리한다.
         from services.market_intelligence.sale_price_benchmark import (
-            populate_sale_price_benchmarks, surviving_sale_price_benchmarks,
+            populate_finance_sale_prices, surviving_sale_price_benchmarks,
             surviving_sale_price_references, sync_general_sale_evidence,
         )
         replacement.pop('sale_price_benchmarks', None)
@@ -437,7 +437,7 @@ class Session:
             if isinstance(row, dict) and row.get('row_id') in invalidated_area_rows:
                 row['price_krw'] = None
         if auto_target_ids:
-            replacement, _ = populate_sale_price_benchmarks(
+            replacement, _ = populate_finance_sale_prices(
                 self.response, replacement, target_row_ids=auto_target_ids, bundle=market_bundle,
             )
         sync_general_sale_evidence(
@@ -676,8 +676,8 @@ class Session:
         from services.review_ui.project_review import initialize_housing_mix
         initialized = initialize_housing_mix(self.response, replacement, bundle=market_bundle)
         if initialized is not replacement:
-            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
-            replacement, _ = populate_sale_price_benchmarks(self.response, initialized, bundle=market_bundle)
+            from services.market_intelligence.sale_price_benchmark import populate_finance_sale_prices
+            replacement, _ = populate_finance_sale_prices(self.response, initialized, bundle=market_bundle)
         self._record_edit(replacement, scenario_only=False)
         items = [dict(kind='pf', target=target, row_id=None, state='unverified' if reason else 'verified', reason=reason)
                  for target, reason in pf_reasons.items()]

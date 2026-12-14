@@ -121,11 +121,13 @@ def evidence_catalog(snapshot, updates):
         groups[group].append(item)
 
     development = sections.get('development') or {}
+    current_scope = development.get('current_scope', 'current_session')
     fields = {'total_units': '총세대수', 'general_sale_units': '일반분양 세대수',
               'member_units': '조합원·보류지 세대수', 'total_gfa_m2': '총연면적',
               'mathematical_far_percent': '산술 용적률', 'construction_basis_area_m2': '공사비 산정 면적'}
     for prefix, quantity, scope, kind in (
-            ('current_quantity', development.get('current_quantity'), 'current_session', 'calculated'),
+            ('current_quantity', development.get('current_quantity'), current_scope,
+             'assumption' if current_scope == 'expected_report' else 'calculated'),
             ('candidate/quantity', (development.get('candidate') or {}).get('quantity'),
              'unadopted_preliminary_candidate', 'assumption')):
         if not quantity and kind == 'assumption':
@@ -143,7 +145,7 @@ def evidence_catalog(snapshot, updates):
     for key, value in schedule.items():
         if scalar(value):
             add('design', 'development/current_schedule/' + key, '기준안 일정 · ' + key,
-                'assumption', value, scope='current_session', section='development')
+                'assumption', value, scope=current_scope, section='development')
     if not schedule:
         add('design', 'development/current_schedule', '사업 일정', 'missing', section='development')
 

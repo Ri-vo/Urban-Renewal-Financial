@@ -430,7 +430,7 @@
   gap: 16px;
   padding: 12px 28px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
 }
 
 .peak-app .ax-context-left {
@@ -1161,4 +1161,23 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .peak-app .ax-review-loading-dots > span { animation: none; opacity: 1; }
+}
+
+/* Keep primary contract/risk tables readable within the split report pane. */
+.peak-app .ax-fit-table .cv-table.ax-compact-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+.peak-app .ax-fit-table .cv-table.ax-compact-table :is(th, td) {
+  padding: 8px 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  vertical-align: top;
+}
+.peak-app .ax-summary-boundary {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }

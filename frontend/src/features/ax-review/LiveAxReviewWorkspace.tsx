@@ -160,7 +160,7 @@ function StandaloneTableView({ table, busy, onCompare }: {
     return <>
       <ReportTable table={{ ...table, rows: shown, display_columns: primaryCols }} compact />
       {table.rows.length > shown.length && <details>
-        <summary>전체 사례 보기 ({table.rows.length.toLocaleString('ko-KR')}건)</summary>
+        <summary>{table.id === 'contract_benchmark_cohort' ? '비교 사례 더 보기' : '전체 사례 보기'} ({table.rows.length.toLocaleString('ko-KR')}건)</summary>
         <ReportTable table={table} compact />
       </details>}
     </>;

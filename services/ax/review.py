@@ -324,6 +324,11 @@ SEARCH_VALUE_LABELS = {
     'bounded_exhaustive_grid': '제한 범위 격자 탐색',
     'analytical_compensation': '해석적 보전 산정',
     'complete': '범위 내 전체 탐색 완료',
+    'incomplete': '탐색 미완료',
+    'complete_feasible': '탐색 완료 · 목표 충족 후보 발견',
+    'complete_infeasible': '탐색 완료 · 목표 충족 후보 없음',
+    'incomplete_unavailable': '일부 후보 산정 불가 · 탐색 미완료',
+    'candidate_calculation_failed': '후보 계산 실패 · 탐색 미완료',
     'partial': '일부 구간 탐색 완료',
     'not_executed': '미실행',
     'feasible': '목표 충족 후보 발견',
@@ -1032,12 +1037,14 @@ def task_tables(task):
                 term = result.get('termination_reason')
                 add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
                     dict(label='탐색 방식', value=SEARCH_VALUE_LABELS.get(result.get('search_method'), '조건부 범위 탐색')),
-                    dict(label='탐색 상태', value=SEARCH_VALUE_LABELS.get(result.get('search_completeness'), '탐색 완료')),
+                    dict(label='탐색 상태', value=SEARCH_VALUE_LABELS.get(result.get('search_completeness'), '탐색 상태 확인 필요')),
                     dict(label='탐색 결과', value=SEARCH_VALUE_LABELS.get(result.get('search_outcome'), '결과 확인')),
                     *([dict(label='종료 사유', value=REASON_LABELS.get(term, SEARCH_VALUE_LABELS.get(term, '탐색 종료')))] if term else []),
                     dict(label='평가 후보 수', value=counts.get('evaluated'), unit='count'),
                     dict(label='충족 후보 수', value=counts.get('feasible'), unit='count'),
                     dict(label='미충족 후보 수', value=counts.get('infeasible'), unit='count'),
+                    *([dict(label='산정 불가 후보 수', value=counts['unavailable'], unit='count')] if counts.get('unavailable') else []),
+                    *([dict(label='계산 실패 후보 수', value=counts['failed'], unit='count')] if counts.get('failed') else []),
                 ], note='유한 격자 기반 조건부 참고 탐색 결과이며 자동 승인·채택 또는 전역 최적해를 의미하지 않습니다.')
             selected = result.get('selected_candidate')
             if executed and selected:

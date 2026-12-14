@@ -5,6 +5,7 @@ and deterministic review/task outputs without altering calculations or approvals
 """
 from decimal import Decimal, InvalidOperation
 import json
+import logging
 import os
 import re
 from time import monotonic
@@ -18,8 +19,8 @@ from .review import scenario_rows
 MAX_ITEMS = 3
 MAX_INPUT_CHARS = 90000
 MAX_OUTPUT_TOKENS = 2048
-# Reserve existing ADC refresh and HTTP connect/read timeout allowance.
 MIN_REMAINING_SECONDS = 10
+LOGGER = logging.getLogger(__name__)
 
 ELIGIBLE_PATHS = {'review', 'comparables', 'preliminary', 'diagnose', 'adjust', 'exception_alternative'}
 ELIGIBLE_STATUSES = {'supported', 'partial', 'infeasible', 'solved', 'all_feasible'}
@@ -490,17 +491,21 @@ def interpret_composite(objective, *, results, review, operation_id, conditions=
     if os.environ.get('AX_INTERPRETATION_ENABLED', '1') == '0':
         return None
     scope = composite_scope(results if changed is None else changed, review, review_updated=review_updated)
-    if scope is None or (deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS):
+    if scope is None:
+        return None
+    if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
+        LOGGER.info('AX interpretation skipped: insufficient budget before context; scope=%s remaining=%.2f', scope, deadline - monotonic())
         return None
     use_review = review if scope == 'integrated_review' else None
     payload, evidence_index, stale_sections = build_compact_context(
         objective, review=use_review, results=results, conditions=conditions,
     )
     if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
+        LOGGER.info('AX interpretation skipped: insufficient budget after context; scope=%s remaining=%.2f', scope, deadline - monotonic())
         return None
     return _invoke(payload, evidence_index, scope=scope, operation_id=operation_id,
                    snapshot_hash=(use_review or {}).get('snapshot', {}).get('snapshot_hash'),
-                   stale_sections=stale_sections)
+                   stale_sections=stale_sections, deadline=deadline)
 
 
 def interpret_global(objective, global_result):
@@ -520,22 +525,36 @@ def interpret_global(objective, global_result):
     )
 
 
-def _invoke(payload, evidence_index, *, scope, operation_id, snapshot_hash, stale_sections):
+def _invoke(payload, evidence_index, *, scope, operation_id, snapshot_hash, stale_sections, deadline=None):
     if not evidence_index:
+        LOGGER.info('AX interpretation skipped: no evidence; scope=%s', scope)
         return None
     try:
         serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False, default=decimal_json, separators=(',', ':'))
     except (TypeError, ValueError):
+        LOGGER.info('AX interpretation skipped: context serialization failed; scope=%s', scope)
         return None
     if len(serialized) > MAX_INPUT_CHARS:
+        LOGGER.info('AX interpretation skipped: input cap exceeded; scope=%s chars=%d', scope, len(serialized))
         return None
+    if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
+        LOGGER.info('AX interpretation skipped: insufficient budget before model; scope=%s remaining=%.2f', scope, deadline - monotonic())
+        return None
+    started = monotonic()
     try:
-        raw = generate_json(serialized, PROMPT, OUTPUT_SCHEMA, max_output_tokens=MAX_OUTPUT_TOKENS, temperature=0.0)
-    except (SessionError, ValueError, TypeError):
+        raw = generate_json(serialized, PROMPT, OUTPUT_SCHEMA, max_output_tokens=MAX_OUTPUT_TOKENS, temperature=0.0,
+                            **({'deadline': deadline} if deadline is not None else {}))
+    except (SessionError, ValueError, TypeError) as error:
+        LOGGER.info('AX interpretation skipped: model failure; scope=%s error=%s elapsed=%.2f', scope, getattr(error, 'code', type(error).__name__), monotonic() - started)
+        return None
+    if deadline is not None and monotonic() >= deadline:
+        LOGGER.info('AX interpretation skipped: model exceeded budget; scope=%s elapsed=%.2f', scope, monotonic() - started)
         return None
     validated = validate_interpretation(raw, evidence_index)
     if not validated:
+        LOGGER.info('AX interpretation skipped: invalid interpretation; scope=%s chars=%d elapsed=%.2f', scope, len(serialized), monotonic() - started)
         return None
+    LOGGER.info('AX interpretation generated; scope=%s chars=%d elapsed=%.2f', scope, len(serialized), monotonic() - started)
     return {
         **validated,
         'scope': scope,

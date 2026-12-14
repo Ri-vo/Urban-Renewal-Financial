@@ -988,3 +988,15 @@ def test_blocked_economic_search_omits_diagnostic_tables_and_translates_assumpti
     }
     comp_tables = task_tables(comp_task)
     assert [t['id'] for t in comp_tables] == ['contract_benchmarks', 'contract_benchmark_cohort']
+
+
+def test_economic_search_incomplete_is_not_displayed_as_complete():
+    from services.ax.review import task_tables
+    task = {'path': 'diagnose', 'status': 'partial', 'result': {
+        'path': 'diagnose', 'operation': 'economic_search', 'search_completeness': 'incomplete',
+        'search_outcome': 'incomplete_unavailable', 'counts': {'evaluated': 3, 'unavailable': 2, 'failed': 1}}}
+    rows = task_tables(task)[0]['rows']
+    values = {r['label']: r['value'] for r in rows}
+    assert values['탐색 상태'] == '탐색 미완료'
+    assert values['산정 불가 후보 수'] == 2
+    assert values['계산 실패 후보 수'] == 1

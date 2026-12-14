@@ -1128,3 +1128,7 @@
 }
 
 .peak-app .ax-kpi-grid-six .ax-kpi-label { word-break: keep-all; }
+
+.peak-app .ax-risk-subsection { margin-top: 24px; }
+.peak-app .ax-risk-subsection > h4,
+.peak-app .ax-risk-subsection > div > h4 { margin-top: 0; }

@@ -3,7 +3,7 @@ import type { Session } from '../../contracts';
 import { createDemoReviewState, integratedReviewPrompt } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
 import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxTable, AxTask } from './live-contract';
-import { humanToken, reviewSummary } from './report-presentation';
+import { humanToken, displayNumber, numeric } from './report-presentation';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
 
@@ -195,9 +195,26 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       || !!execution.review?.report.tables.some(table => table.rows.some(row => row.stale === true));
     const integratedTask = newTasks.some(task => task.path === 'review' && !task.presentation_only &&
       (task.status === 'supported' || task.status === 'partial'));
-    const summary = integratedTask && execution.review && !hasStale ? reviewSummary(execution.review.report) : undefined;
-    const highlights = summary?.findings.slice(0, 2);
-    const followUp = summary?.checks[0];
+    const report = integratedTask && !hasStale ? execution.review?.report : undefined;
+    const facts = report?.tables.find(table => table.id === 'review_highlights')?.rows ?? [];
+    const benchmark = (field: string) => {
+      const row = facts.find(row => row.field === field && row.source_table_id === 'contract_benchmark');
+      return row ? displayNumber(row.value, row.unit, row.field) : undefined;
+    };
+    const cost = benchmark('unit_rate_p50_krw_m2');
+    const duration = benchmark('base_months_p50');
+    const references = [cost ? '공사비 단가 ' + cost : undefined, duration ? '공사기간 ' + duration : undefined].filter(Boolean);
+    const baseline = report?.tables.find(table => table.id === 'current_economics')?.rows;
+    const missing = baseline ? [
+      ['revenue', '일반분양 수입'], ['cost_before_finance', '공사비'], ['finance_cost', '금융비용'],
+    ].filter(([key]) => numeric(baseline.find(row => row.metric === key)?.value) === undefined).map(([, label]) => label) : [];
+    const reviewText = [
+      execution.status === 'supported' ? '사전검토를 완료했습니다.' : '확보된 자료를 바탕으로 사전검토를 진행했습니다.',
+      references.length ? '비교 사례에 따른 참고 수치는 ' + references.join(', ') + '입니다.' : undefined,
+      missing.length ? '기준안의 ' + missing.join('·') + '의 산정이 완료되지 않아 사업수지 판단은 제한적입니다.' : undefined,
+      '검토 결과에서 세부 내용을 확인할 수 있습니다.',
+    ].filter(Boolean).join(' ');
+    const followUp = report?.tables.find(table => table.id === 'priority_checks')?.rows[0]?.display_action;
     const currentTables = execution.results.filter(task =>
       REPORTABLE_TASK_STATUSES.has(task.status) && task.tables.length > 0);
     const standaloneInterp = interp?.scope === 'standalone_task' ? interp : undefined;
@@ -207,18 +224,18 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       : (!interp && currentTables.length === 0 && newTasks.some(t => !REPORTABLE_TASK_STATUSES.has(t.status))
         ? newTasks.filter(t => !REPORTABLE_TASK_STATUSES.has(t.status)).map(explainTaskLimitation).find(Boolean)
         : undefined);
-    const turnText = interp
+    const turnText = interp && !hasStale
       ? interp.conclusion.text
-      : [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ');
+      : report ? reviewText : (statusLabels[execution.status] ?? '검토 결과 확인 필요') + ' 상태입니다.';
     const boundaryNote = hasStale
       ? '이전 결과가 포함되어 있습니다 · 재확인 필요'
-      : firstLimitation ?? (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
+      : firstLimitation ?? (!interp && typeof followUp === 'string' && followUp ? '다음 단계: ' + followUp + '.' : undefined);
     const response: AxConversationTurn = {
       ...turn('peak', turnText),
       ...(boundaryNote ? { boundaryNote } : {}),
-      progress: newTasks.map(task => ({ label: task.query,
+      ...(newTasks.length === 1 && integratedTask && report ? {} : { progress: newTasks.map(task => ({ label: task.query,
         status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
-        note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),
+        note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })) }),
     };
     const hasNewStandalone = currentTables.length > 0 || !!standaloneInterp;
     const standalone = (hasNewStandalone || recover || (execution.review && !state.execution?.review)) ? [

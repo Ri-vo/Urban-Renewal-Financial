@@ -1,0 +1,522 @@
+{
+  "dataset": "holdout",
+  "version": 1,
+  "shared_contexts": {
+    "holdout_review": {
+      "retained_evidence": {
+        "contract_benchmark_population": [
+          {"row_number": 1, "label": "반포주공1단지 재건축"},
+          {"row_number": 2, "label": "잠실진주 재건축"},
+          {"row_number": 3, "label": "성남산성구역 재개발"},
+          {"row_number": 4, "label": "부산촉진3구역 재개발"},
+          {"row_number": 5, "label": "대구명덕지구 재개발"},
+          {"row_number": 6, "label": "광명11구역 재개발"}
+        ],
+        "contract_disclosures": [
+          {"row_number": 1, "label": "대우건설 도급공시"},
+          {"row_number": 2, "label": "포스코이앤씨 도급공시"}
+        ]
+      },
+      "candidate_available": true,
+      "candidate_conditions": {"total_units": 1200},
+      "economic_alternatives": [
+        {
+          "alternative_index": 1,
+          "kind": "construction_total_krw",
+          "terms": {"construction_total_krw": "350000000000"},
+          "fixed_conditions": ["sale_price"],
+          "active": false
+        },
+        {
+          "alternative_index": 2,
+          "kind": "construction_rate_krw_m2",
+          "terms": {"construction_rate_krw_m2": "2800000"},
+          "fixed_conditions": [],
+          "active": false
+        },
+        {
+          "alternative_index": 3,
+          "kind": "sale_price_krw",
+          "terms": {"housing_type": "84A", "floor": "5", "sale_price_krw": "1100000000"},
+          "fixed_conditions": ["construction_cost"],
+          "active": true
+        }
+      ],
+      "alternative_failure": null,
+      "previous_conditions": ["84A 5층 분양가 11억원", "공사비 유지"],
+      "previous_tasks": [
+        {"query_id": "q1", "path": "review", "status": "supported"},
+        {"query_id": "q2", "path": "preliminary", "status": "supported"},
+        {"query_id": "q3", "path": "diagnose", "status": "partial"}
+      ],
+      "sections": [
+        {"id": "profile", "table_ids": ["project_profile"]},
+        {"id": "market", "table_ids": ["market_age_area", "market_area_supply", "market_transactions", "market_supply"]},
+        {"id": "contracts", "table_ids": ["contract_benchmark", "contract_history", "contract_benchmark_cohort", "contract_benchmark_population", "contract_cost_cases", "contract_observations", "contract_disclosures"]},
+        {"id": "development", "table_ids": ["development_conditions", "development_quantity_evidence", "association_evidence", "development_housing_mix", "development_sale_price", "development_assumptions", "development_schedule", "legal_evidence", "legal_constraints", "legal_observations"]},
+        {"id": "financing", "table_ids": ["macro_reference", "pf_rates"]},
+        {"id": "economics", "table_ids": ["bilateral_economics", "current_economics", "candidate_economics", "association_burden"]},
+        {"id": "risk", "table_ids": ["risk_sensitivity", "risk_reverse", "risk_assumptions", "risk_metric_gaps", "risk_alternative"]},
+        {"id": "summary", "table_ids": ["review_highlights", "priority_checks", "next_checks", "review_limitations"]}
+      ],
+      "snapshot_hash": "f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1d2c3b4a5f0e1"
+    }
+  },
+  "cases": [
+    {
+      "id": "ho_diag_pyeong_fixed_units",
+      "category": "standard_diagnose",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "총세대수 1,200세대는 고정하고 공사비를 평당 920만원으로 바꿨을 때 경제성과 조합 부담 변화를 검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "총세대수 1,200세대 고정 및 공사비 평당 920만원 변경 시 경제성·조합 부담 검토",
+        "source_quotes": ["총세대수 1,200세대는 고정하고 공사비를 평당 920만원으로 바꿨을 때 경제성과 조합 부담 변화를 검토해줘"],
+        "conditions": ["총세대수 1,200세대는 고정하고", "공사비를 평당 920만원으로 바꿨을 때"],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "construction_rate_krw_m2": "2783000",
+        "fixed_values": {"total_units": 1200}
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_diag_total_cost_fixed_price",
+      "category": "standard_diagnose",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "일반분양가는 그대로 두고 총공사비를 3,850억원으로 조정했을 때 민감도를 분석해줘.",
+      "task": {
+        "id": "q1",
+        "query": "일반분양가 유지 및 총공사비 3,850억원 조정 시 민감도 분석",
+        "source_quotes": ["일반분양가는 그대로 두고 총공사비를 3,850억원으로 조정했을 때 민감도를 분석해줘"],
+        "conditions": ["일반분양가는 그대로 두고", "총공사비를 3,850억원으로 조정"],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "construction_total_krw": "385000000000",
+        "fixed": ["sale_price"]
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_diag_sale_price_floor",
+      "category": "standard_diagnose",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "74A 8층 분양가를 11억 2천만원으로 변경하고 공사비는 그대로 유지해서 검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "74A 8층 분양가 11억 2천만원 변경 및 공사비 유지 검토",
+        "source_quotes": ["74A 8층 분양가를 11억 2천만원으로 변경하고 공사비는 그대로 유지해서 검토해줘"],
+        "conditions": ["74A 8층 분양가를 11억 2천만원으로 변경", "공사비는 그대로 유지"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "housing_type": "74A",
+        "floor": "8",
+        "sale_price_krw": "1120000000",
+        "fixed": ["construction_cost"]
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_diag_alt_index_2",
+      "category": "standard_diagnose",
+      "executor": "diagnose",
+      "result_scope": "alternative",
+      "message": "앞서 검토한 대안들 중 2번 대안(㎡당 280만원)의 위험과 조합 부담을 다시 확인해줘.",
+      "task": {
+        "id": "q1",
+        "query": "2번 대안 위험 및 조합 부담 재확인",
+        "source_quotes": ["앞서 검토한 대안들 중 2번 대안(㎡당 280만원)의 위험과 조합 부담을 다시 확인해줘"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "result_scope": "alternative",
+        "alternative_index": 2
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_diag_unsupported_member",
+      "category": "negative_boundary",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "공사비 ㎡당 290만원일 때 실제 조합원 개별 분담금을 산정해줘.",
+      "task": {
+        "id": "q1",
+        "query": "공사비 ㎡당 290만원 시 실제 조합원 개별 분담금 산정",
+        "source_quotes": ["공사비 ㎡당 290만원일 때 실제 조합원 개별 분담금을 산정해줘"],
+        "conditions": ["공사비 ㎡당 290만원", "실제 조합원 개별 분담금"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "unsupported",
+      "expected_reason": "actual_member_contribution_not_supported",
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_diag_unit_ambiguous",
+      "category": "negative_boundary",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "공사비 단가를 270만원으로 낮췄을 때 경제성을 검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "공사비 단가 270만원 인하 시 경제성 검토",
+        "source_quotes": ["공사비 단가를 270만원으로 낮췄을 때 경제성을 검토해줘"],
+        "conditions": ["공사비 단가를 270만원으로 낮췄을 때"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "ambiguous",
+      "expected_reason": "construction_rate_unit_ambiguous",
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_prelim_alloc_fixed",
+      "category": "standard_preliminary",
+      "executor": "preliminary",
+      "result_scope": null,
+      "message": "일반분양은 600세대로 고정하고 총연면적을 185,000㎡, 용적률 265%로 바꾼 개발안을 검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "일반분양 600세대 고정, 총연면적 185,000㎡, 용적률 265% 개발안 검토",
+        "source_quotes": ["일반분양은 600세대로 고정하고 총연면적을 185,000㎡, 용적률 265%로 바꾼 개발안을 검토해줘"],
+        "conditions": ["일반분양은 600세대로 고정하고", "총연면적을 185,000㎡", "용적률 265%"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "preliminary",
+        "conditions": {
+          "assumed_total_gfa_m2": "185000",
+          "assumed_far_percent": "265"
+        },
+        "fixed_values": {"general_sale_units": 600}
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_adjust_grid",
+      "category": "standard_adjust",
+      "executor": "adjust",
+      "result_scope": null,
+      "message": "59B 3층 분양가를 6억원부터 10억원까지 5천만원 간격으로 직접공사비 충당 최소 분양가를 역산해줘.",
+      "task": {
+        "id": "q1",
+        "query": "59B 3층 최소 분양가 역산 (6억원~10억원, 5천만원 간격)",
+        "source_quotes": ["59B 3층 분양가를 6억원부터 10억원까지 5천만원 간격으로 직접공사비 충당 최소 분양가를 역산해줘"],
+        "conditions": ["59B 3층 분양가를 6억원부터 10억원까지 5천만원 간격"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "adjust",
+        "housing_type": "59B",
+        "floor": "3",
+        "lower": "600000000",
+        "upper": "1000000000",
+        "step": "50000000"
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_e1_cohort_amended_bottom",
+      "category": "ext_e1_cohort",
+      "executor": "comparables",
+      "result_scope": null,
+      "message": "경기도 구계약 변경 사례 중 하위 50%만 남기고 성남산성구역 재개발은 제외해서 공사비 비교 모집단을 재계산해줘.",
+      "task": {
+        "id": "q1",
+        "query": "경기도 구계약 변경, 하위 50%, 성남산성구역 재개발 제외 공사비 비교 모집단 재계산",
+        "source_quotes": ["경기도 구계약 변경 사례 중 하위 50%만 남기고 성남산성구역 재개발은 제외해서 공사비 비교 모집단을 재계산해줘"],
+        "conditions": ["경기도", "구계약 변경", "하위 50%", "성남산성구역 재개발은 제외"],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "comparables",
+        "purposes": ["construction_cost"],
+        "cohort_filters": {
+          "province": "경기도",
+          "contract_regime": "amended_legacy_2024_2026",
+          "percentile_max": "50",
+          "exclude_samples": ["성남산성구역 재개발"]
+        }
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_review_sections_risk_fin",
+      "category": "standard_review_context",
+      "executor": "review",
+      "result_scope": "previous_report",
+      "message": "이전 보고서에서 외부 경제환경 및 PF 섹션과 자금부담 및 위험 섹션만 다시 보여줘.",
+      "task": {
+        "id": "q1",
+        "query": "이전 보고서 외부 경제환경 및 PF, 자금부담 및 위험 섹션 표시",
+        "source_quotes": ["이전 보고서에서 외부 경제환경 및 PF 섹션과 자금부담 및 위험 섹션만 다시 보여줘"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "review",
+        "result_scope": "previous_report",
+        "section_ids": ["financing", "risk"]
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_review_prev_task_q3",
+      "category": "standard_review_context",
+      "executor": "review",
+      "result_scope": "previous_task",
+      "message": "직전 q3 경제성 검토 결과를 그대로 다시 확인하고 싶어.",
+      "task": {
+        "id": "q1",
+        "query": "이전 작업 q3 결과 재확인",
+        "source_quotes": ["직전 q3 경제성 검토 결과를 그대로 다시 확인하고 싶어"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "review",
+        "result_scope": "previous_task",
+        "reference_query_id": "q3"
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_doc_management",
+      "category": "standard_document",
+      "executor": "document",
+      "result_scope": null,
+      "message": "팀장 보고 및 수주심의 반론·답변 준비서 초안을 만들어줘.",
+      "task": {
+        "id": "q1",
+        "query": "팀장 보고 및 수주심의 반론·답변 준비서 초안 작성",
+        "source_quotes": ["팀장 보고 및 수주심의 반론·답변 준비서 초안을 만들어줘"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "document",
+        "document_type": "management_bid"
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_clarify_alt_1",
+      "category": "standard_clarification",
+      "mode": "resolve_clarification",
+      "executor": "diagnose",
+      "message": "이전 대안 다시 보여줘.\nClarification answer: 총공사비 3,500억원 대안으로 확인해줘",
+      "answer": "총공사비 3,500억원 대안으로 확인해줘",
+      "pending": {
+        "path": "diagnose",
+        "reason": "economic_alternative_ambiguous",
+        "clarification": "다시 검토할 대안의 변경조건을 지정해 주세요."
+      },
+      "old_intent": {
+        "path": "diagnose",
+        "result_scope": "alternative"
+      },
+      "task": {
+        "id": "q1",
+        "query": "이전 대안 재확인",
+        "source_quotes": ["이전 대안 다시 보여줘"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "result_scope": "alternative",
+        "alternative_index": 1
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_e2_cov_110_two_vars",
+      "category": "ext_e2_economic_search",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "공사비 단가 ㎡당 280만원~300만원 10만원 간격과 일반분양가 0%~4% 2% 간격 조합 중 공사비 충당률 110% 이상인 조합을 찾아줘.",
+      "task": {
+        "id": "q1",
+        "query": "공사비 단가(㎡당 280~300만원, 10만원 간격) 및 일반분양가(0~4%, 2% 간격) 조합 중 공사비 충당률 110% 이상 탐색",
+        "source_quotes": ["공사비 단가 ㎡당 280만원~300만원 10만원 간격과 일반분양가 0%~4% 2% 간격 조합 중 공사비 충당률 110% 이상인 조합을 찾아줘"],
+        "conditions": ["공사비 단가 ㎡당 280만원~300만원 10만원 간격", "일반분양가 0%~4% 2% 간격", "공사비 충당률 110% 이상"],
+        "depends_on": []
+      },
+      "context_ref": "holdout_review",
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "economic_search": {
+          "variables": {
+            "construction_rate_krw_m2": {"lower": "2800000", "upper": "3000000", "step": "100000"},
+            "sale_price_change_bps": {"lower": "0", "upper": "400", "step": "200"}
+          },
+          "constraints": [
+            {"metric": "construction_cost_coverage_ratio", "op": ">=", "value": {"numerator": "110", "denominator": "100"}}
+          ]
+        }
+      },
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_e2_burden_cap_cost",
+      "category": "ext_e2_economic_search",
+      "executor": "diagnose",
+      "result_scope": null,
+      "message": "조합 부담 증가가 50억원 이하가 되도록 공사비 단가와 일반분양가 3% 이내 인상 조합을 탐색해줘.",
+      "task": {
+        "id": "q1",
+        "query": "조합 부담 증가 50억원 이하 조건 하 공사비 단가 및 일반분양가 3% 이내 인상 조합 탐색",
+        "source_quotes": ["조합 부담 증가가 50억원 이하가 되도록 공사비 단가와 일반분양가 3% 이내 인상 조합을 탐색해줘"],
+        "conditions": ["조합 부담 증가가 50억원 이하", "일반분양가 3% 이내 인상"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "diagnose",
+        "economic_search": {
+          "variables": {
+            "construction_rate_krw_m2": {},
+            "sale_price_change_bps": {"lower": "0", "upper": "300", "step": "100"}
+          },
+          "constraints": [
+            {"metric": "association_burden_change", "op": "<=", "value": "5000000000"}
+          ]
+        }
+      },
+      "ignore_step_for_vars": ["sale_price_change_bps"],
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_e7_discover_subtype",
+      "category": "ext_e7_discover",
+      "executor": "discover",
+      "result_scope": null,
+      "message": "부산광역시 해운대구 소규모재건축 사업시행인가 단계 300세대 이하 사업지를 찾아줘.",
+      "task": {
+        "id": "q1",
+        "query": "부산광역시 해운대구 소규모재건축 사업시행인가 300세대 이하 사업지 탐색",
+        "source_quotes": ["부산광역시 해운대구 소규모재건축 사업시행인가 단계 300세대 이하 사업지를 찾아줘"],
+        "conditions": ["부산광역시 해운대구", "소규모재건축", "사업시행인가 단계", "300세대 이하"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "discover",
+        "province": "부산광역시",
+        "city": "해운대구",
+        "project_type": "소규모재건축",
+        "stage_groups": ["project_approval"],
+        "max_households": 300,
+        "sort": "default"
+      },
+      "optional_fields": ["stage", "sort"],
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    },
+    {
+      "id": "ho_e8_reassess_quant",
+      "category": "ext_e8_reassess",
+      "executor": "reassess",
+      "result_scope": null,
+      "message": "등록 사업 abcdef0123456789abcdef0123456789의 최신 기준선 대비 물량 변화를 재계산 없이 재검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "등록 사업 abcdef0123456789abcdef0123456789 최신 기준선 대비 물량 변화 재검토 (재계산 없음)",
+        "source_quotes": ["등록 사업 abcdef0123456789abcdef0123456789의 최신 기준선 대비 물량 변화를 재계산 없이 재검토해줘"],
+        "conditions": [],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "reassess",
+        "project_id": "abcdef0123456789abcdef0123456789",
+        "compare_against": "latest_baseline",
+        "recalculate": false,
+        "reassessment_objective": "quantities"
+      },
+      "has_explicit_conditions": false,
+      "has_context_ref": true
+    },
+    {
+      "id": "ho_e3_exception_rental",
+      "category": "ext_e3_exception",
+      "executor": "exception_alternative",
+      "result_scope": null,
+      "message": "공공임대 인센티브 특례로 용적률 300%, 건폐율 24%, 임대 의무비율 20% 조건부 개발 대안을 검토해줘.",
+      "task": {
+        "id": "q1",
+        "query": "공공임대 인센티브 특례 용적률 300%, 건폐율 24%, 임대 의무비율 20% 조건부 개발 대안 검토",
+        "source_quotes": ["공공임대 인센티브 특례로 용적률 300%, 건폐율 24%, 임대 의무비율 20% 조건부 개발 대안을 검토해줘"],
+        "conditions": ["용적률 300%", "건폐율 24%"],
+        "depends_on": []
+      },
+      "context": {},
+      "expected_disposition": "routable",
+      "expected_intent": {
+        "path": "exception_alternative",
+        "conditions": {
+          "assumed_far_percent": "300",
+          "assumed_bcr_percent": "24"
+        },
+        "exception_basis": "공공임대 인센티브 특례",
+        "rental_obligation_notes": "임대 의무비율 20%"
+      },
+      "nonempty_str_fields": ["exception_basis", "rental_obligation_notes"],
+      "has_explicit_conditions": true,
+      "has_context_ref": false
+    }
+  ]
+}

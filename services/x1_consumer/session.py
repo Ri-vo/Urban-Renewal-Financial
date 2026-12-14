@@ -329,6 +329,11 @@ class Session:
             plan['evidence_ids'] = [ref for ref in plan['evidence_ids']
                                     if not (isinstance(ref, str) and ref.startswith('housing-mix|'))
                                     or ref in retained]
+        from services.review_ui.project_review import initialize_housing_mix
+        initialized = initialize_housing_mix(self.response, candidate, bundle=market_bundle)
+        if initialized is not candidate:
+            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
+            candidate, _ = populate_sale_price_benchmarks(self.response, initialized, bundle=market_bundle)
         self._record_edit(candidate, scenario_only=False)
 
     def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None,

@@ -581,7 +581,8 @@ class SessionStore:
                             _, _, auto_targets = surviving_sale_price_benchmarks(pipeline.request, candidate)
                         except (KeyError, TypeError, AttributeError):
                             auto_targets = set()
-                        if auto_targets and isinstance(candidate.get('plan'), dict):
+                        from services.review_ui.project_review import needs_housing_mix
+                        if (auto_targets or needs_housing_mix(pipeline.response, candidate)) and isinstance(candidate.get('plan'), dict):
                             prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
                     elif isinstance(candidate.get('plan'), dict):
                         from services.review_ui.project_review import needs_housing_mix
@@ -595,6 +596,7 @@ class SessionStore:
         # Resolve the optional default outside the global lock. The command's revision
         # check below still guards the exact inputs used by the detached estimate.
         automatic_cost = None
+        automatic_housing = None
         if isinstance(body, dict) and body.get('operation') in ('begin', 'calculate'):
             with self._lock:
                 pipeline = self._get(session_id)
@@ -605,6 +607,17 @@ class SessionStore:
                             and not project.get('identity_conflict')
                             and body.get('operation_id') not in self._commands[session_id] else None)
             if envelope is not None:
+                from services.review_ui.project_review import needs_housing_mix, initialize_housing_mix
+                from services.market_intelligence.sale_price_benchmark import (
+                    load_evidence_bundle, populate_sale_price_benchmarks,
+                )
+                source, request = envelope['view']['source'], envelope['view']['request']
+                if needs_housing_mix(source, request):
+                    bundle = load_evidence_bundle(source, request['plan'])
+                    initialized = initialize_housing_mix(source, request, bundle=bundle)
+                    if initialized is not request:
+                        automatic_housing, _ = populate_sale_price_benchmarks(source, initialized, bundle=bundle)
+                        envelope['view']['request'] = automatic_housing
                 from services.ax.expected_finance import expected_total_assumption, _automatic_total
                 try:
                     automatic_cost = expected_total_assumption(envelope)
@@ -687,7 +700,7 @@ class SessionStore:
                 elif operation=='begin':
                     if len(self._jobs[session_id]) >= self.max_jobs:
                         raise SessionError('job_capacity',503)
-                    ticket=pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin()
+                    ticket=pipeline.begin(automatic_cost=automatic_cost, automatic_housing=automatic_housing) if automatic_housing is not None else (pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin())
                     job_id=uuid4().hex
                     self._jobs[session_id][job_id]=ticket
                     extra={'job_id':job_id}
@@ -706,7 +719,7 @@ class SessionStore:
                     if calculation is None:
                         self._jobs[session_id].clear()
                 elif operation=='calculate':
-                    ticket=pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin()
+                    ticket=pipeline.begin(automatic_cost=automatic_cost, automatic_housing=automatic_housing) if automatic_housing is not None else (pipeline.begin(automatic_cost=automatic_cost) if automatic_cost is not None else pipeline.begin())
                     calculation = ticket
             except SessionError:
                 raise

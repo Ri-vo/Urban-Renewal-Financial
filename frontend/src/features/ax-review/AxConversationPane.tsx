@@ -27,7 +27,6 @@ export function AxConversationPane({
   activeArtifact,
   onSendMessage,
   onDemoAction,
-  onResetDemo,
   onOpenArtifact,
   onOpenWorkspace,
   onOpenDemo, busy, inputBlocked, inputBlockedNote, promptLabel, clarification, discovery,
@@ -45,7 +44,6 @@ export function AxConversationPane({
   }, [state.turns.length]);
 
   const ws = state.workspace;
-  const hasDemoUpdates = !!ws && (ws.evidenceRefined || ws.alternativeActive || ws.extraInvestigationAdded);
 
   function submitDraft() {
     const trimmed = draft.trim();
@@ -105,11 +103,6 @@ export function AxConversationPane({
                   {action.label}
                 </button>
               ))}
-              {hasDemoUpdates && (
-                <button type="button" className="cv-link-button" onClick={onResetDemo}>
-                  초기 상태
-                </button>
-              )}
             </div>
           </div>
         ) : onOpenDemo ? (

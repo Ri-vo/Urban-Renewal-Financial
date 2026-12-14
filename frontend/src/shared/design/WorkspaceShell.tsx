@@ -106,10 +106,9 @@ export function WorkspaceShell({
     const layer = ambientRef.current;
     const workspace = layer?.parentElement;
     if (!layer || !workspace) return;
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const hide = () => { layer.style.opacity = '0'; };
     const move = (event: PointerEvent) => {
-      if (motion.matches || event.pointerType === 'touch' ||
+      if (event.pointerType === 'touch' ||
           !(event.target instanceof Element) ||
           event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
         hide();
@@ -123,12 +122,10 @@ export function WorkspaceShell({
     workspace.addEventListener('pointermove', move, true);
     workspace.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
-    motion.addEventListener('change', hide);
     return () => {
       workspace.removeEventListener('pointermove', move, true);
       workspace.removeEventListener('pointerleave', hide);
       window.removeEventListener('blur', hide);
-      motion.removeEventListener('change', hide);
       hide();
     };
   }, [page]);

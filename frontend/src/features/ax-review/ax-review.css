@@ -1193,13 +1193,10 @@
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(circle 160px at var(--ambient-x, -200px) var(--ambient-y, -200px), rgba(222, 111, 43, .45), transparent);
-  transition: opacity 300ms ease;
+  transition: opacity 300ms ease !important;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-main {
   position: relative;
   z-index: 1;
   background: transparent;
-}
-@media (prefers-reduced-motion: reduce) {
-  .peak-ambient-background { display: none; }
 }

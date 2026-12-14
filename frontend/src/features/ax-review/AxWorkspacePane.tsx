@@ -86,14 +86,6 @@ export function AxWorkspacePane({
             </button>
           ))}
         </nav>
-        <button
-          type="button"
-          className="peak-button ax-chip-btn"
-          disabled
-          title="실제 AX 보고서 내보내기는 백엔드 연동 후 지원 예정입니다"
-        >
-          ▤ AX 보고서 (연동 예정)
-        </button>
       </div>
 
       <div className="ax-ws-scroll" ref={scrollRef}>
@@ -289,14 +281,11 @@ export function AxWorkspacePane({
             </div>
             <div className="cv-panel ax-report-separation">
               <div>
-                <strong>작업 공간과 보고서·판단 기록은 분리되어 있습니다</strong>
+                <strong>판단 기록은 별도로 관리합니다</strong>
                 <p className="cv-small">
-                  이 작업 공간은 자연어 기반 누적 검토 화면이며, AX 보고서 생성은 백엔드 연동 후 지원됩니다. 실제 사업지 판단 기록은 상단 내비게이션의 <strong>판단 기록</strong> 메뉴에서 별도로 수행합니다.
+                  실제 사업지 판단 기록은 상단 내비게이션의 <strong>판단 기록</strong> 메뉴에서 별도로 수행합니다.
                 </p>
               </div>
-              <button type="button" className="peak-button" disabled title="AX 백엔드 연동 후 지원 예정">
-                AX 보고서 생성 (연동 예정)
-              </button>
             </div>
           </ArtifactBlock>
         </div>

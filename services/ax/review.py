@@ -1211,6 +1211,22 @@ def report(snapshot):
                     row['label'] = '대지면적'
             elif row.get('value') is not None:
                 row['value_origin'] = (development.get('session_quantity') or {}).get('evidence_status') or 'observed'
+    # Keep reference ratios distinct from arithmetic ratios when no area exists.
+    for metric, detail in (development.get('ratio_references') or {}).items():
+        key = 'mathematical_far_percent' if metric == 'far_percent' else 'bcr_percent'
+        row = next((row for row in quantities if row['field'] == key), None)
+        if not row:
+            continue
+        evidence = detail.get('source') or {}
+        if row['value'] is None:
+            quantities.append(dict(field='expected_' + metric, label=detail['label'], value=detail['value'],
+                unit='percent', scope='expected_report', status='available', value_origin=detail['status'],
+                reference_date=evidence.get('reference_date') or evidence.get('effective_date'),
+                source_url=evidence.get('source_url'), basis=detail['basis']))
+        elif expected and detail.get('applied'):
+            row.update(label=detail['label'], value_origin=detail['status'],
+                       reference_date=evidence.get('reference_date') or evidence.get('effective_date'),
+                       source_url=evidence.get('source_url'), basis=detail['basis'])
     if candidate.get('plan'):
         quantities.extend(development_rows(candidate['plan'], candidate.get('quantity'),
                                            'unadopted_preliminary_candidate'))
@@ -1785,6 +1801,7 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                                      candidate=(dict(status='not_requested', reason='expected_report_baseline')
                                                 if expected else candidate_development(candidate)),
                                      spatial_reference=spatial,
+                                     ratio_references=(candidate.get('assumptions') or {}).get('expected_ratios', {}),
                                      **(dict(current_scope='expected_report', expected=candidate_development(candidate),
                                              session_quantity=view.get('quantity_result')) if expected else {})),
                     legal=legal, macro=macro, pf=pf,

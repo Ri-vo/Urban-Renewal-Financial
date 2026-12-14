@@ -598,15 +598,18 @@ class SessionStore:
                 project = pipeline.response.get('project_review') or {}
                 envelope = (self.get(session_id) if body.get('revision') == pipeline.revision
                             and pipeline.screening_input is not None and project.get('catalog_id')
+                            and pipeline.response['state'] in ('ready', 'missing_fields', 'partial')
                             and not project.get('identity_conflict')
                             and body.get('operation_id') not in self._commands[session_id] else None)
             if envelope is not None:
-                from services.ax.expected_finance import expected_total_assumption
+                from services.ax.expected_finance import expected_total_assumption, _automatic_total
                 try:
                     automatic_cost = expected_total_assumption(envelope)
                 except (ValueError, TypeError, KeyError):
-                    # An unavailable estimate must not block the ordinary calculation.
-                    pass
+                    # Never retain an old automatic estimate as a fresh value after failure.
+                    existing = envelope['view']['request']['finance'].get('cost_assumption') or {}
+                    if _automatic_total(existing):
+                        automatic_cost = dict(mode='unknown')
 
         calculation = None
         with self._lock:

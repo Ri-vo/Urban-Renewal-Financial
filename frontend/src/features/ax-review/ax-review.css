@@ -1181,3 +1181,23 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+
+/* Home / AX: cursor-responsive canvas only, behind the existing surfaces. */
+.peak-workspace:is([data-workspace-route="home"], [data-workspace-route="ax-review"]) {
+  isolation: isolate;
+}
+.peak-ambient-background {
+  position: fixed;
+  inset: var(--peak-nav-height, 60px) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle 160px at var(--ambient-x, -200px) calc(var(--ambient-y, -200px) - var(--peak-nav-height, 60px)), rgba(222, 111, 43, .45), transparent);
+  transition: opacity 300ms ease;
+}
+.peak-workspace[data-workspace-route="ax-review"] .ax-review-shell {
+  background: transparent;
+}
+@media (prefers-reduced-motion: reduce), (hover: none) {
+  .peak-ambient-background { display: none; }
+}

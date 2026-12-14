@@ -43,7 +43,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const marketRange = quartiles.every((value): value is number => value !== undefined) &&
     quartiles[0] < quartiles[2] && quartiles[1] >= quartiles[0] && quartiles[1] <= quartiles[2]
     ? quartiles.map((value, index, [min, , max]) => ({
-      kind: ['q1', 'median', 'q3'][index], label: ['하단 (Q1)', '거래 기준 단가 중앙값', '상단 (Q3)'][index],
+      kind: ['q1', 'median', 'q3'][index], label: ['하위 25%', '거래 기준 단가 중앙값', '하위 75%'][index],
       value: displayNumber(value, 'KRW/m2') ?? '', position: 10 + (value - min) / (max - min) * 80,
     })) : [];
   const marketStats = [
@@ -195,9 +195,9 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             interpretation={interpretation} onNavigateSection={onFocusSection} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
     {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{renderTable({
-      ...item, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
+      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
       display_columns: reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
-    }, true)}{item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+    }, true)}{item.id !== 'market_transactions' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}
     {notices.length > 0 && <p className="cv-small">{notices.map(item =>
@@ -219,7 +219,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             display_status: row.display_status === '자료 확보' ? '확인' : row.display_status === '자료 부족 또는 미산정' ? '미확인' : row.display_status,
           };
         }),
-      } : item, true)}</div>)}
+      } : item.id === 'market_transactions' ? { ...item, title: item.title.replace(/\s*\(일부 조회 결과\)/g, '') } : item, true)}</div>)}
     </details>}
   </>;
 }

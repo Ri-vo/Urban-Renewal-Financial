@@ -343,3 +343,97 @@ def test_expected_financing_rate_preserves_existing_input_as_of():
         'rate_bps': 600, 'rate_evidence': {'basis': 'existing_rate',
                                           'source': {'as_of': '2026-01-02'}}}}})
     assert table['rows'][0]['reference_date'] == '2026-01-02'
+
+
+def research_placeholder_request():
+    """Production P33 import shape: no known facility or actual debt schedule."""
+    request = untimed()
+    finance = request['finance']
+    unknown = dict(value=None, unit='KRW', status='unknown',
+                   as_of=request['plan']['reference_date'], note='Unconfirmed')
+    finance['opening_debt'] = deepcopy(unknown)
+    finance['loan'].update(facility_id='unknown-research-placeholder',
+                           borrower_id='unknown-research-placeholder',
+                           interest_mode='opening_balance_rate', purpose='Unavailable',
+                           available_from=None, maturity=None, limit=deepcopy(unknown))
+    return request
+
+
+def test_expected_financing_accepts_only_unconfirmed_research_placeholder():
+    original = research_placeholder_request()
+    before = deepcopy(original)
+    request, metadata, result = expected_finance(original, {}, {}, None)
+    assert original == before
+    assert request['finance']['loan']['interest_mode'] == 'explicit_schedule'
+    assert metadata['financing']['rate_bps'] == 650
+    assert result['status'] == 'calculated'
+    assert result['economics']['finance_cost'] > 0
+    assert result['maximum_cash_deficit'] is not None
+
+    # An actual facility, actual borrower, known limit or outstanding debt must
+    # retain the existing loan semantics instead of receiving assumed interest.
+    for group, field, value in (
+            ('loan', 'facility_id', 'actual-facility'),
+            ('loan', 'borrower_id', 'actual-borrower'),
+            ('loan', 'limit', evidence(1000000)),
+            ('finance', 'opening_debt', evidence(1000000))):
+        protected = deepcopy(before)
+        target = protected['finance']['loan'] if group == 'loan' else protected['finance']
+        target[field] = value
+        candidate, metadata, _ = expected_finance(protected, {}, {}, None)
+        assert 'financing' not in metadata
+        assert candidate['finance']['loan']['interest_mode'] == 'opening_balance_rate'
+        assert candidate['finance']['schedule'] == []
+
+
+def test_expected_report_without_screening_remains_detached_and_preserves_guards():
+    from dataclasses import replace
+    import pytest
+    from services.ax.review import finance_section
+    from services.ax.standard_economics import review_baseline, expected_review_baseline
+    from services.data_adapter.service import digest
+    from services.x1_consumer.pipeline import Pipeline
+    from services.x1_consumer.sessions import SessionStore
+
+    template = fixture('gocheok')
+    request = research_placeholder_request()
+    pipeline = Pipeline(template.response, request, template.mapping, template.screening_service)
+    store = SessionStore(lambda _: pipeline)
+    envelope = store.create('gocheok')
+    view = envelope['view']
+    assert view['screening_input'] is None
+    with pytest.raises(ValueError, match='screening_attachment_required'):
+        pipeline.begin()
+    report_binding = dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
+                          source_snapshot=view['snapshot_id'], input_hash=digest(view['request']))
+    original = review_baseline(store, envelope, report_binding)
+    assert original.provenance['reason'] == 'screening_attachment_required'
+
+    request, assumptions, finance = expected_finance(view['request'], {}, {}, None)
+    candidate = dict(candidate_request=request, quantity=c1_engine.calculate(request['plan']),
+                     finance=finance, assumptions=assumptions)
+    proposed = expected_review_baseline(envelope, original, candidate)
+    assert proposed is not original
+    assert proposed.reference['report_basis'] == 'expected_report'
+    assert proposed.reference['registered_session_result'] is False
+    assert proposed.reference['report_approval_eligible'] is False
+    assert proposed.view['screening_state'] == 'needs_data'
+    assert proposed.view['legal_status'] == 'needs_expert'
+    proposed.check_binding(store, envelope)
+    metrics = {row['metric']: row['value'] for row in
+               finance_section(proposed.result, 'expected_report', standard_baseline=True)['rows']}
+    assert all(metrics[key] is not None for key in (
+        'revenue', 'cost_before_finance', 'finance_cost',
+        'scoped_margin_after_finance', 'maximum_cash_deficit'))
+
+    for reason in ('invalid_run_binding', 'project_identity_conflict',
+                   'source_state_requires_explicit_refresh_or_fallback_selection',
+                   'pf_evidence_changed_or_unavailable'):
+        rejected = replace(original, provenance=dict(original.provenance, reason=reason))
+        assert expected_review_baseline(envelope, rejected, candidate) is rejected
+    mismatched = dict(candidate, finance=dict(finance, binding={}))
+    assert expected_review_baseline(envelope, original, mismatched) is original
+    assert store.get(envelope['session_id']) == envelope
+    assert not store.reverse.operations
+    with pytest.raises(ValueError, match='screening_attachment_required'):
+        pipeline.begin()

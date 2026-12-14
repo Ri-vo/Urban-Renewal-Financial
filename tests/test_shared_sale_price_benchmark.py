@@ -762,3 +762,26 @@ def test_f3_restore_rejects_tampered_provenance_and_drops_unbound_record():
             assert restored['eligibility_status'] == 'unverified_restored'
             assert 'transaction_count' not in restored
             assert 'supporting_distribution_krw' not in restored
+
+
+def test_expanded_market_reference_is_applied_only_to_expected_report():
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale',
+                     units=100, private_m2='59.9', supply_m2='82.0')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정')]
+    req = _request(products=products, price_rows=rows)
+    before = deepcopy(req)
+    resolution = dict(region='서울특별시 동작구', source_edition='fixture',
+                      rows=[dict(row_id='r-59', type_id='59A', resolved_price_krw=900_000_000,
+                                 eligibility_status='reference_only', benchmark_level='L2',
+                                 value_kind='market_assumed', source_date='2026-10-01',
+                                 source_edition='fixture')])
+    with patch('services.market_intelligence.sale_price_benchmark.resolve_project_sale_price_benchmarks',
+               side_effect=lambda *a, **kw: deepcopy(resolution)):
+        ordinary, _ = populate_sale_price_benchmarks(source, req, bundle={})
+        expected, _ = populate_sale_price_benchmarks(source, req, bundle={}, expected_report=True)
+    assert ordinary['scenario']['price_rows'][0]['price_krw'] is None
+    assert expected['scenario']['price_rows'][0]['price_krw'] == 900_000_000
+    assert expected['sale_price_benchmarks']['rows']['r-59']['confirmation'] == 'ax_expected_report'
+    assert expected['budget']['base_evidence']['general_sale']['status'] == 'assumed'
+    assert req == before

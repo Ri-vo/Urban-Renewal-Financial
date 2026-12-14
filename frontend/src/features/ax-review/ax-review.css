@@ -102,6 +102,30 @@
   font-weight: 600;
 }
 
+.peak-app .peak-nl-site-choice {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+}
+.peak-app .peak-nl-site-choice.is-selected {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.peak-app .peak-nl-site-choice.is-selected button.peak-nl-site-pill {
+  padding-right: 4px;
+}
+.peak-app button.peak-nl-site-clear {
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--accent-text);
+  font-size: 17px;
+  line-height: 1;
+}
+
 .peak-app button.peak-nl-site-pill.is-selected {
   background: var(--accent);
   color: var(--accent-text);

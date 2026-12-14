@@ -345,6 +345,8 @@ def test_c2_legacy_pr474_saved_benchmark_restoration_compatibility():
 def test_risk_2d_and_1d_with_expanded_references_isolated_from_finance():
     """Cases 13, 14, 15: Risk 2D matrix executes with expanded L2-L4 references without mutating authoritative Finance."""
     source = _source()
+    # Non-catalog review retains the opt-in, detached Risk reference path.
+    source['project_review'].pop('catalog_id', None)
     products = [{'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '84.9', 'supply_m2': '112.0'}]
     price_rows = [{'row_id': 'r-84', 'type_id': '84A', 'units': 100, 'price_krw': None, 'floor': '미지정'}]
     req = _request(products=products, price_rows=price_rows, construction_rate='8500000', total_gfa='15000')
@@ -424,6 +426,8 @@ def test_risk_2d_and_1d_with_expanded_references_isolated_from_finance():
 def test_c4_risk_1d_with_temporary_price_rows_when_authoritative_rows_absent():
     """C4: Risk 1D sale_price works with temporary studio-0 row when authoritative scenario.price_rows is None."""
     source = _source()
+    # Non-catalog review retains the opt-in, detached Risk reference path.
+    source['project_review'].pop('catalog_id', None)
     products = [{'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '84.9', 'supply_m2': '112.0'}]
     req = _request(products=products, price_rows=None, construction_rate='8500000', total_gfa='15000')
     packet = _progressive_packet(cohorts={'10:5': {'80': _cohort(10, 4, 11_500_000)}})

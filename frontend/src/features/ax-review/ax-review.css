@@ -1236,8 +1236,22 @@
   text-align: left;
   font-weight: 400;
 }
-.peak-app .cv-table.ax-compact-table .ax-number-cell {
+.peak-app .ax-live-table .cv-table.ax-compact-table .ax-label-cell,
+.peak-app .cv-table.ax-comparison-table tr > :first-child {
+  min-width: 7.5rem;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.peak-app .ax-live-table .cv-table.ax-compact-table .ax-number-cell,
+.peak-app .cv-table.ax-comparison-table tr > :not(:first-child) {
+  min-width: 5.5rem;
   text-align: right;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+/* Fixed-width layout otherwise ignores content-based minimum widths. */
+.peak-app .ax-fit-table .cv-table.ax-compact-table {
+  table-layout: auto;
 }
 .peak-app .ax-table-note { margin: 8px 0 0; }

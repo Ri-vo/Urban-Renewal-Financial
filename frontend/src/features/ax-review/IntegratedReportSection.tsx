@@ -1,5 +1,5 @@
 import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid } from './AxWorkspacePane';
-import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns } from './report-presentation';
+import { comparisonNumber, displayNumber, indicator, numeric, reportNumeric, reportPrimaryColumns } from './report-presentation';
 import type { AxInterpretation, AxReport, AxTable } from './live-contract';
 import type { AxReportChange } from './types';
 
@@ -292,7 +292,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
           return <div key={index}>
             <h4>{String(group[0].alternative_title ?? id ?? '검토용 대안').replace(/미채택 개발 대안/g, '개발 대안').replace(/\s*[·(]?\s*미채택\)?$/g, '')} (미채택)</h4>
             <ComparisonTable alternativeLabel="검토용 대안" rows={shown.map(row => {
-              const delta = numeric(row.delta);
+              const delta = reportNumeric(row.delta);
               const formatted = comparisonNumber(row.delta, row.unit);
               const strong = delta !== undefined && !row.reason && (row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit');
               // Color only metrics whose improvement direction is clear.

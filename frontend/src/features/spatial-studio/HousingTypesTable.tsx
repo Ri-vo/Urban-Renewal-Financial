@@ -25,6 +25,7 @@ export function HousingTypesTable({
   productsMode = 'null',
   baseProducts,
   rawProducts,
+  expectedMix,
   aggregateGeneralSale,
   observedTotalUnits,
   observedTotalProvenance,
@@ -43,6 +44,7 @@ export function HousingTypesTable({
   productsMode?: ProductsMode;
   baseProducts: ProductDraft[];
   rawProducts: RawProductObservation[];
+  expectedMix?: boolean;
   aggregateGeneralSale: string;
   observedTotalUnits: number | null;
   observedTotalProvenance: string;
@@ -104,7 +106,7 @@ export function HousingTypesTable({
   return (
     <section id={id} className="cv-surface cv-spatial-card cv-spatial-housing" aria-labelledby={`${id}-heading`}>
       <div className="cv-spatial-section-head">
-        <h2 id={`${id}-heading`} className="cv-h2">주택형·세대 구성</h2>
+        <h2 id={`${id}-heading`} className="cv-h2">주택형·세대 구성{expectedMix && ' (예상)'}</h2>
         <div className="cv-spatial-housing-tools">
           {hasProducts && (
             <button

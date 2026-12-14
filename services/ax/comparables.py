@@ -145,9 +145,11 @@ def scale_evidence(inputs, as_of, *, expected_report=False):
                              'Reference ratio is not a validated project prediction.'])
 
 
-def supply_references(region, as_of, target_units, *, expected_report=False):
-    prototypes, responses, follow_up = [], [], []
-    sites = get_sites()
+def supply_references(region, as_of, target_units, *, expected_report=False,
+                      sites=None, project_site=None):
+    prototypes, responses, follow_up, official = [], [], [], []
+    if sites is None:
+        sites = get_sites()
     if sites is None:
         return dict(state='unavailable', reason='reviewed_supply_snapshot_unavailable',
                     prototypes=[], competition=[], remaining_or_resupply=[])
@@ -158,10 +160,12 @@ def supply_references(region, as_of, target_units, *, expected_report=False):
         for notice in supply.get('announcements', []):
             day = notice.get('published_date')
             notice_region = address_region(notice.get('official_address'))
+            same_project = project_site is not None and key == project_site
             if (not day or day > as_of or notice.get('state') != 'observed'
-                    or not notice_region or (notice_region != region and not expected_report)):
+                    or (not same_project and (
+                        not region or not notice_region or (notice_region != region and not expected_report)))):
                 continue
-            local = notice_region == region
+            local = bool(notice_region and notice_region == region)
             source = dict(site=key, edition=evidence_version(entry), notice_key=notice['key'],
                           reference_date=day, provenance=notice.get('provenance'))
             if local and notice.get('kind') in ('remaining', 'resupply'):
@@ -175,6 +179,11 @@ def supply_references(region, as_of, target_units, *, expected_report=False):
                 continue
             total = sum(m['general_units'] + m['special_units'] for m in models)
             if total > 0 and total == notice.get('notice_supply_units') == supply.get('new_supply_units'):
+                if same_project:
+                    if all(m.get('state') == 'observed' for m in models):
+                        official.append(dict(source=dict(source, cohort_scope='selected_project'),
+                                             models=models, public_sale_units=total))
+                    continue
                 scope = ('district' if local else
                          'province' if notice_region.split()[0] == region.split()[0] else 'national')
                 prototypes.append(dict(source=dict(source, region=notice_region, cohort_scope=scope),
@@ -184,10 +193,15 @@ def supply_references(region, as_of, target_units, *, expected_report=False):
         abs(p['public_sale_units'] - target_units) if target_units else 0,
         p['source']['reference_date'], p['source']['site']))
     local_prototypes = [p for p in prototypes if p['source']['cohort_scope'] == 'district']
+    # Require an unambiguous latest edition before using exact project quantities.
+    latest_day = max((p['source']['reference_date'] for p in official), default=None)
+    latest = [p for p in official if p['source']['reference_date'] == latest_day]
+    selected = latest if len(latest) == 1 and latest[0]['public_sale_units'] == target_units else []
+    mix = selected + prototypes[:5]
     return dict(state='reference_only' if local_prototypes else 'insufficient_data',
                 reason=None if local_prototypes else 'no_eligible_initial_supply',
                 prototypes=local_prototypes[:5], sample_count=len(local_prototypes), competition=responses,
-                **(dict(mix_prototypes=prototypes[:5], mix_sample_count=len(prototypes)) if expected_report else {}),
+                **(dict(mix_prototypes=mix, mix_sample_count=len(prototypes)) if expected_report else {}),
                 remaining_or_resupply=follow_up,
                 selection_rationale=('Reviewed initial notices by district, province, then national similarity.'
                                      if expected_report else

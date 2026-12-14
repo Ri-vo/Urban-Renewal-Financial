@@ -715,6 +715,45 @@ def initialize_development_plan(source, request):
     return next_req
 
 
+def needs_housing_mix(source, request):
+    project = source.get('project_review') or {}
+    plan, scenario = request.get('plan'), request.get('scenario')
+    if (not project.get('catalog_id') or project.get('identity_conflict')
+            or not isinstance(plan, dict) or not isinstance(scenario, dict)
+            or plan.get('products') is not None or scenario.get('price_rows') is not None):
+        return False
+    allocations = plan.get('allocations')
+    total = allocations.get('general_sale') if isinstance(allocations, dict) else None
+    return type(total) is int and total > 0
+
+
+def initialize_housing_mix(source, request, *, bundle=None):
+    """Fill missing general-sale products before the regular price benchmark pass."""
+    if not needs_housing_mix(source, request):
+        return request
+    from services.ax.comparables import supply_references
+    from services.market_intelligence.housing_mix import fill_expected_supply
+    from services.market_intelligence.sale_price_benchmark import (
+        _matched_site, default_price_rows, extract_project_region, get_sites,
+    )
+
+    plan = request['plan']
+    # A restore command supplies its prefetched inventory, including unavailable snapshots.
+    try:
+        sites = bundle.get('sites') if bundle is not None else get_sites()
+        project_site, _ = _matched_site(source, sites)
+        supply = supply_references(extract_project_region(source), plan['reference_date'],
+                                   plan['allocations']['general_sale'], expected_report=True,
+                                   sites=sites or {}, project_site=project_site)
+    except (InventoryUnavailable, OSError):
+        supply = {}
+    next_req = deepcopy(request)
+    if fill_expected_supply(next_req, {'reviewed_supply': supply}, create_price_rows=False):
+        next_req['scenario']['price_rows'] = default_price_rows(next_req['plan'])
+        return next_req
+    return request
+
+
 def initialize_project_finance(source, request, *, cost=True, duration=True, sale_prices=True):
     """Auto-connect eligible direct observations and supported benchmarks into the initial ReviewRequest."""
     project = source.get('project_review') or {}
@@ -967,7 +1006,7 @@ def initialize_project_finance(source, request, *, cost=True, duration=True, sal
     if sale_prices:
         from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
         next_req, _ = populate_sale_price_benchmarks(
-            source, next_req, create_missing_rows=True,
+            source, initialize_housing_mix(source, next_req), create_missing_rows=True,
         )
 
     return next_req

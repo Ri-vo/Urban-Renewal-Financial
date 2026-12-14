@@ -1045,7 +1045,9 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
             ? '금융비용이 검토 범위에서 제외되어 있습니다. 사업성 분석에서 총액을 설정하거나 직접 입력을 선택하세요.'
             : '금융비용 총액 설정 필요'}
       </p>}
-      <RegulationTooltip label="ⓘ 금융비용 산정 가정" description={(openingNeedsApply ? '조건 적용 시 기초 현금 0원 가정을 반영합니다.' : '기초 현금 0원 가정.') + ' 실제 대출 약정·이자 산정과 다릅니다.'} footnote={null} />
+      <div className="pf-field-with-help">
+        <RegulationTooltip label="금융비용 산정 가정" description={(openingNeedsApply ? '조건 적용 시 기초 현금 0원 가정을 반영합니다.' : '기초 현금 0원 가정.') + ' 실제 대출 약정·이자 산정과 다릅니다.'} footnote={null} />
+      </div>
       {allocationChoice === 'manual' && hasSavedTotalCost && (draft.months.length ? <>
         <div ref={financeTableRef} className="finance-schedule-table" tabIndex={0} role="region" aria-label="월별 금융비용 배분 입력">
           <table><thead><tr><th scope="col">월</th><th scope="col">금융비용 비중 (%)</th></tr></thead>

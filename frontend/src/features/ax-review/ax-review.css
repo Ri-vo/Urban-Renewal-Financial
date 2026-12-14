@@ -1192,14 +1192,15 @@
   z-index: 0;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle 160px at var(--ambient-x, -200px) var(--ambient-y, -200px), rgba(222, 111, 43, .45), transparent);
-  transition: opacity 300ms ease;
+  /* Layered, asymmetric warm washes rather than a concentrated spotlight. */
+  background:
+    radial-gradient(ellipse 300px 125px at var(--ambient-x, -400px) var(--ambient-y, -400px), rgba(183, 121, 73, .22), rgba(212, 161, 116, .11) 42%, transparent 100%),
+    radial-gradient(ellipse 185px 245px at calc(var(--ambient-x, -400px) + 55px) calc(var(--ambient-y, -400px) - 30px), rgba(223, 165, 127, .20), transparent 88%),
+    radial-gradient(ellipse 400px 190px at calc(var(--ambient-x, -400px) - 75px) calc(var(--ambient-y, -400px) + 55px), rgba(199, 161, 122, .13), transparent 95%);
+  transition: opacity 550ms ease !important;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-main {
   position: relative;
   z-index: 1;
   background: transparent;
-}
-@media (prefers-reduced-motion: reduce) {
-  .peak-ambient-background { display: none; }
 }

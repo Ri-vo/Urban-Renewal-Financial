@@ -46,7 +46,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
   const matches = (site: AxSiteSelection) =>
     !needle || `${site.name} ${site.subtitle}`.normalize('NFKC').toLowerCase().includes(needle);
 
-  const demoMatches = [{ ...DEMO_SITE, name: '고척4' }].filter(matches);
+  const demoMatches = [{ ...DEMO_SITE, name: '고척4', address: '서울 구로구' }].filter(matches);
   const realMatches = realSites.filter(matches);
 
   function submitReview() {
@@ -117,7 +117,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
               disabled={busy}
               onClick={() => setPickerOpen(open => !open)}
             >
-              {selectedSite ? selectedSite.name : '+ 사업지 선택'}
+              {selectedSite ? <>{selectedSite.name}{selectedSite.address && <span className="peak-nl-site-address"> · {selectedSite.address}</span>}</> : '+ 사업지 선택'}
             </button>
             {selectedSite && (
               <button type="button" className="peak-nl-site-clear" aria-label="사업지 선택 해제" disabled={busy}

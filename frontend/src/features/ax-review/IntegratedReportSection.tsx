@@ -194,10 +194,27 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         ? <ReviewSummary findings={summary.findings} checks={summary.checks}
             interpretation={interpretation} onNavigateSection={onFocusSection} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
-    {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{renderTable({
+    {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{item.id === 'market_age_area' ? renderTable({
+      ...item,
+      title: '전용면적별 노후·신축 실거래가 비교',
+      display_status: undefined,
+      note: '거래가격 중앙값 기준 · —는 자료 부족 또는 비교 불가를 의미합니다. 감정평가액이나 미래 가치는 아닙니다.',
+      rows: primaryRows(item).slice(0, primaryLimits[item.id]).map(row => ({
+        ...row,
+        area_range: numeric(row.area_min_m2) !== undefined && numeric(row.area_max_exclusive_m2) !== undefined
+          ? `${row.area_min_m2}–${row.area_max_exclusive_m2}㎡` : '—',
+      })),
+      display_columns: [
+        { key: 'area_range', label: '전용면적 구간' },
+        { key: 'old_median_krw', label: '노후 주택' },
+        { key: 'new_median_krw', label: '신축 주택' },
+        { key: 'median_difference_krw', label: '가격 차이' },
+        { key: 'median_difference_pct', label: '증감률' },
+      ],
+    }, true) : renderTable({
       ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
       display_columns: reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
-    }, true)}{item.id !== 'market_transactions' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+    }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}
     {notices.length > 0 && <p className="cv-small">{notices.map(item =>

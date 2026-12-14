@@ -1220,3 +1220,24 @@
 @media (prefers-reduced-motion: reduce) {
   .peak-workspace[data-workspace-route="home"] > .peak-ambient-background { transition: none; }
 }
+
+/* Report meanings use the same top-layer popover as Screening. */
+.peak-app .cv-table.ax-readable-table {
+  width: 100%;
+  table-layout: auto;
+}
+.peak-app .cv-table.ax-readable-table :is(th, td) {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.peak-app .cv-table.ax-compact-table .ax-meaning-cell {
+  text-align: left;
+  font-weight: 400;
+}
+.peak-app .cv-table.ax-compact-table .ax-number-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.peak-app .ax-table-note { margin: 8px 0 0; }

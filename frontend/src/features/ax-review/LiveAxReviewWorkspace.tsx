@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { CashFlowChart } from '../finance/CashFlowChart';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
 import { cellUnits, comparisonNumber, displayNumber, humanToken, indicator, numeric, reportPrimaryColumns } from './report-presentation';
@@ -38,38 +39,87 @@ function safeLink(value: unknown) {
   } catch { /* Plain source references are displayed as text. */ }
 }
 
+const reportLabelKeys = ['display_label', 'label', 'alternative_title', 'scenario_label', 'project_name', 'name', 'law_name', 'article_title'];
+const reportValueKeys = ['value', 'baseline', 'alternative', 'delta'];
+const reportNormalStatus = (value: unknown) => value === '산정 가능';
+
+function reportCellNumber(row: AxTable['rows'][number], key: string) {
+  const comparison = ['baseline', 'alternative', 'delta'].includes(key);
+  const unit = comparison ? (row.unit === 'KRW' ? 'KRW_100M' : row.unit) : key === 'value' ? row.unit : cellUnits[key];
+  const raw = row[key];
+  if (key === 'advertised_max_price_range_krw' && Array.isArray(raw))
+    return raw.map(value => displayNumber(value, 'KRW', 'price_krw') ?? '—').join(' ~ ');
+  if (unit === 'ratio' && raw && typeof raw === 'object') {
+    const ratio = raw as Record<string, unknown>;
+    const numerator = numeric(ratio.numerator), denominator = numeric(ratio.denominator);
+    if (numerator !== undefined && denominator !== undefined && denominator !== 0)
+      return displayNumber(numerator / denominator, 'ratio');
+  }
+  return displayNumber(raw, unit, key === 'value' ? row.metric ?? row.field : key);
+}
+
 function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: boolean; selectRow?: (row: AxTable['rows'][number]) => React.ReactNode }) {
-  const columns = [...(table.display_columns ?? [])];
+  let columns = [...(table.display_columns ?? [])];
   if (table.id === 'market_area_supply' && table.rows.some(row => Array.isArray(row.advertised_max_price_range_krw)) &&
       !columns.some(column => column.key === 'advertised_max_price_range_krw')) {
     columns.push({ key: 'advertised_max_price_range_krw', label: '공고 최고가 범위' });
   }
+  const association = table.id === 'association_burden' && table.rows.length > 0 &&
+    table.rows.every(row => typeof row.alternative_title === 'string' && row.alternative_title.trim());
+  if (association && columns.some(column => column.key === 'delta')) {
+    columns = [{ key: 'alternative_title', label: '변경 조건' }, ...columns.filter(column =>
+      !['display_label', 'label', 'alternative_title'].includes(column.key) &&
+      (column.key !== 'value' || !table.rows.every(row => JSON.stringify(row.value) === JSON.stringify(row.delta))))];
+  }
+  // Preserve the meaning in a tooltip on the row's actual label, including in expanded tables.
+  const definitionKeys = [...new Set(['display_definition', ...columns.filter(column => column.label === '의미').map(column => column.key)])];
+  const meaning = (row: AxTable['rows'][number]) => [...new Set(definitionKeys.map(key => row[key])
+    .filter((value): value is string => typeof value === 'string' && !!value.trim()).map(value => value.trim()))].join(' ');
+  const definedRows = table.rows.filter(row => meaning(row));
+  const labelKey = (association ? ['alternative_title', ...reportLabelKeys] : reportLabelKeys).find(key =>
+    columns.some(column => column.key === key) && definedRows.length > 0 &&
+    definedRows.every(row => typeof row[key] === 'string' && String(row[key]).trim()));
+  if (labelKey) columns = columns.filter(column => !definitionKeys.includes(column.key));
+  // Only remove units when every populated value already carries a formatted unit.
+  const numericColumns = columns.filter(column => reportValueKeys.includes(column.key));
+  if (numericColumns.length && table.rows.every(row =>
+    numericColumns.every(({ key }) => row[key] == null || reportCellNumber(row, key) !== undefined) &&
+    (numericColumns.some(({ key }) => row[key] != null) || row.display_unit == null))) {
+    columns = columns.filter(column => column.key !== 'display_unit');
+  }
+  if (table.rows.length && table.rows.every(row => row.display_status == null || reportNormalStatus(row.display_status)))
+    columns = columns.filter(column => column.key !== 'display_status');
+  const commonScope = ['current_economics', 'candidate_economics'].includes(table.id) && table.rows.length > 0 &&
+    table.rows.every(row => row.display_scope === '예상 사업안');
+  if (commonScope) columns = columns.filter(column => column.key !== 'display_scope');
+  const tableStatus = reportNormalStatus(table.display_status) ? undefined : table.display_status;
+  const readable = !!labelKey && columns.length <= 6;
   return <div className={compact ? undefined : "ax-inset-box"}>
     <h4>{table.title}</h4>
-    {(table.display_status || table.display_reason) && <p className="cv-small">
-      {[table.display_status, table.display_reason].filter(Boolean).join(' · ')}
+    {(tableStatus || table.display_reason) && <p className="cv-small">
+      {[tableStatus, table.display_reason].filter(Boolean).join(' · ')}
     </p>}
-    {table.note && <p className="cv-small">{table.note}</p>}
     {table.rows.length > 0 && columns.length > 0 ? <div className={'ax-live-table ax-table-wrap' + (compact && ['risk_sensitivity', 'risk_reverse', 'risk_followups', 'contract_benchmark_cohort', 'contract_cost_cases', 'contract_history'].includes(table.id) ? ' ax-fit-table' : '')}>
-      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '')}>
+      <table className={'cv-table ax-compact-table' + (table.id === 'bilateral_economics' || table.id === 'development_conditions' ? ' ax-comparison-table' : '') + (readable ? ' ax-readable-table' : '')}>
         <thead><tr>{selectRow && <th scope="col">비교 선택</th>}{columns.map(column => <th key={column.key} scope="col">{column.label}</th>)}</tr></thead>
         <tbody>{table.rows.map((row, index) => <tr key={index}>
           {selectRow && <td>{selectRow(row)}</td>}
           {columns.map(({ key }) => {
             const link = key === 'source_url' ? safeLink(row[key]) : undefined;
-            const comparison = key === 'baseline' || key === 'alternative' || key === 'delta';
-            const unit = comparison ? (row.unit === 'KRW' ? 'KRW_100M' : row.unit) : key === 'value' ? row.unit : cellUnits[key];
-            const priceRange = row[key];
-            const formatted = key === 'advertised_max_price_range_krw' && Array.isArray(priceRange)
-              ? priceRange.map(value => displayNumber(value, 'KRW', 'price_krw') ?? '—').join(' ~ ')
-              : displayNumber(row[key], unit, key === 'value' ? row.metric ?? row.field : key);
-            return <td key={key}>{key === 'original_evidence' && typeof row[key] === 'string'
+            const formatted = reportCellNumber(row, key);
+            const text = formatted ?? formatValue(row[key]);
+            const numericCell = reportValueKeys.includes(key) || key in cellUnits;
+            if (key === labelKey && meaning(row)) return <th key={key} scope="row" className="ax-meaning-cell">
+              <RegulationTooltip label={text} description={meaning(row)} footnote={null} />
+            </th>;
+            return <td key={key} className={numericCell ? 'ax-number-cell' : undefined}>{key === 'original_evidence' && typeof row[key] === 'string'
               ? <details><summary>원본 보기</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row[key]}</pre></details>
-              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : <AxDisplayValue value={formatted ?? formatValue(row[key])} />}</td>;
+              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : key === 'display_status' && reportNormalStatus(row[key]) ? null : <AxDisplayValue value={text} />}</td>;
           })}
         </tr>)}</tbody>
       </table>
     </div> : <p className="cv-small">{table.rows.length ? '표시할 수 있는 항목이 없습니다.' : '현재 조회 결과가 없습니다.'}</p>}
+    {(table.note || commonScope) && <p className="cv-small ax-table-note">{[commonScope && !table.title.includes('예상') ? '예상 사업안 기준' : undefined, table.note].filter(Boolean).join(' · ')}</p>}
   </div>;
 }
 
@@ -188,7 +238,8 @@ function StandaloneTableView({ table, busy, onCompare }: {
           delta: delta !== undefined && delta > 0 ? '+' + formatted : formatted,
           strong,
           deltaTone: !row.reason && delta && direction ? (delta * direction > 0 ? 'positive' : 'negative') : undefined,
-          note: [row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · '),
+          definition: typeof row.display_definition === 'string' ? row.display_definition : undefined,
+          note: [reportNormalStatus(row.display_status) ? undefined : row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · '),
         };
       })} />
     </div>;

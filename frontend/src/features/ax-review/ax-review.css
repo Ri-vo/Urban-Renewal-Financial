@@ -404,6 +404,10 @@
   flex-direction: column;
 }
 
+.peak-app .peak-main .ax-review-shell {
+  gap: 0;
+}
+
 .peak-app .ax-review-shell {
   flex: 1;
   min-height: 0;

@@ -202,7 +202,7 @@ def fill_regional_allocations(source, request, intent, *, expected_report=False)
     plan = request['plan']
     allocations = plan.get('allocations') or {}
     if (plan.get('products') is not None or allocations.get('general_sale') is not None
-            or plan.get('evidence_status') == 'assumed'):
+            or (not expected_report and plan.get('evidence_status') == 'assumed')):
         return None
     data = (regional_planned_allocations(source, include_redevelopment_proxy=True, allow_linked=True)
             if expected_report else regional_planned_allocations(source))

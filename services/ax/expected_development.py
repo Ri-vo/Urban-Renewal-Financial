@@ -10,7 +10,7 @@ from services.review_ui.pf_adoption import _evaluate
 from services.review_ui.legal_retrieval import (
     ORDINARY_RESIDENTIAL_ZONES, ordinary_zone_constraint, retrieve as retrieve_legal,
 )
-from services.review_ui.project_review import member_input_preview
+from services.review_ui.project_review import member_input_preview, regional_assumptions, verified_regional_record
 from services.x1_consumer.sessions import SessionError
 
 POLICY = 'ax_expected_report_v1'
@@ -136,18 +136,22 @@ def use_published_ratios(request, references):
 def reference_ratios(source, request):
     """Use a compatible regional planned FAR when the ordinance path has no result."""
     project = source.get('project_review') or {}
-    regional = project.get('regional_evidence') or {}
     plan = request['plan']
-    field = (regional.get('assumptions') or {}).get('assumed_far_percent')
-    if (project.get('identity_conflict') or not field or regional.get('catalog_id') != project.get('catalog_id')
-            or any(plan['areas'].get(key) is not None for key in (
+    if (project.get('identity_conflict') or any(plan['areas'].get(key) is not None for key in (
                 'assumed_far_percent', 'assumed_far_gfa_m2', 'observed_far_gfa_m2'))):
+        return {}
+    resolved = verified_regional_record(source, allow_linked=True)
+    if not resolved:
+        return {}
+    catalog_id, record = resolved
+    field = regional_assumptions(record).get('assumed_far_percent')
+    if not field:
         return {}
     trial = deepcopy(plan)
     trial['areas']['assumed_far_percent'] = field['value']
     # A planned ratio is still useful without a site-area denominator.
     applied = bool(trial['areas'].get('legal_site_area_m2') and _apply(request, trial, field['evidence_id']))
-    return {'catalog_far': dict(status='assumed', value=field['value'], source=regional['source'],
+    return {'catalog_far': dict(status='assumed', value=field['value'], source=dict(record['source'], catalog_id=catalog_id, record_id=record['record_id']),
                                 basis='catalog_planned_ratio', applied=applied)}
 
 

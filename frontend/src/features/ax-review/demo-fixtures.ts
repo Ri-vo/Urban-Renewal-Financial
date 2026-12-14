@@ -183,7 +183,7 @@ export function createDemoReviewState(initialPrompt?: string): AxReviewState {
       {
         id: 'demo-peak-0',
         role: 'peak',
-        text: 'UX 시연용 예시 사업지 기준으로 초기 사전검토 산출물 10개 섹션을 구성했습니다. 아래 카드 또는 시연 상태 전환 버튼으로 작업 공간 연동 흐름을 확인할 수 있습니다.',
+        text: 'UX 시연용 예시 사업지 기준으로 초기 사전검토 산출물 10개 섹션을 구성했습니다. 우측 작업 공간에서 검토 결과를 확인할 수 있습니다.',
         progress: [
           { label: '검토 범위 정리', status: 'done' },
           { label: '시연 산출물 구성', status: 'done' },
@@ -285,7 +285,7 @@ export function appendDemoFollowUp(state: AxReviewState, message: string): AxRev
       {
         id: `peak-${n + 1}`,
         role: 'peak',
-        text: '시연 경로에는 실제 분석이 연결되지 않았습니다.',
+        text: '시연 화면에서는 실제 분석을 실행하지 않습니다.',
       },
     ],
   };

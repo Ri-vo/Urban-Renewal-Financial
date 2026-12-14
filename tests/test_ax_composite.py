@@ -793,3 +793,160 @@ def test_discovery_specific_subtypes_are_not_broadened():
     broad = validate_discovery_intent({'path': 'discover', 'project_type': '소규모정비'})
     assert broad['type'] is None
     assert broad['type_groups'] == ['small_scale']
+
+
+def test_extraction_context_is_selective_per_executor():
+    full_ctx = {
+        'retained_evidence': {'contract_benchmark_population': [{'row_number': 1, 'label': '고척4구역'}]},
+        'economic_alternatives': [{'alternative_index': 1, 'terms': {'construction_rate_krw_m2': '2600000'}}],
+        'alternative_failure': {'query_id': 'q1', 'status': 'blocked'},
+        'previous_conditions': ['분양가는 그대로 유지하고'],
+        'previous_tasks': [{'query_id': 'q1', 'path': 'review', 'status': 'supported'}],
+        'sections': [{'id': 'contracts', 'table_ids': ['contract_benchmark']}],
+        'candidate_conditions': {'total_units': 1000},
+        'snapshot_hash': 'abc',
+    }
+    assert query._extraction_context('diagnose', None, {}, full_ctx) is None
+    assert query._extraction_context('diagnose', 'candidate', {}, full_ctx) == {'candidate_conditions': {'total_units': 1000}}
+    alt_ctx = query._extraction_context('diagnose_alternative', 'alternative', {}, full_ctx)
+    assert set(alt_ctx) == {'economic_alternatives', 'alternative_failure'}
+    rep_ctx = query._extraction_context('review_previous_report', 'previous_report', {}, full_ctx)
+    assert set(rep_ctx) == {'sections', 'retained_evidence'}
+    assert query._extraction_context('review_previous_task', 'previous_task', {}, full_ctx) == {
+        'previous_tasks': full_ctx['previous_tasks'],
+    }
+    assert query._extraction_context('comparables_cohort', None, {'conditions': ['고척4구역 제외']}, full_ctx) == {
+        'retained_benchmark_samples': ['고척4구역'],
+    }
+
+
+def test_strip_empty_preserves_economic_search_default_policy_variables():
+    raw = {
+        'construction_rate_krw_m2': None,
+        'fixed': [],
+        'economic_search': {
+            'variables': {
+                'construction_rate_krw_m2': {},
+                'sale_price_change_bps': {'lower': '0', 'upper': '500', 'step': '100'},
+            },
+            'objective': None,
+            'constraints': [],
+        },
+    }
+    cleaned = query._strip_empty(raw)
+    assert cleaned == {
+        'economic_search': {
+            'variables': {
+                'construction_rate_krw_m2': {},
+                'sale_price_change_bps': {'lower': '0', 'upper': '500', 'step': '100'},
+            },
+        },
+    }
+
+
+def test_bind_simple_fixed_deduplicates_keys_covered_by_fixed_values():
+    intent = {
+        'path': 'diagnose',
+        'construction_total_krw': '420000000000',
+        'fixed': ['construction_duration', 'sale_price'],
+        'fixed_values': {'construction_duration': 42},
+    }
+    bound = query._bind_simple_fixed(intent, ['공사기간은 42개월로 고정'], ['공사기간은 42개월로 고정'])
+    assert bound['fixed'] == ['sale_price']
+    assert bound['fixed_values'] == {'construction_duration': 42}
+
+
+@pytest.mark.parametrize('quote, lower, upper', [
+    ('분양 시기를 3개월 앞당기거나 최대 3개월 지연하는 범위', '-3', '3'),
+    ('분양 시기를 2개월 앞당기거나 5개월 지연하는 범위', '-2', '5'),
+    ('분양 시기를 5개월 지연하거나 2개월 앞당기는 범위', '-2', '5'),
+    ('sale schedule: delay 5 months or advance 2 months', '-2', '5'),
+])
+def test_verify_conditions_accepts_two_sided_schedule_shift_range(quote, lower, upper):
+    intent = {
+        'path': 'diagnose',
+        'economic_search': {
+            'variables': {'sale_shift_months': {'lower': lower, 'upper': upper, 'step': '1'}},
+            'objective': {'field': 'maximum_cash_deficit', 'direction': 'min'},
+        },
+    }
+    assert query._verify_conditions(intent, [quote], [quote]) is None
+    if lower != '-' + upper:
+        spec = intent['economic_search']['variables']['sale_shift_months']
+        spec.update(lower='-' + upper, upper=lower[1:])
+        with pytest.raises(SessionError):
+            query._verify_conditions(intent, [quote], [quote])
+
+
+def test_cohort_project_type_requires_filter_not_excluded_name():
+    selector = '성남산성구역 재개발'
+    exclusion = selector + '은 제외'
+    intent = {
+        'path': 'comparables', 'purposes': ['construction_cost'],
+        'cohort_filters': {'exclude_samples': [selector], 'project_type': 'redevelopment'},
+    }
+    raw = route_resp('routable', intent)
+    with pytest.raises(SessionError):
+        query._validate_route(raw, {'source_quotes': [exclusion]}, [exclusion], exclusion, set())
+    for project_type, label in [('redevelopment', '재개발'), ('reconstruction', '재건축')]:
+        valid = dict(intent, cohort_filters=dict(intent['cohort_filters'], project_type=project_type))
+        conditions = [label + ' 사업만', exclusion]
+        message = ' '.join(conditions)
+        result = query._validate_route(route_resp('routable', valid), {'source_quotes': [message]},
+                                       conditions, message, set())
+        assert result['disposition'] == 'routable'
+        assert result['intent']['cohort_filters']['project_type'] == project_type
+    # Explicit structured input does not require natural-language filter quotes.
+    assert query.structured_route(intent, {}, [], '', set())['disposition'] == 'routable'
+
+
+@pytest.mark.parametrize('floor, expected', [('8층', '8'), (' 8 층 ', '8'), ('8', '8')])
+def test_route_normalizes_numeric_floor_suffix(floor, expected):
+    intent = {'path': 'diagnose', 'housing_type': '74A', 'floor': floor, 'sale_price_krw': '950000000'}
+    result = query._validate_route(route_resp('routable', intent), {}, [], '', set())
+    assert result['disposition'] == 'routable'
+    assert result['intent']['floor'] == expected
+
+
+def test_route_task_retries_once_on_recoverable_validation_error_but_not_unsupported(monkeypatch):
+    task = {
+        'id': 'q1',
+        'query': '이전 보고서 2번째 행 조회',
+        'source_quotes': ['이전 보고서 표에서 2번째 행만 보여줘'],
+        'conditions': [],
+        'depends_on': [],
+    }
+    monkeypatch.setattr(query, '_classify_task', lambda *a, **kw: {
+        'disposition': 'routable', 'path': 'review', 'result_scope': 'previous_report', 'clarification': '',
+    })
+    calls = []
+
+    def fake_extract(*a, **kw):
+        calls.append(kw.get('validation_feedback'))
+        if len(calls) == 1:
+            return {'section_ids': ['contracts'], 'table_ids': ['contract_benchmark_population'], 'row_number': 2}
+        return {'table_ids': ['contract_benchmark_population'], 'row_number': 2}
+
+    monkeypatch.setattr(query, '_extract_inputs', fake_extract)
+    res = query.route_task('이전 보고서 표에서 2번째 행만 보여줘', task, set())
+    assert res['disposition'] == 'routable'
+    assert res['intent']['table_ids'] == ['contract_benchmark_population']
+    assert res['intent']['row_number'] == 2
+    assert len(calls) == 2 and calls[0] is None and calls[1] is not None
+
+    # Never retry genuinely unsupported explicit conditions.
+    calls.clear()
+    unsup_task = {
+        'id': 'q1',
+        'query': '법인세율 25% 적용',
+        'source_quotes': ['공사비 ㎡당 260만원, 법인세율 25% 적용'],
+        'conditions': ['공사비 ㎡당 260만원', '법인세율 25% 적용'],
+        'depends_on': [],
+    }
+    monkeypatch.setattr(query, '_classify_task', lambda *a, **kw: {
+        'disposition': 'routable', 'path': 'diagnose', 'result_scope': None, 'clarification': '',
+    })
+    monkeypatch.setattr(query, '_extract_inputs', lambda *a, **kw: (calls.append(kw.get('validation_feedback')) or {'construction_rate_krw_m2': '2600000'}))
+    res2 = query.route_task('공사비 ㎡당 260만원, 법인세율 25% 적용', unsup_task, set())
+    assert res2['disposition'] == 'unsupported'
+    assert len(calls) == 1

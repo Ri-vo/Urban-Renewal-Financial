@@ -415,6 +415,10 @@ class Session:
         if trusted_benchmarks:
             kept_sale_rows.update(deepcopy(trusted_benchmarks['rows']))
             auto_target_ids -= set(trusted_benchmarks['rows'])
+            invalidated_area_rows -= set(trusted_benchmarks['rows'])
+        # Explicit P32 adoption owns the row, not the automatic benchmark.
+        for rid in kept:
+            kept_sale_rows.pop(rid, None)
         if kept_sale_rows:
             meta_src = trusted_benchmarks if trusted_benchmarks else previous_sale_bench
             replacement['sale_price_benchmarks'] = {
@@ -604,24 +608,37 @@ class Session:
             bench_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in bench_reasons.items()}
         verified_rows = {row_id: record for row_id, record in claimed_prices.items()
                          if price_reasons.get(row_id) is None and row_id in price_reasons}
+        from services.market_intelligence.sale_price_benchmark import (
+            BENCHMARK_VERSION, extract_project_region, product_private_m2,
+        )
         restored_benchmarks = {}
         for row_id, record in claimed_benchmarks.items():
-            if not isinstance(record, dict):
+            reason = bench_reasons.setdefault(row_id, 'market_evidence_changed')
+            if not isinstance(record, dict) or row_id in verified_rows:
                 continue
-            reason = bench_reasons.get(row_id, 'market_evidence_changed')
             if reason is None:
+                # verify_applied_benchmark checks the entire canonical server record.
                 restored_benchmarks[row_id] = deepcopy(record)
             elif reason != 'market_scenario_changed':
-                # Retain the price as an explicitly unverified market assumption (never silent user input)
-                # so it remains distinguishable and eligible for future refresh (C3).
-                restored_benchmarks[row_id] = {
-                    **deepcopy(record),
-                    'value_kind': 'market_assumed',
-                    'eligibility_status': 'unverified_restored',
-                    'stale': True,
-                    'source_edition': None,
-                    'unavailability_reason': reason,
-                }
+                # Keep only a price-bound, explicitly unverified assumption. Never carry
+                # unverified source dates, editions, distributions, or official claims.
+                matches = [r for r in (candidate['scenario'].get('price_rows') or [])
+                           if isinstance(r, dict) and r.get('row_id') == row_id]
+                if len(matches) != 1:
+                    continue
+                row = matches[0]
+                area = product_private_m2(candidate, row.get('type_id'))
+                price = row.get('price_krw')
+                if (record.get('row_id') != row_id or row.get('type_id') != record.get('type_id')
+                        or area != record.get('private_m2') or type(price) is not int or price <= 0
+                        or price != record.get('resolved_price_krw')):
+                    continue
+                restored_benchmarks[row_id] = dict(
+                    row_id=row_id, type_id=row['type_id'], private_m2=area,
+                    resolved_price_krw=price, source_classification='unverified_restored',
+                    value_kind='market_assumed', eligibility_status='unverified_restored',
+                    stale=True, source_edition=None, unavailability_reason=reason,
+                )
         candidate.pop('p32_price_adoption', None)
         candidate.pop('p32_price_adoptions', None)
         candidate.pop('sale_price_benchmarks', None)
@@ -633,8 +650,12 @@ class Session:
         latest = claimed_latest if (isinstance(claimed_latest, dict) and claimed_latest.get('row_id') in verified_rows
                                     and claimed_latest == verified_rows[claimed_latest['row_id']]) else None
         trusted_benchmarks = (
-            {**{k: v for k, v in claimed_bench_meta.items() if k != 'rows'}, 'rows': restored_benchmarks}
-            if restored_benchmarks and isinstance(claimed_bench_meta, dict) else None
+            dict(benchmark_version=BENCHMARK_VERSION, site_id=candidate['plan']['site_id'],
+                 scenario_id=candidate['scenario']['scenario_id'], region=extract_project_region(self.response),
+                 source_edition=next((r.get('source_edition') for r in restored_benchmarks.values()
+                                      if r.get('source_classification') == 'comparable_new_apartment_transactions'), None),
+                 rows=restored_benchmarks)
+            if restored_benchmarks else None
         )
         replacement = self._edited(
             candidate, trusted_pf=trusted_pf,
@@ -692,6 +713,13 @@ class Session:
         adoptions[candidate['row_id']] = deepcopy(candidate)
         replacement['p32_price_adoptions'] = adoptions
         replacement['p32_price_adoption'] = deepcopy(candidate)
+        meta = replacement.get('sale_price_benchmarks')
+        if isinstance(meta, dict) and candidate['row_id'] in (meta.get('rows') or {}):
+            meta['rows'].pop(candidate['row_id'])
+            if not meta['rows']:
+                replacement.pop('sale_price_benchmarks')
+            from services.market_intelligence.sale_price_benchmark import sync_general_sale_evidence
+            sync_general_sale_evidence(replacement, had_previous_benchmarks=True)
         self._record_edit(replacement, scenario_only=True)
 
     def adopt_construction_benchmark(self, expected_revision, replacement):

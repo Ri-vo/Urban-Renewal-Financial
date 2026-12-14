@@ -119,7 +119,7 @@ def test_expected_zoning_ceiling_without_site_area_is_reference_only():
                                dataset_edition='fixture', observed_at='2026-12-01T00:00:00+00:00',
                                classifications=['제2종일반주거지역']))
     rows = [dict(law_id='L02', article_id=article, method='direct', topic='development_scale',
-                 version_id='fixture', retained_sha256='a' * 64,
+                 version_id='288857', effective_date='2026-09-18', retained_sha256='a' * 64,
                  text='4. 제2종일반주거지역 : ' + value)
             for article, value in (('84', '60퍼센트 이하'), ('85', '100퍼센트 이상 250퍼센트 이하'))]
     legal = dict(reference_date='2026-12-01', evidence=rows)
@@ -130,6 +130,11 @@ def test_expected_zoning_ceiling_without_site_area_is_reference_only():
     assert refs['far_percent']['basis'] == 'national_decree_upper_bound'
     assert not refs['far_percent']['applied']
     assert request == original
+    # The expected path uses the same retained-edition policy as legal review.
+    for row in rows:
+        row['effective_date'] = '2026-07-01'
+        row['version_id'] = '287269'
+    assert not expected_ratio_references(source, request, spatial, legal, [], {}, None)
     spatial['zoning']['state'] = 'partial'
     assert not expected_ratio_references(source, request, spatial, legal, [], {}, None)
 

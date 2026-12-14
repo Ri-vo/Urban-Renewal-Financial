@@ -489,7 +489,7 @@ def _development_constraints(result, regulatory, regulatory_status):
     return out
 
 
-def retrieve(source, *, site_id, reference_date, review_topics):
+def retrieve(source, *, site_id, reference_date, review_topics, expected_reference=False):
     """Consume a trusted server-selected ProjectReview source; never fetch URLs from an LLM."""
     if not isinstance(review_topics,(list,tuple)) or not review_topics or any(
             not isinstance(t,str) or t not in TOPICS for t in review_topics):
@@ -512,9 +512,10 @@ def retrieve(source, *, site_id, reference_date, review_topics):
                       current_legal_threshold=None, activation_enabled=False))
     if (not site_id or binding['site_id']!=site_id or project.get('identity_conflict')
             or not binding['site_version'] or not binding['source_snapshot']
-            or province not in ('서울','서울시','서울특별시')
-            or project_type not in ('redevelopment','reconstruction')
-            or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))):
+            or (not expected_reference and (
+                province not in ('서울','서울시','서울특별시')
+                or project_type not in ('redevelopment','reconstruction')
+                or any(term in (raw_type or '') for term in ('공공','도심','촉진','소규모','도시정비형'))))):
         return result | dict(status='unsupported_scope',source_state='not_queried',
                              manifest=_manifest([]))
     regulatory, regulatory_status = checked_regulatory_evidence(source)
@@ -526,9 +527,13 @@ def retrieve(source, *, site_id, reference_date, review_topics):
         planning=[{k:item.get(k) for k in ('layer','status','scope','project_coverage')} 
                   for item in spatial.get('planning') or ()],
         scope='project_wide_applicability_unverified')
-    if jurisdiction.get('status')=='conflicting' or jurisdiction.get('province') not in (None,'서울','서울시','서울특별시'):
+    if jurisdiction.get('status')=='conflicting' or (not expected_reference and jurisdiction.get('province') not in (None,'서울','서울시','서울특별시')):
         return result | dict(status='unsupported_scope',source_state='not_queried',manifest=_manifest([]))
     laws = {law for topic in topics for law in TOPICS[topic][0]}
+    if expected_reference:
+        # AX reference scenario only: national decree and the retained local
+        # ordinance, never an applicability/approval decision.
+        laws &= ({'L02', 'L14'} if province in ('서울','서울시','서울특별시') else {'L02'})
     rows = []
     source_state = {}
     try:
@@ -604,6 +609,8 @@ def retrieve(source, *, site_id, reference_date, review_topics):
     for topic in topics:
         locators, query = TOPICS[topic]
         for law, wanted in sorted(locators.items()):
+            if law not in laws:
+                continue
             available = selected.get(law,[])
             exact = [row for row in available if row['article_id'] in wanted]
             missing = sorted(set(wanted)-{row['article_id'] for row in exact})
@@ -626,6 +633,8 @@ def retrieve(source, *, site_id, reference_date, review_topics):
             and source_state['retained_xml']!='available' and source_state['database']!='queried'
             and source_state['approved_full_packets']!='available'):
         result['status']='source_unavailable'
+    if expected_reference:
+        return result
     try:
         result['legal_constraints'] = _development_constraints(result, regulatory, regulatory_status)
     except (ValueError, KeyError, TypeError, AttributeError):

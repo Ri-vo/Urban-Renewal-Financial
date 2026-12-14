@@ -127,10 +127,17 @@ export function indicator(label: string, row?: ReportRow, calculation = false) {
     status !== 'not_applicable' && status !== 'unsupported';
   const value = usable ? displayNumber(raw, row?.unit, row?.metric ?? row?.field) ?? String(raw) : missing;
   const source = humanSource(row?.source ?? row?.source_family ?? row?.source_ref);
+  const definitions: Record<string, string> = {
+    cost_before_finance: '도급계약액·전체 사업비와 구분',
+    revenue: '실제 계약 실적·총사업 수입과 구분',
+    scoped_margin_after_finance: '전체 사업이익과 구분',
+    maximum_cash_deficit: '월별 자금수지 기준 · 확정 조달액 아님',
+  };
+  const definition = typeof row?.metric === 'string' ? definitions[row.metric] ?? row.display_definition : row?.display_definition;
   const note = [row?.display_scope === '현재 검토 조건(기준안)' ? undefined : row?.display_scope, source,
     row?.observation_date ?? row?.reference_date ?? row?.source_date,
     displayNumber(row?.sample_n, 'count'),
-    !usable && row?.display_reason === '상세 근거 및 산정 제한 확인 필요' ? undefined : row?.display_reason, row?.display_definition].filter(part => typeof part === 'string' && part).join(' · ');
+    !usable && row?.display_reason === '상세 근거 및 산정 제한 확인 필요' ? undefined : row?.display_reason, definition].filter(part => typeof part === 'string' && part).join(' · ');
   return { label, value: tag ? value + ' · ' + tag : value, note, badge: tag };
 }
 

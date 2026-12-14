@@ -997,7 +997,7 @@ def regional_assumptions(record):
     return result
 
 
-def regional_planned_allocations(source, *, include_redevelopment_proxy=False):
+def regional_planned_allocations(source, *, include_redevelopment_proxy=False, allow_linked=False):
     """Read only documented, same-row plan-stage counts from the pinned regional edition.
 
     Do not change the source snapshot. R2 verified Seoul column 11 as existing
@@ -1006,8 +1006,27 @@ def regional_planned_allocations(source, *, include_redevelopment_proxy=False):
     """
     project = source.get('project_review') or {}
     regional = project.get('regional_evidence') or {}
+    canonical_id = project.get('catalog_id')
+    if project.get('identity_conflict') or not isinstance(canonical_id, str):
+        return None
+    # AX-only: reuse the same confirmed, edition-bound alias lookup as Atlas.
+    if allow_linked and not regional and not canonical_id.startswith(SOURCE_ID + ':'):
+        from .source_geo_postgres import _active_aliases
+        try:
+            if database_mode() and CATALOG_ID.fullmatch(canonical_id):
+                edition, _, ordinal = canonical_id.rpartition(':')
+                with connection() as db:
+                    _, reg_source, reg_edition, _ = catalog_snapshot(db, regional=True)
+                    _, aliases = _active_aliases(db, edition, reg_source)
+                    matches = aliases.get(int(ordinal), ())
+                    if len(matches) == 1:
+                        selected = read_regional_evidence(db, f'{reg_edition}:{matches[0]}')
+                        if selected and selected['canonical_catalog_id'] == canonical_id:
+                            regional = regional_project_evidence(selected, f'{reg_edition}:{matches[0]}')
+        except (InventoryUnavailable, ValueError, KeyError):
+            return None
     catalog_id = regional.get('catalog_id')
-    if (project.get('identity_conflict') or catalog_id != project.get('catalog_id')
+    if ((not allow_linked and catalog_id != canonical_id)
             or not isinstance(catalog_id, str) or not catalog_id.startswith(SOURCE_ID + ':')):
         return None
     # Same worksheet and stage only: planned supply (Seoul), project
@@ -1027,7 +1046,7 @@ def regional_planned_allocations(source, *, include_redevelopment_proxy=False):
             selected = read_regional_evidence(db, catalog_id)
     except (InventoryUnavailable, ValueError, KeyError):
         return None
-    if not selected or selected['canonical_catalog_id'] != catalog_id:
+    if not selected or selected['canonical_catalog_id'] != canonical_id:
         return None
     record = selected['record']
     if (record['record_id'] != regional.get('record_id') or record['source'] != regional.get('source')

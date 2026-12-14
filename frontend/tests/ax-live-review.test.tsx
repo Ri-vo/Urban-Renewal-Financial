@@ -6,6 +6,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
 import { IntegratedReportSection } from '../src/features/ax-review/IntegratedReportSection';
+import { AxDisplayValue, FactGrid, KpiGrid } from '../src/features/ax-review/AxWorkspacePane';
 import { indicator } from '../src/features/ax-review/report-presentation';
 import { reportSchema, axExecutionSchema } from '../src/features/ax-review/live-contract';
 
@@ -523,4 +524,20 @@ test('blocked tasks do not overwrite prior standalone results and internal diagn
   } finally {
     axFetch = originalFetch;
   }
+});
+
+
+test('AX expected values retain the qualification with lower visual emphasis', () => {
+  const items = [{ label: '총연면적', value: '568,849㎡ (예상)' },
+    { label: '공사비', value: '15,173.5억 원 (예상)' },
+    { label: '법정 대지면적', value: '미산정' }];
+  for (const markup of [renderToStaticMarkup(<FactGrid items={items} />),
+    renderToStaticMarkup(<KpiGrid items={items} />)]) {
+    assert.match(markup, /568,849㎡ <span class="ax-expected-suffix">\(예상\)<\/span>/);
+    assert.match(markup, /15,173\.5억 원 <span class="ax-expected-suffix">\(예상\)<\/span>/);
+    assert.equal((markup.match(/class="ax-expected-suffix"/g) ?? []).length, 2);
+    assert.match(markup, /미산정/);
+  }
+  assert.equal(renderToStaticMarkup(<AxDisplayValue value="1,000세대" />), '1,000세대');
+  assert.equal(renderToStaticMarkup(<AxDisplayValue value="예상 개발계획" />), '예상 개발계획');
 });

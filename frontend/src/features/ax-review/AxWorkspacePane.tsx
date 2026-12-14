@@ -256,24 +256,31 @@ export function AxWorkspacePane({
   );
 }
 
+// Keep the qualification in the displayed text while separating its visual weight.
+export function AxDisplayValue({ value }: { value: string }) {
+  const suffix = ' (예상)';
+  if (!value.endsWith(suffix) || value.length === suffix.length) return <>{value}</>;
+  return <>{value.slice(0, -suffix.length)}{' '}<span className="ax-expected-suffix">(예상)</span></>;
+}
+
 type Indicator = { label: string; value: string; note?: string; deltaTone?: string };
 
 export function FactGrid({ items }: { items: Indicator[] }) {
   return <dl className={`ax-fact-grid${items.length === 2 || items.length === 4 ? ' ax-fact-grid-two' : ''}`}>{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
-    <dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
+    <dt>{item.label}</dt><dd><AxDisplayValue value={item.value} /></dd>{item.note && <small>{item.note}</small>}
   </div>)}</dl>;
 }
 
 export function KpiGrid({ items }: { items: Indicator[] }) {
   return <div className={items.length === 6 ? "ax-kpi-grid ax-kpi-grid-six" : "ax-kpi-grid"}>{items.map(item => <article key={item.label} className="ax-inset-box ax-kpi-card">
-    <span className="ax-kpi-label">{item.label}</span><strong className="ax-kpi-value cv-num">{item.value}</strong>
+    <span className="ax-kpi-label">{item.label}</span><strong className="ax-kpi-value cv-num"><AxDisplayValue value={item.value} /></strong>
     {item.note && <span className={item.deltaTone ? 'ax-kpi-delta is-' + item.deltaTone : 'cv-small'}>{item.note}</span>}
   </article>)}</div>;
 }
 
 export function PfGrid({ items }: { items: Indicator[] }) {
   return <div className="ax-pf-grid">{items.map(item => <div key={item.label} className="ax-inset-box ax-pf-card">
-    <span className="cv-small">{item.label}</span><strong>{item.value}</strong>{item.note && <small>{item.note}</small>}
+    <span className="cv-small">{item.label}</span><strong><AxDisplayValue value={item.value} /></strong>{item.note && <small>{item.note}</small>}
   </div>)}</div>;
 }
 
@@ -288,7 +295,7 @@ export function MarketRange({ items }: { items: { kind: string; label: string; v
         style={item.position === undefined ? undefined : { left: item.position + '%' }} />)}
     </div>
     <dl className="ax-market-legend">{items.map(item => <div key={item.kind}><dt>{item.label}</dt>
-      <dd className={item.kind === 'assumed' ? 'is-accent' : undefined}>{item.value}</dd></div>)}</dl>
+      <dd className={item.kind === 'assumed' ? 'is-accent' : undefined}><AxDisplayValue value={item.value} /></dd></div>)}</dl>
   </div>;
 }
 
@@ -300,7 +307,7 @@ export function ComparisonTable({ rows, alternativeLabel = '대안' }: {
     <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{alternativeLabel}</th><th scope="col">증감</th></tr></thead>
     <tbody>{rows.map((row, index) => <tr key={index} className={row.strong ? 'is-strong' : undefined}>
       <th scope="row">{row.label}{row.note && <div className="cv-small">{row.note}</div>}</th>
-      <td>{row.baseline}</td><td>{row.alternative}</td><td className={row.deltaTone ? 'is-' + row.deltaTone : undefined}>{row.delta}</td>
+      <td><AxDisplayValue value={row.baseline} /></td><td><AxDisplayValue value={row.alternative} /></td><td className={row.deltaTone ? 'is-' + row.deltaTone : undefined}><AxDisplayValue value={row.delta} /></td>
     </tr>)}</tbody>
   </table></div>;
 }
@@ -361,7 +368,7 @@ export function KvRows({ items }: { items: { label: string; value: string; badge
       {items.map(item => (
         <li key={item.label} className="ax-inset-box">
           <span className="cv-muted">{item.label}</span>
-          <strong>{item.value}</strong>
+          <strong><AxDisplayValue value={item.value} /></strong>
           <span>{item.badge && <span className={`cv-badge cv-b-${item.tone}`}>{item.badge}</span>}{item.note && <small className="cv-small">{item.note}</small>}</span>
         </li>
       ))}

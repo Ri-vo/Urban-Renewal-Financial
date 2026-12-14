@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { DEMO_ACTIONS, integratedReviewPrompt } from './demo-fixtures';
+import { AxDisplayValue } from './AxWorkspacePane';
 import type { AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
 
 interface Props {
@@ -235,7 +236,7 @@ function ConversationTurnItem({
             {turn.partialItems.map(item => (
               <div key={item.label}>
                 <dt>{item.label}</dt>
-                <dd className="cv-num">{item.value}</dd>
+                <dd className="cv-num"><AxDisplayValue value={item.value} /></dd>
                 {item.note && <small>{item.note}</small>}
               </div>
             ))}

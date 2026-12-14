@@ -901,6 +901,13 @@
   line-height: 34px;
 }
 
+.peak-app .ax-expected-suffix {
+  color: var(--muted);
+  font-size: max(12px, 0.65em);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .peak-app .ax-kpi-value + span,
 .peak-app .ax-fact-cell dd + small {
   margin-top: 6px;

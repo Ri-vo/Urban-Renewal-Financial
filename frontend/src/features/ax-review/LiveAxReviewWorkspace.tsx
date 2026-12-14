@@ -4,7 +4,7 @@ import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
 import { cellUnits, comparisonNumber, displayNumber, humanToken, indicator, numeric, reportPrimaryColumns } from './report-presentation';
-import { AxWorkspaceControls, ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
+import { AxDisplayValue, AxWorkspaceControls, ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
 import { AxReportChart } from './AxReportChart';
@@ -65,7 +65,7 @@ function ReportTable({ table, selectRow, compact }: { table: AxTable; compact?: 
               : displayNumber(row[key], unit, key === 'value' ? row.metric ?? row.field : key);
             return <td key={key}>{key === 'original_evidence' && typeof row[key] === 'string'
               ? <details><summary>원본 보기</summary><pre style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{row[key]}</pre></details>
-              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : formatted ?? formatValue(row[key])}</td>;
+              : link ? <a href={link} target="_blank" rel="noreferrer">원문</a> : <AxDisplayValue value={formatted ?? formatValue(row[key])} />}</td>;
           })}
         </tr>)}</tbody>
       </table>

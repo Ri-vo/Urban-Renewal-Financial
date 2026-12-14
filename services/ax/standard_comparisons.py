@@ -23,7 +23,7 @@ def market_comparison(region, reviewed_supply):
         if ' ' not in canonical_region:
             raise ValueError('district_missing')
         market = query(*parse(urlencode(dict(region=canonical_region, area_min=1, area_max=1000))),
-                       include_regional=False, include_area_breakdown=True)
+                       include_regional=False, include_area_breakdown=True, include_chart_sample=True)
     except ValueError:
         market_error = 'district_missing_or_invalid'
     except Exception:
@@ -56,6 +56,7 @@ def market_comparison(region, reviewed_supply):
     return dict(schema_version='ax409-market-1', state='partial' if bands else 'insufficient_data',
                 rows=[bands[key] for key in sorted(bands)],
                 progressive_cohorts=analysis.get('progressive_cohorts') or {},
+                chart_sample=analysis.get('chart_sample') or [],
                 market_state=analysis.get('state', 'unavailable'), market_reason=market_error,
                 market_sources=market.get('sources'), filters=market.get('filters'), districts=market.get('districts'),
                 period=analysis.get('period'), district_months=analysis.get('district_months'),

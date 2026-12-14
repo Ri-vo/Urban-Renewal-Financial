@@ -327,7 +327,6 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
         {hasWorkspace && mode === 'closed' && <button className="peak-button" type="button" onClick={() => setMode('split')}>작업 공간 열기 ↗</button>}
       </div>
     </header>
-    {state.problem && <p className="cv-small" role="status">{state.problem}</p>}
     <div className="ax-layout" data-mode={layout}>
       <AxConversationPane state={state} workspaceMode={layout} activeArtifact={highlight ?? null}
         availableArtifactIds={[...(report?.sections.map(section => section.id) ?? []), ...standalone.filter(item => !selected || !item.prior).map(item => item.id)]}

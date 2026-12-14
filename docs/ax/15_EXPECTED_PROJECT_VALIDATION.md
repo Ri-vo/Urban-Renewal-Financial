@@ -2,7 +2,7 @@
 
 검증일 2026-12-14 KST · Draft PR #484
 
-기준 main은 0380115a0851e935a36433a1d6691d86fc474930이다. 변경 전은 PR 시작 HEAD 5e1c9781042ad90cd6e4ec24bc4921e5ed8319ff에 같은 main을 통합한 cf3fe48b08de3510cb7107d7cef1621f0208297b의 AX 코드다.
+기준 main은 0380115a0851e935a36433a1d6691d86fc474930이다. 운영 비교를 마친 후 최종 PR에는 최신 main 6b3af1b0e029c9e68ccb18fbb06592eb7feb2c0e를 추가 통합했다. 두 커밋은 업무 홈 배경과 AX CSS만 변경했다. 변경 전은 PR 시작 HEAD 5e1c9781042ad90cd6e4ec24bc4921e5ed8319ff에 같은 main을 통합한 cf3fe48b08de3510cb7107d7cef1621f0208297b의 AX 코드다.
 
 ## 운영 자료와 산정률
 

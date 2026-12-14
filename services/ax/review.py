@@ -1131,7 +1131,18 @@ def task_tables(task):
                 add('cohort_excluded', '제외 사례 및 사유', selection.get('exclusions', []),
                     columns=columns(sample_id='표본 ID', reasons='제외 사유'))
             return tables
-        add('contract_benchmarks', '도급·공사기간 비교 근거', contract_rows(purposes))
+        contract_items = contract_rows(purposes)
+        expected_total = (purposes.get('construction_cost') or {}).get('expected_total')
+        for row in contract_items:
+            # Standalone comparison displays the numeric benchmark without
+            # implying a pending approval; only the modeled total is expected.
+            if row['field'] == 'total_construction_cost_krw' and expected_total:
+                row.update(scope='expected_report', value_origin='assumed',
+                           total_gfa_m2=expected_total['total_gfa_m2'],
+                           area_evidence=expected_total.get('area_evidence'))
+            elif row['field'] == 'total_construction_cost_krw' and row['value'] is not None and row['status'] != 'direct_contract_evidence':
+                row.update(scope='expected_report', value_origin='assumed')
+        add('contract_benchmarks', '도급·공사기간 비교 근거', contract_items)
         cohort_rows = ((purposes.get('construction_cost') or {}).get('benchmark_cohort') or {}).get('observations') or []
         if cohort_rows:
             add('contract_benchmark_cohort', '유사 도급 사례 (상위 비교 사례)', cohort_rows[:12],

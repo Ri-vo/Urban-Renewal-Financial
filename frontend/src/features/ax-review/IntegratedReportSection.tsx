@@ -75,7 +75,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => section.id !== 'financing' && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
+  const details = tables.filter(item => section.id !== 'financing' && !(item.id === 'association_burden' && !item.rows.some(row => ['supported', 'partial'].includes(String(row.status)))) && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
@@ -88,6 +88,17 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const notices = tables.filter(item => primaryIds[section.id]?.includes(item.id) && !item.rows.length &&
     (item.id !== 'legal_constraints' || !rows('legal_evidence').length) &&
     (item.id !== 'contract_benchmark_cohort' || !rows('contract_history').length && !rows('contract_cost_cases').length));
+  const economyReason = (row?: AxTable['rows'][number]) => {
+    const reason = row?.display_reason;
+    return typeof reason === 'string' && !['상세 근거 및 산정 제한 확인 필요', '상세 근거에서 산정 제한 확인 필요', '산정에 필요한 자료 또는 조건 부족'].includes(reason) ? reason : undefined;
+  };
+  const economyIndicator = (label: string, key: string, definition: string) => {
+    const row = metric(key);
+    const item = indicator(label, row, true);
+    return { ...item, note: [definition, row?.observation_date ?? row?.reference_date ?? row?.source_date, economyReason(row)].filter(Boolean).join(' · ') };
+  };
+  const association = table('association_burden');
+  const hasAssociationComparison = association?.rows.some(row => ['supported', 'partial'].includes(String(row.status))) ?? false;
   const comparison = table('bilateral_economics');
   const comparisonGroups = new Map<unknown, AxTable['rows']>();
   for (const row of comparison?.rows ?? []) {
@@ -195,32 +206,31 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     </>}
     {section.id === 'economics' && <>
       <FactGrid items={[
-        indicator('금융비용', metric('finance_cost'), true),
-        indicator('금융비 전 부분 차액', metric('scoped_margin_before_finance'), true),
-        indicator('공사비·금융비 충당비율', metric('construction_and_financing_cost_coverage_ratio'), true),
-        indicator('기말 자금잔액', metric('closing_cash'), true),
+        economyIndicator('금융비용', 'finance_cost', '검토 조건에 따른 금융비용'),
+        economyIndicator('금융비 전 부분 차액', 'scoped_margin_before_finance', '일반분양 수입 − 공사비'),
+        economyIndicator('공사비·금융비 충당비율', 'construction_and_financing_cost_coverage_ratio', '일반분양 수입 ÷ (공사비 + 금융비용)'),
+        economyIndicator('기말 자금잔액', 'closing_cash', '산정 기간 종료 시점의 자금잔액'),
       ]} />
-      {table('current_economics')?.calculation_note && <p className="cv-small">{table('current_economics')?.calculation_note}</p>}
       {comparisonGroups.size > 0 && <>
-        <h4>경제조건 대안 비교</h4>
-        {comparison?.note && <p className="cv-small">{comparison.note}</p>}
+        <h4>경제조건 비교</h4>
+        {comparison?.note && <p className="cv-small">전체 사업이익 및 시공사 이익과 구분</p>}
         {[...comparisonGroups.entries()].map(([id, group], index) => {
           const selected = comparisonMetrics.flatMap(metric => group.filter(row => row.metric === metric)).slice(0, 6);
           const shown = selected.length ? selected : group.slice(0, 6);
           return <div key={index}>
-            <h4>{String(group[0].alternative_title ?? id ?? '검토용 대안')} · 미채택</h4>
+            <h4>{String(group[0].alternative_title ?? id ?? '검토용 대안').replace(/미채택 개발 대안/g, '개발 대안').replace(/\s*[·(]?\s*미채택\)?$/g, '')} (미채택)</h4>
             <ComparisonTable alternativeLabel="검토용 대안" rows={shown.map(row => {
               const delta = numeric(row.delta);
               const formatted = comparisonNumber(row.delta, row.unit);
-              const strong = row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit';
+              const strong = delta !== undefined && !row.reason && (row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit');
               // Color only metrics whose improvement direction is clear.
               const direction = ['revenue', 'scoped_margin_before_finance', 'scoped_margin_after_finance'].includes(String(row.metric)) ? 1
                 : ['cost_before_finance', 'finance_cost', 'maximum_cash_deficit'].includes(String(row.metric)) ? -1 : 0;
-              return { label: String(row.display_label ?? row.metric ?? '항목'),
+              return { label: row.metric === 'scoped_margin_after_finance' ? '금융비 후 부분 차액' : String(row.display_label ?? row.metric ?? '항목'),
                 baseline: comparisonNumber(row.baseline, row.unit), alternative: comparisonNumber(row.alternative, row.unit),
                 delta: delta !== undefined && delta > 0 ? '+' + formatted : formatted, strong,
                 deltaTone: !row.reason && delta && direction ? (delta * direction > 0 ? 'positive' : 'negative') : undefined,
-                note: [row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · ') };
+                note: [economyReason(row), row.stale === true ? '재확인 필요' : undefined].filter(Boolean).join(' · ') };
             })} />
           </div>;
         })}
@@ -235,7 +245,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         ? <ReviewSummary findings={summary.findings} checks={summary.checks}
             interpretation={interpretation} onNavigateSection={onFocusSection} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
-    {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{item.id === 'market_age_area' ? renderTable({
+    {section.id === 'economics' && association && !hasAssociationComparison && <div><h4>조합 사업부담 변화</h4><p className="cv-small">비교 가능한 대안 없음</p></div>}
+    {visible.filter(item => item.id !== 'bilateral_economics' && (item.id !== 'association_burden' || hasAssociationComparison)).map(item => <div key={item.id}>{item.id === 'market_age_area' ? renderTable({
       ...item,
       title: '전용면적별 노후·신축 실거래가 비교',
       display_status: undefined,
@@ -253,8 +264,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         { key: 'median_difference_pct', label: '증감률' },
       ],
     }, true) : renderTable({
-      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_cost_cases' ? '유사사업 공사비 비교' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
-      note: item.id === 'contract_cost_cases' ? '참고 공사비 산정 표본과 별도' : item.note,
+      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_cost_cases' ? '유사사업 공사비 비교' : item.id === 'association_burden' ? '조합 사업부담 변화' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
+      note: item.id === 'contract_cost_cases' ? '참고 공사비 산정 표본과 별도' : item.id === 'association_burden' ? '기타 조건이 동일하다고 가정한 부분 사업부담 변화이며, 실제 분담금이나 전체 사업수지와는 다릅니다.' : item.note,
       display_columns: (reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)))?.map(column => item.id === 'contract_cost_cases' && column.key === 'adj_2026_10_krw_m2' ? { ...column, label: '물가 보정 단가' } : column),
     }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.id !== 'contract_cost_cases' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건

@@ -133,7 +133,7 @@ export function farSubtotalAssumption(draft: DevelopmentDraft): string | null {
   let counted = far;
   if (draft.farMode === 'ratio') {
     const site = scaled(draft.area.legal_site_area_m2);
-    if (site === null || site <= 0n || draft.references.parcel.length) return null;
+    if (site === null || site <= 0n) return null;
     const divisor = scale * 100n;
     counted = (site * far + divisor - 1n) / divisor;
   }
@@ -205,9 +205,6 @@ export function developmentRequest(request: ReviewRequest, base: DevelopmentDraf
 
   const gfaModeChanged = base.gfaMode !== draft.gfaMode;
   const farChanged = base.farMode !== draft.farMode || base.far !== draft.far;
-  if (draft.gfaMode === 'far' && draft.farMode === 'ratio' && draft.references.parcel.length > 0) {
-    throw Error('선택 필지 합계 대신 사업 전체의 법적 대지면적을 입력하세요.');
-  }
   const totalGfaEdited = base.area.assumed_total_gfa_m2 !== draft.area.assumed_total_gfa_m2;
   const componentAreaChanged =
     areaFields.slice(1, 5).some(([key]) => base.area[key] !== draft.area[key]);

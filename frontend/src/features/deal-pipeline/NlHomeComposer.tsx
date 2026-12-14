@@ -51,6 +51,16 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
   function submitReview() {
     if (busy) return;
+    if (!selectedSite && onDiscover && prompt.trim()) {
+      if (prompt.trim().length > 2000) {
+        setHint('사업지 탐색 조건은 2,000자 이내로 입력해 주세요.');
+        textareaRef.current?.focus();
+        return;
+      }
+      setHint('');
+      onDiscover(prompt.trim());
+      return;
+    }
     if (!selectedSite) {
       setHint('검토 요청을 보낼 사업지를 선택해 주세요.');
       setPickerOpen(true);
@@ -94,7 +104,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
       <div className="peak-nl-hero-head">
         <p className="peak-nl-eyebrow">정비사업 검토 워크스페이스</p>
         <h1 id="nl-home-heading" ref={headingRef} tabIndex={-1}>오늘은 어떤 사업을 검토할까요?</h1>
-        <p className="peak-nl-desc">사업지를 선택하거나 필요한 검토를 자연어로 요청하세요.</p>
+        <p className="peak-nl-desc">사업지를 선택하거나 필요한 검토를 요청하세요.</p>
       </div>
 
       <form className="peak-nl-composer" onSubmit={e => { e.preventDefault(); submitReview(); }}>
@@ -116,6 +126,9 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
                 onClick={() => { setSelectedSite(null); setHint(''); }}>×</button>
             )}
             </div>
+            <button type="button" className="peak-home-link peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
+              시연 예시 보기 ↗
+            </button>
           </div>
 
           {pickerOpen && (
@@ -171,15 +184,12 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
         <div className="peak-nl-composer-foot">
           <p className="peak-nl-support" role={hint ? 'status' : undefined}>
-            {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 없이 지역·유형·세대수 조건으로 사업지를 탐색할 수 있습니다.')}
+            {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 또는 탐색 조건 입력')}
           </p>
           {onReassess && selectedSite?.id.startsWith('mgmt-') &&
             <button type="button" className="peak-button" disabled={busy} onClick={() => onReassess(selectedSite)}>
               등록 기준선과 예측안 비교
             </button>}
-          {onDiscover && !selectedSite && <button type="button" className="peak-button"
-            disabled={busy || !prompt.trim() || prompt.trim().length > 2000}
-            onClick={() => onDiscover(prompt)}>사업지 탐색</button>}
           <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
             검토 시작 <span aria-hidden="true">↑</span>
           </button>
@@ -191,16 +201,13 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
           <button
             key={item.label}
             type="button"
-            className="peak-button ax-chip-btn"
+            className="peak-nl-site-pill"
             disabled={busy}
             onClick={() => applySuggestion(item.promptForSite)}
           >
             {item.label}
           </button>
         ))}
-        <button type="button" className="peak-button ax-chip-btn peak-nl-demo-link" disabled={busy} onClick={onOpenDemo}>
-          시연 예시 보기 ↗
-        </button>
       </div>
     </section>
   );

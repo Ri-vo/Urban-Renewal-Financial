@@ -17,7 +17,7 @@ import { exportTarget } from './features/investment-export/export-contract';
 import { Redevelopment } from './features/redevelopment/RedevelopmentReview';
 import { SpatialStudio } from './features/spatial-studio/SpatialStudio';
 import { HousingPrices } from './features/finance/HousingPrices';
-import { SpatialAnalysisPanel, type ParcelAreaReference } from './features/spatial-studio/SpatialAnalysisPanel';
+import { SpatialAnalysisPanel, useSpatialSummary } from './features/spatial-studio/SpatialAnalysisPanel';
 import { BuildingHubPanel } from './features/site-selection/BuildingHubPanel';
 import { DevelopmentPlanEvidence } from './features/site-selection/ProjectReviewEvidence';
 import { GatedFinanceEvidence } from './features/finance/GatedFinanceEvidence';
@@ -183,11 +183,11 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     return () => ac.abort();
   }, [session?.session_id, session?.view.revision]);
   const [spatialSelection, setSpatialSelection] = useState('');
-  const [selectedParcelArea, setSelectedParcelArea] = useState<{ reference: ParcelAreaReference; selection: string }>();
+  const [parcelResetKey, setParcelResetKey] = useState(0);
   const updateSpatialSelection = useCallback((selection: string) => {
     setSpatialSelection(selection);
-    setSelectedParcelArea(previous => previous?.selection === selection ? previous : undefined);
   }, []);
+  const spatialSummary = useSpatialSummary(spatialSelection, page === 'spatial' && !!session);
   const [busy, setBusy] = useState(false);
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeTab, setFinanceTab] = useState<'summary' | 'cashflow' | 'scenario'>('summary');
@@ -401,7 +401,10 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     previousPlanRef.current = null;
     initialCostReference.current = undefined;
     baselinePlan.current = capturePlan(active, structuredClone(active.view.request), quantityForPlan(active));
-    if (previousSite && previousSite !== next.view.mapping.site_id) updateSpatialSelection('');
+    if (previousSite && previousSite !== next.view.mapping.site_id) {
+      updateSpatialSelection('');
+      setParcelResetKey(key => key + 1);
+    }
     setCaseName(example);
     setTargetMenuOpen(false);
     setFinanceMode('finance');
@@ -986,9 +989,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
                     <SpatialAnalysisPanel
                       key={spatialSelection}
                       selection={spatialSelection}
-                      onArea={(reference, selection) =>
-                        setSelectedParcelArea(reference === null ? undefined : { reference, selection })
-                      }
+                      state={spatialSummary}
                     />
                   )}
                 </details>
@@ -1075,6 +1076,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       <CandidateSelection key={managementAtlasProjectId ?? 'atlas'} api={api} busy={busy} active={page === 'atlas'}
         onPickAxSite={managementAtlasProjectId ? undefined : onPickAxSite}
         onParcelSelection={updateSpatialSelection}
+        selectionResetKey={parcelResetKey}
         onGeographicMarket={!managementAtlasProjectId ? (opener, location) =>
           setMarket({ entry: 'Atlas Inspector', opener, location }) : undefined}
         managementProjectId={managementAtlasProjectId}
@@ -1174,7 +1176,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           locked={busy || needsRefresh || housingPricesDirty || scheduleDirty || pricingDirty || !!draft?.dirty}
           applying={busy}
           financeDraftDirty={!!draft?.dirty || scheduleDirty || pricingDirty}
-          selectedParcelArea={selectedParcelArea?.selection === spatialSelection ? selectedParcelArea.reference : undefined}
+          selectedParcelArea={spatialSummary.area}
           onDirtyChange={setDevelopmentDirty}
           onApplyRequest={request => applyValidatedEdit(session, request, false)}
           onUndo={() => void task(() => mutate(session, { operation: 'undo' }))}

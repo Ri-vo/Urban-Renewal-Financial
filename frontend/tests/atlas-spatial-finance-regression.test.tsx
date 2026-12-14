@@ -603,7 +603,10 @@ test('#485: 사업수지·자금수지 입력과 적용 조건을 분리한다',
     await act(async () => { renderer = create(editor); });
     assert.ok(renderer.root.findAllByType('fieldset').length > 0);
     for (const fieldset of renderer.root.findAllByType('fieldset')) assert.equal(fieldset.props.disabled, false);
-    const input = renderer.root.findAllByType('input').find(i => i.props.type === 'text' && i.props.onChange)!;
+    if (editor.props.view === 'profit') {
+      await act(async () => { renderer.root.findAllByType('select')[0].props.onChange({ target: { value: 'total' } }); });
+    }
+    const input = renderer.root.findAllByType('input').find(i => (!i.props.type || i.props.type === 'text') && i.props.onChange)!;
     assert.ok(input);
     await act(async () => {
       if (input.props.onInput) input.props.onInput({ currentTarget: {

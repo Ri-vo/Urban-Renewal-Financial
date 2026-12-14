@@ -209,6 +209,16 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         ...item, rows: pfObservations,
         display_columns: [...pfColumns, ...(item.display_columns ?? []).filter(column => !pfColumns.some(pf => pf.key === column.key)),
           { key: 'original_evidence', label: '원본 근거' }],
+      } : item.id === 'project_profile' ? {
+        ...item,
+        display_columns: item.display_columns?.filter(column => column.key !== 'evidence_status' && column.label !== '자료 유형'),
+        rows: item.rows.map(row => {
+          const labels: Record<string, string> = { 시도: '시도', 시군구: '시군구', 구역명칭: '사업명', 사업유형: '사업 유형', '현 사업추진단계': '추진 단계', '공급 예정 세대수': '공급 예정 세대수', 위치: '소재지', 소재지: '소재지' };
+          return { ...row,
+            display_label: row.display_label === '세부 자료 확인' && typeof row.field === 'string' ? labels[row.field] ?? row.display_label : row.display_label,
+            display_status: row.display_status === '자료 확보' ? '확인' : row.display_status === '자료 부족 또는 미산정' ? '미확인' : row.display_status,
+          };
+        }),
       } : item, true)}</div>)}
     </details>}
   </>;

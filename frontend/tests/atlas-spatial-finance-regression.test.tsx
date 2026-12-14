@@ -852,6 +852,13 @@ test('#485 설계: 단계 소유 필드만 적용하고 선행 값·자동 원�
   cost.finance.cost_assumption = { mode: 'total', total: { value: 200, note: 'edit', unit: 'KRW', status: 'assumed', as_of: '2026-12-14' } };
   const costApplied = applyStageChanges('financeCost', source, cost, latest);
   assert.equal((costApplied.finance.cost_assumption as { allocation_method: string }).allocation_method, 'uniform');
+  const monthly = structuredClone(latest.view.request);
+  monthly.finance.cost_assumption = { mode: 'monthly' };
+  for (const editor of ['financeCost', 'schedule'] as const) {
+    const switched = applyStageChanges(editor, latest, monthly, latest);
+    assert.deepEqual(switched.finance.cost_assumption, { mode: 'monthly' });
+    assert.throws(() => applyStageChanges(editor, source, monthly, latest), /금융비용 조건/);
+  }
   assert.equal((source.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2, '1000');
 });
 

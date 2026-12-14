@@ -16,6 +16,8 @@ export const geographicMarketSchema = z.object({
   transaction_page_size: z.number().optional(),
   analysis: z.object({
     state: z.string(), sample_version: z.string(), period: z.array(z.string()).nullable(),
+    geographic_basis: nullableText, fallback_used: z.boolean().optional(),
+    effective_scope: nullableText, effective_radius_m: nullableNumber, fallback_reason: nullableText,
     missing_location: nullableNumber, indistinguishable_rows: nullableNumber, district_months: z.record(z.string(), z.number()),
     summary: z.looseObject({ transaction_count: z.number(), complex_count: z.number() }).nullable(),
     observations: z.array(z.object({

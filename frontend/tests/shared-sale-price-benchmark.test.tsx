@@ -7,6 +7,7 @@ import {
   salePriceRowProvenance,
   salePriceTypeReference,
 } from '../src/features/finance/price-adoption';
+import { geographicMarketSchema } from '../src/features/market/geographic-contract';
 import { HousingPrices } from '../src/features/finance/HousingPrices';
 import { HousingTypesTable } from '../src/features/spatial-studio/HousingTypesTable';
 import {
@@ -508,6 +509,36 @@ test('expanded L2-L4 references display as 참고 분양가 in Spatial, adopt bu
       }],
     };
     assert.equal(matchesRiskGroup(fullGroup, riskBaseline, matchSession, req1D), true);
+
+    // Geographic market schema accepts district fallback provenance fields
+    const geoParsed = geographicMarketSchema.safeParse({
+      context: { point: [126.94, 37.5] },
+      filters: { scope: 'primary', radius_m: 1000, months: 12, deal: 'brokered' },
+      sources: { transactions: { edition_id: 'ed-1', reference_date: '2026-10-31', acquired_at: '2026-11-01' } },
+      districts: ['11590'],
+      regions: ['서울특별시 동작구'],
+      missing_pnus: [],
+      page_size: 30,
+      analysis: {
+        state: 'observed',
+        sample_version: 'a'.repeat(64),
+        period: ['2025-11-01', '2026-10-31'],
+        geographic_basis: 'district_fallback',
+        fallback_used: true,
+        effective_scope: 'district',
+        effective_radius_m: null,
+        fallback_reason: 'sparse',
+        missing_location: null,
+        indistinguishable_rows: 0,
+        district_months: { '11590': 12 },
+        summary: { transaction_count: 12, complex_count: 4 },
+        observations: [],
+        complexes: [],
+      },
+      supply: { state: 'no_matching_observations', count: 0, rows: [] },
+      occupancy: { state: 'no_matching_observations', count: 0, rows: [] },
+    });
+    assert.equal(geoParsed.success, true);
   } finally {
     (reviewState as any).currentResult = origFull;
     (reviewState as any).currentScopedResult = origScoped;

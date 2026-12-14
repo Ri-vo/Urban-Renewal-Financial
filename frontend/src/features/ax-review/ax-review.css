@@ -899,6 +899,11 @@
   line-height: 34px;
 }
 
+.peak-app .ax-kpi-value + span,
+.peak-app .ax-fact-cell dd + small {
+  margin-top: 6px;
+}
+
 .peak-app .ax-kpi-delta {
   font-size: 13px;
   font-weight: 600;

@@ -1,0 +1,47 @@
+project,district,region,house,area,official,m0,m1,state
+gocheok4,11530,서울,059.9816A,59.9816,True,True,True,observed_types
+gocheok4,11530,서울,059.9969B,59.9969,True,True,True,observed_types
+gocheok4,11530,서울,059.9509C,59.9509,True,True,True,observed_types
+gocheok4,11530,서울,059.9689D,59.9689,True,True,True,observed_types
+gocheok4,11530,서울,084.9349A,84.9349,True,True,True,observed_types
+gocheok4,11530,서울,084.9471B,84.9471,True,True,True,observed_types
+gocheok4,11530,서울,084.8751C,84.8751,True,True,True,observed_types
+cheolsan10_11,41210,경기,059.9979A,59.9979,True,True,True,observed_types
+cheolsan10_11,41210,경기,059.9960B,59.9960,True,True,True,observed_types
+cheolsan10_11,41210,경기,059.9467C,59.9467,True,True,True,observed_types
+cheolsan10_11,41210,경기,059.9155D,59.9155,True,True,True,observed_types
+cheolsan10_11,41210,경기,059.5081E,59.5081,True,True,True,observed_types
+choryang3,26170,기타 광역시,059.9445A,59.9445,False,True,True,observed_types
+choryang3,26170,기타 광역시,059.9942B,59.9942,False,True,True,observed_types
+choryang3,26170,기타 광역시,070.9993A,70.9993,False,True,True,observed_types
+choryang3,26170,기타 광역시,084.9763A,84.9763,False,True,True,observed_types
+sindang10,11140,서울,,,False,False,False,missing_housing_types
+yeouido_sibeom,11560,서울,,,False,False,False,missing_housing_types
+gwacheon4,41290,경기,049.9972A,49.9972,True,False,False,observed_types
+gwacheon4,41290,경기,049.9899B,49.9899,True,False,False,observed_types
+gwacheon4,41290,경기,049.9972T,49.9972,True,False,False,observed_types
+gwacheon4,41290,경기,049.9899T,49.9899,True,False,False,observed_types
+gwacheon4,41290,경기,059.9608A,59.9608,True,True,True,observed_types
+gwacheon4,41290,경기,059.9933B,59.9933,True,True,True,observed_types
+gwacheon4,41290,경기,059.9913C,59.9913,True,True,True,observed_types
+gwacheon4,41290,경기,059.9933T,59.9933,True,True,True,observed_types
+gwacheon4,41290,경기,074.9852A,74.9852,True,False,True,observed_types
+gwacheon4,41290,경기,074.9942B,74.9942,True,False,True,observed_types
+gwacheon4,41290,경기,074.9947C,74.9947,True,False,True,observed_types
+gwacheon4,41290,경기,074.8487T,74.8487,True,False,True,observed_types
+gwacheon4,41290,경기,084.9966A,84.9966,True,True,True,observed_types
+gwacheon4,41290,경기,084.9973B,84.9973,True,True,True,observed_types
+gwacheon4,41290,경기,084.9939C,84.9939,True,True,True,observed_types
+gwacheon4,41290,경기,084.9493D,84.9493,True,True,True,observed_types
+gwacheon4,41290,경기,084.9990F,84.9990,True,True,True,observed_types
+gwacheon4,41290,경기,084.9953G,84.9953,True,True,True,observed_types
+gwacheon4,41290,경기,084.9955H,84.9955,True,True,True,observed_types
+gwacheon4,41290,경기,084.9962T,84.9962,True,True,True,observed_types
+gwacheon4,41290,경기,099.9251A,99.9251,True,True,True,observed_types
+daeyeon3,26290,기타 광역시,059.9530A,59.9530,False,True,True,observed_types
+daeyeon3,26290,기타 광역시,059.7650B,59.7650,False,True,True,observed_types
+daeyeon3,26290,기타 광역시,084.9812A,84.9812,False,True,True,observed_types
+daeyeon3,26290,기타 광역시,084.8319B,84.8319,False,True,True,observed_types
+daeyeon3,26290,기타 광역시,099.9118A,99.9118,False,False,True,observed_types
+daeyeon3,26290,기타 광역시,099.7311B,99.7311,False,False,True,observed_types
+lh_daejeon_daedong_2_1bl,30110,기타 광역시,,,False,False,False,missing_housing_types

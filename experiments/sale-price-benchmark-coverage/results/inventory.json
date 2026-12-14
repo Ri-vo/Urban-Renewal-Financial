@@ -1,0 +1,262 @@
+{
+  "hashes": {
+    "market": "dc8d895e94d87958e9039135914633d83bbbfae8555c23212d366bff6bedddb5",
+    "catalog": "6d2f6e091fa02a4862a6cdad0035faeb3ffdf687ef585d8a49505f5d72c29f4d",
+    "bundle": "9dcd25dcd957782b6cff9489d827a18871c2ce3e5397358898f3764764e36fb4",
+    "districts": "47c0bbe730748b6e56574aaa97aa43d3393b3a4218b9ec2de62efd2ce0696bee",
+    "reviewed": "7e647b5ce9cac0e7044ab9a771a1980c96618739b78059306de3433eef9cc478",
+    "adjacency": "ce4d887df6d8da2712b5eb3ae2e44812d9bc2c1fdb64f3c00f20d1cac88fee93"
+  },
+  "market_members": {
+    "competition": "applyhome:15098905:competition-capture:5b0a88aa552fdabdc6c586334f94bb9214c4dbdc8c7a98637f84e4f59e080036",
+    "complexes": "reb:15106861:87272863d9c2edcd69d1a5319eb5755c288f13e8d0525dafb92c10a54c3cb00d",
+    "housing_models": "applyhome:15101047:f6a71618eee61414d9cc401f047192ea218f711927396fc5c1786060406d8642",
+    "occupancy": "reb:15111714:occupancy:b3067ffb5c27b2e9dcc9fc32d17e6ca5610ce0eb92f42ee9592c6c05e1a7b060",
+    "supply": "urf:applyhome-supply-bundle:9e91856125f4bde03585256dee14f43aac0c0b4fd281fe80131159453c518449",
+    "transactions": "molit:15126468:detail-capture:80db650f0ff42e61a4cfbc3379c8be8ece61d61a68624906d197663b5cb92f69"
+  },
+  "member_counts": {
+    "competition": 69,
+    "complexes": 307834,
+    "housing_models": 13210,
+    "occupancy": 703,
+    "supply": 2595,
+    "transactions": 376875
+  },
+  "filtered": {
+    "raw": 376875,
+    "source_filter": 340245,
+    "raw_missing": {
+      "complex": 0,
+      "contract_date": 3,
+      "exclusive_area": 3,
+      "price": 3,
+      "build_year": 0,
+      "cancellation_status": 0
+    },
+    "duplicates": 1028,
+    "negative_age": 0
+  },
+  "valid": 339217,
+  "with_coordinates": 336076,
+  "with_complex": 339217,
+  "distinct_complex": 18903,
+  "valid_dates": [
+    "2024-11-01",
+    "2026-10-31"
+  ],
+  "end": "2026-10",
+  "page_months": 1452,
+  "district_count": 262,
+  "captured_codes_outside_universe": [
+    "41190"
+  ],
+  "captured_code_count": 103,
+  "parcel_editions": {
+    "11": "AL_D002_11_20261108",
+    "41": "AL_D002_41_20261108",
+    "27": "AL_D002_27_20261108",
+    "28": "AL_D002_28_20261108",
+    "26": "AL_D002_26_20261108",
+    "36": "AL_D002_36_20261108",
+    "51": "AL_D002_51_20261108",
+    "30": "AL_D002_30_20261108",
+    "31": "AL_D002_31_20261108"
+  },
+  "notice_inventory": [
+    [
+      "gocheok4",
+      "initial",
+      "2025-05-08",
+      7
+    ],
+    [
+      "gocheok4",
+      "remaining",
+      "2025-07-01",
+      4
+    ],
+    [
+      "cheolsan10_11",
+      "initial",
+      "2023-10-20",
+      5
+    ],
+    [
+      "cheolsan10_11",
+      "resupply",
+      "2026-09-17",
+      2
+    ],
+    [
+      "choryang3",
+      "initial",
+      "2026-11-13",
+      4
+    ],
+    [
+      "gwacheon4",
+      "initial",
+      "2024-09-27",
+      21
+    ],
+    [
+      "daeyeon3",
+      "initial_pdf",
+      "2023-06-30",
+      6
+    ],
+    [
+      "lh_daejeon_daedong_2_1bl",
+      "remaining_corrected",
+      "2026-11-18",
+      8
+    ]
+  ],
+  "parity_cells": 612,
+  "policies": {
+    "M0": [
+      5,
+      12,
+      5,
+      3,
+      3
+    ],
+    "M1": [
+      10,
+      12,
+      5,
+      3,
+      3
+    ],
+    "M2a": [
+      15,
+      12,
+      5,
+      3,
+      3
+    ],
+    "M2b": [
+      20,
+      12,
+      5,
+      3,
+      3
+    ],
+    "C1": [
+      5,
+      12,
+      5,
+      3,
+      1
+    ],
+    "C2": [
+      5,
+      12,
+      5,
+      3,
+      2
+    ],
+    "C5": [
+      5,
+      12,
+      5,
+      3,
+      5
+    ],
+    "T5": [
+      5,
+      12,
+      5,
+      5,
+      3
+    ],
+    "T10": [
+      5,
+      12,
+      5,
+      10,
+      3
+    ],
+    "A10": [
+      5,
+      12,
+      10,
+      3,
+      3
+    ],
+    "A15": [
+      5,
+      12,
+      15,
+      3,
+      3
+    ],
+    "L24": [
+      5,
+      24,
+      5,
+      3,
+      3
+    ],
+    "L36": [
+      5,
+      36,
+      5,
+      3,
+      3
+    ],
+    "M1+A10": [
+      10,
+      12,
+      10,
+      3,
+      3
+    ],
+    "M2a+A10": [
+      15,
+      12,
+      10,
+      3,
+      3
+    ]
+  },
+  "catalog_sources": [
+    [
+      "daegu.xlsx",
+      "daegu.xlsx:c6de9110118a0f7733865eb3d3dafd42675fdea7c7eb497ee25bac9dc0957e7c",
+      "2026-08-31"
+    ],
+    [
+      "gangwon.xlsx",
+      "gangwon.xlsx:2301f91e0250483f1e8478e19bce31a44616cd4b2620609afdbfc0d119a5c30d",
+      "2026-03"
+    ],
+    [
+      "gg-main.xlsx",
+      "gg-main.xlsx:4b24deb4bbe39a132d865590604ac4822a3da5cb55279dfe18446286c0c57b2d",
+      "2026-06-30"
+    ],
+    [
+      "gg-special.xlsx",
+      "gg-special.xlsx:fed0176051c9b031e5d1afca02e65257cde84582eae4dcd2ad2a4883911128ce",
+      "2026-06-30"
+    ],
+    [
+      "incheon.csv",
+      "incheon.csv:6a45a1a3e18e1f5fcb6635acbef93a5a61f5f9c7650da7b90aaec7c0add2d117",
+      "2026-10-31"
+    ],
+    [
+      "seoul-20260630.xlsx",
+      "seoul-20260630.xlsx:5c66b8d7ff247813321ecdca861ca8e3659cc6057fa2f806cffe59b9d9b2c371",
+      "2026-06-30"
+    ]
+  ],
+  "catalog_busan_distinct_detail_editions": 242,
+  "hug_reference_sha256": "e48e4315565f693f3d6e376a28bf92abab51b09c8e6a96d69b77e42949a4e936",
+  "boundary_edition": "sgis-2025q2-nationwide",
+  "boundary_units": 252,
+  "adjacency_crosswalk_units": 221,
+  "adjacency_edges": 567
+}

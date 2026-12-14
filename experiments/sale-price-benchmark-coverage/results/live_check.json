@@ -1,0 +1,43 @@
+{
+  "market": "urf:market-bundle:9dcd25dcd957782b6cff9489d827a18871c2ce3e5397358898f3764764e36fb4",
+  "catalog": "urf:regional-catalog:bceb4fc982e1b0a0505192457f668e0b59b86061e74e4792d7f1e11932377fbd",
+  "boundary": "fb8e10c7d0b671fd1d56b313337292b67a10345f6c070f4a3e59c5a0eee8e39b",
+  "district_months": 1452,
+  "period": [
+    "2025-11-01",
+    "2026-10-31"
+  ],
+  "area_m2": 84,
+  "checks": [
+    {
+      "district": "11530",
+      "name": "서울특별시 구로구",
+      "tx": 5,
+      "complexes": 3
+    },
+    {
+      "district": "41290",
+      "name": "경기도 과천시",
+      "tx": 51,
+      "complexes": 6
+    },
+    {
+      "district": "28237",
+      "name": "인천광역시 부평구",
+      "tx": 223,
+      "complexes": 16
+    },
+    {
+      "district": "26170",
+      "name": "부산광역시 동구",
+      "tx": 31,
+      "complexes": 4
+    },
+    {
+      "district": "51130",
+      "name": "강원특별자치도 원주시",
+      "tx": 292,
+      "complexes": 15
+    }
+  ]
+}

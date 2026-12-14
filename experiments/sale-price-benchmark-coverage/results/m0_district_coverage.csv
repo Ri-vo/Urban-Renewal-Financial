@@ -1,0 +1,1573 @@
+policy,district,name,region,area,months,tx,complexes,status,source,eligible
+M0,11110,서울특별시 종로구,서울,49,12,0,0,age_restriction,True,False
+M0,11110,서울특별시 종로구,서울,59,12,0,0,age_restriction,True,False
+M0,11110,서울특별시 종로구,서울,74,12,0,0,age_restriction,True,False
+M0,11110,서울특별시 종로구,서울,84,12,0,0,age_restriction,True,False
+M0,11110,서울특별시 종로구,서울,99,12,0,0,age_restriction,True,False
+M0,11110,서울특별시 종로구,서울,114,12,0,0,age_restriction,True,False
+M0,11140,서울특별시 중구,서울,49,12,22,3,eligible,True,True
+M0,11140,서울특별시 중구,서울,59,12,5,2,insufficient_complexes,True,False
+M0,11140,서울특별시 중구,서울,74,12,0,0,age_restriction,True,False
+M0,11140,서울특별시 중구,서울,84,12,0,0,age_restriction,True,False
+M0,11140,서울특별시 중구,서울,99,12,0,0,age_restriction,True,False
+M0,11140,서울특별시 중구,서울,114,12,0,0,age_restriction,True,False
+M0,11170,서울특별시 용산구,서울,49,12,1,1,insufficient_transactions,True,False
+M0,11170,서울특별시 용산구,서울,59,12,6,1,insufficient_complexes,True,False
+M0,11170,서울특별시 용산구,서울,74,12,0,0,age_restriction,True,False
+M0,11170,서울특별시 용산구,서울,84,12,7,2,insufficient_complexes,True,False
+M0,11170,서울특별시 용산구,서울,99,12,0,0,age_restriction,True,False
+M0,11170,서울특별시 용산구,서울,114,12,2,1,insufficient_transactions,True,False
+M0,11200,서울특별시 성동구,서울,49,12,0,0,age_restriction,True,False
+M0,11200,서울특별시 성동구,서울,59,12,8,1,insufficient_complexes,True,False
+M0,11200,서울특별시 성동구,서울,74,12,0,0,age_restriction,True,False
+M0,11200,서울특별시 성동구,서울,84,12,6,2,insufficient_complexes,True,False
+M0,11200,서울특별시 성동구,서울,99,12,0,0,age_restriction,True,False
+M0,11200,서울특별시 성동구,서울,114,12,0,0,age_restriction,True,False
+M0,11215,서울특별시 광진구,서울,49,12,11,2,insufficient_complexes,True,False
+M0,11215,서울특별시 광진구,서울,59,12,23,8,eligible,True,True
+M0,11215,서울특별시 광진구,서울,74,12,4,2,insufficient_complexes,True,False
+M0,11215,서울특별시 광진구,서울,84,12,24,3,eligible,True,True
+M0,11215,서울특별시 광진구,서울,99,12,0,0,area_restriction,True,False
+M0,11215,서울특별시 광진구,서울,114,12,0,0,age_restriction,True,False
+M0,11230,서울특별시 동대문구,서울,49,12,2,1,insufficient_transactions,True,False
+M0,11230,서울특별시 동대문구,서울,59,12,52,11,eligible,True,True
+M0,11230,서울특별시 동대문구,서울,74,12,2,1,insufficient_transactions,True,False
+M0,11230,서울특별시 동대문구,서울,84,12,98,7,eligible,True,True
+M0,11230,서울특별시 동대문구,서울,99,12,0,0,age_restriction,True,False
+M0,11230,서울특별시 동대문구,서울,114,12,0,0,age_restriction,True,False
+M0,11260,서울특별시 중랑구,서울,49,12,9,2,insufficient_complexes,True,False
+M0,11260,서울특별시 중랑구,서울,59,12,19,6,eligible,True,True
+M0,11260,서울특별시 중랑구,서울,74,12,0,0,age_restriction,True,False
+M0,11260,서울특별시 중랑구,서울,84,12,45,4,eligible,True,True
+M0,11260,서울특별시 중랑구,서울,99,12,0,0,age_restriction,True,False
+M0,11260,서울특별시 중랑구,서울,114,12,1,1,insufficient_transactions,True,False
+M0,11290,서울특별시 성북구,서울,49,12,5,1,insufficient_complexes,True,False
+M0,11290,서울특별시 성북구,서울,59,12,113,7,eligible,True,True
+M0,11290,서울특별시 성북구,서울,74,12,0,0,age_restriction,True,False
+M0,11290,서울특별시 성북구,서울,84,12,73,5,eligible,True,True
+M0,11290,서울특별시 성북구,서울,99,12,0,0,age_restriction,True,False
+M0,11290,서울특별시 성북구,서울,114,12,6,1,insufficient_complexes,True,False
+M0,11305,서울특별시 강북구,서울,49,12,0,0,age_restriction,True,False
+M0,11305,서울특별시 강북구,서울,59,12,14,3,eligible,True,True
+M0,11305,서울특별시 강북구,서울,74,12,0,0,age_restriction,True,False
+M0,11305,서울특별시 강북구,서울,84,12,5,3,eligible,True,True
+M0,11305,서울특별시 강북구,서울,99,12,0,0,age_restriction,True,False
+M0,11305,서울특별시 강북구,서울,114,12,0,0,age_restriction,True,False
+M0,11320,서울특별시 도봉구,서울,49,12,0,0,age_restriction,True,False
+M0,11320,서울특별시 도봉구,서울,59,12,1,1,insufficient_transactions,True,False
+M0,11320,서울특별시 도봉구,서울,74,12,0,0,age_restriction,True,False
+M0,11320,서울특별시 도봉구,서울,84,12,1,1,insufficient_transactions,True,False
+M0,11320,서울특별시 도봉구,서울,99,12,0,0,age_restriction,True,False
+M0,11320,서울특별시 도봉구,서울,114,12,0,0,age_restriction,True,False
+M0,11350,서울특별시 노원구,서울,49,12,5,2,insufficient_complexes,True,False
+M0,11350,서울특별시 노원구,서울,59,12,94,6,eligible,True,True
+M0,11350,서울특별시 노원구,서울,74,12,14,1,insufficient_complexes,True,False
+M0,11350,서울특별시 노원구,서울,84,12,82,5,eligible,True,True
+M0,11350,서울특별시 노원구,서울,99,12,1,1,insufficient_transactions,True,False
+M0,11350,서울특별시 노원구,서울,114,12,0,0,age_restriction,True,False
+M0,11380,서울특별시 은평구,서울,49,12,25,6,eligible,True,True
+M0,11380,서울특별시 은평구,서울,59,12,255,17,eligible,True,True
+M0,11380,서울특별시 은평구,서울,74,12,24,7,eligible,True,True
+M0,11380,서울특별시 은평구,서울,84,12,199,14,eligible,True,True
+M0,11380,서울특별시 은평구,서울,99,12,3,1,insufficient_complexes,True,False
+M0,11380,서울특별시 은평구,서울,114,12,1,1,insufficient_transactions,True,False
+M0,11410,서울특별시 서대문구,서울,49,12,9,2,insufficient_complexes,True,False
+M0,11410,서울특별시 서대문구,서울,59,12,139,11,eligible,True,True
+M0,11410,서울특별시 서대문구,서울,74,12,23,2,insufficient_complexes,True,False
+M0,11410,서울특별시 서대문구,서울,84,12,78,15,eligible,True,True
+M0,11410,서울특별시 서대문구,서울,99,12,1,1,insufficient_transactions,True,False
+M0,11410,서울특별시 서대문구,서울,114,12,4,2,insufficient_complexes,True,False
+M0,11440,서울특별시 마포구,서울,49,12,11,3,eligible,True,True
+M0,11440,서울특별시 마포구,서울,59,12,44,8,eligible,True,True
+M0,11440,서울특별시 마포구,서울,74,12,0,0,age_restriction,True,False
+M0,11440,서울특별시 마포구,서울,84,12,36,6,eligible,True,True
+M0,11440,서울특별시 마포구,서울,99,12,1,1,insufficient_transactions,True,False
+M0,11440,서울특별시 마포구,서울,114,12,0,0,age_restriction,True,False
+M0,11470,서울특별시 양천구,서울,49,12,0,0,age_restriction,True,False
+M0,11470,서울특별시 양천구,서울,59,12,29,7,eligible,True,True
+M0,11470,서울특별시 양천구,서울,74,12,5,1,insufficient_complexes,True,False
+M0,11470,서울특별시 양천구,서울,84,12,50,6,eligible,True,True
+M0,11470,서울특별시 양천구,서울,99,12,0,0,age_restriction,True,False
+M0,11470,서울특별시 양천구,서울,114,12,0,0,age_restriction,True,False
+M0,11500,서울특별시 강서구,서울,49,12,4,2,insufficient_complexes,True,False
+M0,11500,서울특별시 강서구,서울,59,12,45,8,eligible,True,True
+M0,11500,서울특별시 강서구,서울,74,12,10,3,eligible,True,True
+M0,11500,서울특별시 강서구,서울,84,12,24,4,eligible,True,True
+M0,11500,서울특별시 강서구,서울,99,12,0,0,age_restriction,True,False
+M0,11500,서울특별시 강서구,서울,114,12,0,0,age_restriction,True,False
+M0,11530,서울특별시 구로구,서울,49,12,0,0,age_restriction,True,False
+M0,11530,서울특별시 구로구,서울,59,12,10,3,eligible,True,True
+M0,11530,서울특별시 구로구,서울,74,12,0,0,age_restriction,True,False
+M0,11530,서울특별시 구로구,서울,84,12,5,3,eligible,True,True
+M0,11530,서울특별시 구로구,서울,99,12,0,0,age_restriction,True,False
+M0,11530,서울특별시 구로구,서울,114,12,0,0,age_restriction,True,False
+M0,11545,서울특별시 금천구,서울,49,12,0,0,age_restriction,True,False
+M0,11545,서울특별시 금천구,서울,59,12,2,2,insufficient_transactions,True,False
+M0,11545,서울특별시 금천구,서울,74,12,0,0,age_restriction,True,False
+M0,11545,서울특별시 금천구,서울,84,12,0,0,age_restriction,True,False
+M0,11545,서울특별시 금천구,서울,99,12,0,0,age_restriction,True,False
+M0,11545,서울특별시 금천구,서울,114,12,0,0,age_restriction,True,False
+M0,11560,서울특별시 영등포구,서울,49,12,31,4,eligible,True,True
+M0,11560,서울특별시 영등포구,서울,59,12,65,8,eligible,True,True
+M0,11560,서울특별시 영등포구,서울,74,12,0,0,age_restriction,True,False
+M0,11560,서울특별시 영등포구,서울,84,12,47,10,eligible,True,True
+M0,11560,서울특별시 영등포구,서울,99,12,0,0,age_restriction,True,False
+M0,11560,서울특별시 영등포구,서울,114,12,1,1,insufficient_transactions,True,False
+M0,11590,서울특별시 동작구,서울,49,12,6,1,insufficient_complexes,True,False
+M0,11590,서울특별시 동작구,서울,59,12,80,7,eligible,True,True
+M0,11590,서울특별시 동작구,서울,74,12,6,2,insufficient_complexes,True,False
+M0,11590,서울특별시 동작구,서울,84,12,88,8,eligible,True,True
+M0,11590,서울특별시 동작구,서울,99,12,0,0,age_restriction,True,False
+M0,11590,서울특별시 동작구,서울,114,12,0,0,age_restriction,True,False
+M0,11620,서울특별시 관악구,서울,49,12,6,2,insufficient_complexes,True,False
+M0,11620,서울특별시 관악구,서울,59,12,39,4,eligible,True,True
+M0,11620,서울특별시 관악구,서울,74,12,0,0,age_restriction,True,False
+M0,11620,서울특별시 관악구,서울,84,12,6,3,eligible,True,True
+M0,11620,서울특별시 관악구,서울,99,12,0,0,age_restriction,True,False
+M0,11620,서울특별시 관악구,서울,114,12,0,0,age_restriction,True,False
+M0,11650,서울특별시 서초구,서울,49,12,3,1,insufficient_complexes,True,False
+M0,11650,서울특별시 서초구,서울,59,12,54,11,eligible,True,True
+M0,11650,서울특별시 서초구,서울,74,12,5,3,eligible,True,True
+M0,11650,서울특별시 서초구,서울,84,12,69,10,eligible,True,True
+M0,11650,서울특별시 서초구,서울,99,12,7,3,eligible,True,True
+M0,11650,서울특별시 서초구,서울,114,12,4,3,eligible,True,True
+M0,11680,서울특별시 강남구,서울,49,12,10,4,eligible,True,True
+M0,11680,서울특별시 강남구,서울,59,12,48,6,eligible,True,True
+M0,11680,서울특별시 강남구,서울,74,12,13,4,eligible,True,True
+M0,11680,서울특별시 강남구,서울,84,12,47,9,eligible,True,True
+M0,11680,서울특별시 강남구,서울,99,12,0,0,age_restriction,True,False
+M0,11680,서울특별시 강남구,서울,114,12,4,1,insufficient_complexes,True,False
+M0,11710,서울특별시 송파구,서울,49,12,5,1,insufficient_complexes,True,False
+M0,11710,서울특별시 송파구,서울,59,12,47,6,eligible,True,True
+M0,11710,서울특별시 송파구,서울,74,12,13,6,eligible,True,True
+M0,11710,서울특별시 송파구,서울,84,12,46,7,eligible,True,True
+M0,11710,서울특별시 송파구,서울,99,12,0,0,age_restriction,True,False
+M0,11710,서울특별시 송파구,서울,114,12,17,3,eligible,True,True
+M0,11740,서울특별시 강동구,서울,49,12,75,8,eligible,True,True
+M0,11740,서울특별시 강동구,서울,59,12,92,17,eligible,True,True
+M0,11740,서울특별시 강동구,서울,74,12,7,3,eligible,True,True
+M0,11740,서울특별시 강동구,서울,84,12,117,12,eligible,True,True
+M0,11740,서울특별시 강동구,서울,99,12,5,1,insufficient_complexes,True,False
+M0,11740,서울특별시 강동구,서울,114,12,1,1,insufficient_transactions,True,False
+M0,12110,전남광주통합특별시 목포시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12110,전남광주통합특별시 목포시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12110,전남광주통합특별시 목포시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12110,전남광주통합특별시 목포시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12110,전남광주통합특별시 목포시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12110,전남광주통합특별시 목포시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12130,전남광주통합특별시 여수시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12150,전남광주통합특별시 순천시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12170,전남광주통합특별시 나주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12190,전남광주통합특별시 광양시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12210,전남광주통합특별시 동구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12240,전남광주통합특별시 서구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12270,전남광주통합특별시 남구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12300,전남광주통합특별시 북구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12330,전남광주통합특별시 광산구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12710,전남광주통합특별시 담양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12720,전남광주통합특별시 곡성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12730,전남광주통합특별시 구례군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12740,전남광주통합특별시 고흥군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12750,전남광주통합특별시 보성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12760,전남광주통합특별시 화순군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12770,전남광주통합특별시 장흥군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12780,전남광주통합특별시 강진군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12790,전남광주통합특별시 해남군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12800,전남광주통합특별시 영암군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12810,전남광주통합특별시 무안군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12820,전남광주통합특별시 함평군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12830,전남광주통합특별시 영광군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12840,전남광주통합특별시 장성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12850,전남광주통합특별시 완도군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12860,전남광주통합특별시 진도군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,12870,전남광주통합특별시 신안군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,26110,부산광역시 중구,기타 광역시,49,12,2,2,insufficient_transactions,True,False
+M0,26110,부산광역시 중구,기타 광역시,59,12,1,1,insufficient_transactions,True,False
+M0,26110,부산광역시 중구,기타 광역시,74,12,0,0,age_restriction,True,False
+M0,26110,부산광역시 중구,기타 광역시,84,12,0,0,age_restriction,True,False
+M0,26110,부산광역시 중구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26110,부산광역시 중구,기타 광역시,114,12,0,0,area_restriction,True,False
+M0,26140,부산광역시 서구,기타 광역시,49,12,2,1,insufficient_transactions,True,False
+M0,26140,부산광역시 서구,기타 광역시,59,12,53,5,eligible,True,True
+M0,26140,부산광역시 서구,기타 광역시,74,12,18,4,eligible,True,True
+M0,26140,부산광역시 서구,기타 광역시,84,12,86,7,eligible,True,True
+M0,26140,부산광역시 서구,기타 광역시,99,12,7,1,insufficient_complexes,True,False
+M0,26140,부산광역시 서구,기타 광역시,114,12,4,2,insufficient_complexes,True,False
+M0,26170,부산광역시 동구,기타 광역시,49,12,5,3,eligible,True,True
+M0,26170,부산광역시 동구,기타 광역시,59,12,33,3,eligible,True,True
+M0,26170,부산광역시 동구,기타 광역시,74,12,32,3,eligible,True,True
+M0,26170,부산광역시 동구,기타 광역시,84,12,31,4,eligible,True,True
+M0,26170,부산광역시 동구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26170,부산광역시 동구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26200,부산광역시 영도구,기타 광역시,49,12,1,1,insufficient_transactions,True,False
+M0,26200,부산광역시 영도구,기타 광역시,59,12,20,3,eligible,True,True
+M0,26200,부산광역시 영도구,기타 광역시,74,12,15,3,eligible,True,True
+M0,26200,부산광역시 영도구,기타 광역시,84,12,64,4,eligible,True,True
+M0,26200,부산광역시 영도구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26200,부산광역시 영도구,기타 광역시,114,12,0,0,area_restriction,True,False
+M0,26230,부산광역시 부산진구,기타 광역시,49,12,20,5,eligible,True,True
+M0,26230,부산광역시 부산진구,기타 광역시,59,12,408,23,eligible,True,True
+M0,26230,부산광역시 부산진구,기타 광역시,74,12,124,14,eligible,True,True
+M0,26230,부산광역시 부산진구,기타 광역시,84,12,475,21,eligible,True,True
+M0,26230,부산광역시 부산진구,기타 광역시,99,12,5,2,insufficient_complexes,True,False
+M0,26230,부산광역시 부산진구,기타 광역시,114,12,8,2,insufficient_complexes,True,False
+M0,26260,부산광역시 동래구,기타 광역시,49,12,22,7,eligible,True,True
+M0,26260,부산광역시 동래구,기타 광역시,59,12,148,11,eligible,True,True
+M0,26260,부산광역시 동래구,기타 광역시,74,12,27,6,eligible,True,True
+M0,26260,부산광역시 동래구,기타 광역시,84,12,278,14,eligible,True,True
+M0,26260,부산광역시 동래구,기타 광역시,99,12,5,2,insufficient_complexes,True,False
+M0,26260,부산광역시 동래구,기타 광역시,114,12,5,1,insufficient_complexes,True,False
+M0,26290,부산광역시 남구,기타 광역시,49,12,3,2,insufficient_complexes,True,False
+M0,26290,부산광역시 남구,기타 광역시,59,12,319,11,eligible,True,True
+M0,26290,부산광역시 남구,기타 광역시,74,12,82,7,eligible,True,True
+M0,26290,부산광역시 남구,기타 광역시,84,12,151,9,eligible,True,True
+M0,26290,부산광역시 남구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26290,부산광역시 남구,기타 광역시,114,12,3,1,insufficient_complexes,True,False
+M0,26320,부산광역시 북구,기타 광역시,49,12,3,1,insufficient_complexes,True,False
+M0,26320,부산광역시 북구,기타 광역시,59,12,108,7,eligible,True,True
+M0,26320,부산광역시 북구,기타 광역시,74,12,66,6,eligible,True,True
+M0,26320,부산광역시 북구,기타 광역시,84,12,160,7,eligible,True,True
+M0,26320,부산광역시 북구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26320,부산광역시 북구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26350,부산광역시 해운대구,기타 광역시,49,12,5,1,insufficient_complexes,True,False
+M0,26350,부산광역시 해운대구,기타 광역시,59,12,9,2,insufficient_complexes,True,False
+M0,26350,부산광역시 해운대구,기타 광역시,74,12,5,2,insufficient_complexes,True,False
+M0,26350,부산광역시 해운대구,기타 광역시,84,12,107,11,eligible,True,True
+M0,26350,부산광역시 해운대구,기타 광역시,99,12,3,1,insufficient_complexes,True,False
+M0,26350,부산광역시 해운대구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26380,부산광역시 사하구,기타 광역시,49,12,5,1,insufficient_complexes,True,False
+M0,26380,부산광역시 사하구,기타 광역시,59,12,78,3,eligible,True,True
+M0,26380,부산광역시 사하구,기타 광역시,74,12,19,3,eligible,True,True
+M0,26380,부산광역시 사하구,기타 광역시,84,12,131,6,eligible,True,True
+M0,26380,부산광역시 사하구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26380,부산광역시 사하구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26410,부산광역시 금정구,기타 광역시,49,12,2,2,insufficient_transactions,True,False
+M0,26410,부산광역시 금정구,기타 광역시,59,12,18,2,insufficient_complexes,True,False
+M0,26410,부산광역시 금정구,기타 광역시,74,12,8,2,insufficient_complexes,True,False
+M0,26410,부산광역시 금정구,기타 광역시,84,12,42,3,eligible,True,True
+M0,26410,부산광역시 금정구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26410,부산광역시 금정구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26440,부산광역시 강서구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,26440,부산광역시 강서구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,26440,부산광역시 강서구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,26440,부산광역시 강서구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,26440,부산광역시 강서구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,26440,부산광역시 강서구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,26470,부산광역시 연제구,기타 광역시,49,12,16,1,insufficient_complexes,True,False
+M0,26470,부산광역시 연제구,기타 광역시,59,12,159,9,eligible,True,True
+M0,26470,부산광역시 연제구,기타 광역시,74,12,31,3,eligible,True,True
+M0,26470,부산광역시 연제구,기타 광역시,84,12,300,11,eligible,True,True
+M0,26470,부산광역시 연제구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26470,부산광역시 연제구,기타 광역시,114,12,2,1,insufficient_transactions,True,False
+M0,26500,부산광역시 수영구,기타 광역시,49,12,4,3,eligible,True,True
+M0,26500,부산광역시 수영구,기타 광역시,59,12,23,4,eligible,True,True
+M0,26500,부산광역시 수영구,기타 광역시,74,12,30,5,eligible,True,True
+M0,26500,부산광역시 수영구,기타 광역시,84,12,86,10,eligible,True,True
+M0,26500,부산광역시 수영구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,26500,부산광역시 수영구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26530,부산광역시 사상구,기타 광역시,49,12,2,1,insufficient_transactions,True,False
+M0,26530,부산광역시 사상구,기타 광역시,59,12,63,3,eligible,True,True
+M0,26530,부산광역시 사상구,기타 광역시,74,12,28,4,eligible,True,True
+M0,26530,부산광역시 사상구,기타 광역시,84,12,97,3,eligible,True,True
+M0,26530,부산광역시 사상구,기타 광역시,99,12,3,1,insufficient_complexes,True,False
+M0,26530,부산광역시 사상구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,26710,부산광역시 기장군,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,26710,부산광역시 기장군,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,26710,부산광역시 기장군,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,26710,부산광역시 기장군,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,26710,부산광역시 기장군,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,26710,부산광역시 기장군,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,27110,대구광역시 중구,기타 광역시,49,12,5,1,insufficient_complexes,True,False
+M0,27110,대구광역시 중구,기타 광역시,59,12,198,8,eligible,True,True
+M0,27110,대구광역시 중구,기타 광역시,74,12,143,7,eligible,True,True
+M0,27110,대구광역시 중구,기타 광역시,84,12,582,24,eligible,True,True
+M0,27110,대구광역시 중구,기타 광역시,99,12,8,3,eligible,True,True
+M0,27110,대구광역시 중구,기타 광역시,114,12,9,2,insufficient_complexes,True,False
+M0,27140,대구광역시 동구,기타 광역시,49,12,0,0,age_restriction,True,False
+M0,27140,대구광역시 동구,기타 광역시,59,12,260,18,eligible,True,True
+M0,27140,대구광역시 동구,기타 광역시,74,12,62,6,eligible,True,True
+M0,27140,대구광역시 동구,기타 광역시,84,12,687,32,eligible,True,True
+M0,27140,대구광역시 동구,기타 광역시,99,12,3,1,insufficient_complexes,True,False
+M0,27140,대구광역시 동구,기타 광역시,114,12,5,3,eligible,True,True
+M0,27170,대구광역시 서구,기타 광역시,49,12,2,1,insufficient_transactions,True,False
+M0,27170,대구광역시 서구,기타 광역시,59,12,147,8,eligible,True,True
+M0,27170,대구광역시 서구,기타 광역시,74,12,101,5,eligible,True,True
+M0,27170,대구광역시 서구,기타 광역시,84,12,292,8,eligible,True,True
+M0,27170,대구광역시 서구,기타 광역시,99,12,15,3,eligible,True,True
+M0,27170,대구광역시 서구,기타 광역시,114,12,1,1,insufficient_transactions,True,False
+M0,27200,대구광역시 남구,기타 광역시,49,12,28,1,insufficient_complexes,True,False
+M0,27200,대구광역시 남구,기타 광역시,59,12,68,9,eligible,True,True
+M0,27200,대구광역시 남구,기타 광역시,74,12,53,4,eligible,True,True
+M0,27200,대구광역시 남구,기타 광역시,84,12,167,15,eligible,True,True
+M0,27200,대구광역시 남구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,27200,대구광역시 남구,기타 광역시,114,12,8,3,eligible,True,True
+M0,27230,대구광역시 북구,기타 광역시,49,12,1,1,insufficient_transactions,True,False
+M0,27230,대구광역시 북구,기타 광역시,59,12,52,5,eligible,True,True
+M0,27230,대구광역시 북구,기타 광역시,74,12,55,8,eligible,True,True
+M0,27230,대구광역시 북구,기타 광역시,84,12,365,24,eligible,True,True
+M0,27230,대구광역시 북구,기타 광역시,99,12,23,3,eligible,True,True
+M0,27230,대구광역시 북구,기타 광역시,114,12,2,1,insufficient_transactions,True,False
+M0,27260,대구광역시 수성구,기타 광역시,49,12,0,0,age_restriction,True,False
+M0,27260,대구광역시 수성구,기타 광역시,59,12,75,6,eligible,True,True
+M0,27260,대구광역시 수성구,기타 광역시,74,12,35,2,insufficient_complexes,True,False
+M0,27260,대구광역시 수성구,기타 광역시,84,12,469,35,eligible,True,True
+M0,27260,대구광역시 수성구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,27260,대구광역시 수성구,기타 광역시,114,12,8,5,eligible,True,True
+M0,27290,대구광역시 달서구,기타 광역시,49,12,2,1,insufficient_transactions,True,False
+M0,27290,대구광역시 달서구,기타 광역시,59,12,91,7,eligible,True,True
+M0,27290,대구광역시 달서구,기타 광역시,74,12,26,4,eligible,True,True
+M0,27290,대구광역시 달서구,기타 광역시,84,12,508,31,eligible,True,True
+M0,27290,대구광역시 달서구,기타 광역시,99,12,10,2,insufficient_complexes,True,False
+M0,27290,대구광역시 달서구,기타 광역시,114,12,14,3,eligible,True,True
+M0,27710,대구광역시 달성군,기타 광역시,49,12,0,0,age_restriction,True,False
+M0,27710,대구광역시 달성군,기타 광역시,59,12,23,4,eligible,True,True
+M0,27710,대구광역시 달성군,기타 광역시,74,12,10,2,insufficient_complexes,True,False
+M0,27710,대구광역시 달성군,기타 광역시,84,12,129,10,eligible,True,True
+M0,27710,대구광역시 달성군,기타 광역시,99,12,42,1,insufficient_complexes,True,False
+M0,27710,대구광역시 달성군,기타 광역시,114,12,5,2,insufficient_complexes,True,False
+M0,27720,대구광역시 군위군,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,27720,대구광역시 군위군,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,27720,대구광역시 군위군,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,27720,대구광역시 군위군,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,27720,대구광역시 군위군,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,27720,대구광역시 군위군,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,49,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,59,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,74,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,84,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,99,0,0,0,source_unavailable,False,False
+M0,28115,인천광역시 중구영종출장,인천,114,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,49,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,59,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,74,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,84,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,99,0,0,0,source_unavailable,False,False
+M0,28116,인천광역시 중구용유출장,인천,114,0,0,0,source_unavailable,False,False
+M0,28125,인천광역시 제물포구,인천,49,12,0,0,age_restriction,True,False
+M0,28125,인천광역시 제물포구,인천,59,12,47,4,eligible,True,True
+M0,28125,인천광역시 제물포구,인천,74,12,26,2,insufficient_complexes,True,False
+M0,28125,인천광역시 제물포구,인천,84,12,4,1,insufficient_complexes,True,False
+M0,28125,인천광역시 제물포구,인천,99,12,0,0,age_restriction,True,False
+M0,28125,인천광역시 제물포구,인천,114,12,0,0,age_restriction,True,False
+M0,28155,인천광역시 영종구,인천,49,0,0,0,source_unavailable,False,False
+M0,28155,인천광역시 영종구,인천,59,0,0,0,source_unavailable,False,False
+M0,28155,인천광역시 영종구,인천,74,0,0,0,source_unavailable,False,False
+M0,28155,인천광역시 영종구,인천,84,0,0,0,source_unavailable,False,False
+M0,28155,인천광역시 영종구,인천,99,0,0,0,source_unavailable,False,False
+M0,28155,인천광역시 영종구,인천,114,0,0,0,source_unavailable,False,False
+M0,28177,인천광역시 미추홀구,인천,49,12,19,2,insufficient_complexes,True,False
+M0,28177,인천광역시 미추홀구,인천,59,12,337,17,eligible,True,True
+M0,28177,인천광역시 미추홀구,인천,74,12,135,20,eligible,True,True
+M0,28177,인천광역시 미추홀구,인천,84,12,148,18,eligible,True,True
+M0,28177,인천광역시 미추홀구,인천,99,12,3,1,insufficient_complexes,True,False
+M0,28177,인천광역시 미추홀구,인천,114,12,0,0,age_restriction,True,False
+M0,28185,인천광역시 연수구,인천,49,12,1,1,insufficient_transactions,True,False
+M0,28185,인천광역시 연수구,인천,59,12,23,4,eligible,True,True
+M0,28185,인천광역시 연수구,인천,74,12,22,3,eligible,True,True
+M0,28185,인천광역시 연수구,인천,84,12,254,22,eligible,True,True
+M0,28185,인천광역시 연수구,인천,99,12,22,7,eligible,True,True
+M0,28185,인천광역시 연수구,인천,114,12,15,3,eligible,True,True
+M0,28200,인천광역시 남동구,인천,49,12,1,1,insufficient_transactions,True,False
+M0,28200,인천광역시 남동구,인천,59,12,98,6,eligible,True,True
+M0,28200,인천광역시 남동구,인천,74,12,6,1,insufficient_complexes,True,False
+M0,28200,인천광역시 남동구,인천,84,12,6,2,insufficient_complexes,True,False
+M0,28200,인천광역시 남동구,인천,99,12,2,1,insufficient_transactions,True,False
+M0,28200,인천광역시 남동구,인천,114,12,0,0,age_restriction,True,False
+M0,28237,인천광역시 부평구,인천,49,12,61,5,eligible,True,True
+M0,28237,인천광역시 부평구,인천,59,12,668,24,eligible,True,True
+M0,28237,인천광역시 부평구,인천,74,12,123,12,eligible,True,True
+M0,28237,인천광역시 부평구,인천,84,12,223,16,eligible,True,True
+M0,28237,인천광역시 부평구,인천,99,12,0,0,age_restriction,True,False
+M0,28237,인천광역시 부평구,인천,114,12,0,0,age_restriction,True,False
+M0,28245,인천광역시 계양구,인천,49,12,9,2,insufficient_complexes,True,False
+M0,28245,인천광역시 계양구,인천,59,12,167,9,eligible,True,True
+M0,28245,인천광역시 계양구,인천,74,12,24,2,insufficient_complexes,True,False
+M0,28245,인천광역시 계양구,인천,84,12,70,5,eligible,True,True
+M0,28245,인천광역시 계양구,인천,99,12,2,1,insufficient_transactions,True,False
+M0,28245,인천광역시 계양구,인천,114,12,0,0,age_restriction,True,False
+M0,28265,인천광역시 서구검단출장,인천,49,0,0,0,source_unavailable,False,False
+M0,28265,인천광역시 서구검단출장,인천,59,0,0,0,source_unavailable,False,False
+M0,28265,인천광역시 서구검단출장,인천,74,0,0,0,source_unavailable,False,False
+M0,28265,인천광역시 서구검단출장,인천,84,0,0,0,source_unavailable,False,False
+M0,28265,인천광역시 서구검단출장,인천,99,0,0,0,source_unavailable,False,False
+M0,28265,인천광역시 서구검단출장,인천,114,0,0,0,source_unavailable,False,False
+M0,28275,인천광역시 서해구,인천,49,12,26,2,insufficient_complexes,True,False
+M0,28275,인천광역시 서해구,인천,59,12,80,4,eligible,True,True
+M0,28275,인천광역시 서해구,인천,74,12,1,1,insufficient_transactions,True,False
+M0,28275,인천광역시 서해구,인천,84,12,353,10,eligible,True,True
+M0,28275,인천광역시 서해구,인천,99,12,0,0,age_restriction,True,False
+M0,28275,인천광역시 서해구,인천,114,12,0,0,age_restriction,True,False
+M0,28290,인천광역시 검단구,인천,49,12,0,0,age_restriction,True,False
+M0,28290,인천광역시 검단구,인천,59,12,307,12,eligible,True,True
+M0,28290,인천광역시 검단구,인천,74,12,264,12,eligible,True,True
+M0,28290,인천광역시 검단구,인천,84,12,1010,41,eligible,True,True
+M0,28290,인천광역시 검단구,인천,99,12,36,5,eligible,True,True
+M0,28290,인천광역시 검단구,인천,114,12,7,3,eligible,True,True
+M0,28710,인천광역시 강화군,인천,49,12,0,0,area_restriction,True,False
+M0,28710,인천광역시 강화군,인천,59,12,30,2,insufficient_complexes,True,False
+M0,28710,인천광역시 강화군,인천,74,12,8,1,insufficient_complexes,True,False
+M0,28710,인천광역시 강화군,인천,84,12,6,1,insufficient_complexes,True,False
+M0,28710,인천광역시 강화군,인천,99,12,0,0,area_restriction,True,False
+M0,28710,인천광역시 강화군,인천,114,12,0,0,area_restriction,True,False
+M0,28720,인천광역시 옹진군,인천,49,0,0,0,source_unavailable,False,False
+M0,28720,인천광역시 옹진군,인천,59,0,0,0,source_unavailable,False,False
+M0,28720,인천광역시 옹진군,인천,74,0,0,0,source_unavailable,False,False
+M0,28720,인천광역시 옹진군,인천,84,0,0,0,source_unavailable,False,False
+M0,28720,인천광역시 옹진군,인천,99,0,0,0,source_unavailable,False,False
+M0,28720,인천광역시 옹진군,인천,114,0,0,0,source_unavailable,False,False
+M0,30110,대전광역시 동구,기타 광역시,49,12,21,2,insufficient_complexes,True,False
+M0,30110,대전광역시 동구,기타 광역시,59,12,164,6,eligible,True,True
+M0,30110,대전광역시 동구,기타 광역시,74,12,55,5,eligible,True,True
+M0,30110,대전광역시 동구,기타 광역시,84,12,107,9,eligible,True,True
+M0,30110,대전광역시 동구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,30110,대전광역시 동구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,30140,대전광역시 중구,기타 광역시,49,12,3,2,insufficient_complexes,True,False
+M0,30140,대전광역시 중구,기타 광역시,59,12,77,7,eligible,True,True
+M0,30140,대전광역시 중구,기타 광역시,74,12,63,4,eligible,True,True
+M0,30140,대전광역시 중구,기타 광역시,84,12,189,10,eligible,True,True
+M0,30140,대전광역시 중구,기타 광역시,99,12,0,0,age_restriction,True,False
+M0,30140,대전광역시 중구,기타 광역시,114,12,0,0,age_restriction,True,False
+M0,30170,대전광역시 서구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,30170,대전광역시 서구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,30170,대전광역시 서구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,30170,대전광역시 서구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,30170,대전광역시 서구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,30170,대전광역시 서구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,30200,대전광역시 유성구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,30230,대전광역시 대덕구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,31110,울산광역시 중구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,31140,울산광역시 남구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,31170,울산광역시 동구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,31200,울산광역시 북구,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,49,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,59,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,74,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,84,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,99,0,0,0,source_unavailable,False,False
+M0,31710,울산광역시 울주군,기타 광역시,114,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,36110,세종특별자치시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,49,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,59,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,74,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,84,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,99,0,0,0,source_unavailable,False,False
+M0,41105,북부출장소,경기,114,0,0,0,source_unavailable,False,False
+M0,41111,경기도 수원시 장안구,경기,49,12,11,1,insufficient_complexes,True,False
+M0,41111,경기도 수원시 장안구,경기,59,12,148,5,eligible,True,True
+M0,41111,경기도 수원시 장안구,경기,74,12,36,3,eligible,True,True
+M0,41111,경기도 수원시 장안구,경기,84,12,179,6,eligible,True,True
+M0,41111,경기도 수원시 장안구,경기,99,12,3,1,insufficient_complexes,True,False
+M0,41111,경기도 수원시 장안구,경기,114,12,0,0,age_restriction,True,False
+M0,41113,경기도 수원시 권선구,경기,49,12,23,2,insufficient_complexes,True,False
+M0,41113,경기도 수원시 권선구,경기,59,12,198,5,eligible,True,True
+M0,41113,경기도 수원시 권선구,경기,74,12,131,3,eligible,True,True
+M0,41113,경기도 수원시 권선구,경기,84,12,174,5,eligible,True,True
+M0,41113,경기도 수원시 권선구,경기,99,12,0,0,age_restriction,True,False
+M0,41113,경기도 수원시 권선구,경기,114,12,0,0,age_restriction,True,False
+M0,41115,경기도 수원시 팔달구,경기,49,12,20,1,insufficient_complexes,True,False
+M0,41115,경기도 수원시 팔달구,경기,59,12,470,4,eligible,True,True
+M0,41115,경기도 수원시 팔달구,경기,74,12,297,5,eligible,True,True
+M0,41115,경기도 수원시 팔달구,경기,84,12,289,7,eligible,True,True
+M0,41115,경기도 수원시 팔달구,경기,99,12,18,2,insufficient_complexes,True,False
+M0,41115,경기도 수원시 팔달구,경기,114,12,2,1,insufficient_transactions,True,False
+M0,41117,경기도 수원시 영통구,경기,49,12,0,0,age_restriction,True,False
+M0,41117,경기도 수원시 영통구,경기,59,12,91,2,insufficient_complexes,True,False
+M0,41117,경기도 수원시 영통구,경기,74,12,0,0,age_restriction,True,False
+M0,41117,경기도 수원시 영통구,경기,84,12,126,4,eligible,True,True
+M0,41117,경기도 수원시 영통구,경기,99,12,0,0,age_restriction,True,False
+M0,41117,경기도 수원시 영통구,경기,114,12,0,0,age_restriction,True,False
+M0,41131,경기도 성남시 수정구,경기,49,12,0,0,age_restriction,True,False
+M0,41131,경기도 성남시 수정구,경기,59,12,122,5,eligible,True,True
+M0,41131,경기도 성남시 수정구,경기,74,12,68,4,eligible,True,True
+M0,41131,경기도 성남시 수정구,경기,84,12,53,5,eligible,True,True
+M0,41131,경기도 성남시 수정구,경기,99,12,1,1,insufficient_transactions,True,False
+M0,41131,경기도 성남시 수정구,경기,114,12,0,0,age_restriction,True,False
+M0,41133,경기도 성남시 중원구,경기,49,12,1,1,insufficient_transactions,True,False
+M0,41133,경기도 성남시 중원구,경기,59,12,221,9,eligible,True,True
+M0,41133,경기도 성남시 중원구,경기,74,12,76,7,eligible,True,True
+M0,41133,경기도 성남시 중원구,경기,84,12,54,6,eligible,True,True
+M0,41133,경기도 성남시 중원구,경기,99,12,0,0,age_restriction,True,False
+M0,41133,경기도 성남시 중원구,경기,114,12,0,0,age_restriction,True,False
+M0,41135,경기도 성남시 분당구,경기,49,12,0,0,age_restriction,True,False
+M0,41135,경기도 성남시 분당구,경기,59,12,6,1,insufficient_complexes,True,False
+M0,41135,경기도 성남시 분당구,경기,74,12,4,1,insufficient_complexes,True,False
+M0,41135,경기도 성남시 분당구,경기,84,12,150,8,eligible,True,True
+M0,41135,경기도 성남시 분당구,경기,99,12,0,0,age_restriction,True,False
+M0,41135,경기도 성남시 분당구,경기,114,12,14,1,insufficient_complexes,True,False
+M0,41150,경기도 의정부시,경기,49,12,28,4,eligible,True,True
+M0,41150,경기도 의정부시,경기,59,12,501,12,eligible,True,True
+M0,41150,경기도 의정부시,경기,74,12,48,8,eligible,True,True
+M0,41150,경기도 의정부시,경기,84,12,182,16,eligible,True,True
+M0,41150,경기도 의정부시,경기,99,12,10,3,eligible,True,True
+M0,41150,경기도 의정부시,경기,114,12,0,0,age_restriction,True,False
+M0,41171,경기도 안양시 만안구,경기,49,12,52,4,eligible,True,True
+M0,41171,경기도 안양시 만안구,경기,59,12,239,9,eligible,True,True
+M0,41171,경기도 안양시 만안구,경기,74,12,83,5,eligible,True,True
+M0,41171,경기도 안양시 만안구,경기,84,12,71,5,eligible,True,True
+M0,41171,경기도 안양시 만안구,경기,99,12,2,1,insufficient_transactions,True,False
+M0,41171,경기도 안양시 만안구,경기,114,12,0,0,age_restriction,True,False
+M0,41173,경기도 안양시 동안구,경기,49,12,63,5,eligible,True,True
+M0,41173,경기도 안양시 동안구,경기,59,12,351,10,eligible,True,True
+M0,41173,경기도 안양시 동안구,경기,74,12,52,4,eligible,True,True
+M0,41173,경기도 안양시 동안구,경기,84,12,163,10,eligible,True,True
+M0,41173,경기도 안양시 동안구,경기,99,12,5,2,insufficient_complexes,True,False
+M0,41173,경기도 안양시 동안구,경기,114,12,0,0,age_restriction,True,False
+M0,41192,경기도 부천시 원미구,경기,49,12,1,1,insufficient_transactions,True,False
+M0,41192,경기도 부천시 원미구,경기,59,12,4,2,insufficient_complexes,True,False
+M0,41192,경기도 부천시 원미구,경기,74,12,2,2,insufficient_transactions,True,False
+M0,41192,경기도 부천시 원미구,경기,84,12,104,2,insufficient_complexes,True,False
+M0,41192,경기도 부천시 원미구,경기,99,12,0,0,age_restriction,True,False
+M0,41192,경기도 부천시 원미구,경기,114,12,0,0,age_restriction,True,False
+M0,41194,경기도 부천시 소사구,경기,49,12,25,4,eligible,True,True
+M0,41194,경기도 부천시 소사구,경기,59,12,220,10,eligible,True,True
+M0,41194,경기도 부천시 소사구,경기,74,12,29,7,eligible,True,True
+M0,41194,경기도 부천시 소사구,경기,84,12,108,7,eligible,True,True
+M0,41194,경기도 부천시 소사구,경기,99,12,0,0,age_restriction,True,False
+M0,41194,경기도 부천시 소사구,경기,114,12,0,0,age_restriction,True,False
+M0,41196,경기도 부천시 오정구,경기,49,12,11,5,eligible,True,True
+M0,41196,경기도 부천시 오정구,경기,59,12,11,8,eligible,True,True
+M0,41196,경기도 부천시 오정구,경기,74,12,21,7,eligible,True,True
+M0,41196,경기도 부천시 오정구,경기,84,12,5,3,eligible,True,True
+M0,41196,경기도 부천시 오정구,경기,99,12,0,0,age_restriction,True,False
+M0,41196,경기도 부천시 오정구,경기,114,12,0,0,age_restriction,True,False
+M0,41210,경기도 광명시,경기,49,12,38,4,eligible,True,True
+M0,41210,경기도 광명시,경기,59,12,182,9,eligible,True,True
+M0,41210,경기도 광명시,경기,74,12,37,3,eligible,True,True
+M0,41210,경기도 광명시,경기,84,12,74,8,eligible,True,True
+M0,41210,경기도 광명시,경기,99,12,3,1,insufficient_complexes,True,False
+M0,41210,경기도 광명시,경기,114,12,0,0,age_restriction,True,False
+M0,41220,경기도 평택시,경기,49,12,22,1,insufficient_complexes,True,False
+M0,41220,경기도 평택시,경기,59,12,620,18,eligible,True,True
+M0,41220,경기도 평택시,경기,74,12,254,13,eligible,True,True
+M0,41220,경기도 평택시,경기,84,12,822,35,eligible,True,True
+M0,41220,경기도 평택시,경기,99,12,12,2,insufficient_complexes,True,False
+M0,41220,경기도 평택시,경기,114,12,1,1,insufficient_transactions,True,False
+M0,41250,경기도 동두천시,경기,49,12,0,0,age_restriction,True,False
+M0,41250,경기도 동두천시,경기,59,12,23,3,eligible,True,True
+M0,41250,경기도 동두천시,경기,74,12,1,1,insufficient_transactions,True,False
+M0,41250,경기도 동두천시,경기,84,12,20,1,insufficient_complexes,True,False
+M0,41250,경기도 동두천시,경기,99,12,0,0,age_restriction,True,False
+M0,41250,경기도 동두천시,경기,114,12,0,0,age_restriction,True,False
+M0,41271,경기도 안산시 상록구,경기,49,12,1,1,insufficient_transactions,True,False
+M0,41271,경기도 안산시 상록구,경기,59,12,5,2,insufficient_complexes,True,False
+M0,41271,경기도 안산시 상록구,경기,74,12,6,3,eligible,True,True
+M0,41271,경기도 안산시 상록구,경기,84,12,26,2,insufficient_complexes,True,False
+M0,41271,경기도 안산시 상록구,경기,99,12,1,1,insufficient_transactions,True,False
+M0,41271,경기도 안산시 상록구,경기,114,12,0,0,age_restriction,True,False
+M0,41273,경기도 안산시 단원구,경기,49,12,72,3,eligible,True,True
+M0,41273,경기도 안산시 단원구,경기,59,12,174,8,eligible,True,True
+M0,41273,경기도 안산시 단원구,경기,74,12,26,4,eligible,True,True
+M0,41273,경기도 안산시 단원구,경기,84,12,37,6,eligible,True,True
+M0,41273,경기도 안산시 단원구,경기,99,12,1,1,insufficient_transactions,True,False
+M0,41273,경기도 안산시 단원구,경기,114,12,0,0,age_restriction,True,False
+M0,41281,경기도 고양시 덕양구,경기,49,12,16,1,insufficient_complexes,True,False
+M0,41281,경기도 고양시 덕양구,경기,59,12,176,9,eligible,True,True
+M0,41281,경기도 고양시 덕양구,경기,74,12,7,2,insufficient_complexes,True,False
+M0,41281,경기도 고양시 덕양구,경기,84,12,296,14,eligible,True,True
+M0,41281,경기도 고양시 덕양구,경기,99,12,6,2,insufficient_complexes,True,False
+M0,41281,경기도 고양시 덕양구,경기,114,12,0,0,age_restriction,True,False
+M0,41285,경기도 고양시 일산동구,경기,49,12,0,0,age_restriction,True,False
+M0,41285,경기도 고양시 일산동구,경기,59,12,8,1,insufficient_complexes,True,False
+M0,41285,경기도 고양시 일산동구,경기,74,12,4,2,insufficient_complexes,True,False
+M0,41285,경기도 고양시 일산동구,경기,84,12,61,3,eligible,True,True
+M0,41285,경기도 고양시 일산동구,경기,99,12,0,0,age_restriction,True,False
+M0,41285,경기도 고양시 일산동구,경기,114,12,0,0,age_restriction,True,False
+M0,41287,경기도 고양시 일산서구,경기,49,12,0,0,age_restriction,True,False
+M0,41287,경기도 고양시 일산서구,경기,59,12,0,0,age_restriction,True,False
+M0,41287,경기도 고양시 일산서구,경기,74,12,19,2,insufficient_complexes,True,False
+M0,41287,경기도 고양시 일산서구,경기,84,12,16,2,insufficient_complexes,True,False
+M0,41287,경기도 고양시 일산서구,경기,99,12,0,0,age_restriction,True,False
+M0,41287,경기도 고양시 일산서구,경기,114,12,0,0,age_restriction,True,False
+M0,41290,경기도 과천시,경기,49,12,1,1,insufficient_transactions,True,False
+M0,41290,경기도 과천시,경기,59,12,36,3,eligible,True,True
+M0,41290,경기도 과천시,경기,74,12,7,2,insufficient_complexes,True,False
+M0,41290,경기도 과천시,경기,84,12,51,6,eligible,True,True
+M0,41290,경기도 과천시,경기,99,12,13,5,eligible,True,True
+M0,41290,경기도 과천시,경기,114,12,1,1,insufficient_transactions,True,False
+M0,41310,경기도 구리시,경기,49,12,0,0,age_restriction,True,False
+M0,41310,경기도 구리시,경기,59,12,89,6,eligible,True,True
+M0,41310,경기도 구리시,경기,74,12,19,3,eligible,True,True
+M0,41310,경기도 구리시,경기,84,12,57,6,eligible,True,True
+M0,41310,경기도 구리시,경기,99,12,0,0,age_restriction,True,False
+M0,41310,경기도 구리시,경기,114,12,0,0,age_restriction,True,False
+M0,41360,경기도 남양주시,경기,49,12,21,3,eligible,True,True
+M0,41360,경기도 남양주시,경기,59,12,407,16,eligible,True,True
+M0,41360,경기도 남양주시,경기,74,12,92,5,eligible,True,True
+M0,41360,경기도 남양주시,경기,84,12,310,13,eligible,True,True
+M0,41360,경기도 남양주시,경기,99,12,35,2,insufficient_complexes,True,False
+M0,41360,경기도 남양주시,경기,114,12,20,1,insufficient_complexes,True,False
+M0,41370,경기도 오산시,경기,49,12,10,1,insufficient_complexes,True,False
+M0,41370,경기도 오산시,경기,59,12,166,7,eligible,True,True
+M0,41370,경기도 오산시,경기,74,12,42,7,eligible,True,True
+M0,41370,경기도 오산시,경기,84,12,187,16,eligible,True,True
+M0,41370,경기도 오산시,경기,99,12,11,1,insufficient_complexes,True,False
+M0,41370,경기도 오산시,경기,114,12,1,1,insufficient_transactions,True,False
+M0,41390,경기도 시흥시,경기,49,12,4,2,insufficient_complexes,True,False
+M0,41390,경기도 시흥시,경기,59,12,290,14,eligible,True,True
+M0,41390,경기도 시흥시,경기,74,12,16,4,eligible,True,True
+M0,41390,경기도 시흥시,경기,84,12,320,21,eligible,True,True
+M0,41390,경기도 시흥시,경기,99,12,0,0,age_restriction,True,False
+M0,41390,경기도 시흥시,경기,114,12,4,2,insufficient_complexes,True,False
+M0,41410,경기도 군포시,경기,49,12,0,0,age_restriction,True,False
+M0,41410,경기도 군포시,경기,59,12,8,1,insufficient_complexes,True,False
+M0,41410,경기도 군포시,경기,74,12,38,2,insufficient_complexes,True,False
+M0,41410,경기도 군포시,경기,84,12,39,1,insufficient_complexes,True,False
+M0,41410,경기도 군포시,경기,99,12,0,0,age_restriction,True,False
+M0,41410,경기도 군포시,경기,114,12,0,0,age_restriction,True,False
+M0,41430,경기도 의왕시,경기,49,12,0,0,age_restriction,True,False
+M0,41430,경기도 의왕시,경기,59,12,46,7,eligible,True,True
+M0,41430,경기도 의왕시,경기,74,12,3,2,insufficient_complexes,True,False
+M0,41430,경기도 의왕시,경기,84,12,45,3,eligible,True,True
+M0,41430,경기도 의왕시,경기,99,12,0,0,age_restriction,True,False
+M0,41430,경기도 의왕시,경기,114,12,3,1,insufficient_complexes,True,False
+M0,41450,경기도 하남시,경기,49,12,0,0,age_restriction,True,False
+M0,41450,경기도 하남시,경기,59,12,72,6,eligible,True,True
+M0,41450,경기도 하남시,경기,74,12,14,6,eligible,True,True
+M0,41450,경기도 하남시,경기,84,12,66,9,eligible,True,True
+M0,41450,경기도 하남시,경기,99,12,33,4,eligible,True,True
+M0,41450,경기도 하남시,경기,114,12,9,2,insufficient_complexes,True,False
+M0,41461,경기도 용인시 처인구,경기,49,12,0,0,age_restriction,True,False
+M0,41461,경기도 용인시 처인구,경기,59,12,232,9,eligible,True,True
+M0,41461,경기도 용인시 처인구,경기,74,12,33,6,eligible,True,True
+M0,41461,경기도 용인시 처인구,경기,84,12,124,13,eligible,True,True
+M0,41461,경기도 용인시 처인구,경기,99,12,0,0,age_restriction,True,False
+M0,41461,경기도 용인시 처인구,경기,114,12,0,0,age_restriction,True,False
+M0,41463,경기도 용인시 기흥구,경기,49,12,0,0,age_restriction,True,False
+M0,41463,경기도 용인시 기흥구,경기,59,12,84,3,eligible,True,True
+M0,41463,경기도 용인시 기흥구,경기,74,12,23,2,insufficient_complexes,True,False
+M0,41463,경기도 용인시 기흥구,경기,84,12,93,6,eligible,True,True
+M0,41463,경기도 용인시 기흥구,경기,99,12,0,0,age_restriction,True,False
+M0,41463,경기도 용인시 기흥구,경기,114,12,0,0,age_restriction,True,False
+M0,41465,경기도 용인시 수지구,경기,49,12,9,2,insufficient_complexes,True,False
+M0,41465,경기도 용인시 수지구,경기,59,12,14,1,insufficient_complexes,True,False
+M0,41465,경기도 용인시 수지구,경기,74,12,19,2,insufficient_complexes,True,False
+M0,41465,경기도 용인시 수지구,경기,84,12,83,7,eligible,True,True
+M0,41465,경기도 용인시 수지구,경기,99,12,0,0,age_restriction,True,False
+M0,41465,경기도 용인시 수지구,경기,114,12,0,0,age_restriction,True,False
+M0,41480,경기도 파주시,경기,49,12,0,0,age_restriction,True,False
+M0,41480,경기도 파주시,경기,59,12,388,18,eligible,True,True
+M0,41480,경기도 파주시,경기,74,12,24,6,eligible,True,True
+M0,41480,경기도 파주시,경기,84,12,434,27,eligible,True,True
+M0,41480,경기도 파주시,경기,99,12,7,1,insufficient_complexes,True,False
+M0,41480,경기도 파주시,경기,114,12,15,4,eligible,True,True
+M0,41500,경기도 이천시,경기,49,12,0,0,age_restriction,True,False
+M0,41500,경기도 이천시,경기,59,12,24,5,eligible,True,True
+M0,41500,경기도 이천시,경기,74,12,13,3,eligible,True,True
+M0,41500,경기도 이천시,경기,84,12,178,17,eligible,True,True
+M0,41500,경기도 이천시,경기,99,12,0,0,age_restriction,True,False
+M0,41500,경기도 이천시,경기,114,12,0,0,age_restriction,True,False
+M0,41550,경기도 안성시,경기,49,12,0,0,age_restriction,True,False
+M0,41550,경기도 안성시,경기,59,12,83,5,eligible,True,True
+M0,41550,경기도 안성시,경기,74,12,46,6,eligible,True,True
+M0,41550,경기도 안성시,경기,84,12,75,10,eligible,True,True
+M0,41550,경기도 안성시,경기,99,12,0,0,area_restriction,True,False
+M0,41550,경기도 안성시,경기,114,12,0,0,age_restriction,True,False
+M0,41570,경기도 김포시,경기,49,12,0,0,age_restriction,True,False
+M0,41570,경기도 김포시,경기,59,12,91,11,eligible,True,True
+M0,41570,경기도 김포시,경기,74,12,14,6,eligible,True,True
+M0,41570,경기도 김포시,경기,84,12,89,13,eligible,True,True
+M0,41570,경기도 김포시,경기,99,12,9,3,eligible,True,True
+M0,41570,경기도 김포시,경기,114,12,0,0,age_restriction,True,False
+M0,41591,경기도 화성시 만세구,경기,49,0,0,0,source_unavailable,False,False
+M0,41591,경기도 화성시 만세구,경기,59,0,0,0,source_unavailable,False,False
+M0,41591,경기도 화성시 만세구,경기,74,0,0,0,source_unavailable,False,False
+M0,41591,경기도 화성시 만세구,경기,84,0,0,0,source_unavailable,False,False
+M0,41591,경기도 화성시 만세구,경기,99,0,0,0,source_unavailable,False,False
+M0,41591,경기도 화성시 만세구,경기,114,0,0,0,source_unavailable,False,False
+M0,41593,경기도 화성시 효행구,경기,49,12,0,0,age_restriction,True,False
+M0,41593,경기도 화성시 효행구,경기,59,12,228,8,eligible,True,True
+M0,41593,경기도 화성시 효행구,경기,74,12,86,6,eligible,True,True
+M0,41593,경기도 화성시 효행구,경기,84,12,323,13,eligible,True,True
+M0,41593,경기도 화성시 효행구,경기,99,12,44,1,insufficient_complexes,True,False
+M0,41593,경기도 화성시 효행구,경기,114,12,0,0,age_restriction,True,False
+M0,41595,경기도 화성시 병점구,경기,49,12,0,0,age_restriction,True,False
+M0,41595,경기도 화성시 병점구,경기,59,12,183,7,eligible,True,True
+M0,41595,경기도 화성시 병점구,경기,74,12,37,1,insufficient_complexes,True,False
+M0,41595,경기도 화성시 병점구,경기,84,12,474,9,eligible,True,True
+M0,41595,경기도 화성시 병점구,경기,99,12,0,0,age_restriction,True,False
+M0,41595,경기도 화성시 병점구,경기,114,12,2,2,insufficient_transactions,True,False
+M0,41597,경기도 화성시 동탄구,경기,49,12,22,1,insufficient_complexes,True,False
+M0,41597,경기도 화성시 동탄구,경기,59,12,182,3,eligible,True,True
+M0,41597,경기도 화성시 동탄구,경기,74,12,27,3,eligible,True,True
+M0,41597,경기도 화성시 동탄구,경기,84,12,123,8,eligible,True,True
+M0,41597,경기도 화성시 동탄구,경기,99,12,44,3,eligible,True,True
+M0,41597,경기도 화성시 동탄구,경기,114,12,0,0,age_restriction,True,False
+M0,41610,경기도 광주시,경기,49,0,0,0,source_unavailable,False,False
+M0,41610,경기도 광주시,경기,59,0,0,0,source_unavailable,False,False
+M0,41610,경기도 광주시,경기,74,0,0,0,source_unavailable,False,False
+M0,41610,경기도 광주시,경기,84,0,0,0,source_unavailable,False,False
+M0,41610,경기도 광주시,경기,99,0,0,0,source_unavailable,False,False
+M0,41610,경기도 광주시,경기,114,0,0,0,source_unavailable,False,False
+M0,41630,경기도 양주시,경기,49,12,0,0,age_restriction,True,False
+M0,41630,경기도 양주시,경기,59,12,220,7,eligible,True,True
+M0,41630,경기도 양주시,경기,74,12,96,12,eligible,True,True
+M0,41630,경기도 양주시,경기,84,12,531,27,eligible,True,True
+M0,41630,경기도 양주시,경기,99,12,10,2,insufficient_complexes,True,False
+M0,41630,경기도 양주시,경기,114,12,0,0,age_restriction,True,False
+M0,41650,경기도 포천시,경기,49,0,0,0,source_unavailable,False,False
+M0,41650,경기도 포천시,경기,59,0,0,0,source_unavailable,False,False
+M0,41650,경기도 포천시,경기,74,0,0,0,source_unavailable,False,False
+M0,41650,경기도 포천시,경기,84,0,0,0,source_unavailable,False,False
+M0,41650,경기도 포천시,경기,99,0,0,0,source_unavailable,False,False
+M0,41650,경기도 포천시,경기,114,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,49,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,59,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,74,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,84,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,99,0,0,0,source_unavailable,False,False
+M0,41670,경기도 여주시,경기,114,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,49,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,59,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,74,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,84,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,99,0,0,0,source_unavailable,False,False
+M0,41800,경기도 연천군,경기,114,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,49,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,59,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,74,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,84,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,99,0,0,0,source_unavailable,False,False
+M0,41820,경기도 가평군,경기,114,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,49,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,59,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,74,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,84,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,99,0,0,0,source_unavailable,False,False
+M0,41830,경기도 양평군,경기,114,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43111,충청북도 청주시 상당구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43112,충청북도 청주시 서원구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43113,충청북도 청주시 흥덕구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43114,충청북도 청주시 청원구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43130,충청북도 충주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43150,충청북도 제천시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43720,충청북도 보은군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43730,충청북도 옥천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43740,충청북도 영동군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43745,충청북도 증평군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43750,충청북도 진천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43760,충청북도 괴산군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43770,충청북도 음성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,43800,충청북도 단양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44131,충청남도 천안시 동남구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44133,충청남도 천안시 서북구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44150,충청남도 공주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44180,충청남도 보령시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44200,충청남도 아산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44210,충청남도 서산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44230,충청남도 논산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44250,충청남도 계룡시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44270,충청남도 당진시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44710,충청남도 금산군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44760,충청남도 부여군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44770,충청남도 서천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44790,충청남도 청양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44800,충청남도 홍성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44810,충청남도 예산군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,44825,충청남도 태안군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47111,경상북도 포항시 남구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47113,경상북도 포항시 북구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47130,경상북도 경주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47150,경상북도 김천시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47170,경상북도 안동시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47190,경상북도 구미시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47210,경상북도 영주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47230,경상북도 영천시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47250,경상북도 상주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47280,경상북도 문경시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47290,경상북도 경산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47730,경상북도 의성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47750,경상북도 청송군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47760,경상북도 영양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47770,경상북도 영덕군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47820,경상북도 청도군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47830,경상북도 고령군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47840,경상북도 성주군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47850,경상북도 칠곡군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47900,경상북도 예천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47920,경상북도 봉화군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47930,경상북도 울진군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,47940,경상북도 울릉군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48121,경상남도 창원시 의창구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48123,경상남도 창원시 성산구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48125,경상남도 창원시 마산합포구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48127,경상남도 창원시 마산회원구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48129,경상남도 창원시 진해구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48170,경상남도 진주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48220,경상남도 통영시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48240,경상남도 사천시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48245,경상남도 사천남양출장,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48250,경상남도 김해시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48270,경상남도 밀양시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48310,경상남도 거제시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48330,경상남도 양산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48720,경상남도 의령군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48730,경상남도 함안군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48740,경상남도 창녕군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48820,경상남도 고성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48840,경상남도 남해군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48850,경상남도 하동군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48860,경상남도 산청군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48870,경상남도 함양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48880,경상남도 거창군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,48890,경상남도 합천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,50110,제주특별자치도 제주시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,50130,제주특별자치도 서귀포시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51105,동해출장소,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51110,강원특별자치도 춘천시,비광역권,49,12,0,0,age_restriction,True,False
+M0,51110,강원특별자치도 춘천시,비광역권,59,12,59,6,eligible,True,True
+M0,51110,강원특별자치도 춘천시,비광역권,74,12,42,5,eligible,True,True
+M0,51110,강원특별자치도 춘천시,비광역권,84,12,218,10,eligible,True,True
+M0,51110,강원특별자치도 춘천시,비광역권,99,12,2,1,insufficient_transactions,True,False
+M0,51110,강원특별자치도 춘천시,비광역권,114,12,0,0,age_restriction,True,False
+M0,51130,강원특별자치도 원주시,비광역권,49,12,0,0,age_restriction,True,False
+M0,51130,강원특별자치도 원주시,비광역권,59,12,176,7,eligible,True,True
+M0,51130,강원특별자치도 원주시,비광역권,74,12,3,2,insufficient_complexes,True,False
+M0,51130,강원특별자치도 원주시,비광역권,84,12,292,15,eligible,True,True
+M0,51130,강원특별자치도 원주시,비광역권,99,12,3,1,insufficient_complexes,True,False
+M0,51130,강원특별자치도 원주시,비광역권,114,12,14,1,insufficient_complexes,True,False
+M0,51150,강원특별자치도 강릉시,비광역권,49,12,23,2,insufficient_complexes,True,False
+M0,51150,강원특별자치도 강릉시,비광역권,59,12,59,6,eligible,True,True
+M0,51150,강원특별자치도 강릉시,비광역권,74,12,23,5,eligible,True,True
+M0,51150,강원특별자치도 강릉시,비광역권,84,12,86,11,eligible,True,True
+M0,51150,강원특별자치도 강릉시,비광역권,99,12,16,1,insufficient_complexes,True,False
+M0,51150,강원특별자치도 강릉시,비광역권,114,12,1,1,insufficient_transactions,True,False
+M0,51170,강원특별자치도 동해시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51170,강원특별자치도 동해시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51170,강원특별자치도 동해시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51170,강원특별자치도 동해시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51170,강원특별자치도 동해시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51170,강원특별자치도 동해시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51190,강원특별자치도 태백시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51210,강원특별자치도 속초시,비광역권,49,12,0,0,age_restriction,True,False
+M0,51210,강원특별자치도 속초시,비광역권,59,12,3,2,insufficient_complexes,True,False
+M0,51210,강원특별자치도 속초시,비광역권,74,12,12,2,insufficient_complexes,True,False
+M0,51210,강원특별자치도 속초시,비광역권,84,12,73,11,eligible,True,True
+M0,51210,강원특별자치도 속초시,비광역권,99,12,0,0,age_restriction,True,False
+M0,51210,강원특별자치도 속초시,비광역권,114,12,0,0,age_restriction,True,False
+M0,51230,강원특별자치도 삼척시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51230,강원특별자치도 삼척시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51230,강원특별자치도 삼척시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51230,강원특별자치도 삼척시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51230,강원특별자치도 삼척시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51230,강원특별자치도 삼척시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51720,강원특별자치도 홍천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51730,강원특별자치도 횡성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51750,강원특별자치도 영월군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51760,강원특별자치도 평창군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51770,강원특별자치도 정선군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51780,강원특별자치도 철원군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51790,강원특별자치도 화천군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51800,강원특별자치도 양구군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51810,강원특별자치도 인제군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51820,강원특별자치도 고성군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,51830,강원특별자치도 양양군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52111,전북특별자치도 전주시 완산구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52113,전북특별자치도 전주시 덕진구,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52130,전북특별자치도 군산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52140,전북특별자치도 익산시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52180,전북특별자치도 정읍시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52190,전북특별자치도 남원시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52210,전북특별자치도 김제시,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52710,전북특별자치도 완주군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52720,전북특별자치도 진안군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52730,전북특별자치도 무주군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52740,전북특별자치도 장수군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52750,전북특별자치도 임실군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52770,전북특별자치도 순창군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52790,전북특별자치도 고창군,비광역권,114,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,49,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,59,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,74,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,84,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,99,0,0,0,source_unavailable,False,False
+M0,52800,전북특별자치도 부안군,비광역권,114,0,0,0,source_unavailable,False,False

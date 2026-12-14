@@ -197,6 +197,21 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       });
       checkBinding(sameSession(session, reply)); return reply;
     },
+    async adoptSalePriceBenchmark(
+      session: Session,
+      rowId: string,
+      expected: { resolved_price_krw: number; benchmark_level?: string | null; source_edition?: string | null },
+    ) {
+      const reply = await request(sessionSchema, sessionPath(session) + '/sale-price-benchmarks/adopt', undefined, 'POST', {
+        operation_id: crypto.randomUUID(),
+        revision: session.view.revision,
+        row_id: rowId,
+        expected_price_krw: expected.resolved_price_krw,
+        expected_benchmark_level: expected.benchmark_level ?? null,
+        expected_source_edition: expected.source_edition ?? null,
+      });
+      checkBinding(sameSession(session, reply)); return reply;
+    },
     async evaluatePolicy(session: Session, baseline: RiskBaseline, profileId: string, version: number,
       conditions: PolicyCondition[], signal?: AbortSignal) {
       checkBinding(matchesRiskBaseline(baseline, session));

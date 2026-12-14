@@ -406,12 +406,14 @@ class Session:
         # 공유 분양가 기준가 메타데이터는 서버만 소유한다. 클라이언트가 보낸 키는 버리고
         # 단일 공유 수명주기 함수로 생존·무효화·자동 채움·총 분양수입 출처를 일괄 정리한다.
         from services.market_intelligence.sale_price_benchmark import (
-            populate_sale_price_benchmarks, surviving_sale_price_benchmarks, sync_general_sale_evidence,
+            populate_sale_price_benchmarks, surviving_sale_price_benchmarks,
+            surviving_sale_price_references, sync_general_sale_evidence,
         )
         replacement.pop('sale_price_benchmarks', None)
         previous_sale_bench = self.request.get('sale_price_benchmarks')
         kept_sale_rows, invalidated_area_rows, auto_target_ids = surviving_sale_price_benchmarks(
             self.request, replacement)
+        kept_sale_refs = surviving_sale_price_references(self.request, replacement) if trusted_benchmarks is None else {}
         if trusted_benchmarks:
             kept_sale_rows.update(deepcopy(trusted_benchmarks['rows']))
             auto_target_ids -= set(trusted_benchmarks['rows'])
@@ -419,12 +421,16 @@ class Session:
         # Explicit P32 adoption owns the row, not the automatic benchmark.
         for rid in kept:
             kept_sale_rows.pop(rid, None)
-        if kept_sale_rows:
+            kept_sale_refs.pop(rid, None)
+        if kept_sale_rows or kept_sale_refs:
             meta_src = trusted_benchmarks if trusted_benchmarks else previous_sale_bench
-            replacement['sale_price_benchmarks'] = {
-                **{k: v for k, v in (meta_src or {}).items() if k != 'rows'},
+            meta = {
+                **{k: v for k, v in (meta_src or {}).items() if k not in ('rows', 'references')},
                 'rows': kept_sale_rows,
             }
+            if kept_sale_refs:
+                meta['references'] = kept_sale_refs
+            replacement['sale_price_benchmarks'] = meta
         for row in replacement['scenario'].get('price_rows') or []:
             if isinstance(row, dict) and row.get('row_id') in invalidated_area_rows:
                 row['price_krw'] = None
@@ -609,7 +615,7 @@ class Session:
         verified_rows = {row_id: record for row_id, record in claimed_prices.items()
                          if price_reasons.get(row_id) is None and row_id in price_reasons}
         from services.market_intelligence.sale_price_benchmark import (
-            BENCHMARK_VERSION, extract_project_region, product_private_m2,
+            BENCHMARK_VERSION, TRANSACTION_SOURCE_CLASSIFICATIONS, extract_project_region, product_private_m2,
         )
         restored_benchmarks = {}
         for row_id, record in claimed_benchmarks.items():
@@ -657,7 +663,7 @@ class Session:
             dict(benchmark_version=BENCHMARK_VERSION, site_id=candidate['plan']['site_id'],
                  scenario_id=candidate['scenario']['scenario_id'], region=extract_project_region(self.response),
                  source_edition=next((r.get('source_edition') for r in restored_benchmarks.values()
-                                      if r.get('source_classification') == 'comparable_new_apartment_transactions'), None),
+                                      if r.get('source_classification') in TRANSACTION_SOURCE_CLASSIFICATIONS), None),
                  rows=restored_benchmarks)
             if restored_benchmarks else None
         )

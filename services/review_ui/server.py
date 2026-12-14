@@ -46,7 +46,7 @@ P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
-SALE_PRICE_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sale-price-benchmarks/(refresh)')
+SALE_PRICE_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sale-price-benchmarks/(refresh|adopt)')
 REDEVELOPMENT_SIMULATION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/redevelopment/contribution-simulation')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -410,16 +410,20 @@ class Handler(ApiHandler):
             required = {'baseline', 'operation_id'}
             if action == 'run':
                 required |= {'variable', 'values', 'goal'}
-            # Only a run may name its sale-price target row (#299); it stays optional.
-            optional = {'row_id'} if action == 'run' else set()
+            # Only a run may name its sale-price target row (#299) or Risk-only expanded references.
+            optional = {'row_id', 'use_expanded_sale_references'} if action == 'run' else set()
             if (not required <= set(body) <= required | optional or not isinstance(body['baseline'], dict)
-                    or body['baseline'].get('session_id') != session_id):
+                    or body['baseline'].get('session_id') != session_id
+                    or ('use_expanded_sale_references' in body and type(body['use_expanded_sale_references']) is not bool)):
                 raise SessionError('invalid_risk_request')
             store = self.store()
             baseline, operation_id = body['baseline'], body['operation_id']
             if action == 'run':
-                group = store.run_risk(baseline, operation_id, body['variable'], body['values'], goal=body['goal'],
-                                       row_id=body.get('row_id'))
+                group = store.run_risk(
+                    baseline, operation_id, body['variable'], body['values'], goal=body['goal'],
+                    row_id=body.get('row_id'),
+                    use_expanded_sale_references=bool(body.get('use_expanded_sale_references', False)),
+                )
             else:
                 group = store.get_risk(baseline, operation_id)
             self.respond(200, group)
@@ -441,11 +445,14 @@ class Handler(ApiHandler):
                 raise SessionError('invalid_query')
             body = self.read_body()
             required = {'baseline', 'operation_id'}
+            optional = set()
             if action == 'run':
                 required |= {'sale_price_pcts', 'construction_cost_pcts'}
-            if (not isinstance(body, dict) or set(body) != required
+                optional = {'use_expanded_sale_references'}
+            if (not isinstance(body, dict) or not required <= set(body) <= required | optional
                     or not isinstance(body['baseline'], dict)
-                    or body['baseline'].get('session_id') != session_id):
+                    or body['baseline'].get('session_id') != session_id
+                    or ('use_expanded_sale_references' in body and type(body['use_expanded_sale_references']) is not bool)):
                 raise SessionError('invalid_risk_request')
             store = self.store()
             baseline, operation_id = body['baseline'], body['operation_id']
@@ -453,6 +460,7 @@ class Handler(ApiHandler):
                 grid = store.run_risk_grid(
                     baseline, operation_id,
                     body['sale_price_pcts'], body['construction_cost_pcts'],
+                    use_expanded_sale_references=bool(body.get('use_expanded_sale_references', False)),
                 )
             else:
                 grid = store.get_risk_grid(baseline, operation_id)

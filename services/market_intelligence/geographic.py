@@ -232,9 +232,22 @@ def complex_metadata(db, edition, pnus):
     return candidate_index(candidates), meta
 
 
-def area_band(area):
-    """Fixed half-open 5 m² bands; no nominal housing-type inference."""
-    return int(Decimal(str(area)) // 5) * 5
+def area_band(area, width=5):
+    """Fixed half-open area bands (default 5 m²); no nominal housing-type inference."""
+    return int(Decimal(str(area)) // width) * width
+
+
+def _cohort_summary(items):
+    complexes = len({r['transaction_complex_id'] for r in items if r['transaction_complex_id']})
+    sufficient = len(items) >= 3
+    return dict(state='reference_only' if sufficient else 'insufficient_data',
+                transaction_count=len(items), complex_count=complexes,
+                sparse_complexes=complexes < MIN_COMPLEXES,
+                build_year_range=[min(r['build_year'] for r in items),
+                                  max(r['build_year'] for r in items)] if items else None,
+                price_krw=distribution([Decimal(r['price_krw']) for r in items]) if sufficient else None,
+                krw_per_exclusive_m2=distribution([r['price_per_m2'] for r in items]) if sufficient else None,
+                example_observation_ids=[r['id'] for r in items[:5]])
 
 
 def area_price_breakdown(rows):
@@ -251,27 +264,15 @@ def area_price_breakdown(rows):
         elif age >= 21:
             groups[band]['old'].append(row)
 
-    def cohort(items):
-        complexes = len({r['transaction_complex_id'] for r in items if r['transaction_complex_id']})
-        sufficient = len(items) >= 3
-        return dict(state='reference_only' if sufficient else 'insufficient_data',
-                    transaction_count=len(items), complex_count=complexes,
-                    sparse_complexes=complexes < MIN_COMPLEXES,
-                    build_year_range=[min(r['build_year'] for r in items),
-                                      max(r['build_year'] for r in items)] if items else None,
-                    price_krw=distribution([Decimal(r['price_krw']) for r in items]) if sufficient else None,
-                    krw_per_exclusive_m2=distribution([r['price_per_m2'] for r in items]) if sufficient else None,
-                    example_observation_ids=[r['id'] for r in items[:5]])
-
     output = []
     for band, grouped in sorted(groups.items()):
-        old, new = cohort(grouped['old']), cohort(grouped['new'])
+        old, new = _cohort_summary(grouped['old']), _cohort_summary(grouped['new'])
         a, b = old['krw_per_exclusive_m2'], new['krw_per_exclusive_m2']
         delta = b['median'] - a['median'] if a and b else None
         old_price, new_price = old['price_krw'], new['price_krw']
         total_delta = new_price['median'] - old_price['median'] if old_price and new_price else None
         output.append(dict(area_min_m2=band, area_max_exclusive_m2=band + 5,
-                           all_transactions=cohort(grouped['all']), old=old, new=new,
+                           all_transactions=_cohort_summary(grouped['all']), old=old, new=new,
                            median_difference_krw=total_delta,
                            median_difference_krw_per_m2=delta,
                            median_difference_pct=round(100 * delta / a['median'], 2)
@@ -279,12 +280,62 @@ def area_price_breakdown(rows):
     return output
 
 
+EXPANDED_BENCHMARK_SPECS = ((5, 10), (10, 5), (10, 15))
+
+
+def progressive_benchmark_cohorts(rows):
+    """Aggregate approved expanded fallback cohorts (L2–L4) from the single transaction query."""
+    grouped = {f'{age_max}:{width}': defaultdict(list) for age_max, width in EXPANDED_BENCHMARK_SPECS}
+    for row in rows:
+        age = row['day'].year - row['build_year']
+        if not 0 <= age <= 10:
+            continue
+        for age_max, width in EXPANDED_BENCHMARK_SPECS:
+            if age <= age_max:
+                grouped[f'{age_max}:{width}'][area_band(row['exclusive_m2'], width)].append(row)
+    return {
+        key: {str(band): _cohort_summary(items) for band, items in sorted(bands.items())}
+        for key, bands in grouped.items()
+    }
+
+
+def _verified_project_districts(context, regions, district_names):
+    """Resolve only the selected project's verified administrative district codes (never adjacent districts)."""
+    districts = set()
+    by_name = set(regions or ())
+    if 'region' in context:
+        by_name.add(context['region'])
+    by_name |= {alias for region in list(by_name) if (alias := alternate_address(region))}
+    for code, name in district_names.items():
+        if any(name == r or name.startswith(r + ' ') for r in by_name):
+            districts.add(code)
+    if not districts:
+        for code, name in district_names.items():
+            if any(r.startswith(name + ' ') for r in by_name):
+                districts.add(code)
+    for pnu in context.get('pnus') or ():
+        if isinstance(pnu, str) and len(pnu) >= 5 and pnu[:5] in district_names:
+            districts.add(pnu[:5])
+    districts |= {alias for code in list(districts) if (alias := alternate_district(code)) in district_names}
+    return sorted(districts)
+
+
+def _is_eligible_market_analysis(analysis):
+    stats = analysis.get('summary') or {}
+    return (
+        analysis.get('state') in ('observed', 'partial')
+        and int(stats.get('transaction_count') or 0) >= 3
+        and int(stats.get('complex_count') or 0) >= MIN_COMPLEXES
+    )
+
+
 def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions,
-                         include_area_breakdown=False):
+                         include_area_breakdown=False, prefetched=None, capture_rows=None):
     base = {'state': 'unsupported', 'observations': [], 'complexes': [], 'summary': None, 'period': None,
             'district_months': {}, 'missing_location': None}
     if include_area_breakdown:
         base['area_price_breakdown'] = []
+        base['progressive_cohorts'] = {}
     if 'transactions' not in sources:
         return {**base, 'state': 'unavailable'}
     if filters['property_type'] != 'apartment':
@@ -293,17 +344,29 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
     if radius is not None and (missing or not scope):
         return {**base, 'state': 'outside_or_missing_parcels'}
     edition = sources['transactions']['edition_id']
-    months, last = coverage_for(db, edition, districts)
-    if not last or not months:
-        return base
-    y, m = int(last[:4]), int(last[4:])
-    start_y, start_m = divmod(y * 12 + m - filters['months'], 12)
-    end_y, end_m = divmod(y * 12 + m, 12)
-    start = date(start_y, start_m + 1, 1)
-    end = date(end_y, end_m + 1, 1) - timedelta(days=1)
-    coverage = {d: sum(start.strftime('%Y%m') <= month <= last for month in months[d]) for d in districts}
-    rows = db.execute(TRANSACTIONS, (edition, sorted(months), start, end, filters['area_min'], filters['area_max'],
-                                     DEALS[filters['deal']])).fetchall()
+    if prefetched is not None and prefetched['edition'] == edition and set(districts) <= prefetched['queried_districts']:
+        months = {d: prefetched['months'][d] for d in districts if d in prefetched['months']}
+        last = prefetched['last']
+        if not last or not months:
+            return base
+        start, end = prefetched['start'], prefetched['end']
+        coverage = {d: sum(start.strftime('%Y%m') <= month <= last for month in months[d]) for d in districts}
+        rows = [row for row in prefetched['rows'] if row[6] in months]
+    else:
+        months, last = coverage_for(db, edition, districts)
+        if not last or not months:
+            return base
+        y, m = int(last[:4]), int(last[4:])
+        start_y, start_m = divmod(y * 12 + m - filters['months'], 12)
+        end_y, end_m = divmod(y * 12 + m, 12)
+        start = date(start_y, start_m + 1, 1)
+        end = date(end_y, end_m + 1, 1) - timedelta(days=1)
+        coverage = {d: sum(start.strftime('%Y%m') <= month <= last for month in months[d]) for d in districts}
+        rows = db.execute(TRANSACTIONS, (edition, sorted(months), start, end, filters['area_min'], filters['area_max'],
+                                         DEALS[filters['deal']])).fetchall()
+        if capture_rows is not None:
+            capture_rows.update(edition=edition, queried_districts=set(districts), months=months,
+                                last=last, start=start, end=end, rows=rows)
     # Public copies without a unique contract ID can be indistinguishable.
     # Follow the P32 replay rule and exclude every member of such a group.
     def row_key(row):
@@ -380,7 +443,8 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
                     {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
                      'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
                     for row in selected[(page-1)*TRANSACTION_PAGE_SIZE:page*TRANSACTION_PAGE_SIZE]]
-    return {**base, **({'area_price_breakdown': area_price_breakdown(selected)} if include_area_breakdown else {}),
+    return {**base, **({'area_price_breakdown': area_price_breakdown(selected),
+                        'progressive_cohorts': progressive_benchmark_cohorts(selected)} if include_area_breakdown else {}),
             'state': state, 'partial_coverage': incomplete, 'summary': stats,
             'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
             'district_months': coverage, 'indistinguishable_rows': duplicate_count, 'missing_location': unlocated if radius is not None else None}
@@ -516,8 +580,46 @@ def query(context, filters, pages, *, include_regional=True, include_area_breakd
             scope, args, districts, regions, _ = spatial_scope(
                 db, {'region': context['region']} if 'region' in context else {}, None, {}, district_names)
             missing = context.get('pnus', [])
+        captured = {}
         analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'],
-                                        missing=missing, parcel_regions=parcel_regions, include_area_breakdown=include_area_breakdown)
+                                        missing=missing, parcel_regions=parcel_regions,
+                                        include_area_breakdown=include_area_breakdown, capture_rows=captured)
+        if filters['scope'] == 'district':
+            analysis.update(geographic_basis='district', fallback_used=False,
+                            effective_scope='district', effective_radius_m=None, fallback_reason=None)
+        elif _is_eligible_market_analysis(analysis):
+            analysis.update(geographic_basis='radius', fallback_used=False,
+                            effective_scope='radius', effective_radius_m=filters['radius_m'], fallback_reason=None)
+        elif not filters['include'] and not filters['exclude']:
+            p1_state = analysis.get('state') or 'insufficient_radius_evidence'
+            project_districts = _verified_project_districts(context, regions, district_names)
+            if project_districts:
+                district_filters = {**filters, 'scope': 'district', 'radius_m': None}
+                district_analysis = transaction_analysis(
+                    db, sources, project_districts, '', (), district_filters, pages['page'],
+                    missing=[], parcel_regions={}, include_area_breakdown=include_area_breakdown,
+                    prefetched=captured if captured else None,
+                )
+                if _is_eligible_market_analysis(district_analysis):
+                    analysis = district_analysis
+                    districts = project_districts
+                    analysis.update(geographic_basis='district_fallback', fallback_used=True,
+                                    effective_scope='district', effective_radius_m=None,
+                                    fallback_reason=p1_state)
+                else:
+                    d_state = district_analysis.get('state')
+                    fb_reason = ('district_transactions_unavailable'
+                                 if d_state in ('unsupported', 'unavailable') else 'insufficient_district_evidence')
+                    analysis.update(geographic_basis='unavailable', fallback_used=False,
+                                    effective_scope='radius', effective_radius_m=filters['radius_m'],
+                                    fallback_reason=fb_reason)
+            else:
+                analysis.update(geographic_basis='unavailable', fallback_used=False,
+                                effective_scope='radius', effective_radius_m=filters['radius_m'],
+                                fallback_reason='district_identity_unavailable')
+        else:
+            analysis.update(geographic_basis='radius', fallback_used=False,
+                            effective_scope='radius', effective_radius_m=filters['radius_m'], fallback_reason=None)
         if include_regional:
             supply, occupancy = regional_observations(db, sources, regions, pages)
             if scope and filters['radius_m'] is not None and not missing:

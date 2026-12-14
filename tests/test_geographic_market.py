@@ -216,3 +216,138 @@ def test_floor_units_edit_uses_existing_edit_and_keeps_other_row_provenance():
     assert geo_preview(pipeline.request, 'S60-2F', revision=pipeline.revision)['state'] == 'eligible'
     pipeline.undo(pipeline.revision)
     assert [row['units'] for row in pipeline.request['scenario']['price_rows']] == [None, None, 50]
+
+
+def test_district_fallback_preserves_eligible_1km_and_recovers_insufficient_radius():
+    """Verify P1->P2->P3 district fallback in geographic.query without redundant DB queries or adjacent district bleed."""
+    from datetime import date
+    from unittest.mock import patch
+    from services.market_intelligence import geographic
+
+    class FakeResult:
+        def __init__(self, rows):
+            self._rows = rows
+        def fetchall(self):
+            return list(self._rows)
+        def fetchone(self):
+            return self._rows[0] if self._rows else None
+
+    class FakeDB:
+        def __init__(self, tx_rows, distance_rows, *, has_coverage=True):
+            self.tx_rows = tx_rows
+            self.distance_rows = distance_rows
+            self.has_coverage = has_coverage
+            self.tx_queries = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_a):
+            return False
+
+        def transaction(self):
+            return self
+
+        def execute(self, sql, params=()):
+            if 'SET TRANSACTION' in sql:
+                return FakeResult([])
+            if 'evidence.source_snapshots' in sql:
+                return FakeResult([])
+            if 'evidence.source_records' in sql:
+                if not self.has_coverage:
+                    return FakeResult([])
+                return FakeResult([('11590', '202610'), ('11560', '202610')])
+            if 'FROM market.apartment_transactions' in sql:
+                self.tx_queries += 1
+                allowed = set(params[1])
+                return FakeResult([r for r in self.tx_rows if r[6] in allowed])
+            if 'ST_Distance' in sql:
+                return FakeResult(self.distance_rows)
+            if 'FROM market.apartment_complexes' in sql:
+                return FakeResult([])
+            return FakeResult([])
+
+    def make_tx(idx, apt, dist_code, bonbun, price=900_000_000):
+        raw = {
+            'aptNm': f'단지{idx}', 'sggCd': dist_code, 'umdCd': '10100', 'landCd': '1',
+            'bonbun': f'{bonbun:04d}', 'bubun': '0000', 'dealingGbn': '중개거래',
+        }
+        return (f'{dist_code}:202610:1', idx, apt, date(2026, 10, idx), Decimal('84.5'), price, dist_code, 2022, raw)
+
+    # 3 transactions in 11590 (same district) WITHOUT coordinates + 1 in 11560 (adjacent district)
+    tx_rows = [
+        make_tx(1, '11590-1', '11590', 10),
+        make_tx(2, '11590-2', '11590', 20),
+        make_tx(3, '11590-3', '11590', 30),
+        make_tx(4, '11560-9', '11560', 40),
+    ]
+    sources = {'transactions': {'edition_id': 'ed-tx-1'}}
+    parcel_refs_stub = {}
+
+    # Case 1: 1km radius has only 1 located complex -> P2 same-district fallback activates with ZERO extra tx queries!
+    db_fallback = FakeDB(tx_rows, [('1159010100100100000', 250.0, 'p-ed')])
+    with patch.object(geographic, 'database_mode', return_value=True), \
+         patch.object(geographic, 'connection', return_value=db_fallback), \
+         patch.object(geographic, 'scoped_editions', return_value={}), \
+         patch.object(geographic, 'pinned_sources', return_value=sources), \
+         patch.object(geographic, 'parcel_refs', return_value=parcel_refs_stub), \
+         patch.object(geographic, 'spatial_scope', return_value=('SCOPE', (), ['11560', '11590'], ['서울특별시 동작구'], [])):
+        reply = geographic.query(
+            {'point': [126.94, 37.50]},
+            {'scope': 'primary', 'months': 12, 'radius_m': 1000, 'area_min': '59', 'area_max': '85',
+             'age_min': None, 'age_max': None, 'property_type': 'apartment', 'include': [], 'exclude': [], 'deal': 'brokered'},
+            {'page': 1, 'supply_page': 1, 'occupancy_page': 1},
+            include_regional=False,
+        )
+    assert db_fallback.tx_queries == 1  # Zero redundant DB queries!
+    assert reply['analysis']['geographic_basis'] == 'district_fallback'
+    assert reply['analysis']['fallback_used'] is True
+    assert reply['analysis']['effective_scope'] == 'district'
+    assert reply['analysis']['effective_radius_m'] is None
+    assert reply['districts'] == ['11590']  # Never expands into adjacent 11560!
+    assert reply['analysis']['summary']['transaction_count'] == 3
+    assert reply['analysis']['summary']['complex_count'] == 3
+    assert all(obs['location_basis'] == 'administrative_region' and obs['distance_m'] is None for obs in reply['analysis']['observations'])
+
+    # Case 2: 1km radius already has >=3 tx and >=3 complexes -> P1 preserved unchanged!
+    db_radius = FakeDB(tx_rows, [
+        ('1159010100100100000', 250.0, 'p-ed'),
+        ('1159010100100200000', 450.0, 'p-ed'),
+        ('1159010100100300000', 750.0, 'p-ed'),
+    ])
+    with patch.object(geographic, 'database_mode', return_value=True), \
+         patch.object(geographic, 'connection', return_value=db_radius), \
+         patch.object(geographic, 'scoped_editions', return_value={}), \
+         patch.object(geographic, 'pinned_sources', return_value=sources), \
+         patch.object(geographic, 'parcel_refs', return_value=parcel_refs_stub), \
+         patch.object(geographic, 'spatial_scope', return_value=('SCOPE', (), ['11590'], ['서울특별시 동작구'], [])):
+        reply_p1 = geographic.query(
+            {'point': [126.94, 37.50]},
+            {'scope': 'primary', 'months': 12, 'radius_m': 1000, 'area_min': '59', 'area_max': '85',
+             'age_min': None, 'age_max': None, 'property_type': 'apartment', 'include': [], 'exclude': [], 'deal': 'brokered'},
+            {'page': 1, 'supply_page': 1, 'occupancy_page': 1},
+            include_regional=False,
+        )
+    assert reply_p1['analysis']['geographic_basis'] == 'radius'
+    assert reply_p1['analysis']['fallback_used'] is False
+    assert reply_p1['analysis']['effective_scope'] == 'radius'
+    assert reply_p1['analysis']['effective_radius_m'] == 1000
+
+    # Case 3: Insufficient district evidence (<3 complexes) remains unavailable (P3)
+    db_sparse = FakeDB(tx_rows[:2], [])
+    with patch.object(geographic, 'database_mode', return_value=True), \
+         patch.object(geographic, 'connection', return_value=db_sparse), \
+         patch.object(geographic, 'scoped_editions', return_value={}), \
+         patch.object(geographic, 'pinned_sources', return_value=sources), \
+         patch.object(geographic, 'parcel_refs', return_value=parcel_refs_stub), \
+         patch.object(geographic, 'spatial_scope', return_value=('SCOPE', (), ['11590'], ['서울특별시 동작구'], [])):
+        reply_p3 = geographic.query(
+            {'point': [126.94, 37.50]},
+            {'scope': 'primary', 'months': 12, 'radius_m': 1000, 'area_min': '59', 'area_max': '85',
+             'age_min': None, 'age_max': None, 'property_type': 'apartment', 'include': [], 'exclude': [], 'deal': 'brokered'},
+            {'page': 1, 'supply_page': 1, 'occupancy_page': 1},
+            include_regional=False,
+        )
+    assert reply_p3['analysis']['geographic_basis'] == 'unavailable'
+    assert reply_p3['analysis']['fallback_used'] is False
+    assert reply_p3['analysis']['fallback_reason'] == 'insufficient_district_evidence'

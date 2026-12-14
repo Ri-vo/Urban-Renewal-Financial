@@ -27,7 +27,7 @@ import {
   type BaselinePlan,
 } from './studio-model';
 import { HousingTypesTable } from './HousingTypesTable';
-import { salePriceTypeReference } from '../finance/price-adoption';
+import { salePriceReferences, salePriceTypeReference } from '../finance/price-adoption';
 import { buildScreeningModel } from '../screening/screening-presentation';
 
 const planDetailSchema = z.object({
@@ -1242,7 +1242,8 @@ export function SpatialStudio({
         rental={draft.rental}
         locked={primaryInputsDisabled}
         priceReferenceByType={
-          Array.isArray(request.scenario?.price_rows) && request.scenario.price_rows.length > 0
+          (Array.isArray(request.scenario?.price_rows) && request.scenario.price_rows.length > 0)
+            || salePriceReferences(request).length > 0
             ? Object.fromEntries(
                 draft.products
                   .map(row => row.sourceTypeId || row.id.trim())

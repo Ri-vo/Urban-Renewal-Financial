@@ -222,9 +222,15 @@ export function GeographicMarket({ api, session, location: initialLocation, comp
     } finally { setRunning(false); onBusy(false); }
   }
 
+  const scopeLabel = market
+    ? (market.fallback_used || market.effective_scope === 'district' || data?.filters?.scope === 'district'
+      ? `동일 시군구 실거래${data?.regions.length ? ` (${data.regions.join(' · ')})` : ''}`
+      : `사업지 반경 ${typeof (market.effective_radius_m ?? data?.filters?.radius_m) === 'number'
+        ? `${Number(market.effective_radius_m ?? data?.filters?.radius_m) / 1000}km` : '1km'} 실거래`)
+    : undefined;
   const appliedSummary = data && [
-    data.regions.join(' · ') || '주소 지역 미확인',
-    data.filters && appliedConditions({ ...data.filters, months: undefined }, '행정구역 기준'),
+    scopeLabel || data.regions.join(' · ') || '주소 지역 미확인',
+    data.filters && appliedConditions({ ...data.filters, scope: 'district', radius_m: undefined, months: undefined }, ''),
     (data.filters?.deal ?? appliedQuery.get('deal')) === 'direct' ? '직거래' : '중개거래',
   ].filter(Boolean).join(' · ');
   const appliedMonths = typeof data?.filters?.months === 'number' ? data.filters.months : undefined;
@@ -299,7 +305,12 @@ export function GeographicMarket({ api, session, location: initialLocation, comp
       </div>
       <div id="market-tab-panel" role="tabpanel" aria-labelledby={`market-tab-${tab}`} className="p32-tab-panel">
       {tab === 'trades' && <>
-      <section><h3>아파트 실거래 관측</h3>
+      <section><h3>{scopeLabel || '아파트 실거래 관측'}</h3>
+        {market.fallback_used && (
+          <p className="cv-small" role="status">
+            반경 내 유효 거래가 부족해 동일 시군구({data.regions.join(' · ') || '행정구역'}) 실거래로 대체 조회했습니다.
+          </p>
+        )}
         {market.state !== 'observed' && market.state !== 'partial' && <p className="p32-executed-summary" role="status">{states[market.state] ?? '거래 자료 상태 미확인'}</p>}
         {market.summary && <dl className="p32-value-list">
           <div><dt>거래</dt><dd>{value(market.summary.transaction_count)}건</dd></div>

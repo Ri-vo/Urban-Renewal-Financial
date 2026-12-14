@@ -1,4 +1,5 @@
 import { GroupedNumberInput } from '../finance/GroupedNumberInput';
+import { formatBenchmarkEvidenceDetail, formatCompactSalePrice } from '../finance/price-adoption';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
@@ -191,9 +192,11 @@ export function RiskWorkspace({
   onOpenInput?: (place: string) => void;
   onOpenBaseline?: () => void;
 }) {
+  const [useExpandedSaleReferences, setUseExpandedSaleReferences] = useState(false);
   const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
-  const caps = riskCapabilities(session, { busy, needsRefresh, draftBlocked });
+  const caps = riskCapabilities(session, { busy, needsRefresh, draftBlocked, useExpandedSaleReferences });
   const currentKey = baselineIdentityKey(session, result);
+  const analysisKey = currentKey ? JSON.stringify([currentKey, caps.usingExpandedReferences]) : '';
 
   const [loader] = useState(() => new LatestRequest());
   const [gridRunner] = useState(() => new LatestRequest());
@@ -229,20 +232,29 @@ export function RiskWorkspace({
   const [raw, setRaw] = useState('');
   const [goalMetric, setGoalMetric] = useState<MetricName | ''>('');
   const [goalTarget, setGoalTarget] = useState('');
-  const latestKeyRef = useRef(currentKey);
-  latestKeyRef.current = currentKey;
+  const latestKeyRef = useRef(analysisKey);
+  latestKeyRef.current = analysisKey;
 
   useEffect(() => {
-    // Clear baseline-bound single-axis state, errors, retries, and pending 2D state on baseline change.
-    // Completed 2D grids remain in gridState so the heatmap can surface the stale-result notice.
+    setUseExpandedSaleReferences(false);
+  }, [currentKey]);
+
+  useEffect(() => {
+    // Clear mode-bound single-axis state, errors, retries, and pending 2D state on baseline or reference-mode change.
+    gridRunner.invalidate();
+    runner.invalidate();
+    gridActiveToken.current = null;
+    singleActiveToken.current = null;
+    setGridCalculating(false);
+    setCalculating(false);
     setGroupState(null);
     setAttempt(null);
     setRunError(null);
     setRowId(null);
     setGridAttempt(null);
     setGridError(null);
-    setGridState(prev => (prev && prev.key !== currentKey && prev.grid.state === 'calculating' ? null : prev));
-  }, [currentKey]);
+    setGridState(prev => (prev && prev.key !== analysisKey && prev.grid.state === 'calculating' ? null : prev));
+  }, [analysisKey, gridRunner, runner]);
 
   useEffect(() => {
     // Explicitly release any invalidated in-flight execution locks and calculating flags.
@@ -283,11 +295,11 @@ export function RiskWorkspace({
   }, [currentKey]);
 
   const gridAxes = resolveGridAxes(saleRangePct, costRangePct, stepPct);
-  const activeGridError = gridError?.key === currentKey ? gridError : null;
-  const activeGridAttempt = gridAttempt?.baselineKey === currentKey ? gridAttempt : null;
+  const activeGridError = gridError?.key === analysisKey ? gridError : null;
+  const activeGridAttempt = gridAttempt?.baselineKey === analysisKey ? gridAttempt : null;
   const pendingGrid = Boolean(
     gridState?.grid.state === 'calculating'
-    && gridState.key === currentKey
+    && gridState.key === analysisKey
     && activeGridAttempt
     && !draftBlocked
     && !needsRefresh,
@@ -295,8 +307,8 @@ export function RiskWorkspace({
   const finishedGrid: FinishedRiskGrid | null = gridState?.grid.state === 'finished' ? gridState.grid : null;
   const gridIsStale = Boolean(
     finishedGrid && (
-      !currentKey || gridState?.key !== currentKey || draftBlocked || needsRefresh
-      || (activeGridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable'].includes(activeGridError.code))
+      !analysisKey || gridState?.key !== analysisKey || draftBlocked || needsRefresh
+      || (activeGridError && ['risk_baseline_changed', 'session_not_found', 'binding_mismatch', 'risk_baseline_not_calculable', 'expanded_benchmark_reference_changed'].includes(activeGridError.code))
     ),
   );
   const visibleGrid = gridIsStale ? null : finishedGrid;
@@ -309,7 +321,7 @@ export function RiskWorkspace({
   const gridRetry = Boolean(activeGridError && ['timeout', 'network', 'risk_operation_failed'].includes(activeGridError.code));
 
   function executeGrid(next: GridAttempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun2D || next.baselineKey !== currentKey || gridActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun2D || next.baselineKey !== analysisKey || gridActiveToken.current !== null) return;
     const token = ++gridSeq.current;
     gridActiveToken.current = token;
     setGridAttempt(next);
@@ -343,11 +355,12 @@ export function RiskWorkspace({
   function runDefaultGrid() {
     if (!caps.canRun2D || !baseline || gridCalculating) return;
     executeGrid({
-      baselineKey: currentKey,
+      baselineKey: analysisKey,
       request: {
         operation_id: crypto.randomUUID(),
         sale_price_pcts: gridAxes.salePcts,
         construction_cost_pcts: gridAxes.costPcts,
+        ...(caps.usingExpandedReferences ? { use_expanded_sale_references: true } : {}),
       },
     });
   }
@@ -375,10 +388,12 @@ export function RiskWorkspace({
     : caps.supportedMode === 'sale_only'
       ? 'sale_price'
       : variable;
-  const rowOptions = session ? priceRowOptions(session) : [];
+  const rowOptions = session ? priceRowOptions(session, { useExpandedSaleReferences: caps.usingExpandedReferences }) : [];
   const targetRowId = activeVariable !== 'sale_price' || rowOptions.length < 2 ? null :
     rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
-  const original = session ? baselineRiskValue(session, activeVariable, targetRowId) : null;
+  const original = session
+    ? baselineRiskValue(session, activeVariable, targetRowId, { useExpandedSaleReferences: caps.usingExpandedReferences })
+    : null;
   const serverUnit = session ? riskUnit(session, activeVariable) : 'KRW/unit';
   const { unit } = axisCopy(activeVariable, serverUnit);
   const values = original === null ? null : riskValues(raw, activeVariable, mode, original, serverUnit);
@@ -386,15 +401,16 @@ export function RiskWorkspace({
   const form = values && riskRunRequest.safeParse({
     operation_id: 'preview', variable: activeVariable, values, goal,
     ...(targetRowId === null ? {} : { row_id: targetRowId }),
+    ...(caps.usingExpandedReferences ? { use_expanded_sale_references: true } : {}),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
-  const activeGroup = groupState?.key === currentKey ? groupState.group : null;
-  const activeAttempt = attempt?.baselineKey === currentKey ? attempt : null;
-  const activeRunError = runError?.key === currentKey ? runError : null;
+  const activeGroup = groupState?.key === analysisKey ? groupState.group : null;
+  const activeAttempt = attempt?.baselineKey === analysisKey ? attempt : null;
+  const activeRunError = runError?.key === analysisKey ? runError : null;
   const retry1D = Boolean(activeRunError && ['timeout', 'network', 'risk_operation_failed'].includes(activeRunError.code));
 
   function execute1D(next: Attempt, lookup = false) {
-    if (!session || !baseline || !caps.canRun1D || next.baselineKey !== currentKey || singleActiveToken.current !== null) return;
+    if (!session || !baseline || !caps.canRun1D || next.baselineKey !== analysisKey || singleActiveToken.current !== null) return;
     const token = ++singleSeq.current;
     singleActiveToken.current = token;
     setAttempt(next);
@@ -427,7 +443,7 @@ export function RiskWorkspace({
       )}
       <form onSubmit={event => {
         event.preventDefault();
-        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: currentKey });
+        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: analysisKey });
       }}>
         <fieldset disabled={calculating || !caps.canRun1D}>
           <legend>독립 실행 조건</legend>
@@ -438,7 +454,10 @@ export function RiskWorkspace({
                 setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
               }}>
                 {(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
-                  const hasBase = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
+                  const hasBase = baselineRiskValue(
+                    session, value, value === 'sale_price' ? targetRowId : null,
+                    { useExpandedSaleReferences: caps.usingExpandedReferences },
+                  ) !== null;
                   return <option key={value} value={value} disabled={!hasBase}>
                     {axisCopy(value, riskUnit(session, value)).label}{hasBase ? '' : ' · 기준 입력 미확인'}
                   </option>;
@@ -464,7 +483,7 @@ export function RiskWorkspace({
             </label>
           </div>
           <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
-          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
+          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId, { useExpandedSaleReferences: caps.usingExpandedReferences })}</p>}
           <label>실험 조건 ({modeLabel})
             <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
               aria-describedby={activeVariable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
@@ -499,7 +518,16 @@ export function RiskWorkspace({
           {retry1D ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}
         </button>
       )}
-      {activeGroup?.state === 'finished' && activeAttempt && <SingleAxisResults group={activeGroup} attempt={activeAttempt} />}
+      {activeGroup?.state === 'finished' && activeAttempt && (
+        <>
+          {activeGroup.reference_assumptions && (
+            <p className="muted" role="status">
+              확장 시장 참고 분양가 가정 기반 민감도 분석입니다. Finance 기준 시나리오와 사업수지 결과는 변경되지 않았습니다.
+            </p>
+          )}
+          <SingleAxisResults group={activeGroup} attempt={activeAttempt} />
+        </>
+      )}
     </div>
   ) : null;
 
@@ -557,11 +585,29 @@ export function RiskWorkspace({
           <span className="risk-meta-label">분양가 기준</span>
           <strong>
             {caps.salePrice.available
-              ? `주택형별 가격 기준 (${caps.salePrice.eligibleRows}개 행 · ${caps.salePrice.eligibleUnits.toLocaleString('ko-KR')}세대)`
+              ? `${caps.usingExpandedReferences ? '확장 시장 참고 분양가 포함' : '주택형별 가격 기준'} (${caps.salePrice.eligibleRows}개 행 · ${caps.salePrice.eligibleUnits.toLocaleString('ko-KR')}세대)`
               : '분양가 미입력'}
           </strong>
           {caps.salePrice.unavailableRows > 0 && (
             <small>미확정 가격 행 {caps.salePrice.unavailableRows}건 제외</small>
+          )}
+          {caps.expandedReferences.length > 0 && (
+            <div style={{ marginTop: 4 }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.84em' }}>
+                <input
+                  type="checkbox"
+                  checked={useExpandedSaleReferences}
+                  disabled={gridCalculating || calculating}
+                  onChange={event => setUseExpandedSaleReferences(event.target.checked)}
+                />
+                <span>확장 시장 참고 분양가 적용 (Risk 분석 전용 · Finance 미반영)</span>
+              </label>
+              <small style={{ display: 'block', marginTop: 2 }}>
+                {caps.expandedReferences.map(ref => (
+                  `${ref.type_id ? `${ref.type_id} ` : ''}참고 분양가 ${formatCompactSalePrice(ref.resolved_price_krw)} (${formatBenchmarkEvidenceDetail(ref, { compact: true })})`
+                )).join(' / ')}
+              </small>
+            </div>
           )}
         </div>
         <div className="risk-baseline-item">
@@ -657,7 +703,7 @@ export function RiskWorkspace({
             <span className="risk-run-status">
               {gridRangeChanged
                 ? '분석 범위가 변경되었습니다 · 분석 실행을 눌러 새 범위로 계산하세요.'
-                : `계산 완료 · ${visibleGrid.cells.filter(c => c.state === 'calculated').length}/${visibleGrid.cells.length}개 유효${visibleGrid.elapsed_ms !== null ? ` (${visibleGrid.elapsed_ms}ms)` : ''}`}
+                : `계산 완료 · ${visibleGrid.cells.filter(c => c.state === 'calculated').length}/${visibleGrid.cells.length}개 유효${visibleGrid.elapsed_ms !== null ? ` (${visibleGrid.elapsed_ms}ms)` : ''}${visibleGrid.reference_assumptions ? ' · 확장 시장 참고 분양가 가정 기반 (Finance 미변경)' : ''}`}
             </span>
           )}
         </div>

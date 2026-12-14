@@ -3,13 +3,20 @@ import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
 import { Button } from '../../previews/evidence-and-claims/primitives';
 import { initialPriceRows, priceRowsState, type PriceRowValue } from './price-rows';
-import { salePriceRowProvenance } from './price-adoption';
+import {
+  formatBenchmarkEvidenceDetail,
+  formatCompactSalePrice,
+  salePriceReferenceFor,
+  salePriceRowProvenance,
+  type SalePriceBenchmarkRow,
+} from './price-adoption';
 
-export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks }: {
+export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
   onOpenDevelopment?: () => void;
   onRefreshBenchmarks?: () => Promise<void>;
+  onAdoptBenchmarkReference?: (rowId: string, reference: SalePriceBenchmarkRow) => Promise<void>;
 }) {
   const state = priceRowsState(request);
   const rows = state.kind === 'rows' ? state.rows : [];
@@ -103,6 +110,7 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
         <legend>분양 단가 (원/세대)</legend>
         {rows.map(row => {
           const provenance = salePriceRowProvenance(request, row.row_id, row.price_krw);
+          const expandedRef = row.price_krw === null ? salePriceReferenceFor(request, row.row_id) : null;
           return <label key={row.row_id}>{row.type_id} · {String(row.floor ?? row.row_id)} · {row.units ?? '미확인'}세대
           <span className="cv-badge cv-b-stone" style={{ marginLeft: 6, fontSize: '0.78em' }}>{provenance.label}</span>
           <GroupedNumberInput placeholder="미입력" value={prices[row.row_id] ?? row.price_krw ?? ''}
@@ -124,6 +132,32 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
             }} />}
           {provenance.detail &&
             <small className="cv-input-provenance"> 단가 출처 · {provenance.detail}</small>}
+          {expandedRef && (
+            <small className="cv-input-provenance">
+              {' '}참고 분양가 {formatCompactSalePrice(expandedRef.resolved_price_krw)} · {formatBenchmarkEvidenceDetail(expandedRef)}
+              {onAdoptBenchmarkReference && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="cv-link-button"
+                    disabled={locked || dirty}
+                    onClick={async event => {
+                      event.preventDefault();
+                      try {
+                        setError('');
+                        await onAdoptBenchmarkReference(row.row_id, expandedRef);
+                      } catch (reason) {
+                        setError(reason instanceof Error ? reason.message : '참고 분양가를 채택하지 못했습니다.');
+                      }
+                    }}
+                  >
+                    참고 분양가 채택
+                  </button>
+                </>
+              )}
+            </small>
+          )}
         </label>;
         })}
         <label>일반분양 VAT 기준<select value={vatBasis} onChange={e => setVatBasis(e.target.value)}>

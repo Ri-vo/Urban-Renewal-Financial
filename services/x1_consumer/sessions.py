@@ -206,16 +206,30 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk[session_id][operation_id][1])
 
-    def run_risk(self, baseline, operation_id, variable, values, *, goal=None, row_id=None):
+    def _prepare_risk_analytical_view(self, view, screening_service, *, use_expanded_sale_references):
+        """Fetch one evidence bundle outside self._lock and prepare the Risk-only analytical baseline."""
+        if not use_expanded_sale_references:
+            return view, None
+        from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
+        from .risk import prepare_expanded_reference_baseline
+        bundle = load_evidence_bundle(view['source'], view['request']['plan'])
+        return prepare_expanded_reference_baseline(view, screening_service, bundle=bundle)
+
+    def run_risk(self, baseline, operation_id, variable, values, *, goal=None, row_id=None,
+                 use_expanded_sale_references=False):
         """Run one axis off a current baseline; retries are scoped to that baseline.
 
         ``row_id`` names the sale-price row to vary (#299); omitted, the first row stays the target.
         """
-        from .risk import AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline, run_point, target_row
+        from .risk import (
+            AXES, GOALS, axis, boundary_candidate, point_value, prepare_baseline,
+            run_point, target_row,
+        )
         if (not isinstance(operation_id, str) or not operation_id.strip() or len(operation_id) > 128
                 or not isinstance(variable, str) or variable not in AXES
                 or not isinstance(values, list) or not 0 < len(values) <= self.max_jobs
                 or any(type(value) not in (int, str, type(None), bool) for value in values)
+                or type(use_expanded_sale_references) is not bool
                 or (goal is not None and (not isinstance(goal, dict) or set(goal) != {'metric', 'target'}
                     or not isinstance(goal['metric'], str) or goal['metric'] not in GOALS
                     or type(goal['target']) is not int
@@ -225,9 +239,12 @@ class SessionStore:
             raise SessionError('invalid_risk_request')
         baseline, values, goal = deepcopy((baseline, values, goal))
         try:
-            # Requests without a row keep their previous fingerprint; a named row is part of the operation.
-            fingerprint = digest(dict(variable=variable, values=values, goal=goal,
-                                      **({} if row_id is None else {'row_id': row_id})))
+            # Requests without a row or expanded references keep their previous fingerprint.
+            fingerprint = digest(dict(
+                variable=variable, values=values, goal=goal,
+                **({} if row_id is None else {'row_id': row_id}),
+                **({'use_expanded_sale_references': True} if use_expanded_sale_references else {}),
+            ))
         except (ValueError, TypeError):
             raise SessionError('invalid_risk_request') from None
         with self._lock:
@@ -249,8 +266,25 @@ class SessionStore:
                          state='calculating', points=None, boundary_candidate=None, scope='scenario_only')
             groups[operation_id] = (fingerprint, reply)
 
+        try:
+            active_view, ref_assumptions = self._prepare_risk_analytical_view(
+                view, screening_service, use_expanded_sale_references=use_expanded_sale_references,
+            )
+        except SessionError:
+            with self._lock:
+                groups.pop(operation_id, None)
+            raise
+        except Exception:
+            with self._lock:
+                groups.pop(operation_id, None)
+            raise SessionError('risk_baseline_not_calculable', 409) from None
+        if ref_assumptions is not None:
+            baseline_context = prepare_baseline(active_view)
+            reply = dict(reply, target_row=target_row(active_view['request'], variable, row_id),
+                         reference_assumptions=ref_assumptions)
+
         points, seen = [], {}
-        unit = axis(variable, view['request'])[1]
+        unit = axis(variable, active_view['request'])[1]
         for index, value in enumerate(values):
             try:
                 canonical = point_value(variable, value, unit)
@@ -262,7 +296,7 @@ class SessionStore:
                                    run=None, metrics=None, monthly_deficits=None))
                 continue
             run_id = digest(dict(baseline_run_id=baseline['run_id'], operation_id=operation_id, index=index))
-            point = run_point(view, screening_service, variable, value, run_id,
+            point = run_point(active_view, screening_service, variable, value, run_id,
                               baseline_context=baseline_context, row_id=row_id)
             if canonical is not None:
                 seen[canonical] = point['baseline_value']
@@ -282,7 +316,8 @@ class SessionStore:
                 raise SessionError('risk_operation_not_found', 404)
             return deepcopy(self._risk_grid[session_id][operation_id][1])
 
-    def run_risk_grid(self, baseline, operation_id, sale_price_pcts, construction_cost_pcts, *, deadline_seconds=30.0):
+    def run_risk_grid(self, baseline, operation_id, sale_price_pcts, construction_cost_pcts, *,
+                      deadline_seconds=30.0, use_expanded_sale_references=False):
         """Run a bounded 2D sensitivity grid (sale price % x construction cost %) off a current baseline.
 
         ``deadline_seconds`` is a cooperative batch deadline checked before starting each cell;
@@ -298,7 +333,8 @@ class SessionStore:
                 or not isinstance(sale_price_pcts, list) or not isinstance(construction_cost_pcts, list)
                 or not 0 < len(sale_price_pcts) <= GRID_MAX_AXIS_POINTS
                 or not 0 < len(construction_cost_pcts) <= GRID_MAX_AXIS_POINTS
-                or len(sale_price_pcts) * len(construction_cost_pcts) > min(GRID_MAX_CELLS, self.max_jobs)):
+                or len(sale_price_pcts) * len(construction_cost_pcts) > min(GRID_MAX_CELLS, self.max_jobs)
+                or type(use_expanded_sale_references) is not bool):
             raise SessionError('invalid_risk_request')
         try:
             parsed_sale = [parse_grid_pct(value) for value in sale_price_pcts]
@@ -317,6 +353,7 @@ class SessionStore:
                 kind='grid_2d',
                 sale_price_pcts=sale_texts,
                 construction_cost_pcts=cost_texts,
+                **({'use_expanded_sale_references': True} if use_expanded_sale_references else {}),
             ))
         except (ValueError, TypeError):
             raise SessionError('invalid_risk_request') from None
@@ -351,8 +388,20 @@ class SessionStore:
 
         started = monotonic()
         cells = []
-        cost_meta = axes_info['construction_cost']
         try:
+            active_view, ref_assumptions = self._prepare_risk_analytical_view(
+                view, screening_service, use_expanded_sale_references=use_expanded_sale_references,
+            )
+            if ref_assumptions is not None:
+                baseline_context = prepare_baseline(active_view)
+                axes_info = inspect_grid_axes(active_view['request'])
+                reply = dict(
+                    reply,
+                    axes=dict(sale_price=axes_info['sale_price'], construction_cost=axes_info['construction_cost']),
+                    reference_assumptions=ref_assumptions,
+                )
+
+            cost_meta = axes_info['construction_cost']
             for row_idx, (sale_dec, sale_text) in enumerate(parsed_sale):
                 for col_idx, (cost_dec, cost_text) in enumerate(parsed_cost):
                     run_id = digest(dict(
@@ -374,7 +423,7 @@ class SessionStore:
                         continue
                     try:
                         cell = run_grid_cell(
-                            view, screening_service, sale_dec, cost_dec, run_id,
+                            active_view, screening_service, sale_dec, cost_dec, run_id,
                             baseline_context=baseline_context, axes_info=axes_info,
                         )
                     except Exception:
@@ -556,6 +605,9 @@ class SessionStore:
                 fields['adopt_construction_benchmark'] = {'action', 'params'}
             if sale_price_benchmark_resolver is not None:
                 fields['refresh_sale_price_benchmarks'] = set()
+                fields['adopt_sale_price_benchmark'] = {
+                    'row_id', 'expected_price_krw', 'expected_benchmark_level', 'expected_source_edition',
+                }
             if (not isinstance(operation,str) or operation not in fields or not isinstance(key,str) or not key.strip() or len(key)>128
                     or set(body) != {'operation','operation_id','revision'} | fields[operation]
                     or type(body.get('revision')) is not int):
@@ -593,7 +645,7 @@ class SessionStore:
                     next_request = benchmark_resolver(self.get(session_id), body)
                     pipeline.adopt_construction_benchmark(body['revision'], next_request)
                     self._jobs[session_id].clear()
-                elif operation == 'refresh_sale_price_benchmarks':
+                elif operation in ('refresh_sale_price_benchmarks', 'adopt_sale_price_benchmark'):
                     next_request = sale_price_benchmark_resolver(self.get(session_id), body)
                     if not pipeline.refresh_sale_price_benchmarks(body['revision'], next_request):
                         reply = dict(session_id=session_id, event_version=self._events[session_id],

@@ -280,6 +280,98 @@ def prepare_baseline(view):
     return _basis(view), summary_values(view), first_shortfall(view)
 
 
+def prepare_expanded_reference_baseline(view, screening_service, *, bundle=None):
+    """Build a detached Risk-only analytical baseline using verified L2-L4 sale references.
+
+    Preserves all existing valid prices and never mutates the authoritative Finance session.
+    Revalidates displayed stored references against current server evidence so stale or
+    changed references are rejected rather than silently substituted.
+    """
+    from services.market_intelligence.sale_price_benchmark import (
+        EXPANDED_BENCHMARK_LEVELS, default_price_rows,
+        resolve_project_sale_price_benchmarks, verify_expanded_reference,
+    )
+    from .sessions import SessionError
+
+    request = deepcopy(view['request'])
+    plan, scenario = request.get('plan') or {}, request.get('scenario') or {}
+    if scenario.get('price_rows') is None:
+        generated = default_price_rows(plan)
+        if generated:
+            scenario['price_rows'] = generated
+    rows = [r for r in (scenario.get('price_rows') or []) if isinstance(r, dict)]
+    missing_ids = {r['row_id'] for r in rows if isinstance(r.get('row_id'), str) and r.get('price_krw') is None}
+    if not missing_ids:
+        return view, None
+
+    stored_refs = ((request.get('sale_price_benchmarks') or {}).get('references') or {})
+    candidates = {}
+    unresolved = set()
+    for rid in missing_ids:
+        if rid in stored_refs:
+            reason = verify_expanded_reference(view['source'], request, rid, stored_refs[rid], bundle=bundle)
+            if reason is not None:
+                raise SessionError(reason, 409)
+            candidates[rid] = deepcopy(stored_refs[rid])
+        else:
+            unresolved.add(rid)
+    if unresolved and bundle is not None:
+        resolved = resolve_project_sale_price_benchmarks(
+            view['source'], request, bundle=bundle, target_row_ids=unresolved,
+        )
+        for item in resolved.get('rows') or []:
+            rid = item.get('row_id')
+            if (rid in unresolved and item.get('eligibility_status') == 'reference_only'
+                    and item.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                    and type(item.get('resolved_price_krw')) is int and item['resolved_price_krw'] > 0):
+                candidates[rid] = {k: v for k, v in item.items() if k != 'reference_observations'}
+
+    applied = []
+    for row in rows:
+        rid = row.get('row_id')
+        if row.get('price_krw') is None and rid in candidates:
+            ref = candidates[rid]
+            row['price_krw'] = ref['resolved_price_krw']
+            applied.append({
+                'row_id': rid,
+                'type_id': row.get('type_id'),
+                'resolved_price_krw': ref['resolved_price_krw'],
+                'benchmark_level': ref.get('benchmark_level'),
+                'source_classification': ref.get('source_classification'),
+                'source_date': ref.get('source_date'),
+                'source_edition': ref.get('source_edition'),
+                'geographic_scope': ref.get('geographic_scope'),
+                'temporal_scope': ref.get('temporal_scope'),
+                'transaction_count': ref.get('transaction_count'),
+                'complex_count': ref.get('complex_count'),
+                'supporting_distribution_krw': ref.get('supporting_distribution_krw'),
+            })
+    if not applied:
+        return view, None
+
+    # Preserve as_of and vat_basis so comparison_basis stays identical to the authoritative baseline.
+    gs = dict(request['budget']['base_evidence']['general_sale'])
+    gs.update(
+        status='assumed',
+        note='Risk-only expanded market reference assumption; authoritative Finance scenario remains unchanged.',
+    )
+    request['budget']['base_evidence']['general_sale'] = gs
+    fork = Pipeline(view['source'], request, view['mapping'], screening_service, trusted_pf=True)
+    fork.attach_screening(fork.revision, view['screening_input'], view['rule_id'], view['screening_mapping'])
+    ticket = fork.begin()
+    if not fork.accept(Pipeline.execute(ticket, screening_service)):
+        raise ValueError('invalid_run_binding')
+    analytical = fork.view()
+    if analytical['request'] != request or analytical['mapping'] != view['mapping']:
+        raise ValueError('invalid_run_binding')
+    validate_analysis_view(analytical)
+    return analytical, {
+        'mode': 'risk_expanded_sale_benchmark',
+        'isolated_from_finance': True,
+        'applied_rows': applied,
+    }
+
+
 def validate_analysis_view(view):
     """Check analysis eligibility without issuing a registered run reference."""
     from services.review_ui.pf_adoption import validate_calculation_bound

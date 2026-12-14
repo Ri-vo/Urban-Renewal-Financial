@@ -100,6 +100,15 @@ def _precomputed(entry, filters):
                  and 'included_district_months' in window), None)
 
 
+def _is_eligible_analysis(result):
+    stats = result.get('summary') or {}
+    return (
+        result.get('state') in ('observed', 'partial_coverage')
+        and int(stats.get('transaction_count') or 0) >= 3
+        and int(stats.get('complex_count') or 0) >= MIN_COMPLEXES
+    )
+
+
 def market_analysis(entry, filters, version, *, target_area=None):
     base = {'state': 'unavailable', 'reason': 'normalized_capture_unavailable',
             'evidence_version': version, 'filters': filters, 'summary': None, 'complexes': [],
@@ -109,6 +118,8 @@ def market_analysis(entry, filters, version, *, target_area=None):
     evidence = entry.get('_observations')
     if not evidence or evidence.get('fields') != list(OBS_FIELDS):
         return base
+    allow_fallback = (target_area is None and filters['scope'] != 'district'
+                      and not filters['include'] and not filters['exclude'])
     required = _scope(evidence, filters)
     if not required:
         return {**base, 'reason': 'spatial_scope_unavailable'}
@@ -191,7 +202,7 @@ def market_analysis(entry, filters, version, *, target_area=None):
     state = ('partial_coverage' if incomplete else 'empty') if not selected else (
         'insufficient_sample' if stats['complex_count'] < MIN_COMPLEXES else
         'partial_coverage' if incomplete else 'observed')
-    return {
+    result = {
         **base, 'state': state, 'reason': 'incomplete_district_or_location_coverage' if incomplete else None,
         'summary': stats, 'complexes': _public_options(all_complexes, selected_complexes, metadata),
         'sample_version': digest([version, filters]), 'included_district_months': coverage,
@@ -199,3 +210,10 @@ def market_analysis(entry, filters, version, *, target_area=None):
         'spatial_basis': 'official_notice_anchor' if by_verified else 'anchor_administrative_district',
         'minimum_build_year': min_year, 'calculation': 'normalized_observations',
     }
+    if allow_fallback and not _is_eligible_analysis(result) and evidence.get('district'):
+        fallback = market_analysis(entry, {**filters, 'scope': 'district', 'radius_m': None}, version)
+        if _is_eligible_analysis(fallback):
+            return {**fallback, 'geographic_basis': 'district_fallback', 'fallback_used': True,
+                    'effective_scope': 'district', 'effective_radius_m': None,
+                    'fallback_reason': state}
+    return result

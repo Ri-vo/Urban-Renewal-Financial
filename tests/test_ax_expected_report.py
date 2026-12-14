@@ -437,3 +437,25 @@ def test_expected_report_without_screening_remains_detached_and_preserves_guards
     assert not store.reverse.operations
     with pytest.raises(ValueError, match='screening_attachment_required'):
         pipeline.begin()
+
+def test_normal_finance_default_reuses_expected_total_without_adopting_schedule():
+    from services.ax.expected_finance import expected_total_assumption
+    original = untimed()
+    envelope = dict(view=dict(request=original, source=dict(
+        project_review=dict(catalog_id='catalog:fixture:1'))))
+    before = deepcopy(original)
+    default = expected_total_assumption(envelope, macro={}, project_pf={})
+    assert original == before
+    assert default['mode'] == 'total'
+    assert default['total']['value'] > 0
+    assert default['allocation_method'] == 'cumulative_deficit'
+    original['finance']['cost_assumption'] = default
+    partial = session.calculate(original, session.binding(original))
+    assert partial['scoped_metrics']['finance_cost'] == default['total']['value']
+    assert original['finance']['schedule'] == []
+    assert original['scenario']['periods'] is None
+    assert expected_total_assumption(envelope, macro={}, project_pf={}) == default
+    for assumption in (dict(mode='excluded'), dict(mode='monthly'),
+                       dict(mode='total', total=evidence(1200))):
+        original['finance']['cost_assumption'] = assumption
+        assert expected_total_assumption(envelope, macro={}, project_pf={}) is None

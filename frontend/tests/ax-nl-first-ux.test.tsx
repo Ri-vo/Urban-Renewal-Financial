@@ -99,6 +99,6 @@ test('explicit demo actions drive deterministic states and free-form follow-ups 
   assert.equal(extra.nextState.workspace?.extraInvestigationAdded, true);
 
   const freeForm = appendDemoFollowUp(extra.nextState, '공사비 300억 올리고 IRR 계산해 줘');
-  assert.match(freeForm.turns.at(-1)?.text ?? '', /연결되지 않았습니다/);
+  assert.match(freeForm.turns.at(-1)?.text ?? '', /실제 분석을 실행하지 않습니다/);
   assert.equal(freeForm.workspace?.comparables.length, 5);
 });

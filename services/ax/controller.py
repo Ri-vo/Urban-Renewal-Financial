@@ -11,6 +11,7 @@ from .diagnose import diagnose
 from .documents import document
 from .economics import fixed_value_checks, goal_checks, validate_intent
 from .evidence import EVIDENCE_FIELDS, MARKET_FIELDS
+from .interpretation import interpret_composite
 from .preliminary import comparison_result
 from .query import (TIME_BUDGET, decompose, has_explicit_economic_condition,
                     resolve_clarification, route_queries, structured_queries, structured_route)
@@ -483,6 +484,26 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
     alternatives, active_alternative, alternative_failure = alternative_state(
         prior, [] if preserve_failed_context else changed, resuming=answer_to is not None)
     report_baseline = report_baselines[-1] if report_baselines else (prior or {}).get('report_baseline')
+    rendered_results = [dict(item, tables=task_tables(item)) for item in results.values()]
+    objective = decomposition.get('objective') or message
+    all_conditions = [c for q in decomposition['queries'] for c in q.get('conditions', [])]
+    snap_hash = (review or {}).get('snapshot', {}).get('snapshot_hash')
+    retained_interp = (prior or {}).get('interpretation')
+    interpretation = None
+    try:
+        interpretation = interpret_composite(
+            objective, results=rendered_results, review=review,
+            operation_id=operation_id, conditions=all_conditions, changed=changed,
+            review_updated=review is not (prior or {}).get('review'), deadline=deadline,
+        )
+    except Exception:
+        # Interpretation is optional; its failure must not discard completed analysis.
+        pass
+    retained_next = (interpretation if interpretation and interpretation.get('scope') == 'integrated_review'
+                     else retained_interp if (retained_interp and snap_hash
+                                              and retained_interp.get('snapshot_hash') == snap_hash
+                                              and not any(u.get('stale') for u in (review or {}).get('section_updates', {}).values()))
+                     else None)
     if document_only or preserve_failed_context:
         token = (original or {}).get('token')
     else:
@@ -495,7 +516,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
             token=token, decomposition=decomposition, message=message, results=retained_results,
             candidate=candidate, alternatives=alternatives, active_alternative_ref=active_alternative,
             alternative_failure=alternative_failure, report_baseline=report_baseline,
-            routes=routes, review=review))
+            routes=routes, review=review, interpretation=retained_next))
     view = envelope['view']
     return dict(schema_version='ax-composite-1', operation_id=operation_id, context_ref=token,
                 status=('blocked' if not any(x['status'] in ('supported', 'partial') or x.get('result', {}).get('status') == 'partial'
@@ -503,9 +524,11 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
                         'supported' if all(x['status'] == 'supported' for x in results.values()) else 'partial'),
                 binding=dict(session_id=envelope['session_id'], event_version=envelope['event_version'],
                              revision=view.get('revision'), source_snapshot=view.get('snapshot_id')),
-                objective=decomposition.get('objective') or message,
-                conditions=[c for q in decomposition['queries'] for c in q.get('conditions', [])],
+                objective=objective,
+                conditions=all_conditions,
                 alternative_context=dict(active_index=next((i for i, option in enumerate(
                     alternative_options(alternatives), 1) if option[3] == active_alternative), None),
                     alternative_count=len(alternative_options(alternatives)), unresolved_change=alternative_failure),
-                review=review, results=[dict(item, tables=task_tables(item)) for item in results.values()])
+                review=review, results=rendered_results,
+                **({'interpretation': interpretation} if interpretation else {}),
+                 **({'report_interpretation': retained_next} if retained_next and retained_next is not interpretation else {}))

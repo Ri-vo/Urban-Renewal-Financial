@@ -5,7 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
-import { axExecutionSchema } from '../src/features/ax-review/live-contract';
+import { IntegratedReportSection } from '../src/features/ax-review/IntegratedReportSection';
+import { indicator } from '../src/features/ax-review/report-presentation';
+import { reportSchema, axExecutionSchema } from '../src/features/ax-review/live-contract';
 
 const originalFetch = globalThis.fetch;
 let axFetch = originalFetch;
@@ -120,7 +122,7 @@ test('the structured cash-deficit series plots calendar months and returned valu
     kind: 'line', x_unit: 'month', y_unit: 'KRW', points: [{ x: '2027-04', y: '123456789' }],
   }} />);
   assert.match(html, /산정 월/);
-  assert.match(html, /2027-04 · 123456789 원/);
+  assert.match(html, /2027-04 · 1.2억 원/);
 });
 
 test('session Extension results keep the Standard report and accept an unbound blocked document', async () => {
@@ -248,4 +250,154 @@ test('document workspace renders and copies draft metadata, evidence and values'
     else Reflect.deleteProperty(globalThis, 'navigator');
     if (renderer) await act(async () => renderer!.unmount());
   }
+});
+
+
+test('integrated presentation preserves missing indicators, zero values and source sample metadata', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [],
+    sections: [
+      { id: 'profile', title: '사업 규모 및 현황', table_ids: ['project_profile'] },
+      { id: 'market', title: '분양시장', table_ids: ['market_transactions'] },
+    ],
+    tables: [
+      { id: 'project_profile', title: '사업지', rows: [{ field: 'project_name', value: '검토 사업지' },
+        { field: '현 사업추진단계', value: '7)착공' }] },
+      { id: 'current_economics', title: '사업수지', rows: [
+        { metric: 'maximum_cash_deficit', value: '0', unit: 'KRW', status: 'supported' },
+      ] },
+      { id: 'market_transactions', title: '실거래 사례', period: ['2026-01-01', '2026-12-01'],
+        sample: { transaction_weighted_krw_per_exclusive_m2: { q1: 500, median: 600, q3: 900 }, transaction_count: 277 },
+        rows: Array.from({ length: 8 }, (_, index) => ({ price_krw: index })),
+      },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={id => id === 'economics'}
+    renderTable={table => <span>{table.rows.length}행</span>} />);
+  assert.match(render(report.sections[0]), /검토 사업지/);
+  assert.match(render(report.sections[0]), /7\)착공/);
+  assert.match(render(report.sections[0]), /0원/);
+  assert.match(render(report.sections[0]), /미산정/);
+  assert.match(render(report.sections[0]), /재확인 필요/);
+  const market = render(report.sections[1]);
+  assert.match(market, /277건/);
+  assert.match(market, /left:30%/);
+  assert.match(market, /5행/);
+  assert.match(market, /<details>.*8행/);
+  assert.equal(indicator('표시', { value: 0, unit: 'KRW', status: 'not_applicable' }).value, '해당 없음');
+  assert.equal(indicator('표시', { value: '3.25', unit: 'annual_percent', status: 'reference_only' }).value, '3.25% · 참고');
+});
+
+test('integrated presentation retains PF evidence and limits available area-price comparisons', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'market', title: '분양시장', table_ids: ['market_age_area', 'market_area_supply'] },
+      { id: 'financing', title: '외부 경제환경 및 PF', table_ids: ['pf_rates'] },
+    ], tables: [
+      { id: 'market_age_area', title: '면적별 가격', rows: [
+        { old_median_krw: null, new_median_krw: null },
+        ...Array.from({ length: 6 }, (_, i) => ({ old_median_krw: i + 100 })),
+      ] },
+      { id: 'market_area_supply', title: '면적별 공급', rows: [{ public_sale_units: 10 }] },
+      { id: 'pf_rates', title: 'PF 근거', rows: [
+        { observation: { unit: 'percent', value: '3.25' }, validation: { state: 'reference' } },
+        { conflicting: true, observation: { unit: 'percent', value: null, conflicting_value: '4.5' } },
+        { superseded: true, observation: { unit: 'percent', value: '5' } },
+      ] },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={() => false}
+    renderTable={table => <span>{table.id}:{table.rows.length}:{table.rows.map(row => row.display_status ?? '').join(',')}</span>} />);
+  const market = render(report.sections[0]);
+  assert.match(market, /market_age_area:5:/);
+  assert.match(market, /market_area_supply:1:/);
+  assert.match(market, /<details>.*market_age_area:7:/);
+  const pf = render(report.sections[1]);
+  assert.match(pf, /pf_rate_references:1:참고/);
+  assert.match(pf, /<details>.*pf_rates:3:참고,상충 자료,정정 공시 확인 필요/);
+  assert.match(renderToStaticMarkup(<IntegratedReportSection report={report} section={report.sections[1]} stale={() => false}
+    renderTable={table => <span>{table.rows.map(row => String(row.original_evidence ?? '')).join('')}</span>} />), /conflicting_value/);
+});
+
+test('primary report columns and comparison groups preserve returned scope and details', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'market', title: '분양시장', table_ids: ['market_transactions'] },
+      { id: 'economics', title: '경제조건', table_ids: ['bilateral_economics'] },
+    ], tables: [
+      { id: 'market_transactions', title: '거래 사례', rows: [
+        { name: '단지 A', price_krw: 100000000, display_reason: '일부 표본', revision: 2 },
+      ], display_columns: [{ key: 'price_krw', label: '가격' }, { key: 'revision', label: '판본' },
+        { key: 'display_reason', label: '산정 제한' }] },
+      { id: 'bilateral_economics', title: '대안 비교', note: '시공사 이익 아님', rows: [
+        { alternative_id: 'a', alternative_title: '개발 대안', metric: 'revenue', display_label: '일반분양 수입', baseline: '100000000', alternative: '200000000', delta: '100000000', unit: 'KRW' },
+        { alternative_id: 'b', alternative_title: '비용 변동', metric: 'finance_cost', display_label: '금융비용', baseline: '100000000', alternative: null, delta: null, unit: 'KRW', display_reason: '자료 부족' },
+      ] },
+    ],
+  });
+  const render = (section: typeof report.sections[number]) => renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={section} stale={() => false}
+    renderTable={table => <span>{table.display_columns?.map(column => column.key).join(',')}</span>} />);
+  const market = render(report.sections[0]);
+  assert.match(market, /name,price_krw,display_reason/);
+  assert.match(market, /<details>.*revision/);
+  const economics = render(report.sections[1]);
+  assert.match(economics, /개발 대안 · 미채택/);
+  assert.match(economics, /비용 변동 · 미채택/);
+  assert.match(economics, /\+1억 원/);
+  assert.match(economics, /미산정/);
+  assert.match(economics, /자료 부족/);
+  assert.match(economics, /시공사 이익 아님/);
+});
+
+test('interpretation renders in integrated summary, respects stale state, and preserves deterministic fallback', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'economics', title: '경제조건', table_ids: ['current_economics'] },
+      { id: 'summary', title: '검토 요약', table_ids: ['review_highlights'] },
+    ], tables: [
+      { id: 'current_economics', title: '기준안 경제성', rows: [{ metric: 'revenue', value: '500000000000', unit: 'KRW', status: 'supported' }] },
+      { id: 'review_highlights', title: '핵심 요약', rows: [{ field: 'revenue', display_label: '일반분양 수입', value: '500000000000', unit: 'KRW', status: 'supported' }] },
+    ],
+  });
+  const interp = {
+    conclusion: { text: '기준안 일반분양 수입이 확보되었으나 추가 확인이 필요합니다.', evidence_refs: ['E01'] },
+    insights: [{ text: '공사비 변동 민감도가 핵심 변수입니다.', evidence_refs: ['E01'] }],
+    risks: [{ text: '토지비·간접비는 제외된 부분 사업성입니다.', evidence_refs: ['E01'] }],
+    follow_up: [{ text: '도급계약 원문을 대조하세요.', evidence_refs: ['E01'] }],
+    evidence_map: { E01: { section_id: 'economics', table_id: 'current_economics', label: '일반분양 수입' } },
+    scope: 'integrated_review' as const,
+    operation_id: 'op-1',
+    snapshot_hash: 'a'.repeat(64),
+    stale: false,
+    stale_sections: [],
+  };
+
+  // Valid AI interpretation renders conclusion, insights, risks, follow_up, and evidence section link
+  const withAi = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    interpretation={interp} onFocusSection={() => undefined}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.match(withAi, /기준안 일반분양 수입이 확보되었으나/);
+  assert.match(withAi, /공사비 변동 민감도가 핵심 변수입니다/);
+  assert.match(withAi, /토지비·간접비는 제외된 부분 사업성입니다/);
+  assert.match(withAi, /도급계약 원문을 대조하세요/);
+  assert.match(withAi, /근거 섹션/);
+  assert.match(withAi, /정량 요약 및 우선 확인 근거/);
+
+  // Stale interpretation shows deterministic 재확인 필요 notice
+  const staleAi = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    interpretation={{ ...interp, stale: true, stale_sections: ['economics'] }}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.match(staleAi, /재확인 필요/);
+
+  // Missing interpretation falls back cleanly to deterministic summary without AI text
+  const fallback = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.doesNotMatch(fallback, /기준안 일반분양 수입이 확보되었으나/);
+  assert.match(fallback, /주요 검토 결과|현재 확인된 검토 수치/);
 });

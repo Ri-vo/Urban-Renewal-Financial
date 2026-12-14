@@ -1092,3 +1092,9 @@
 .ax-live-table { overflow-x: auto; }
 .ax-ws-stream .ax-inset-box + .ax-inset-box { margin-top: 12px; }
 .peak-app .ax-kpi-grid > .ax-kpi-card { margin-top: 0; }
+
+@media (min-width: 761px) {
+  .peak-app .ax-kpi-grid-six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.peak-app .ax-kpi-grid-six .ax-kpi-label { word-break: keep-all; }

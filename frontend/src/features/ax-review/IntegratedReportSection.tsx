@@ -1,0 +1,215 @@
+import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid, ReviewSummary } from './AxWorkspacePane';
+import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns, reviewSummary } from './report-presentation';
+import type { AxInterpretation, AxReport, AxTable } from './live-contract';
+
+const primaryLimits: Record<string, number> = {
+  market_age_area: 5, market_area_supply: 5, market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
+  legal_constraints: 3, legal_evidence: 3, bilateral_economics: 6, association_burden: 3,
+  risk_sensitivity: 5, risk_reverse: 3,
+};
+
+const evidenceColumns = /(?:^id$|_id$|_ids$|_ref$|version|revision|snapshot|binding|^status$|^state$|^reason$|^unit$|^source_check_row$)/;
+
+export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, children }: {
+  report: AxReport; section: AxReport['sections'][number];
+  renderTable: (table: AxTable, compact?: boolean) => React.ReactNode;
+  stale: (id: string) => boolean;
+  interpretation?: AxInterpretation;
+  onFocusSection?: (id: string) => void;
+  children?: React.ReactNode;
+}) {
+  const table = (id: string) => report.tables.find(item => item.id === id);
+  const rows = (id: string) => table(id)?.rows ?? [];
+  const field = (id: string, key: string) => rows(id).find(row => row.field === key);
+  const current = (key: string) => rows('development_conditions').find(row =>
+    row.scope === 'current_session' && row.field === key);
+  const metric = (key: string) => rows('current_economics').find(row => row.metric === key);
+  const total = current('total_units')?.value != null ? current('total_units') :
+    { ...field('project_profile', 'total_units'), unit: 'units' };
+  const units = indicator('총세대수', total);
+  const general = indicator('일반분양 세대수', current('general_sale_units'), true);
+  const cost = indicator('공사비(금융비용 제외)', metric('cost_before_finance'), true);
+  const revenue = indicator('일반분양 수입', metric('revenue'), true);
+  const balance = indicator('금융비 후 부분 차액', metric('scoped_margin_after_finance'), true);
+  const shortfall = indicator('최대 자금부족액', metric('maximum_cash_deficit'), true);
+  const staleItem = (item: ReturnType<typeof indicator>, source: string) => stale(source)
+    ? { ...item, note: ['재확인 필요', item.note].filter(Boolean).join(' · ') } : item;
+  const profile = (label: string, ...keys: string[]) => indicator(label,
+    keys.map(key => field('project_profile', key)).find(row => row?.value != null));
+  const market = table('market_transactions');
+  const distribution = market?.sample?.transaction_weighted_krw_per_exclusive_m2 as
+    { q1?: unknown; median?: unknown; q3?: unknown } | null | undefined;
+  const quartiles = [numeric(distribution?.q1), numeric(distribution?.median), numeric(distribution?.q3)];
+  const marketRange = quartiles.every((value): value is number => value !== undefined) &&
+    quartiles[0] < quartiles[2] && quartiles[1] >= quartiles[0] && quartiles[1] <= quartiles[2]
+    ? quartiles.map((value, index, [min, , max]) => ({
+      kind: ['q1', 'median', 'q3'][index], label: ['하단 (Q1)', '거래 기준 단가 중앙값', '상단 (Q3)'][index],
+      value: displayNumber(value, 'KRW/m2') ?? '', position: 10 + (value - min) / (max - min) * 80,
+    })) : [];
+  const marketStats = [
+    ...(marketRange.length ? [] : [indicator('거래 기준 단가 중앙값', { value: distribution?.median, unit: 'KRW/m2' })]),
+    indicator('거래 표본', { value: market?.sample?.transaction_count, unit: 'count' }),
+    indicator('비교 단지', { value: market?.sample?.complex_count, unit: 'count' }),
+  ];
+  const rate = (key: string, label: string) => {
+    const row = rows('macro_reference').find(row => row.indicator_id === key);
+    return indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
+  };
+  const summary = reviewSummary(report);
+  const summaryStale = report.sections.some(item => stale(item.id)) || report.tables.some(item => item.rows.some(row => row.stale === true));
+  const tables = report.tables.filter(item => section.table_ids.includes(item.id));
+  const primaryRows = (item: AxTable) => item.id === 'market_age_area'
+    ? item.rows.filter(row => numeric(row.old_median_krw) !== undefined || numeric(row.new_median_krw) !== undefined)
+    : item.rows;
+  const visible = tables.filter(item => primaryLimits[item.id] && primaryRows(item).length &&
+    (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
+    (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
+    (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
+  const details = tables.filter(item => item.rows.length && (
+    !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
+    item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
+    item.display_columns?.some(column => evidenceColumns.test(column.key))
+  ));
+  const primaryIds: Record<string, string[]> = {
+    market: ['market_transactions'], contracts: ['contract_benchmark_cohort'],
+    development: ['legal_constraints'], financing: ['macro_reference', 'pf_rates'],
+    economics: ['current_economics'], risk: ['risk_sensitivity'],
+  };
+  const notices = tables.filter(item => primaryIds[section.id]?.includes(item.id) && !item.rows.length &&
+    (item.id !== 'legal_constraints' || !rows('legal_evidence').length) &&
+    (item.id !== 'contract_benchmark_cohort' || !rows('contract_history').length && !rows('contract_cost_cases').length));
+  const comparison = table('bilateral_economics');
+  const comparisonGroups = new Map<unknown, AxTable['rows']>();
+  for (const row of comparison?.rows ?? []) {
+    const key = row.alternative_id ?? row.alternative_title;
+    comparisonGroups.set(key, [...(comparisonGroups.get(key) ?? []), row]);
+  }
+  const comparisonMetrics = ['revenue', 'cost_before_finance', 'finance_cost', 'scoped_margin_after_finance',
+    'maximum_cash_deficit', 'construction_and_financing_cost_coverage_ratio'];
+  const population = details.find(item => item.id === 'contract_benchmark_population');
+  const development = table('development_conditions');
+  const alternatives = development?.rows.filter(row => row.scope === 'unadopted_preliminary_candidate') ?? [];
+  const developmentFields = ['total_units', 'general_sale_units', 'legal_site_area_m2', 'total_gfa_m2',
+    'mathematical_far_percent', 'bcr_percent'];
+  const period = Array.isArray(market?.period) ? market.period.join(' ~ ') : undefined;
+  const macro = table('macro_reference');
+  const pfObservations = rows('pf_rates').map(row => {
+    const item = row.observation as Record<string, unknown> | undefined;
+    const value = item?.unit === 'percent' && !row.conflicting ? numeric(item.value) : undefined;
+    return { ...row, display_label: '공시 PF 금리 후보', value, unit: 'annual_percent',
+      status: 'reference_only', display_status: row.conflicting ? '상충 자료' : row.superseded ? '정정 공시 확인 필요' : value === undefined ? '미확인' : '참고',
+      reference_date: item?.as_of_date, source_url: row.disclosure_url,
+      original_evidence: JSON.stringify(row) };
+  });
+  const pfReferences = pfObservations.filter(row => row.display_status === '참고' && row.value !== undefined);
+  const pfColumns = [{ key: 'value', label: '금리' }, { key: 'reference_date', label: '기준일' },
+    { key: 'display_status', label: '확인 상태' }, { key: 'source_url', label: '출처' }];
+  return <>
+    {section.id === 'profile' && <>
+      <FactGrid items={[
+        profile('사업명', 'project_name', 'name', '구역명칭'), profile('소재지', 'address', '위치', '소재지'),
+        profile('사업 유형', 'project_type', '사업유형'), profile('추진 단계', 'project_stage', 'stage', '추진단계', '현 사업추진단계'),
+        staleItem(indicator('법정 대지면적', current('legal_site_area_m2'), true), 'development'),
+        staleItem(indicator('총연면적', current('total_gfa_m2'), true), 'development'),
+        profile('자료 기준일', 'reference_date'), profile('시군구', 'district', '시군구'),
+      ]} />
+      <h4>핵심 사업 지표</h4>
+      <KpiGrid items={[staleItem(units, total === current('total_units') ? 'development' : 'profile'),
+        staleItem(general, 'development'), ...[cost, revenue, balance, shortfall].map(item => staleItem(item, 'economics'))]} />
+    </>}
+    {section.id === 'market' && <><FactGrid items={marketStats} />
+      {marketRange.length > 0 && <MarketRange items={marketRange} />}
+      {(period || market?.display_status || market?.display_reason) && <p className="cv-small">
+        {[period, market?.display_status, market?.display_reason].filter(Boolean).join(' · ')}
+      </p>}</>}
+    {section.id === 'contracts' && <FactGrid items={[
+      indicator('대표 공사비 단가', field('contract_benchmark', 'unit_rate_p50_krw_m2'), true),
+      indicator('대표 공사기간', field('contract_benchmark', 'base_months_p50'), true),
+    ]} />}
+    {section.id === 'development' && <>
+      <KvRows items={developmentFields.map(key => {
+        const row = current(key);
+        const label = String(row?.display_label ?? ({
+          total_units: '총세대수', general_sale_units: '일반분양 세대수', legal_site_area_m2: '법정 대지면적',
+          total_gfa_m2: '총연면적', mathematical_far_percent: '산술 용적률', bcr_percent: '건폐율',
+        } as Record<string, string>)[key]);
+        return { ...indicator(label, row, true), badge: undefined, tone: 'muted' as const };
+      })} />
+      {development && alternatives.some(row => row.value != null) && renderTable({
+        ...development, title: '기준안과 미채택 개발 대안',
+        rows: development.rows.filter(row => developmentFields.includes(String(row.field)) &&
+          (row.scope === 'current_session' || row.scope === 'unadopted_preliminary_candidate')),
+      }, true)}
+    </>}
+    {section.id === 'financing' && <><PfGrid items={[
+      rate('bok_base_rate', '한국은행 기준금리'), rate('cd_91_day', 'CD 91일 시장금리'),
+      { label: '사업지 PF 조달금리', value: '미확인', note: '공시 참고 후보로 사업지 확정 금리를 판단할 수 없습니다.' },
+      
+    ]} />
+      {pfReferences.length > 0 && renderTable({
+        id: 'pf_rate_references', title: '공시 PF 금리 참고 후보', rows: pfReferences.slice(0, 2),
+        display_columns: pfColumns,
+      }, true)}
+      {macro?.note && <p className="cv-small">{[macro.reference_date, macro.note].filter(Boolean).join(' · ')}</p>}
+    </>}
+    {section.id === 'economics' && <>
+      <FactGrid items={[
+        indicator('금융비용', metric('finance_cost'), true),
+        indicator('금융비 전 부분 차액', metric('scoped_margin_before_finance'), true),
+        indicator('공사비·금융비 충당비율', metric('construction_and_financing_cost_coverage_ratio'), true),
+        indicator('기말 자금잔액', metric('closing_cash'), true),
+      ]} />
+      {table('current_economics')?.calculation_note && <p className="cv-small">{table('current_economics')?.calculation_note}</p>}
+      {comparisonGroups.size > 0 && <>
+        <h4>경제조건 대안 비교</h4>
+        {comparison?.note && <p className="cv-small">{comparison.note}</p>}
+        {[...comparisonGroups.entries()].map(([id, group], index) => {
+          const selected = comparisonMetrics.flatMap(metric => group.filter(row => row.metric === metric)).slice(0, 6);
+          const shown = selected.length ? selected : group.slice(0, 6);
+          return <div key={index}>
+            <h4>{String(group[0].alternative_title ?? id ?? '검토용 대안')} · 미채택</h4>
+            <ComparisonTable alternativeLabel="검토용 대안" rows={shown.map(row => {
+              const delta = numeric(row.delta);
+              const formatted = comparisonNumber(row.delta, row.unit);
+              const strong = row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit';
+              // Color only metrics whose improvement direction is clear.
+              const direction = ['revenue', 'scoped_margin_before_finance', 'scoped_margin_after_finance'].includes(String(row.metric)) ? 1
+                : ['cost_before_finance', 'finance_cost', 'maximum_cash_deficit'].includes(String(row.metric)) ? -1 : 0;
+              return { label: String(row.display_label ?? row.metric ?? '항목'),
+                baseline: comparisonNumber(row.baseline, row.unit), alternative: comparisonNumber(row.alternative, row.unit),
+                delta: delta !== undefined && delta > 0 ? '+' + formatted : formatted, strong,
+                deltaTone: !row.reason && delta && direction ? (delta * direction > 0 ? 'positive' : 'negative') : undefined,
+                note: [row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · ') };
+            })} />
+          </div>;
+        })}
+      </>}
+    </>}
+    {section.id === 'risk' && <FactGrid items={[
+      staleItem(indicator('첫 자금부족 시점', metric('first_shortfall_month'), true), 'economics'),
+      staleItem(indicator('최대 자금부족 시점', metric('maximum_cash_deficit_month'), true), 'economics'),
+    ]} />}
+    {section.id === 'summary' && <>{(summaryStale || interpretation?.stale) && <p className="cv-small">요약에 이전 검토 결과가 포함될 수 있습니다 · 재확인 필요</p>}
+      {interpretation || summary.findings.length > 0 || summary.checks.length > 0
+        ? <ReviewSummary findings={summary.findings} checks={summary.checks}
+            interpretation={interpretation} onNavigateSection={onFocusSection} />
+        : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
+    {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{renderTable({
+      ...item, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
+      display_columns: reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
+    }, true)}{item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+      반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
+    </p>}</div>)}
+    {notices.length > 0 && <p className="cv-small">{notices.map(item =>
+      [item.title, item.display_reason ?? item.display_status ?? '미확인'].join(' · ')).join(' / ')}</p>}
+    {children}
+    {details.length > 0 && <details>
+      <summary>{population ? '전체 사례 보기 (' + (population.sample_count ?? population.rows.length).toLocaleString('ko-KR') + '건) · 상세 근거' : '상세 근거'}</summary>
+      {details.map(item => <div key={item.id}>{renderTable(item.id === 'pf_rates' ? {
+        ...item, rows: pfObservations,
+        display_columns: [...pfColumns, ...(item.display_columns ?? []).filter(column => !pfColumns.some(pf => pf.key === column.key)),
+          { key: 'original_evidence', label: '원본 근거' }],
+      } : item, true)}</div>)}
+    </details>}
+  </>;
+}

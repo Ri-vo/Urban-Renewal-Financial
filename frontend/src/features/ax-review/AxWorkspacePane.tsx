@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CashFlowChart } from '../finance/CashFlowChart';
+import type { AxInterpretation } from './live-contract';
 import type { AxArtifactId, AxWorkspaceMode, AxWorkspaceSnapshot } from './types';
 
 interface Props {
@@ -92,15 +93,7 @@ export function AxWorkspacePane({
         <div className="ax-ws-stream">
           <ArtifactBlock id="profile" title="사업지 개요" subtitle={`${workspace.siteName} · ${workspace.region}`}
             badge="시연 예시" highlighted={highlightedArtifact === 'profile'} collapsed={!!collapsed.profile} onToggle={() => toggle('profile')}>
-            <dl className="ax-fact-grid">
-              {workspace.profileFacts.map(fact => (
-                <div key={fact.label} className="ax-inset-box ax-fact-cell">
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                  <small>{fact.source}</small>
-                </div>
-              ))}
-            </dl>
+            <FactGrid items={workspace.profileFacts.map(f => ({ ...f, note: f.source }))} />
           </ArtifactBlock>
 
           <ArtifactBlock id="metrics" title="핵심 사업 지표"
@@ -108,37 +101,22 @@ export function AxWorkspacePane({
             badge={workspace.alternativeActive ? '대안 A 비교 중' : '기준안'}
             badgeTone={workspace.alternativeActive ? 'brown' : 'neutral'}
             highlighted={highlightedArtifact === 'metrics'} collapsed={!!collapsed.metrics} onToggle={() => toggle('metrics')}>
-            <div className="ax-kpi-grid">
-              {workspace.metrics.map(m => (
-                <article key={m.label} className="ax-inset-box ax-kpi-card">
-                  <span className="ax-kpi-label">{m.label}</span>
-                  <strong className="ax-kpi-value cv-num">{workspace.alternativeActive ? m.altValue : m.baselineValue}</strong>
-                  {workspace.alternativeActive
-                    ? <span className={`ax-kpi-delta is-${m.deltaTone}`}>{m.deltaLabel}</span>
-                    : <span className="cv-small">{m.note}</span>}
-                </article>
-              ))}
-            </div>
+            <KpiGrid items={workspace.metrics.map(m => ({
+              label: m.label, value: workspace.alternativeActive ? m.altValue : m.baselineValue,
+              note: workspace.alternativeActive ? m.deltaLabel : m.note,
+              deltaTone: workspace.alternativeActive ? m.deltaTone : undefined,
+            }))} />
           </ArtifactBlock>
 
           <ArtifactBlock id="market" title="분양시장·시세 비교"
             subtitle={`${workspace.marketRange.areaName} · ${workspace.marketRange.sampleCount}`}
             badge="시장 비교" highlighted={highlightedArtifact === 'market'} collapsed={!!collapsed.market} onToggle={() => toggle('market')}>
-            <div className="ax-inset-box ax-market-range">
-              <div className="ax-market-track">
-                <span className="ax-market-band" />
-                <span className="ax-market-dot is-q1" title="하단 25%" />
-                <span className="ax-market-dot is-median" title="중앙값" />
-                <span className="ax-market-dot is-assumed" title="현재 분양가 가정" />
-                <span className="ax-market-dot is-q3" title="상단 75%" />
-              </div>
-              <dl className="ax-market-legend">
-                <div><dt>하단 (Q1)</dt><dd>{workspace.marketRange.q1WonPerM2}</dd></div>
-                <div><dt>참고 중앙값</dt><dd>{workspace.marketRange.medianWonPerM2}</dd></div>
-                <div><dt>현재 분양가 가정</dt><dd className="is-accent">{workspace.marketRange.assumedWonPerM2}</dd></div>
-                <div><dt>상단 (Q3)</dt><dd>{workspace.marketRange.q3WonPerM2}</dd></div>
-              </dl>
-            </div>
+            <MarketRange items={[
+              { kind: 'q1', label: '하단 (Q1)', value: workspace.marketRange.q1WonPerM2 },
+              { kind: 'median', label: '참고 중앙값', value: workspace.marketRange.medianWonPerM2 },
+              { kind: 'assumed', label: '현재 분양가 가정', value: workspace.marketRange.assumedWonPerM2 },
+              { kind: 'q3', label: '상단 (Q3)', value: workspace.marketRange.q3WonPerM2 },
+            ]} />
             <div className="ax-table-wrap">
               <table className="cv-table ax-compact-table">
                 <thead><tr><th scope="col">비교 단지</th><th scope="col">거리</th><th scope="col">중위 단가</th><th scope="col">거래 표본</th></tr></thead>
@@ -185,15 +163,7 @@ export function AxWorkspacePane({
 
           <ArtifactBlock id="pf" title="거시·PF 조달 조건" subtitle="자금조달 가정과 미지원 지표 경계"
             badge="금융 가정" highlighted={highlightedArtifact === 'pf'} collapsed={!!collapsed.pf} onToggle={() => toggle('pf')}>
-            <div className="ax-pf-grid">
-              {workspace.pfConditions.items.map(item => (
-                <div key={item.label} className="ax-inset-box ax-pf-card">
-                  <span className="cv-small">{item.label}</span>
-                  <strong>{item.value}</strong>
-                  <small>{item.note}</small>
-                </div>
-              ))}
-            </div>
+            <PfGrid items={workspace.pfConditions.items} />
             <div className="ax-excluded-row">
               <span>계산 제외 항목</span>
               <div>{workspace.pfConditions.excludedMetrics.map(m => <span key={m} className="cv-badge cv-b-muted">{m}</span>)}</div>
@@ -205,21 +175,12 @@ export function AxWorkspacePane({
             badge={workspace.alternativeActive ? '대안 A · 미채택' : '기준안 유지'}
             badgeTone={workspace.alternativeActive ? 'brown' : 'neutral'}
             highlighted={highlightedArtifact === 'comparison'} collapsed={!!collapsed.comparison} onToggle={() => toggle('comparison')}>
-            <div className="ax-table-wrap">
-              <table className="cv-table ax-compact-table ax-comparison-table">
-                <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{workspace.alternativeActive ? '대안 A' : '대안 (미적용)'}</th><th scope="col">증감</th></tr></thead>
-                <tbody>
-                  {workspace.comparisonRows.map(row => (
-                    <tr key={row.label} className={row.strong ? 'is-strong' : undefined}>
-                      <th scope="row">{row.label}</th>
-                      <td>{row.baseline}</td>
-                      <td>{workspace.alternativeActive ? row.alternative : '—'}</td>
-                      <td className={workspace.alternativeActive ? `is-${row.deltaTone}` : undefined}>{workspace.alternativeActive ? row.delta : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ComparisonTable alternativeLabel={workspace.alternativeActive ? '대안 A' : '대안 (미적용)'}
+              rows={workspace.comparisonRows.map(row => ({
+                ...row, alternative: workspace.alternativeActive ? row.alternative : '—',
+                delta: workspace.alternativeActive ? row.delta : '—',
+                deltaTone: workspace.alternativeActive ? row.deltaTone : undefined,
+              }))} />
             {workspace.alternativeActive ? (
               <div className="ax-inset-box ax-scope-card">
                 <div className="cv-head-row">
@@ -269,16 +230,7 @@ export function AxWorkspacePane({
 
           <ArtifactBlock id="summary" title="검토 요약 및 후속 확인" subtitle="누적 분석 정리 및 보고서 분리 원칙"
             badge="AI" highlighted={highlightedArtifact === 'summary'} collapsed={!!collapsed.summary} onToggle={() => toggle('summary')}>
-            <div className="ax-summary-cols">
-              <div>
-                <h4>주요 검토 결과</h4>
-                <ul className="ax-bullet-list">{workspace.summaryFindings.map(item => <li key={item}>{item}</li>)}</ul>
-              </div>
-              <div>
-                <h4>후속 확인 필요</h4>
-                <ul className="ax-bullet-list">{workspace.summaryPending.map(item => <li key={item}>{item}</li>)}</ul>
-              </div>
-            </div>
+            <ReviewSummary findings={workspace.summaryFindings} checks={workspace.summaryPending} />
             <div className="cv-panel ax-report-separation">
               <div>
                 <strong>판단 기록은 별도로 관리합니다</strong>
@@ -294,14 +246,113 @@ export function AxWorkspacePane({
   );
 }
 
-function KvRows({ items }: { items: { label: string; value: string; badge: string; tone: 'brown' | 'sand' | 'neutral' | 'muted' }[] }) {
+type Indicator = { label: string; value: string; note?: string; deltaTone?: string };
+
+export function FactGrid({ items }: { items: Indicator[] }) {
+  return <dl className="ax-fact-grid">{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
+    <dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
+  </div>)}</dl>;
+}
+
+export function KpiGrid({ items }: { items: Indicator[] }) {
+  return <div className={items.length === 6 ? "ax-kpi-grid ax-kpi-grid-six" : "ax-kpi-grid"}>{items.map(item => <article key={item.label} className="ax-inset-box ax-kpi-card">
+    <span className="ax-kpi-label">{item.label}</span><strong className="ax-kpi-value cv-num">{item.value}</strong>
+    {item.note && <span className={item.deltaTone ? 'ax-kpi-delta is-' + item.deltaTone : 'cv-small'}>{item.note}</span>}
+  </article>)}</div>;
+}
+
+export function PfGrid({ items }: { items: Indicator[] }) {
+  return <div className="ax-pf-grid">{items.map(item => <div key={item.label} className="ax-inset-box ax-pf-card">
+    <span className="cv-small">{item.label}</span><strong>{item.value}</strong>{item.note && <small>{item.note}</small>}
+  </div>)}</div>;
+}
+
+export function MarketRange({ items }: { items: { kind: string; label: string; value: string; position?: number }[] }) {
+  const q1 = items.find(item => item.kind === 'q1')?.position;
+  const q3 = items.find(item => item.kind === 'q3')?.position;
+  return <div className="ax-inset-box ax-market-range">
+    <div className="ax-market-track">
+      <span className="ax-market-band" style={q1 === undefined || q3 === undefined
+        ? undefined : { left: q1 + '%', width: (q3 - q1) + '%' }} />
+      {items.map(item => <span key={item.kind} className={'ax-market-dot is-' + item.kind} title={item.label}
+        style={item.position === undefined ? undefined : { left: item.position + '%' }} />)}
+    </div>
+    <dl className="ax-market-legend">{items.map(item => <div key={item.kind}><dt>{item.label}</dt>
+      <dd className={item.kind === 'assumed' ? 'is-accent' : undefined}>{item.value}</dd></div>)}</dl>
+  </div>;
+}
+
+export function ComparisonTable({ rows, alternativeLabel = '대안' }: {
+  alternativeLabel?: string;
+  rows: { label: string; baseline: string; alternative: string; delta: string; strong?: boolean; deltaTone?: string; note?: string }[];
+}) {
+  return <div className="ax-table-wrap"><table className="cv-table ax-compact-table ax-comparison-table">
+    <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{alternativeLabel}</th><th scope="col">증감</th></tr></thead>
+    <tbody>{rows.map((row, index) => <tr key={index} className={row.strong ? 'is-strong' : undefined}>
+      <th scope="row">{row.label}{row.note && <div className="cv-small">{row.note}</div>}</th>
+      <td>{row.baseline}</td><td>{row.alternative}</td><td className={row.deltaTone ? 'is-' + row.deltaTone : undefined}>{row.delta}</td>
+    </tr>)}</tbody>
+  </table></div>;
+}
+
+const SECTION_LABELS: Record<string, string> = {
+  profile: '사업지 개요', market: '분양시장', contracts: '도급·공사비',
+  development: '개발 조건', financing: '거시·PF', economics: '경제성', risk: '리스크', summary: '검토 요약',
+};
+
+export function ReviewSummary({ findings, checks, interpretation, onNavigateSection }: {
+  findings: string[]; checks: string[];
+  interpretation?: AxInterpretation; onNavigateSection?: (sectionId: string) => void;
+}) {
+  if (!interpretation) {
+    return <div className="ax-summary-cols">
+      {([['주요 검토 결과', findings], ['후속 확인 필요', checks]] as const).map(([label, items]) => items.length > 0 &&
+        <div key={label}><h4>{label}</h4><ul className="ax-bullet-list">
+          {items.map((item, index) => <li key={index}>{item}</li>)}
+        </ul></div>)}
+    </div>;
+  }
+  const refSections = onNavigateSection ? Array.from(new Set(
+    Object.values(interpretation.evidence_map ?? {}).map(item => item.section_id).filter((id): id is string => !!id && id !== 'summary')
+  )) : [];
+  const groups = [
+    ['주요 시사점', interpretation.insights],
+    ['주요 리스크·한계', interpretation.risks],
+    ['우선 확인', interpretation.follow_up],
+  ] as const;
+  return <div className="ax-interpretation-summary">
+    <p>{interpretation.conclusion.text}</p>
+    <div className="ax-summary-cols">
+      {groups.map(([label, items]) => items.length > 0 && <div key={label}>
+        <h4>{label}</h4>
+        <ul className="ax-bullet-list">{items.map((item, index) => <li key={index}>{item.text}</li>)}</ul>
+      </div>)}
+    </div>
+    {refSections.length > 0 && <div className="ax-scope-badges">
+      <span className="cv-small">근거 섹션</span>
+      {refSections.map(sec => <button key={sec} type="button" className="peak-button ax-chip-btn"
+        onClick={() => onNavigateSection?.(sec)}>{SECTION_LABELS[sec] ?? sec}</button>)}
+    </div>}
+    {(findings.length > 0 || checks.length > 0) && <details>
+      <summary>정량 요약 및 우선 확인 근거</summary>
+      <div className="ax-summary-cols">
+        {([['주요 검토 결과', findings], ['후속 확인 필요', checks]] as const).map(([label, items]) => items.length > 0 &&
+          <div key={label}><h4>{label}</h4><ul className="ax-bullet-list">
+            {items.map((item, index) => <li key={index}>{item}</li>)}
+          </ul></div>)}
+      </div>
+    </details>}
+  </div>;
+}
+
+export function KvRows({ items }: { items: { label: string; value: string; badge?: string; note?: string; tone: 'brown' | 'sand' | 'neutral' | 'muted' }[] }) {
   return (
     <ul className="ax-kv-list">
       {items.map(item => (
         <li key={item.label} className="ax-inset-box">
           <span className="cv-muted">{item.label}</span>
           <strong>{item.value}</strong>
-          <span className={`cv-badge cv-b-${item.tone}`}>{item.badge}</span>
+          <span>{item.badge && <span className={`cv-badge cv-b-${item.tone}`}>{item.badge}</span>}{item.note && <small className="cv-small">{item.note}</small>}</span>
         </li>
       ))}
     </ul>

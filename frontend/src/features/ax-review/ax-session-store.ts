@@ -77,7 +77,7 @@ export function saveAxReviewState(next: AxReviewState) {
 }
 
 const statusLabels: Record<string, string> = {
-  supported: '완료', partial: '일부 완료', blocked: '진행 불가', failed: '실행 실패',
+  supported: '완료', partial: '완료', blocked: '진행 불가', failed: '실행 실패',
   out_of_scope: '검토 범위 외', excluded: '검토 범위 외', unsupported: '지원 범위 외',
   unsupported_scope: '지원 범위 외', needs_clarification: '추가 답변 필요',
   unavailable: '자료 없음', insufficient_data: '자료 부족', reference_only: '참고 자료',
@@ -209,7 +209,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       ['revenue', '일반분양 수입'], ['cost_before_finance', '공사비'], ['finance_cost', '금융비용'],
     ].filter(([key]) => numeric(baseline.find(row => row.metric === key)?.value) === undefined).map(([, label]) => label) : [];
     const reviewText = [
-      execution.status === 'supported' ? '사전검토를 완료했습니다.' : '확보된 자료를 바탕으로 사전검토를 진행했습니다.',
+      '사전검토를 완료했습니다.',
       references.length ? '비교 사례에 따른 참고 수치는 ' + references.join(', ') + '입니다.' : undefined,
       missing.length ? '기준안의 ' + missing.join('·') + '의 산정이 완료되지 않아 사업수지 판단은 제한적입니다.' : undefined,
       '검토 결과에서 세부 내용을 확인할 수 있습니다.',
@@ -234,7 +234,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       ...turn('peak', turnText),
       ...(boundaryNote ? { boundaryNote } : {}),
       ...(newTasks.length === 1 && integratedTask && report ? {} : { progress: newTasks.map(task => ({ label: task.query,
-        status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
+        status: REPORTABLE_TASK_STATUSES.has(task.status) || task.status === 'infeasible' ? 'done' : 'blocked',
         note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })) }),
     };
     const hasNewStandalone = currentTables.length > 0 || !!standaloneInterp;

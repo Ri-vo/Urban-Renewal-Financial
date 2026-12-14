@@ -1,7 +1,8 @@
+import type { EditorDrafts } from '../finance/editor-drafts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session, SourceSelection } from '../../contracts';
-import { reviewState } from '../../state';
+import { reviewState, type AutomaticValue } from '../../state';
 import { addDeal, draftKey, emptyPipeline, identityFromSession, identityStatus, readPipeline, savePipeline, proposalRunNotice, readProposalRuns, recordProposalRun, reviewSwitchDecision, setAsideProposalRuns, siteReference, siteReferences, updateDeal, withBoundDraft } from './pipeline';
 import type { DealCase, Pipeline } from './pipeline';
 import { ProposalMatrix } from './ProposalMatrix';
@@ -27,6 +28,10 @@ export interface LiveReview {
   baseline: ReviewRequest | null;
   quantityBaseline?: BaselinePlan | null;
   initialCostReference?: ReviewRequest;
+  editorDrafts?: EditorDrafts;
+  automaticInputs?: ReviewRequest;
+  automaticSnapshot?: string;
+  automaticValues?: AutomaticValue[];
   screeningTemplate: Session['view'] | null;
   needsRefresh: boolean;
   decisionInherited: boolean;

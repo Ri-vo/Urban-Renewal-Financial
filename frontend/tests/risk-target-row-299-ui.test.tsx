@@ -79,3 +79,25 @@ test('#299 a single price row keeps the previous form without a row selector or 
     (reviewState as any).currentResult = original;
   }
 });
+
+
+test('#485 scenario parameters remain editable while upstream drafts block execution', async () => {
+  const original = reviewState.currentResult;
+  (reviewState as any).currentResult = () => ({ status: 'calculated', periods: null, economics: { scoped_margin_after_finance: 0 }, maximum_cash_deficit: 0 });
+  let calls = 0;
+  const api = new Proxy({ runRisk: async () => { calls++; } }, { get: (target: any, key) => target[key] ?? (async () => ({ items: [], total: 0 })) });
+  let r: any;
+  try {
+    await act(async () => { r = create(<RiskWorkspace api={api} session={session} draftBlocked />); });
+    const form = () => r.root.findAllByType('form').find((f: any) => f.findAllByType('textarea').length);
+    assert.equal(form().findByType('fieldset').props.disabled, false);
+    await act(async () => { form().findByType('textarea').props.onChange({ target: { value: '999' } }); });
+    assert.equal(form().findByType('button').props.disabled, true);
+    await act(async () => { form().props.onSubmit({ preventDefault() {} }); });
+    assert.equal(calls, 0);
+    await act(async () => { r.update(<RiskWorkspace api={api} session={session} draftBlocked busy />); });
+    assert.equal(form().findByType('fieldset').props.disabled, true);
+    assert.equal(form().findByType('textarea').props.value, '999');
+    await act(async () => { r.unmount(); });
+  } finally { (reviewState as any).currentResult = original; }
+});

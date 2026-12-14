@@ -1,3 +1,4 @@
+import { useDraftSnapshot, type DraftProps } from './editor-drafts';
 import { GroupedNumberInput } from './GroupedNumberInput';
 import { useEffect, useState } from 'react';
 import type { ReviewRequest } from '../../contracts';
@@ -11,7 +12,7 @@ import {
   type SalePriceBenchmarkRow,
 } from './price-adoption';
 
-export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: {
+export function HousingPrices({ savedDraft, onDraftState, request, locked, onDirty, onApply, onOpenDevelopment, onRefreshBenchmarks, onAdoptBenchmarkReference }: DraftProps<'housing'> & {
   request: ReviewRequest; locked: boolean; onDirty: (dirty: boolean) => void;
   onApply: (request: ReviewRequest) => Promise<void>;
   onOpenDevelopment?: () => void;
@@ -22,11 +23,12 @@ export function HousingPrices({ request, locked, onDirty, onApply, onOpenDevelop
   const rows = state.kind === 'rows' ? state.rows : [];
   const base = request.budget.base_evidence as Record<string, Record<string, unknown>>;
   const initialVat = String(base.general_sale?.vat_basis ?? 'not_applicable');
-  const [prices, setPrices] = useState<Record<string, string>>({});
-  const [units, setUnits] = useState<Record<string, string>>({});
-  const [vatBasis, setVatBasis] = useState(initialVat);
+  const [prices, setPrices] = useState<Record<string, string>>(savedDraft?.prices ?? {});
+  const [units, setUnits] = useState<Record<string, string>>(savedDraft?.units ?? {});
+  const [vatBasis, setVatBasis] = useState(savedDraft?.vatBasis ?? initialVat);
   const [error, setError] = useState('');
   const dirty = Object.keys(prices).length > 0 || Object.keys(units).length > 0 || vatBasis !== initialVat;
+  useDraftSnapshot({ prices, units, vatBasis }, dirty, onDraftState);
   // #300 잔여: 같은 주택형에 가격 행이 둘 이상이고 그 행 세대수가 미확정(null)이며 주택형 세대수가
   // 확정된 경우에만 층별 세대수를 입력받는다. 주택형 세대수는 바꾸지 않고 행 분할만 바꾼다.
   const productUnits = new Map<string, number>();

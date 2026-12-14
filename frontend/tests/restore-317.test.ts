@@ -9,8 +9,8 @@ import { RestoreVerificationNotice, restoreMessage } from '../src/features/finan
 import { reviewState } from '../src/state';
 
 function session() {
-  const program = 'import json\nfrom services.x1_consumer.factory import build_pipeline\np=build_pipeline(calculate=False)\n' +
-    "print(json.dumps(dict(session_id='test',event_version=0,view=p.view())))";
+  const program = 'import json\nfrom services.x1_consumer.factory import build_pipeline\nfrom services.x1_consumer.api import decimal_json\np=build_pipeline(calculate=False)\n' +
+    "print(json.dumps(dict(session_id='test',event_version=0,view=p.view()),default=decimal_json))";
   return sessionSchema.parse(JSON.parse(execFileSync('python', ['-B', '-c', program], { cwd: '..', encoding: 'utf8' })));
 }
 

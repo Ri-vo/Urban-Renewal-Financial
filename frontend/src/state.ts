@@ -1,3 +1,4 @@
+import { editorDraftsSchema, type EditorDrafts } from './features/finance/editor-drafts';
 import { z } from 'zod';
 import {
   claimSchema, comparisonBindingFields, financeSafetySchema, regulatoryEvaluationsSchema,
@@ -24,6 +25,12 @@ const judgmentEvidenceSchema = z.object({
 
 export type JudgmentEvidence = z.infer<typeof judgmentEvidenceSchema>;
 
+const automaticValueSchema = z.object({
+  field: z.enum(['legal_site_area_m2', 'member']), value: z.string().max(100),
+  kind: z.enum(['reference', 'parcel', 'existing', 'planned']), evidenceIds: z.array(z.string()).optional(),
+});
+export type AutomaticValue = z.infer<typeof automaticValueSchema>;
+
 const reviewDraft = z.object({
   case: z.enum(['manual', 'illustrative', 'synthetic', 'missing_area', 'gocheok_hold']),
   entryMode: z.enum(['candidate', 'assumed']).optional(),
@@ -34,6 +41,10 @@ const reviewDraft = z.object({
   decisionBasis: requestSchema.nullish(),
   quantityBaseline: requestSchema.nullish(),
   initialCostReference: requestSchema.optional(),
+  editorDrafts: editorDraftsSchema.optional(),
+  automaticInputs: requestSchema.optional().catch(undefined),
+  automaticSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional().catch(undefined),
+  automaticValues: z.array(automaticValueSchema).max(16).optional().catch(undefined),
   judgmentEvidence: judgmentEvidenceSchema.nullish().catch(null),
   sourceSelection: selectionSchema.nullish(),
   sourceSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional(),
@@ -49,6 +60,10 @@ interface ReviewInputs {
   decisionBasis?: ReviewRequest | null;
   quantityBaseline?: ReviewRequest | null;
   initialCostReference?: ReviewRequest;
+  editorDrafts?: EditorDrafts;
+  automaticInputs?: ReviewRequest;
+  automaticSnapshot?: string;
+  automaticValues?: AutomaticValue[];
   judgmentEvidence?: JudgmentEvidence | null;
   sourceSelection?: SourceSelection | null;
   sourceSnapshot?: string;
@@ -200,10 +215,10 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, initialCostReference, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, initialCostReference, editorDrafts, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
     version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
-    quantityBaseline: quantityBaseline ?? null, initialCostReference, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
+    quantityBaseline: quantityBaseline ?? null, initialCostReference, editorDrafts, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }
 

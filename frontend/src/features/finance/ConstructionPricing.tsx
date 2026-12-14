@@ -1,8 +1,9 @@
+import { useDraftSnapshot, type DraftProps } from './editor-drafts';
 import { GroupedNumberInput, groupNumber, numericValid } from './GroupedNumberInput';
 import { ConditionHead, ConditionRow, ConstructionProvenance, constructionEvidenceView, compositionInputs } from './FinanceAssumptionForm';
 import { developmentDraft, farSubtotalAssumption } from '../spatial-studio/development-draft';
 import { validFootprint } from '../spatial-studio/studio-model';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../../contracts';
 import { ConstructionObservation } from './RetainedConstructionEvidence';
 import { evidenceUrl } from '../evidence/evidence-reader';
@@ -277,8 +278,8 @@ export function ConstructionCostReference({ benchmark }: {
     </section>}</div>;
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
-  request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
+export function ConstructionPricing({ savedDraft, onDraftState, request, currentRequest = request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: DraftProps<'pricing'> & {
+  request: ReviewRequest; currentRequest?: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
   onAdoptReference?: (request: ReviewRequest) => void;
@@ -293,7 +294,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
 }) {
   const record = request.p33_construction_total;
   const explicit = !!record && typeof record === 'object' && 'value' in record;
-  const [mode,setMode] = useState(explicit ? 'total' : 'rate');
+  const [mode,setMode] = useState(savedDraft?.mode ?? (explicit ? 'total' : 'rate'));
   const original = String((explicit ? record.value : request.scenario.construction_rate_krw_m2) ?? '');
   const baseConstruction = (request.budget.base_evidence as Record<string, Record<string, unknown>>).construction;
   const initialVat = String(baseConstruction?.vat_basis ?? 'unknown');
@@ -307,17 +308,17 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
   const assumedGfa = plan.areas?.assumed_total_gfa_m2 as string | null | undefined;
   const availableTotalGfa = observedGfa ?? assumedGfa ?? null;
-  const [value,setValue] = useState(original);
-  const [note,setNote] = useState('');
-  const [vatBasis, setVatBasis] = useState(initialVat);
-  const [includesFinance, setIncludesFinance] = useState(initialFinance);
-  const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(initialBasis);
-  const [basisArea, setBasisArea] = useState(initialBasisArea);
+  const [value,setValue] = useState(savedDraft?.value ?? original);
+  const [note,setNote] = useState(savedDraft?.note ?? '');
+  const [vatBasis, setVatBasis] = useState(savedDraft?.vatBasis ?? initialVat);
+  const [includesFinance, setIncludesFinance] = useState(savedDraft?.includesFinance ?? initialFinance);
+  const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(savedDraft?.basisMode ?? initialBasis);
+  const [basisArea, setBasisArea] = useState(savedDraft?.basisArea ?? initialBasisArea);
   const legacy = inline?.legacyComposition ? compositionInputs(request) : null;
   const initialPrice = String(legacy?.scenario.price_rows[0].price_krw ?? '');
   const initialFootprint = String(legacy?.plan.areas.building_footprint_m2 ?? '');
-  const [price, setPrice] = useState(initialPrice);
-  const [footprint, setFootprint] = useState(initialFootprint);
+  const [price, setPrice] = useState(savedDraft?.price ?? initialPrice);
+  const [footprint, setFootprint] = useState(savedDraft?.footprint ?? initialFootprint);
   const legacyDirty = !!legacy && (price !== initialPrice || footprint !== initialFootprint);
   const legacyValid = !legacy || (numericValid(price, { required: true }) && numericValid(footprint, { required: true, min: 0.1, decimals: 1 }) && validFootprint(footprint));
   const inlineBaseline = inline?.baseline;
@@ -327,7 +328,9 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   const baseHasCost = baseTotal != null || baseRate != null;
   const signature = (input: ReviewRequest) => { const v = constructionEvidenceView(input); return JSON.stringify([v.provenance, v.explicitCost, v.plan.construction_basis, v.plan.construction_basis_area_m2, v.baseConstruction?.vat_basis, v.existingFinanceScope]); };
   const lowerBoundGfa = mode === 'rate' && initialBasis === 'total_gfa_m2' && observedGfa == null && assumedGfa != null && farSubtotalAssumption(developmentDraft(request)) === String(assumedGfa);
+  const firstReset = useRef(true);
   useEffect(() => {
+    if (firstReset.current) { firstReset.current = false; return; }
     setMode(explicit ? 'total' : 'rate');
     setValue(original);
     setNote('');
@@ -347,6 +350,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
     ? /^(0|[1-9]\d{0,14})$/.test(value) && (Boolean(note.trim()) || !amountChanged)
     : (!amountChanged || value === '' || /^\d{1,12}(\.\d{1,6})?$/.test(value)) && (amountChanged ? (explicit || value !== original) : dirty));
   const inlineValid = legacyValid && (!dirty || canSave);
+  useDraftSnapshot({ mode, value, note, vatBasis, includesFinance, basisMode, basisArea, price, footprint }, dirty || legacyDirty, onDraftState);
   const notifyDraft = inline?.onDraftChange;
   useEffect(() => { notifyDraft?.({ dirty: dirty || legacyDirty, valid: inlineValid }); }, [notifyDraft, dirty, legacyDirty, inlineValid]);
   function buildRequest(): ReviewRequest {
@@ -367,7 +371,11 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       ...preservedSource,
     });
   }
-  const currentArea = basisMode === 'total_gfa_m2' ? availableTotalGfa : basisArea;
+  const appliedPlan = currentRequest.plan as Record<string, any>;
+  const previewBasis = basisChanged ? basisMode : appliedPlan.construction_basis;
+  const currentArea = previewBasis === 'total_gfa_m2'
+    ? appliedPlan.areas?.observed_total_gfa_m2 ?? appliedPlan.areas?.assumed_total_gfa_m2 ?? null
+    : basisChanged ? basisArea : appliedPlan.construction_basis_area_m2;
   const rateNumber = value.trim() ? Number(value) : NaN;
   const areaNumber = currentArea == null || String(currentArea).trim() === '' ? NaN : Number(currentArea);
   const preview = Number.isFinite(rateNumber) && rateNumber >= 0 && (mode === 'total' || (Number.isFinite(areaNumber) && areaNumber > 0))
@@ -381,7 +389,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {legacy && <ConditionRow label="기준 건축면적 가정 (㎡)" baseline={baseComposition?.plan.areas.building_footprint_m2} value={footprint}><GroupedNumberInput aria-label="기준 건축면적 가정 (㎡)" value={footprint} onRawChange={setFootprint} decimals={1} min={0.1} required/></ConditionRow>}
         <ConditionRow key={mode} label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} baseline={mode==='total'?baseTotal:baseRate} value={value}><GroupedNumberInput aria-label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} decimals={mode==='total'?0:6} value={value} onRawChange={setValue}/></ConditionRow>
       </div>
-      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
+      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
       {mode==='rate' && !value && inline.onApplyBenchmark && <button type="button" className="cv-link-button" disabled={dirty || legacyDirty} onClick={inline.onApplyBenchmark}>{inline.benchmarkLabel ?? '참고 단가 적용'}</button>}
       {lowerBoundGfa && <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다.</p>}
       <div className="pf-cost-grid">
@@ -402,7 +410,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
     {!inline && <div className="pf-cost-total"><span>예상 직접공사비 <small>입력 조건 기준 · 추정</small></span><strong>{preview != null && Number.isSafeInteger(preview) ? preview.toLocaleString('ko-KR') + '원' : '—'}</strong></div>}
     {!inline && mode === 'rate' && !(Number.isFinite(areaNumber) && areaNumber > 0) && <div className="pf-cost-missing">
       <span>{basisMode === 'total_gfa_m2' ? '총연면적 입력이 필요합니다.' : '별도 기준면적 입력이 필요합니다.'}</span>
-      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
+      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
     </div>}
     {!inline && <fieldset disabled={disabled} className="pf-cost-inputs">
       <details className="pf-cost-advanced" open={mode === 'total' || basisMode === 'explicit' ? true : undefined}>

@@ -24,6 +24,15 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const current = (key: string) => rows('development_conditions').find(row =>
     row.scope === 'current_session' && row.field === key);
   const metric = (key: string) => rows('current_economics').find(row => row.metric === key);
+  const contractIndicator = (label: string, key: string) => {
+    const row = field('contract_benchmark', key);
+    const item = indicator(label, row, true);
+    const date = row?.observation_date ?? row?.reference_date ?? row?.source_date;
+    return { ...item, value: item.value.replace(/ · 참고$/, ''), note: [
+      typeof date === 'string' ? date + ' 기준' : undefined,
+      row?.value == null ? row?.display_reason : undefined,
+    ].filter(Boolean).join(' · ') };
+  };
   const total = current('total_units')?.value != null ? current('total_units') :
     { ...field('project_profile', 'total_units'), unit: 'units' };
   const units = indicator('총세대수', total);
@@ -65,7 +74,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.rows.length && (
+  const details = tables.filter(item => !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
@@ -123,8 +132,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         {[period, market?.display_status, market?.display_reason].filter(Boolean).join(' · ')}
       </p>}</>}
     {section.id === 'contracts' && <FactGrid items={[
-      indicator('대표 공사비 단가', field('contract_benchmark', 'unit_rate_p50_krw_m2'), true),
-      indicator('대표 공사기간', field('contract_benchmark', 'base_months_p50'), true),
+      contractIndicator('참고 공사비 단가', 'unit_rate_p50_krw_m2'),
+      contractIndicator('참고 공사기간', 'base_months_p50'),
     ]} />}
     {section.id === 'development' && <>
       <KvRows items={developmentFields.map(key => {
@@ -212,9 +221,10 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
         { key: 'median_difference_pct', label: '증감률' },
       ],
     }, true) : renderTable({
-      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
-      display_columns: reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)),
-    }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
+      ...item, title: item.id === 'market_transactions' ? item.title.replace(/\s*\(일부 조회 결과\)/g, '') : item.id === 'contract_cost_cases' ? '유사사업 공사비 비교' : item.title, rows: primaryRows(item).slice(0, primaryLimits[item.id]),
+      note: item.id === 'contract_cost_cases' ? '참고 공사비 산정 표본과 별도' : item.note,
+      display_columns: (reportPrimaryColumns(item) ?? item.display_columns?.filter(column => !evidenceColumns.test(column.key)))?.map(column => item.id === 'contract_cost_cases' && column.key === 'adj_2026_10_krw_m2' ? { ...column, label: '물가 보정 단가' } : column),
+    }, true)}{item.id !== 'market_transactions' && item.id !== 'market_age_area' && item.id !== 'contract_cost_cases' && item.rows.length > Math.min(primaryRows(item).length, primaryLimits[item.id]) && <p className="cv-small">
       반환된 {item.rows.length.toLocaleString('ko-KR')}건 중 {Math.min(primaryRows(item).length, primaryLimits[item.id])}건
     </p>}</div>)}
     {notices.length > 0 && <p className="cv-small">{notices.map(item =>

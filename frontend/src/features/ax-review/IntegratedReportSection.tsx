@@ -62,7 +62,8 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   ];
   const rate = (key: string, label: string) => {
     const row = rows('macro_reference').find(row => row.indicator_id === key);
-    return indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
+    const item = indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
+    return { ...item, value: item.value.replace(/ · 참고$/, '') };
   };
   const summary = reviewSummary(report);
   const summaryStale = report.sections.some(item => stale(item.id)) || report.tables.some(item => item.rows.some(row => row.stale === true));
@@ -74,14 +75,14 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
+  const details = tables.filter(item => section.id !== 'financing' && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases'].includes(item.id) && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
   ));
   const primaryIds: Record<string, string[]> = {
     market: ['market_transactions'], contracts: ['contract_benchmark_cohort'],
-    development: ['legal_constraints'], financing: ['macro_reference', 'pf_rates'],
+    development: ['legal_constraints'], financing: ['macro_reference'],
     economics: ['current_economics'], risk: ['risk_sensitivity'],
   };
   const notices = tables.filter(item => primaryIds[section.id]?.includes(item.id) && !item.rows.length &&
@@ -185,14 +186,12 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     })} />)}
     {section.id === 'financing' && <><PfGrid items={[
       rate('bok_base_rate', '한국은행 기준금리'), rate('cd_91_day', 'CD 91일 시장금리'),
-      { label: '사업지 PF 조달금리', value: '미확인', note: '공시 참고 후보로 사업지 확정 금리를 판단할 수 없습니다.' },
-      
     ]} />
       {pfReferences.length > 0 && renderTable({
         id: 'pf_rate_references', title: '공시 PF 금리 참고 후보', rows: pfReferences.slice(0, 2),
         display_columns: pfColumns,
       }, true)}
-      {macro?.note && <p className="cv-small">{[macro.reference_date, macro.note].filter(Boolean).join(' · ')}</p>}
+      {macro?.note && <p className="cv-small">실제 PF 조달금리는 사업 및 금융약정 조건에 따라 다릅니다.</p>}
     </>}
     {section.id === 'economics' && <>
       <FactGrid items={[

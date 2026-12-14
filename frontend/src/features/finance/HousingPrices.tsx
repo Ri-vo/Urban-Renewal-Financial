@@ -122,7 +122,7 @@ export function HousingPrices({ savedDraft, onDraftState, request, locked, onDir
           const expandedRef = row.price_krw === null ? salePriceReferenceFor(request, row.row_id) : null;
           const area = productAreas.get(row.type_id);
           return <tr key={row.row_id} style={{borderBottom:'1px solid var(--border, #e6e3df)'}}>
-          <th scope="row" style={{textAlign:'left',padding:'9px 3px',fontWeight:500}} title={row.type_id}>{area ? area + '㎡' : row.type_id}{row.floor && row.floor !== '미지정' && <small style={{display:'block'}}>{row.floor}</small>}</th>
+          <th scope="row" style={{textAlign:'left',padding:'9px 3px',fontWeight:500}} title={row.type_id}>{area ? area + '㎡' : row.type_id}{typeof row.floor === 'string' && row.floor && row.floor !== '미지정' && <small style={{display:'block'}}>{row.floor}</small>}</th>
           <td style={{textAlign:'center'}}>{!(editMode && unitsEditable(row)) && (row.units ?? '—')}
           {editMode && unitsEditable(row) && <input aria-label={`세대수 ${row.type_id} ${String(row.floor ?? row.row_id)}`} inputMode="numeric" style={{width:65}}
             placeholder="미확정" value={units[row.row_id] ?? ''} onChange={event => {

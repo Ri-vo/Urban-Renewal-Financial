@@ -218,8 +218,10 @@ def needs_finance_sale_prices(source, request):
         return False
     scenario, plan = request.get('scenario') or {}, request.get('plan') or {}
     rows = scenario.get('price_rows')
-    return (any(isinstance(row, dict) and row.get('price_krw') is None for row in rows)
-            if isinstance(rows, list) else bool(default_price_rows(plan)))
+    if rows is None or rows == []:
+        return bool(default_price_rows(plan))
+    return isinstance(rows, list) and any(
+        isinstance(row, dict) and row.get('price_krw') is None for row in rows)
 
 
 def _matched_site(source: dict, sites: dict | None) -> tuple[str | None, dict | None]:
@@ -992,7 +994,7 @@ def populate_finance_sale_prices(source, request, *, target_row_ids=None, bundle
     """Preserve ordinary/official prices first, then reuse AX estimates for unresolved catalog rows."""
     project = source.get('project_review') or {}
     catalog = bool(project.get('catalog_id') and not project.get('identity_conflict'))
-    if catalog and create_missing_rows and request['scenario'].get('price_rows') is None:
+    if catalog and create_missing_rows and request['scenario'].get('price_rows') in (None, []):
         rows = default_price_rows(request['plan'])
         if rows:
             request = deepcopy(request)

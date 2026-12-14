@@ -156,6 +156,12 @@ class Pipeline(Session):
                 replacement['finance']['cost_assumption'] = automatic_cost
             replacement['scenario']['version'] += 1
             self._record_edit(replacement, scenario_only=not plan_changed)
+            if plan_changed:
+                # Automatic housing composition changes the finance plan, not the
+                # independently attached screening input or its source binding.
+                # Rebind only the finance-plan side of the existing association.
+                self.screening_mapping = dict(self.screening_mapping,
+                                              plan_version=self.request['plan']['version'])
         finance_ticket = super().begin()
         # Session.begin already owns the finance ticket's input copy.
         ticket = dict(finance=finance_ticket, **deepcopy(dict(screening_input=self.screening_input,

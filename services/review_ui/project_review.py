@@ -720,7 +720,7 @@ def needs_housing_mix(source, request):
     plan, scenario = request.get('plan'), request.get('scenario')
     if (not project.get('catalog_id') or project.get('identity_conflict')
             or not isinstance(plan, dict) or not isinstance(scenario, dict)
-            or plan.get('products') is not None or scenario.get('price_rows') is not None):
+            or plan.get('products') is not None or scenario.get('price_rows') not in (None, [])):
         return False
     allocations = plan.get('allocations')
     total = allocations.get('general_sale') if isinstance(allocations, dict) else None

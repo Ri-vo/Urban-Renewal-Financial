@@ -646,6 +646,11 @@ class Session:
                     value_kind='market_assumed', eligibility_status='unverified_restored',
                     stale=True, source_edition=None, unavailability_reason=reason,
                 )
+                project = self.response.get('project_review') or {}
+                if (project.get('catalog_id') and not project.get('identity_conflict')
+                        and record.get('confirmation') == 'finance_expected_report'):
+                    # Retain only the retry policy, not unverified market evidence.
+                    restored_benchmarks[row_id]['confirmation'] = 'finance_expected_report'
         candidate.pop('p32_price_adoption', None)
         candidate.pop('p32_price_adoptions', None)
         candidate.pop('sale_price_benchmarks', None)

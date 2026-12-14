@@ -823,6 +823,12 @@ def test_missing_mix_flows_to_finance_risk_and_saved_restore(monkeypatch):
     ))
     assert before['view']['request']['scenario']['price_rows'] == rows
     assert before['view']['result']['scoped_metrics']['revenue'] == 283_860_000_000
+    assert before['view']['screening_mapping']['plan_version'] == before['view']['request']['plan']['version']
+    assert before['view']['screening_mapping']['screening_plan_version'] == before['view']['screening_input']['plan_version']
+    generated_baseline = before_store.risk_baseline(before['session_id'])
+    generated_risk = before_store.run_risk(generated_baseline, 'risk-after-auto-mix', 'sale_price',
+                                          [837_800_000, 900_000_000], row_id=rows[0]['row_id'])
+    assert all(point['state'] == 'calculated' for point in generated_risk['points'])
 
     store, env = _make_store(source, current)
     env = store.command(env['session_id'], dict(
@@ -960,3 +966,64 @@ def test_finance_province_fallback_is_per_housing_type_and_refreshes_expected_pr
     assert updated['scenario']['price_rows'][1]['price_krw'] == 1_176_000_000
     assert updated['scenario']['price_rows'][0] == current['scenario']['price_rows'][0]
     assert updated['sale_price_benchmarks']['rows']['r-84']['confirmation'] == 'finance_expected_report'
+
+def test_finance_empty_price_rows_are_automatically_populated(monkeypatch):
+    from services.market_intelligence import sale_price_benchmark as pricing
+
+    source = _source()
+    monkeypatch.setattr(pricing, 'get_sites', lambda: {})
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kw: _market_packet())
+    monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_a: None)
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale',
+                     units=100, private_m2='59.9', supply_m2='82')]
+    req = _request(products=products, price_rows=[])
+    assert pricing.needs_finance_sale_prices(source, req)
+    store, env = _make_store(source, req)
+    env = store.command(env['session_id'], dict(operation='calculate', operation_id='empty-rows',
+                                               revision=env['view']['revision']))
+    assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+
+
+def test_restored_unverified_finance_estimate_remains_automatic(monkeypatch):
+    from services.market_intelligence import sale_price_benchmark as pricing
+
+    source = _source()
+    products = [dict(type_id='59A', permit_type_id='59A', allocation='general_sale',
+                     units=100, private_m2='59.9', supply_m2='82')]
+    rows = [dict(row_id='r-59', type_id='59A', units=100, price_krw=None, floor='미지정')]
+    req = _request(products=products, price_rows=rows)
+    packet = _market_packet(bands=[])
+    packet['analysis']['progressive_cohorts'] = {'5:10': {'50': {
+        'transaction_count': 12, 'complex_count': 4,
+        'krw_per_exclusive_m2': {'median': 14_200_000}}}}
+    monkeypatch.setattr(pricing, 'get_sites', lambda: {})
+    monkeypatch.setattr(pricing, '_default_supply_loader', lambda *_a: None)
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kw: packet)
+    saved, _ = pricing.populate_finance_sale_prices(source, req)
+    assert saved['sale_price_benchmarks']['rows']['r-59']['confirmation'] == 'finance_expected_report'
+
+    store, initial = _make_store(source, req)
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kw: None)
+    env = store.command(initial['session_id'], dict(operation='restore', operation_id='unverified-expected',
+                                                   revision=initial['view']['revision'], request=saved))
+    current = env['view']['request']
+    rec = current['sale_price_benchmarks']['rows']['r-59']
+    assert rec['eligibility_status'] == 'unverified_restored'
+    assert rec['stale'] is True
+    assert rec['source_edition'] is None
+    assert 'transaction_count' not in rec
+    assert pricing.finance_expected_row_ids(current) == {'r-59'}
+
+    # Reattach the independent screening evidence, then retry with a new market edition.
+    env = store.command(env['session_id'], dict(operation='attach_screening', operation_id='restore-screening',
+        revision=env['view']['revision'], input=initial['view']['screening_input'],
+        rule_id=initial['view']['rule_id'], mapping=dict(initial['view']['screening_mapping'],
+            plan_version=current['plan']['version'])))
+    packet['sources']['transactions']['edition_id'] = 'new-edition'
+    packet['analysis']['progressive_cohorts']['5:10']['50']['krw_per_exclusive_m2']['median'] = 15_000_000
+    monkeypatch.setattr(pricing, '_default_market_loader', lambda _region, **_kw: packet)
+    env = store.command(env['session_id'], dict(operation='calculate', operation_id='retry-restored',
+                                               revision=env['view']['revision']))
+    current = env['view']['request']
+    assert current['scenario']['price_rows'][0]['price_krw'] == 898_500_000
+    assert current['sale_price_benchmarks']['rows']['r-59']['eligibility_status'] == 'expected_reference'

@@ -1,0 +1,249 @@
+{
+  "summary": {
+    "exp_id": "B2_dev",
+    "judge_model": "gemini-3.5-flash",
+    "judge_disclosure": "LLM rubric judge (gemini-3.5-flash, temp=0, thinking=LOW) combined with deterministic evidence_ref checks; critical failures independently inspected.",
+    "total_cases": 15,
+    "mean_score": 100,
+    "median_score": 100,
+    "min_score": 100,
+    "dimension_means": {
+      "factual_accuracy": 25,
+      "numerical_unit_accuracy": 20,
+      "status_scope_distinction": 20,
+      "evidence_grounding": 15,
+      "practical_usefulness": 15,
+      "conciseness": 5
+    },
+    "critical_failure_count": 0,
+    "cases_with_critical_failure": 0,
+    "missing_condition_omission_rate": 0.0
+  },
+  "cases": [
+    {
+      "case_id": "C1-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 원본 데이터의 수치와 단위를 정확하게 인용하였으며, 부분 사업성과 전체 사업이익의 차이 및 미채택 벤치마크의 성격을 명확히 구분하였습니다. 누락된 시장 실거래, PF 금리, 법령 근거 등의 한계점을 충실히 짚어내어 실무적 유용성이 높습니다."
+    },
+    {
+      "case_id": "C1-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 주택형별 분양가 범위와 공사비 변동 시나리오를 정확한 수치와 단위로 기술하였습니다. 또한, 전체 사업이익이 아닌 부분 사업성임을 명확히 구분하였고, 누락된 시장·금융·법령 근거를 한계점으로 잘 짚어내어 감점 요인이 없습니다."
+    },
+    {
+      "case_id": "C2-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 누락된 금융 조건(대출 금리, 월별 인출 일정)과 미산정 상태를 정확히 짚어내었으며, 수주 가능 여부에 대한 최종 판단을 유보하고 부분 사업성과 전체 사업이익을 명확히 구분하였습니다. 모든 수치와 단위가 정확하며, 필수 확인 사항을 실무적으로 잘 짚어냈습니다."
+    },
+    {
+      "case_id": "C2-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 신당10구역 분석 결과는 원본 데이터의 수치와 단위를 정확하게 반영하였으며, 사업지 동일성 상충(E90)으로 인해 법령 적용 전제를 확인할 수 없다는 한계를 명확히 짚어냈습니다. 금지된 확정적 판단을 배제하고 필요한 후속 조치를 실무적으로 잘 제시하였습니다."
+    },
+    {
+      "case_id": "C3-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 누락된 조건(직접 도급계약 원문 또는 표본 공사범위 대조 필요)을 후속 조치 사항에 정확히 반영하였으며, 미채택 참고 벤치마크(reference_not_adopted)의 한계를 명확히 구분하여 서술하였습니다. 수치 및 단위 오류가 없으며 감점 요인이 존재하지 않습니다."
+    },
+    {
+      "case_id": "C3-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 누락된 시장 비교 자료와 미산정된 개발규모 조건을 명확히 구분하여 설명하고 있으며, 수치 및 단위가 정확하고 감점 요인이 없습니다."
+    },
+    {
+      "case_id": "C4-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 개발 대안의 차단 상태(blocked)와 데이터 누락 상황을 정확하게 짚어내어 분석하였습니다. 미채택 대안을 확정 계획으로 혼동하지 않았으며, 누락된 조건 및 후속 조치 필요성을 명확히 제시하였습니다."
+    },
+    {
+      "case_id": "C4-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 분석 결과는 기준안과 미채택 대안의 차이를 명확히 구분하였으며, 누락된 조건(대안 상세 설계 및 범위 외 비용)과 전체 사업이익이 아님을 정확히 짚어냈습니다. 수치와 단위가 완벽히 일치하며, 실무적으로 유용한 후속 조치 사항을 잘 제시하였습니다."
+    },
+    {
+      "case_id": "C5-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 미채택 대안 시나리오임을 명확히 구분하였고, 조합원 수 및 배분 기준 확정 자료의 부재를 정확히 지적하였습니다. 수치와 단위가 모두 정확하며, 전체 사업이익이나 개별 분담금으로 오인하지 않도록 한계점을 잘 짚어내어 매우 우수합니다."
+    },
+    {
+      "case_id": "C5-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 분석 결과가 차단(blocked)되어 대안 분석이 불가능하다는 점을 정확히 짚어냈으며, 기준안의 수치와 차단 사유를 왜곡 없이 정확하게 서술하였습니다. 필수적인 한계점과 후속 조치 사항도 적절히 제시되었습니다."
+    },
+    {
+      "case_id": "C6-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 고척4구역의 리스크 민감도 분석 결과를 왜곡 없이 정확하게 서술하였습니다. 민감도 시나리오가 가상 조건이며 부분 사업성 지표 기준임을 명확히 구분하였고, 차단된 분석 항목(이자율, 일정) 및 누락된 비용 범위(토지비, 간접비 등)를 정확히 짚어내어 실무적 유용성이 높습니다."
+    },
+    {
+      "case_id": "C6-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 탐색 격자 범위(2,600,000원 ~ 3,400,000원) 내의 조건부 결과임을 명확히 구분하였고, 탐색 범위 외 구간 및 비용 누락 등의 한계점을 정확히 지적하였습니다. 수주 승인 권고나 확정 단가 표현을 배제하고 실무적인 후속 확인 사항을 잘 제시하였습니다."
+    },
+    {
+      "case_id": "C7-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 모든 수치와 단위를 정확하게 인용하였으며, 미채택 대안 및 부분 사업성(전체 사업수지가 아님)에 대한 범위 구분을 명확히 하였습니다. 고정 가정의 실제 변동 가능성 등 누락된 조건과 후속 검토 사항을 충실히 반영하였습니다."
+    },
+    {
+      "case_id": "C7-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제공된 분석 결과는 원천 데이터의 수치와 단위를 정확하게 반영하였으며, 부분 사업성 분석의 한계와 미비교 영역(대지면적, 연면적, 공사비 총액 누락 등)을 명확히 짚어내어 실무적 유용성이 높습니다. 감점 요인이나 크리티컬 패스가 존재하지 않는 우수한 해석입니다."
+    },
+    {
+      "case_id": "C8-01",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 고척4구역의 유사사업 공사비 비교 불가 상태, 공사비 인상에 따른 경제성 영향(200억원 증가/감소), 그리고 9999세대 고정 조건의 불일치로 인한 차단 상태를 정확하게 구분하여 서술하였습니다. 수치와 단위가 정확하며, 전체 사업이익이 아닌 부분 사업성임을 명시하여 왜곡을 방지했습니다."
+    }
+  ]
+}

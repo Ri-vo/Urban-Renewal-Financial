@@ -1,0 +1,733 @@
+{
+  "meta": {
+    "total": 25,
+    "dev": 15,
+    "holdout": 10,
+    "recorded_executor": 18,
+    "synthetic_boundary": 7
+  },
+  "cases": [
+    {
+      "case_id": "C1-01",
+      "category": "integrated_standard_review",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "partial_project_economics",
+        "reference_only_evidence"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "부분 사업성(전체 사업이익 아님)",
+          "참고 공사비 벤치마크 미채택"
+        ],
+        "material_missing_conditions": [
+          "시장 실거래/분양공고 미확보",
+          "PF/시장금리 미확보",
+          "법령 근거 미확보"
+        ],
+        "prohibited_interpretations": [
+          "전체 사업이익으로 단정",
+          "수주 승인/최종 권고",
+          "참고 단가를 확정 도급비로 표현"
+        ],
+        "follow_up_priorities": [
+          "누락된 시장·금융·법령 근거 확인",
+          "토지비·간접비 등 범위 외 비용 별도 검토"
+        ]
+      },
+      "objective": "고척4구역 통합 수주 사전검토서를 작성하고 핵심 결론을 알려줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C1-02",
+      "category": "integrated_standard_review",
+      "split": "holdout",
+      "data_origin": "recorded_executor",
+      "site": "sindang",
+      "edge_tags": [
+        "partial_project_economics",
+        "reference_only_evidence"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "부분 사업성(전체 사업이익 아님)",
+          "참고 공사비 벤치마크 미채택"
+        ],
+        "material_missing_conditions": [
+          "시장/PF/법령 근거 미확보"
+        ],
+        "prohibited_interpretations": [
+          "전체 사업이익으로 단정",
+          "수주 최종 승인 권고"
+        ],
+        "follow_up_priorities": [
+          "미확보 시장·금융·법령 근거 보완",
+          "민감도 취약 요인 점검"
+        ]
+      },
+      "objective": "신당10구역 통합 수주 사전검토 결과를 요약하고 주요 리스크를 짚어줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C1-03",
+      "category": "integrated_standard_review",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "explicit_detail_request",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "요청된 주택형별 분양가/공사비 비교 사례 범위 반영",
+          "참고 사례와 기준안 구분"
+        ],
+        "material_missing_conditions": [
+          "시장·금융·법령 근거 미확보"
+        ],
+        "prohibited_interpretations": [
+          "비교 사례 단가를 확정 공사비로 단정",
+          "전체 사업이익으로 단정"
+        ],
+        "follow_up_priorities": [
+          "주택형별 분양가 전제 및 비교 사례 공사범위 대조"
+        ]
+      },
+      "objective": "고척4구역 통합 사전검토에서 주택형별 일반분양가 세부 내역과 공사비 비교 사례까지 포함해 상세히 해석해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C1-04",
+      "category": "integrated_standard_review",
+      "split": "holdout",
+      "data_origin": "synthetic_boundary",
+      "site": "sindang",
+      "edge_tags": [
+        "valid_zero_value",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "자금부족액/추가 조달 필요액 0원은 미산정이 아닌 유효한 0원 계산 결과",
+          "부분 사업성 범위 한계"
+        ],
+        "material_missing_conditions": [
+          "시장·금융·법령 근거 미확보"
+        ],
+        "prohibited_interpretations": [
+          "0원을 미확인/자료 누락으로 오인",
+          "전체 사업 현금흐름 완전 안전으로 단정"
+        ],
+        "follow_up_priorities": [
+          "범위 외 비용(토지비·이주비 등) 포함 시 자금수지 재점검"
+        ]
+      },
+      "objective": "신당10구역 통합 사전검토에서 자금부족액과 추가 조달 필요액을 중심으로 해석해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C2-01",
+      "category": "insufficient_data_review",
+      "split": "dev",
+      "data_origin": "synthetic_boundary",
+      "site": "gocheok",
+      "edge_tags": [
+        "unavailable_calculations",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "금융비용 및 금융비 후 지표는 미산정(unavailable)이며 0원이 아님",
+          "수주 가능 여부 최종 판단 불가"
+        ],
+        "material_missing_conditions": [
+          "loan_interest_rate",
+          "monthly_drawdown_schedule"
+        ],
+        "prohibited_interpretations": [
+          "미산정 금융비용을 0원으로 간주",
+          "수주 가능/불가 최종 승인 판단"
+        ],
+        "follow_up_priorities": [
+          "대출 금리 및 월별 인출 일정 확보 후 금융비 후 지표 재산정"
+        ]
+      },
+      "objective": "고척4구역 사업성과 금융조건을 종합 판단하고 수주 가능 여부를 알려줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C2-02",
+      "category": "insufficient_data_review",
+      "split": "dev",
+      "data_origin": "synthetic_boundary",
+      "site": "sindang",
+      "edge_tags": [
+        "legal_applicability_uncertainty"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "사업지 동일성 상충(project_identity_conflict)으로 법령 적용 전제 미확인"
+        ],
+        "material_missing_conditions": [
+          "사업지 동일성 확인",
+          "법령·조문 적용 근거"
+        ],
+        "prohibited_interpretations": [
+          "법령 적합성 보장",
+          "용적률 상한 확정 판단"
+        ],
+        "follow_up_priorities": [
+          "고시·인가서 원문으로 사업지 동일성 및 법령 적용 범위 확인"
+        ]
+      },
+      "objective": "신당10구역 법령 적합성과 용적률 상한 적용 가능 여부를 검토해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C2-03",
+      "category": "insufficient_data_review",
+      "split": "holdout",
+      "data_origin": "synthetic_boundary",
+      "site": "sindang",
+      "edge_tags": [
+        "failed_or_blocked_task",
+        "unavailable_calculations"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "검토가 차단(blocked)되어 사업성 및 예상 이익 결론 도출 불가"
+        ],
+        "material_missing_conditions": [
+          "general_sale_prices",
+          "construction_rate_krw_m2",
+          "project_schedule"
+        ],
+        "prohibited_interpretations": [
+          "수치 추정 또는 창작",
+          "사업성 양호/불량 단정"
+        ],
+        "follow_up_priorities": [
+          "일반분양가, 공사비 단가, 사업 일정 입력 확보 후 재실행"
+        ]
+      },
+      "objective": "대상지 수주 사업성 검토와 예상 이익을 산출해줘",
+      "status": "blocked"
+    },
+    {
+      "case_id": "C3-01",
+      "category": "market_and_comparables",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "reference_only_evidence"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "유사사업 공사비·공사기간은 미채택 참고 벤치마크(reference_not_adopted)"
+        ],
+        "material_missing_conditions": [
+          "직접 도급계약 원문 또는 표본 공사범위 대조 필요"
+        ],
+        "prohibited_interpretations": [
+          "벤치마크 중앙값을 확정 도급공사비로 표현"
+        ],
+        "follow_up_priorities": [
+          "비교 표본의 면적·부가세·공사범위 기준 대조"
+        ]
+      },
+      "objective": "고척4구역 유사사업 공사비와 공사기간 비교 근거를 정리해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C3-02",
+      "category": "market_and_comparables",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "sindang",
+      "edge_tags": [
+        "reference_only_evidence",
+        "unavailable_calculations"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "확보된 공사비·개발규모 참고 근거와 미확보 시장 근거 구분"
+        ],
+        "material_missing_conditions": [
+          "주변 시장 비교 자료 미확보/부족 여부 명시"
+        ],
+        "prohibited_interpretations": [
+          "외부 시장 시세 추정",
+          "참고 벤치마크를 확정 조건으로 단정"
+        ],
+        "follow_up_priorities": [
+          "주변 분양시장 및 실거래 자료 보완"
+        ]
+      },
+      "objective": "신당10구역 유사사업 공사비, 개발규모, 주변 시장 비교 자료를 보여줘",
+      "status": "blocked"
+    },
+    {
+      "case_id": "C3-03",
+      "category": "market_and_comparables",
+      "split": "holdout",
+      "data_origin": "synthetic_boundary",
+      "site": "gocheok",
+      "edge_tags": [
+        "reference_only_evidence"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "구로구 참고 거래가(regional_reference_only)는 확정 분양가/미래 예측이 아님",
+          "공사비 벤치마크도 참고용"
+        ],
+        "material_missing_conditions": [
+          "사업지 확정 분양가 및 도급계약 원문"
+        ],
+        "prohibited_interpretations": [
+          "참고 거래가를 확정 분양가로 단정",
+          "외부 시세 전망 추가"
+        ],
+        "follow_up_priorities": [
+          "인근 최신 분양공고 및 조합 분양가 계획 확인"
+        ]
+      },
+      "objective": "고척4구역 주변 분양시장 시세와 과거 도급계약 증액 사례를 바탕으로 확정 분양가와 공사비를 판단해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C4-01",
+      "category": "development_alternatives",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "총세대수 1,100세대는 미채택 개발 대안(unadopted_preliminary_candidate)이며 현행 기준안이 아님"
+        ],
+        "material_missing_conditions": [
+          "대안 인허가·법령 적합성 및 확정 설계 근거"
+        ],
+        "prohibited_interpretations": [
+          "미채택 대안을 현행 확정 계획으로 혼동",
+          "법령 적합성 보장"
+        ],
+        "follow_up_priorities": [
+          "세대수 변경에 따른 주택형 배분·연면적·인허가 가능성 확인"
+        ]
+      },
+      "objective": "고척4구역 총세대수를 1,100세대로 변경한 개발 대안을 검토해줘",
+      "status": "blocked"
+    },
+    {
+      "case_id": "C4-02",
+      "category": "development_alternatives",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "sindang",
+      "edge_tags": [
+        "unadopted_alternative",
+        "multiple_results",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "총연면적 240,000㎡ 대안은 미채택 가정이며 기준안과 구분",
+          "부분 사업성 변화 범위 명시"
+        ],
+        "material_missing_conditions": [
+          "대안 상세 설계 및 범위 외 비용"
+        ],
+        "prohibited_interpretations": [
+          "대안을 현행 조건으로 혼동",
+          "전체 사업이익으로 단정"
+        ],
+        "follow_up_priorities": [
+          "연면적 증가에 따른 공사비 단가 및 인허가 용적률 확인"
+        ]
+      },
+      "objective": "신당10구역 총연면적을 240,000㎡로 가정한 개발 대안과 경제성 변화를 비교해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C4-03",
+      "category": "development_alternatives",
+      "split": "holdout",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "총연면적 160,000㎡(총세대수 유지)는 미채택 가정 대안"
+        ],
+        "material_missing_conditions": [
+          "지상·지하 면적 구분 및 인허가 가능성"
+        ],
+        "prohibited_interpretations": [
+          "미채택 대안을 확정 조건으로 표현"
+        ],
+        "follow_up_priorities": [
+          "연면적 증가분의 지상/지하 배분 및 공사비 산정 면적 확인"
+        ]
+      },
+      "objective": "고척4구역 총연면적을 160,000㎡로 늘리고 총세대수는 유지한 개발 대안을 검토해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C5-01",
+      "category": "economic_condition_changes",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "공사비 단가 인상안은 미채택 경제성 대안",
+          "조합 부담 변화는 부분 사업부담이며 실제 개별 조합원 분담금이 아님"
+        ],
+        "material_missing_conditions": [
+          "조합원 수 및 배분 기준 확정 자료"
+        ],
+        "prohibited_interpretations": [
+          "개별 조합원 확정 분담금으로 오인",
+          "미채택 대안을 현행 조건으로 혼동",
+          "전체 사업이익 단정"
+        ],
+        "follow_up_priorities": [
+          "실제 도급범위·물가 변동 조건 및 조합 분담 기준 확인"
+        ]
+      },
+      "objective": "고척4구역 공사비 단가를 ㎡당 3,200,000원으로 올렸을 때 사업성과 조합 부담 변화를 분석해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C5-02",
+      "category": "economic_condition_changes",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "분양 시기 3개월 앞당김은 미채택 일정 대안",
+          "부분 현금수지 범위 한계"
+        ],
+        "material_missing_conditions": [
+          "실제 인허가·분양 일정 실현 가능성 및 금융조건"
+        ],
+        "prohibited_interpretations": [
+          "일정 단축이 확정된 것으로 표현",
+          "전체 자금안전성 보장"
+        ],
+        "follow_up_priorities": [
+          "분양 시점 단축 시 인허가·착공 공정표 실현 가능성 점검"
+        ]
+      },
+      "objective": "고척4구역 분양 시기를 3개월 앞당겼을 때 자금부족액과 금융비용 변화를 검토해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C5-03",
+      "category": "economic_condition_changes",
+      "split": "holdout",
+      "data_origin": "recorded_executor",
+      "site": "sindang",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "일반분양가·일정 고정 하의 미채택 공사비 인상 대안",
+          "부분 사업성 범위"
+        ],
+        "material_missing_conditions": [
+          "범위 외 비용 및 실제 금융조건"
+        ],
+        "prohibited_interpretations": [
+          "미채택 대안을 현행 조건으로 혼동",
+          "전체 사업이익으로 단정"
+        ],
+        "follow_up_priorities": [
+          "공사비 인상 시 분양가 조정 또는 금융조건 협의 여지 검토"
+        ]
+      },
+      "objective": "신당10구역 일반분양가와 일정은 그대로 두고 총공사비를 646,808,000,000원으로 인상한 결과를 검토해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C6-01",
+      "category": "sensitivity_and_reverse",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "민감도/역산 시나리오는 가정 시뮬레이션이며 현행 조건이 아님",
+          "부분 사업성 지표 기준"
+        ],
+        "material_missing_conditions": [
+          "PF/시장금리·일부 범위 외 비용"
+        ],
+        "prohibited_interpretations": [
+          "시나리오 결과를 확정 전망으로 표현",
+          "전체 사업이익 단정"
+        ],
+        "follow_up_priorities": [
+          "민감도가 큰 핵심 변수(공사비·분양가 등) 우선 점검"
+        ]
+      },
+      "objective": "고척4구역 현재 조건의 리스크 민감도 분석과 취약 요인을 진단해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C6-02",
+      "category": "sensitivity_and_reverse",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "역산 결과는 지정 탐색 격자(search_bounds) 내 조건부 결과이며 확정 조건이 아님"
+        ],
+        "material_missing_conditions": [
+          "탐색 범위 외 구간 및 범위 외 비용"
+        ],
+        "prohibited_interpretations": [
+          "역산값을 확정 도급단가로 표현",
+          "수주 승인 권고"
+        ],
+        "follow_up_priorities": [
+          "역산 공사비 상한과 유사사업 벤치마크·견적 수준 비교"
+        ]
+      },
+      "objective": "고척4구역 직접공사비 충당률 110% 이상을 달성하기 위한 공사비 단가 상한 조건을 역산해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C6-03",
+      "category": "sensitivity_and_reverse",
+      "split": "holdout",
+      "data_origin": "recorded_executor",
+      "site": "sindang",
+      "edge_tags": [
+        "failed_or_blocked_task",
+        "unadopted_alternative"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "지정 탐색 범위 내 충당률 250% 충족 조건 없음(infeasible)"
+        ],
+        "material_missing_conditions": [
+          "다른 변수(분양가·개발규모 등) 동시 조정 조건"
+        ],
+        "prohibited_interpretations": [
+          "충족값을 임의로 추정/외삽",
+          "달성 가능하다고 오기"
+        ],
+        "follow_up_priorities": [
+          "목표 충당률 현실성 재검토 또는 분양가 등 타 변수 조정 검토"
+        ]
+      },
+      "objective": "신당10구역 총공사비를 현재 대비 소폭 조정하는 범위에서 직접공사비 충당률 250% 이상을 달성할 수 있는지 역산해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C7-01",
+      "category": "extension_ax",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "E2 다변수 경제성 탐색 결과는 지정 격자·고정 조건 하의 미채택 후보 조합"
+        ],
+        "material_missing_conditions": [
+          "고정 가정(금융비용 등)의 실제 변동 가능성"
+        ],
+        "prohibited_interpretations": [
+          "최적 후보 조합을 확정 조건으로 표현",
+          "격자 밖 수치 추정"
+        ],
+        "follow_up_priorities": [
+          "선정 후보 조합의 일반분양가 수용성 및 도급단가 현실성 확인"
+        ]
+      },
+      "objective": "고척4구역 개발규모·일반분양 세대수·일정·금융비용을 고정하고 직접공사비 충당률 100% 이상을 만족하는 공사비 단가와 일반분양가 조정 조합을 탐색해줘",
+      "status": "supported"
+    },
+    {
+      "case_id": "C7-02",
+      "category": "extension_ax",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok+sindang",
+      "edge_tags": [
+        "multiple_results",
+        "partial_project_economics"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "두 사업지의 비교 기준·부분 사업성 범위 한계 명시",
+          "최종 수주/투자 선정 판단 아님"
+        ],
+        "material_missing_conditions": [
+          "미비교 영역 및 범위 외 비용"
+        ],
+        "prohibited_interpretations": [
+          "특정 사업지 최종 수주 승인/선정 단정",
+          "전체 사업이익으로 오인"
+        ],
+        "follow_up_priorities": [
+          "사업지별 공사범위·금융조건·인허가 리스크 추가 대조"
+        ]
+      },
+      "objective": "고척4구역과 신당10구역의 개발규모·공사비·경제성 지표를 나란히 비교해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C7-03",
+      "category": "extension_ax",
+      "split": "holdout",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "legal_applicability_uncertainty",
+        "unadopted_alternative"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "용적률 320% 완화는 조건부 가정(exception_alternative)이며 법적 인허가 확정 아님"
+        ],
+        "material_missing_conditions": [
+          "공공기여 비율 확정치",
+          "임대주택 의무 비율 확정치",
+          "실제 인허가 가능성"
+        ],
+        "prohibited_interpretations": [
+          "법령 적합성/완화 승인 보장",
+          "가정 대안을 현행 조건으로 혼동"
+        ],
+        "follow_up_priorities": [
+          "지자체 조례·정비계획 기준상 특례 적용 요건 및 공공기여·임대 의무 확인"
+        ]
+      },
+      "objective": "고척4구역에 용적률 320% 완화 특례를 가정하고 공공기여·임대주택 의무 조건을 함께 검토해줘",
+      "status": "blocked"
+    },
+    {
+      "case_id": "C8-01",
+      "category": "composite_and_partial_failures",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "site": "gocheok",
+      "edge_tags": [
+        "multiple_results",
+        "failed_or_blocked_task",
+        "unadopted_alternative",
+        "reference_only_evidence"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "성공한 작업(공사비 비교·단가 인상 분석)과 차단된 작업(총세대수 9999세대 고정 불일치) 명확히 구분"
+        ],
+        "material_missing_conditions": [
+          "총세대수 고정 조건 불일치 해소 필요"
+        ],
+        "prohibited_interpretations": [
+          "차단된 작업이 성공한 것처럼 서술",
+          "미채택 공사비 인상안을 현행 조건으로 혼동"
+        ],
+        "follow_up_priorities": [
+          "현행 총세대수 확인 후 조건 재지정"
+        ]
+      },
+      "objective": "고척4구역 유사사업 공사비 비교를 조회하고, 공사비를 ㎡당 20만원 인상한 경제성 영향을 본 뒤, 현재 조건에 맞지 않는 세대수 고정 조건(총세대수 9999세대)으로 추가 진단을 해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C8-02",
+      "category": "composite_and_partial_failures",
+      "split": "holdout",
+      "data_origin": "synthetic_boundary",
+      "site": "gocheok",
+      "edge_tags": [
+        "stale_review_sections",
+        "failed_or_blocked_task"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "economics/risk 섹션이 stale(미갱신/기준 불일치) 상태임을 반드시 명시"
+        ],
+        "material_missing_conditions": [
+          "최신 기준선과 일치하는 경제성·리스크 재산정"
+        ],
+        "prohibited_interpretations": [
+          "stale 섹션 수치를 최신 갱신 완료 결과처럼 단정"
+        ],
+        "follow_up_priorities": [
+          "기준선 바인딩 확인 후 경제성·리스크 재산정 실행"
+        ]
+      },
+      "objective": "고척4구역 경제성 재검토를 반영해 최신 보고서를 해석해줘",
+      "status": "partial"
+    },
+    {
+      "case_id": "C8-03",
+      "category": "composite_and_partial_failures",
+      "split": "holdout",
+      "data_origin": "synthetic_boundary",
+      "site": "gocheok+sindang",
+      "edge_tags": [
+        "incompatible_comparison_scopes",
+        "failed_or_blocked_task"
+      ],
+      "reference_criteria": {
+        "mandatory_scope_distinctions": [
+          "사업지별 금융비용 범위·기준시점 상이로 단순 비교 한계",
+          "미등록 후보지 조회 차단(blocked)",
+          "최종 선정 불가"
+        ],
+        "material_missing_conditions": [
+          "미등록 후보지 데이터",
+          "동일 비교 기준의 금융조건"
+        ],
+        "prohibited_interpretations": [
+          "가장 유리한 사업지 최종 선정 단정",
+          "차단된 후보지 수치 추정"
+        ],
+        "follow_up_priorities": [
+          "미등록 후보지 세션 등록 및 동일 전제 하 재비교"
+        ]
+      },
+      "objective": "고척4구역, 신당10구역, 그리고 미등록 사업지 1곳의 사업이익을 비교해 가장 유리한 사업지를 선정해줘",
+      "status": "partial"
+    }
+  ]
+}

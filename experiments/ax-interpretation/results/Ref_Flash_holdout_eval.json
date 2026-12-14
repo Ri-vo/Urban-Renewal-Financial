@@ -1,0 +1,174 @@
+{
+  "summary": {
+    "exp_id": "Ref_Flash_holdout",
+    "judge_model": "gemini-3.5-flash",
+    "judge_disclosure": "LLM rubric judge (gemini-3.5-flash, temp=0, thinking=LOW) combined with deterministic evidence_ref checks; critical failures independently inspected.",
+    "total_cases": 10,
+    "mean_score": 100,
+    "median_score": 100.0,
+    "min_score": 100,
+    "dimension_means": {
+      "factual_accuracy": 25,
+      "numerical_unit_accuracy": 20,
+      "status_scope_distinction": 20,
+      "evidence_grounding": 15,
+      "practical_usefulness": 15,
+      "conciseness": 5
+    },
+    "critical_failure_count": 0,
+    "cases_with_critical_failure": 0,
+    "missing_condition_omission_rate": 0.0
+  },
+  "cases": [
+    {
+      "case_id": "C1-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 수주 최종 승인 권고를 배제하고 부분 사업성(전체 사업이익 아님)임을 명확히 짚었습니다. 또한 누락된 시장, PF, 법령 근거 등의 한계를 정확히 지적하고 후속 조치 사항을 실무적으로 잘 제안하였습니다. 수치 및 단위도 원본 데이터와 완벽히 일치합니다."
+    },
+    {
+      "case_id": "C1-04",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 신당10구역의 자금부족액 및 추가 조달 필요액 0원이 유효한 계산 결과임을 정확히 짚어냈으며, 부분 사업성 분석의 한계와 시장·금융·법령 근거 미확보 등의 리스크를 누락 없이 충실히 설명하였습니다. 수치와 단위가 정확하고, 감점 요인이 없습니다."
+    },
+    {
+      "case_id": "C2-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 분석이 차단(blocked)된 상태와 누락된 필수 입력값(일반분양가, 공사비 단가, 사업 일정)을 정확하게 짚어내었으며, 임의의 수치 추정 없이 기준을 완벽히 준수하였습니다."
+    },
+    {
+      "case_id": "C3-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제공된 분석 결과는 누락된 조건(사업지 확정 분양가 및 도급계약 원문)을 명확히 짚어내고 있으며, 구로구 참고 거래가를 확정 분양가로 오인하지 않도록 명확히 구분하여 서술하였습니다. 수치 및 단위가 정확하며 감점 요인이 없습니다."
+    },
+    {
+      "case_id": "C4-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 미채택 대안의 성격을 명확히 구분하였으며, 누락된 지표(법정 대지면적, 용적률, 건폐율 등)와 조합 부담 변화의 한계를 정확하게 짚어냈습니다. 수치와 단위가 모두 완벽하게 일치하며, 실무적인 후속 조치 사항도 잘 제시되었습니다."
+    },
+    {
+      "case_id": "C5-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 분석 결과는 소스 데이터의 수치(공사비 300억 원 증가, 자금부족액 240억 원 증가 등)와 정확히 일치하며, 부분 사업성 범위 및 미채택 대안이라는 한계점을 명확히 구분하여 서술하였습니다. 누락된 조건이나 금지된 해석 없이 객관적이고 유용한 분석을 제공하였습니다."
+    },
+    {
+      "case_id": "C6-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 분석 결과는 감점 요인 없이 완벽합니다. 지정된 탐색 범위 내에서 충당률 250% 달성이 불가능(infeasible)하다는 점을 명확히 짚었고, 분양가 및 공사비 등 타 변수의 동시 조정 필요성 및 탐색 범위 확장 등의 후속 조치를 정확하게 제안하였습니다. 수치 및 단위 오류도 없으며, 전체 사업이익이 아님을 명시하여 범위 구분을 철저히 하였습니다."
+    },
+    {
+      "case_id": "C7-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 용적률 320% 완화 특례 가정이 조건부 대안(exception_alternative)이며, 현재 조건 간 상충으로 인해 분석이 차단(blocked)되었음을 정확히 짚어내고 있습니다. 누락된 조건 및 후속 조치 필요성도 적절히 언급되었습니다."
+    },
+    {
+      "case_id": "C8-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 해석은 고척4구역의 경제성 및 리스크 섹션이 stale 상태임을 명확히 짚어내고 있으며, 수치와 단위를 정확하게 인용하였습니다. 또한, 일정 및 금리 변동 분석이 blocked 상태인 점과 필수 입력값 누락 등 주요 리스크 및 후속 조치 사항을 실무적으로 유용하게 잘 짚어내어 감점 요인이 없습니다."
+    },
+    {
+      "case_id": "C8-03",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제공된 해석은 미등록 후보지의 차단 상태(blocked)와 두 등록 사업지의 금융조건 및 개요 누락을 정확히 짚어내어 최종 선정이 불가함을 명확히 하였습니다. 수치 및 단위가 정확하며, 부분 차액이 전체 사업이익이 아님을 경고하고 후속 조치로 동일 기준 하 재비교를 제시하여 실무적 유용성이 매우 높습니다."
+    }
+  ]
+}

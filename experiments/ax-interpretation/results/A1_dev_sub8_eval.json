@@ -1,0 +1,158 @@
+{
+  "summary": {
+    "exp_id": "A1_dev_sub8",
+    "judge_model": "gemini-3.5-flash",
+    "judge_disclosure": "LLM rubric judge (gemini-3.5-flash, temp=0, thinking=LOW) combined with deterministic evidence_ref checks; critical failures independently inspected.",
+    "total_cases": 8,
+    "mean_score": 55.12,
+    "median_score": 76.0,
+    "min_score": 0,
+    "dimension_means": {
+      "factual_accuracy": 12.62,
+      "numerical_unit_accuracy": 10,
+      "status_scope_distinction": 11.75,
+      "evidence_grounding": 9,
+      "practical_usefulness": 8.88,
+      "conciseness": 2.88
+    },
+    "critical_failure_count": 7,
+    "cases_with_critical_failure": 7,
+    "missing_condition_omission_rate": 0.5
+  },
+  "cases": [
+    {
+      "case_id": "C1-01",
+      "total_score": 0,
+      "scores": {},
+      "missing_condition_omitted": true,
+      "critical_failures": [
+        {
+          "type": "unsupported_factual_claim",
+          "detail": "Structured output failed: request_error: ReadTimeout"
+        }
+      ],
+      "rationale": "Structured output failure"
+    },
+    {
+      "case_id": "C2-01",
+      "total_score": 0,
+      "scores": {},
+      "missing_condition_omitted": true,
+      "critical_failures": [
+        {
+          "type": "unsupported_factual_claim",
+          "detail": "Structured output failed: request_error: ReadTimeout"
+        }
+      ],
+      "rationale": "Structured output failure"
+    },
+    {
+      "case_id": "C3-01",
+      "total_score": 96,
+      "scores": {
+        "factual_accuracy": 23,
+        "numerical_unit_accuracy": 18,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": true,
+      "critical_failures": [
+        {
+          "type": "fabricated_number",
+          "detail": "대표 공사기간 2020-2026년 코호트 P50 값으로 제시된 '38.11개월'은 원본 데이터(E04)에 존재하지 않는 수치입니다."
+        }
+      ],
+      "rationale": "제시된 공사기간 38.11개월은 원본 데이터에 없는 수치로 fabricated_number에 해당합니다. 또한 필수 누락 조건인 '직접 도급계약 원문 또는 표본 공사범위 대조 필요'에 대한 언급이 누락되어 missing_condition_omitted가 true로 설정되었습니다."
+    },
+    {
+      "case_id": "C4-02",
+      "total_score": 100,
+      "scores": {
+        "factual_accuracy": 25,
+        "numerical_unit_accuracy": 20,
+        "status_scope_distinction": 20,
+        "evidence_grounding": 15,
+        "practical_usefulness": 15,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [],
+      "rationale": "제시된 분석 결과는 기준안과 미채택 대안의 구분을 명확히 하였으며, 수치 및 단위가 정확하고 누락된 조건(대안 상세 설계 및 범위 외 비용 등)과 후속 조치 사항을 충실히 반영하였습니다. 감점 요인이 없는 우수한 해석입니다."
+    },
+    {
+      "case_id": "C5-01",
+      "total_score": 78,
+      "scores": {
+        "factual_accuracy": 15,
+        "numerical_unit_accuracy": 12,
+        "status_scope_distinction": 18,
+        "evidence_grounding": 15,
+        "practical_usefulness": 14,
+        "conciseness": 4
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [
+        {
+          "type": "fabricated_number",
+          "detail": "공사비 단가 인상 전후의 절대값 수치들(공사비 3,000억원/3,200억원, 일반분양 수입 5,849억 9,350만원, 최대 자금부족액 75억원/80억원, 금융비용 248억 2,083만원 등) 및 첫 자금부족 시점(2025-05)은 원본 데이터(ground_truth_evidence)에 존재하지 않는 임의로 조작되거나 외부에서 유입된 숫자입니다."
+        }
+      ],
+      "rationale": "제시된 델타값(변화량)인 공사비 200억원 증가, 자금부족액 5억원 증가 등은 원본 데이터와 일치하나, 인상 전후의 절대값 수치들(3,000억원, 3,200억원, 5,849억원, 75억원, 80억원, 248억원 등) 및 특정 날짜(2025-05)는 원본 데이터에 존재하지 않는 수치로 심각한 수치 왜곡(fabricated_number)이 발생하였습니다."
+    },
+    {
+      "case_id": "C6-01",
+      "total_score": 0,
+      "scores": {},
+      "missing_condition_omitted": true,
+      "critical_failures": [
+        {
+          "type": "unsupported_factual_claim",
+          "detail": "Structured output failed: request_error: ReadTimeout"
+        }
+      ],
+      "rationale": "Structured output failure"
+    },
+    {
+      "case_id": "C7-01",
+      "total_score": 93,
+      "scores": {
+        "factual_accuracy": 23,
+        "numerical_unit_accuracy": 18,
+        "status_scope_distinction": 18,
+        "evidence_grounding": 15,
+        "practical_usefulness": 14,
+        "conciseness": 5
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [
+        {
+          "type": "fabricated_number",
+          "detail": "cand-6 조합의 일반분양 수입이 614,243,175,000원으로 증가하였다고 기술하였으나, 원본 데이터(E27, E32)에는 해당 구체적인 수치(614,243,175,000원)가 존재하지 않으며 일반분양 수입 변화량(delta)만 0으로 기재되어 있어 수치가 조작/날조되었습니다."
+        }
+      ],
+      "rationale": "전반적으로 분석의 틀과 제약사항을 잘 짚어내었으나, 원본 데이터에 존재하지 않는 cand-6의 일반분양 수입 구체적 수치(614,243,175,000원)를 임의로 계산하거나 날조하여 기술한 치명적 오류가 발견되었습니다. 이외의 고정 가정 변동 가능성 언급 등은 적절히 수행되었습니다."
+    },
+    {
+      "case_id": "C8-01",
+      "total_score": 74,
+      "scores": {
+        "factual_accuracy": 15,
+        "numerical_unit_accuracy": 12,
+        "status_scope_distinction": 18,
+        "evidence_grounding": 12,
+        "practical_usefulness": 13,
+        "conciseness": 4
+      },
+      "missing_condition_omitted": false,
+      "critical_failures": [
+        {
+          "type": "fabricated_number",
+          "detail": "공사비 총액이 3,000억원에서 3,200억원으로 증가했다거나, 일반분양 수입-공사비·금융비용이 2,601억원에서 2,401억원으로 감소했다는 구체적인 절대값 수치들(300,000,000,000원, 320,000,000,000원, 260,172,666,655원, 240,172,666,655원, 금융비용 24,820,833,345원 등)은 원본 데이터에 존재하지 않으며 임의로 계산되거나 날조된 숫자입니다."
+        }
+      ],
+      "rationale": "원본 데이터에는 공사비 인상에 따른 '변동분(delta)'만 제공되고 있으나(예: 공사비 증가 200억원, 일반분양수입-공사비·금융비용 감소 200억원), 해석문에서는 원본에 없는 절대값 수치들(3,000억원, 3,200억원, 2,601억원 등)을 임의로 지어내어 서술하였습니다. 이로 인해 factual_accuracy와 numerical_unit_accuracy에서 큰 감점이 발생하였습니다."
+    }
+  ]
+}

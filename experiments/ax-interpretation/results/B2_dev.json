@@ -1,0 +1,2084 @@
+{
+  "summary": {
+    "exp_id": "B2_dev",
+    "model": "gemini-3.5-flash-lite",
+    "representation": "B",
+    "prompt_file": "v2_optimized.txt",
+    "split": "dev",
+    "temperature": 0.0,
+    "thinking_level": "MINIMAL",
+    "total_cases": 15,
+    "structured_ok": 15,
+    "structured_fail_rate": 0.0,
+    "total_invalid_refs": 0,
+    "total_empty_ref_items": 0,
+    "input_tokens_mean": 8973.7,
+    "input_tokens_median": 4037,
+    "input_tokens_total": 134606,
+    "output_tokens_mean": 854.3,
+    "output_tokens_median": 862,
+    "output_tokens_total": 12814,
+    "latency_ms_median": 3145.8,
+    "latency_ms_mean": 3215.7,
+    "estimated_cost_usd": 0.018586
+  },
+  "records": [
+    {
+      "case_id": "C1-01",
+      "category": "integrated_standard_review",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "partial_project_economics",
+        "reference_only_evidence"
+      ],
+      "objective": "고척4구역 통합 수주 사전검토서를 작성하고 핵심 결론을 알려줘",
+      "input_chars": 51379,
+      "evidence_count": 165,
+      "ok": true,
+      "error": null,
+      "latency_ms": 5083.6,
+      "usage": {
+        "prompt_tokens": 22659,
+        "output_tokens": 1387,
+        "thought_tokens": 0,
+        "total_tokens": 24046
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E02",
+          "E15",
+          "E16",
+          "E17",
+          "E31",
+          "E32",
+          "E33",
+          "E50",
+          "E55",
+          "E66",
+          "E136",
+          "E38",
+          "E39",
+          "E40",
+          "E41",
+          "E42",
+          "E08",
+          "E09",
+          "E100",
+          "E101",
+          "E102",
+          "E103",
+          "E104",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E05",
+          "E06",
+          "E07",
+          "E59",
+          "E99",
+          "E34",
+          "E35",
+          "E162",
+          "E163",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E68",
+          "E69",
+          "E70",
+          "E71",
+          "E72",
+          "E85",
+          "E93",
+          "E131"
+        ],
+        "unique_cited_count": 43,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 300,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 통합 수주 사전검토서 기준안에 따르면 총 983세대(일반분양 576세대, 조합원 및 보류지 259세대, 임대 148세대) 규모이며, 일반분양 수입은 584,993,500,000원, 공사비는 300,000,000,000원, 금융비용은 24,820,833,345원으로 산정되어 있습니다. 다만 법정 대지면적, 총연면적, 용적률 산입 연면적 등의 핵심 개발 조건이 미산정 상태이며, 현재 읽기 전용 검토 자료만으로는 최종 수주 가능 여부나 사업지 선정을 확정할 수 없습니다.",
+          "evidence_refs": [
+            "E01",
+            "E02",
+            "E15",
+            "E16",
+            "E17",
+            "E31",
+            "E32",
+            "E33"
+          ]
+        },
+        "insights": [
+          {
+            "text": "공사비가 10% 증가할 경우(공사비 300,000,000,000원 기준 30,000,000,000원 증가) 일반분양 수입 − 공사비·금융비용 기준 부분 사업성 차액이 동등하게 감소하며, 이를 보전하기 위해서는 분양가 수준을 5.128262108895227040984216064% 상향 조정해야 하는 것으로 나타났으나 이는 시장 수용성을 반영하지 않은 단순 참고값입니다.",
+            "evidence_refs": [
+              "E50",
+              "E55",
+              "E66",
+              "E136"
+            ]
+          },
+          {
+            "text": "기준안의 첫 자금부족 시점은 2025-05이며, 금융 반영 전·후 모두 최대 자금부족액은 7,500,000,000원으로 동일하게 분석되었습니다.",
+            "evidence_refs": [
+              "E38",
+              "E39",
+              "E40",
+              "E41",
+              "E42"
+            ]
+          },
+          {
+            "text": "제공된 공사비 단가 비교 근거(E08, E09) 및 유사사업 계약 사례(E100~E104)는 통계 벤치마크 및 참고용 자료이며 개별 사업지의 확정 도급계약이나 공사비가 아니므로 원문 계약서와의 대조가 필요합니다.",
+            "evidence_refs": [
+              "E08",
+              "E09",
+              "E100",
+              "E101",
+              "E102",
+              "E103",
+              "E104"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적, 산술 용적률, 건폐율 등 필수 입력 항목이 누락 또는 미산정 상태여서 사업 규모 검증에 한계가 있습니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "주변 실거래 사례, 비교 가능 신규 분양 사례, 도급공시, PF 참고 금리, 사업지 관련 도시계획·규제 자료 등이 지원 범위 외이거나 자료 부족으로 조회되지 않았습니다.",
+            "evidence_refs": [
+              "E05",
+              "E06",
+              "E07",
+              "E59",
+              "E99"
+            ]
+          },
+          {
+            "text": "제시된 사업수지 및 마진 지표는 일반분양 수입, 직접공사비, 금융비용을 중심으로 한 부분 사업성이며 토지비, 간접비, 제세공과금 등이 제외되어 있어 전체 사업이익을 의미하지 않습니다.",
+            "evidence_refs": [
+              "E34",
+              "E35",
+              "E162",
+              "E163"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 누락된 면적 및 용적률 지표의 확정 값을 우선 확인하고 반영해야 합니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "일정, 금리, 공사비, 금융비용, 분양가 등 미확인 상태로 분류된 우선 확인 항목들의 실제 계약 조건 및 변동 가능성을 정밀 검토해야 합니다.",
+            "evidence_refs": [
+              "E68",
+              "E69",
+              "E70",
+              "E71",
+              "E72"
+            ]
+          },
+          {
+            "text": "기준·시장금리 자료 및 도급계약 이력 조회 실패 항목에 대해 외부 데이터를 추가 수집하고 갱신 상태를 점검해야 합니다.",
+            "evidence_refs": [
+              "E85",
+              "E93",
+              "E131"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C1-03",
+      "category": "integrated_standard_review",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "explicit_detail_request",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 통합 사전검토에서 주택형별 일반분양가 세부 내역과 공사비 비교 사례까지 포함해 상세히 해석해줘",
+      "input_chars": 51400,
+      "evidence_count": 165,
+      "ok": true,
+      "error": null,
+      "latency_ms": 4051.2,
+      "usage": {
+        "prompt_tokens": 22673,
+        "output_tokens": 1116,
+        "thought_tokens": 0,
+        "total_tokens": 23789
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E02",
+          "E05",
+          "E15",
+          "E16",
+          "E32",
+          "E122",
+          "E123",
+          "E124",
+          "E125",
+          "E126",
+          "E127",
+          "E128",
+          "E122",
+          "E128",
+          "E31",
+          "E32",
+          "E33",
+          "E35",
+          "E50",
+          "E55",
+          "E133",
+          "E05",
+          "E06",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E34",
+          "E35",
+          "E162",
+          "E15",
+          "E16",
+          "E17",
+          "E05",
+          "E06",
+          "E08",
+          "E09",
+          "E71"
+        ],
+        "unique_cited_count": 28,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 216,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 통합 사전검토서에 따르면 총 983세대 중 일반분양 576세대의 주택형별 분양가 내역이 확인되며, 기준안의 공사비는 300,000,000,000원으로 산정되어 있습니다. 다만 구체적인 지역 식별 정보와 법정 대지면적, 총연면적 등 주요 투입 변수가 누락되어 있어 전체 사업성이나 최종 수주 가능성을 단정할 수 없습니다.",
+          "evidence_refs": [
+            "E01",
+            "E02",
+            "E05",
+            "E15",
+            "E16",
+            "E32",
+            "E122",
+            "E123",
+            "E124",
+            "E125",
+            "E126",
+            "E127",
+            "E128"
+          ]
+        },
+        "insights": [
+          {
+            "text": "주택형별 일반분양가는 59A타입(957,700,000원~998,000,000원)부터 84C타입(1,203,200,000원)까지 범위로 제시되어 있습니다.",
+            "evidence_refs": [
+              "E122",
+              "E128"
+            ]
+          },
+          {
+            "text": "기준안의 일반분양 수입은 584,993,500,000원, 금융비용 제외 공사비는 300,000,000,000원이며, 금융비용은 24,820,833,345원으로 산정되어 있습니다.",
+            "evidence_refs": [
+              "E31",
+              "E32",
+              "E33"
+            ]
+          },
+          {
+            "text": "공사비가 10% 증가하여 330,000,000,000원이 될 경우, 일반분양가를 약 5.13% 상향 조정해야 기존의 금융비용 반영 후 부분 차액(260,172,666,655원) 수준을 유지할 수 있는 것으로 분석되었습니다.",
+            "evidence_refs": [
+              "E35",
+              "E50",
+              "E55",
+              "E133"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "지역 식별 정보 부족으로 인해 주변 실거래 사례 및 신규 분양 비교 사례 조회가 제한되었습니다.",
+            "evidence_refs": [
+              "E05",
+              "E06"
+            ]
+          },
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 핵심 물리적 지표가 미확인 상태로 남아 있습니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "제시된 사업수지 항목들은 토지비, 간접비, 제세공과금 등이 제외된 부분 사업성이며, 조합원 개별 확정 분담금이 아닙니다.",
+            "evidence_refs": [
+              "E34",
+              "E35",
+              "E162"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 누락된 건축 개요 데이터를 보완하여 재검토해야 합니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "text": "사업지 소재지 정보를 확인하여 인근 시장 거래 사례 및 비교 가능한 신규 분양 사례를 추가로 대조해야 합니다.",
+            "evidence_refs": [
+              "E05",
+              "E06"
+            ]
+          },
+          {
+            "text": "도급계약서, 공사범위, 부가세 적용 여부 및 금융비용 산정 세부 조건을 우선 확인해야 합니다.",
+            "evidence_refs": [
+              "E08",
+              "E09",
+              "E71"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C2-01",
+      "category": "insufficient_data_review",
+      "split": "dev",
+      "data_origin": "synthetic_boundary",
+      "edge_tags": [
+        "unavailable_calculations",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 사업성과 금융조건을 종합 판단하고 수주 가능 여부를 알려줘",
+      "input_chars": 29401,
+      "evidence_count": 128,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3660.8,
+      "usage": {
+        "prompt_tokens": 13764,
+        "output_tokens": 1033,
+        "thought_tokens": 0,
+        "total_tokens": 14797
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E31",
+          "E32",
+          "E38",
+          "E44",
+          "E57",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E34",
+          "E10",
+          "E33",
+          "E37",
+          "E39",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E78",
+          "E86",
+          "E33",
+          "E62",
+          "E64",
+          "E15",
+          "E16",
+          "E17",
+          "E78",
+          "E124"
+        ],
+        "unique_cited_count": 24,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 260,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 기준안에 따른 일반분양 수입은 584,993,500,000원, 금융비용 제외 공사비는 300,000,000,000원이며, 2025-05 기준 금융 반영 전 최대 자금부족액은 7,500,000,000원, 기말 자금잔액은 260,172,666,655원으로 산정되었습니다. 다만 대출금리 및 월별 인출 스케줄 등 금융비용 입력 누락으로 인해 금융비용 반영 후 최종 사업성 및 조합 부담 변화를 확정하기 어렵습니다.",
+          "evidence_refs": [
+            "E31",
+            "E32",
+            "E38",
+            "E44",
+            "E57"
+          ]
+        },
+        "insights": [
+          {
+            "text": "기준안의 총세대수는 983세대(일반분양 576세대, 조합원·보류지 259세대, 임대 148세대)로 구성되어 있습니다.",
+            "evidence_refs": [
+              "E11",
+              "E12",
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "text": "일반분양 수입에서 공사비를 차감한 부분 사업성은 284,993,500,000원이나, 이는 토지비, 간접비, 제세공과금 등이 제외된 부분 수치이므로 전체 사업이익으로 볼 수 없습니다.",
+            "evidence_refs": [
+              "E34"
+            ]
+          },
+          {
+            "text": "참고용 대표 공사기간은 35.73개월(n=136)이며, 이는 착공일~사용승인일 기준 물리적 기간으로 이주·철거 및 정산 기간이 제외되어 있습니다.",
+            "evidence_refs": [
+              "E10"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "대출금리와 월별 인출 스케줄 미입력으로 금융비용, 금융 반영 후 최대 자금부족액, 추가 조달 필요액 등이 미산정되었습니다.",
+            "evidence_refs": [
+              "E33",
+              "E37",
+              "E39"
+            ]
+          },
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적, 건폐율 등 핵심 물리적 조건이 누락 및 미산정 상태입니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "기준·시장금리 조회 실패 및 도급계약 이력 조회 실패 등 외부 환경 및 계약 관련 정보가 제한적입니다.",
+            "evidence_refs": [
+              "E78",
+              "E86"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "대출금리 및 월별 인출 스케줄 등 금융비용 산정 입력을 확보하여 최종 자금부족액과 금융비용 반영 후 수지를 재검토해야 합니다.",
+            "evidence_refs": [
+              "E33",
+              "E62",
+              "E64"
+            ]
+          },
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 누락된 개발 조건을 확인하고 원문 계약서 및 공사범위를 대조해야 합니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "text": "기준금리·시장금리 환경 및 주변 실거래·분양 사례 데이터를 보완하여 정밀한 사업성 검토를 수행해야 합니다.",
+            "evidence_refs": [
+              "E78",
+              "E124"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C2-02",
+      "category": "insufficient_data_review",
+      "split": "dev",
+      "data_origin": "synthetic_boundary",
+      "edge_tags": [
+        "legal_applicability_uncertainty"
+      ],
+      "objective": "신당10구역 법령 적합성과 용적률 상한 적용 가능 여부를 검토해줘",
+      "input_chars": 48517,
+      "evidence_count": 145,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3307.0,
+      "usage": {
+        "prompt_tokens": 21190,
+        "output_tokens": 1002,
+        "thought_tokens": 0,
+        "total_tokens": 22192
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E82",
+          "E90",
+          "E96",
+          "E109",
+          "E110",
+          "E01",
+          "E02",
+          "E11",
+          "E12",
+          "E13",
+          "E14",
+          "E31",
+          "E32",
+          "E33",
+          "E62",
+          "E63",
+          "E64",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E87",
+          "E88",
+          "E90",
+          "E96",
+          "E109",
+          "E81",
+          "E89",
+          "E111",
+          "E15",
+          "E16",
+          "E17",
+          "E18",
+          "E19",
+          "E109",
+          "E110",
+          "E81",
+          "E87",
+          "E88",
+          "E111"
+        ],
+        "unique_cited_count": 27,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 142,
+          "insights": 2,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 신당10구역의 최종 법령 적합성이나 용적률 상한 적용 가능 여부를 최종 판단할 수 없습니다. 관련 도시계획, 법령 조문, 대지면적 및 용적률 산입 연면적 등의 핵심 입력값이 누락되어 있어 구체적인 규제 검토가 제한됩니다.",
+          "evidence_refs": [
+            "E15",
+            "E16",
+            "E17",
+            "E18",
+            "E82",
+            "E90",
+            "E96",
+            "E109",
+            "E110"
+          ]
+        },
+        "insights": [
+          {
+            "text": "기준안 기준 총세대수는 1,426세대이며 일반분양 420세대, 조합원·보류지 745세대, 임대 261세대로 구성되어 있습니다.",
+            "evidence_refs": [
+              "E01",
+              "E02",
+              "E11",
+              "E12",
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "text": "공사비(금융비용 제외) 616,808,000,000원 및 금융비용 29,187,500,000원이 반영된 상태에서 일반분양 수입은 672,000,000,000원으로 산정되어 있습니다.",
+            "evidence_refs": [
+              "E31",
+              "E32",
+              "E33",
+              "E62",
+              "E63",
+              "E64"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적, 건폐율 등의 물리적·용적률 산정 지표가 모두 누락되어 있어 법령 적합성 검증이 불가능합니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "사업지 식별 정보 및 관련 법령·도시계획 조문 자료가 조회되지 않거나 상충하여 용적률 상한 특례 적용 여부를 확인할 수 없습니다.",
+            "evidence_refs": [
+              "E87",
+              "E88",
+              "E90",
+              "E96",
+              "E109"
+            ]
+          },
+          {
+            "text": "기준·시장금리 자료 조회 실패 및 도급계약 이력 조회 실패로 인해 외부 금융 환경 변화에 따른 리스크 분석이 제한됩니다.",
+            "evidence_refs": [
+              "E81",
+              "E89",
+              "E111"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "신당10구역의 정확한 법정 대지면적, 건축연면적, 용적률 산입 연면적 및 건폐율 데이터를 확보하여 입력해야 합니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17",
+              "E18",
+              "E19"
+            ]
+          },
+          {
+            "text": "도시계획 조문 및 관련 법령 검토 자료를 보완하여 용적률 상한 적용 근거를 확인해야 합니다.",
+            "evidence_refs": [
+              "E109",
+              "E110"
+            ]
+          },
+          {
+            "text": "기준금리 및 시장금리, 사업지 식별 정보를 갱신하여 자금조달 및 금융비용 변동 시나리오의 정확도를 높여야 합니다.",
+            "evidence_refs": [
+              "E81",
+              "E87",
+              "E88",
+              "E111"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C3-01",
+      "category": "market_and_comparables",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "reference_only_evidence"
+      ],
+      "objective": "고척4구역 유사사업 공사비와 공사기간 비교 근거를 정리해줘",
+      "input_chars": 2397,
+      "evidence_count": 5,
+      "ok": true,
+      "error": null,
+      "latency_ms": 2521.8,
+      "usage": {
+        "prompt_tokens": 2469,
+        "output_tokens": 615,
+        "thought_tokens": 0,
+        "total_tokens": 3084
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E04",
+          "E02",
+          "E03",
+          "E02",
+          "E03",
+          "E04",
+          "E02",
+          "E03",
+          "E04"
+        ],
+        "unique_cited_count": 5,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 127,
+          "insights": 2,
+          "risks": 2,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 유사사업 공사비 관련 총액 및 대표 단가는 자료 미산정 상태이며, 대표 공사기간은 35.73개월로 참고용(reference_only) 통계 벤치마크로만 제공됨.",
+          "evidence_refs": [
+            "E01",
+            "E02",
+            "E03",
+            "E04",
+            "E05"
+          ]
+        },
+        "insights": [
+          {
+            "text": "대표 공사기간은 35.73개월로 제시되어 있으나, 이는 미채택 대안 및 참고용 벤치마크 데이터이므로 확정 공사기간으로 간주할 수 없음.",
+            "evidence_refs": [
+              "E04"
+            ]
+          },
+          {
+            "text": "공사비 총액 및 대표 공사비 단가는 status가 unavailable로 처리되어 있어 본 분석 레이어에서 수치를 확인할 수 없음.",
+            "evidence_refs": [
+              "E02",
+              "E03"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "공사비 관련 항목은 통계 벤치마크일 뿐 개별 사업지의 실제 도급계약이 아니며 부가세 별도 및 지하 포함 건축연면적 기준으로 산정된 한계가 있음.",
+            "evidence_refs": [
+              "E02",
+              "E03"
+            ]
+          },
+          {
+            "text": "공사기간 항목은 착공일~사용승인일 기준의 물리적 기간만 포함하며 이주·철거 기간 및 준공 후 정산 기간은 제외되어 있음.",
+            "evidence_refs": [
+              "E04"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "원문 계약서의 공사범위, 부가세 포함 여부 및 면적 기준(지하 포함 연면적 등)을 대조하여 확인해야 함.",
+            "evidence_refs": [
+              "E02",
+              "E03"
+            ]
+          },
+          {
+            "text": "이주 및 철거 기간(관리처분~착공 중앙값 21.0개월)과 준공 후 이전고시 기간이 누락되어 있는지 점검하고 추가 후속 조치를 수행해야 함.",
+            "evidence_refs": [
+              "E04"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C3-02",
+      "category": "market_and_comparables",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "reference_only_evidence",
+        "unavailable_calculations"
+      ],
+      "objective": "신당10구역 유사사업 공사비, 개발규모, 주변 시장 비교 자료를 보여줘",
+      "input_chars": 50067,
+      "evidence_count": 148,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3573.5,
+      "usage": {
+        "prompt_tokens": 21852,
+        "output_tokens": 892,
+        "thought_tokens": 0,
+        "total_tokens": 22744
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E05",
+          "E06",
+          "E08",
+          "E15",
+          "E01",
+          "E02",
+          "E15",
+          "E16",
+          "E08",
+          "E96",
+          "E97",
+          "E05",
+          "E06",
+          "E87",
+          "E15",
+          "E16",
+          "E17",
+          "E81",
+          "E110",
+          "E05",
+          "E06",
+          "E15",
+          "E16",
+          "E08",
+          "E20",
+          "E68",
+          "E69",
+          "E70"
+        ],
+        "unique_cited_count": 17,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 153,
+          "insights": 2,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 요청하신 신당10구역 유사사업 공사비, 개발규모, 주변 시장 비교 자료 중 주변 실거래 및 신규 분양 사례는 지역 식별 정보 부족으로 조회되지 않았으며, 개별 사업지 도급계약 및 상세 면적 데이터가 미산정 상태입니다.",
+          "evidence_refs": [
+            "E05",
+            "E06",
+            "E08",
+            "E15"
+          ]
+        },
+        "insights": [
+          {
+            "text": "기준안의 총세대수는 1,426세대(일반분양 420세대, 조합원·보류지 745세대, 임대 261세대)로 가정되어 있으나, 법정 대지면적 및 총연면적 등의 세부 개발 면적 조건은 미산정 상태입니다.",
+            "evidence_refs": [
+              "E01",
+              "E02",
+              "E15",
+              "E16"
+            ]
+          },
+          {
+            "text": "유사 사업 도급계약 사례(COST-018, COST-019 등)의 물가 보정 공사비 단가 자료가 참고용으로 제시되어 있으나, 이는 개별 도급계약이 아닌 통계 벤치마크 및 참고 비교 사례입니다.",
+            "evidence_refs": [
+              "E08",
+              "E96",
+              "E97"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "지역 식별 정보 부족으로 인해 주변 실거래 사례 및 신규 분양 시장 비교 데이터가 모두 지원 범위 외 상태입니다.",
+            "evidence_refs": [
+              "E05",
+              "E06",
+              "E87"
+            ]
+          },
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 핵심 물리적 규모 지표가 미입력 또는 미산정되어 있어 정확한 공사비 산정 및 규모 비교에 한계가 있습니다.",
+            "evidence_refs": [
+              "E15",
+              "E16",
+              "E17"
+            ]
+          },
+          {
+            "text": "기준·시장금리 자료 조회 실패 및 매크로 환경 지표 조회 실패로 인해 자금 조달 및 금융비용 변동성에 대한 정밀 검토가 제약됩니다.",
+            "evidence_refs": [
+              "E81",
+              "E110"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "사업지의 정확한 지역 식별 정보와 법정 대지면적, 총연면적 등 세부 개발 규모 데이터를 보완하여 재검토를 수행해야 합니다.",
+            "evidence_refs": [
+              "E05",
+              "E06",
+              "E15",
+              "E16"
+            ]
+          },
+          {
+            "text": "공사비 산정 면적 및 부가세 포함 여부 기준을 확인하고, 원문 계약서 및 공사범위가 벤치마크 데이터와 부합하는지 대조해야 합니다.",
+            "evidence_refs": [
+              "E08",
+              "E20"
+            ]
+          },
+          {
+            "text": "일정, 금리, 공사비 항목의 미확인 상태를 해소하고 우선 확인 사항 목록을 순차적으로 점검해야 합니다.",
+            "evidence_refs": [
+              "E68",
+              "E69",
+              "E70"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C4-01",
+      "category": "development_alternatives",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative"
+      ],
+      "objective": "고척4구역 총세대수를 1,100세대로 변경한 개발 대안을 검토해줘",
+      "input_chars": 2492,
+      "evidence_count": 11,
+      "ok": true,
+      "error": null,
+      "latency_ms": 1915.4,
+      "usage": {
+        "prompt_tokens": 2308,
+        "output_tokens": 444,
+        "thought_tokens": 0,
+        "total_tokens": 2752
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E06",
+          "E07",
+          "E08",
+          "E09",
+          "E10",
+          "E11",
+          "E02",
+          "E06",
+          "E01"
+        ],
+        "unique_cited_count": 11,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 102,
+          "insights": 0,
+          "risks": 2,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없으며 고척4구역 총세대수를 1,100세대로 변경한 개발 대안 검토 요청은 개발 물량 산정 자료 부족으로 인해 분석이 차단되었습니다.",
+          "evidence_refs": [
+            "E01"
+          ]
+        },
+        "insights": [],
+        "risks": [
+          {
+            "text": "총세대수, 일반분양 세대수, 조합원·보류지 세대수, 임대 세대수를 포함한 개발 물량 산정 자료가 모두 미산정 상태입니다.",
+            "evidence_refs": [
+              "E02",
+              "E03",
+              "E04",
+              "E05"
+            ]
+          },
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적, 산술 용적률, 건폐율, 공사비 산정 면적 등 핵심 기준 면적 데이터가 부족하여 대안 검토가 불가능합니다.",
+            "evidence_refs": [
+              "E06",
+              "E07",
+              "E08",
+              "E09",
+              "E10",
+              "E11"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "개발 물량 산정 관련 누락된 세대수 및 면적 데이터를 확보하여 입력해야 합니다.",
+            "evidence_refs": [
+              "E02",
+              "E06"
+            ]
+          },
+          {
+            "text": "차단 원인인 개발 조건 상충 문제를 해소하기 위한 기초 자료 정비가 필요합니다.",
+            "evidence_refs": [
+              "E01"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C4-02",
+      "category": "development_alternatives",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "multiple_results",
+        "partial_project_economics"
+      ],
+      "objective": "신당10구역 총연면적을 240,000㎡로 가정한 개발 대안과 경제성 변화를 비교해줘",
+      "input_chars": 7981,
+      "evidence_count": 25,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3256.6,
+      "usage": {
+        "prompt_tokens": 4214,
+        "output_tokens": 760,
+        "thought_tokens": 0,
+        "total_tokens": 4974
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E02",
+          "E03",
+          "E04",
+          "E05",
+          "E12",
+          "E13",
+          "E14",
+          "E15",
+          "E17",
+          "E21",
+          "E24",
+          "E12",
+          "E17",
+          "E21",
+          "E22",
+          "E06",
+          "E08",
+          "E10",
+          "E24",
+          "E23",
+          "E23",
+          "E22"
+        ],
+        "unique_cited_count": 16,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 220,
+          "insights": 2,
+          "risks": 2,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없으며, 총연면적 240,000㎡를 가정한 미채택 대안에서 총연면적과 공사비 산정 면적이 240,000㎡로 확인되나 재무 연동 및 경제성 검토는 차단된 상태입니다. 세대수는 기준안과 동일하게 총세대수 1,426units, 일반분양 세대수 420units, 조합원·보류지 세대수 745units, 임대 세대수 261units로 설정되어 있습니다.",
+          "evidence_refs": [
+            "E02",
+            "E03",
+            "E04",
+            "E05",
+            "E12",
+            "E13",
+            "E14",
+            "E15",
+            "E17",
+            "E21",
+            "E24"
+          ]
+        },
+        "insights": [
+          {
+            "text": "미채택 예비 대안의 총연면적과 공사비 산정 면적은 각각 240,000m2로 산정되어 있으며, 총세대수는 기준안과 같은 1,426units로 유지됩니다.",
+            "evidence_refs": [
+              "E12",
+              "E17",
+              "E21"
+            ]
+          },
+          {
+            "text": "조합 측 사업부담 변화 항목은 미산정 상태이며, 일반분양 수입·공사비·금융비 일부 변화만 고려하는 부분 비교값으로 전체 사업수지나 실제 개별 분담금이 아닙니다.",
+            "evidence_refs": [
+              "E22"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "후보 대안의 재무 연동이 불가능하여 경제성 검토가 차단되었으며, 법정 대지면적, 용적률 산입 연면적, 건폐율 등 주요 항목은 정보 부족으로 미산정 상태입니다.",
+            "evidence_refs": [
+              "E06",
+              "E08",
+              "E10",
+              "E24"
+            ]
+          },
+          {
+            "text": "후보 대안은 명시적 승인 전까지는 프리뷰 상태이며, 법령 적합성이 보장되지 않고 금융 계산에 필요한 입력 자료가 누락되어 있습니다.",
+            "evidence_refs": [
+              "E23"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "후보 대안의 공사기간 증빙, 적격 사업규모, 유효한 재무 입력값 및 직접공사비 산정 면적을 우선적으로 확보해야 합니다.",
+            "evidence_refs": [
+              "E23"
+            ]
+          },
+          {
+            "text": "조합원 수 및 배분 가정 검증을 통해 조합 측 부담 변화 항목의 산정 여건을 재점검해야 합니다.",
+            "evidence_refs": [
+              "E22"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C5-01",
+      "category": "economic_condition_changes",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 공사비 단가를 ㎡당 3,200,000원으로 올렸을 때 사업성과 조합 부담 변화를 분석해줘",
+      "input_chars": 2664,
+      "evidence_count": 11,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3145.8,
+      "usage": {
+        "prompt_tokens": 2477,
+        "output_tokens": 887,
+        "thought_tokens": 0,
+        "total_tokens": 3364
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E03",
+          "E05",
+          "E10",
+          "E11",
+          "E03",
+          "E04",
+          "E05",
+          "E08",
+          "E10",
+          "E10",
+          "E02",
+          "E07",
+          "E01",
+          "E11",
+          "E10",
+          "E10",
+          "E11",
+          "E10",
+          "E10",
+          "E11"
+        ],
+        "unique_cited_count": 9,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 234,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역의 공사비 단가를 ㎡당 3,200,000원으로 올린 미채택 대안 시나리오를 검토한 결과, 금융비용 제외 공사비가 20,000,000,000원 증가하며 이에 따라 조합 측 부담도 20,000,000,000원 증가하는 것으로 나타났습니다. 본 분석은 특정 조건이 고정된 상태에서의 부분 변화 참고값으로 전체 사업수지나 실제 개별 분담금을 확정하지 않습니다.",
+          "evidence_refs": [
+            "E01",
+            "E03",
+            "E05",
+            "E10",
+            "E11"
+          ]
+        },
+        "insights": [
+          {
+            "text": "공사비 단가 인상 시 일반분양 수입과 금융비용의 변화가 없는 상태에서 공사비가 20,000,000,000원 늘어나며, 부분 사업성 지표인 일반분양 수입 − 공사비·금융비용이 20,000,000,000원 악화됩니다.",
+            "evidence_refs": [
+              "E03",
+              "E04",
+              "E05",
+              "E08",
+              "E10"
+            ]
+          },
+          {
+            "text": "조합 측 부담 변화는 20,000,000,000원 증가로 산정되었으나, 이는 일반분양 수입·지원 공사비·지원 금융비용 변화만을 비교한 부분 변화 참고값입니다.",
+            "evidence_refs": [
+              "E10"
+            ]
+          },
+          {
+            "text": "최대 자금부족액과 금융 반영 전 최대 자금부족액은 각각 500,000,000원씩 증가하는 변동을 보였습니다.",
+            "evidence_refs": [
+              "E02",
+              "E07"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "제공된 결과는 현행 기준안이 아닌 미채택 대안의 단일 행 가설적 시나리오이므로 확정 조건으로 오인해서는 안 됩니다.",
+            "evidence_refs": [
+              "E01",
+              "E11"
+            ]
+          },
+          {
+            "text": "조합원 당 분담금은 검증된 조합원 수와 배분 가정의 부족으로 인해 산정되지 않았습니다.",
+            "evidence_refs": [
+              "E10"
+            ]
+          },
+          {
+            "text": "토지비, 간접비, 제세공과금 등이 제외된 부분 사업성이며 전체 사업이익이나 IRR, 최종 수주 승인을 보장하지 않습니다.",
+            "evidence_refs": [
+              "E10",
+              "E11"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "실제 개별 조합원 확정 분담금 산정을 위해 검증된 조합원 수와 정확한 배분 조건을 확인해야 합니다.",
+            "evidence_refs": [
+              "E10"
+            ]
+          },
+          {
+            "text": "공사비 단가 인상에 따른 토지비, 간접비, 기타 사업비를 포함한 전체 사업수지 영향 범위를 추가로 대조해야 합니다.",
+            "evidence_refs": [
+              "E10",
+              "E11"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C5-02",
+      "category": "economic_condition_changes",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 분양 시기를 3개월 앞당겼을 때 자금부족액과 금융비용 변화를 검토해줘",
+      "input_chars": 2397,
+      "evidence_count": 15,
+      "ok": true,
+      "error": null,
+      "latency_ms": 2275.1,
+      "usage": {
+        "prompt_tokens": 2289,
+        "output_tokens": 493,
+        "thought_tokens": 0,
+        "total_tokens": 2782
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E04",
+          "E03",
+          "E04",
+          "E05",
+          "E04",
+          "E05",
+          "E06",
+          "E07",
+          "E08"
+        ],
+        "unique_cited_count": 7,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 117,
+          "insights": 1,
+          "risks": 2,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 분양 시기를 3개월 앞당기는 일정 대안 분석은 차단(blocked) 상태로 결과가 산출되지 않아 자금부족액과 금융비용 변화를 확인할 수 없다.",
+          "evidence_refs": [
+            "E01",
+            "E04"
+          ]
+        },
+        "insights": [
+          {
+            "text": "기준안 기준 재무 지표는 금융비용 24,820,833,345원, 최대 현금 부족액 7,500,000,000원, 추가 조달 필요액 0원(유효 계산 결과)으로 집계되어 있다.",
+            "evidence_refs": [
+              "E03"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "분양 시기 조정 분석은 일정 고정 또는 데이터 이용 불가 사유로 인해 차단되어 대안 비교가 불가능하다.",
+            "evidence_refs": [
+              "E04"
+            ]
+          },
+          {
+            "text": "금리 변동 분석 역시 명시적 잔금 기간 금리 및 연계 이자 요건 미비로 차단되었다.",
+            "evidence_refs": [
+              "E05"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "일정 변경 및 금리 연동 계산을 위한 필수 입력 변수와 잔금 기간 조건이 충족되었는지 후속 확인이 필요하다.",
+            "evidence_refs": [
+              "E04",
+              "E05"
+            ]
+          },
+          {
+            "text": "공사비, 금융비, 분양가 관련 연구 우선순위 항목의 추가 데이터 확보 여부를 점검해야 한다.",
+            "evidence_refs": [
+              "E06",
+              "E07",
+              "E08"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C6-01",
+      "category": "sensitivity_and_reverse",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 현재 조건의 리스크 민감도 분석과 취약 요인을 진단해줘",
+      "input_chars": 3356,
+      "evidence_count": 17,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3099.5,
+      "usage": {
+        "prompt_tokens": 2691,
+        "output_tokens": 862,
+        "thought_tokens": 0,
+        "total_tokens": 3553
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E02",
+          "E04",
+          "E05",
+          "E06",
+          "E07",
+          "E05",
+          "E03",
+          "E04",
+          "E06",
+          "E07",
+          "E06",
+          "E07",
+          "E02",
+          "E06",
+          "E07",
+          "E03",
+          "E04",
+          "E05"
+        ],
+        "unique_cited_count": 7,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 210,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 현재 조건의 리스크 민감도 분석 결과, 공사비 10% 증가 충격 및 단일 분양가 시나리오 등 가상 조건 하의 부분 사업성 변화가 확인되었으나 이자율과 일정 민감도는 차단되었습니다. 따라서 전체 사업이익, IRR, 확정 도급비 등을 단정할 수 없으므로 제한된 데이터 범위 내에서 신중한 추가 검토가 필요합니다.",
+          "evidence_refs": [
+            "E01",
+            "E02",
+            "E04",
+            "E05",
+            "E06",
+            "E07"
+          ]
+        },
+        "insights": [
+          {
+            "text": "분양가 시나리오(S01-10, 865260000원) 적용 시 수입은 569611100000원으로 감소하고 금융비용 후 scoped_margin은 244790266655원으로 baseline 대비 -15382400000원 변동합니다.",
+            "evidence_refs": [
+              "E05"
+            ]
+          },
+          {
+            "text": "baseline의 추가 조달 필요액은 0원이며 closing_cash는 260172666655원으로 산정되어 있으나, 이는 토지비, 간접비 등이 제외된 부분 사업성 기준입니다.",
+            "evidence_refs": [
+              "E03"
+            ]
+          },
+          {
+            "text": "공사비 10% 증가 가상 스트레스 테스트가 수행되었으며, 이자율 및 일정 민감도는 차단 상태로 남아 있습니다.",
+            "evidence_refs": [
+              "E04",
+              "E06",
+              "E07"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "이자율 민감도 분석은 명시적 잔액 기간 이율 및 연계 이자가 필요하여 차단되었습니다.",
+            "evidence_refs": [
+              "E06"
+            ]
+          },
+          {
+            "text": "일정 민감도 분석은 적격 일정 대안이 필요하여 차단되었습니다.",
+            "evidence_refs": [
+              "E07"
+            ]
+          },
+          {
+            "text": "현재 세션 관측치만 반영되었으며 전역 극값, 전체 사업 이익, IRR, 입찰 승인 등을 보장하지 않는 한계가 있습니다.",
+            "evidence_refs": [
+              "E02"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "이자율 민감도 분석을 위해 명시적 잔액 기간 이율 및 연계 이자 조건을 확보해야 합니다.",
+            "evidence_refs": [
+              "E06"
+            ]
+          },
+          {
+            "text": "일정 민감도 분석을 수행하기 위해 적격 일정 대안을 마련해야 합니다.",
+            "evidence_refs": [
+              "E07"
+            ]
+          },
+          {
+            "text": "공사비 10% 증가 및 분양가 변동 시나리오 외에 토지비, 간접비, 제세공과금을 포함한 전체 사업비 기준의 리스크를 추가 검토해야 합니다.",
+            "evidence_refs": [
+              "E03",
+              "E04",
+              "E05"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C6-02",
+      "category": "sensitivity_and_reverse",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 직접공사비 충당률 110% 이상을 달성하기 위한 공사비 단가 상한 조건을 역산해줘",
+      "input_chars": 3756,
+      "evidence_count": 18,
+      "ok": true,
+      "error": null,
+      "latency_ms": 2977.6,
+      "usage": {
+        "prompt_tokens": 2930,
+        "output_tokens": 758,
+        "thought_tokens": 0,
+        "total_tokens": 3688
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E17",
+          "E18",
+          "E02",
+          "E07",
+          "E17",
+          "E17",
+          "E17",
+          "E18",
+          "E17",
+          "E17",
+          "E17",
+          "E18",
+          "E17",
+          "E02",
+          "E18"
+        ],
+        "unique_cited_count": 5,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 175,
+          "insights": 2,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 고척4구역 직접공사비 충당률 110% 이상 달성을 위한 공사비 단가 상한 조건의 최종 판단을 내릴 수 없습니다. 제공된 자료는 2,600,000원부터 3,400,000원(step 100,000원) 사이의 탐색 격자 범위 내 미채택 대안 및 부분 변화 참고값만을 포함하고 있습니다.",
+          "evidence_refs": [
+            "E01",
+            "E17",
+            "E18"
+          ]
+        },
+        "insights": [
+          {
+            "text": "추가 조달 필요액은 0원이며 금융비용 변화 역시 0원으로 산정되어 있으나, 이는 특정 가정이 고정된 경우의 부분 변화 참고값입니다.",
+            "evidence_refs": [
+              "E02",
+              "E07",
+              "E17"
+            ]
+          },
+          {
+            "text": "조합 측 부담 변화는 40,000,000,000원으로 분석되었으나, 이는 일반분양 수입·지원 공사비·지원 금융비용 변화만 비교한 결과입니다.",
+            "evidence_refs": [
+              "E17"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "제공된 데이터는 탐색 격자 범위 내의 가설적 단대안 시뮬레이션으로 전역 최적값이 아니며 최종 수주나 입찰 승인을 보장하지 않습니다.",
+            "evidence_refs": [
+              "E17",
+              "E18"
+            ]
+          },
+          {
+            "text": "조합원별 분담금은 검증된 조합원 수 및 배분 가정 부재로 인해 산정될 수 없습니다.",
+            "evidence_refs": [
+              "E17"
+            ]
+          },
+          {
+            "text": "기타 수입, 토지비, 간접비, 제세공과금 등이 제외된 부분 사업성이므로 전체 사업 이익이나 실제 분담금과 차이가 있을 수 있습니다.",
+            "evidence_refs": [
+              "E17"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "탐색 격자 범위 외의 공사비 단가 조건과 전체 사업비 수지를 추가로 대조해야 합니다.",
+            "evidence_refs": [
+              "E17",
+              "E18"
+            ]
+          },
+          {
+            "text": "검증된 조합원 수 및 배분 조건이 반영된 실제 개별 조합원 분담금 산정 내역을 확인해야 합니다.",
+            "evidence_refs": [
+              "E17"
+            ]
+          },
+          {
+            "text": "원문 계약서 및 공사범위, 부가세, 면적 기준을 바탕으로 미채택 대안 조건의 실제 적용 가능성을 검토해야 합니다.",
+            "evidence_refs": [
+              "E02",
+              "E18"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C7-01",
+      "category": "extension_ax",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "unadopted_alternative",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역 개발규모·일반분양 세대수·일정·금융비용을 고정하고 직접공사비 충당률 100% 이상을 만족하는 공사비 단가와 일반분양가 조정 조합을 탐색해줘",
+      "input_chars": 6441,
+      "evidence_count": 36,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3278.6,
+      "usage": {
+        "prompt_tokens": 4037,
+        "output_tokens": 874,
+        "thought_tokens": 0,
+        "total_tokens": 4911
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E02",
+          "E04",
+          "E08",
+          "E31",
+          "E08",
+          "E13",
+          "E30",
+          "E30",
+          "E31",
+          "E32",
+          "E30",
+          "E02",
+          "E36",
+          "E30",
+          "E30",
+          "E36",
+          "E30",
+          "E36"
+        ],
+        "unique_cited_count": 8,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 161,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "고척4구역의 개발규모, 일반분양 세대수, 일정, 금융비용을 고정하고 직접공사비 충당률 100% 이상을 충족하는 조건부 탐색 결과, 총 6개의 후보 조합이 도출되었습니다. 다만 본 데이터는 유한 격자 기반의 미채택 참고 결과이므로 현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없습니다.",
+          "evidence_refs": [
+            "E02",
+            "E04",
+            "E08",
+            "E31"
+          ]
+        },
+        "insights": [
+          {
+            "text": "탐색된 6개의 후보 모두 충족 조건을 만족하였으며, 공사비 단가와 일반분양가 조정 폭에 따라 조합 측 부담 변화 및 기말 자금잔액에 차이가 발생합니다.",
+            "evidence_refs": [
+              "E08",
+              "E13",
+              "E30"
+            ]
+          },
+          {
+            "text": "대표 충족 후보 중 cand-5 조합은 공사비 단가 3,200,000원/㎡, 일반분양가 변동 0 bps 조건에서 조합 측 부담 변화가 20,000,000,000원으로 나타났습니다.",
+            "evidence_refs": [
+              "E30",
+              "E31"
+            ]
+          },
+          {
+            "text": "cand-6 조합은 공사비 단가 3,200,000원/㎡, 일반분양가 500 bps 상향 조건에서 조합 측 부담 변화가 -9,249,675,000원으로 완화되는 결과를 보여줍니다.",
+            "evidence_refs": [
+              "E32"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "제시된 경제성 비교 및 조합 측 부담 변화는 일반분양 수입, 지원 공사비, 지원 금융비용 변화만 반영한 부분 사업성 참고값이며 실제 개별 조합원 분담금이나 전체 사업수지가 아닙니다.",
+            "evidence_refs": [
+              "E30"
+            ]
+          },
+          {
+            "text": "본 탐색 결과는 유한 격자 기반의 조건부 참고 탐색 결과이며 자동 승인, 채택 또는 전역 최적해를 보장하지 않습니다.",
+            "evidence_refs": [
+              "E02",
+              "E36"
+            ]
+          },
+          {
+            "text": "조합원별 세대수 및 배분 가정 부재로 인해 개별 조합원 기준의 상세 산정은 불가한 한계가 있습니다.",
+            "evidence_refs": [
+              "E30"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "원문 계약서, 공사범위, 부가세, 면적 기준 및 기타 수입·사업비 조건을 대조하여 고정 가정의 실제 변동 가능성을 검토해야 합니다.",
+            "evidence_refs": [
+              "E30",
+              "E36"
+            ]
+          },
+          {
+            "text": "검증된 조합원 수 및 배분 가정 등 누락된 입력값에 대한 보완 조치가 필요합니다.",
+            "evidence_refs": [
+              "E30"
+            ]
+          },
+          {
+            "text": "미채택 참고 대안들에 대해 별도의 사전 검토와 명시적인 승인 절차를 진행해야 합니다.",
+            "evidence_refs": [
+              "E36"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C7-02",
+      "category": "extension_ax",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "multiple_results",
+        "partial_project_economics"
+      ],
+      "objective": "고척4구역과 신당10구역의 개발규모·공사비·경제성 지표를 나란히 비교해줘",
+      "input_chars": 12614,
+      "evidence_count": 31,
+      "ok": true,
+      "error": null,
+      "latency_ms": 2982.7,
+      "usage": {
+        "prompt_tokens": 5667,
+        "output_tokens": 850,
+        "thought_tokens": 0,
+        "total_tokens": 6517
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E03",
+          "E07",
+          "E08",
+          "E16",
+          "E04",
+          "E20",
+          "E15",
+          "E07",
+          "E08",
+          "E09",
+          "E13",
+          "E14",
+          "E19",
+          "E20",
+          "E07",
+          "E08",
+          "E13",
+          "E14",
+          "E19",
+          "E20"
+        ],
+        "unique_cited_count": 11,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 222,
+          "insights": 3,
+          "risks": 3,
+          "follow_up": 3
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "제공된 데이터에 따르면 Project 1은 총세대수 983 units, 일반분양 수입 584,993,500,000 KRW이며, Project 2는 총세대수 1,426 units, 일반분양 수입 672,000,000,000 KRW로 나타났습니다. 현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없으며, 법정 대지면적 및 총연면적 등 주요 지표가 비교 불가 상태이므로 추가 입력 확인이 필요합니다.",
+          "evidence_refs": [
+            "E03",
+            "E07",
+            "E08",
+            "E16"
+          ]
+        },
+        "insights": [
+          {
+            "text": "Project 1의 일반분양 세대수는 576 units, Project 2는 420 units로 Project 1의 일반분양 비중이 상대적으로 높습니다.",
+            "evidence_refs": [
+              "E04"
+            ]
+          },
+          {
+            "text": "금융비 후 부분 차액은 Project 1이 260,172,666,655 KRW, Project 2가 26,004,500,000 KRW로 산출되었습니다.",
+            "evidence_refs": [
+              "E20"
+            ]
+          },
+          {
+            "text": "대표 공사기간은 Project 1이 35.73 month, Project 2가 37.55 month로 참고용으로 제시되었습니다.",
+            "evidence_refs": [
+              "E15"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "법정 대지면적, 총연면적, 용적률 산입 연면적 등 핵심 물리적 지표가 비교 불가능(unavailable) 상태입니다.",
+            "evidence_refs": [
+              "E07",
+              "E08",
+              "E09"
+            ]
+          },
+          {
+            "text": "공사비 총액 및 대표 공사비 단가 데이터가 산정되지 않아 전체 사업비 규모를 파악하기 어렵습니다.",
+            "evidence_refs": [
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "text": "제시된 차액 지표는 일반분양 수입, 공사비, 금융비 기반의 부분 차액이므로 토지비와 간접비 등이 제외된 부분 사업성 한계가 있습니다.",
+            "evidence_refs": [
+              "E19",
+              "E20"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "법정 대지면적 및 총연면적 데이터의 누락 원인을 확인하고 원문을 대조해야 합니다.",
+            "evidence_refs": [
+              "E07",
+              "E08"
+            ]
+          },
+          {
+            "text": "공사비 총액과 단가 관련 미산정 항목의 입력 보완을 요청해야 합니다.",
+            "evidence_refs": [
+              "E13",
+              "E14"
+            ]
+          },
+          {
+            "text": "토지비와 간접비를 포함한 전체 사업비 기준의 추가 검토를 수행해야 합니다.",
+            "evidence_refs": [
+              "E19",
+              "E20"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "C8-01",
+      "category": "composite_and_partial_failures",
+      "split": "dev",
+      "data_origin": "recorded_executor",
+      "edge_tags": [
+        "multiple_results",
+        "failed_or_blocked_task",
+        "unadopted_alternative",
+        "reference_only_evidence"
+      ],
+      "objective": "고척4구역 유사사업 공사비 비교를 조회하고, 공사비를 ㎡당 20만원 인상한 경제성 영향을 본 뒤, 현재 조건에 맞지 않는 세대수 고정 조건(총세대수 9999세대)으로 추가 진단을 해줘",
+      "input_chars": 4792,
+      "evidence_count": 18,
+      "ok": true,
+      "error": null,
+      "latency_ms": 3106.5,
+      "usage": {
+        "prompt_tokens": 3386,
+        "output_tokens": 841,
+        "thought_tokens": 0,
+        "total_tokens": 4227
+      },
+      "checks": {
+        "structured_ok": true,
+        "cited_refs": [
+          "E01",
+          "E05",
+          "E06",
+          "E11",
+          "E17",
+          "E18",
+          "E06",
+          "E08",
+          "E10",
+          "E15",
+          "E02",
+          "E03",
+          "E05",
+          "E17",
+          "E18",
+          "E15",
+          "E16",
+          "E02",
+          "E03",
+          "E15",
+          "E17",
+          "E18"
+        ],
+        "unique_cited_count": 12,
+        "invalid_refs": [],
+        "invalid_ref_count": 0,
+        "empty_ref_items": 0,
+        "counts": {
+          "conclusion_chars": 190,
+          "insights": 2,
+          "risks": 3,
+          "follow_up": 2
+        }
+      },
+      "output": {
+        "conclusion": {
+          "text": "현재 읽기 전용 검토 자료만으로는 최종 판단할 수 없음. 고척4구역 유사사업 공사비 비교는 데이터 부족으로 산정되지 않았으며, ㎡당 20만원 공사비 인상 시 공사비가 20,000,000,000원 증가하고 부분 마진이 20,000,000,000원 감소함. 총세대수 9,999세대 고정 조건은 실제 현황(983세대)과 불일치하여 진단이 차단됨.",
+          "evidence_refs": [
+            "E01",
+            "E05",
+            "E06",
+            "E11",
+            "E17",
+            "E18"
+          ]
+        },
+        "insights": [
+          {
+            "text": "공사비 ㎡당 20만원 인상 대안 적용 시, 금융비용 제외 공사비가 20,000,000,000원 증가하며 일반분양 수입 − 공사비·금융비용(scoped_margin_after_finance)이 20,000,000,000원 악화됨.",
+            "evidence_refs": [
+              "E06",
+              "E08",
+              "E10"
+            ]
+          },
+          {
+            "text": "조합 측 사업부담 변화는 기타 수입·사업비 등이 고정된 가정하의 부분 변화 참고값이며, 실제 개별 조합원 확정 분담금은 검증된 조합원 수와 배분 조건 필요로 인해 산정 불가함.",
+            "evidence_refs": [
+              "E15"
+            ]
+          }
+        ],
+        "risks": [
+          {
+            "text": "유사사업 공사비 비교 항목은 통계 벤치마크 및 개별 계약 미적용 사유로 인해 데이터가 부족(insufficient_data)하여 직접적인 비교가 불가함.",
+            "evidence_refs": [
+              "E02",
+              "E03",
+              "E05"
+            ]
+          },
+          {
+            "text": "요청된 총세대수 9,999세대 조건은 현재 세대수(983세대)와 충돌하여 분석이 차단(blocked)되었음.",
+            "evidence_refs": [
+              "E17",
+              "E18"
+            ]
+          },
+          {
+            "text": "제시된 마진 및 부담 변화는 토지비, 간접비, 제세공과금 등이 제외된 부분 사업성이며 전체 사업이익이나 확정 도급비가 아님.",
+            "evidence_refs": [
+              "E15",
+              "E16"
+            ]
+          }
+        ],
+        "follow_up": [
+          {
+            "text": "공사비 비교를 위해 신규 도급계약 기준의 지하 포함 건축연면적(total_gfa_m2) 및 부가세 포함 여부를 확인해야 함.",
+            "evidence_refs": [
+              "E02",
+              "E03"
+            ]
+          },
+          {
+            "text": "세대수 고정 조건 충돌을 해결하기 위해 올바른 총세대수 및 조합원 배분 조건을 재확인해야 함.",
+            "evidence_refs": [
+              "E15",
+              "E17",
+              "E18"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

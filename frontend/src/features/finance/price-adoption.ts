@@ -14,12 +14,22 @@ export function priceAdoptionFor(request: ReviewRequest, rowId: string | undefin
 
 const benchmarkRowSchema = z.looseObject({
   row_id: z.string(),
+  type_id: z.string().nullable().optional(),
   resolved_price_krw: z.int().nonnegative(),
+  benchmark_level: z.string().nullable().optional(),
   source_classification: z.string().optional(),
   value_kind: z.enum(['observed', 'market_assumed', 'user_entered', 'unavailable']).optional(),
   eligibility_status: z.string().optional(),
+  confirmation: z.string().optional(),
   source_date: z.string().nullable().optional(),
-  geographic_scope: z.looseObject({ region: z.string().nullable().optional() }).nullable().optional(),
+  geographic_scope: z.looseObject({
+    region: z.string().nullable().optional(),
+    area_band_m2: z.array(z.number()).length(2).optional(),
+    area_band_width_m2: z.number().optional(),
+  }).nullable().optional(),
+  temporal_scope: z.looseObject({
+    building_age_years: z.array(z.number()).length(2).optional(),
+  }).nullable().optional(),
   transaction_count: z.int().nonnegative().nullable().optional(),
   complex_count: z.int().nonnegative().nullable().optional(),
   supporting_distribution_krw: z.object({ q1: z.int().optional(), q3: z.int().optional() }).nullable().optional(),
@@ -36,6 +46,23 @@ export function salePriceBenchmarkFor(request: ReviewRequest, rowId: string | un
   return parsed.success ? parsed.data : null;
 }
 
+export function salePriceReferenceFor(request: ReviewRequest, rowId: string | undefined): SalePriceBenchmarkRow | null {
+  if (rowId === undefined) return null;
+  const refs = ((request as Record<string, unknown>).sale_price_benchmarks as { references?: Record<string, unknown> } | undefined)?.references;
+  if (!refs || typeof refs !== 'object' || Array.isArray(refs) || !Object.hasOwn(refs, rowId)) return null;
+  const parsed = benchmarkRowSchema.safeParse(refs[rowId]);
+  return parsed.success ? parsed.data : null;
+}
+
+export function salePriceReferences(request: ReviewRequest): SalePriceBenchmarkRow[] {
+  const refs = ((request as Record<string, unknown>).sale_price_benchmarks as { references?: Record<string, unknown> } | undefined)?.references;
+  if (!refs || typeof refs !== 'object' || Array.isArray(refs)) return [];
+  return Object.values(refs)
+    .map(item => benchmarkRowSchema.safeParse(item))
+    .filter(parsed => parsed.success)
+    .map(parsed => parsed.data);
+}
+
 export function formatCompactSalePrice(priceKrw: number | null | undefined): string {
   if (typeof priceKrw !== 'number' || !Number.isFinite(priceKrw)) return '미확인';
   if (priceKrw >= 1e8) return `${(priceKrw / 1e8).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억`;
@@ -50,7 +77,7 @@ const observedAdoption = z.object({
   observation: z.object({ id: z.string(), date: z.string() }),
 });
 
-export type SalePriceProvenanceLabel = '공식 분양가' | '시장 기반 가정' | '직접 입력' | '가격 미확인';
+export type SalePriceProvenanceLabel = '공식 분양가' | '시장 기반 가정' | '참고 분양가' | '직접 입력' | '가격 미확인';
 export interface SalePriceRowProvenance {
   label: SalePriceProvenanceLabel;
   kind: 'official' | 'market_assumed' | 'explicit_adoption' | 'user_entered' | 'unresolved';
@@ -58,26 +85,42 @@ export interface SalePriceRowProvenance {
   benchmark: SalePriceBenchmarkRow | null;
 }
 
-function benchmarkDetail(rec: SalePriceBenchmarkRow): string {
+function shortRegion(region: string | null | undefined): string | null {
+  if (!region) return null;
+  const parts = region.trim().split(/\s+/);
+  return parts.length >= 2 ? parts[parts.length - 1] : parts[0] || null;
+}
+
+export function formatBenchmarkEvidenceDetail(rec: SalePriceBenchmarkRow, { compact = false }: { compact?: boolean } = {}): string {
   if (rec.eligibility_status === 'unverified_restored') return '저장본 복원 · 미확인 시장 가정 (새로고침 가능)';
   const parts: string[] = [];
   if (rec.value_kind === 'observed') {
     parts.push('해당 사업지 공식 분양공고');
     if (rec.source_date) parts.push(`기준일 ${rec.source_date}`);
   } else {
-    if (rec.geographic_scope?.region) parts.push(rec.geographic_scope.region);
-    const counts = [rec.transaction_count != null ? `거래 ${rec.transaction_count}건` : null,
-                    rec.complex_count != null ? `${rec.complex_count}개 단지` : null].filter(Boolean).join(' · ');
-    parts.push(rec.source_classification === 'comparable_initial_sale_notices'
-      ? `유사 최초 분양공고${rec.complex_count != null ? ` (${rec.complex_count}개 단지)` : ''}`
-      : `신축(0–5년) 중위가${counts ? ` (${counts})` : ''}`);
+    const regionText = compact ? shortRegion(rec.geographic_scope?.region) : rec.geographic_scope?.region;
+    if (regionText) parts.push(regionText);
+    if (rec.source_classification === 'comparable_initial_sale_notices') {
+      parts.push(`유사 최초 분양공고${rec.complex_count != null ? ` (${rec.complex_count}개 단지)` : ''}`);
+    } else {
+      const ageRange = rec.temporal_scope?.building_age_years;
+      parts.push(ageRange ? `준공 ${ageRange[0]}–${ageRange[1]}년` : '준공 0–5년');
+      const band = rec.geographic_scope?.area_band_m2;
+      if (band && !compact) parts.push(`전용 ${band[0]}–${band[1]}㎡`);
+      if (rec.transaction_count != null) parts.push(`거래 ${rec.transaction_count}건`);
+      if (rec.complex_count != null) parts.push(`${rec.complex_count}개 단지`);
+    }
     const dist = rec.supporting_distribution_krw;
-    if (dist?.q1 != null && dist?.q3 != null) parts.push(`IQR ${formatCompactSalePrice(dist.q1)}~${formatCompactSalePrice(dist.q3)}`);
-    if (rec.source_date) parts.push(`기준 ${rec.source_date}`);
+    if (!compact && dist?.q1 != null && dist?.q3 != null) parts.push(`IQR ${formatCompactSalePrice(dist.q1)}~${formatCompactSalePrice(dist.q3)}`);
+    if (!compact && rec.source_date) parts.push(`기준 ${rec.source_date}`);
   }
-  if (rec.uniform_across_floors) parts.push('동일 주택형 층별 균일 가정');
-  if (rec.stale || rec.eligibility_status === 'stale_assumption') parts.push('원천 판본 갱신 필요');
+  if (!compact && rec.uniform_across_floors) parts.push('동일 주택형 층별 균일 가정');
+  if (!compact && (rec.stale || rec.eligibility_status === 'stale_assumption')) parts.push('원천 판본 갱신 필요');
   return parts.join(' · ');
+}
+
+function benchmarkDetail(rec: SalePriceBenchmarkRow): string {
+  return formatBenchmarkEvidenceDetail(rec);
 }
 
 export function salePriceRowProvenance(request: ReviewRequest, rowId: string, priceKrw: number | null): SalePriceRowProvenance {
@@ -111,7 +154,11 @@ export function priceAdoptionNote(request: ReviewRequest, rowId: string, priceKr
 export function salePriceTypeReference(request: ReviewRequest, typeId: string): { priceText: string; label: SalePriceProvenanceLabel } {
   const rawRows = Array.isArray(request.scenario?.price_rows) ? request.scenario.price_rows as Record<string, unknown>[] : [];
   const priced = rawRows.filter(r => r && typeof r === 'object' && r.type_id === typeId && typeof r.price_krw === 'number' && Number.isFinite(r.price_krw));
-  if (!priced.length) return { priceText: '미확인', label: '가격 미확인' };
+  if (!priced.length) {
+    const ref = salePriceReferences(request).find(item => item.type_id === typeId);
+    if (ref) return { priceText: formatCompactSalePrice(ref.resolved_price_krw), label: '참고 분양가' };
+    return { priceText: '미확인', label: '가격 미확인' };
+  }
   const distinct = new Set(priced.map(r => r.price_krw as number));
   const first = priced[0];
   const priceText = distinct.size === 1

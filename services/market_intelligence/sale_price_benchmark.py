@@ -22,6 +22,14 @@ from services.x1_consumer.sessions import SessionError
 
 BENCHMARK_VERSION = 'urf-sale-price-benchmark-v1'
 MIN_TRANSACTIONS = 3
+EXPANDED_LEVELS = (
+    ('L2', 5, 10, 'comparable_expanded_area_transactions', 'area_normalized_district_expanded_area_transaction_median'),
+    ('L3', 10, 5, 'comparable_expanded_age_transactions', 'area_normalized_district_expanded_age_transaction_median'),
+    ('L4', 10, 15, 'comparable_expanded_age_area_transactions', 'area_normalized_district_expanded_age_area_transaction_median'),
+)
+EXPANDED_BENCHMARK_LEVELS = frozenset(level for level, *_ in EXPANDED_LEVELS)
+EXPANDED_SOURCE_CLASSIFICATIONS = frozenset(cls for *_, cls, _ in EXPANDED_LEVELS)
+TRANSACTION_SOURCE_CLASSIFICATIONS = frozenset({'comparable_new_apartment_transactions'}) | EXPANDED_SOURCE_CLASSIFICATIONS
 
 
 def _pos_dec(value) -> Decimal | None:
@@ -105,13 +113,14 @@ def _default_supply_loader(region: str, reference_date: str, target_units: int |
 def _normalize_market(packet: dict | None, comparison: dict | None) -> dict | None:
     if isinstance(comparison, dict) and comparison.get('rows') is not None:
         edition = ((comparison.get('market_sources') or {}).get('transactions') or {}).get('edition_id') or comparison.get('sample_version')
-        return dict(rows=comparison.get('rows') or [], period=comparison.get('period'),
-                    districts=comparison.get('districts') or [], edition=edition)
+        return dict(rows=comparison.get('rows') or [], progressive_cohorts=comparison.get('progressive_cohorts') or {},
+                    period=comparison.get('period'), districts=comparison.get('districts') or [], edition=edition)
     if isinstance(packet, dict):
         analysis = packet.get('analysis') or {}
         edition = ((packet.get('sources') or {}).get('transactions') or {}).get('edition_id') or analysis.get('sample_version')
-        return dict(rows=analysis.get('area_price_breakdown') or [], period=analysis.get('period'),
-                    districts=packet.get('districts') or [], edition=edition)
+        return dict(rows=analysis.get('area_price_breakdown') or [],
+                    progressive_cohorts=analysis.get('progressive_cohorts') or {},
+                    period=analysis.get('period'), districts=packet.get('districts') or [], edition=edition)
     return None
 
 
@@ -178,6 +187,7 @@ def _matched_site(source: dict, sites: dict | None) -> tuple[str | None, dict | 
 def _entry(row_id, type_id, area_str, *, uniform_across_floors=False, **fields) -> dict:
     base = dict(
         row_id=row_id, type_id=type_id, private_m2=area_str, resolved_price_krw=None,
+        benchmark_level='L5',
         resolution_method=None, source_classification='unavailable', value_kind='unavailable',
         source_date=None, source_edition=None, geographic_scope=None, temporal_scope=None,
         transaction_count=None, complex_count=None, supporting_distribution_krw=None,
@@ -214,6 +224,7 @@ def _resolve_official(site_key: str, entry: dict, type_id: str, area: Decimal | 
         if chosen is not None:
             return dict(
                 resolved_price_krw=int(chosen['max_advertised_price_krw']),
+                benchmark_level='L0',
                 resolution_method='official_project_initial_sale_notice',
                 source_classification='official_project_sale_notice',
                 value_kind='observed', source_date=notice.get('published_date'), source_edition=edition,
@@ -224,16 +235,23 @@ def _resolve_official(site_key: str, entry: dict, type_id: str, area: Decimal | 
     return None
 
 
-def _resolve_transactions(market: dict | None, region: str, area: Decimal, ref_date: str | None) -> tuple[dict | None, str | None, dict]:
-    if not market or not market.get('rows'):
-        return None, 'market_transactions_unavailable', {}
+def _evaluate_transaction_cohort(
+    cohort: dict | None,
+    market: dict,
+    region: str,
+    area: Decimal,
+    *,
+    band: int,
+    width: int,
+    age_max: int,
+    level: str,
+    source_classification: str,
+    resolution_method: str,
+    eligibility_status: str,
+    confirmation: str,
+) -> tuple[dict | None, str | None, dict]:
     period = market.get('period')
-    if ref_date and isinstance(period, list) and len(period) >= 2 and period[1] and str(period[1]) > str(ref_date):
-        return None, 'market_period_after_reference_date', {'temporal_scope': {'period': period}}
-    band = area_band(area)
-    diag = {'area_band_m2': [band, band + 5]}
-    band_row = next((r for r in market['rows'] if r.get('area_min_m2') == band), None)
-    cohort = band_row.get('new') if isinstance(band_row, dict) else None
+    diag = {'area_band_m2': [band, band + width]}
     if not isinstance(cohort, dict):
         return None, 'no_comparable_new_apartment_transactions', diag
     tx_n, cx_n = int(cohort.get('transaction_count') or 0), int(cohort.get('complex_count') or 0)
@@ -251,19 +269,64 @@ def _resolve_transactions(market: dict | None, region: str, area: Decimal, ref_d
         return None, 'comparable_unit_price_unavailable', diag
     return dict(
         resolved_price_krw=scaled['median'],
-        resolution_method='area_normalized_district_new_transaction_median',
-        source_classification='comparable_new_apartment_transactions',
+        benchmark_level=level,
+        resolution_method=resolution_method,
+        source_classification=source_classification,
         value_kind='market_assumed',
         source_date=period[1] if isinstance(period, list) and len(period) >= 2 else None,
         source_edition=market.get('edition'),
         geographic_scope=dict(scope='district', region=region, districts=list(market.get('districts') or []),
-                              area_band_m2=[band, band + 5]),
-        temporal_scope=dict(period=period, building_age_years=[0, 5], age_basis='contract_year_minus_build_year'),
+                              area_band_m2=[band, band + width], area_band_width_m2=width),
+        temporal_scope=dict(period=period, building_age_years=[0, age_max], age_basis='contract_year_minus_build_year'),
         transaction_count=tx_n, complex_count=cx_n,
         supporting_distribution_krw=scaled,
         supporting_unit_distribution_krw_m2={k: int(unit_dist[k]) for k in ('q1', 'median', 'q3') if unit_dist.get(k) is not None},
-        eligibility_status='eligible',
+        eligibility_status=eligibility_status,
+        confirmation=confirmation,
     ), None, diag
+
+
+def _resolve_transactions(market: dict | None, region: str, area: Decimal, ref_date: str | None) -> tuple[dict | None, str | None, dict]:
+    if not market or (not market.get('rows') and not market.get('progressive_cohorts')):
+        return None, 'market_transactions_unavailable', {}
+    period = market.get('period')
+    if ref_date and isinstance(period, list) and len(period) >= 2 and period[1] and str(period[1]) > str(ref_date):
+        return None, 'market_period_after_reference_date', {'temporal_scope': {'period': period}}
+    band = area_band(area, 5)
+    band_row = next((r for r in (market.get('rows') or []) if r.get('area_min_m2') == band), None)
+    cohort = band_row.get('new') if isinstance(band_row, dict) else None
+    return _evaluate_transaction_cohort(
+        cohort, market, region, area, band=band, width=5, age_max=5, level='L1',
+        source_classification='comparable_new_apartment_transactions',
+        resolution_method='area_normalized_district_new_transaction_median',
+        eligibility_status='eligible', confirmation='auto_benchmark',
+    )
+
+
+def _resolve_expanded_transactions(market: dict | None, region: str, area: Decimal, ref_date: str | None) -> dict | None:
+    """Evaluate L2 -> L3 -> L4 sequentially from the single evidence bundle; stop at first eligible."""
+    if not market:
+        return None
+    period = market.get('period')
+    if ref_date and isinstance(period, list) and len(period) >= 2 and period[1] and str(period[1]) > str(ref_date):
+        return None
+    cohorts = market.get('progressive_cohorts')
+    if not isinstance(cohorts, dict) or not cohorts:
+        return None
+    for level, age_max, width, src_cls, method in EXPANDED_LEVELS:
+        level_bands = cohorts.get(f'{age_max}:{width}')
+        if not isinstance(level_bands, dict):
+            continue
+        band = area_band(area, width)
+        cohort = level_bands.get(str(band)) if str(band) in level_bands else level_bands.get(band)
+        resolved, _, _ = _evaluate_transaction_cohort(
+            cohort, market, region, area, band=band, width=width, age_max=age_max, level=level,
+            source_classification=src_cls, resolution_method=method,
+            eligibility_status='reference_only', confirmation='reference_only',
+        )
+        if resolved is not None:
+            return resolved
+    return None
 
 
 def _resolve_notices(supply: dict | None, region: str, area: Decimal, selected_site: str | None, ref_date: str | None) -> tuple[dict | None, list[dict], str | None]:
@@ -330,7 +393,11 @@ def _resolve_candidate(source: dict, bundle: dict, row_id: str, type_id: str | N
         return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **tx)
     notice, notice_refs, _ = _resolve_notices(bundle.get('supply'), region, area, site_key, ref_date)
     if notice is not None:
-        return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **notice)
+        return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, benchmark_level='L1', **notice)
+    expanded = _resolve_expanded_transactions(bundle.get('market'), region, area, ref_date)
+    if expanded is not None:
+        extra = {'reference_observations': notice_refs[:5]} if notice_refs else {}
+        return _entry(row_id, type_id, area_str, uniform_across_floors=uniform, **expanded, **extra)
     geo = dict(scope='district', region=region, **({'area_band_m2': tx_diag['area_band_m2']} if 'area_band_m2' in tx_diag else {}))
     status = ('reference_only' if notice_refs else
               'ineligible' if tx_reason in ('insufficient_comparable_transactions', 'insufficient_independent_complexes', 'market_period_after_reference_date')
@@ -348,7 +415,7 @@ def _is_benchmark_stale(record: dict, source: dict, bundle: dict, area: Decimal 
     if record.get('eligibility_status') in ('stale_assumption', 'unverified_restored') or record.get('stale'):
         return True
     src_cls, saved_ed = record.get('source_classification'), record.get('source_edition')
-    if src_cls == 'comparable_new_apartment_transactions':
+    if src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS:
         cur = (bundle.get('market') or {}).get('edition')
         return bool(cur and saved_ed and cur != saved_ed)
     if src_cls == 'comparable_initial_sale_notices' and area is not None:
@@ -461,8 +528,35 @@ def surviving_sale_price_benchmarks(before: dict, after: dict) -> tuple[dict, se
     return kept, invalidated_area, auto_targets
 
 
+def surviving_sale_price_references(before: dict, after: dict) -> dict:
+    """Keep unapplied L2-L4 reference metadata only while the row stays unpriced with unchanged type/area."""
+    prev_meta = before.get('sale_price_benchmarks')
+    prev_refs = prev_meta.get('references') if isinstance(prev_meta, dict) and isinstance(prev_meta.get('references'), dict) else {}
+    if not prev_refs:
+        return {}
+    if (after['plan'].get('site_id') != before['plan'].get('site_id')
+            or after['scenario'].get('scenario_id') != before['scenario'].get('scenario_id')):
+        return {}
+    new_price_rows = {r['row_id']: r for r in (after['scenario'].get('price_rows') or []) if isinstance(r, dict) and 'row_id' in r}
+    products = {p['type_id']: p for p in (after['plan'].get('products') or []) if isinstance(p, dict) and isinstance(p.get('type_id'), str)}
+    kept = {}
+    for rid, rec in prev_refs.items():
+        if not isinstance(rec, dict) or rec.get('benchmark_level') not in EXPANDED_BENCHMARK_LEVELS:
+            continue
+        row = new_price_rows.get(rid)
+        if row is not None:
+            if row.get('price_krw') is not None or row.get('type_id') != rec.get('type_id'):
+                continue
+        elif rec.get('type_id') not in products:
+            continue
+        if product_private_m2(after, rec.get('type_id')) != rec.get('private_m2'):
+            continue
+        kept[rid] = deepcopy(rec)
+    return kept
+
+
 def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: dict, *, bundle: dict | None = None) -> str | None:
-    """Revalidate a saved automatic benchmark record on restore (#317 / C3)."""
+    """Revalidate a saved automatic or explicitly adopted benchmark record on restore (#317 / C3)."""
     if not isinstance(record, dict) or record.get('row_id') != row_id:
         return 'market_adoption_row_mismatch'
     rows = [r for r in ((request.get('scenario') or {}).get('price_rows') or []) if isinstance(r, dict) and r.get('row_id') == row_id]
@@ -485,7 +579,7 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
         bundle = load_evidence_bundle(source, plan)
     src_cls = record.get('source_classification')
     if (bundle.get('unavailable')
-            or (src_cls == 'comparable_new_apartment_transactions' and bundle.get('market') is None)
+            or (src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS and bundle.get('market') is None)
             or (src_cls == 'official_project_sale_notice' and bundle.get('sites') is None)
             or (src_cls == 'comparable_initial_sale_notices'
                 and (not isinstance(bundle.get('supply'), dict) or bundle['supply'].get('state') == 'unavailable'))):
@@ -497,6 +591,16 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
                   for r in (request['scenario'].get('price_rows') or [])) > 1
     recomputed = _resolve_candidate(source, bundle, row_id, row.get('type_id'), area, plan.get('reference_date'), uniform)
     canonical = {k: v for k, v in recomputed.items() if k != 'reference_observations'}
+    is_adopted_expanded = (
+        record.get('confirmation') == 'explicit_user_adoption'
+        and record.get('eligibility_status') == 'adopted_reference'
+        and record.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+    )
+    if is_adopted_expanded:
+        expected = dict(canonical, eligibility_status='adopted_reference', confirmation='explicit_user_adoption')
+        if recomputed['eligibility_status'] != 'reference_only' or recomputed.get('benchmark_level') not in EXPANDED_BENCHMARK_LEVELS or expected != record:
+            return 'market_sample_changed'
+        return None
     # Only restore an exact server-recomputed record, not merely an equal price.
     if recomputed['eligibility_status'] != 'eligible' or canonical != record:
         return 'market_sample_changed'
@@ -562,6 +666,7 @@ def resolve_project_sale_price_benchmarks(
             merged = {
                 **{k: v for k, v in base.items() if k not in ('row_id', 'type_id', 'private_m2', 'uniform_across_floors')},
                 'resolved_price_krw': price,
+                'benchmark_level': base.get('benchmark_level', 'L0'),
                 'source_classification': base.get('source_classification', 'official_project_sale_notice' if gs_obs else 'user_entered'),
                 'value_kind': base.get('value_kind', 'observed' if gs_obs else 'user_entered'),
                 'resolution_method': base.get('resolution_method', 'existing_official_price' if gs_obs else 'existing_user_price'),
@@ -613,6 +718,7 @@ def populate_sale_price_benchmarks(
     rows = [r for r in (scenario.get('price_rows') or []) if isinstance(r, dict)]
     existing_meta = deepcopy(next_req.get('sale_price_benchmarks') or {})
     stored_rows = deepcopy(existing_meta.get('rows') or {})
+    stored_refs = deepcopy(existing_meta.get('references') or {})
     needs_ev = any(
         (target_row_ids is None or r.get('row_id') in target_row_ids)
         and (r.get('price_krw') is None or (refresh_stale and r.get('row_id') in stored_rows))
@@ -648,59 +754,153 @@ def populate_sale_price_benchmarks(
             if item and item['eligibility_status'] == 'eligible' and _pos_int(item.get('resolved_price_krw')):
                 row['price_krw'] = item['resolved_price_krw']
                 stored_rows[rid] = {k: v for k, v in item.items() if k != 'reference_observations'}
-                changed = True
-            elif rid in stored_rows:
-                # Never retain active benchmark metadata for a missing price (C2).
-                stored_rows.pop(rid, None)
-                changed = True
-        elif refresh_stale and rid in stored_rows and item and item.get('stale'):
-            area = _pos_dec((products.get(row.get('type_id')) or {}).get('private_m2'))
-            replacement = _resolve_candidate(source, bundle, rid, row.get('type_id'), area, ref_date, counts.get(row.get('type_id'), 0) > 1)
-            protected_official = stored_rows[rid].get('source_classification') == 'official_project_sale_notice'
-            if (replacement['eligibility_status'] == 'eligible'
-                    and _pos_int(replacement.get('resolved_price_krw'))
-                    and (not protected_official or replacement.get('value_kind') == 'observed')):
-                row['price_krw'] = replacement['resolved_price_krw']
-                stored_rows[rid] = {k: v for k, v in replacement.items() if k != 'reference_observations'}
+                stored_refs.pop(rid, None)
                 changed = True
             else:
-                # Replacement unavailable: retain previous value explicitly marked stale (C2).
-                rec = dict(stored_rows[rid], stale=True, eligibility_status='stale_assumption',
-                           unavailability_reason=('official_price_reverification_required'
-                                                  if protected_official else replacement.get('unavailability_reason')))
-                if rec != stored_rows[rid]:
-                    stored_rows[rid] = rec
+                if rid in stored_rows:
+                    # Never retain active benchmark metadata for a missing price (C2).
+                    stored_rows.pop(rid, None)
                     changed = True
+                if (item and item.get('eligibility_status') == 'reference_only'
+                        and item.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                        and _pos_int(item.get('resolved_price_krw'))):
+                    ref_rec = {k: v for k, v in item.items() if k != 'reference_observations'}
+                    if stored_refs.get(rid) != ref_rec:
+                        stored_refs[rid] = ref_rec
+                        changed = True
+                elif rid in stored_refs:
+                    stored_refs.pop(rid, None)
+                    changed = True
+        else:
+            if rid in stored_refs:
+                stored_refs.pop(rid, None)
+                changed = True
+            if refresh_stale and rid in stored_rows and item and item.get('stale'):
+                area = _pos_dec((products.get(row.get('type_id')) or {}).get('private_m2'))
+                replacement = _resolve_candidate(source, bundle, rid, row.get('type_id'), area, ref_date, counts.get(row.get('type_id'), 0) > 1)
+                protected_official = stored_rows[rid].get('source_classification') == 'official_project_sale_notice'
+                was_explicit_expanded = (
+                    stored_rows[rid].get('confirmation') == 'explicit_user_adoption'
+                    and stored_rows[rid].get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                )
+                if (replacement['eligibility_status'] == 'eligible'
+                        and _pos_int(replacement.get('resolved_price_krw'))
+                        and (not protected_official or replacement.get('value_kind') == 'observed')):
+                    row['price_krw'] = replacement['resolved_price_krw']
+                    stored_rows[rid] = {k: v for k, v in replacement.items() if k != 'reference_observations'}
+                    changed = True
+                elif (was_explicit_expanded
+                        and replacement['eligibility_status'] == 'reference_only'
+                        and replacement.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS
+                        and _pos_int(replacement.get('resolved_price_krw'))):
+                    row['price_krw'] = replacement['resolved_price_krw']
+                    stored_rows[rid] = {
+                        **{k: v for k, v in replacement.items() if k != 'reference_observations'},
+                        'eligibility_status': 'adopted_reference',
+                        'confirmation': 'explicit_user_adoption',
+                    }
+                    changed = True
+                else:
+                    # Replacement unavailable: retain previous value explicitly marked stale (C2).
+                    rec = dict(stored_rows[rid], stale=True, eligibility_status='stale_assumption',
+                               unavailability_reason=('official_price_reverification_required'
+                                                      if protected_official else replacement.get('unavailability_reason')))
+                    if rec != stored_rows[rid]:
+                        stored_rows[rid] = rec
+                        changed = True
 
+    if created_rows and not any(r.get('price_krw') is not None for r in rows):
+        next_req['scenario']['price_rows'] = None
     if not changed:
-        if created_rows:
-            next_req['scenario']['price_rows'] = None
         return next_req, resolution
 
-    if stored_rows:
-        next_req['sale_price_benchmarks'] = dict(
+    if stored_rows or stored_refs:
+        meta = dict(
             benchmark_version=BENCHMARK_VERSION, site_id=plan.get('site_id'),
             scenario_id=scenario.get('scenario_id'), region=resolution.get('region'),
             source_edition=resolution.get('source_edition') or existing_meta.get('source_edition'),
             rows=stored_rows,
         )
+        if stored_refs:
+            meta['references'] = stored_refs
+        next_req['sale_price_benchmarks'] = meta
     else:
         next_req.pop('sale_price_benchmarks', None)
     sync_general_sale_evidence(next_req, had_previous_benchmarks=bool(existing_meta.get('rows')))
     return next_req, resolution
 
 
+def adopt_expanded_sale_price_benchmark(
+    source: dict,
+    request: dict,
+    row_id: str,
+    *,
+    bundle: dict | None = None,
+) -> dict:
+    """Explicitly adopt an eligible L2-L4 expanded reference price for one unpriced Finance row."""
+    next_req = deepcopy(request)
+    plan, scenario = next_req.get('plan') or {}, next_req.get('scenario') or {}
+    if scenario.get('price_rows') is None:
+        generated = [
+            dict(row_id=f'studio-{i}', type_id=p['type_id'], units=p['units'], price_krw=None, floor='미지정')
+            for i, p in enumerate(plan.get('products') or [])
+            if isinstance(p, dict) and p.get('allocation') == 'general_sale'
+            and isinstance(p.get('type_id'), str) and _pos_int(p.get('units'))
+        ]
+        if generated:
+            scenario['price_rows'] = generated
+    rows = [r for r in (scenario.get('price_rows') or []) if isinstance(r, dict)]
+    matches = [r for r in rows if r.get('row_id') == row_id]
+    if len(matches) != 1:
+        raise SessionError('finance_target_row_unverified', 409)
+    row = matches[0]
+    if row.get('price_krw') is not None:
+        raise SessionError('sale_price_row_already_priced', 409)
+    resolution = resolve_project_sale_price_benchmarks(
+        source, next_req, bundle=bundle, target_row_ids={row_id},
+    )
+    item = next((i for i in resolution['rows'] if i.get('row_id') == row_id), None)
+    if (not item or item.get('eligibility_status') != 'reference_only'
+            or item.get('benchmark_level') not in EXPANDED_BENCHMARK_LEVELS
+            or not _pos_int(item.get('resolved_price_krw'))):
+        raise SessionError('expanded_benchmark_reference_unavailable', 409)
+    row['price_krw'] = item['resolved_price_krw']
+    existing_meta = deepcopy(next_req.get('sale_price_benchmarks') or {})
+    stored_rows = deepcopy(existing_meta.get('rows') or {})
+    stored_refs = deepcopy(existing_meta.get('references') or {})
+    stored_rows[row_id] = {
+        **{k: v for k, v in item.items() if k != 'reference_observations'},
+        'eligibility_status': 'adopted_reference',
+        'confirmation': 'explicit_user_adoption',
+    }
+    stored_refs.pop(row_id, None)
+    meta = dict(
+        benchmark_version=BENCHMARK_VERSION, site_id=plan.get('site_id'),
+        scenario_id=scenario.get('scenario_id'), region=resolution.get('region'),
+        source_edition=resolution.get('source_edition') or existing_meta.get('source_edition'),
+        rows=stored_rows,
+    )
+    if stored_refs:
+        meta['references'] = stored_refs
+    next_req['sale_price_benchmarks'] = meta
+    sync_general_sale_evidence(next_req, had_previous_benchmarks=bool(existing_meta.get('rows')))
+    return next_req
+
+
 def dispatch(handler, session_id: str, action: str):
-    """HTTP dispatch for POST /api/x1/sessions/{id}/sale-price-benchmarks/refresh."""
+    """HTTP dispatch for POST /api/x1/sessions/{id}/sale-price-benchmarks/(refresh|adopt)."""
     try:
         handler.check_origin()
-        if urlsplit(handler.path).query or action != 'refresh':
-            raise SessionError('invalid_benchmark_request', 404 if action != 'refresh' else 400)
+        if urlsplit(handler.path).query or action not in ('refresh', 'adopt'):
+            raise SessionError('invalid_benchmark_request', 404 if action not in ('refresh', 'adopt') else 400)
         body = handler.read_body()
         if not isinstance(body, dict):
             raise SessionError('invalid_benchmark_request')
         revision, operation_id = body.get('revision'), body.get('operation_id')
         if type(revision) is not int or not isinstance(operation_id, str) or not operation_id.strip():
+            raise SessionError('invalid_benchmark_request')
+        row_id = body.get('row_id') if action == 'adopt' else None
+        if action == 'adopt' and (not isinstance(row_id, str) or not row_id.strip() or len(row_id) > 128):
             raise SessionError('invalid_benchmark_request')
         store = handler.store()
         envelope = store.get(session_id)
@@ -711,18 +911,25 @@ def dispatch(handler, session_id: str, action: str):
         # Fetch all market/supply evidence ONCE outside the session store lock (C2, C6).
         bundle = load_evidence_bundle(view['source'], view['request']['plan'])
 
-        def _resolve_refresh(current_envelope, _cmd_body):
+        def _resolve_action(current_envelope, _cmd_body):
             cmd_view = current_envelope['view']
+            if action == 'adopt':
+                return adopt_expanded_sale_price_benchmark(
+                    cmd_view['source'], cmd_view['request'], row_id, bundle=bundle,
+                )
             updated, _ = populate_sale_price_benchmarks(
                 cmd_view['source'], cmd_view['request'],
                 refresh_stale=True, create_missing_rows=True, bundle=bundle,
             )
             return updated
 
+        cmd_body = (dict(operation='adopt_sale_price_benchmark', operation_id=operation_id, revision=revision, row_id=row_id)
+                    if action == 'adopt'
+                    else dict(operation='refresh_sale_price_benchmarks', operation_id=operation_id, revision=revision))
         return handler.respond(200, store.command(
             session_id,
-            dict(operation='refresh_sale_price_benchmarks', operation_id=operation_id, revision=revision),
-            sale_price_benchmark_resolver=_resolve_refresh,
+            cmd_body,
+            sale_price_benchmark_resolver=_resolve_action,
             wait_for=handler.wait_for_operation,
         ))
     except SessionError as error:

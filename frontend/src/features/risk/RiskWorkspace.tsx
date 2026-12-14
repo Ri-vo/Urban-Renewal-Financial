@@ -1,4 +1,5 @@
 import { GroupedNumberInput } from '../finance/GroupedNumberInput';
+import { formatBenchmarkEvidenceDetail, formatCompactSalePrice } from '../finance/price-adoption';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, LatestRequest } from '../../api';
 import type { createApiClient } from '../../api';
@@ -191,8 +192,9 @@ export function RiskWorkspace({
   onOpenInput?: (place: string) => void;
   onOpenBaseline?: () => void;
 }) {
+  const [useExpandedSaleReferences, setUseExpandedSaleReferences] = useState(false);
   const result = reviewState.currentResult(session) ?? reviewState.currentScopedResult(session);
-  const caps = riskCapabilities(session, { busy, needsRefresh, draftBlocked });
+  const caps = riskCapabilities(session, { busy, needsRefresh, draftBlocked, useExpandedSaleReferences });
   const currentKey = baselineIdentityKey(session, result);
 
   const [loader] = useState(() => new LatestRequest());
@@ -241,6 +243,7 @@ export function RiskWorkspace({
     setRowId(null);
     setGridAttempt(null);
     setGridError(null);
+    setUseExpandedSaleReferences(false);
     setGridState(prev => (prev && prev.key !== currentKey && prev.grid.state === 'calculating' ? null : prev));
   }, [currentKey]);
 
@@ -348,6 +351,7 @@ export function RiskWorkspace({
         operation_id: crypto.randomUUID(),
         sale_price_pcts: gridAxes.salePcts,
         construction_cost_pcts: gridAxes.costPcts,
+        ...(caps.usingExpandedReferences ? { use_expanded_sale_references: true } : {}),
       },
     });
   }
@@ -378,7 +382,9 @@ export function RiskWorkspace({
   const rowOptions = session ? priceRowOptions(session) : [];
   const targetRowId = activeVariable !== 'sale_price' || rowOptions.length < 2 ? null :
     rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
-  const original = session ? baselineRiskValue(session, activeVariable, targetRowId) : null;
+  const original = session
+    ? baselineRiskValue(session, activeVariable, targetRowId, { useExpandedSaleReferences: caps.usingExpandedReferences })
+    : null;
   const serverUnit = session ? riskUnit(session, activeVariable) : 'KRW/unit';
   const { unit } = axisCopy(activeVariable, serverUnit);
   const values = original === null ? null : riskValues(raw, activeVariable, mode, original, serverUnit);
@@ -386,6 +392,7 @@ export function RiskWorkspace({
   const form = values && riskRunRequest.safeParse({
     operation_id: 'preview', variable: activeVariable, values, goal,
     ...(targetRowId === null ? {} : { row_id: targetRowId }),
+    ...(caps.usingExpandedReferences ? { use_expanded_sale_references: true } : {}),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
   const activeGroup = groupState?.key === currentKey ? groupState.group : null;
@@ -438,7 +445,10 @@ export function RiskWorkspace({
                 setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
               }}>
                 {(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
-                  const hasBase = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
+                  const hasBase = baselineRiskValue(
+                    session, value, value === 'sale_price' ? targetRowId : null,
+                    { useExpandedSaleReferences: caps.usingExpandedReferences },
+                  ) !== null;
                   return <option key={value} value={value} disabled={!hasBase}>
                     {axisCopy(value, riskUnit(session, value)).label}{hasBase ? '' : ' · 기준 입력 미확인'}
                   </option>;
@@ -499,7 +509,16 @@ export function RiskWorkspace({
           {retry1D ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}
         </button>
       )}
-      {activeGroup?.state === 'finished' && activeAttempt && <SingleAxisResults group={activeGroup} attempt={activeAttempt} />}
+      {activeGroup?.state === 'finished' && activeAttempt && (
+        <>
+          {activeGroup.reference_assumptions && (
+            <p className="muted" role="status">
+              확장 시장 참고 분양가 가정 기반 민감도 분석입니다. Finance 기준 시나리오와 사업수지 결과는 변경되지 않았습니다.
+            </p>
+          )}
+          <SingleAxisResults group={activeGroup} attempt={activeAttempt} />
+        </>
+      )}
     </div>
   ) : null;
 
@@ -557,11 +576,29 @@ export function RiskWorkspace({
           <span className="risk-meta-label">분양가 기준</span>
           <strong>
             {caps.salePrice.available
-              ? `주택형별 가격 기준 (${caps.salePrice.eligibleRows}개 행 · ${caps.salePrice.eligibleUnits.toLocaleString('ko-KR')}세대)`
+              ? `${caps.usingExpandedReferences ? '확장 시장 참고 분양가 포함' : '주택형별 가격 기준'} (${caps.salePrice.eligibleRows}개 행 · ${caps.salePrice.eligibleUnits.toLocaleString('ko-KR')}세대)`
               : '분양가 미입력'}
           </strong>
           {caps.salePrice.unavailableRows > 0 && (
             <small>미확정 가격 행 {caps.salePrice.unavailableRows}건 제외</small>
+          )}
+          {caps.expandedReferences.length > 0 && (
+            <div style={{ marginTop: 4 }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: '0.84em' }}>
+                <input
+                  type="checkbox"
+                  checked={useExpandedSaleReferences}
+                  disabled={gridCalculating || calculating}
+                  onChange={event => setUseExpandedSaleReferences(event.target.checked)}
+                />
+                <span>확장 시장 참고 분양가 적용 (Risk 분석 전용 · Finance 미반영)</span>
+              </label>
+              <small style={{ display: 'block', marginTop: 2 }}>
+                {caps.expandedReferences.map(ref => (
+                  `${ref.type_id ? `${ref.type_id} ` : ''}참고 분양가 ${formatCompactSalePrice(ref.resolved_price_krw)} (${formatBenchmarkEvidenceDetail(ref, { compact: true })})`
+                )).join(' / ')}
+              </small>
+            </div>
           )}
         </div>
         <div className="risk-baseline-item">
@@ -657,7 +694,7 @@ export function RiskWorkspace({
             <span className="risk-run-status">
               {gridRangeChanged
                 ? '분석 범위가 변경되었습니다 · 분석 실행을 눌러 새 범위로 계산하세요.'
-                : `계산 완료 · ${visibleGrid.cells.filter(c => c.state === 'calculated').length}/${visibleGrid.cells.length}개 유효${visibleGrid.elapsed_ms !== null ? ` (${visibleGrid.elapsed_ms}ms)` : ''}`}
+                : `계산 완료 · ${visibleGrid.cells.filter(c => c.state === 'calculated').length}/${visibleGrid.cells.length}개 유효${visibleGrid.elapsed_ms !== null ? ` (${visibleGrid.elapsed_ms}ms)` : ''}${visibleGrid.reference_assumptions ? ' · 확장 시장 참고 분양가 가정 기반 (Finance 미변경)' : ''}`}
             </span>
           )}
         </div>

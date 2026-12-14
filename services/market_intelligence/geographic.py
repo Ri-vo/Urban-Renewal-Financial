@@ -232,9 +232,22 @@ def complex_metadata(db, edition, pnus):
     return candidate_index(candidates), meta
 
 
-def area_band(area):
-    """Fixed half-open 5 m² bands; no nominal housing-type inference."""
-    return int(Decimal(str(area)) // 5) * 5
+def area_band(area, width=5):
+    """Fixed half-open area bands (default 5 m²); no nominal housing-type inference."""
+    return int(Decimal(str(area)) // width) * width
+
+
+def _cohort_summary(items):
+    complexes = len({r['transaction_complex_id'] for r in items if r['transaction_complex_id']})
+    sufficient = len(items) >= 3
+    return dict(state='reference_only' if sufficient else 'insufficient_data',
+                transaction_count=len(items), complex_count=complexes,
+                sparse_complexes=complexes < MIN_COMPLEXES,
+                build_year_range=[min(r['build_year'] for r in items),
+                                  max(r['build_year'] for r in items)] if items else None,
+                price_krw=distribution([Decimal(r['price_krw']) for r in items]) if sufficient else None,
+                krw_per_exclusive_m2=distribution([r['price_per_m2'] for r in items]) if sufficient else None,
+                example_observation_ids=[r['id'] for r in items[:5]])
 
 
 def area_price_breakdown(rows):
@@ -251,32 +264,39 @@ def area_price_breakdown(rows):
         elif age >= 21:
             groups[band]['old'].append(row)
 
-    def cohort(items):
-        complexes = len({r['transaction_complex_id'] for r in items if r['transaction_complex_id']})
-        sufficient = len(items) >= 3
-        return dict(state='reference_only' if sufficient else 'insufficient_data',
-                    transaction_count=len(items), complex_count=complexes,
-                    sparse_complexes=complexes < MIN_COMPLEXES,
-                    build_year_range=[min(r['build_year'] for r in items),
-                                      max(r['build_year'] for r in items)] if items else None,
-                    price_krw=distribution([Decimal(r['price_krw']) for r in items]) if sufficient else None,
-                    krw_per_exclusive_m2=distribution([r['price_per_m2'] for r in items]) if sufficient else None,
-                    example_observation_ids=[r['id'] for r in items[:5]])
-
     output = []
     for band, grouped in sorted(groups.items()):
-        old, new = cohort(grouped['old']), cohort(grouped['new'])
+        old, new = _cohort_summary(grouped['old']), _cohort_summary(grouped['new'])
         a, b = old['krw_per_exclusive_m2'], new['krw_per_exclusive_m2']
         delta = b['median'] - a['median'] if a and b else None
         old_price, new_price = old['price_krw'], new['price_krw']
         total_delta = new_price['median'] - old_price['median'] if old_price and new_price else None
         output.append(dict(area_min_m2=band, area_max_exclusive_m2=band + 5,
-                           all_transactions=cohort(grouped['all']), old=old, new=new,
+                           all_transactions=_cohort_summary(grouped['all']), old=old, new=new,
                            median_difference_krw=total_delta,
                            median_difference_krw_per_m2=delta,
                            median_difference_pct=round(100 * delta / a['median'], 2)
                            if delta is not None and a['median'] else None))
     return output
+
+
+EXPANDED_BENCHMARK_SPECS = ((5, 10), (10, 5), (10, 15))
+
+
+def progressive_benchmark_cohorts(rows):
+    """Aggregate approved expanded fallback cohorts (L2–L4) from the single transaction query."""
+    grouped = {f'{age_max}:{width}': defaultdict(list) for age_max, width in EXPANDED_BENCHMARK_SPECS}
+    for row in rows:
+        age = row['day'].year - row['build_year']
+        if not 0 <= age <= 10:
+            continue
+        for age_max, width in EXPANDED_BENCHMARK_SPECS:
+            if age <= age_max:
+                grouped[f'{age_max}:{width}'][area_band(row['exclusive_m2'], width)].append(row)
+    return {
+        key: {str(band): _cohort_summary(items) for band, items in sorted(bands.items())}
+        for key, bands in grouped.items()
+    }
 
 
 def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions,
@@ -285,6 +305,7 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
             'district_months': {}, 'missing_location': None}
     if include_area_breakdown:
         base['area_price_breakdown'] = []
+        base['progressive_cohorts'] = {}
     if 'transactions' not in sources:
         return {**base, 'state': 'unavailable'}
     if filters['property_type'] != 'apartment':
@@ -380,7 +401,8 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
                     {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
                      'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
                     for row in selected[(page-1)*TRANSACTION_PAGE_SIZE:page*TRANSACTION_PAGE_SIZE]]
-    return {**base, **({'area_price_breakdown': area_price_breakdown(selected)} if include_area_breakdown else {}),
+    return {**base, **({'area_price_breakdown': area_price_breakdown(selected),
+                        'progressive_cohorts': progressive_benchmark_cohorts(selected)} if include_area_breakdown else {}),
             'state': state, 'partial_coverage': incomplete, 'summary': stats,
             'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
             'district_months': coverage, 'indistinguishable_rows': duplicate_count, 'missing_location': unlocated if radius is not None else None}

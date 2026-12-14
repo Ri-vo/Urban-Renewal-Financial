@@ -396,13 +396,19 @@ NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 �
 
 ## 14. 공유 분양가 기준가 (Shared Sale Price Benchmark) 계보 및 정책
 
-- **진입점**: [sale_price_benchmark.py](../../services/market_intelligence/sale_price_benchmark.py) (`resolve_project_sale_price_benchmarks`, `populate_sale_price_benchmarks`, `dispatch`)
-- **우선순위**:
-  1. 기존 유효 사용자 입력 또는 명시 채택 가격 보존 (`preserved`)
-  2. 선택 사업지의 검증된 최초 일반분양 공고 가격 (`official_project_sale_notice`, `value_kind='observed'`)
-  3. 동일 행정구(시군구)·준공 0–5년 신축 아파트·5㎡ 전용면적 구간의 면적 환산 거래 중위가 (`comparable_new_apartment_transactions`, `value_kind='market_assumed'`, 거래 ≥ 3건 **및** 독립 단지 ≥ 3개 필수)
-  4. 동일 행정구·5㎡ 구간의 유사 최초 일반분양 공고 면적 환산 중위가 (`comparable_initial_sale_notices`, `value_kind='market_assumed'`, 독립 유사 사업 ≥ 3개 필수; 1–2개는 `reference_only`로 유지하며 자동 채택 금지)
-  5. 미확인 (`unavailable` / `ineligible`, `price_krw=None` 유지, 0원 대체 금지)
+- **진입점**: [sale_price_benchmark.py](../../services/market_intelligence/sale_price_benchmark.py) (`resolve_project_sale_price_benchmarks`, `populate_sale_price_benchmarks`, `adopt_expanded_sale_price_benchmark`, `dispatch`)
+- **우선순위 (L0–L5 단계적 폴백, 연구 근거: Draft PR #477)**:
+  - **L0**: 기존 유효 사용자 입력·명시 P32 채택 가격 보존(`preserved`) 또는 선택 사업지의 검증된 최초 일반분양 공고 가격(`official_project_sale_notice`, `value_kind='observed'`)
+  - **L1 (자동 채택)**: 동일 행정구(시군구)·최근 12개월·준공 0–5년·5㎡ 전용면적 구간의 면적 환산 거래 중위가(`comparable_new_apartment_transactions`, 거래 ≥ 3건 및 독립 단지 ≥ 3개 필수). L1 미충족 시 기존 동일 행정구·5㎡ 유사 최초 분양공고(`comparable_initial_sale_notices`, 독립 유사 사업 ≥ 3개) 경로를 유지한다.
+  - **L2 (참고 전용)**: 준공 0–5년 · 10㎡ 전용면적 구간 (`comparable_expanded_area_transactions`, 거래 ≥ 3건 및 독립 단지 ≥ 3개)
+  - **L3 (참고 전용)**: 준공 0–10년 · 5㎡ 전용면적 구간 (`comparable_expanded_age_transactions`, 거래 ≥ 3건 및 독립 단지 ≥ 3개)
+  - **L4 (참고 전용)**: 준공 0–10년 · 15㎡ 전용면적 구간 (`comparable_expanded_age_area_transactions`, 거래 ≥ 3건 및 독립 단지 ≥ 3개)
+  - **L5**: 미확인 (`unavailable` / `ineligible`, `price_krw=None` 유지, 0원 대체 금지)
+- **단일 조회 및 경계 분리**:
+  - `geographic.transaction_analysis(..., include_area_breakdown=True)`가 단일 행정구 거래 조회에서 L1 `area_price_breakdown`과 L2–L4 `progressive_cohorts`를 함께 집계한다. 상위 레벨이 적격이면 하위 레벨을 계산·적용하지 않는다.
+  - **Finance 경계**: L1(및 공식·유사 최초 공고)만 자동 채택한다. L2–L4는 `sale_price_benchmarks.references`에만 저장하며, 사용자가 명시적으로 채택(`POST /sale-price-benchmarks/adopt`)할 때만 `eligibility_status='adopted_reference'`, `confirmation='explicit_user_adoption'`으로 시나리오에 반영된다(L1으로 재분류 금지).
+  - **Risk 전용 임시 기준**: Risk 1D/2D 민감도 분석에서 사용자가 확장 참고 분양가 적용(`use_expanded_sale_references=True`)을 명시 선택하면, 서버는 분리된 임시 `Pipeline` 기준선(`prepare_expanded_reference_baseline`)에서만 미입력 행을 채워 계산하며 Finance 시나리오·계산 결과·저장본·AX 기준선을 변경하지 않는다.
+  - **Spatial / AX**: Spatial은 적용가와 미적용 `참고 분양가`를 구분 표시하며, AX `preliminary_workflow`는 L2–L4를 `sale_price_reference_alternatives`(`applied_to_baseline=False`)로만 제시한다.
 - **워크스페이스 데이터 흐름**:
   `Atlas 사업지·행정구` → `Spatial 개발안(주택형·전용면적·세대수)` → `Session._edited` / `initialize_project_finance` → `sale_price_benchmark` → `scenario.price_rows` + `sale_price_benchmarks` → `C1/DEV1 calculate` → `Finance (HousingPrices)` → `Risk (1D/2D 민감도)` → `AX (preliminary_workflow / standard_economics.review_baseline)`
 - **출처 분리 및 무효화**:

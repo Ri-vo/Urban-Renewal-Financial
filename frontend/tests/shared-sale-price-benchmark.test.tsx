@@ -299,3 +299,88 @@ test('riskCapabilities and RiskWorkspace promote 1D analysis when only construct
     (reviewState as any).currentScopedResult = origScoped;
   }
 });
+
+test('expanded L2-L4 references display as 참고 분양가 in Spatial, adopt button in Finance, and opt-in 2D toggle in Risk', () => {
+  const origFull = reviewState.currentResult;
+  const origScoped = reviewState.currentScopedResult;
+  try {
+    (reviewState as any).currentResult = () => null;
+    (reviewState as any).currentScopedResult = (s: Session | null) => s?.view.result ?? null;
+
+    const reqWithExpanded = makeRequest({
+      scenario: {
+        site_id: 'site-1', plan_id: 'plan-1', scenario_id: 'scen-1', version: 1, plan_version: 1,
+        construction_rate_krw_m2: '8500000', periods: null,
+        price_rows: [
+          { row_id: 'r-84', type_id: '84A', units: 100, price_krw: null, floor: '미지정' },
+        ],
+      },
+      sale_price_benchmarks: {
+        benchmark_version: 'urf-sale-price-benchmark-v1',
+        rows: {},
+        references: {
+          'r-84': {
+            row_id: 'r-84',
+            type_id: '84A',
+            resolved_price_krw: 850_000_000,
+            benchmark_level: 'L3',
+            source_classification: 'comparable_expanded_age_transactions',
+            value_kind: 'market_assumed',
+            eligibility_status: 'reference_only',
+            source_date: '2026-10-31',
+            geographic_scope: { region: '서울특별시 동작구', area_band_m2: [80, 85], area_band_width_m2: 5 },
+            temporal_scope: { building_age_years: [0, 10] },
+            transaction_count: 12,
+            complex_count: 4,
+            supporting_distribution_krw: { q1: 810_000_000, median: 850_000_000, q3: 900_000_000 },
+          },
+        },
+      },
+    } as unknown as Partial<ReviewRequest>);
+
+    // Case 16: Spatial distinguishes reference-only L2-L4 as 참고 분양가
+    assert.deepEqual(salePriceTypeReference(reqWithExpanded, '84A'), { priceText: '8.5억', label: '참고 분양가' });
+
+    // Finance shows concise Korean evidence (no L1-L4 code) + explicit adopt button
+    let adoptedRowId: string | null = null;
+    let financeTree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      financeTree = TestRenderer.create(
+        React.createElement(HousingPrices, {
+          request: reqWithExpanded,
+          locked: false,
+          onDirty: () => {},
+          onApply: async () => {},
+          onAdoptBenchmarkReference: async rowId => { adoptedRowId = rowId; },
+        }),
+      );
+    });
+    const financeText = JSON.stringify(financeTree.toJSON());
+    assert.match(financeText, /참고 분양가/);
+    assert.match(financeText, /8\.5억/);
+    assert.match(financeText, /준공 0–10년/);
+    assert.match(financeText, /전용 80–85㎡/);
+    assert.match(financeText, /거래 12건/);
+    assert.match(financeText, /4개 단지/);
+    assert.doesNotMatch(financeText, /\bL3\b/);
+    const adoptBtn = financeTree.root.findAllByType('button').find(b => b.children.includes('참고 분양가 채택'));
+    assert.ok(adoptBtn);
+    act(() => { adoptBtn.props.onClick({ preventDefault: () => {} }); });
+    assert.equal(adoptedRowId, 'r-84');
+
+    // Risk: without opt-in -> construction_only (cannot run 2D); with opt-in -> 2D enabled!
+    const session = makeSession(reqWithExpanded, { cost_before_finance: 170_000_000_000 });
+    const capsOff = riskCapabilities(session, { useExpandedSaleReferences: false });
+    assert.equal(capsOff.supportedMode, 'construction_only');
+    assert.equal(capsOff.canRun2D, false);
+    assert.equal(capsOff.expandedReferences.length, 1);
+
+    const capsOn = riskCapabilities(session, { useExpandedSaleReferences: true });
+    assert.equal(capsOn.supportedMode, '2d');
+    assert.equal(capsOn.canRun2D, true);
+    assert.equal(capsOn.usingExpandedReferences, true);
+  } finally {
+    (reviewState as any).currentResult = origFull;
+    (reviewState as any).currentScopedResult = origScoped;
+  }
+});

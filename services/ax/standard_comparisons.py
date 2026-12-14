@@ -55,6 +55,7 @@ def market_comparison(region, reviewed_supply):
                                       priced_model_count=len(prices), model_count=len(models)))
     return dict(schema_version='ax409-market-1', state='partial' if bands else 'insufficient_data',
                 rows=[bands[key] for key in sorted(bands)],
+                progressive_cohorts=analysis.get('progressive_cohorts') or {},
                 market_state=analysis.get('state', 'unavailable'), market_reason=market_error,
                 market_sources=market.get('sources'), filters=market.get('filters'), districts=market.get('districts'),
                 period=analysis.get('period'), district_months=analysis.get('district_months'),

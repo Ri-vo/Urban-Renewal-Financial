@@ -659,6 +659,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 reviewed_supply=market_ev.get('reviewed_supply'),
             )
             applied_bench_rows = (request.get('sale_price_benchmarks') or {}).get('rows') or {}
+            expanded_refs = (request.get('sale_price_benchmarks') or {}).get('references') or {}
             if applied_bench_rows:
                 assumptions['sale_price_benchmarks'] = {
                     'benchmark_version': request['sale_price_benchmarks'].get('benchmark_version'),
@@ -669,6 +670,14 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                         item['type_id'] for item in sale_bench_res.get('rows', [])
                         if item.get('eligibility_status') not in ('eligible', 'preserved')
                     ],
+                }
+            if expanded_refs:
+                assumptions['sale_price_reference_alternatives'] = {
+                    'benchmark_version': request['sale_price_benchmarks'].get('benchmark_version'),
+                    'region': request['sale_price_benchmarks'].get('region'),
+                    'source_edition': request['sale_price_benchmarks'].get('source_edition'),
+                    'applied_to_baseline': False,
+                    'rows': deepcopy(expanded_refs),
                 }
         elif supply := fill_supply(request, market_ev, fixed):
             assumptions['housing_units'] = dict(source=supply, status='assumed')

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { bindingSchema, comparisonBindingFields, mappingSchema, metricSchema } from '../../contracts';
 import type { Session } from '../../contracts';
 import { reviewState } from '../../state';
+import { salePriceReferenceFor, salePriceReferences, type SalePriceBenchmarkRow } from '../finance/price-adoption';
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().min(1);
@@ -19,6 +20,7 @@ export const riskRunRequest = z.strictObject({
   operation_id: operation, variable: axes, values: z.array(value).min(1).max(64), goal: goal.nullable(),
   // #299: the sale-price row to vary; omitted, the server keeps the first row.
   row_id: rowId.optional(),
+  use_expanded_sale_references: z.boolean().optional(),
 }).refine(request => request.variable === 'construction_cost' || request.values.every(value => typeof value === 'number'))
   .refine(request => request.row_id === undefined || request.variable === 'sale_price');
 
@@ -71,10 +73,20 @@ const targetRow = z.strictObject({
   row_id: z.string().nullable(), type_id: z.string().nullable(), floor: z.string().nullable(),
   units: z.int().nullable(),
 });
+const riskReferenceAssumptionsSchema = z.strictObject({
+  mode: z.literal('risk_expanded_sale_benchmark'),
+  isolated_from_finance: z.literal(true),
+  applied_rows: z.array(z.looseObject({
+    row_id: z.string(),
+    type_id: z.string().nullable().optional(),
+    resolved_price_krw: counter,
+  })).min(1),
+});
 const groupFields = {
   baseline: riskBaselineSchema, operation_id: operation, variable: axes,
   goal: goal.nullable(), scope: z.literal('scenario_only'),
   row_id: rowId.nullable(), target_row: targetRow.nullable(),
+  reference_assumptions: riskReferenceAssumptionsSchema.optional(),
 };
 export const riskGroupSchema = z.discriminatedUnion('state', [
   z.strictObject({ ...groupFields, state: z.literal('calculating'), points: z.null(), boundary_candidate: z.null() }),
@@ -181,7 +193,9 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
   if (group.state === 'calculating') return true;
 
   const result = (reviewState.currentResult(session) ?? reviewState.currentScopedResult(session))!;
-  const original = baselineRiskValue(session, request.variable, request.row_id);
+  const useExpanded = Boolean(request.use_expanded_sale_references);
+  const original = baselineRiskValue(session, request.variable, request.row_id, { useExpandedSaleReferences: useExpanded });
+  const hasRefAssumptions = Boolean(group.reference_assumptions);
   const runIds = new Set([baseline.run_id]);
   const fixedBinding = comparisonBindingFields.filter(key => !['quantity_hash', 'scenario_hash', 'input_hash'].includes(key));
   return group.points.length === request.values.length && group.points.every((point, index) => {
@@ -196,7 +210,9 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
     const { scoped_margin_after_finance, maximum_cash_deficit, first_shortfall_month, first_shortfall_status } = metrics;
     const statusValid = shortfallStatusMatches(first_shortfall_month, first_shortfall_status,
       { baseline: result.periods !== null, alternative: monthly_deficits.length > 0 });
-    const profitValid = validDelta(scoped_margin_after_finance, result.economics?.scoped_margin_after_finance ?? null);
+    const profitValid = hasRefAssumptions
+      ? scoped_margin_after_finance.reason === null && scoped_margin_after_finance.delta === scoped_margin_after_finance.alternative - scoped_margin_after_finance.baseline
+      : validDelta(scoped_margin_after_finance, result.economics?.scoped_margin_after_finance ?? null);
     return point.baseline_value !== null && statusValid &&
       fixedBinding.every(key => run.binding[key] === baseline.run.binding[key]) &&
       same(run.mapping, baseline.run.mapping) && run.source_mode === baseline.run.source_mode &&
@@ -204,11 +220,15 @@ export function matchesRiskGroup(group: RiskGroup, baseline: RiskBaseline, sessi
       (result.periods === null ? monthly_deficits.length === 0 && maximum_cash_deficit.reason !== null &&
         ['revenue', 'cost_before_finance', 'finance_cost'].some(key => {
           const metric = metrics[key as keyof typeof metrics];
-          return metric && 'reason' in metric && typeof result.scoped_metrics?.[key] === 'number' && validDelta(metric, result.scoped_metrics[key] as number);
-        }) : profitValid && validDelta(maximum_cash_deficit, result.maximum_cash_deficit) &&
+          if (!metric || !('reason' in metric) || metric.reason !== null) return false;
+          if (hasRefAssumptions) return metric.delta === metric.alternative - metric.baseline;
+          return typeof result.scoped_metrics?.[key] === 'number' && validDelta(metric, result.scoped_metrics[key] as number);
+        }) : profitValid && (hasRefAssumptions
+          ? maximum_cash_deficit.reason === null && maximum_cash_deficit.delta === maximum_cash_deficit.alternative - maximum_cash_deficit.baseline
+          : validDelta(maximum_cash_deficit, result.maximum_cash_deficit)) &&
       same(monthly_deficits.map(row => row.month), baseline.run.comparison_basis.periods) &&
       maximum_cash_deficit.alternative === Math.max(...monthly_deficits.map(row => row.cash_deficit)) &&
-      first_shortfall_month.baseline === (result.periods.find(row => row.cash_deficit > 0)?.month ?? null) &&
+      (hasRefAssumptions || first_shortfall_month.baseline === (result.periods.find(row => row.cash_deficit > 0)?.month ?? null)) &&
       first_shortfall_month.alternative === (monthly_deficits.find(row => row.cash_deficit > 0)?.month ?? null));
   });
 }
@@ -267,10 +287,22 @@ export function riskTargetScope(group: Pick<RiskGroup, 'row_id' | 'target_row'>)
 const costInput = z.object({ construction_rate_krw_m2: value });
 const rateInput = z.object({ loan: z.object({ annual_rate_bps: z.object({ value: counter }) }) });
 
-export function baselineRiskValue(session: Session, variable: RiskVariable, rowId?: string | null) {
+export function baselineRiskValue(
+  session: Session,
+  variable: RiskVariable,
+  rowId?: string | null,
+  { useExpandedSaleReferences = false }: { useExpandedSaleReferences?: boolean } = {},
+) {
   const { scenario, finance } = session.view.request;
   switch (variable) {
-    case 'sale_price': return priceRows(session)?.[targetIndex(session, rowId)]?.price_krw ?? null;
+    case 'sale_price': {
+      const row = priceRows(session)?.[targetIndex(session, rowId)];
+      if (row?.price_krw != null) return row.price_krw;
+      if (useExpandedSaleReferences && row?.row_id) {
+        return salePriceReferenceFor(session.view.request, row.row_id)?.resolved_price_krw ?? null;
+      }
+      return null;
+    }
     case 'construction_cost': return riskUnit(session, variable) === 'KRW'
       ? constructionTotal.safeParse(session.view.request).data?.p33_construction_total.value ?? null
       : costInput.safeParse(scenario).data?.construction_rate_krw_m2 ?? null;
@@ -314,6 +346,7 @@ export const riskGridRunRequest = z.strictObject({
   operation_id: operation,
   sale_price_pcts: z.array(pctInput).min(1).max(GRID_MAX_AXIS_POINTS),
   construction_cost_pcts: z.array(pctInput).min(1).max(GRID_MAX_AXIS_POINTS),
+  use_expanded_sale_references: z.boolean().optional(),
 }).refine(req => req.sale_price_pcts.length * req.construction_cost_pcts.length <= GRID_MAX_CELLS);
 
 const gridAxesSchema = z.strictObject({
@@ -366,6 +399,7 @@ const gridFields = {
   sale_price_pcts: z.array(pctString).min(1).max(GRID_MAX_AXIS_POINTS),
   construction_cost_pcts: z.array(pctString).min(1).max(GRID_MAX_AXIS_POINTS),
   axes: gridAxesSchema,
+  reference_assumptions: riskReferenceAssumptionsSchema.optional(),
 };
 
 export const riskGridSchema = z.discriminatedUnion('state', [
@@ -509,27 +543,51 @@ export interface RiskCapabilities {
     unit: 'KRW/m2' | 'KRW';
     baselineValue: number | string | null;
   };
+  expandedReferences: SalePriceBenchmarkRow[];
+  usingExpandedReferences: boolean;
   blockers: { label: string; actionLabel: string; place: string }[];
 }
 
 export function riskCapabilities(
   session: Session | null,
-  { busy = false, needsRefresh = false, draftBlocked = false }: {
-    busy?: boolean; needsRefresh?: boolean; draftBlocked?: boolean;
+  { busy = false, needsRefresh = false, draftBlocked = false, useExpandedSaleReferences = false }: {
+    busy?: boolean; needsRefresh?: boolean; draftBlocked?: boolean; useExpandedSaleReferences?: boolean;
   } = {},
 ): RiskCapabilities {
   const rows = session ? (priceRows(session) ?? []) : [];
+  const expandedReferences = session ? salePriceReferences(session.view.request).filter(ref => {
+    if (!rows.length) return true;
+    const match = rows.find(row => row?.row_id === ref.row_id);
+    return Boolean(match && match.price_krw == null && typeof match.units === 'number' && match.units > 0);
+  }) : [];
+  const refByRowId = new Map(expandedReferences.map(ref => [ref.row_id, ref]));
+  const usingExpandedReferences = useExpandedSaleReferences && expandedReferences.length > 0;
   const eligible = rows.filter(
-    (row): row is NonNullable<typeof row> & { price_krw: number; units: number } =>
-      !!row && typeof row.price_krw === 'number' && row.price_krw >= 0 && typeof row.units === 'number' && row.units > 0,
+    (row): row is NonNullable<typeof row> & { units: number } =>
+      !!row && typeof row.units === 'number' && row.units > 0
+      && ((typeof row.price_krw === 'number' && row.price_krw >= 0)
+        || (usingExpandedReferences && typeof row.row_id === 'string' && refByRowId.has(row.row_id))),
   );
-  const salePrice = {
-    available: eligible.length > 0,
-    totalRows: rows.length,
-    eligibleRows: eligible.length,
-    unavailableRows: rows.length - eligible.length,
-    eligibleUnits: eligible.reduce((sum, row) => sum + row.units, 0),
-  };
+  const productUnitsForRefs = !rows.length && usingExpandedReferences && session
+    ? (Array.isArray(session.view.request.plan.products) ? session.view.request.plan.products as Record<string, unknown>[] : [])
+        .filter(p => typeof p.type_id === 'string' && typeof p.units === 'number' && p.units > 0
+          && expandedReferences.some(ref => ref.type_id === p.type_id))
+    : [];
+  const salePrice = !rows.length && productUnitsForRefs.length > 0
+    ? {
+        available: true,
+        totalRows: productUnitsForRefs.length,
+        eligibleRows: productUnitsForRefs.length,
+        unavailableRows: 0,
+        eligibleUnits: productUnitsForRefs.reduce((sum, p) => sum + Number(p.units), 0),
+      }
+    : {
+        available: eligible.length > 0,
+        totalRows: rows.length,
+        eligibleRows: eligible.length,
+        unavailableRows: rows.length - eligible.length,
+        eligibleUnits: eligible.reduce((sum, row) => sum + row.units, 0),
+      };
 
   const costUnit = session ? (riskUnit(session, 'construction_cost') as 'KRW/m2' | 'KRW') : 'KRW/m2';
   const costVal = session ? baselineRiskValue(session, 'construction_cost') : null;
@@ -594,5 +652,8 @@ export function riskCapabilities(
     badge = null;
   }
 
-  return { state, supportedMode, badge, canRun2D, canRun1D, hasResult, isFullResult, salePrice, constructionCost, blockers };
+  return {
+    state, supportedMode, badge, canRun2D, canRun1D, hasResult, isFullResult,
+    salePrice, constructionCost, expandedReferences, usingExpandedReferences, blockers,
+  };
 }

@@ -1,4 +1,4 @@
-"""AX-only schedule and financing assumptions for a detached expected report."""
+"""Detached expected schedule and financing assumptions shared by AX and Finance."""
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
@@ -235,9 +235,11 @@ def expected_total_assumption(envelope, *, macro=None, project_pf=None):
     # The standard timetable lives only in this detached copy.
     trial = deepcopy(request)
     trial['finance'].pop('cost_assumption', None)
-    trial['finance'].update(opening_cash=None, opening_balance_date=None, schedule=[])
-    trial['scenario'].update(periods=None, receipt_weights=None, payment_weights=None, opening_cash_krw=0)
-    trial.pop('project_schedule', None)
+    # Preserve applied periods, milestones, payment/receipt weights and opening cash.
+    # expected_finance fills only missing inputs on its own copy.
+    if not trial['scenario'].get('periods'):
+        # Empty schedule placeholders must not prevent the existing AX horizon fallback.
+        trial['finance']['schedule'] = []
     sync_construction_semantic_scope(trial, create_if_missing=False)
     # Do not fetch market evidence when the direct cost is still unavailable.
     base = session.calculate(trial, session.binding(trial))

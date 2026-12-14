@@ -2,7 +2,7 @@ import { ApiError, createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { createDemoReviewState } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
-import type { AxExecution, AxQuery, AxTable, AxTask } from './live-contract';
+import type { AxExecution, AxGlobalQuery, AxQuery, AxTable, AxTask } from './live-contract';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
 
@@ -11,17 +11,18 @@ let demo: AxReviewState | null = null;
 
 export interface LiveAxReview extends AxReviewState {
   kind: 'live';
-  loadTarget: () => Promise<AxSessionTarget>;
+  loadTarget?: () => Promise<AxSessionTarget>;
+  globalMode?: 'discover' | 'compare_projects' | 'reassess';
   session?: Session;
   execution?: AxExecution;
   alternative?: Session;
-  standalone?: { id: string; query: string; tables: AxTable[]; prior: boolean }[];
+  standalone?: { id: string; query: string; tables: AxTable[]; prior: boolean; document?: NonNullable<AxTask['result']>['document'] }[];
   approvalOperation?: { key: string; id: string };
   busy: boolean;
   problem?: string;
   appliedContext?: boolean;
   stale?: boolean;
-  pending?: { message: string };
+  pending?: { message: string; global?: AxGlobalQuery };
   dismissed?: string[];
 }
 
@@ -39,7 +40,7 @@ function publish(state: LiveAxReview) {
   listeners.forEach(listener => listener());
 }
 
-export function startAxReview(site: AxSiteSelection, prompt: string, key: string, loadTarget: LiveAxReview['loadTarget']) {
+export function startAxReview(site: AxSiteSelection, prompt: string, key: string, loadTarget: NonNullable<LiveAxReview['loadTarget']>) {
   if (site.isDemo) return startDemoAxReview(prompt);
   const existing = routes.get(key);
   if (existing) {
@@ -51,6 +52,14 @@ export function startAxReview(site: AxSiteSelection, prompt: string, key: string
   routes.set(key, id);
   publish({ id, kind: 'live', site, initialPrompt: prompt, workspace: null, turns: [],
     loadTarget, pending: { message: prompt }, busy: false });
+  return id;
+}
+
+export function startGlobalAxReview(site: AxSiteSelection | null, message: string, global: AxGlobalQuery) {
+  const id = crypto.randomUUID();
+  publish({ id, kind: 'live', site, initialPrompt: message, workspace: null, turns: [],
+    globalMode: 'intent' in global ? global.intent.path : 'discover',
+    pending: { message, global }, busy: false });
   return id;
 }
 
@@ -71,6 +80,7 @@ const statusLabels: Record<string, string> = {
   out_of_scope: '검토 범위 외', excluded: '검토 범위 외', unsupported: '지원 범위 외',
   unsupported_scope: '지원 범위 외', needs_clarification: '추가 답변 필요',
   unavailable: '자료 없음', insufficient_data: '자료 부족', reference_only: '참고 자료',
+  insufficient_evidence: '근거 부족', all_feasible: '탐색 범위 내 조건 충족',
   infeasible: '탐색 범위 내 충족 조건 없음', solved: '탐색 범위 내 조건 충족',
 };
 
@@ -78,6 +88,9 @@ function turn(role: AxConversationTurn['role'], text: string): AxConversationTur
   return { id: crypto.randomUUID(), role, text };
 }
 export function reviewProblem(error: unknown) {
+  if (error instanceof ApiError && error.code === 'ax_discovery_household_bound_ambiguous') {
+    return '탐색할 계획세대수의 최소값이나 최대값을 구체적으로 입력해 주세요.';
+  }
   if (error instanceof ApiError && (error.status === 409 || error.status === 404 || error.kind === 'binding_mismatch')) {
     return '검토 조건이나 자료 판본이 변경되었거나 세션이 만료되었습니다. 사업지와 검토 조건을 다시 확인해 주세요.';
   }
@@ -88,9 +101,36 @@ export function reviewProblem(error: unknown) {
   return '요청을 처리하지 못했습니다. 기존 결과를 유지했습니다.';
 }
 
+export async function executeGlobalAxTurn(id: string, message: string, query: AxGlobalQuery) {
+  const state = live.get(id);
+  if (!state || state.busy) return;
+  const turns = [...state.turns, turn('user', message)];
+  const next = { ...state, turns, pending: undefined, busy: true, problem: undefined };
+  publish(next);
+  try {
+    const result = await api.executeAxGlobal(query);
+    const standalone = [...(state.standalone ?? []), {
+      id: result.operation_id, query: message, tables: result.tables, prior: false,
+    }].slice(-12);
+    const response: AxConversationTurn = {
+      ...turn('peak', statusLabels[result.status]),
+      ...(result.reason ? { boundaryNote: `처리 제한 사유: ${result.reason}` } : {}),
+    };
+    publish({ ...next, busy: false, standalone, turns: [...turns, response] });
+  } catch (error) {
+    const problem = error instanceof ApiError && (error.kind === 'binding_mismatch' || error.status === 404)
+      ? '요청과 일치하는 사업지 결과를 확인할 수 없습니다.' : reviewProblem(error);
+    publish({ ...next, busy: false, problem, turns: [...turns, turn('peak', problem)] });
+  }
+}
+
 export async function executeAxTurn(id: string, message: string, answerTo?: string, recover = false) {
   const state = live.get(id);
-  if (!state || state.busy || (state.stale && !recover) || (answerTo && !state.execution)) return;
+  if (!state || state.busy || (state.stale && !recover) || (answerTo && !state.execution?.context_ref)) return;
+  if (!state.loadTarget) {
+    if (state.globalMode === 'discover' && message.trim()) await executeGlobalAxTurn(id, message, { message });
+    return;
+  }
   const turns = message.trim() ? [...state.turns, turn('user', message)] : state.turns;
   let next: LiveAxReview = { ...state, turns, pending: undefined, busy: true, problem: undefined };
   publish(next);
@@ -133,7 +173,7 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
         .filter(item => !currentTables.some(task => task.query === item.query))
         .map(item => ({ ...item, prior: true })),
       ...currentTables.map(task => ({ id: `${execution.operation_id}-${task.query_id}`,
-        query: task.query, tables: task.tables, prior: false })),
+        query: task.query, tables: task.tables, prior: false, document: task.result?.document })),
     ].slice(-12);
     publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
       approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });

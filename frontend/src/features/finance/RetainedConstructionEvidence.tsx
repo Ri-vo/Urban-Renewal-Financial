@@ -45,11 +45,11 @@ export function RetainedConstructionEvidence({ search, project, inline = false, 
       if (busy || !value.trim()) return;
       setBusy(true);
       setReference([]);
-      setStatus('공시를 조회하고 있습니다.');
+      setStatus(showSearchExample ? '검색 중…' : '공시를 조회하고 있습니다.');
       try {
         const reply = await search(filter, value.trim());
         setReference(reply.items);
-        setStatus(reply.items.length ? `독립 검색 · 참조 관측 ${reply.items.length}건${reply.truncated ? ' · 검색 조건을 좁혀 주세요.' : ''}`
+        setStatus(reply.items.length ? `${showSearchExample ? '검색 결과' : '독립 검색 · 참조 관측'} ${reply.items.length}건${showSearchExample ? ' · 참조 관측' : ''}${reply.truncated ? ' · 검색 조건을 좁혀 주세요.' : ''}`
           : '해당 범위에서 도급 공시를 찾지 못했습니다.');
       } catch {
         setStatus('도급 공시를 불러오지 못했습니다.');
@@ -62,15 +62,15 @@ export function RetainedConstructionEvidence({ search, project, inline = false, 
           <option value="project">사업명</option><option value="party">계약 참여자·공시 제출자</option>
           <option value="receipt">공시 접수번호</option><option value="source">원천</option>
         </select>
-        <input aria-label="검색어" placeholder={showSearchExample ? (filter === "project" ? "예: 신당10구역" : filter === "party" ? "예: 현대건설" : "검색어를 입력하세요") : "검색어를 입력하세요"} maxLength={100} value={value} onChange={event => setValue(event.target.value)} />
+        <input aria-label="검색어" placeholder={showSearchExample ? (filter === "project" ? "사업명 입력" : "검색어 입력") : "검색어를 입력하세요"} maxLength={100} value={value} onChange={event => setValue(event.target.value)} />
         <button type="submit" className="pf-contract-search-submit" aria-label="검색" title="검색" disabled={busy || !value.trim()}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
         </button>
       </div>
       {reference && project && <button type="button" className="pf-contract-reset cv-link-button" disabled={busy} onClick={() => { setReference(undefined); setStatus(''); }}>사업지 연결 근거로 돌아가기 →</button>}
     </form>}
-    <p role="status">{status || (project?.external_evidence?.contract_state === 'unavailable' ? '도급 공시 연결 근거를 조회할 수 없습니다.'
-      : items.length ? '선택 사업지 연결 근거' : project ? '연결된 도급 공시를 찾지 못했습니다.' : '도급 공시 미조회')}</p>
+    {(!showSearchExample || status || project) && <p role="status">{status || (project?.external_evidence?.contract_state === 'unavailable' ? '도급 공시 연결 근거를 조회할 수 없습니다.'
+      : items.length ? '선택 사업지 연결 근거' : project ? '연결된 도급 공시를 찾지 못했습니다.' : '도급 공시 미조회')}</p>}
     {items.map(item => {
       const url = evidenceUrl(item.observation.source_url ?? item.observation.public_disclosure_url);
       const scope = item.observation.scope === 'issuer_reported_order_book_not_full_project_budget'

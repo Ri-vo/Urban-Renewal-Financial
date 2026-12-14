@@ -278,6 +278,7 @@ export function ScenarioComparison({
   const isPartialComparison = !!comparable && (
     Object.values(comparable.metrics).some(m => !!m && m.reason !== null) || comparable.periods.length === 0
   );
+  const hasCashflowComparison = !!(comparable && comparable.periods.length > 0 && a && b && a.periods.length > 0 && b.periods.length > 0);
   const monthlySuppressionReason = comparable && comparable.periods.length === 0
     ? comparable.metrics.closing_cash.reason
     : null;
@@ -448,7 +449,7 @@ export function ScenarioComparison({
 
       {comparable && (
         <>
-          <div className="pf-cmp-visual-grid">
+          <div className={`pf-cmp-visual-grid${hasCashflowComparison ? "" : " is-cashflow-unavailable"}`}>
             <section className="pf-cmp-card" aria-label="사업수지 비교">
               <div className="pf-cmp-section-head">
                 <h3>사업수지 비교</h3>
@@ -461,7 +462,7 @@ export function ScenarioComparison({
                     <div className="pf-economics-row" key={item.key}>
                       <div className="pf-cmp-bar-title">
                         <strong>{item.label}</strong>
-                        {skip && <small className="pf-cmp-meta-note">{suppressionTooltip(item.reason, item.key)} · 막대 생략</small>}
+                        {skip && <small className="pf-cmp-meta-note">{suppressionTooltip(item.reason, item.key).replace('필수 값 미확인으로 증감을 산정할 수 없습니다.', '필수 값 미확인')}</small>}
                       </div>
                       {([['기준안', item.baseline, 'base'], ['대안', item.alternative, 'alt']] as const).map(([name, val, cls]) => {
                         const draw = !skip && val !== null && val !== 0;
@@ -480,21 +481,23 @@ export function ScenarioComparison({
                   );
                 })}
               </div>
-              <p className="pf-cmp-footnote">단위: 억 원 · 부분 수지는 일반분양·직접공사비·금융비용 범위 기준이며 전체 사업이익이 아닙니다.</p>
+              <p className="pf-cmp-footnote">단위: 억 원 · 전체 사업이익이 아닌 부분 수지 기준</p>
             </section>
 
             <section className="pf-cmp-card pf-cmp-cashflow-panel" aria-label="자금수지 비교">
-              {comparable.periods.length > 0 && a && b && a.periods.length > 0 && b.periods.length > 0 ? (
+              {hasCashflowComparison && a && b ? (
                 <CashFlowChart title="자금수지 비교" label="대안" periods={b.periods} reference={{ label: '기준안', periods: a.periods }} />
               ) : (
                 <div className="pf-cmp-cashflow-empty">
-                  <h3>자금수지 비교</h3>
-                  <p className="muted">
-                    {monthlySuppressionReason === 'incompatible_periods' ? '사업기간 불일치로 월별 비교 제외'
-                      : monthlySuppressionReason === 'baseline_period_unknown' ? '기준안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
-                      : monthlySuppressionReason === 'alternative_period_unknown' ? '대안 사업기간 미확인으로 월별 자금수지 비교를 제외했습니다.'
-                      : '월별 자금수지 비교를 표시하려면 기준안과 대안 모두 월별 수납·지급·금융 일정이 산정되어야 합니다.'}
-                  </p>
+                  <div>
+                    <h3>자금수지 비교</h3>
+                    <p className="muted">
+                      {monthlySuppressionReason === 'incompatible_periods' ? '사업기간 불일치'
+                        : monthlySuppressionReason === 'baseline_period_unknown' ? '기준안 사업기간 미확인'
+                        : monthlySuppressionReason === 'alternative_period_unknown' ? '대안 사업기간 미확인'
+                        : '기준안·대안 월별 수납·지급·금융 일정 산정 필요'}
+                    </p>
+                  </div>
                   {onOpenCashflow && <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지 조건 확인 →</button>}
                 </div>
               )}
@@ -540,14 +543,14 @@ export function ScenarioComparison({
               </details>
             )}
 
-            <details className="pf-cmp-disclosure">
-              <summary>계산 범위 및 유의사항</summary>
+            <section className="pf-cmp-disclosure" aria-label="계산 범위 및 유의사항">
+              <h3 style={{ margin: 0, fontSize: "inherit", fontWeight: 600, color: "#26251e" }}>계산 범위 및 유의사항</h3>
               <ul className="pf-cmp-notes-list">
                 <li>동일 사업지·원천 기준일·단위·회계 범위 조건에서만 비교합니다.</li>
                 <li>부분 수지는 일반분양 수입·직접공사비·금융비용 범위 기준이며 전체 사업이익이나 수익률을 의미하지 않습니다.</li>
                 <li>가정에 따른 비교 결과이며 법적 적합성·실제 PF 적격성·IRR·DSCR은 지원하지 않습니다.</li>
               </ul>
-            </details>
+            </section>
           </div>
 
           <footer className="pf-cmp-footer">

@@ -69,7 +69,7 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inlin
         label: '공식 연결 금융 사건', load: page => api.pfEvents(siteId, page),
       })}>연결된 금융 사건 조회</button>
     </div>}
-    <form onSubmit={event => {
+    <form className={showSearchExample ? "pf-contract-search" : undefined} onSubmit={event => {
       event.preventDefault();
       if (!term.trim() && !from && !to) return;
       const params = new URLSearchParams({ limit: '30' });
@@ -79,26 +79,29 @@ export function PfEvidenceSearch({ api, session, siteId, readOnly = false, inlin
       void run({ label: '독립 검색 · 참조 관측', load: page =>
         api.pfSearch(new URLSearchParams([...params, ['offset', String(page)]])) });
     }}>
-      <label>검색 기준 <select value={kind} onChange={event => { setKind(event.target.value); setTerm(''); }}>
+      <div className={showSearchExample ? "pf-contract-search-bar" : undefined} style={showSearchExample ? undefined : { display: "contents" }}>
+      <label style={showSearchExample ? { display: "contents" } : undefined}>{!showSearchExample && "검색 기준"} <select aria-label="검색 기준" value={kind} onChange={event => { setKind(event.target.value); setTerm(''); }}>
         <option value="project">사업명</option><option value="borrower">차주</option>
         <option value="receipt">공시 접수번호</option><option value="facility">금융 시설</option>
         <option value="institution">공시 기관·대주·보증인</option><option value="party">관계자</option>
         <option value="field">관측 항목</option>
       </select></label>
-      {kind === 'field' ? <label>관측 항목 <select value={term} onChange={event => setTerm(event.target.value)}>
+      {kind === 'field' ? <label style={showSearchExample ? { display: 'contents' } : undefined}>{!showSearchExample && '관측 항목'} <select aria-label="관측 항목" value={term} onChange={event => setTerm(event.target.value)}>
         <option value="">항목 선택</option>
         {Object.entries(pfLabels).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
-      </select></label> : <label>검색어 <input placeholder={showSearchExample && kind === 'project' ? '예: 고척4구역' : undefined} value={term} maxLength={100} onChange={event => setTerm(event.target.value)} /></label>}
-      {showSearchExample ? <details><summary>관측 기간</summary><div>
+      </select></label> : <label style={showSearchExample ? { display: 'contents' } : undefined}>{!showSearchExample && '검색어'} <input aria-label="검색어" placeholder={showSearchExample ? (kind === 'project' ? '사업명 입력' : '검색어 입력') : undefined} value={term} maxLength={100} onChange={event => setTerm(event.target.value)} /></label>}
+      {showSearchExample && <button type="submit" className="pf-contract-search-submit" aria-label="검색" title="검색" disabled={working || (!term.trim() && !from && !to) || Boolean(from && to && from > to)}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg></button>}
+      </div>
+      {showSearchExample ? <details className="atlas-disclosure-period"><summary><span>관측 기간</span><span>{from || to ? `${from || '시작 제한 없음'} ~ ${to || '종료 제한 없음'}` : '전체'}</span></summary><div>
       <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
       </div></details> : <>
       <label>관측 시작일 <input type="date" value={from} onChange={event => setFrom(event.target.value)} /></label>
       <label>관측 종료일 <input type="date" value={to} onChange={event => setTo(event.target.value)} /></label>
       </>}
-      <button disabled={working || (!term.trim() && !from && !to) || Boolean(from && to && from > to)}>검색</button>
+      {!showSearchExample && <button disabled={working || (!term.trim() && !from && !to) || Boolean(from && to && from > to)}>검색</button>}
     </form>
-    {(!showSearchExample || working || notice || lookup) && <p role="status">{working ? '공시 근거를 확인하고 있습니다.' : notice || lookup?.label || '공시 근거 미조회'}</p>}
+    {(!showSearchExample || working || notice || lookup) && <p role="status">{working ? (showSearchExample ? '검색 중…' : '공시 근거를 확인하고 있습니다.') : notice || (showSearchExample && lookup ? `검색 결과 ${items.length}건${offset !== null ? ' (더 보기 가능)' : ''} · ${lookup.label}` : lookup?.label) || '공시 근거 미조회'}</p>}
     {items.map(item => {
       const row = item.observation;
       const url = evidenceUrl(item.metadata.source_url) ?? evidenceUrl(item.disclosure_url);

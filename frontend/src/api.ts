@@ -3,7 +3,8 @@ import { workspaceHeaders } from './shared/alpha-workspace';
 import { replySchema, type StressTerms } from './features/fixed-stress/contract';
 import { disclosureReplySchema, type DisclosureRequest } from './disclosure-contract';
 import { z } from 'zod';
-import { axAppliedSchema, axExecutionSchema, type AxQuery, type DevelopmentApproval } from './features/ax-review/live-contract';
+import { axAppliedSchema, axExecutionSchema, axGlobalExecutionSchema, type AxGlobalQuery, type AxQuery,
+  type DevelopmentApproval } from './features/ax-review/live-contract';
 import { pfResultsSchema, pfScheduleRiskSchema } from './features/finance/pf-contract';
 import { marketEvidenceSchema, pricePreviewSchema, type PriceIntent } from './features/market/market-contract';
 import { catalogSchema, type CatalogQuery } from './features/site-selection/catalog-contract';
@@ -457,6 +458,15 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
       checkBinding(reply.operation_id === operation_id && matches(reply.binding) &&
         (!reply.review || (matches(reply.review.snapshot.binding) &&
           reply.review.snapshot.binding.site_id === session.view.mapping.plan_site_id)));
+      return reply;
+    },
+    async executeAxGlobal(input: AxGlobalQuery) {
+      const operation_id = crypto.randomUUID();
+      const reply = await request(axGlobalExecutionSchema, '/api/ax/execute', undefined, 'POST',
+        { operation_id, ...input }, configuredTimeout ?? 90_000);
+      checkBinding(reply.operation_id === operation_id && reply.path === ('intent' in input ? input.intent.path : 'discover') &&
+        (!reply.project_binding || ('intent' in input && input.intent.path === 'reassess' &&
+          reply.project_binding.project_id === input.intent.project_id)));
       return reply;
     },
     async applyAxDevelopment(session: Session, approval: DevelopmentApproval, operation_id: string) {

@@ -7,10 +7,12 @@ interface Props {
   busy?: boolean;
   realSites?: AxSiteSelection[];
   onStartReview: (site: AxSiteSelection | null, prompt: string) => void;
+  onDiscover?: (prompt: string) => void;
+  onReassess?: (site: AxSiteSelection) => void;
   onOpenDemo: () => void;
 }
 
-export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onOpenDemo }: Props) {
+export function NlHomeComposer({ headingRef, busy = false, realSites = [], onStartReview, onDiscover, onReassess, onOpenDemo }: Props) {
   const [prompt, setPrompt] = useState('');
   const [selectedSite, setSelectedSite] = useState<AxSiteSelection | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -140,6 +142,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
           ref={textareaRef}
           className="peak-nl-textarea"
           rows={2}
+          maxLength={4000}
           disabled={busy}
           value={prompt}
           placeholder="예: 고척4의 최근 도급 사례와 분양시장, 수주 조건을 검토해 줘."
@@ -154,8 +157,15 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
 
         <div className="peak-nl-composer-foot">
           <p className="peak-nl-support" role={hint ? 'status' : undefined}>
-            {hint || '사업지만 선택해도 기본 검토를 시작할 수 있습니다.'}
+            {hint || (selectedSite ? '사업지만 선택해도 기본 검토를 시작할 수 있습니다.' : '사업지 선택 없이 지역·유형·세대수 조건으로 사업지를 탐색할 수 있습니다.')}
           </p>
+          {onReassess && selectedSite?.id.startsWith('mgmt-') &&
+            <button type="button" className="peak-button" disabled={busy} onClick={() => onReassess(selectedSite)}>
+              등록 기준선과 예측안 비교
+            </button>}
+          {onDiscover && !selectedSite && <button type="button" className="peak-button"
+            disabled={busy || !prompt.trim() || prompt.trim().length > 2000}
+            onClick={() => onDiscover(prompt)}>사업지 탐색</button>}
           <button type="submit" className="peak-button peak-button--primary peak-nl-submit" disabled={busy}>
             검토 시작 <span aria-hidden="true">↑</span>
           </button>

@@ -822,13 +822,150 @@ def display_columns(rows):
     return [dict(key=key, label=label) for key, label in columns.items() if key in present]
 
 
+def extension_tables(result, add):
+    """Project Extension payloads onto the existing AX table contract."""
+    def table(key, heading, rows, note=None, **labels):
+        add(key, heading, rows, note, columns=[dict(key=k, label=v) for k, v in labels.items()])
+
+    path = result['path']
+    note = ' '.join(result.get('limitations') or [])
+    if path == 'discover':
+        page = result['pagination']
+        table('discovery_summary', '사업지 탐색 범위', [
+            dict(label='전체 일치 사업지', value=page['total']),
+            dict(label='조회 페이지', value=page['page']),
+            dict(label='다음 페이지 있음', value=page['has_more']),
+        ], note, label='항목', value='값')
+        table('discovery_candidates', '탐색 후보', [
+            dict(row, catalog_id=row.get('canonical_catalog_id') or row.get('catalog_id'),
+                 household_status=row['household_evidence']['status'],
+                 household_conflicts=row['household_evidence'].get('conflict_values'))
+            for row in result['candidates']
+        ], project_name='사업명', catalog_id='카탈로그 ID', province='시도', district='시군구',
+              project_type='사업유형', stage='추진단계', households='관측 계획세대수',
+              household_status='세대수 확인 상태', household_conflicts='상충 세대수',
+              location_state='위치 확인 상태', verification='사업지 확인 상태')
+        table('discovery_conditions', '필터에 반영되지 않은 조건', [
+            *result['unsupported_conditions'], *result['deferred_analysis_conditions'],
+        ], condition='조건', status='상태', reason='사유')
+        table('discovery_sources', '카탈로그 근거', result.get('reference_dates', []),
+              source='출처', reference_date='기준일')
+    elif path == 'compare_projects':
+        overview, _ = result['tables']
+        table(overview['id'], overview['title'], overview['rows'], note,
+              project_name='사업명', catalog_id='카탈로그 ID', province='시도', district='시군구',
+              project_type='사업유형', stage='추진단계', status='조회 상태')
+        table('cross_project_indicators', '사업지별 주요 지표 비교', [
+            dict(entry, label=row['label'], comparison_status=row['comparison_status'],
+                 comparison_reason=row['reason'])
+            for row in result['indicator_comparisons'] for entry in row['values']
+        ], label='지표', project_name='사업명', value='값', unit='단위', value_origin='자료 구분',
+              comparison_status='비교 가능 여부', comparison_reason='비교 제한', reason='자료 제한')
+        table('cross_project_market', '사업지별 시장 비교', [
+            dict(entry, area=row['area_min_m2'], comparison_status=row['comparison_status'])
+            for row in result['market_area_comparisons'] for entry in row['values']
+        ], area='전용면적 하한(㎡)', project_name='사업명', median_krw_per_m2='중앙값(원/㎡)',
+              transaction_count='거래 건수', period='기간', scope='범위', comparison_status='비교 가능 여부')
+    elif path == 'precedents':
+        legal = result['general_legal_evidence']
+        cases = result['precedents']
+        def case_name(case):
+            project = case.get('project') or {}
+            observation = case.get('observation') or {}
+            return ((project.get('catalog_context') or {}).get('project_name') or project.get('catalog_id')
+                    or observation.get('name') or observation.get('project_name') or case['precedent_kind'])
+
+        projects = [('검토 대상', result['target_project']), *[(case_name(c), c) for c in cases]]
+        table('precedent_summary', '개발·법령 선례 범위', [
+            dict(label='선례 수', value=result['precedent_count']),
+            dict(label='일반 법령 근거 상태', value=legal['status']),
+        ], note, label='항목', value='값')
+        table('precedent_cases', '확인된 선례와 참고 관측', [
+            dict(case, name=case_name(case)) for case in cases
+        ], name='선례', precedent_kind='자료 구분', identity_status='식별 상태',
+              status='조회 상태', reason='사유', confirmed_exceptions_status='특례 확인 상태',
+              unverified_applicability='적용 한계')
+        table('precedent_indicators', '대상과 선례의 개발규모 비교', [
+            dict(row, name=case_name(case)) for case in cases for row in case['development_comparison']
+        ], name='선례', label='지표', target_value='대상', target_origin='대상 자료 구분',
+              precedent_value='선례 값', precedent_origin='선례 자료 구분',
+              difference='증감', unit='단위', status='비교 상태')
+        table('precedent_spatial', '대상·선례 도시계획 및 공간 관측', [
+            dict(row, name=name)
+            for name, project in projects
+            for row in spatial_observation_rows(project.get('spatial_evidence') or {})
+        ], name='사업지', label='관측 항목', value='값', unit='단위', scope='적용 범위',
+              coverage='포괄 범위', source_version='판본', source_url='출처')
+        table('precedent_regulation', '대상·선례 용적률 및 건폐율 관측', [
+            dict(name=name, metric=metric, origin=origin, published_percent=row['published_percent'],
+                 status=ratio['status'], edition=(row.get('evidence') or {}).get('edition') or row.get('edition'),
+                 reference_date=(row.get('evidence') or {}).get('reference_date'),
+                 source_url=(row.get('evidence') or {}).get('source'))
+            for name, project in projects
+            for metric, ratio in (project.get('regulatory_evaluation') or {}).get('ratios', {}).items()
+            for group, origin in [('observations', '고시'), ('registry_observations', '필지 대장')]
+            for row in ratio[group]
+        ], name='사업지', metric='항목', origin='자료 구분', published_percent='관측 비율(%)',
+              status='확인 상태', edition='판본', reference_date='기준일', source_url='출처')
+        table('precedent_notices', '고시 원문 확인 후보', [
+            dict(row, name=name, notice_note=row['note'])
+            for name, project in projects
+            for row in project.get('notice_reference_candidates', [])
+        ], name='사업지', title='고시', reference_date='기준일', document_id='문서 ID', notice_note='확인 한계')
+    elif path == 'exception_alternative':
+        legal = result['legal_evidence']
+        assumptions = result['requested_assumptions']
+        boundary = '조건부 가상 검토 · 법적 적격성 미평가 · 전문가 확인 필요 · 적용 보류(OFF/HOLD) · 순경제적 편익 미산정'
+        table('exception_assumptions', '조건부 개발 대안의 요청 조건', [
+            *(dict(label=key, value=value) for key, value in assumptions['conditions'].items()),
+            *(dict(label=f'고정 조건: {key}', value=(assumptions.get('fixed_values') or {}).get(key, '기준안 유지'))
+              for key in dict.fromkeys([*(assumptions.get('fixed') or []), *(assumptions.get('fixed_values') or {})])),
+            dict(label='예외 가정 근거', value=assumptions['exception_basis']),
+            dict(label='추가 확인 입력', value=result['missing_inputs']),
+        ], ' '.join(filter(None, (boundary, result['saleable_inference_guard']))), label='조건', value='값')
+        table('exception_quantity', '기준안과 조건부 개발 대안', result['quantity_comparison'],
+              label='항목', baseline='기준안', hypothetical='조건부 대안', delta='증감', unit='단위')
+        table('exception_economics', '조건부 대안의 경제성 참고 비교', result['economic_comparison'],
+              label='지표', baseline='기준안', hypothetical='조건부 대안', delta='증감', unit='단위', status='비교 상태')
+        table('exception_conflicts', '일반 기준과의 충돌', result['ordinary_limit_conflicts'],
+              metric='항목', ordinary_reference_value='일반 기준', hypothetical_value='가정값',
+              status='상태', final_check='확인 결과')
+        table('exception_obligations', '미산정 부담 및 전문가 확인', result['uncalculated_obligations'],
+              label='부담', status='상태', reason='사유', user_note='요청 조건')
+    elif path == 'reassess':
+        def cell(value):
+            return json.dumps(value, ensure_ascii=False, default=str) if isinstance(value, (dict, list)) else value
+
+        binding = result.get('project_binding') or {}
+        impact = result.get('impact_analysis') or {}
+        table('reassessment_summary', '등록 사업 재검토 범위', [
+            dict(label='비교 기준선 버전', value=binding.get('baseline_version')),
+            dict(label='비교 대상', value=binding.get('compare_against')),
+            dict(label='등록 의사결정 기록', value=(result.get('registration_decision') or {}).get('status')),
+            dict(label='재계산 상태', value=impact.get('recalculation_reason')),
+            dict(label='영향받는 검토', value=impact.get('affected_workflows')),
+            dict(label='재검토 사유', value=result.get('reassessment_reasons')),
+        ], note, label='항목', value='값')
+        for key, title, rows in (
+            ('reassessment_inputs', '등록 기준선 대비 입력 변화', result.get('field_changes', [])),
+            ('reassessment_indicators', '등록 기준선 대비 사업성 변화', result.get('indicator_comparisons', [])),
+        ):
+            table(key, title, [
+                dict(row, label=FIELD_LABELS.get(row['field'], row['field']),
+                     previous=cell(row['previous']), current=cell(row['current'])) for row in rows
+            ], field='항목 ID', display_label='항목', previous='기존', current='현재',
+                  absolute_change='증감', relative_change_pct='증감률(%)', change_state='변경 상태', reason='사유')
+    if path in ('precedents', 'exception_alternative'):
+        table('extension_legal', '일반 법령·조문 참고', legal.get('evidence', []),
+              topic='검토 주제', title='법령', locator='조문', method='조회 방식',
+              article_effective_date='조문 시행일', version_id='판본', source_url='출처')
+
+
 def task_tables(task):
     """Render standalone executor results without constructing a new review or running producers."""
     result = task.get('result') or {}
     if result.get('document'):
         return result['document']['tables']
-    if result.get('path') == 'compare_projects' and isinstance(result.get('tables'), list):
-        return result['tables']
     if result.get('report'):
         return []
     referenced = bool(result.get('referenced_result') or result.get('reused_alternative'))
@@ -845,7 +982,9 @@ def task_tables(task):
                                **({'note': note} if note else {}),
                                **({'approval': approval} if approval and not referenced else {})))
 
-    if path == 'preliminary':
+    if result.get('path') in ('discover', 'compare_projects', 'reassess', 'precedents', 'exception_alternative'):
+        extension_tables(result, add)
+    elif path == 'preliminary':
         request = result.get('candidate_request') or {}
         add('development', '기준안과 미채택 대안 개발조건',
             development_rows(result.get('baseline_plan') or {}, result.get('baseline_quantity'), 'current_session') +
@@ -863,6 +1002,7 @@ def task_tables(task):
             add('economic_search_summary', '경제조건 다변수 탐색 요약 · 미채택 참고 결과', [
                 dict(label='탐색 방식', value=result.get('search_method')),
                 dict(label='탐색 완결성', value=result.get('search_completeness')),
+                dict(label='탐색 결과', value=result.get('search_outcome')),
                 dict(label='종료 사유', value=result.get('termination_reason')),
                 dict(label='요청 후보 수', value=counts.get('requested')),
                 dict(label='평가 후보 수', value=counts.get('evaluated')),
@@ -888,7 +1028,11 @@ def task_tables(task):
                          finance_scope=(c.get('association_burden') or {}).get('finance_scope'),
                          provisional=c.get('provisional'))
                     for c in candidates
-                ])
+                ], columns=[dict(key=key, label=label) for key, label in (
+                    ('candidate_id', '후보 ID'), ('variables', '변경 조건'), ('objective_value', '목표값'),
+                    ('association_burden_delta', '조합 부담 증감'), ('finance_scope', '산정 범위'),
+                    ('provisional', '잠정 결과'),
+                )])
         for index, (_, _, scenario) in enumerate(economic_scenarios(result), 1):
             title = finance_shock_label(scenario.get('terms')) or SCENARIO_LABELS.get(scenario.get('kind'), '조건 변동')
             add('alternative_' + str(index), title + ' · 미채택 대안', scenario_rows(scenario),

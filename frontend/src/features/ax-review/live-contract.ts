@@ -48,9 +48,13 @@ const taskPayload = z.looseObject({
   report: reportSchema.optional(), snapshot_hash: hash.optional(),
   section_updates: sectionUpdates.optional(),
   approval: approvalSchema.nullish(),
+  document: z.object({
+    schema_version: z.literal('ax-working-document-1'), title: z.string(), draft: z.literal(true),
+    project_name: z.string().nullish(), reference_date: z.string().nullish(), note: z.string(),
+  }).optional(),
 });
 export const axExecutionSchema = z.object({
-  schema_version: z.literal('ax-composite-1'), operation_id: z.string(), context_ref: token,
+  schema_version: z.literal('ax-composite-1'), operation_id: z.string(), context_ref: token.nullable(),
   status: z.enum(['supported', 'partial', 'blocked']), binding: axBinding,
   results: z.array(z.object({
     query_id: z.string(), query: z.string(), path: z.string().optional(), status: z.string(),
@@ -65,6 +69,16 @@ export const axExecutionSchema = z.object({
     section_updates: sectionUpdates.optional(),
   }).nullable(),
 });
+export const axGlobalExecutionSchema = z.object({
+  operation_id: z.string(), path: z.enum(['discover', 'compare_projects', 'reassess']),
+  status: z.enum(['supported', 'partial', 'blocked', 'unsupported']), reason: z.string().nullish(),
+  tables: z.array(tableSchema),
+  project_binding: z.object({ project_id: token }).optional(),
+});
+export type AxGlobalQuery = { message: string } | { intent:
+  | { path: 'compare_projects'; projects: { catalog_id: string }[] }
+  | { path: 'reassess'; project_id: string }
+};
 export const axAppliedSchema = z.object({
   path: z.literal('preliminary_apply'), status: z.literal('applied'), alternative: sessionSchema,
   baseline: axBinding.pick({ session_id: true, event_version: true }),

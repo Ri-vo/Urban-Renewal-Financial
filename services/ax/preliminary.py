@@ -812,7 +812,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     baseline_is_expected = report_baseline and report_baseline.reference.get('report_basis') == 'expected_report'
     if expected_report or (baseline_is_expected and request != view['request']):
         if baseline_is_expected and (report_baseline.provenance['assumptions'].get('expected') or {}).get('financing'):
-            request['finance']['schedule'] = []
+            # Recompute AX interest only; retain the original fees for each month.
+            request['finance']['schedule'] = [dict(row, interest_paid=None)
+                for row in (request['finance'].get('schedule') or [])]
         try:
             request, expected_assumptions, finance = expected_finance(
                 request, source.get('project_review') or {}, macro, project_pf)

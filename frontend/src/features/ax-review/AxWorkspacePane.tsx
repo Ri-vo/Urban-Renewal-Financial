@@ -249,7 +249,7 @@ export function AxWorkspacePane({
 type Indicator = { label: string; value: string; note?: string; deltaTone?: string };
 
 export function FactGrid({ items }: { items: Indicator[] }) {
-  return <dl className={`ax-fact-grid${items.length === 2 ? ' ax-fact-grid-two' : ''}`}>{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
+  return <dl className={`ax-fact-grid${items.length === 2 || items.length === 4 ? ' ax-fact-grid-two' : ''}`}>{items.map(item => <div key={item.label} className="ax-inset-box ax-fact-cell">
     <dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
   </div>)}</dl>;
 }

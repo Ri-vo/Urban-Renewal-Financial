@@ -8,8 +8,20 @@ export function numeric(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined;
 }
 
+// Exact rational wire values are converted only for presentation.
+export function reportNumeric(value: unknown): number | undefined {
+  if (value && typeof value === 'object' && !Array.isArray(value)) {
+    const fraction = value as Record<string, unknown>;
+    const numerator = numeric(fraction.numerator), denominator = numeric(fraction.denominator);
+    if (numerator === undefined || denominator === undefined || denominator === 0) return;
+    const quotient = numerator / denominator;
+    return Number.isFinite(quotient) ? quotient : undefined;
+  }
+  return numeric(value);
+}
+
 export function displayNumber(value: unknown, unit: unknown, field?: unknown): string | undefined {
-  const number = numeric(value);
+  const number = reportNumeric(value);
   if (number === undefined) return;
   const format = (scale: number, precision: number, suffix: string) => {
     const scaled = number / scale;
@@ -23,6 +35,7 @@ export function displayNumber(value: unknown, unit: unknown, field?: unknown): s
       if (field === 'price_krw' || Math.abs(number) >= 1e8) return format(1e8, field === 'price_krw' ? 2 : 1, '억 원');
       return Math.abs(number) >= 1e4 ? format(1e4, 1, '만 원') : format(1, 0, '원');
     case 'KRW_100M': return format(1e8, field === 'price_krw' ? 2 : 1, '억 원');
+    case 'KRW_per_member': return format(1, 0, '원/인');
     case 'KRW/m2': return format(1, 0, '원/㎡');
     case 'm': return format(1, 0, 'm');
     case 'm2': return format(1, field === 'exclusive_m2' ? 1 : 0, '㎡');
@@ -58,13 +71,7 @@ export function reportPrimaryColumns(table: AxTable) {
 
 export function comparisonNumber(value: unknown, unit: unknown): string {
   if (value == null) return '미산정';
-  if (unit === 'ratio' && typeof value === 'object') {
-    const ratio = value as Record<string, unknown>;
-    const numerator = numeric(ratio.numerator), denominator = numeric(ratio.denominator);
-    if (numerator !== undefined && denominator !== undefined && denominator !== 0)
-      return displayNumber(numerator / denominator, 'ratio') ?? '미산정';
-  }
-  return displayNumber(value, unit === 'KRW' ? 'KRW_100M' : unit) ??
+   return displayNumber(value, unit === 'KRW' ? 'KRW_100M' : unit) ??
     (typeof value === 'string' || typeof value === 'number' ? String(value) : typeof value === 'boolean' ? (value ? '예' : '아니요') : '미산정');
 }
 

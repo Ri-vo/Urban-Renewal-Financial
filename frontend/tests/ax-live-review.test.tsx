@@ -7,13 +7,13 @@ import { AxReportChart } from '../src/features/ax-review/AxReportChart';
 import { sessionSchema } from '../src/contracts';
 import { IntegratedReportSection } from '../src/features/ax-review/IntegratedReportSection';
 import { AxDisplayValue, FactGrid, KpiGrid } from '../src/features/ax-review/AxWorkspacePane';
-import { indicator } from '../src/features/ax-review/report-presentation';
+import { comparisonNumber, displayNumber, indicator, reportNumeric } from '../src/features/ax-review/report-presentation';
 import { reportSchema, axExecutionSchema } from '../src/features/ax-review/live-contract';
 
 const originalFetch = globalThis.fetch;
 let axFetch = originalFetch;
 globalThis.fetch = (...args) => axFetch(...args);
-const { DiscoveryTable, WorkingDocument } = await import('../src/features/ax-review/LiveAxReviewWorkspace');
+const { DiscoveryTable, ReportTable, WorkingDocument } = await import('../src/features/ax-review/LiveAxReviewWorkspace');
 globalThis.fetch = originalFetch;
 
 const program = `
@@ -540,4 +540,52 @@ test('AX expected values retain the qualification with lower visual emphasis', (
   }
   assert.equal(renderToStaticMarkup(<AxDisplayValue value="1,000세대" />), '1,000세대');
   assert.equal(renderToStaticMarkup(<AxDisplayValue value="예상 개발계획" />), '예상 개발계획');
+});
+
+
+test('association report tables collapse duplicate changes regardless of table ID', () => {
+  const columns = [
+    { key: 'display_label', label: '항목' }, { key: 'value', label: '값' },
+    { key: 'display_unit', label: '단위' }, { key: 'display_definition', label: '의미' },
+    { key: 'baseline', label: '기준안' }, { key: 'alternative', label: '대안' },
+    { key: 'delta', label: '증감' },
+  ];
+  const amount = { numerator: '300000001', denominator: '2' };
+  const row = { metric: 'association_burden_change', display_label: '조합 측 부담 변화',
+    display_definition: '실제 분담금은 아닙니다.', unit: 'KRW', display_unit: '원',
+    value: amount, delta: amount, baseline: '0', alternative: amount };
+  for (const id of ['association', 'association_1', 'economic_search_association', 'association_burden']) {
+    const html = renderToStaticMarkup(<ReportTable table={{ id, title: '조합 부담', rows: [row], display_columns: columns }} />);
+    assert.doesNotMatch(html, />값<|>단위<|>의미</);
+    assert.match(html, />증감</);
+    assert.match(html, /regulation-tooltip-trigger/);
+    assert.match(html, /1\.5억 원/);
+    assert.match(html, /ax-label-cell/);
+  }
+  const distinct = renderToStaticMarkup(<ReportTable table={{ id: 'association', title: '조합 부담',
+    rows: [{ ...row, value: '1' }], display_columns: columns }} />);
+  assert.match(distinct, />값</);
+  const named = renderToStaticMarkup(<ReportTable table={{ id: 'association_burden', title: '조합 부담',
+    rows: [{ ...row, alternative_title: '공사비 변동' }], display_columns: columns }} />);
+  assert.match(named, />변경 조건</);
+  assert.match(named, /공사비 변동/);
+});
+
+test('rational monetary and ratio values use the same report formatter', () => {
+  assert.equal(displayNumber({ numerator: '300000001', denominator: '2' }, 'KRW'), '1.5억 원');
+  assert.equal(comparisonNumber({ numerator: '-300000001', denominator: '2' }, 'KRW'), '-1.5억 원');
+  assert.equal(displayNumber({ numerator: '5', denominator: '4' }, 'ratio'), '125%');
+  assert.equal(displayNumber({ numerator: '200001', denominator: '2' }, 'KRW_per_member'), '100,001원/인');
+  assert.equal(reportNumeric({ numerator: '1', denominator: '0' }), undefined);
+  assert.equal(comparisonNumber({ numerator: '1', denominator: '0' }, 'KRW'), '미산정');
+});
+
+test('report tables without definitions still receive readable layout and numeric column classes', () => {
+  const html = renderToStaticMarkup(<ReportTable table={{ id: 'other', title: '결과',
+    rows: [{ label: '긴 항목명', value: 100, unit: 'KRW' }],
+    display_columns: [{ key: 'label', label: '항목' }, { key: 'value', label: '값' }] }} />);
+  assert.match(html, /ax-readable-table/);
+  assert.match(html, /ax-label-cell/);
+  assert.match(html, /ax-number-cell/);
+  assert.doesNotMatch(html, /regulation-tooltip-trigger/);
 });

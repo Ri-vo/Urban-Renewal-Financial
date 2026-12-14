@@ -330,7 +330,7 @@ def _is_eligible_market_analysis(analysis):
 
 
 def transaction_analysis(db, sources, districts, scope, args, filters, page, *, missing, parcel_regions,
-                         include_area_breakdown=False, prefetched=None, capture_rows=None):
+                         include_area_breakdown=False, prefetched=None, capture_rows=None, include_chart_sample=False):
     base = {'state': 'unsupported', 'observations': [], 'complexes': [], 'summary': None, 'period': None,
             'district_months': {}, 'missing_location': None}
     if include_area_breakdown:
@@ -439,11 +439,19 @@ def transaction_analysis(db, sources, districts, scope, args, filters, page, *, 
     incomplete = any(n < filters['months'] for n in coverage.values()) or bool(unlocated) or bool(duplicate_count)
     state = ('partial' if incomplete else 'empty') if not selected else (
         'sparse' if stats['complex_count'] < MIN_COMPLEXES else 'partial' if incomplete else 'observed')
+    chart_sample = []
+    if include_chart_sample and selected:
+        ordered = sorted(selected, key=lambda row: (Decimal(row['exclusive_m2']), row['day'].year - row['build_year'], row['price_krw'], row['id']))
+        count = min(100, len(ordered))
+        chart_sample = [dict(id=row['id'], exclusive_m2=row['exclusive_m2'], price_krw=row['price_krw'],
+                             name=row['name'], build_year=row['build_year'], date=row['date'])
+                        for row in (ordered[round(i * (len(ordered) - 1) / max(1, count - 1))] for i in range(count))]
     observations = [{k: v for k, v in row.items() if k not in ('day', 'road', 'price_per_m2')} |
                     {'krw_per_exclusive_m2': int(round(row['price_per_m2'])),
                      'location_basis': 'reported_cadastral_lot' if radius is not None else 'administrative_region'}
                     for row in selected[(page-1)*TRANSACTION_PAGE_SIZE:page*TRANSACTION_PAGE_SIZE]]
-    return {**base, **({'area_price_breakdown': area_price_breakdown(selected),
+    return {**base, **({'chart_sample': chart_sample} if include_chart_sample else {}),
+            **({'area_price_breakdown': area_price_breakdown(selected),
                         'progressive_cohorts': progressive_benchmark_cohorts(selected)} if include_area_breakdown else {}),
             'state': state, 'partial_coverage': incomplete, 'summary': stats,
             'observations': observations, 'complexes': options, 'period': [start.isoformat(), end.isoformat()],
@@ -556,7 +564,7 @@ def annotate_regional(db, rows, scope, args, parcel_regions):
             rows[ordinal].update(address_pnu=pnu, parcel_edition=edition, distance_m=round(distances[pnu]))
 
 
-def query(context, filters, pages, *, include_regional=True, include_area_breakdown=False):
+def query(context, filters, pages, *, include_regional=True, include_area_breakdown=False, include_chart_sample=False):
     if not database_mode():
         raise InventoryUnavailable('market_database_unavailable')
     with connection() as db:
@@ -583,7 +591,7 @@ def query(context, filters, pages, *, include_regional=True, include_area_breakd
         captured = {}
         analysis = transaction_analysis(db, sources, districts, scope, args, filters, pages['page'],
                                         missing=missing, parcel_regions=parcel_regions,
-                                        include_area_breakdown=include_area_breakdown, capture_rows=captured)
+                                        include_area_breakdown=include_area_breakdown, capture_rows=captured, include_chart_sample=include_chart_sample)
         if filters['scope'] == 'district':
             analysis.update(geographic_basis='district', fallback_used=False,
                             effective_scope='district', effective_radius_m=None, fallback_reason=None)
@@ -598,7 +606,7 @@ def query(context, filters, pages, *, include_regional=True, include_area_breakd
                 district_analysis = transaction_analysis(
                     db, sources, project_districts, '', (), district_filters, pages['page'],
                     missing=[], parcel_regions={}, include_area_breakdown=include_area_breakdown,
-                    prefetched=captured if captured else None,
+                    prefetched=captured if captured else None, include_chart_sample=include_chart_sample,
                 )
                 if _is_eligible_market_analysis(district_analysis):
                     analysis = district_analysis

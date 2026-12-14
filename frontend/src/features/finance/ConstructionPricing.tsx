@@ -277,8 +277,8 @@ export function ConstructionCostReference({ benchmark }: {
     </section>}</div>;
 }
 
-export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
-  request: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
+export function ConstructionPricing({ request, disabled, applyBlocked = false, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
+  request: ReviewRequest; disabled: boolean; applyBlocked?: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
   onAdoptReference?: (request: ReviewRequest) => void;
@@ -381,8 +381,8 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         {legacy && <ConditionRow label="기준 건축면적 가정 (㎡)" baseline={baseComposition?.plan.areas.building_footprint_m2} value={footprint}><GroupedNumberInput aria-label="기준 건축면적 가정 (㎡)" value={footprint} onRawChange={setFootprint} decimals={1} min={0.1} required/></ConditionRow>}
         <ConditionRow key={mode} label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} baseline={mode==='total'?baseTotal:baseRate} value={value}><GroupedNumberInput aria-label={mode==='total'?'공사비 총액 (원)':'공사비 단가 (원/㎡)'} decimals={mode==='total'?0:6} value={value} onRawChange={setValue}/></ConditionRow>
       </div>
-      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
-      {mode==='rate' && !value && inline.onApplyBenchmark && <button type="button" className="cv-link-button" disabled={dirty || legacyDirty} onClick={inline.onApplyBenchmark}>{inline.benchmarkLabel ?? '참고 단가 적용'}</button>}
+      {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
+      {mode==='rate' && !value && inline.onApplyBenchmark && <button type="button" className="cv-link-button" disabled={disabled || applyBlocked || dirty || legacyDirty} onClick={inline.onApplyBenchmark}>{inline.benchmarkLabel ?? '참고 단가 적용'}</button>}
       {lowerBoundGfa && <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다.</p>}
       <div className="pf-cost-grid">
         {mode==='total' && <label style={{gridColumn:'1 / -1'}}>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
@@ -402,7 +402,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
     {!inline && <div className="pf-cost-total"><span>예상 직접공사비 <small>입력 조건 기준 · 추정</small></span><strong>{preview != null && Number.isSafeInteger(preview) ? preview.toLocaleString('ko-KR') + '원' : '—'}</strong></div>}
     {!inline && mode === 'rate' && !(Number.isFinite(areaNumber) && areaNumber > 0) && <div className="pf-cost-missing">
       <span>{basisMode === 'total_gfa_m2' ? '총연면적 입력이 필요합니다.' : '별도 기준면적 입력이 필요합니다.'}</span>
-      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled || dirty || legacyDirty} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
+      {basisMode === 'total_gfa_m2' && onOpenDevelopment && <button type="button" className="cv-link-button" disabled={disabled} onClick={onOpenDevelopment}>개발 계획 확인 ↗</button>}
     </div>}
     {!inline && <fieldset disabled={disabled} className="pf-cost-inputs">
       <details className="pf-cost-advanced" open={mode === 'total' || basisMode === 'explicit' ? true : undefined}>
@@ -429,7 +429,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
         </div>
       </details>
       <div className="pf-cost-save">
-        <button type="button" disabled={!canSave} onClick={()=>onEdit(buildRequest())}>산정 기준 저장</button>
+        <button type="button" disabled={disabled || applyBlocked || !canSave} onClick={()=>onEdit(buildRequest())}>산정 기준 저장</button>
       </div>
     </fieldset>}
     {inline && inlineBaseline && baseHasCost && <ConstructionProvenance request={inlineBaseline} label="기준안 근거" compactBenchmark={constructionEvidenceView(inlineBaseline).provenance.benchmark?.percentile === "p50" && signature(inlineBaseline) === signature(request)} />}
@@ -441,11 +441,11 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       const eligibleRate = eligibleConstructionUnitRate(item);
       const convertedPreview = eligibleRate && item.unit === '원/평' ? pyeongRateToKrwPerM2(item.value) : null;
       return <section key={item.document_id + i}><ConstructionObservation item={item} />
-        {eligible && <button type="button" disabled={disabled || dirty || legacyDirty} onClick={() => {
+        {eligible && <button type="button" disabled={disabled || applyBlocked || dirty || legacyDirty} onClick={() => {
           if (!window.confirm('이 공시 범위의 과거 계약 총액을 현재 공사비 총액 가정으로 사용합니다. 후속 변경과 실제 공사비는 확인되지 않았습니다. 기존 공사비를 대체할까요?')) return;
           (onAdoptReference ?? onEdit)(adoptConstructionReference(request, item));
         }}>이 총액을 가정으로 채택</button>}
-        {eligibleRate && <button type="button" disabled={disabled || dirty || legacyDirty} onClick={() => {
+        {eligibleRate && <button type="button" disabled={disabled || applyBlocked || dirty || legacyDirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`문서상 단가(${item.value}${item.unit}${convText})를 출처가 연결된 사용자 가정으로 채택할까요? 계약상 공사비 산정 기준면적과 VAT·금융비 포함 여부는 별도 확인이 필요합니다.`)) return;
           (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
@@ -457,7 +457,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
       const url = evidenceUrl(item.sourceUrl);
       return <section key={item.version + item.referenceDate + i}>
         <p>{item.label}: {item.value} {item.unit} · {financeStatusLabels[item.status]} · 기준일 {item.referenceDate} · {item.version} · VAT·금융비 미확인{url && <> · <a href={url} target="_blank" rel="noreferrer">출처</a></>}</p>
-        <button type="button" disabled={disabled || dirty || legacyDirty} onClick={() => {
+        <button type="button" disabled={disabled || applyBlocked || dirty || legacyDirty} onClick={() => {
           const convText = convertedPreview ? ` (㎡ 환산 ${Number(convertedPreview).toLocaleString('ko-KR')}원/㎡)` : '';
           if (!window.confirm(`사업지 금융 근거 단가(${item.value}${item.unit}${convText})를 사용자 가정으로 채택할까요? 산정 기준면적과 VAT·금융비 포함 여부가 미확인이면 아래에서 명시 후 계산됩니다.`)) return;
           (onAdoptReference ?? onEdit)(adoptConstructionUnitRate(request, item));
@@ -469,7 +469,7 @@ export function ConstructionPricing({ request, disabled, onEdit, onDirtyChange, 
   if (!inline) return <details className="pf-construction-pricing"><summary>공사비 산정 기준</summary>{content}</details>;
   return <form id={inline.formId} className="pf-construction-pricing" onSubmit={event=>{
     event.preventDefault();
-    if (disabled || inline.blocked || !inlineValid) return;
+    if (disabled || applyBlocked || inline.blocked || !inlineValid) return;
     let next = buildRequest();
     if (legacy && legacyDirty) next = { ...next, plan: { ...next.plan, areas: { ...(next.plan.areas as Record<string, unknown>), building_footprint_m2: footprint } }, scenario: { ...next.scenario, price_rows: [{ ...legacy.scenario.price_rows[0], price_krw: Number(price) }, ...legacy.scenario.price_rows.slice(1)] } };
     inline.onCalculate(next, dirty || legacyDirty);

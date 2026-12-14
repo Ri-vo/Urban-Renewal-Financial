@@ -541,3 +541,84 @@ test('C2: SpatialStudio auto-populates empty site area from selectedParcelArea i
     globalThis.fetch = oldFetch;
   }
 });
+
+
+test('#485: 후행 draft 중 물량 입력 가능, 적용 보류 및 요청 중 잠금', async () => {
+  const session = makeSession({ siteArea: '1000', totalGfa: '3000' });
+  let renderer!: ReactTestRenderer;
+  let calls = 0;
+  let dirty = false;
+  const props = { session, baseline: null, locked: false, applying: false,
+    financeDraftDirty: true, onDirtyChange: (value: boolean) => { dirty = value; },
+    onApplyRequest: async () => { calls++; }, onUndo: () => {}, onNavigateFinance: () => {} };
+  await act(async () => { renderer = create(<SpatialStudio {...props} />); });
+  const siteInput = renderer.root.findAllByType('input').find(i => i.props.value === '1000')!;
+  assert.equal(siteInput.props.disabled, false);
+  await act(async () => { siteInput.props.onChange({ target: { value: '1200' } }); });
+  assert.equal(dirty, true);
+  const apply = renderer.root.findAllByType('button').find(b => b.children.includes('수정안 적용'))!;
+  assert.equal(apply.props.disabled, true);
+  await act(async () => { await apply.props.onClick(); });
+  assert.equal(calls, 0);
+  await act(async () => { renderer.update(<SpatialStudio {...props} locked applying />); });
+  assert.equal(renderer.root.findAllByType('input').find(i => i.props.value === '1200')!.props.disabled, true);
+  await act(async () => { renderer.update(<SpatialStudio {...props} />); });
+  assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '1200'));
+  await act(async () => { renderer.unmount(); });
+});
+
+test('#485: 공통 shell은 dirty를 입력 잠금 대신 적용·계산 조건으로 전달한다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/main.tsx', import.meta.url), 'utf8');
+  for (const name of ['SpatialStudio', 'ConstructionPricing', 'HousingPrices', 'FinanceScheduleEditor']) {
+    const tags = source.split('<' + name).slice(1);
+    assert.ok(tags.length, name);
+    for (const tag of tags) {
+      const inputLock = tag.match(/(?:locked|disabled|busy)=\{([^}]+)\}/);
+      assert.equal(inputLock?.[1], 'busy || needsRefresh', name);
+    }
+  }
+  assert.ok(source.includes('financeDraftDirty={!!draft?.dirty || housingPricesDirty || financeCostDirty || scheduleDirty || pricingDirty}'));
+});
+
+test('#485: 사업수지·자금수지 입력과 적용 조건을 분리한다', async () => {
+  const { ConstructionPricing } = await import('../src/features/finance/ConstructionPricing');
+  const { HousingPrices } = await import('../src/features/finance/HousingPrices');
+  const { FinanceScheduleEditor } = await import('../src/features/finance/FinanceScheduleEditor');
+  const { readFileSync } = await import('node:fs');
+  const request = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
+  const session = makeSession();
+  session.view.request = request;
+  const original = JSON.stringify(request);
+  let calls = 0;
+  const write = () => { calls++; };
+  const editors = [
+    <ConstructionPricing request={request} disabled={false} applyBlocked onEdit={write}
+      inline={{ formId: 'test', baseline: null, blocked: false, onDraftChange: () => {}, onCalculate: write }} />,
+    <HousingPrices request={request} locked={false} applyBlocked onDirty={() => {}} onApply={async () => write()} />,
+    ...(['profit', 'cashflow'] as const).map(view => <FinanceScheduleEditor session={session} view={view} busy={false} applyBlocked onEdit={write} />),
+  ];
+  for (const editor of editors) {
+    let renderer!: ReactTestRenderer;
+    await act(async () => { renderer = create(editor); });
+    assert.ok(renderer.root.findAllByType('fieldset').length > 0);
+    for (const fieldset of renderer.root.findAllByType('fieldset')) assert.equal(fieldset.props.disabled, false);
+    const input = renderer.root.findAllByType('input').find(i => i.props.type === 'text' && i.props.onChange)!;
+    assert.ok(input);
+    await act(async () => {
+      if (input.props.onInput) input.props.onInput({ currentTarget: {
+        value: '123', selectionStart: 3, setSelectionRange() {}, setCustomValidity() {},
+      } });
+      else input.props.onChange({ target: { value: '123' } });
+    });
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '123'));
+    await act(async () => { await renderer.root.findByType('form').props.onSubmit({ preventDefault() {} }); });
+    assert.equal(calls, 0);
+    await act(async () => { renderer.update(React.cloneElement(editor, { busy: true, disabled: true, locked: true } as any)); });
+    await act(async () => { renderer.update(editor); });
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '123'));
+
+    await act(async () => { renderer.unmount(); });
+  }
+  assert.equal(JSON.stringify(request), original);
+});

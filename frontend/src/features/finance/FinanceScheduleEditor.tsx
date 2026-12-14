@@ -531,8 +531,8 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
-  session: Session; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+export function FinanceScheduleEditor({ session, busy, applyBlocked = false, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
+  session: Session; busy: boolean; applyBlocked?: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
@@ -544,12 +544,12 @@ export function FinanceScheduleEditor({ session, busy, onEdit, onDirtyChange, pr
 }) {
   const context = scheduleContext(session.view.request);
   return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
-    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
+    {context ? <ScheduleForm key={`${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} applyBlocked={applyBlocked} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }
-function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: {
-  context: Context; request: ReviewRequest; busy: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
+function ScheduleForm({ context, request, busy, applyBlocked, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: {
+  context: Context; request: ReviewRequest; busy: boolean; applyBlocked: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
   selectedMonth?: string | null;
@@ -732,7 +732,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
         paymentPattern: d.months.join() === nextMonths.join() ? d.paymentPattern : undefined }));
     } catch (err) { setError(err instanceof Error ? err.message : '기간을 확인하세요.'); }
   };
-  return <form noValidate onSubmit={e => { e.preventDefault(); try {
+  return <form noValidate onSubmit={e => { e.preventDefault(); if (busy || applyBlocked) return; try {
     if (start !== (draft.months[0] ?? '') || end !== (draft.months.at(-1) ?? '')) throw Error('사업 시작 월과 종료 월을 확인하세요.');
     if (view === 'profit') {
       if (!confirmed) throw Error('분류·비용 포함범위 확인이 필요합니다.');
@@ -998,7 +998,7 @@ function ScheduleForm({ context, request, busy, onEdit, onDirtyChange, project, 
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
       <div className="pf-schedule-footer">
       <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />기존 수입 분류·금융비 포함 범위·VAT 가정을 유지합니다. 실제 약정 확인은 아닙니다.</label>
-      <button type="submit" className="pf-primary" disabled={!dirty || (view === 'profit' && costMode === 'monthly')}>조건 적용</button>
+      <button type="submit" className="pf-primary" disabled={busy || applyBlocked || !dirty || (view === 'profit' && costMode === 'monthly')}>조건 적용</button>
       {error && <p role="alert" className="bad">{error}</p>}
       </div>
     </fieldset>

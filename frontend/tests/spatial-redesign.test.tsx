@@ -624,7 +624,10 @@ test('#394 two-input FAR plan remains usable with unknown total GFA and no inact
   assert.equal((partial.plan.evidence_ids as string[]).includes('planning-gfa|old|old'), false);
   assert.equal(developmentDraft(partial).gfaMode, 'far');
   draft.references.parcel = ['parcel-area|snapshot|reference-parcel'];
-  assert.throws(() => developmentRequest(request, base, draft), /사업 전체의 법적 대지면적/);
+  const withParcel = developmentRequest(request, base, draft);
+  assert.equal((withParcel.plan.areas as Record<string, unknown>).legal_site_area_m2, '10000');
+  assert.equal((withParcel.plan.areas as Record<string, unknown>).assumed_far_percent, '250');
+  assert.equal((withParcel.plan.evidence_ids as string[]).includes('parcel-area|snapshot|reference-parcel'), true);
 });
 
 test('#394 partial FAR shows calculated quantity without requiring detailed areas, and restores components separately', () => {

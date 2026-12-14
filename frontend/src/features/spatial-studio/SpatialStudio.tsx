@@ -156,11 +156,10 @@ export function SpatialStudio({
       far: sourceFar,
       area: {
         ...base.area,
-        ...(base.references.parcel.length > 0 ? { legal_site_area_m2: '' } : {}),
         above_grade_excluded_m2: '',
         below_grade_gfa_m2: '',
       },
-      references: { ...base.references, parcel: [], regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
+      references: { ...base.references, regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
     };
   });
   const [initialDraft] = useState(draft);
@@ -187,19 +186,59 @@ export function SpatialStudio({
   }, [locked, applying, financeDraftDirty, base.member, draft.member, screening.permitted,
     project?.regional_evidence, session.session_id, session.event_version]);
   const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
-  const [automaticSiteArea, setAutomaticSiteArea] = useState<string>();
+  const [automaticSiteArea, setAutomaticSiteArea] = useState<{ value: string; source: 'parcel' | 'reference' }>();
   const siteAreaTouched = useRef(false);
+  const eligibleSelectedParcelArea = !project?.regional_evidence ? selectedParcelArea : undefined;
   useEffect(() => {
     if (locked || applying || financeDraftDirty || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
-        draft.area.legal_site_area_m2.trim() || siteAreaTouched.current || referenceSiteArea == null) return;
-    siteAreaTouched.current = true;
-    setAutomaticSiteArea(formatDecimalInput(referenceSiteArea));
-    setDraft(prev => prev.area.legal_site_area_m2.trim() ? prev : ({
-      ...prev,
-      area: { ...prev.area, legal_site_area_m2: formatDecimalInput(referenceSiteArea) },
-      references: { ...prev.references, parcel: [] },
-    }));
-  }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2, referenceSiteArea]);
+        siteAreaTouched.current || base.area.legal_site_area_m2.trim()) return;
+    const currentVal = draft.area.legal_site_area_m2.trim();
+    const isUntouchedAutomatic = automaticSiteArea !== undefined && currentVal === automaticSiteArea.value;
+    if (currentVal && !isUntouchedAutomatic) return;
+    if (eligibleSelectedParcelArea !== undefined) {
+      const formatted = formatDecimalInput(eligibleSelectedParcelArea.area);
+      const sameParcel =
+        automaticSiteArea?.source === 'parcel' &&
+        automaticSiteArea.value === formatted &&
+        JSON.stringify(draft.references.parcel) === JSON.stringify(eligibleSelectedParcelArea.evidenceIds);
+      if (sameParcel) return;
+      setAutomaticSiteArea({ value: formatted, source: 'parcel' });
+      setDraft(prev => {
+        const prevVal = prev.area.legal_site_area_m2.trim();
+        if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
+        return {
+          ...prev,
+          area: { ...prev.area, legal_site_area_m2: formatted },
+          references: { ...prev.references, parcel: eligibleSelectedParcelArea.evidenceIds },
+        };
+      });
+      return;
+    }
+    if (referenceSiteArea != null) {
+      const formatted = formatDecimalInput(referenceSiteArea);
+      if (automaticSiteArea?.source === 'reference' && automaticSiteArea.value === formatted) return;
+      setAutomaticSiteArea({ value: formatted, source: 'reference' });
+      setDraft(prev => {
+        const prevVal = prev.area.legal_site_area_m2.trim();
+        if (prevVal && (!automaticSiteArea || prevVal !== automaticSiteArea.value)) return prev;
+        return {
+          ...prev,
+          area: { ...prev.area, legal_site_area_m2: formatted },
+          references: { ...prev.references, parcel: [] },
+        };
+      });
+      return;
+    }
+    if (automaticSiteArea?.source === 'parcel' && isUntouchedAutomatic) {
+      setAutomaticSiteArea(undefined);
+      setDraft(prev => prev.area.legal_site_area_m2.trim() !== automaticSiteArea.value ? prev : ({
+        ...prev,
+        area: { ...prev.area, legal_site_area_m2: '' },
+        references: { ...prev.references, parcel: [] },
+      }));
+    }
+  }, [locked, applying, financeDraftDirty, draft.gfaMode, draft.farMode, draft.area.legal_site_area_m2,
+    draft.references.parcel, base.area.legal_site_area_m2, eligibleSelectedParcelArea, referenceSiteArea, automaticSiteArea]);
   const [submitError, setSubmitError] = useState('');
   const [areaDetailOpen, setAreaDetailOpen] = useState(() => base.gfaMode === 'components');
   const [farInfoOpen, setFarInfoOpen] = useState(false);
@@ -207,14 +246,18 @@ export function SpatialStudio({
 
   // An untouched, incomplete default FAR suggestion is not an area edit.
   // Keep its UI available while allowing independent household inputs to be applied.
+  const automaticSiteMatches = automaticSiteArea !== undefined && draft.area.legal_site_area_m2 === automaticSiteArea.value;
   const deferredFar = base.gfaMode === 'direct' && !base.area.assumed_total_gfa_m2 &&
     initialDraft.gfaMode === 'far' && draft.gfaMode === 'far' && draft.farMode === initialDraft.farMode &&
     draft.far === initialDraft.far && (!draft.far || !(Number(draft.area.legal_site_area_m2) > 0)) &&
     ['legal_site_area_m2', 'above_grade_excluded_m2', 'below_grade_gfa_m2', 'other_residential_far_m2', 'commercial_far_m2', 'assumed_total_gfa_m2'].every(key => {
       const k = key as keyof DevelopmentDraft['area'];
       return draft.area[k] === initialDraft.area[k] ||
-        (k === 'legal_site_area_m2' && automaticSiteArea !== undefined && draft.area[k] === automaticSiteArea);
-    }) && JSON.stringify(draft.references.parcel) === JSON.stringify(initialDraft.references.parcel);
+        (k === 'legal_site_area_m2' && automaticSiteMatches);
+    }) && (
+      JSON.stringify(draft.references.parcel) === JSON.stringify(initialDraft.references.parcel) ||
+      (automaticSiteMatches && automaticSiteArea.source === 'parcel')
+    );
   const effectiveDraft: DevelopmentDraft = deferredFar ? {
     ...draft, gfaMode: base.gfaMode, farMode: base.farMode, far: base.far,
     area: { ...draft.area, legal_site_area_m2: base.area.legal_site_area_m2,
@@ -267,7 +310,6 @@ export function SpatialStudio({
         // Non-FAR modes must never carry a previously entered area into the ratio field.
         const retainedRatio = prev.farMode === 'area' ? '' : prev.far;
         const useSource = !retainedRatio && Boolean(sourceFar);
-        const hasParcelReference = prev.references.parcel.length > 0;
         return {
           ...prev,
           gfaMode: 'far',
@@ -275,13 +317,11 @@ export function SpatialStudio({
           far: retainedRatio || sourceFar,
           area: {
             ...prev.area,
-            ...(hasParcelReference ? { legal_site_area_m2: '' } : {}),
             above_grade_excluded_m2: '',
             below_grade_gfa_m2: '',
           },
           references: {
             ...prev.references,
-            parcel: [],
             regionalFar: regionalFar && (useSource || (retainedRatio === regionalFar.value && prev.references.regionalFar.includes(regionalFar.evidence_id)))
               ? [regionalFar.evidence_id] : [],
           },
@@ -367,7 +407,7 @@ export function SpatialStudio({
       const val = parseNonNegative(draft.far);
       if (val === null) return null;
       if (draft.farMode === 'area') return val;
-      if (draft.references.parcel.length === 0 && draftSiteArea && draftSiteArea > 0) return (draftSiteArea * val) / 100;
+      if (draftSiteArea && draftSiteArea > 0) return (draftSiteArea * val) / 100;
       return null;
     }
     if (draft.gfaMode === 'components') {
@@ -375,7 +415,7 @@ export function SpatialStudio({
       return productSupplyAggregate + draftOtherRes + draftCommercial;
     }
     return committedValues.far_counted_gfa_m2 != null ? Number(committedValues.far_counted_gfa_m2) : null;
-  }, [draft.gfaMode, draft.farMode, draft.far, draftSiteArea, productSupplyAggregate, draftOtherRes, draftCommercial, draft.references.parcel.length, committedValues.far_counted_gfa_m2]);
+  }, [draft.gfaMode, draft.farMode, draft.far, draftSiteArea, productSupplyAggregate, draftOtherRes, draftCommercial, committedValues.far_counted_gfa_m2]);
 
   const previewTotalGfa = useMemo(() => {
     if (draft.gfaMode === 'direct') {
@@ -650,25 +690,37 @@ export function SpatialStudio({
                 />
               </span>
             </label>
-            {automaticSiteArea !== undefined && draft.area.legal_site_area_m2 === automaticSiteArea && (
-              <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다.</p>
+            {automaticSiteMatches && automaticSiteArea.source === 'parcel' && (
+              <p className="cv-tech">선택 필지 합계 면적을 초기 가정으로 사용합니다. 사업지 공식 경계와 별도입니다.</p>
             )}
-                {draft.gfaMode !== 'far' && !project?.regional_evidence && selectedParcelArea !== undefined && (
-                  <button
-                    type="button"
-                    className="cv-link-button cv-spatial-helper-link"
-                    disabled={primaryInputsDisabled}
-                    onClick={() =>
-                      setDraft(prev => ({
-                        ...prev,
-                        area: { ...prev.area, legal_site_area_m2: selectedParcelArea.area.toFixed(4) },
-                        references: { ...prev.references, parcel: selectedParcelArea.evidenceIds },
-                      }))
-                    }
-                  >
-                    선택 필지 합계 {selectedParcelArea.area.toLocaleString('ko-KR')} ㎡ 적용
-                  </button>
-                )}
+            {automaticSiteMatches && automaticSiteArea.source === 'reference' && (
+              <p className="cv-tech">참고 구역 면적을 초기 가정으로 사용합니다. 공식 사업 경계와 별도입니다.</p>
+            )}
+            {!automaticSiteMatches && draft.references.parcel.length > 0 && (
+              <p className="cv-tech">선택 필지 합계 면적 가정 적용 중 · 사업지 공식 경계와 별도입니다.</p>
+            )}
+            {project?.regional_evidence && selectedParcelArea !== undefined && (
+              <p className="cv-tech">선택 필지 면적은 해당 필지의 공간 조회값입니다. 사업 전체 대지면적은 별도로 입력하세요.</p>
+            )}
+            {eligibleSelectedParcelArea !== undefined && (
+              <button
+                type="button"
+                className="cv-link-button cv-spatial-helper-link"
+                disabled={primaryInputsDisabled}
+                onClick={() => {
+                  siteAreaTouched.current = true;
+                  setAutomaticSiteArea(undefined);
+                  setSubmitError('');
+                  setDraft(prev => ({
+                    ...prev,
+                    area: { ...prev.area, legal_site_area_m2: formatDecimalInput(eligibleSelectedParcelArea.area) },
+                    references: { ...prev.references, parcel: eligibleSelectedParcelArea.evidenceIds },
+                  }));
+                }}
+              >
+                선택 필지 합계 {eligibleSelectedParcelArea.area.toLocaleString('ko-KR')} ㎡ 적용
+              </button>
+            )}
           </div>
 
           {draft.gfaMode !== 'far' && (
@@ -761,9 +813,6 @@ export function SpatialStudio({
                 </div>
               </div>
 
-              {draft.references.parcel.length > 0 && draft.farMode === 'ratio' && (
-                <p role="status">선택 필지 합계는 참고 범위입니다. 사업 전체의 법적 대지면적을 입력하세요.</p>
-              )}
               {sourceFar && (draft.farMode !== 'ratio' || draft.far !== sourceFar) && (
                 <button
                   type="button"

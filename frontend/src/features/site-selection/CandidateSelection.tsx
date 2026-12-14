@@ -115,6 +115,7 @@ export function registeredCandidateEvidence(source: SiteSource, site: Candidate)
 interface Props {
   onGeographicMarket?: (opener: HTMLElement, location: MarketLocation) => void;
   onParcelSelection?: (selection: string) => void;
+  selectionResetKey?: number;
   managementProjectId?: string | null;
   connectLock?: string;
   activeCandidate?: { id: string; version: string; snapshot: string };
@@ -134,7 +135,7 @@ interface Props {
 
 export function CandidateSelection({ api, busy, active = false, managementProjectId, connectLock, activeCandidate,
   currentReview, sessionControls, sessionAlert, onResume, onOpenCandidate, switchBlocked, onSource, onMarket, onProjectMarket,
-  onGeographicMarket, onParcelSelection }: Props) {
+  onGeographicMarket, onParcelSelection, selectionResetKey }: Props) {
   const [addressSlot, setAddressSlot] = useState<HTMLDivElement | null>(null);
   const [parcelSlot, setParcelSlot] = useState<HTMLDivElement | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
@@ -527,6 +528,7 @@ export function CandidateSelection({ api, busy, active = false, managementProjec
           hideAddressForm={!managementProjectId} onViewportSettle={setMapViewport}
           active={active} addressSlot={addressSlot} parcelSlot={parcelSlot}
           onParcelInspect={revealParcels} onParcelCount={setParcelCount} onSelection={onParcelSelection}
+          selectionResetKey={selectionResetKey}
           anchorSiteId={selectedSite?.site_id} sourceVersion={source?.source_version ?? ''} siteIds={siteIds} onSite={chooseSite}
           onProject={managementProjectId ? undefined : marker => {
             chooseProject({ ...catalogFacts(marker.record), record: marker.record, marker: byId.get(marker.record.catalog_id),

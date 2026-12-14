@@ -235,12 +235,18 @@ export function resolveFieldProvenance(
   const siteAreaVal = areas.legal_site_area_m2;
   let siteArea: FieldProvenance = { kind: 'unknown', label: '미확인' };
   if (siteAreaVal != null) {
-    const match =
+    const hasParcelRef =
+      Array.isArray(plan.evidence_ids) &&
+      plan.evidence_ids.some(id => typeof id === 'string' && id.startsWith('parcel-area|'));
+    const match = !hasParcelRef && (
       findMatchingSpatialRow(project, ['site_area_m2', 'legal_site_area_m2'], siteAreaVal, plan) ??
-      findMatchingApprovedObs(project, ['site_area_m2', 'legal_site_area_m2'], ['대지면적'], siteAreaVal, plan);
+      findMatchingApprovedObs(project, ['site_area_m2', 'legal_site_area_m2'], ['대지면적'], siteAreaVal, plan)
+    );
     siteArea = match
       ? { kind: 'official', label: '인가 문서 기록', shortLabel: '인가 문서' }
-      : { kind: 'assumed', label: '사용자 가정', shortLabel: '사용자 가정' };
+      : hasParcelRef
+        ? { kind: 'assumed', label: '선택 필지 합계 가정', shortLabel: '선택 필지' }
+        : { kind: 'assumed', label: '사용자 가정', shortLabel: '사용자 가정' };
   }
 
   const footprintVal = areas.building_footprint_m2;

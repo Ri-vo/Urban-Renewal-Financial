@@ -581,7 +581,7 @@ export function SpatialStudio({
   };
 
   async function handleApply() {
-    if (locked || applying || !dirty || !valid) return;
+    if (locked || financeDraftDirty || !dirty || !valid) return;
     try {
       setSubmitError('');
       await onApplyRequest(developmentRequest(request, base, applyDraft, preserveTotal));
@@ -591,7 +591,12 @@ export function SpatialStudio({
   }
 
   function handleNavigateFinance() {
-    // Same-review navigation keeps the mounted editor and its unapplied draft.
+    if (dirty) {
+      if (!window.confirm('적용하지 않은 물량 변경사항이 있습니다. 변경사항을 버리고 사업수지 검토로 이동할까요?')) {
+        return;
+      }
+      setDraft(base);
+    }
     onNavigateFinance();
   }
 
@@ -667,7 +672,7 @@ export function SpatialStudio({
           {recovery}
           {financeDraftDirty && (
             <p className="cv-note-sand" role="status">
-              다른 영역의 미적용 입력은 보존됩니다. 물량을 적용한 뒤에는 변경된 물량 기준으로 사업수지를 다시 산정하세요.
+              사업수지에서 편집 중인 입력을 먼저 적용하거나 되돌린 뒤 물량을 수정하세요.
             </p>
           )}
 
@@ -1377,7 +1382,7 @@ export function SpatialStudio({
           {dirty && (
             <Button
               kind={valid ? 'primary' : 'secondary'}
-              disabled={locked || applying || !valid}
+              disabled={locked || financeDraftDirty || !valid}
               loading={applying}
               loadingLabel="적용 중…"
               onClick={() => void handleApply()}

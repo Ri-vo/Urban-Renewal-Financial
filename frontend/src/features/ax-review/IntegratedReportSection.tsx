@@ -1,5 +1,5 @@
-import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid, ReviewSummary } from './AxWorkspacePane';
-import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns, reviewSummary } from './report-presentation';
+import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid } from './AxWorkspacePane';
+import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns } from './report-presentation';
 import type { AxInterpretation, AxReport, AxTable } from './live-contract';
 
 const primaryLimits: Record<string, number> = {
@@ -65,7 +65,6 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const item = indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
     return { ...item, value: item.value.replace(/ · 참고$/, '') };
   };
-  const summary = reviewSummary(report);
   const summaryStale = report.sections.some(item => stale(item.id)) || report.tables.some(item => item.rows.some(row => row.stale === true));
   const tables = report.tables.filter(item => section.table_ids.includes(item.id));
   const primaryRows = (item: AxTable) => item.id === 'market_age_area'
@@ -75,7 +74,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     (item.id !== 'legal_evidence' || !rows('legal_constraints').length) &&
     (item.id !== 'contract_history' || !rows('contract_benchmark_cohort').length) &&
     (item.id !== 'contract_cost_cases' || !rows('contract_benchmark_cohort').length && !rows('contract_history').length));
-  const details = tables.filter(item => section.id !== 'financing' && !(item.id === 'association_burden' && !item.rows.some(row => ['supported', 'partial'].includes(String(row.status)))) && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases', 'risk_assumptions', 'risk_metric_gaps', 'risk_sensitivity', 'risk_reverse'].includes(item.id) && item.rows.length && (
+  const details = tables.filter(item => section.id !== 'financing' && section.id !== 'summary' && !(item.id === 'association_burden' && !item.rows.some(row => ['supported', 'partial'].includes(String(row.status)))) && !['market_transactions', 'market_age_area', 'contract_benchmark', 'contract_cost_cases', 'risk_assumptions', 'risk_metric_gaps', 'risk_sensitivity', 'risk_reverse'].includes(item.id) && item.rows.length && (
     !visible.includes(item) || !!reportPrimaryColumns(item) || item.id === 'bilateral_economics' ||
     item.rows.length > primaryLimits[item.id] || primaryRows(item).length !== item.rows.length ||
     item.display_columns?.some(column => evidenceColumns.test(column.key))
@@ -97,6 +96,30 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const item = indicator(label, row, true);
     return { ...item, note: [definition, row?.observation_date ?? row?.reference_date ?? row?.source_date, economyReason(row)].filter(Boolean).join(' · ') };
   };
+  const summaryFacts = rows('review_highlights').filter(row => numeric(row.value) !== undefined).slice(0, 5).map(row => {
+    const label = String(row.display_label ?? row.label ?? '확인 수치').replace(/^대표 /, '참고 ');
+    const basis = row.source_table_id === 'candidate_economics' ? '미채택 대안' :
+      row.source_table_id === 'contract_benchmark' ? '참고' :
+      row.source_table_id === 'current_economics' ? '기준안' : '사업 현황';
+    return { label, result: displayNumber(row.value, row.unit, row.metric ?? row.field) ?? String(row.value),
+      basis, reference_date: row.reference_date ?? row.observation_date ?? row.source_date };
+  });
+  const summaryChecks = rows('priority_checks').slice(0, 5).map(row => {
+    const inputs = Array.isArray(row.display_missing_inputs) ? row.display_missing_inputs.filter(value => typeof value === 'string' && value !== '세부 자료 확인') : [];
+    const reason = economyReason(row);
+    return { label: row.display_label ?? row.label ?? row.display_action,
+      check: [row.display_action, reason, inputs.length ? inputs.join(', ') : undefined].filter(Boolean).join(' · '),
+      scope: row.display_scope === '현재 검토 조건(기준안)' ? '기준안' : row.display_scope };
+  });
+  const summaryLimits = [...new Set(rows('review_limitations').map(economyReason).filter((value): value is string => !!value))];
+  const missingCore = ['revenue', 'cost_before_finance', 'finance_cost'].filter(key => numeric(metric(key)?.value) === undefined);
+  const coreNames: Record<string, string> = { revenue: '일반분양 수입', cost_before_finance: '공사비', finance_cost: '금융비용' };
+  const summaryConclusion = [
+    summaryFacts.some(row => row.basis === '참고') ? '비교 사례에 기반한 참고 수치가 확보되었습니다.' : undefined,
+    missingCore.length ? '기준안의 ' + missingCore.map(key => coreNames[key]).join('·') + ' 미산정으로 사업수지 판단이 제한됩니다.' :
+      '기준안의 일반분양 수입·공사비·금융비용 산정값이 확보되었습니다. 해당 범위의 부분 사업수지이며 전체 사업이익은 아닙니다.',
+    summaryFacts.some(row => row.basis === '미채택 대안') ? '검토 대안의 산정값은 기준안에 반영되지 않았습니다.' : undefined,
+  ].filter(Boolean).join(' ');
   const riskChecks = rows('risk_assumptions').map(row => {
     const messages: Record<string, string> = {
       'Comparable benchmark reference; confirm contract scope and date.': '계약 공사비의 적용 범위와 기준일 확인',
@@ -282,11 +305,44 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
           ...(riskFollowups.some(row => row.scope) ? [{ key: 'scope', label: '적용 범위' }] : [])],
       }, true)}</div>}
     </>} 
-    {section.id === 'summary' && <>{(summaryStale || interpretation?.stale) && <p className="cv-small">요약에 이전 검토 결과가 포함될 수 있습니다 · 재확인 필요</p>}
-      {interpretation || summary.findings.length > 0 || summary.checks.length > 0
-        ? <ReviewSummary findings={summary.findings} checks={summary.checks}
-            interpretation={interpretation} onNavigateSection={onFocusSection} />
-        : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
+    {section.id === 'summary' && <>
+      {(summaryStale || interpretation?.stale) && <p className="cv-small">이전 검토 결과 포함 · 재확인 필요</p>}
+      <div className="ax-final-summary">
+        <h4>종합 검토</h4>
+        {interpretation && !interpretation.stale && !summaryStale
+          ? <p>{interpretation.conclusion.text}</p>
+          : <p>{summaryConclusion}</p>}
+        {summaryFacts.length > 0 && <div className="ax-risk-subsection">{renderTable({
+          id: 'summary_facts', title: '주요 검토 결과', rows: summaryFacts,
+          display_columns: [{ key: 'label', label: '항목' }, { key: 'result', label: '검토 결과' },
+            { key: 'basis', label: '구분' }, { key: 'reference_date', label: '기준일' }],
+        }, true)}</div>}
+        {interpretation && !interpretation.stale && !summaryStale && interpretation.insights.length > 0 &&
+          <div className="ax-risk-subsection"><h4>주요 시사점</h4><ul className="ax-bullet-list">
+            {interpretation.insights.map((item, index) => <li key={index}>{item.text}</li>)}
+          </ul></div>}
+        <div className="ax-risk-subsection">
+          {summaryChecks.length > 0 ? renderTable({
+            id: 'summary_checks', title: '우선 확인 사항', rows: summaryChecks,
+            display_columns: [{ key: 'label', label: '확인 대상' }, { key: 'check', label: '확인할 사항' },
+              { key: 'scope', label: '적용 범위' }],
+          }, true) : <><h4>우선 확인 사항</h4><p className="cv-small">등록된 우선 확인 사항 없음</p></>}
+          {interpretation && !interpretation.stale && !summaryStale && interpretation.follow_up.length > 0 &&
+            <ul className="ax-bullet-list">{interpretation.follow_up.map((item, index) => <li key={index}>{item.text}</li>)}</ul>}
+        </div>
+        {(summaryLimits.length > 0 || (interpretation && !interpretation.stale && !summaryStale && interpretation.risks.length > 0)) &&
+          <div className="ax-risk-subsection"><h4>검토 한계</h4><ul className="ax-bullet-list">
+            {[...new Set([...summaryLimits, ...(interpretation && !interpretation.stale && !summaryStale ? interpretation.risks.map(item => item.text) : [])])].map((item, index) => <li key={index}>{item}</li>)}
+          </ul></div>}
+        {interpretation && !interpretation.stale && !summaryStale && onFocusSection && <div className="ax-scope-badges">
+          {[...new Set(Object.values(interpretation.evidence_map ?? {}).map(item => item.section_id))]
+            .filter((id): id is string => typeof id === 'string' && id !== 'summary')
+            .map(id => <button key={id} type="button" className="peak-button ax-chip-btn" onClick={() => onFocusSection(id)}>
+              {report.sections.find(item => item.id === id)?.title ?? id}
+            </button>)}
+        </div>}
+      </div>
+    </>}
     {section.id === 'economics' && association && !hasAssociationComparison && <div><h4>조합 사업부담 변화</h4><p className="cv-small">비교 가능한 대안 없음</p></div>}
     {visible.filter(item => item.id !== 'bilateral_economics' && (item.id !== 'association_burden' || hasAssociationComparison)).map(item => <div key={item.id}>{item.id === 'market_age_area' ? renderTable({
       ...item,

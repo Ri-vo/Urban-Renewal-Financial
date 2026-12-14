@@ -234,7 +234,7 @@ test('HousingPrices: 가격 행이 없으면 안내와 행 만들기 버튼, 형
   const applied: ReviewRequest[] = [];
   const request = make([product('A', 100)], null);
   const r = await render(housing(request, false, async next => { applied.push(next); }));
-  assert.match(texts(r.toJSON()), /주택형은 있으나 가격 행이 아직 없습니다\(정상 미입력\)/);
+  assert.match(texts(r.toJSON()), /주택형별 예상 분양가는 재산정 시 자동 조회합니다/);
   assert.equal(r.root.findAllByProps({ role: 'status' }).length > 0, true);
   const button = r.root.findAllByType('button').find((b: any) => texts(b.children) === '주택형으로 가격 행 만들기');
   await act(async () => { await button.props.onClick(); });
@@ -244,7 +244,7 @@ test('HousingPrices: 가격 행이 없으면 안내와 행 만들기 버튼, 형
   assert.equal(locked.root.findAllByType('button').find((b: any) => texts(b.children) === '주택형으로 가격 행 만들기').props.disabled, true);
 
   const none = await render(housing(make([], [])));
-  assert.match(texts(none.toJSON()), /일반분양 주택형이 아직 없습니다\. 물량 편집에서 주택형·세대수를 입력하면 가격 입력란이 생깁니다/);
+  assert.match(texts(none.toJSON()), /등록된 일반분양 주택형이 없습니다/);
   assert.equal(none.root.findAllByType('button').length, 0);
 
   const bad = await render(housing(make([product('A', 100)], [{ row_id: 'r', type_id: 'A', units: 100, price_krw: -5 }])));
@@ -266,8 +266,13 @@ const multifloor = () => make([product('S60', 40), product('S70', 20), product('
   { row_id: 'S70-1', type_id: 'S70', floor: '전체', units: null, price_krw: 900 },
   { row_id: 'S85-1', type_id: 'S85', floor: '전체', units: 50, price_krw: 1200 },
 ]);
+const openPriceEdit = async (r: any) => {
+  const button = r.root.findAllByType('button').find((b: any) => texts(b.children) === '가격 수정');
+  if (button) await act(async () => { button.props.onClick(); });
+};
 const unitInputs = (r: any) => r.root.findAll((node: any) => node.type === 'input' && String(node.props['aria-label'] ?? '').startsWith('세대수'));
 const setUnits = async (r: any, values: string[]) => {
+  await openPriceEdit(r);
   for (const [index, next] of values.entries()) await act(async () => { unitInputs(r)[index].props.onChange({ target: { value: next }, currentTarget: { value: next } }); });
 };
 const submit = async (r: any) => { await act(async () => { await r.root.findByType('form').props.onSubmit({ preventDefault() {} }); }); };
@@ -276,7 +281,9 @@ test('HousingPrices: 복수 층 미확정 행에만 세대수 입력을 열고 p
   const applied: ReviewRequest[] = [];
   const request = multifloor();
   const r = await render(housing(request, false, async next => { applied.push(next); }));
-  // 단일 행 유형(S70)·확정 행(S85)에는 입력이 없다.
+  // 기본 화면에는 입력란이 없고, 편집에서만 복수 층 미확정 행을 입력한다.
+  assert.equal(unitInputs(r).length, 0);
+  await openPriceEdit(r);
   assert.deepEqual(unitInputs(r).map((node: any) => node.props['aria-label']), ['세대수 S60 1층', '세대수 S60 2층']);
   assert.match(texts(r.toJSON()), /사용자 가정/);
   await setUnits(r, ['10', '30']);
@@ -334,8 +341,12 @@ test('HousingPrices: 채택 출처는 채택한 그 행에만 붙고 단가를 �
   assert.equal(priceAdoptionNote(request, 'S85-1', 1200), null);           // 채택 후 단가가 바뀐 행
   assert.equal(priceAdoptionNote(request, 'S70-1', 900), '사용자 가정 · 참고 거래 2026-10-01 (obs-9)');
   const r = await render(housing(request));
-  const labels = r.root.findAllByType('label').map((node: any) => texts(node.children));
-  const of = (id: string) => labels.find((text: string) => text.includes(id === 'S60-1F' ? '1층' : id === 'S60-2F' ? '2층' : id === 'S70-1' ? 'S70' : 'S85')) ?? '';
+  await openPriceEdit(r);
+  const of = (id: string) => {
+    const row = r.root.findAllByType('tr').find((node: any) => node.findAllByType('th').some((th: any) =>
+      th.props.title === id.split('-')[0] && (!id.startsWith('S60') || texts(th.children).includes(id === 'S60-1F' ? '1층' : '2층'))));
+    return row ? texts(row.children) : '';
+  };
   assert.match(of('S60-2F'), /단가 출처 · 채택한 시장 근거 AP-2/);
   assert.match(of('S70-1'), /단가 출처 · 사용자 가정 · 참고 거래 2026-10-01 \(obs-9\)/);
   assert.doesNotMatch(of('S60-1F'), /단가 출처/);

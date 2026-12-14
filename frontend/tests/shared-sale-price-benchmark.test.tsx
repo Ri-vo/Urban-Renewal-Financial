@@ -211,7 +211,13 @@ test('HousingTypesTable renders compact 참고 분양가 column and HousingPrice
   });
   const financeText = JSON.stringify(financeTree.toJSON());
   assert.match(financeText, /시장 기반 가정/);
-  assert.match(financeText, /시장 기준가 새로고침/);
+  assert.doesNotMatch(financeText, /시장 기준가 새로고침/);
+  assert.match(financeText, /전용면적/);
+  assert.equal(financeTree.root.findAllByType('input').length, 0);
+  const editBtn = financeTree.root.findAllByType('button').find(b => b.children.includes('가격 수정'));
+  assert.ok(editBtn);
+  act(() => { editBtn.props.onClick(); });
+  assert.match(JSON.stringify(financeTree.toJSON()), /시장 기준가 새로고침/);
   const refreshBtn = financeTree.root.findAllByType('button').find(b => b.children.includes('시장 기준가 새로고침'));
   assert.ok(refreshBtn);
   act(() => { refreshBtn.props.onClick(); });

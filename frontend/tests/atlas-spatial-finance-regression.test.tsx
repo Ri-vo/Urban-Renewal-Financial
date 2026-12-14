@@ -672,6 +672,7 @@ test('#485: 사업수지·자금수지의 자동 기준과 미완성 수정안�
     if (editor.props.view === 'profit') {
       await act(async () => { renderer.root.findAllByType('select')[0].props.onChange({ target: { value: 'total' } }); });
     }
+    if (editorId === 'housing') await act(async () => { renderer.root.findAllByType('button').find(b => b.children.includes('가격 수정'))!.props.onClick(); });
     const input = renderer.root.findAllByType('input').find(i => (!i.props.type || i.props.type === 'text') && i.props.onChange)!;
     assert.ok(input);
     await act(async () => {
@@ -1023,6 +1024,7 @@ test('#492: 다섯 편집기의 미완성 원문을 저장·새 세션 복원해
     let renderer!: ReactTestRenderer;
     await act(async () => { renderer = create(element(source)); });
     if (editor === 'financeCost') await act(async () => { renderer.root.findAllByType('select')[0].props.onChange({ target: { value: 'total' } }); });
+    if (editor === 'housing') await act(async () => { renderer.root.findAllByType('button').find(b => b.children.includes('가격 수정'))!.props.onClick(); });
     const field = editor === 'development'
       ? renderer.root.findAllByType('input').find(i => i.props.value === '1500')!
       : renderer.root.findAllByType('input').find(i => (!i.props.type || i.props.type === 'text') && i.props.onChange)!;

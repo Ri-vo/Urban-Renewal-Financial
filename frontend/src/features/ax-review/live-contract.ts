@@ -37,7 +37,8 @@ export const reportSchema = z.object({
   charts: z.array(z.object({
     id: z.string(), title: z.string(), table_id: z.string(), kind: z.enum(['line', 'scatter']),
     x_unit: z.string(), y_unit: z.string(), scope: z.string().optional(),
-    points: z.array(z.object({x: z.union([z.string(), z.number()]), y: decimal})),
+    points: z.array(z.object({x: z.union([z.string(), z.number()]), y: decimal,
+      cohort: z.enum(['old', 'new', 'other', 'unknown']).optional(), name: z.string().nullish(), build_year: z.number().nullish()})),
   })),
   selection: z.object({
     complete: z.boolean(), row_number: z.number().int().positive().nullish(),

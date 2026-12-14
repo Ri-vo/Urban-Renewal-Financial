@@ -316,7 +316,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
   const visibleCases = referenceCases.filter(deal => filterFor(deal) === proposalFilter &&
     [deal.display_name, deal.identity?.officialId, deal.identity?.selectedSiteId, deal.official_id_hint]
       .some(value => value?.normalize('NFKC').toLocaleLowerCase().includes(needle)));
-  const recentCases = [...referenceCases].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   const realHomeSites: AxSiteSelection[] = [
     ...management.projects.map(project => ({
       id: `mgmt-${project.id}`,
@@ -415,24 +414,6 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
               requestSwitch({ mode: 'assumed' });
             } },
           ].map(item => <article className="card peak-entry-card" key={item.image}><div className="peak-inset"><img src={`/design/peak-v03/${item.image}.svg`} alt="" /></div><div><h3>{item.title}</h3><p>{item.description}</p><Button kind="secondary" disabled={busy} onClick={item.action}>{item.label}</Button></div></article>)}
-        </div>
-      </section>}
-      {homeTab === 'start' && <section className="peak-recent" aria-labelledby="recent-heading">
-        <h2 id="recent-heading">최근 등록한 제안</h2>
-        <div className="cv-surface peak-proposal-table">
-          {recentCases.length ? <table>
-            <thead><tr><th scope="col">제안명</th><th scope="col">검토 상태</th><th scope="col">사업지 연결</th><th scope="col">분석 결과</th><th scope="col">등록일</th><th scope="col">다음 작업</th></tr></thead>
-            <tbody>{recentCases.map(deal => <tr key={deal.local_deal_id}>
-              <th scope="row">{deal.display_name}</th>
-              <td>{proposalFilters.find(([key]) => key === filterFor(deal))?.[1]}</td>
-              <td>{siteReference(deal.identity) ? '연결 완료' : '미연결'}</td>
-              <td>{analysisStatus(deal.local_deal_id)}</td>
-              <td>{/^\d{4}-\d{2}-\d{2}/.test(deal.created_at) ? deal.created_at.slice(0, 10) : '미기록'}</td>
-              <td><button className="peak-home-link" disabled={busy} type="button" aria-label={`검토하기 · ${deal.display_name}`} onClick={() => {
-                requestSwitch({ deal });
-              }}>검토하기 →</button></td>
-            </tr>)}</tbody>
-          </table> : <p className="cv-review-empty">{loaded.warning ? '저장된 제안을 확인할 수 없습니다.' : '최근 등록한 제안이 없습니다.'}</p>}
         </div>
       </section>}
       {homeTab === 'start' && <section className="peak-managed" aria-labelledby="managed-heading">

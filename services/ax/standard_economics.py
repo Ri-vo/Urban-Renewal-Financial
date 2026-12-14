@@ -46,9 +46,18 @@ class ReviewBaseline:
     def reference(self):
         return {key: self.provenance[key] for key in (
             'origin', 'session_binding', 'calculation_binding', 'calculation_sequence',
-            'registered_session_result', 'report_approval_eligible')}
+            'registered_session_result', 'report_approval_eligible', 'report_basis')
+                if key in self.provenance}
 
     def check_binding(self, store, envelope):
+        if self.provenance.get('report_basis') == 'expected_report':
+            ref = self.provenance['session_binding']
+            current = envelope['view']
+            if (ref['session_id'] != envelope['session_id']
+                    or ref['event_version'] != envelope['event_version']
+                    or ref['source_snapshot'] != current['snapshot_id']
+                    or ref['input_hash'] != digest(current['request'])):
+                raise SessionError('risk_baseline_changed', 409)
         if self.provenance['origin'] == 'detached_report' and self.view is not None:
             try:
                 validate_calculation_bound(self.view)
@@ -111,6 +120,76 @@ def review_baseline(store, envelope, report_binding):
             financing_terms=request['finance'].get('loan'),
             quantity_evidence=dict(status=request['plan'].get('evidence_status'),
                                    ids=request['plan'].get('evidence_ids'))))
+    return ReviewBaseline(selected, provenance, analysis)
+
+
+def expected_review_baseline(envelope, original, candidate):
+    """Reuse one server-calculated preliminary result as a report-only baseline."""
+    current = envelope['view']
+    request, quantity, finance = (candidate.get(k) for k in ('candidate_request', 'quantity', 'finance'))
+    if (not request or request == current['request'] or not quantity or not finance
+            or original.provenance.get('reason') not in (None, 'canonical_calculation_pending')
+            or finance.get('status') not in ('calculated', 'blocked_missing_inputs')
+            or (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price'
+            or ((current.get('source') or {}).get('project_review') or {}).get('identity_conflict')):
+        return original
+    previous = current['request']
+    plan = request['plan']
+    old = previous['plan']
+    if (plan.get('site_id') != old.get('site_id') or plan.get('reference_date') != old.get('reference_date')
+            or candidate.get('requested_conditions') or candidate.get('fixed')):
+        return original
+    # Filling missing data is not permission to replace an existing input.
+    for key in ('total_units', 'products', 'construction_basis_area_m2'):
+        if old.get(key) is not None and old[key] != plan.get(key):
+            return original
+    for group in ('areas', 'allocations'):
+        if any(value is not None and value != (plan.get(group) or {}).get(key)
+               for key, value in (old.get(group) or {}).items()):
+            return original
+    for key in ('construction_rate_krw_m2',):
+        if previous['scenario'].get(key) is not None and previous['scenario'][key] != request['scenario'].get(key):
+            return original
+    if previous.get('p33_construction_total') is not None and previous['p33_construction_total'] != request.get('p33_construction_total'):
+        return original
+    old_prices = previous['scenario'].get('price_rows') or []
+    new_prices = {row['row_id']: row for row in request['scenario'].get('price_rows') or []}
+    if any(any(value is not None and value != new_prices.get(row['row_id'], {}).get(key)
+               for key, value in row.items()) for row in old_prices):
+        return original
+    try:
+        if finance.get('binding') != binding(request) or finance.get('input_snapshot') != request:
+            return original
+        # The detached view stays bound to the original session, never registered.
+        selected = dict(current, request=request, quantity_result=quantity, result=finance,
+                        request_sequence=current['request_sequence'] + 1,
+                        calculation_state='current', calculation_error=None)
+        from services.x1_consumer.finance_safety import derive_calculation_status, finance_safety
+        from services.x1_consumer.claims import claim_boundary
+        selected['calculation_status'] = derive_calculation_status(selected)
+        selected['finance_safety'] = finance_safety(selected)
+        selected['claim_boundary'] = claim_boundary(selected)
+        if not valid_view(selected):
+            return original
+        validate_calculation_bound(selected)
+    except (SessionError, InventoryUnavailable, ValueError, KeyError, TypeError, AttributeError):
+        return original
+    analysis, analysis_reason = None, None
+    try:
+        validate_analysis_view(selected)
+        analysis = analysis_inputs(selected)
+    except (ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+        analysis_reason = str(error) if isinstance(error, ValueError) else 'risk_baseline_not_calculable'
+    provenance = dict(original.provenance, origin='detached_report', report_basis='expected_report',
+        reason=None, registered_session_result=False, report_approval_eligible=False, session_updated=False,
+        calculation_sequence=selected['request_sequence'], calculation_binding=finance['binding'],
+        finance_status=finance['status'], analysis_eligible=analysis is not None,
+        analysis_reason=analysis_reason, assumptions=dict(original.provenance.get('assumptions', {}),
+            expected=candidate.get('assumptions', {}), base_evidence=request['budget']['base_evidence'],
+            direct_construction=request.get('p33_construction_total'),
+            construction_benchmark=request.get('construction_benchmark'),
+            sale_price_benchmarks=request.get('sale_price_benchmarks'),
+            quantity_evidence=dict(status=plan.get('evidence_status'), ids=plan.get('evidence_ids'))))
     return ReviewBaseline(selected, provenance, analysis)
 
 

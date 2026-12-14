@@ -57,6 +57,27 @@ const taskPayload = z.looseObject({
     project_name: z.string().nullish(), reference_date: z.string().nullish(), note: z.string(),
   }).optional(),
 });
+const interpretationItemSchema = z.object({
+  text: z.string(),
+  evidence_refs: z.array(z.string()),
+});
+export const axInterpretationSchema = z.object({
+  conclusion: interpretationItemSchema,
+  insights: z.array(interpretationItemSchema),
+  risks: z.array(interpretationItemSchema),
+  follow_up: z.array(interpretationItemSchema),
+  evidence_map: z.record(z.string(), z.object({
+    section_id: z.string().nullish(),
+    table_id: z.string().nullish(),
+    label: z.string().optional(),
+  })).optional(),
+  scope: z.enum(['integrated_review', 'standalone_task', 'cross_project_comparison']),
+  operation_id: z.string().nullish(),
+  snapshot_hash: hash.nullish(),
+  stale: z.boolean().optional(),
+  stale_sections: z.array(z.string()).optional(),
+});
+export type AxInterpretation = z.infer<typeof axInterpretationSchema>;
 export const axExecutionSchema = z.object({
   schema_version: z.literal('ax-composite-1'), operation_id: z.string(), context_ref: token.nullable(),
   status: z.enum(['supported', 'partial', 'blocked']), binding: axBinding,
@@ -72,12 +93,14 @@ export const axExecutionSchema = z.object({
     }),
     section_updates: sectionUpdates.optional(),
   }).nullable(),
+  interpretation: axInterpretationSchema.nullish(),
 });
 export const axGlobalExecutionSchema = z.object({
   operation_id: z.string(), path: z.enum(['discover', 'compare_projects', 'reassess']),
   status: z.enum(['supported', 'partial', 'blocked', 'unsupported']), reason: z.string().nullish(),
   tables: z.array(tableSchema),
   project_binding: z.object({ project_id: token }).optional(),
+  interpretation: axInterpretationSchema.nullish(),
 });
 export type AxGlobalQuery = { message: string } | { intent:
   | { path: 'compare_projects'; projects: { catalog_id: string }[] }

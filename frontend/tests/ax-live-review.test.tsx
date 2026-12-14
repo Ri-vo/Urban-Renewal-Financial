@@ -351,3 +351,53 @@ test('primary report columns and comparison groups preserve returned scope and d
   assert.match(economics, /자료 부족/);
   assert.match(economics, /시공사 이익 아님/);
 });
+
+test('interpretation renders in integrated summary, respects stale state, and preserves deterministic fallback', () => {
+  const report = reportSchema.parse({
+    title: '테스트', charts: [], sections: [
+      { id: 'economics', title: '경제조건', table_ids: ['current_economics'] },
+      { id: 'summary', title: '검토 요약', table_ids: ['review_highlights'] },
+    ], tables: [
+      { id: 'current_economics', title: '기준안 경제성', rows: [{ metric: 'revenue', value: '500000000000', unit: 'KRW', status: 'supported' }] },
+      { id: 'review_highlights', title: '핵심 요약', rows: [{ field: 'revenue', display_label: '일반분양 수입', value: '500000000000', unit: 'KRW', status: 'supported' }] },
+    ],
+  });
+  const interp = {
+    conclusion: { text: '기준안 일반분양 수입이 확보되었으나 추가 확인이 필요합니다.', evidence_refs: ['E01'] },
+    insights: [{ text: '공사비 변동 민감도가 핵심 변수입니다.', evidence_refs: ['E01'] }],
+    risks: [{ text: '토지비·간접비는 제외된 부분 사업성입니다.', evidence_refs: ['E01'] }],
+    follow_up: [{ text: '도급계약 원문을 대조하세요.', evidence_refs: ['E01'] }],
+    evidence_map: { E01: { section_id: 'economics', table_id: 'current_economics', label: '일반분양 수입' } },
+    scope: 'integrated_review' as const,
+    operation_id: 'op-1',
+    snapshot_hash: 'a'.repeat(64),
+    stale: false,
+    stale_sections: [],
+  };
+
+  // Valid AI interpretation renders conclusion, insights, risks, follow_up, and evidence section link
+  const withAi = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    interpretation={interp} onFocusSection={() => undefined}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.match(withAi, /기준안 일반분양 수입이 확보되었으나/);
+  assert.match(withAi, /공사비 변동 민감도가 핵심 변수입니다/);
+  assert.match(withAi, /토지비·간접비는 제외된 부분 사업성입니다/);
+  assert.match(withAi, /도급계약 원문을 대조하세요/);
+  assert.match(withAi, /근거 섹션/);
+  assert.match(withAi, /정량 요약 및 우선 확인 근거/);
+
+  // Stale interpretation shows deterministic 재확인 필요 notice
+  const staleAi = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    interpretation={{ ...interp, stale: true, stale_sections: ['economics'] }}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.match(staleAi, /재확인 필요/);
+
+  // Missing interpretation falls back cleanly to deterministic summary without AI text
+  const fallback = renderToStaticMarkup(<IntegratedReportSection
+    report={report} section={report.sections[1]} stale={() => false}
+    renderTable={table => <span>{table.id}</span>} />);
+  assert.doesNotMatch(fallback, /기준안 일반분양 수입이 확보되었으나/);
+  assert.match(fallback, /주요 검토 결과|현재 확인된 검토 수치/);
+});

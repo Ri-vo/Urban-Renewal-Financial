@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CashFlowChart } from '../finance/CashFlowChart';
+import type { AxInterpretation } from './live-contract';
 import type { AxArtifactId, AxWorkspaceMode, AxWorkspaceSnapshot } from './types';
 
 interface Props {
@@ -294,12 +295,53 @@ export function ComparisonTable({ rows, alternativeLabel = '대안' }: {
   </table></div>;
 }
 
-export function ReviewSummary({ findings, checks }: { findings: string[]; checks: string[] }) {
-  return <div className="ax-summary-cols">
-    {([['주요 검토 결과', findings], ['후속 확인 필요', checks]] as const).map(([label, items]) => items.length > 0 &&
-      <div key={label}><h4>{label}</h4><ul className="ax-bullet-list">
-        {items.map((item, index) => <li key={index}>{item}</li>)}
-      </ul></div>)}
+const SECTION_LABELS: Record<string, string> = {
+  profile: '사업지 개요', market: '분양시장', contracts: '도급·공사비',
+  development: '개발 조건', financing: '거시·PF', economics: '경제성', risk: '리스크', summary: '검토 요약',
+};
+
+export function ReviewSummary({ findings, checks, interpretation, onNavigateSection }: {
+  findings: string[]; checks: string[];
+  interpretation?: AxInterpretation; onNavigateSection?: (sectionId: string) => void;
+}) {
+  if (!interpretation) {
+    return <div className="ax-summary-cols">
+      {([['주요 검토 결과', findings], ['후속 확인 필요', checks]] as const).map(([label, items]) => items.length > 0 &&
+        <div key={label}><h4>{label}</h4><ul className="ax-bullet-list">
+          {items.map((item, index) => <li key={index}>{item}</li>)}
+        </ul></div>)}
+    </div>;
+  }
+  const refSections = onNavigateSection ? Array.from(new Set(
+    Object.values(interpretation.evidence_map ?? {}).map(item => item.section_id).filter((id): id is string => !!id && id !== 'summary')
+  )) : [];
+  const groups = [
+    ['주요 시사점', interpretation.insights],
+    ['주요 리스크·한계', interpretation.risks],
+    ['우선 확인', interpretation.follow_up],
+  ] as const;
+  return <div className="ax-interpretation-summary">
+    <p>{interpretation.conclusion.text}</p>
+    <div className="ax-summary-cols">
+      {groups.map(([label, items]) => items.length > 0 && <div key={label}>
+        <h4>{label}</h4>
+        <ul className="ax-bullet-list">{items.map((item, index) => <li key={index}>{item.text}</li>)}</ul>
+      </div>)}
+    </div>
+    {refSections.length > 0 && <div className="ax-scope-badges">
+      <span className="cv-small">근거 섹션</span>
+      {refSections.map(sec => <button key={sec} type="button" className="peak-button ax-chip-btn"
+        onClick={() => onNavigateSection?.(sec)}>{SECTION_LABELS[sec] ?? sec}</button>)}
+    </div>}
+    {(findings.length > 0 || checks.length > 0) && <details>
+      <summary>정량 요약 및 우선 확인 근거</summary>
+      <div className="ax-summary-cols">
+        {([['주요 검토 결과', findings], ['후속 확인 필요', checks]] as const).map(([label, items]) => items.length > 0 &&
+          <div key={label}><h4>{label}</h4><ul className="ax-bullet-list">
+            {items.map((item, index) => <li key={index}>{item}</li>)}
+          </ul></div>)}
+      </div>
+    </details>}
   </div>;
 }
 

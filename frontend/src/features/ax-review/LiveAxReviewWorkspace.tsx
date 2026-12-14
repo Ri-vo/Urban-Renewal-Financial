@@ -4,7 +4,7 @@ import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
 import { cellUnits, displayNumber, numeric } from './report-presentation';
-import { ArtifactBlock } from './AxWorkspacePane';
+import { ArtifactBlock, ReviewSummary } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
 import { AxReportChart, chartValue, chartScope, unitLabel } from './AxReportChart';
@@ -177,6 +177,9 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const baseline = balancePeriodsSchema.safeParse(review?.snapshot.sections.economics?.periods);
   const candidate = balancePeriodsSchema.safeParse(review?.snapshot.sections.candidate_economics?.periods);
   const integrated = !selected && !!report && report.sections.length === 8 && !report.selection;
+  const integratedInterpretation = !state?.stale && execution?.interpretation?.scope === 'integrated_review'
+    && execution.interpretation.snapshot_hash === review?.snapshot.snapshot_hash
+    ? execution.interpretation : undefined;
   const sectionStale = (section: string) => !!(state?.stale || updates?.[section]?.stale);
   const hasWorkspace = !!report || !!standalone.length;
   useEffect(() => {
@@ -209,6 +212,13 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     for (const section of report.sections) {
       lines.push('', section.title);
       if (state?.stale || updates?.[section.id]?.stale) lines.push('이전 결과 · 재확인 필요');
+      if (section.id === 'summary' && integratedInterpretation) {
+        lines.push(integratedInterpretation.conclusion.text);
+        for (const [label, items] of [['주요 시사점', integratedInterpretation.insights],
+          ['주요 리스크·한계', integratedInterpretation.risks], ['우선 확인', integratedInterpretation.follow_up]] as const) {
+          if (items.length) lines.push(label, ...items.map(item => '- ' + item.text));
+        }
+      }
       for (const chart of report.charts.filter(item => section.table_ids.includes(item.table_id))) {
         lines.push(chart.title, [chartScope(chart), unitLabel(chart.x_unit), unitLabel(chart.y_unit)].filter(Boolean).join(' · '));
         for (const point of chart.points) lines.push([point.x, chartValue(point.y)].join('\t'));
@@ -297,24 +307,31 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
         {copyStatus && <span role="status" className="cv-small">{copyStatus}</span>}
         <div className="ax-ws-scroll" ref={scroll}><div className="ax-ws-stream">
           {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
-          {report?.sections.map(section => <ArtifactBlock key={section.id} id={section.id} title={integrated && section.id === 'summary' ? '검토 요약 및 후속 확인' : section.title}
-            badge={state.stale || updates?.[section.id]?.stale ? '이전 결과 · 재확인 필요' : undefined}
-            badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
-            onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
-            {integrated ? <IntegratedReportSection report={report} section={section} stale={sectionStale}
-              renderTable={(table, compact) => <ReportTable table={table} compact={compact} />}>
-              {sectionCharts(section)}
-            </IntegratedReportSection> : <>
-              {report.tables.filter(table => section.table_ids.includes(table.id)).map(table => <ReportTable table={table} key={table.id} />)}
-              {sectionCharts(section)}
-            </>}
-          </ArtifactBlock>)}
+          {report?.sections.map(section => {
+            const isSummary = integrated && section.id === 'summary';
+            const isStale = state.stale || updates?.[section.id]?.stale || (isSummary && !!integratedInterpretation?.stale);
+            return <ArtifactBlock key={section.id} id={section.id} title={isSummary ? '검토 요약 및 후속 확인' : section.title}
+              badge={isStale ? '이전 결과 · 재확인 필요' : (isSummary && integratedInterpretation ? 'AI' : undefined)}
+              badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
+              onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
+              {integrated ? <IntegratedReportSection report={report} section={section} stale={sectionStale}
+                interpretation={isSummary ? integratedInterpretation : undefined} onFocusSection={focus}
+                renderTable={(table, compact) => <ReportTable table={table} compact={compact} />}>
+                {sectionCharts(section)}
+              </IntegratedReportSection> : <>
+                {report.tables.filter(table => section.table_ids.includes(table.id)).map(table => <ReportTable table={table} key={table.id} />)}
+                {sectionCharts(section)}
+              </>}
+            </ArtifactBlock>;
+          })}
           {standalone.filter(item => !selected || !item.prior).map(item => {
             const task = execution?.results.find(result => item.id === execution.operation_id + '-' + result.query_id);
+            const activeInterp = !state.stale && !item.prior ? item.interpretation : undefined;
             return <ArtifactBlock key={item.id} id={item.id} title={item.query}
-              badge={state.stale || item.prior ? '이전 검토 결과' : undefined}
+              badge={state.stale || item.prior ? '이전 검토 결과' : activeInterp?.stale ? '이전 결과 · 재확인 필요' : activeInterp ? 'AI' : undefined}
               highlighted={highlight === item.id} collapsed={!!collapsed[item.id]}
               onToggle={() => setCollapsed(previous => ({ ...previous, [item.id]: !previous[item.id] }))}>
+              {activeInterp && <ReviewSummary findings={[]} checks={[]} interpretation={activeInterp} onNavigateSection={focus} />}
               {item.document ? <WorkingDocument document={item.document} tables={item.tables} /> : item.tables.map(table => <div key={table.id}>
                 {table.id === 'discovery_candidates' ? <DiscoveryTable table={table} busy={state.busy}
                   onCompare={ids => void executeGlobalAxTurn(id, '선택한 사업지 비교', {

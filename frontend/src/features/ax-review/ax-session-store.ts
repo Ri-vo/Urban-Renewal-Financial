@@ -2,7 +2,7 @@ import { ApiError, createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { createDemoReviewState } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
-import type { AxExecution, AxGlobalQuery, AxQuery, AxTable, AxTask } from './live-contract';
+import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxTable, AxTask } from './live-contract';
 import { reviewSummary } from './report-presentation';
 import { openAxSession, type AxSessionTarget } from './live-session';
 import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
@@ -17,7 +17,7 @@ export interface LiveAxReview extends AxReviewState {
   session?: Session;
   execution?: AxExecution;
   alternative?: Session;
-  standalone?: { id: string; query: string; tables: AxTable[]; prior: boolean; document?: NonNullable<AxTask['result']>['document'] }[];
+  standalone?: { id: string; query: string; tables: AxTable[]; prior: boolean; document?: NonNullable<AxTask['result']>['document']; interpretation?: AxInterpretation }[];
   approvalOperation?: { key: string; id: string };
   busy: boolean;
   problem?: string;
@@ -110,11 +110,13 @@ export async function executeGlobalAxTurn(id: string, message: string, query: Ax
   publish(next);
   try {
     const result = await api.executeAxGlobal(query);
+    const interp = result.interpretation ?? undefined;
     const standalone = [...(state.standalone ?? []), {
       id: result.operation_id, query: message, tables: result.tables, prior: false,
+      ...(interp ? { interpretation: interp } : {}),
     }].slice(-12);
     const response: AxConversationTurn = {
-      ...turn('peak', statusLabels[result.status]),
+      ...turn('peak', interp ? interp.conclusion.text : statusLabels[result.status]),
       ...(result.reason ? { boundaryNote: `처리 제한 사유: ${result.reason}` } : {}),
     };
     publish({ ...next, busy: false, standalone, turns: [...turns, response] });
@@ -162,26 +164,31 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     }
     const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
       task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
+    const interp = execution.interpretation ?? undefined;
+    const hasStale = !!interp?.stale || Object.values(execution.review?.section_updates ?? {}).some(section => section.stale);
     const integratedTask = newTasks.some(task => task.path === 'review' && !task.presentation_only &&
       (task.status === 'supported' || task.status === 'partial'));
-    const summary = integratedTask && execution.review && !Object.values(execution.review.section_updates ?? {})
-      .some(section => section.stale) ? reviewSummary(execution.review.report) : undefined;
+    const summary = integratedTask && execution.review && !hasStale ? reviewSummary(execution.review.report) : undefined;
     const highlights = summary?.findings.slice(0, 2);
     const followUp = summary?.checks[0];
+    const turnText = interp ? interp.conclusion.text : [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ');
+    const boundaryNote = interp?.stale ? '이전 결과가 포함되어 있습니다 · 재확인 필요' : (!interp && followUp ? '우선 확인 · ' + followUp : undefined);
     const response: AxConversationTurn = {
-      ...turn('peak', [statusLabels[execution.status], ...(highlights ?? [])].filter(Boolean).join(' · ')),
-      ...(followUp ? { boundaryNote: '우선 확인 · ' + followUp } : {}),
+      ...turn('peak', turnText),
+      ...(boundaryNote ? { boundaryNote } : {}),
       progress: newTasks.map(task => ({ label: task.query,
         status: task.status === 'supported' || task.status === 'partial' ? 'done' : 'blocked',
         note: task.clarification ?? statusLabels[task.status] ?? '결과 확인 필요' })),
     };
     const currentTables = execution.results.filter(task => task.tables.length > 0);
+    const standaloneInterp = interp?.scope === 'standalone_task' ? interp : undefined;
     const standalone = [
       ...(recover || (execution.review && !state.execution?.review) ? [] : (state.standalone ?? []))
         .filter(item => !currentTables.some(task => task.query === item.query))
         .map(item => ({ ...item, prior: true })),
-      ...currentTables.map(task => ({ id: `${execution.operation_id}-${task.query_id}`,
-        query: task.query, tables: task.tables, prior: false, document: task.result?.document })),
+      ...currentTables.map((task, idx) => ({ id: `${execution.operation_id}-${task.query_id}`,
+        query: task.query, tables: task.tables, prior: false, document: task.result?.document,
+        ...(idx === 0 && standaloneInterp ? { interpretation: standaloneInterp } : {}) })),
     ].slice(-12);
     publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
       approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });

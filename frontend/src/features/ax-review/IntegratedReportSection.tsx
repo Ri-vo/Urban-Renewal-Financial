@@ -1,6 +1,6 @@
 import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid, ReviewSummary } from './AxWorkspacePane';
 import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns, reviewSummary } from './report-presentation';
-import type { AxReport, AxTable } from './live-contract';
+import type { AxInterpretation, AxReport, AxTable } from './live-contract';
 
 const primaryLimits: Record<string, number> = {
   market_age_area: 5, market_area_supply: 5, market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
@@ -10,10 +10,13 @@ const primaryLimits: Record<string, number> = {
 
 const evidenceColumns = /(?:^id$|_id$|_ids$|_ref$|version|revision|snapshot|binding|^status$|^state$|^reason$|^unit$|^source_check_row$)/;
 
-export function IntegratedReportSection({ report, section, renderTable, stale, children }: {
+export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, children }: {
   report: AxReport; section: AxReport['sections'][number];
   renderTable: (table: AxTable, compact?: boolean) => React.ReactNode;
-  stale: (id: string) => boolean; children?: React.ReactNode;
+  stale: (id: string) => boolean;
+  interpretation?: AxInterpretation;
+  onFocusSection?: (id: string) => void;
+  children?: React.ReactNode;
 }) {
   const table = (id: string) => report.tables.find(item => item.id === id);
   const rows = (id: string) => table(id)?.rows ?? [];
@@ -186,9 +189,10 @@ export function IntegratedReportSection({ report, section, renderTable, stale, c
       staleItem(indicator('첫 자금부족 시점', metric('first_shortfall_month'), true), 'economics'),
       staleItem(indicator('최대 자금부족 시점', metric('maximum_cash_deficit_month'), true), 'economics'),
     ]} />}
-    {section.id === 'summary' && <>{summaryStale && <p className="cv-small">요약에 이전 검토 결과가 포함될 수 있습니다 · 재확인 필요</p>}
-      {summary.findings.length > 0 || summary.checks.length > 0
-        ? <ReviewSummary findings={summary.findings} checks={summary.checks} />
+    {section.id === 'summary' && <>{(summaryStale || interpretation?.stale) && <p className="cv-small">요약에 이전 검토 결과가 포함될 수 있습니다 · 재확인 필요</p>}
+      {interpretation || summary.findings.length > 0 || summary.checks.length > 0
+        ? <ReviewSummary findings={summary.findings} checks={summary.checks}
+            interpretation={interpretation} onNavigateSection={onFocusSection} />
         : <p className="cv-small">현재 확인된 검토 수치와 우선 확인 항목이 없습니다.</p>}</>}
     {visible.filter(item => item.id !== 'bilateral_economics').map(item => <div key={item.id}>{renderTable({
       ...item, rows: primaryRows(item).slice(0, primaryLimits[item.id]),

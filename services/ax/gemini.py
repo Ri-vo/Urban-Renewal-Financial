@@ -164,7 +164,7 @@ def _platform_request(model):
     return endpoint, headers
 
 
-def generate_json(message, prompt, schema, *, max_output_tokens=1024):
+def generate_json(message, prompt, schema, *, max_output_tokens=1024, temperature=None):
     """Shared ADC/REST transport; callers own the role-specific output contract."""
     auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
     key = os.environ.get('GEMINI_API_KEY')
@@ -185,6 +185,8 @@ def generate_json(message, prompt, schema, *, max_output_tokens=1024):
         'responseJsonSchema': schema,
         'maxOutputTokens': max_output_tokens,
     }
+    if temperature is not None:
+        config['temperature'] = temperature
     if re.fullmatch(r'gemini-3[.][0-9]+-flash-lite(?:-preview(?:-[a-z0-9-]+)?)?', model):
         config['thinkingConfig'] = {'thinkingLevel': 'MINIMAL'}
     try:

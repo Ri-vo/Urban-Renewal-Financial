@@ -1132,7 +1132,8 @@ def task_tables(task):
                     columns=columns(sample_id='표본 ID', reasons='제외 사유'))
             return tables
         contract_items = contract_rows(purposes)
-        expected_total = (purposes.get('construction_cost') or {}).get('expected_total')
+        cost_product = purposes.get('construction_cost') or {}
+        expected_total = cost_product.get('expected_total')
         for row in contract_items:
             # Standalone comparison displays the numeric benchmark without
             # implying a pending approval; only the modeled total is expected.
@@ -1142,6 +1143,10 @@ def task_tables(task):
                            area_evidence=expected_total.get('area_evidence'))
             elif row['field'] == 'total_construction_cost_krw' and row['value'] is not None and row['status'] != 'direct_contract_evidence':
                 row.update(scope='expected_report', value_origin='assumed')
+                if row.get('area_basis') == 'total_gfa_m2':
+                    row['total_gfa_m2'] = (cost_product.get('inputs_used') or {}).get('total_gfa_m2')
+            if row['field'] == 'total_construction_cost_krw' and cost_product.get('expected_cost_proxy'):
+                row['expected_cost_proxy'] = cost_product['expected_cost_proxy']
         add('contract_benchmarks', '도급·공사기간 비교 근거', contract_items)
         cohort_rows = ((purposes.get('construction_cost') or {}).get('benchmark_cohort') or {}).get('observations') or []
         if cohort_rows:
@@ -1188,7 +1193,7 @@ def expected_financing_rate_table(expected):
                     status='available', scope='expected_report', value_origin='assumed',
                     rate_basis=rate_basis, rate_evidence=rate_evidence,
                     reference_date=source.get('observation_date') or source.get('reference_date')
-                    or source.get('as_of_date') or rate_evidence.get('reference_date'))
+                    or source.get('as_of_date') or source.get('as_of') or rate_evidence.get('reference_date'))
     return dict(id='expected_financing_rate', title='예상 금융비용 적용 금리',
                        rows=[display_row(rate_row)],
                        display_columns=[dict(key=key, label=label) for key, label in (

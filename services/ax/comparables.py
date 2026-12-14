@@ -12,6 +12,7 @@ from services.market_intelligence.repository import get_sites
 
 from services.market_intelligence.geographic import address_region, parse, query
 from services.review_ui.construction_benchmarks import recommend_for_session
+from domain.finance.construction_benchmarks import resolve_cost_assumption
 
 from .standard_comparisons import contract_history, market_comparison
 
@@ -193,7 +194,23 @@ def supply_references(region, as_of, target_units, *, expected_report=False):
                                      'Reviewed initial notices in the same district with reconciled model totals.'))
 
 
-def collect(view, purposes, *, standard=False, use_direct_cost=True, expected_report=False):
+def expected_construction_recommendation(view):
+    """Use the same report-only cost policy for standalone and integrated estimates."""
+    rec = recommend_for_session(view, use_direct_cost=False)
+    plan = view['request']['plan']
+    if rec['cost'].get('normalized_scope') == 'residential_improvement' and plan.get('total_units'):
+        rec['cost'] = resolve_cost_assumption(
+            province=None, project_type='redevelopment', households=plan['total_units'],
+            total_gfa_m2=rec['inputs_used']['total_gfa_m2'])
+        rec['expected_cost_proxy'] = dict(
+            status='assumed', basis='national_residential_construction_proxy',
+            original_scope='residential_improvement', sample_count=rec['cost'].get('sample_n'),
+            source_ref=rec['cost'].get('source_ref'))
+    return rec
+
+
+def collect(view, purposes, *, standard=False, use_direct_cost=True, expected_report=False,
+            expected_cost=False):
     """Return independent evidence sections without changing the review session."""
     result = {}
     project = (view.get('source') or {}).get('project_review') or {}
@@ -205,13 +222,16 @@ def collect(view, purposes, *, standard=False, use_direct_cost=True, expected_re
         basic = (project.get('basic_information') or {}).get('fields') or {}
         region = ' '.join(filter(None, (basic.get('시도'), basic.get('시군구')))) or None
     if {'construction_cost', 'construction_duration', 'development_scale'} & purposes:
-        recommendation = (recommend_for_session(view) if use_direct_cost else
+        recommendation = (expected_construction_recommendation(view) if expected_cost else
+                          recommend_for_session(view) if use_direct_cost else
                           recommend_for_session(view, use_direct_cost=False))
         for purpose, key in (('construction_cost', 'cost'), ('construction_duration', 'duration')):
             if purpose in purposes:
                 item = recommendation[key]
                 result[purpose] = dict(evidence=item, inputs_used=recommendation['inputs_used'],
                                        unconfirmed_contract_candidates=recommendation['unconfirmed_contract_candidates'])
+                if purpose == 'construction_cost' and recommendation.get('expected_cost_proxy'):
+                    result[purpose]['expected_cost_proxy'] = recommendation['expected_cost_proxy']
         if 'development_scale' in purposes:
             result['development_scale'] = scale_evidence(recommendation['inputs_used'],
                                                          view['request']['plan']['reference_date'],

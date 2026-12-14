@@ -56,6 +56,19 @@ export function reportPrimaryColumns(table: AxTable) {
   return [...selected, ...qualifications];
 }
 
+export function constructionAreaNote(row: ReportRow): string | undefined {
+  if (row.field !== 'total_construction_cost_krw' || row.value == null) return;
+  const area = displayNumber(row.total_gfa_m2, 'm2');
+  const detail = row.area_evidence as Record<string, unknown> | undefined;
+  const proxy = row.expected_cost_proxy as Record<string, unknown> | undefined;
+  const basis = detail?.basis === 'reference_median' ? '유사사업 세대당 연면적 중앙값' :
+    detail?.basis === 'standard_scenario' ? '표준 세대당 연면적 가정' :
+    detail?.basis === 'existing_plan_total_gfa' ? '개발계획 기준' : undefined;
+  return [area ? '총연면적 ' + area + ' 기준' : undefined, basis,
+    proxy?.basis === 'national_residential_construction_proxy' ? '전국 주거용 공사비 참고' : undefined]
+    .filter(Boolean).join(' · ') || undefined;
+}
+
 export function comparisonNumber(value: unknown, unit: unknown): string {
   if (value == null) return '미산정';
   if (unit === 'ratio' && typeof value === 'object') {

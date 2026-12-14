@@ -19,7 +19,8 @@ from services.data_adapter.service import digest
 from services.review_ui.construction_benchmarks import build_cost_adoption_request, recommend_for_session
 from services.x1_consumer.sessions import SessionError
 
-from .comparables import PURPOSES, collect, scale_evidence
+from .comparables import (PURPOSES, benchmark_cohort, collect, expected_construction_recommendation,
+                          reference, scale_evidence)
 from .cohort_reselection import select_for_view
 from .expected_finance import expected_finance
 from .expected_development import (
@@ -67,11 +68,14 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
     product = results.get('construction_cost') or {}
     cost = product.get('evidence') or {}
     source = view.get('source') or {}
+    missing_benchmark_total = (cost.get('classification') in ('supported_benchmark', 'reference_only')
+                               and cost.get('unit_rate_p50_krw_m2') is not None
+                               and cost.get('area_basis') == 'total_gfa_m2')
+    proxy_needed = (cost.get('classification') == 'insufficient_data'
+                    and cost.get('normalized_scope') == 'residential_improvement')
     if (not (source.get('project_review') or {}).get('identity_conflict')
-            and cost.get('classification') in ('supported_benchmark', 'reference_only')
             and cost.get('total_construction_cost_krw') is None
-            and cost.get('unit_rate_p50_krw_m2') is not None
-            and cost.get('area_basis') == 'total_gfa_m2'):
+            and (missing_benchmark_total or proxy_needed)):
         try:
             request = initialize_development_plan(source, deepcopy(view['request']))
             if view['request']['plan'].get('total_units') is not None:
@@ -106,14 +110,30 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
                 # Recollect the cost and its cohort together on the same detached plan.
                 try:
                     enriched = collect(dict(view, request=request), {'construction_cost'},
-                                       standard=True, expected_report=True)['construction_cost']
+                                       standard=True, expected_report=True,
+                                       expected_cost=True)['construction_cost']
                 except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
-                    estimated = resolve_cost_assumption(**dict(product['inputs_used'], total_gfa_m2=str(gfa)))
-                    enriched = dict(product, evidence=estimated) if estimated.get('source_ref') == cost.get('source_ref') else product
-                if enriched['evidence'].get('total_construction_cost_krw') is not None:
+                    # Keep a same-source fallback, but bind its target area and cohort together.
+                    fallback_inputs = dict(product['inputs_used'], total_gfa_m2=str(gfa))
+                    estimated = resolve_cost_assumption(**fallback_inputs)
+                    if (estimated.get('source_ref') != cost.get('source_ref')
+                            or estimated.get('total_construction_cost_krw') is None):
+                        return comparison_result(envelope, operation_id, results)
+                    try:
+                        cohort = benchmark_cohort(estimated, fallback_inputs, plan['reference_date'], reference())
+                    except (InventoryUnavailable, ValueError, TypeError, KeyError, OSError):
+                        # The original static population is still valid for the same source.
+                        # Only its target-specific nearest-case selection is no longer valid.
+                        cohort = dict(product.get('benchmark_cohort') or {},
+                                      target_total_gfa_m2=None, closest=[], closest_status='unavailable',
+                                      closest_reason='target_cohort_refresh_failed')
+                    enriched = dict(product, evidence=estimated, inputs_used=fallback_inputs,
+                                    benchmark_cohort=cohort)
+                if (enriched['evidence'].get('classification') in ('supported_benchmark', 'reference_only')
+                        and enriched['evidence'].get('total_construction_cost_krw') is not None):
                     enriched['expected_total'] = dict(
                         status='assumed', total_gfa_m2=str(gfa),
-                        area_evidence=assumptions.get('total_gfa') or assumptions)
+                        area_evidence=assumptions.get('total_gfa') or dict(basis='existing_plan_total_gfa'))
                     results['construction_cost'] = enriched
         except (InventoryUnavailable, SessionError, ValueError, TypeError, KeyError, OSError):
             # A failed optional estimate must not erase the observed benchmark.
@@ -862,19 +882,9 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         no_cost = (request['scenario'].get('construction_rate_krw_m2') is None
                    and not request.get('p33_construction_total'))
         if (replace_auto or no_cost) and c1_engine.calculate(request['plan'])['values']['total_gfa_m2']:
-            rec = recommend_for_session(dict(view, request=request), use_direct_cost=False)
-            # A residential improvement project can obtain a detached direct
-            # construction scenario from the nationwide residential proxy.
-            # Keep the project classification and the unsupported actual cost.
-            if (rec['cost'].get('normalized_scope') == 'residential_improvement'
-                    and request['plan'].get('total_units')):
-                rec['cost'] = resolve_cost_assumption(
-                    province=None, project_type='redevelopment', households=request['plan']['total_units'],
-                    total_gfa_m2=rec['inputs_used']['total_gfa_m2'])
-                assumptions['construction_cost_proxy'] = dict(
-                    status='assumed', basis='national_residential_construction_proxy',
-                    original_scope='residential_improvement', sample_count=rec['cost'].get('sample_n'),
-                    source_ref=rec['cost'].get('source_ref'))
+            rec = expected_construction_recommendation(dict(view, request=request))
+            if rec.get('expected_cost_proxy'):
+                assumptions['construction_cost_proxy'] = rec['expected_cost_proxy']
             if rec['cost'].get('unit_rate_p50_krw_m2') is not None:
                 if replace_auto:
                     assumptions['construction_cost_reference_replaced'] = dict(

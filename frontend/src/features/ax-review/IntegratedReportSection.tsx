@@ -23,9 +23,17 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const table = (id: string) => report.tables.find(item => item.id === id);
   const rows = (id: string) => table(id)?.rows ?? [];
   const field = (id: string, key: string) => rows(id).find(row => row.field === key);
-  const current = (key: string) => rows('development_conditions').find(row =>
-    (row.scope === 'current_session' || row.scope === 'expected_report') && row.field === key);
-  const expected = rows('development_conditions').some(row => row.scope === 'expected_report');
+  const current = (key: string) => {
+    const items = rows('development_conditions');
+    const calculated = items.find(row =>
+      (row.scope === 'current_session' || row.scope === 'expected_report') && row.field === key);
+    const reference = key === 'mathematical_far_percent' ? 'expected_far_percent' :
+      key === 'bcr_percent' ? 'expected_bcr_percent' : undefined;
+    return calculated?.value != null || !reference ? calculated :
+      items.find(row => row.scope === 'expected_report' && row.field === reference) ?? calculated;
+  };
+  const expected = rows('development_conditions').some(row =>
+    row.scope === 'expected_report' && !['expected_far_percent', 'expected_bcr_percent'].includes(String(row.field)));
   const metric = (key: string) => rows('current_economics').find(row => row.metric === key);
   const contractIndicator = (label: string, key: string) => {
     const row = field('contract_benchmark', key);

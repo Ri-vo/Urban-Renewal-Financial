@@ -1158,3 +1158,16 @@
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+/* Keep the loading label and composer stationary while the dots cycle. */
+.peak-app .ax-review-loading-dots { display: inline-flex; }
+.peak-app .ax-review-loading-dots > span { animation: ax-review-dot 1.2s infinite; }
+.peak-app .ax-review-loading-dots > span:nth-child(2) { animation-delay: 0.2s; }
+.peak-app .ax-review-loading-dots > span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ax-review-dot {
+  0%, 75%, 100% { opacity: 0.15; }
+  25%, 50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peak-app .ax-review-loading-dots > span { animation: none; opacity: 1; }
+}

@@ -437,3 +437,66 @@ test('unchanged integrated review preset uses the structured executor; edits and
     axFetch = originalFetch;
   }
 });
+
+test('blocked tasks do not overwrite prior standalone results and internal diagnostic tokens are sanitized', async () => {
+  const { humanToken, indicator } = await import('../src/features/ax-review/report-presentation');
+  assert.equal(humanToken('urf-r3-consolidated-lookup-rules-v1:cost:seoul:new_2024_2026'), '도급 벤치마크 기준');
+  assert.equal(humanToken('ax_default_scenario'), '기본 민감도 시나리오');
+  assert.equal(humanToken('bounded_exhaustive_grid'), '제한 범위 격자 탐색');
+  assert.equal(humanToken('missing_baseline_inputs'), '기준 사업수지 입력 부족');
+  assert.equal(humanToken('risk_baseline_not_calculable'), '기준 사업수지 산정 불가');
+  const item = indicator('대표 공사비 단가', {
+    value: '2667401', unit: 'KRW/m2', status: 'reference_only',
+    source_ref: 'urf-r3-consolidated-lookup-rules-v1:cost:seoul:new_2024_2026',
+  }, true);
+  assert.doesNotMatch(item.note, /urf-r3-/);
+  assert.match(item.note, /도급 벤치마크 기준/);
+
+  let call = 0;
+  try {
+    axFetch = async (path, options) => {
+      if (String(path).endsWith('/execute')) {
+        const request = JSON.parse(String(options?.body));
+        call += 1;
+        if (call === 1) {
+          return Response.json({
+            ...result(request.operation_id),
+            status: 'supported',
+            results: [{
+              query_id: 'q1', query: '유사 도급 사례 비교', path: 'comparables', status: 'supported',
+              tables: [{ id: 'contract_benchmarks', title: '도급·공사기간 비교 근거', rows: [{ label: '대표 공사비 단가', value: '2667401', unit: 'KRW/m2', status: 'supported_benchmark' }] }],
+            }],
+          });
+        }
+        return Response.json({
+          ...result(request.operation_id),
+          status: 'blocked',
+          results: [{
+            query_id: 'q2', query: '개발·경제조건 검토', path: 'diagnose', status: 'blocked',
+            reason: 'risk_baseline_not_calculable',
+            tables: [{ id: 'economic_search_summary', title: '탐색 요약', rows: [{ label: '탐색 방식', value: 'bounded_exhaustive_grid' }] }],
+          }],
+        });
+      }
+      return Response.json(session);
+    };
+    const store = await import('../src/features/ax-review/ax-session-store');
+    const id = store.startAxReview({ id: 'preserve-test', name: '후암1', subtitle: '', isDemo: false },
+      '유사 도급 사례 비교', 'preserve-test', async () => ({
+        siteId: session.view.mapping.site_id, snapshot: session.view.snapshot_id, existing: session,
+      }));
+    await store.executeAxTurn(id, '유사 도급 사례 비교');
+    assert.equal(store.liveAxReview(id)?.standalone?.length, 1);
+    assert.equal(store.liveAxReview(id)?.standalone?.[0].tables[0].id, 'contract_benchmarks');
+
+    await store.executeAxTurn(id, '개발·경제조건 검토');
+    // Blocked task table must NOT appear in standalone, and prior valid standalone must remain intact.
+    assert.equal(store.liveAxReview(id)?.standalone?.length, 1);
+    assert.equal(store.liveAxReview(id)?.standalone?.[0].tables[0].id, 'contract_benchmarks');
+    assert.equal(store.liveAxReview(id)?.standalone?.[0].prior, false);
+    const lastTurn = store.liveAxReview(id)?.turns.at(-1);
+    assert.match(lastTurn?.boundaryNote ?? '', /기준 사업수지 산정 불가/);
+  } finally {
+    axFetch = originalFetch;
+  }
+});

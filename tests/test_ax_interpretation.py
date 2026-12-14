@@ -218,7 +218,7 @@ def test_composite_calls_gemini_at_most_once_and_falls_back_on_failure(monkeypat
 
     calls = []
 
-    def fake_generate(msg, prompt, schema, *, max_output_tokens=1024, temperature=None):
+    def fake_generate(msg, prompt, schema, *, max_output_tokens=1024, temperature=None, deadline=None):
         calls.append((max_output_tokens, temperature))
         data = json.loads(msg)
         first_ref = data['results'][0]['evidence_id']
@@ -263,7 +263,7 @@ def test_global_compare_projects_eligible_while_discover_excluded(monkeypatch):
     s = store.create('sindang')
     calls = []
 
-    def fake_generate(msg, prompt, schema, *, max_output_tokens=1024, temperature=None):
+    def fake_generate(msg, prompt, schema, *, max_output_tokens=1024, temperature=None, deadline=None):
         calls.append(1)
         data = json.loads(msg)
         eid = data['global_result']['tables'][0]['rows'][0]['evidence_id']
@@ -357,3 +357,15 @@ def test_row_stale_withholds_report_highlights():
     payload, _, stale = ax_interp.build_compact_context('검토', review={'report': report})
     assert stale == ['risk']
     assert '123456789' not in json.dumps(payload)
+
+
+def test_interpretation_transport_uses_remaining_budget(monkeypatch):
+    from services.ax import gemini
+    monkeypatch.setattr(gemini, 'monotonic', lambda: 100.0)
+    timeout = gemini._remaining_timeout(108.0, 3, 15)
+    assert timeout.total == 8.0
+    assert timeout.connect_timeout == 3
+    assert timeout.read_timeout == 8.0
+    import pytest
+    with pytest.raises(SessionError):
+        gemini._remaining_timeout(100.0, 3, 15)

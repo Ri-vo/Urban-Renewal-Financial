@@ -2,8 +2,10 @@
 import json
 import os
 import re
+from time import monotonic
 
 import requests
+from urllib3.util import Timeout
 
 from services.x1_consumer.sessions import SessionError
 from .cohort_reselection import FILTER_SCHEMA
@@ -138,7 +140,14 @@ SCHEMA['properties'].update({
 })
 
 
-def _platform_request(model):
+def _remaining_timeout(deadline, connect, read):
+    remaining = deadline - monotonic()
+    if remaining <= 0:
+        raise SessionError('ax_gemini_budget_exhausted', 502)
+    return Timeout(total=remaining, connect=min(connect, remaining), read=min(read, remaining))
+
+
+def _platform_request(model, *, deadline=None):
     project = os.environ.get('GOOGLE_CLOUD_PROJECT', '')
     location = os.environ.get('GOOGLE_CLOUD_LOCATION', 'global')
     if not re.fullmatch(r'[a-z0-9-]+', project) or not re.fullmatch(r'[a-z0-9-]+', location):
@@ -157,14 +166,14 @@ def _platform_request(model):
         with requests.Session() as session:
             transport = Request(session)
             credentials.before_request(
-                lambda **kwargs: transport(**{**kwargs, "timeout": 10}), 'POST', endpoint, headers,
+                lambda **kwargs: transport(**{**kwargs, "timeout": 10 if deadline is None else _remaining_timeout(deadline, 3, 10)}), 'POST', endpoint, headers,
             )
     except (GoogleAuthError, requests.RequestException):
         raise SessionError('ax_gemini_failed', 502) from None
     return endpoint, headers
 
 
-def generate_json(message, prompt, schema, *, max_output_tokens=1024, temperature=None):
+def generate_json(message, prompt, schema, *, max_output_tokens=1024, temperature=None, deadline=None):
     """Shared ADC/REST transport; callers own the role-specific output contract."""
     auth_mode = os.environ.get('AX_GEMINI_AUTH_MODE', 'adc')
     key = os.environ.get('GEMINI_API_KEY')
@@ -174,7 +183,8 @@ def generate_json(message, prompt, schema, *, max_output_tokens=1024, temperatur
     if key and key in message:
         raise SessionError('ax_invalid_message')
     if auth_mode == 'adc':
-        endpoint, headers = _platform_request(model)
+        endpoint, headers = (_platform_request(model) if deadline is None
+                             else _platform_request(model, deadline=deadline))
     elif auth_mode == 'api_key' and key:
         endpoint = f'https://generativelanguage.googleapis.com/v1beta/models/{model}'
         headers = {'x-goog-api-key': key}
@@ -198,7 +208,7 @@ def generate_json(message, prompt, schema, *, max_output_tokens=1024, temperatur
                 'contents': [{'role': 'user', 'parts': [{'text': message}]}],
                 'generationConfig': config,
             },
-            timeout=(3, 15),
+            timeout=(3, 15) if deadline is None else _remaining_timeout(deadline, 3, 15),
             allow_redirects=False,
         )
         if response.status_code != 200:

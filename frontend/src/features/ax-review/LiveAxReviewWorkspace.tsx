@@ -3,23 +3,18 @@ import { useWorkspace } from '../../shared/design/WorkspaceShell';
 import { CashFlowChart } from '../finance/CashFlowChart';
 import { AxConversationPane } from './AxConversationPane';
 import { IntegratedReportSection } from './IntegratedReportSection';
-import { cellUnits, displayNumber, numeric } from './report-presentation';
-import { ArtifactBlock, ReviewSummary } from './AxWorkspacePane';
+import { cellUnits, comparisonNumber, displayNumber, humanToken, indicator, numeric, reportPrimaryColumns } from './report-presentation';
+import { ArtifactBlock, ComparisonTable, FactGrid, KpiGrid, KvRows, ReviewSummary } from './AxWorkspacePane';
 import { applyAxAlternative, continueAxAlternative, dismissAxQuestion, eligibleAxApproval, executeAxTurn, executeGlobalAxTurn, liveAxReview,
   restartAxReview, subscribeAxReview } from './ax-session-store';
 import { AxReportChart, chartValue, chartScope, unitLabel } from './AxReportChart';
 import { balancePeriodsSchema, type AxReport, type AxTable } from './live-contract';
 import type { AxWorkspaceMode } from './types';
 
-const sourceLabels: Record<string, string> = {
-  observed: '관측 자료', calculated: '산정값', assumed: '가정값', reference_only: '참고 자료',
-  explicit_user_scenario: '사용자 지정 가정', unavailable: '자료 부족',
-};
-
 function formatValue(value: unknown, depth = 0): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'number') return value.toLocaleString('ko-KR', { maximumFractionDigits: 20 });
-  if (typeof value === 'string') return sourceLabels[value] ?? value;
+  if (typeof value === 'string') return humanToken(value);
   if (typeof value === 'boolean') return value ? '예' : '아니요';
   if (depth < 2 && Array.isArray(value)) return value.map(item => formatValue(item, depth + 1)).join(' · ') || '—';
   if (typeof value === 'object' && 'numerator' in value && 'denominator' in value) {
@@ -145,6 +140,84 @@ export function combineAxSelections(full: AxReport, selections: AxReport[]): AxR
     complete: tables.length === full.tables.length && tables.every(table => full.tables.includes(table)),
     omitted_section_ids: full.sections.filter(section => !sections.some(item => item.id === section.id)).map(section => section.id),
   } };
+}
+
+function StandaloneTableView({ table, busy, onCompare }: {
+  table: AxTable; busy: boolean; onCompare: (ids: string[]) => void;
+}) {
+  if (table.id === 'discovery_candidates') {
+    return <DiscoveryTable table={table} busy={busy} onCompare={onCompare} />;
+  }
+  if (table.id === 'contract_benchmarks' && table.rows.length > 0) {
+    return <div className="ax-standalone-section">
+      <h4>{table.title}</h4>
+      <KpiGrid items={table.rows.map(row => indicator(String(row.display_label ?? row.label ?? '지표'), row, true))} />
+    </div>;
+  }
+  if ((table.id === 'contract_benchmark_cohort' || table.id === 'transactions') && table.rows.length > 0) {
+    const primaryCols = reportPrimaryColumns(table) ?? table.display_columns;
+    const shown = table.rows.slice(0, 5);
+    return <>
+      <ReportTable table={{ ...table, rows: shown, display_columns: primaryCols }} compact />
+      {table.rows.length > shown.length && <details>
+        <summary>{table.id === 'contract_benchmark_cohort' ? '비교 사례 더 보기' : '전체 사례 보기'} ({table.rows.length.toLocaleString('ko-KR')}건)</summary>
+        <ReportTable table={table} compact />
+      </details>}
+    </>;
+  }
+  if ((table.id.startsWith('alternative_') || table.id === 'economic_search_comparison') && table.rows.length > 0
+      && table.rows.some(row => 'baseline' in row || 'alternative' in row)) {
+    return <div className="ax-standalone-section">
+      <h4>{table.title}</h4>
+      {table.note && <p className="cv-small">{table.note}</p>}
+      <ComparisonTable alternativeLabel="검토용 대안" rows={table.rows.map(row => {
+        const delta = numeric(row.delta);
+        const formatted = comparisonNumber(row.delta, row.unit);
+        const strong = row.metric === 'scoped_margin_after_finance' || row.metric === 'maximum_cash_deficit';
+        const direction = ['revenue', 'scoped_margin_before_finance', 'scoped_margin_after_finance'].includes(String(row.metric)) ? 1
+          : ['cost_before_finance', 'finance_cost', 'maximum_cash_deficit'].includes(String(row.metric)) ? -1 : 0;
+        return {
+          label: String(row.display_label ?? row.metric ?? row.label ?? '항목'),
+          baseline: comparisonNumber(row.baseline, row.unit),
+          alternative: comparisonNumber(row.alternative, row.unit),
+          delta: delta !== undefined && delta > 0 ? '+' + formatted : formatted,
+          strong,
+          deltaTone: !row.reason && delta && direction ? (delta * direction > 0 ? 'positive' : 'negative') : undefined,
+          note: [row.display_status, row.display_reason, row.display_scope].filter(Boolean).join(' · '),
+        };
+      })} />
+    </div>;
+  }
+  if (table.id === 'economic_candidate' && table.rows.length > 0) {
+    return <div className="ax-standalone-section">
+      <h4>{table.title}</h4>
+      <KpiGrid items={table.rows.slice(0, 6).map(row => indicator(String(row.display_label ?? row.label ?? '지표'), row, true))} />
+    </div>;
+  }
+  if (table.id === 'development' && table.rows.length > 0) {
+    const currentRows = table.rows.filter(row => row.scope === 'current_session');
+    const candRows = table.rows.filter(row => row.scope === 'unadopted_preliminary_candidate' && row.value != null);
+    if (currentRows.length > 0 && candRows.length === 0) {
+      return <div className="ax-standalone-section">
+        <h4>{table.title}</h4>
+        <KvRows items={currentRows.slice(0, 6).map(row => ({
+          ...indicator(String(row.display_label ?? row.label ?? '항목'), row, true),
+          badge: undefined, tone: 'muted' as const,
+        }))} />
+      </div>;
+    }
+  }
+  if (table.id === 'economic_search_summary' && table.rows.length > 0) {
+    return <div className="ax-standalone-section">
+      <h4>{table.title}</h4>
+      {table.note && <p className="cv-small">{table.note}</p>}
+      <FactGrid items={table.rows.map(row => ({
+        label: String(row.display_label ?? row.label ?? '항목'),
+        value: displayNumber(row.value, row.unit) ?? formatValue(row.value),
+      }))} />
+    </div>;
+  }
+  return <ReportTable table={table} />;
 }
 
 export function LiveAxReviewWorkspace({ id }: { id: string }) {
@@ -337,10 +410,10 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
               onToggle={() => setCollapsed(previous => ({ ...previous, [item.id]: !previous[item.id] }))}>
               {activeInterp && <ReviewSummary findings={[]} checks={[]} interpretation={activeInterp} onNavigateSection={focus} />}
               {item.document ? <WorkingDocument document={item.document} tables={item.tables} /> : item.tables.map(table => <div key={table.id}>
-                {table.id === 'discovery_candidates' ? <DiscoveryTable table={table} busy={state.busy}
+                <StandaloneTableView table={table} busy={state.busy}
                   onCompare={ids => void executeGlobalAxTurn(id, '선택한 사업지 비교', {
                     intent: { path: 'compare_projects', projects: ids.map(catalog_id => ({ catalog_id })) },
-                  })} /> : <ReportTable table={table} />}
+                  })} />
                 {task && !item.prior && eligibleAxApproval(state, task, table) &&
                   <button type="button" className="peak-button" disabled={state.busy}
                     aria-label={table.title + ' · 별도 검토안에 적용'}

@@ -532,6 +532,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 16px 22px;
   display: flex;
   flex-direction: column;
@@ -558,6 +559,19 @@
   margin: 0;
   font-size: 14px;
   line-height: 22px;
+  overflow-wrap: anywhere;
+}
+
+.peak-app .ax-standalone-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.peak-app .ax-standalone-section h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
 }
 
 .peak-app .ax-turn-who {

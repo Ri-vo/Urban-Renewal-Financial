@@ -90,11 +90,9 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
       >
         <span className="peak-nl-site-name">
           <strong>{site.name}</strong>
-          <span className={`cv-badge ${site.isDemo ? 'cv-b-brown' : 'cv-b-muted'}`}>
-            {site.isDemo ? '시연 예시' : '사업지'}
-          </span>
+          {!site.isDemo && <span className="cv-badge cv-b-muted">사업지</span>}
         </span>
-        <span className="cv-small">{site.subtitle}</span>
+        <span className="cv-small">{site.isDemo ? site.subtitle.replace(/ · UX 시연 전용 가상 예시$/, '') : site.subtitle}</span>
       </button>
     </li>
   );
@@ -143,7 +141,7 @@ export function NlHomeComposer({ headingRef, busy = false, realSites = [], onSta
               />
               {demoMatches.length > 0 && (
                 <>
-                  <p className="peak-nl-site-group">UX 시연용 예시</p>
+                  <p className="peak-nl-site-group">시연 예시</p>
                   <ul className="peak-nl-site-list">{demoMatches.map(renderSiteOption)}</ul>
                 </>
               )}

@@ -364,25 +364,25 @@ def finance_shock_label(terms):
 # Presentation metadata only. Keep all original IDs, values, units and evidence
 # in the wire contract; #414 chooses formatting and renders the detail fields.
 METRIC_DISPLAY = {
-    'revenue': ('일반분양 수입', '현재 물량과 분양가격 조건에 따른 일반분양 수입. 실제 계약률이나 총사업 수입이 아님.'),
-    'cost_before_finance': ('공사비(금융비용 제외)', '현재 산정 범위의 공사비. 도급계약금액이나 전체 사업비와 동일하지 않음.'),
-    'finance_cost': ('금융비용', '확인된 금융비용 조건의 산정액. 실제 차입약정의 확정 비용이 아님.'),
-    'scoped_margin_before_finance': ('일반분양 수입 − 공사비', '일반분양 수입에서 산정 범위의 공사비를 차감한 금액. 금융비용·기타 사업비가 제외되며 사업이익이 아님.'),
-    'scoped_margin_after_finance': ('일반분양 수입 − 공사비·금융비용', '일반분양 수입에서 산정 범위의 공사비와 금융비용을 차감한 금액. 전체 사업이익이 아님.'),
-    'construction_cost_coverage_ratio': ('직접공사비 충당률', '일반분양 수입이 직접공사비의 어느 정도를 충당하는지 비교.'),
-    'construction_and_financing_cost_coverage_ratio': ('공사비·금융비 충당률', '일반분양 수입이 산정한 공사비와 금융비용의 어느 정도를 충당하는지 비교.'),
-    'pre_financing_max_cash_shortfall': ('금융 반영 전 최대 자금부족액', '금융 반영 전 월별 자금수지의 최대 부족 규모. 확정 차입 필요액은 아님.'),
-    'maximum_cash_deficit': ('최대 자금부족액', '계산된 월별 자금수지에서 부족액이 가장 큰 규모. 실제 조달약정 금액은 아님.'),
-    'first_shortfall_month': ('첫 자금부족 시점', '월별 계산에서 처음 자금이 부족해지는 사업 월차.'),
-    'pre_financing_max_shortfall_month': ('금융 반영 전 최대 부족 시점', '금융 반영 전 자금부족이 가장 큰 사업 월차.'),
-    'maximum_cash_deficit_month': ('최대 자금부족 시점', '월별 계산에서 자금부족액이 가장 큰 사업 월차.'),
-    'additional_funding_required': ('추가 조달 필요액', '현재 자금수지 조건에서 계산한 추가 조달 필요 규모.'),
-    'remaining_funds': ('잔여 자금', '현재 산정 범위의 잔여 자금. 전체 사업이익이 아님.'),
-    'closing_cash': ('기말 자금잔액', '계산 기간 종료 시점의 자금잔액.'),
-    'interest_paid': ('월별 이자비용 합계', '계산 기간의 이자비용 합계. 수수료를 포함한 총금융비용과 구분.'),
-    'first_shortfall_amount': ('첫 자금부족액', '처음 자금이 부족해지는 월의 부족 규모.'),
-    'pre_financing_first_shortfall_month': ('금융 반영 전 첫 부족 시점', '금융 반영 전 처음 자금이 부족해지는 사업 월차.'),
-    'association_burden_change': ('조합 측 부담 변화', '다른 조건이 고정된 경우 일반분양 수입·공사비·비교 가능한 금융비용 변화에 따른 부분 부담 증감. 실제 분담금이 아님.'),
+    'revenue': ('일반분양 수입', '일반분양 물량과 분양가로 산정한 수입입니다. 실제 계약 실적이나 전체 사업 수입은 아닙니다.'),
+    'cost_before_finance': ('공사비(금융비용 제외)', '현재 조건에서 산정한 공사비입니다. 도급계약금액이나 전체 사업비와는 다릅니다.'),
+    'finance_cost': ('금융비용', '현재 금융조건으로 산정한 비용입니다. 실제 차입약정의 확정 비용은 아닙니다.'),
+    'scoped_margin_before_finance': ('일반분양 수입 − 공사비', '일반분양 수입에서 공사비를 뺀 금액입니다. 금융비용·기타 사업비는 제외되며, 전체 사업이익은 아닙니다.'),
+    'scoped_margin_after_finance': ('일반분양 수입 − 공사비·금융비용', '일반분양 수입에서 공사비와 금융비용을 뺀 금액입니다. 전체 사업이익은 아닙니다.'),
+    'construction_cost_coverage_ratio': ('직접공사비 충당률', '일반분양 수입을 직접공사비로 나눈 비율입니다.'),
+    'construction_and_financing_cost_coverage_ratio': ('공사비·금융비 충당률', '일반분양 수입을 공사비와 금융비용 합계로 나눈 비율입니다.'),
+    'pre_financing_max_cash_shortfall': ('금융 반영 전 최대 자금부족액', '금융 반영 전 월별 자금부족액의 최댓값입니다. 확정 차입액은 아닙니다.'),
+    'maximum_cash_deficit': ('최대 자금부족액', '월별 자금부족액의 최댓값입니다. 실제 조달약정액은 아닙니다.'),
+    'first_shortfall_month': ('첫 자금부족 시점', '처음 자금이 부족해지는 사업 월차입니다.'),
+    'pre_financing_max_shortfall_month': ('금융 반영 전 최대 부족 시점', '금융 반영 전 자금부족액이 가장 큰 사업 월차입니다.'),
+    'maximum_cash_deficit_month': ('최대 자금부족 시점', '자금부족액이 가장 큰 사업 월차입니다.'),
+    'additional_funding_required': ('추가 조달 필요액', '현재 자금수지에서 추가로 필요한 조달액입니다.'),
+    'remaining_funds': ('잔여 자금', '현재 산정 범위의 잔여 자금입니다. 전체 사업이익은 아닙니다.'),
+    'closing_cash': ('기말 자금잔액', '산정 기간 종료 시점의 자금잔액입니다.'),
+    'interest_paid': ('월별 이자비용 합계', '산정 기간의 이자 합계입니다. 수수료를 포함한 총금융비용과는 다릅니다.'),
+    'first_shortfall_amount': ('첫 자금부족액', '첫 자금부족 월의 부족액입니다.'),
+    'pre_financing_first_shortfall_month': ('금융 반영 전 첫 부족 시점', '금융 반영 전 처음 자금이 부족해지는 사업 월차입니다.'),
+    'association_burden_change': ('조합 측 부담 변화', '다른 조건을 고정하고 일반분양 수입·공사비·비교 가능한 금융비용으로 산정한 부담 변화입니다. 실제 분담금은 아닙니다.'),
 }
 FIELD_LABELS = {
     'total_units': '총세대수', 'allocations': '주택 배정', 'areas': '면적',
@@ -513,7 +513,7 @@ def display_row(row):
     if isinstance(row.get('per_member'), dict):
         out['display_per_member'] = dict(display_row(row['per_member']),
             display_label='조합원당 부담 균등 환산',
-            display_definition='확인한 조합원 수로 부분 부담 변화를 균등 배분한 참고값. 실제 분담금이 아님.')
+            display_definition='부분 부담 변화를 확인된 조합원 수로 균등 배분한 참고값입니다. 실제 분담금은 아닙니다.')
     return out
 
 

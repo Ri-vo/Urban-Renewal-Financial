@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CashFlowChart } from '../finance/CashFlowChart';
+import { RegulationTooltip } from '../screening/RegulationTooltip';
 import type { AxInterpretation } from './live-contract';
 import type { AxArtifactId, AxWorkspaceMode, AxWorkspaceSnapshot } from './types';
 
@@ -301,12 +302,12 @@ export function MarketRange({ items }: { items: { kind: string; label: string; v
 
 export function ComparisonTable({ rows, alternativeLabel = '대안' }: {
   alternativeLabel?: string;
-  rows: { label: string; baseline: string; alternative: string; delta: string; strong?: boolean; deltaTone?: string; note?: string }[];
+  rows: { label: string; baseline: string; alternative: string; delta: string; strong?: boolean; deltaTone?: string; note?: string; definition?: string }[];
 }) {
   return <div className="ax-table-wrap"><table className="cv-table ax-compact-table ax-comparison-table">
     <thead><tr><th scope="col">항목</th><th scope="col">기준안</th><th scope="col">{alternativeLabel}</th><th scope="col">증감</th></tr></thead>
     <tbody>{rows.map((row, index) => <tr key={index} className={row.strong ? 'is-strong' : undefined}>
-      <th scope="row">{row.label}{row.note && <div className="cv-small">{row.note}</div>}</th>
+      <th scope="row"><RegulationTooltip label={row.label} description={row.definition} footnote={null} />{row.note && <div className="cv-small">{row.note}</div>}</th>
       <td><AxDisplayValue value={row.baseline} /></td><td><AxDisplayValue value={row.alternative} /></td><td className={row.deltaTone ? 'is-' + row.deltaTone : undefined}><AxDisplayValue value={row.delta} /></td>
     </tr>)}</tbody>
   </table></div>;

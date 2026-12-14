@@ -225,6 +225,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
   const state = useSyncExternalStore(subscribeAxReview, () => liveAxReview(id));
   const [mode, setMode] = useState<AxWorkspaceMode>('split');
   const [highlight, setHighlight] = useState<string>();
+  const [focusSequence, setFocusSequence] = useState(0);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const scroll = useRef<HTMLDivElement>(null);
 
@@ -266,7 +267,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
       top: target.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop - 16,
       behavior: 'smooth',
     });
-  }, [highlight, mode]);
+  }, [highlight, mode, focusSequence]);
 
   if (!state) return <section className="ax-review-shell ax-empty-shell" data-workspace-page="ax-review">
     <div className="card peak-empty"><h1 tabIndex={-1}>검토 세션을 찾을 수 없습니다</h1>
@@ -279,6 +280,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     setMode(current => current === 'closed' ? 'split' : current);
     setCollapsed(current => ({ ...current, [section]: false }));
     setHighlight(section);
+    setFocusSequence(value => value + 1);
   }
 
   function sectionCharts(section: AxReport['sections'][number]) {
@@ -327,7 +329,8 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     </header>
     {state.problem && <p className="cv-small" role="status">{state.problem}</p>}
     <div className="ax-layout" data-mode={layout}>
-      <AxConversationPane state={state} workspaceMode={layout} activeArtifact={null}
+      <AxConversationPane state={state} workspaceMode={layout} activeArtifact={highlight ?? null}
+        availableArtifactIds={[...(report?.sections.map(section => section.id) ?? []), ...standalone.filter(item => !selected || !item.prior).map(item => item.id)]}
         onSendMessage={message => void executeAxTurn(id, message, question?.query_id)}
         busy={state.busy} inputBlocked={state.stale || (!state.loadTarget && state.globalMode !== 'discover')}
         discovery={state.globalMode === 'discover'}
@@ -359,6 +362,7 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
               onToggle={() => setCollapsed(previous => ({ ...previous, [section.id]: !previous[section.id] }))}>
               {integrated ? <IntegratedReportSection report={report} section={section} stale={sectionStale}
                 interpretation={isSummary ? integratedInterpretation : undefined} onFocusSection={focus}
+                reportChanges={!state.stale ? state.reportChanges : undefined}
                 renderTable={(table, compact) => <ReportTable table={table} compact={compact} />}>
                 {sectionCharts(section)}
               </IntegratedReportSection> : <>

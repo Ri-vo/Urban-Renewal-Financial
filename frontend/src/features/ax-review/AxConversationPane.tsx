@@ -1,15 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { DEMO_ACTIONS } from './demo-fixtures';
-import type { AxArtifactId, AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
+import type { AxConversationTurn, AxDemoActionId, AxReviewState, AxWorkspaceMode } from './types';
 
 interface Props {
   state: AxReviewState;
   workspaceMode: AxWorkspaceMode;
-  activeArtifact: AxArtifactId | null;
+  activeArtifact: string | null;
+  availableArtifactIds?: readonly string[];
   onSendMessage: (message: string) => void;
   onDemoAction: (action: AxDemoActionId) => void;
   onResetDemo: () => void;
-  onOpenArtifact: (artifactId: AxArtifactId) => void;
+  onOpenArtifact: (artifactId: string) => void;
   onOpenWorkspace: () => void;
   onOpenDemo?: () => void;
   busy?: boolean;
@@ -25,6 +26,7 @@ export function AxConversationPane({
   state,
   workspaceMode,
   activeArtifact,
+  availableArtifactIds,
   onSendMessage,
   onDemoAction,
   onOpenArtifact,
@@ -44,6 +46,7 @@ export function AxConversationPane({
   }, [state.turns.length]);
 
   const ws = state.workspace;
+  const followUps = state.kind === 'live' ? state.turns[state.turns.length - 1]?.followUps : undefined;
 
   function submitDraft() {
     const trimmed = draft.trim();
@@ -83,6 +86,7 @@ export function AxConversationPane({
             turn={turn}
             workspaceOpen={workspaceMode !== 'closed'}
             activeArtifact={activeArtifact}
+            availableArtifactIds={availableArtifactIds}
             onOpenArtifact={onOpenArtifact}
           />
         ))}
@@ -112,6 +116,10 @@ export function AxConversationPane({
             </button>
           </div>
         ) : null}
+        {!busy && !inputBlocked && !clarification && !!followUps?.length && <div className="ax-followup-chips" role="group" aria-label="후속 검토 추천">
+          {followUps.map(item => <button key={item.label} type="button" className="peak-button ax-chip-btn"
+            onClick={() => { setDraft(item.prompt); document.getElementById(inputId)?.focus(); }}>{item.label}</button>)}
+        </div>}
         {busy && <p role="status" className="cv-small ax-review-loading">검토 중<span className="ax-review-loading-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></p>}
         {clarification && <div className="ax-followup-row">
           <span>{clarification.question}</span>
@@ -163,12 +171,14 @@ function ConversationTurnItem({
   turn,
   workspaceOpen,
   activeArtifact,
+  availableArtifactIds,
   onOpenArtifact,
 }: {
   turn: AxConversationTurn;
   workspaceOpen: boolean;
-  activeArtifact: AxArtifactId | null;
-  onOpenArtifact: (artifactId: AxArtifactId) => void;
+  activeArtifact: string | null;
+  availableArtifactIds?: readonly string[];
+  onOpenArtifact: (artifactId: string) => void;
 }) {
   if (turn.role === 'user') {
     return (
@@ -197,7 +207,7 @@ function ConversationTurnItem({
         </ul>
       )}
 
-      {turn.partialItems && (
+      {!!turn.partialItems?.length && (
         <div className="ax-inset-box ax-partial-box">
           <dl className="ax-partial-metrics">
             {turn.partialItems.map(item => (
@@ -212,7 +222,8 @@ function ConversationTurnItem({
         </div>
       )}
 
-      {turn.artifactRefs?.map(ref => {
+      {!turn.partialItems?.length && turn.excludedNote && <p className="cv-small">{turn.excludedNote}</p>}
+      {turn.artifactRefs?.filter(ref => !availableArtifactIds || availableArtifactIds.includes(ref.artifactId)).map(ref => {
         const isActive = workspaceOpen && activeArtifact === ref.artifactId;
         return (
           <button

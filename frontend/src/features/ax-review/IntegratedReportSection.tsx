@@ -1,6 +1,7 @@
 import { ComparisonTable, FactGrid, KpiGrid, KvRows, MarketRange, PfGrid } from './AxWorkspacePane';
 import { comparisonNumber, displayNumber, indicator, numeric, reportPrimaryColumns } from './report-presentation';
 import type { AxInterpretation, AxReport, AxTable } from './live-contract';
+import type { AxReportChange } from './types';
 
 const primaryLimits: Record<string, number> = {
   market_age_area: 5, market_area_supply: 5, market_transactions: 5, contract_benchmark_cohort: 3, contract_history: 3, contract_cost_cases: 3,
@@ -10,12 +11,13 @@ const primaryLimits: Record<string, number> = {
 
 const evidenceColumns = /(?:^id$|_id$|_ids$|_ref$|version|revision|snapshot|binding|^status$|^state$|^reason$|^unit$|^source_check_row$)/;
 
-export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, children }: {
+export function IntegratedReportSection({ report, section, renderTable, stale, interpretation, onFocusSection, reportChanges, children }: {
   report: AxReport; section: AxReport['sections'][number];
   renderTable: (table: AxTable, compact?: boolean) => React.ReactNode;
   stale: (id: string) => boolean;
   interpretation?: AxInterpretation;
   onFocusSection?: (id: string) => void;
+  reportChanges?: AxReportChange[];
   children?: React.ReactNode;
 }) {
   const table = (id: string) => report.tables.find(item => item.id === id);
@@ -286,6 +288,12 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             })} />
           </div>;
         })}
+        {!!reportChanges?.length && <div className="ax-inset-box">
+          <h4>보고서 변경 범위</h4>
+          <div className="ax-scope-badges">{reportChanges.map(change => <span key={change.id}
+            className={'cv-badge ' + (change.status === 'updated' ? 'cv-b-brown' : change.status === 'stale' ? 'cv-b-sand' : 'cv-b-muted')}>
+            {change.label} · {change.status === 'updated' ? '갱신' : change.status === 'stale' ? '재확인 필요' : '유지'}</span>)}</div>
+        </div>}
       </>}
     </>}
     {section.id === 'risk' && <>

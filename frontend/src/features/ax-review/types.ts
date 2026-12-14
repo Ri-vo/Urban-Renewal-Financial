@@ -25,7 +25,7 @@ export interface AxSiteSelection {
 }
 
 export interface AxArtifactRefCard {
-  artifactId: AxArtifactId;
+  artifactId: string;
   title: string;
   subtitle: string;
   actionLabel?: string;
@@ -41,7 +41,10 @@ export interface AxConversationTurn {
   excludedNote?: string;
   artifactRefs?: AxArtifactRefCard[];
   boundaryNote?: string;
+  followUps?: { label: string; prompt: string }[];
 }
+
+export type AxReportChange = { id: string; label: string; status: 'updated' | 'unchanged' | 'stale' };
 
 export interface AxWorkspaceSnapshot {
   siteName: string;

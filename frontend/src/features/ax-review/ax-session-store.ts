@@ -2,10 +2,10 @@ import { ApiError, createApiClient } from '../../api';
 import type { Session } from '../../contracts';
 import { createDemoReviewState, integratedReviewPrompt } from './demo-fixtures';
 import { matchesRiskBaseline } from '../risk/risk-contract';
-import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxTable, AxTask } from './live-contract';
-import { humanToken, displayNumber, numeric } from './report-presentation';
+import type { AxExecution, AxGlobalQuery, AxInterpretation, AxQuery, AxReport, AxTable, AxTask } from './live-contract';
+import { humanToken, displayNumber, indicator, numeric } from './report-presentation';
 import { openAxSession, type AxSessionTarget } from './live-session';
-import type { AxReviewState, AxSiteSelection, AxConversationTurn } from './types';
+import type { AxReviewState, AxSiteSelection, AxConversationTurn, AxReportChange } from './types';
 
 const api = createApiClient();
 let demo: AxReviewState | null = null;
@@ -22,6 +22,7 @@ export interface LiveAxReview extends AxReviewState {
   busy: boolean;
   problem?: string;
   appliedContext?: boolean;
+  reportChanges?: AxReportChange[];
   stale?: boolean;
   pending?: { message: string; global?: AxGlobalQuery };
   dismissed?: string[];
@@ -108,6 +109,64 @@ function explainTaskLimitation(task: AxTask): string | undefined {
   }
   return undefined;
 }
+function reviewTurnDetails(report: AxReport): Pick<AxConversationTurn, 'partialItems' | 'artifactRefs' | 'excludedNote' | 'followUps'> {
+  const rows = (id: string) => report.tables.find(table => table.id === id)?.rows ?? [];
+  const economics = rows('current_economics');
+  const benchmarks = rows('contract_benchmark');
+  const metric = (key: string) => economics.find(row => row.metric === key);
+  const cost = benchmarks.find(row => row.field === 'unit_rate_p50_krw_m2');
+  const duration = benchmarks.find(row => row.field === 'base_months_p50');
+  const candidates = [
+    { label: '일반분양 수입', row: metric('revenue') },
+    { label: '금융비 후 부분 차액', row: metric('scoped_margin_after_finance') },
+    { label: '참고 공사비 단가', row: cost, reference: true },
+    { label: '참고 공사기간', row: duration, reference: true },
+  ];
+  const usable = candidates.filter(({ row }) => row && numeric(row.value) !== undefined &&
+    !row.stale && !['stale', 'unsupported', 'not_applicable', 'unavailable'].includes(String(row.status ?? row.state)));
+  const partialItems = [...usable, ...candidates.filter(item => !usable.includes(item) && !item.reference && item.row && item.row.value == null)]
+    .slice(0, 3).map(({ label, row, reference }) => {
+      const item = indicator(label, row, true);
+      return { label, value: item.value, ...(reference ? { note: '비교 사례 기준' } : {}) };
+    });
+  const hasSection = (id: string) => report.sections.some(section => section.id === id);
+  const artifactRefs: NonNullable<AxConversationTurn['artifactRefs']> = [];
+  if (hasSection('profile')) artifactRefs.push({ artifactId: 'profile', title: '수주 사전검토 결과', subtitle: '현재 보고서 · 사업 현황 및 핵심 지표' });
+  if (hasSection('contracts') && (cost?.value != null || duration?.value != null ||
+      ['contract_benchmark_cohort', 'contract_history', 'contract_cost_cases'].some(id => rows(id).length)))
+    artifactRefs.push({ artifactId: 'contracts', title: '유사 도급 사례', subtitle: '현재 보고서 · 도급 근거' });
+  const followUps: NonNullable<AxConversationTurn['followUps']> = [];
+  if (hasSection('contracts')) followUps.push({ label: '도급 근거 보완', prompt: '유사 도급 사례와 공사비 근거를 보완해 줘.' });
+  if (hasSection('market')) followUps.push({ label: '분양시장 검토', prompt: '주변 분양시장과 시세를 검토해 줘.' });
+  return { partialItems, artifactRefs, followUps, excludedNote: '계산 제외: IRR · DSCR' };
+}
+
+// Compare consecutive, same-session report payloads, not cumulative update flags alone.
+function alternativeReportChanges(previous: AxExecution['review'] | undefined, next: AxExecution['review'], tasks: AxTask[]): AxReportChange[] | undefined {
+  if (!previous || !next || previous.snapshot.binding.session_id !== next.snapshot.binding.session_id ||
+      previous.snapshot.binding.site_id !== next.snapshot.binding.site_id ||
+      previous.snapshot.snapshot_hash === next.snapshot.snapshot_hash ||
+      !next.report.tables.some(table => table.id === 'bilateral_economics' && table.rows.length)) return;
+  const update = next.section_updates?.economics;
+  if (!update?.query_id || !tasks.some(task => task.query_id === update.query_id) ||
+      JSON.stringify(update) === JSON.stringify(previous.section_updates?.economics)) return;
+  const payload = (report: AxReport, id: string) => {
+    const section = report.sections.find(item => item.id === id);
+    if (!section) return undefined;
+    return JSON.stringify([section, report.tables.filter(table => section.table_ids.includes(table.id)),
+      report.charts.filter(chart => section.table_ids.includes(chart.table_id))]);
+  };
+  return next.report.sections.flatMap(section => {
+    const before = payload(previous.report, section.id);
+    const after = payload(next.report, section.id);
+    if (before === undefined || after === undefined) return [];
+    const stale = next.section_updates?.[section.id]?.stale ||
+      next.report.tables.some(table => section.table_ids.includes(table.id) && table.rows.some(row => row.stale === true));
+    const status: AxReportChange['status'] = stale ? 'stale' : before === after ? 'unchanged' : 'updated';
+    return [{ id: section.id, label: section.title, status }];
+  });
+}
+
 function turn(role: AxConversationTurn['role'], text: string): AxConversationTurn {
   return { id: crypto.randomUUID(), role, text };
 }
@@ -139,7 +198,8 @@ export async function executeGlobalAxTurn(id: string, message: string, query: Ax
       ...(interp ? { interpretation: interp } : {}),
     }].slice(-12);
     const response: AxConversationTurn = {
-      ...turn('peak', interp ? interp.conclusion.text : statusLabels[result.status]),
+      ...turn('peak', interp && !interp.stale ? interp.conclusion.text : result.tables.length ? '요청한 검토 결과를 정리했습니다.' : (statusLabels[result.status] ?? '검토 결과 확인 필요') + ' 상태입니다.'),
+      ...(result.tables.length ? { artifactRefs: [{ artifactId: result.operation_id, title: message || '검토 결과', subtitle: '산출물 보기' }] } : {}),
       ...(result.reason ? { boundaryNote: `처리 제한 사유: ${humanToken(result.reason)}` } : {}),
     };
     publish({ ...next, busy: false, standalone, turns: [...turns, response] });
@@ -203,14 +263,14 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     };
     const cost = benchmark('unit_rate_p50_krw_m2');
     const duration = benchmark('base_months_p50');
-    const references = [cost ? '공사비 단가 ' + cost : undefined, duration ? '공사기간 ' + duration : undefined].filter(Boolean);
+    const hasReferences = !!(cost || duration);
     const baseline = report?.tables.find(table => table.id === 'current_economics')?.rows;
     const missing = baseline ? [
       ['revenue', '일반분양 수입'], ['cost_before_finance', '공사비'], ['finance_cost', '금융비용'],
     ].filter(([key]) => numeric(baseline.find(row => row.metric === key)?.value) === undefined).map(([, label]) => label) : [];
     const reviewText = [
       '사전검토를 완료했습니다.',
-      references.length ? '비교 사례에 따른 참고 수치는 ' + references.join(', ') + '입니다.' : undefined,
+      hasReferences ? '유사 도급 사례를 바탕으로 참고 공사비 또는 공사기간을 확인했습니다.' : undefined,
       missing.length ? '기준안의 ' + missing.join('·') + '의 산정이 완료되지 않아 사업수지 판단은 제한적입니다.' : undefined,
       '검토 결과에서 세부 내용을 확인할 수 있습니다.',
     ].filter(Boolean).join(' ');
@@ -226,12 +286,14 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
         : undefined);
     const turnText = interp && !hasStale
       ? interp.conclusion.text
-      : report ? reviewText : (statusLabels[execution.status] ?? '검토 결과 확인 필요') + ' 상태입니다.';
+      : report ? reviewText : currentTables.length ? '요청한 검토 결과를 정리했습니다. 산출물에서 세부 내용을 확인할 수 있습니다.'
+        : (statusLabels[execution.status] ?? '검토 결과 확인 필요') + ' 상태입니다.';
     const boundaryNote = hasStale
       ? '이전 결과가 포함되어 있습니다 · 재확인 필요'
       : firstLimitation ?? (!interp && typeof followUp === 'string' && followUp ? '다음 단계: ' + followUp + '.' : undefined);
     const response: AxConversationTurn = {
       ...turn('peak', turnText),
+      ...(report ? reviewTurnDetails(report) : {}),
       ...(boundaryNote ? { boundaryNote } : {}),
       ...(newTasks.length === 1 && integratedTask && report ? {} : { progress: newTasks.map(task => ({ label: task.query,
         status: REPORTABLE_TASK_STATUSES.has(task.status) || task.status === 'infeasible' ? 'done' : 'blocked',
@@ -248,7 +310,15 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       ...(standaloneInterp && !attachToTask ? [{ id: `${execution.operation_id}-interpretation`,
         query: '요청 종합 해석', tables: [], prior: false, interpretation: standaloneInterp }] : []),
     ].slice(-12) : (state.standalone ?? []);
-    publish({ ...next, execution, standalone, stale: false, busy: false, turns: [...turns, response],
+    const refs = response.artifactRefs ?? [];
+    for (const task of currentTables.slice(0, 2)) {
+      if (task.presentation_only) continue;
+      refs.push({ artifactId: execution.operation_id + '-' + task.query_id, title: task.query || '검토 결과', subtitle: '산출물 보기' });
+    }
+    if (refs.length) response.artifactRefs = refs.slice(0, 3);
+    const reportChanges = recover ? undefined : execution.review?.snapshot.snapshot_hash === state.execution?.review?.snapshot.snapshot_hash
+      ? state.reportChanges : alternativeReportChanges(state.execution?.review, execution.review, newTasks);
+    publish({ ...next, execution, standalone, reportChanges, stale: false, busy: false, turns: [...turns, response],
       approvalOperation: undefined, dismissed: answerTo ? state.dismissed : undefined });
   } catch (error) {
     const problem = reviewProblem(error);
@@ -309,6 +379,7 @@ export function continueAxAlternative(id: string) {
   const state = live.get(id);
   if (!state?.alternative || state.busy) return;
   publish({ ...state, session: state.alternative, alternative: undefined, execution: undefined, standalone: undefined,
-    appliedContext: true, approvalOperation: undefined, dismissed: undefined });
+    appliedContext: true, reportChanges: undefined, approvalOperation: undefined, dismissed: undefined,
+    turns: state.turns.map(item => ({ ...item, artifactRefs: undefined, followUps: undefined })) });
   void executeAxTurn(id, '');
 }

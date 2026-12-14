@@ -19,7 +19,7 @@ function DemoWorkspace() {
   const [state, setState] = useState<AxReviewState | null>(() =>
     page === 'ax-review' ? resolveAxReviewRoute(axReviewId) ?? null : null,
   );
-  const [workspaceMode, setWorkspaceMode] = useState<AxWorkspaceMode>('closed');
+  const [workspaceMode, setWorkspaceMode] = useState<AxWorkspaceMode>('split');
   const [highlightedArtifact, setHighlightedArtifact] = useState<AxArtifactId | null>(null);
   const [scrollTrigger, setScrollTrigger] = useState<{ artifactId: AxArtifactId; seq: number } | null>(null);
   const highlightTimer = useRef<number | null>(null);
@@ -32,7 +32,7 @@ function DemoWorkspace() {
     const routeKey = `${axReviewId ?? ''}:${resolved?.kind ?? 'missing'}`;
     if (routeKey !== loadedRouteRef.current) {
       loadedRouteRef.current = routeKey;
-      setWorkspaceMode('closed');
+      setWorkspaceMode('split');
       setHighlightedArtifact(null);
       setScrollTrigger(null);
     }

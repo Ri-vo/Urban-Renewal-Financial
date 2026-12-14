@@ -118,7 +118,9 @@ export function indicator(label: string, row?: ReportRow, calculation = false) {
   const status = row?.status ?? row?.state;
   const origin = row?.value_origin ?? row?.evidence_status ?? row?.classification ?? status;
   const raw = row?.value;
+  const expected = row?.scope === 'expected_report';
   const tag = status === 'stale' ? '재확인 필요' :
+    expected && origin === 'assumed' && raw != null ? '예상' :
     origin === 'assumed' || origin === 'explicit_user_scenario' ? '가정' :
       origin === 'reference_only' || status === 'reference_only' || row?.scope === 'reference_not_adopted' ? '참고' : undefined;
   const missing = status === 'not_applicable' ? '해당 없음' :
@@ -138,7 +140,9 @@ export function indicator(label: string, row?: ReportRow, calculation = false) {
     row?.observation_date ?? row?.reference_date ?? row?.source_date,
     displayNumber(row?.sample_n, 'count'),
     !usable && row?.display_reason === '상세 근거 및 산정 제한 확인 필요' ? undefined : row?.display_reason, definition].filter(part => typeof part === 'string' && part).join(' · ');
-  return { label, value: tag ? value + ' · ' + tag : value, note, badge: tag };
+  return { label, value: expected ? (tag === '예상' && usable ? value + ' (예상)' : value) : tag ? value + ' · ' + tag : value,
+    note: expected ? [source, row?.observation_date ?? row?.reference_date ?? row?.source_date].filter(Boolean).join(' · ') : note,
+    badge: expected ? undefined : tag };
 }
 
 export function reviewSummary(report: AxReport) {

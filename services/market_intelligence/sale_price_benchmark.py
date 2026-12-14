@@ -765,6 +765,7 @@ def populate_sale_price_benchmarks(
     target_row_ids: set[str] | None = None,
     refresh_stale: bool = False,
     create_missing_rows: bool = False,
+    expected_report: bool = False,
     bundle: dict | None = None,
     sites=None,
     market_comparison_data: dict | None = None,
@@ -818,9 +819,14 @@ def populate_sale_price_benchmarks(
             continue
         item = by_id.get(rid)
         if row.get('price_krw') is None:
-            if item and item['eligibility_status'] == 'eligible' and _pos_int(item.get('resolved_price_krw')):
+            expanded = bool(expected_report and item and item.get('eligibility_status') == 'reference_only'
+                            and item.get('benchmark_level') in EXPANDED_BENCHMARK_LEVELS)
+            if item and (item['eligibility_status'] == 'eligible' or expanded) and _pos_int(item.get('resolved_price_krw')):
                 row['price_krw'] = item['resolved_price_krw']
                 stored_rows[rid] = {k: v for k, v in item.items() if k != 'reference_observations'}
+                if expanded:
+                    stored_rows[rid].update(eligibility_status='expected_reference', confirmation='ax_expected_report')
+                    item['eligibility_status'] = 'expected_reference'
                 stored_refs.pop(rid, None)
                 changed = True
             else:

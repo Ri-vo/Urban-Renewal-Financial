@@ -186,13 +186,12 @@ function ConversationTurnItem({
       <div className="ax-peak-label">PEAK</div>
       <p className="ax-peak-text">{turn.text}</p>
 
-      {turn.progress && (
-        <ul className="ax-progress-list ax-inset-box" aria-label="검토 진행 상태">
-          {turn.progress.map((step, index) => (
-            <li key={index} className={`is-${step.status}`}>
-              <span className="ax-progress-mark" aria-hidden="true">{step.status === 'done' ? '✓' : '!'}</span>
-              <span>{step.label}</span>
-              {step.note && <small>{step.note}</small>}
+      {turn.progress?.some(step => step.status === 'blocked') && (
+        <ul className="ax-progress-list" aria-label="미완료 검토">
+          {turn.progress.filter(step => step.status === 'blocked').map((step, index) => (
+            <li key={index} className="is-blocked">
+              <span className="ax-progress-mark" aria-hidden="true">×</span>
+              <span><strong>미완료</strong> · {step.label}{step.note && <small>{step.note}</small>}</span>
             </li>
           ))}
         </ul>

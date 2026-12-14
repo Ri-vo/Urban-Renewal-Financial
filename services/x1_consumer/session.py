@@ -643,6 +643,10 @@ class Session:
         candidate.pop('p32_price_adoptions', None)
         candidate.pop('sale_price_benchmarks', None)
         general_sale = candidate['budget']['base_evidence']['general_sale']
+        if (claimed_benchmarks.keys() - restored_benchmarks.keys() - verified_rows.keys()
+                and str(general_sale.get('source_ref') or '').startswith(('sale-price-benchmark:', 'official-sale-notice:'))):
+            general_sale.update(status='assumed', source_ref='user-input-general-sale',
+                                as_of=None, note=RESTORE_UNVERIFIED_NOTE)
         if general_sale.get('source_ref') == 'user-market-assumption' and not _market_assumption(verified_rows):
             # edit 규칙과 같은 정리: 살아남은 시장 가정 채택이 없으면 그 표시도 거둔다.
             general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')

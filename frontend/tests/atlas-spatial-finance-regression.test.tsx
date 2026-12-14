@@ -932,3 +932,197 @@ print(json.dumps(dict(session_id='offline-stage-test',event_version=p.view()['re
     assert.equal(complete.view.result, null);
   }
 });
+
+
+test('#492: 다섯 편집기의 미완성 원문을 저장·새 세션 복원해도 원본과 적용값은 독립적이다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { reviewState } = await import('../src/state');
+  const { captureEditorDraft, restoreEditorDrafts } = await import('../src/features/finance/editor-drafts');
+  const { ConstructionPricing } = await import('../src/features/finance/ConstructionPricing');
+  const { HousingPrices } = await import('../src/features/finance/HousingPrices');
+  const { FinanceScheduleEditor } = await import('../src/features/finance/FinanceScheduleEditor');
+  const source = makeSession({ regional: false });
+  source.view.snapshot_id = 'a'.repeat(64);
+  source.view.request = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
+  const original = structuredClone(source.view.request);
+  (original.plan.areas as Record<string, unknown>).legal_site_area_m2 = '1000';
+  (source.view.request.plan.areas as Record<string, unknown>).legal_site_area_m2 = '1500';
+  const appliedBefore = JSON.stringify(source.view.request);
+  const originalBefore = JSON.stringify(original);
+  let apiCalls = 0;
+  const write = () => { apiCalls++; };
+  for (const editor of ['development', 'pricing', 'housing', 'financeCost', 'schedule'] as const) {
+    let journal: import('../src/features/finance/editor-drafts').EditorDrafts = {};
+    let stored = '';
+    const save = (data: any, dirty: boolean) => {
+      if (dirty) (journal as any)[editor] = captureEditorDraft(editor, source, data, dirty);
+      else delete journal[editor];
+      stored = reviewState.saveInputs({ case: 'synthetic', restoreA: null, restoreB: source.view.request,
+        automaticInputs: original, automaticSnapshot: source.view.snapshot_id,
+        automaticValues: [{ field: 'member', value: '0', kind: 'existing' }],
+        sourceSnapshot: source.view.snapshot_id, decision: '', note: '', editorDrafts: journal });
+    };
+    const element = (session: Session, raw?: any) => {
+      const shared = { savedDraft: raw, onDraftState: save };
+      if (editor === 'development') return <SpatialStudio {...shared} session={session} baseline={null}
+        locked={false} applying={false} financeDraftDirty={false} onDirtyChange={() => {}}
+        onApplyRequest={async () => write()} onUndo={write} onNavigateFinance={write} />;
+      if (editor === 'pricing') return <ConstructionPricing {...shared} request={session.view.request} disabled={false}
+        onEdit={write} inline={{ formId: 'refresh', baseline: null, blocked: false, onDraftChange() {}, onCalculate: write }} />;
+      if (editor === 'housing') return <HousingPrices {...shared} request={session.view.request} locked={false} onDirty={() => {}} onApply={async () => write()} />;
+      return <FinanceScheduleEditor {...shared} session={session} busy={false} view={editor === 'financeCost' ? 'profit' : 'cashflow'} onEdit={write} />;
+    };
+    let renderer!: ReactTestRenderer;
+    await act(async () => { renderer = create(element(source)); });
+    if (editor === 'financeCost') await act(async () => { renderer.root.findAllByType('select')[0].props.onChange({ target: { value: 'total' } }); });
+    const field = editor === 'development'
+      ? renderer.root.findAllByType('input').find(i => i.props.value === '1500')!
+      : renderer.root.findAllByType('input').find(i => (!i.props.type || i.props.type === 'text') && i.props.onChange)!;
+    assert.ok(field, editor);
+    await act(async () => {
+      if (field.props.onInput) field.props.onInput({ currentTarget: { value: '-', selectionStart: 1, setSelectionRange() {}, setCustomValidity() {} } });
+      else field.props.onChange({ target: { value: '-' } });
+    });
+    // No passive parent save/submit required: the raw input has already been captured.
+    assert.ok(journal[editor], editor);
+    const expected = structuredClone(journal[editor]!.data);
+    const read = reviewState.readInputs(stored);
+    assert.equal(read.state, 'ok'); if (read.state !== 'ok') return;
+    assert.equal(JSON.stringify(read.inputs.automaticInputs), originalBefore);
+    assert.equal(JSON.stringify(read.inputs.restoreB), appliedBefore);
+    assert.equal(read.inputs.automaticValues![0].value, '0');
+    await act(async () => { renderer.unmount(); });
+    const fresh = structuredClone(source); fresh.session_id = 'new-authenticated-session'; fresh.event_version = 9;
+    const restored = restoreEditorDrafts(read.inputs.editorDrafts, read.inputs.restoreB, fresh);
+    assert.equal(restored.sessions[editor]!.session_id, fresh.session_id);
+    assert.equal(restored.sessions[editor]!.event_version, 9);
+    await act(async () => { renderer = create(element(restored.sessions[editor]!, restored.drafts[editor]!.data)); });
+    assert.ok(renderer.root.findAllByType('input').some(i => i.props.value === '-'), editor);
+    assert.deepEqual(journal[editor]!.data, expected, editor);
+    await act(async () => { renderer.unmount(); });
+    assert.equal(JSON.stringify(source.view.request), appliedBefore);
+    assert.equal(JSON.stringify(original), originalBefore);
+  }
+  assert.equal(apiCalls, 0, '새로고침은 draft를 적용하거나 계산하지 않는다');
+});
+
+test('#492: 새로고침 후 형제 적용·실패·충돌에서도 각 draft의 기준값을 유지한다', async () => {
+  const { captureEditorDraft, restoreEditorDrafts, retainEditorDrafts } = await import('../src/features/finance/editor-drafts');
+  const { reviewState } = await import('../src/state');
+  const source = makeSession({ siteArea: '1000', totalGfa: '3000', regional: false });
+  source.view.snapshot_id = 'a'.repeat(64);
+  const base = developmentDraft(source.view.request);
+  const raw = { ...base, area: { ...base.area, legal_site_area_m2: '1700', below_grade_gfa_m2: '' }, member: '0' };
+  const pricing = { mode: 'rate', value: '-', note: '미완성', vatBasis: 'unknown', includesFinance: 'unknown', basisMode: 'explicit' as const, basisArea: '', price: '', footprint: '' };
+  const drafts = { development: captureEditorDraft('development', source, { draft: raw, initialDraft: base, memberTouched: true, siteAreaTouched: true }, true),
+    pricing: captureEditorDraft('pricing', source, pricing, true) };
+  const applied = structuredClone(source); applied.event_version++;
+  applied.view.request.scenario.construction_rate_krw_m2 = '800';
+  const storage = reviewState.saveInputs({ case: 'synthetic', restoreA: null, restoreB: applied.view.request, decision: '', note: '', editorDrafts: drafts });
+  const read = reviewState.readInputs(storage); assert.equal(read.state, 'ok'); if (read.state !== 'ok') return;
+  const fresh = structuredClone(applied); fresh.session_id = 'fresh'; fresh.event_version = 7;
+  const restored = restoreEditorDrafts(read.inputs.editorDrafts, applied.view.request, fresh);
+  const held = restored.sessions.development!;
+  const edit = developmentRequest(held.view.request, developmentDraft(held.view.request), restored.drafts.development!.data.draft);
+  const combined = applyStageChanges('development', held, edit, fresh);
+  assert.equal(combined.scenario.construction_rate_krw_m2, '800');
+  assert.equal((combined.plan.areas as any).legal_site_area_m2, '1700');
+  const beforeFailure = JSON.stringify(restored.drafts);
+  const collision = structuredClone(fresh); (collision.view.request.plan.areas as any).legal_site_area_m2 = '1900';
+  assert.throws(() => applyStageChanges('development', held, edit, collision));
+  assert.equal(JSON.stringify(restored.drafts), beforeFailure);
+  const next = structuredClone(fresh); next.event_version++;
+  const retained = retainEditorSessions(restored.sessions, fresh, next,
+    { development: true, pricing: true, housing: false, financeCost: false, schedule: false }, 'development');
+  const remaining = retainEditorDrafts(restored.drafts, retained);
+  assert.equal(remaining.development, undefined);
+  assert.deepEqual(remaining.pricing, drafts.pricing);
+  const wrong = structuredClone(fresh); wrong.view.snapshot_id = 'b'.repeat(64);
+  assert.throws(() => restoreEditorDrafts(drafts, applied.view.request, wrong));
+  wrong.view.snapshot_id = source.view.snapshot_id; wrong.view.mapping.site_version = 'v2';
+  assert.throws(() => restoreEditorDrafts(drafts, applied.view.request, wrong));
+  wrong.view.mapping.site_version = source.view.mapping.site_version; wrong.view.mapping.site_id = 'another-site';
+  assert.throws(() => restoreEditorDrafts(drafts, applied.view.request, wrong));
+  const otherReview = structuredClone(applied.view.request); otherReview.plan.plan_id = 'other-review';
+  assert.throws(() => restoreEditorDrafts(drafts, otherReview, fresh));
+  assert.deepEqual(restoreEditorDrafts(undefined, applied.view.request, fresh), { drafts: {}, sessions: {} });
+});
+
+test('#492: 손상·미지원 수정안 판본과 저장 용량 실패는 기존 저장본을 지우지 않는다', async () => {
+  const { reviewState } = await import('../src/state');
+  const { saveReview } = await import('../src/features/decision-brief/DecisionBrief');
+  const original = makeSession().view.request;
+  const inputs = { case: 'synthetic' as const, restoreA: null, restoreB: original, decision: '' as const, note: '' };
+  const raw = reviewState.saveInputs(inputs);
+  assert.equal(reviewState.readInputs(raw).state, 'ok', '기존 저장본 호환');
+  const malformed = JSON.parse(raw); malformed.editorDrafts = { pricing: { version: 2 } };
+  assert.equal(reviewState.readInputs(JSON.stringify(malformed)).state, 'corrupt');
+  let stored = raw;
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage');
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, value: {
+    getItem: () => stored, setItem() { throw Error('quota'); }, removeItem() { stored = ''; },
+  } });
+  try { assert.throws(() => saveReview({ ...inputs, note: '용량 초과' }, undefined, 'review-a'), /quota/); assert.equal(stored, raw); }
+  finally { if (previous) Object.defineProperty(globalThis, 'sessionStorage', previous); else Reflect.deleteProperty(globalThis, 'sessionStorage'); }
+});
+
+
+test('#492: 명시적으로 비운 자동채움·0·생성 설정은 계산 차단 여부와 별도로 복원한다', async () => {
+  const { captureEditorDraft, restoreEditorDrafts } = await import('../src/features/finance/editor-drafts');
+  const { reviewState } = await import('../src/state');
+  const source = makeSession({ regional: false }); source.view.snapshot_id = 'a'.repeat(64);
+  (source.view.request.plan.areas as Record<string, unknown>).below_grade_gfa_m2 = '0';
+  const base = developmentDraft(source.view.request);
+  const draft = { ...base, gfaMode: 'far' as const, farMode: 'ratio', far: '', member: '',
+    area: { ...base.area, legal_site_area_m2: '', below_grade_gfa_m2: '0' } };
+  const raw = { draft, initialDraft: draft, memberTouched: true, siteAreaTouched: true,
+    automaticSiteArea: { value: '1400', source: 'parcel' as const }, referenceSiteArea: 1400 };
+  const drafts = { development: captureEditorDraft('development', source, raw, false) };
+  const stored = reviewState.saveInputs({ case: 'synthetic', restoreA: null, restoreB: source.view.request,
+    automaticInputs: source.view.request, decision: '', note: '', editorDrafts: drafts });
+  const read = reviewState.readInputs(stored); assert.equal(read.state, 'ok'); if (read.state !== 'ok') return;
+  const restored = restoreEditorDrafts(read.inputs.editorDrafts, read.inputs.restoreB, source);
+  assert.equal(restored.drafts.development!.dirty, false);
+  let observed: any;
+  let renderer!: ReactTestRenderer;
+  await act(async () => { renderer = create(<SpatialStudio session={restored.sessions.development!} baseline={null}
+    savedDraft={restored.drafts.development!.data} onDraftState={data => { observed = data; }}
+    locked={false} applying={false} financeDraftDirty={false} selectedParcelArea={{ area: 2000, evidenceIds: ['new-parcel'] }}
+    onDirtyChange={() => {}} onApplyRequest={async () => { throw Error('must not apply'); }} onUndo={() => {}} onNavigateFinance={() => {}} />); });
+  assert.equal(observed.draft.area.legal_site_area_m2, '');
+  assert.equal(observed.draft.area.below_grade_gfa_m2, '0');
+  assert.equal(observed.draft.member, '');
+  assert.equal(observed.siteAreaTouched, true);
+  assert.equal(observed.memberTouched, true);
+  await act(async () => { renderer.unmount(); });
+});
+
+
+test('#492: 일정 생성 보조 입력도 원문으로 새로고침 보존하며 자동 생성하지 않는다', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { FinanceScheduleEditor } = await import('../src/features/finance/FinanceScheduleEditor');
+  const { captureEditorDraft, restoreEditorDrafts } = await import('../src/features/finance/editor-drafts');
+  const { reviewState } = await import('../src/state');
+  const session = makeSession({ regional: false }); session.view.snapshot_id = 'a'.repeat(64);
+  session.view.request = JSON.parse(readFileSync(new URL('../../urban-renewal-data/fixtures/dev1/synthetic_financed.json', import.meta.url), 'utf8'));
+  let data: any; let dirty = false; let calls = 0; let renderer!: ReactTestRenderer;
+  const element = (raw?: any) => <FinanceScheduleEditor session={session} view="cashflow" busy={false}
+    savedDraft={raw} onDraftState={(raw, pending) => { data = raw; dirty = pending; }} onEdit={() => { calls++; }} />;
+  await act(async () => { renderer = create(element()); });
+  const method = renderer.root.findAllByType('select').find(select => select.findAllByType('option').some(option => option.props.value === 'installments'))!;
+  await act(async () => { method.props.onChange({ target: { value: 'installments' } }); });
+  const count = renderer.root.findAllByType('input').find(i => i.props.type === 'number' && i.props.min === '1' && i.props.step === '1')!;
+  assert.ok(count);
+  await act(async () => { count.props.onChange({ target: { value: '' } }); });
+  assert.equal(data.installmentCount, '');
+  const before = structuredClone(data);
+  const stored = reviewState.saveInputs({ case: 'synthetic', restoreA: null, restoreB: session.view.request,
+    decision: '', note: '', editorDrafts: { schedule: captureEditorDraft('schedule', session, data, dirty) } });
+  await act(async () => { renderer.unmount(); });
+  const read = reviewState.readInputs(stored); assert.equal(read.state, 'ok'); if (read.state !== 'ok') return;
+  const restored = restoreEditorDrafts(read.inputs.editorDrafts, read.inputs.restoreB, session);
+  await act(async () => { renderer = create(element(restored.drafts.schedule!.data)); });
+  assert.deepEqual(data, before);
+  assert.equal(calls, 0);
+  await act(async () => { renderer.unmount(); });
+});

@@ -1,3 +1,4 @@
+import { useDraftSnapshot, type DraftProps } from '../finance/editor-drafts';
 import type { AutomaticValue } from '../../state';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
@@ -80,6 +81,7 @@ function validateDraft(base: DevelopmentDraft, draft: DevelopmentDraft, request:
 }
 
 export function SpatialStudio({
+  savedDraft, onDraftState,
   session,
   liveSession = session,
   baseline,
@@ -95,7 +97,7 @@ export function SpatialStudio({
   onUndo,
   onOpenEvidence,
   onNavigateFinance,
-}: {
+}: DraftProps<'development'> & {
   session: Session;
   liveSession?: Session;
   baseline: BaselinePlan | null;
@@ -150,6 +152,7 @@ export function SpatialStudio({
     return '';
   })();
   const [draft, setDraft] = useState<DevelopmentDraft>(() => {
+    if (savedDraft) return savedDraft.draft;
     // Prefer FAR for an unfilled plan; preserve an existing calculation method and values.
     const defaults = !base.scopeType && catalogScopeType ? { ...base, scopeType: catalogScopeType } : base;
     if (base.gfaMode !== 'direct' || base.area.assumed_total_gfa_m2) return defaults;
@@ -162,9 +165,9 @@ export function SpatialStudio({
       references: { ...base.references, regionalFar: regionalFar ? [regionalFar.evidence_id] : [] },
     };
   });
-  const [initialDraft] = useState(draft);
-  const memberTouched = useRef(false);
-  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' }>();
+  const [initialDraft] = useState(savedDraft?.initialDraft ?? draft);
+  const memberTouched = useRef(savedDraft?.memberTouched ?? false);
+  const [memberSuggestion, setMemberSuggestion] = useState<{ value: number; kind: 'existing' | 'planned' } | undefined>(savedDraft?.memberSuggestion);
   useEffect(() => {
     if (locked || applying || base.member !== '' || draft.member !== '' ||
         memberTouched.current || !screening.permitted || !project?.regional_evidence) return;
@@ -186,9 +189,9 @@ export function SpatialStudio({
     return () => controller.abort();
   }, [locked, applying, base.member, draft.member, screening.permitted,
     project?.regional_evidence, liveSession.session_id, liveSession.event_version]);
-  const [referenceSiteArea, setReferenceSiteArea] = useState<number>();
-  const [automaticSiteArea, setAutomaticSiteArea] = useState<{ value: string; source: 'parcel' | 'reference' }>();
-  const siteAreaTouched = useRef(false);
+  const [referenceSiteArea, setReferenceSiteArea] = useState<number | undefined>(savedDraft?.referenceSiteArea);
+  const [automaticSiteArea, setAutomaticSiteArea] = useState<{ value: string; source: 'parcel' | 'reference' } | undefined>(savedDraft?.automaticSiteArea);
+  const siteAreaTouched = useRef(savedDraft?.siteAreaTouched ?? false);
   const eligibleSelectedParcelArea = !project?.regional_evidence ? selectedParcelArea : undefined;
   useEffect(() => {
     if (locked || applying || draft.gfaMode !== 'far' || draft.farMode !== 'ratio' ||
@@ -271,6 +274,8 @@ export function SpatialStudio({
   const subtotalAssumption = farSubtotalAssumption(applyDraft);
   const usesSubtotal = subtotalAssumption !== null && applyDraft.area.assumed_total_gfa_m2 === subtotalAssumption;
   const dirty = JSON.stringify(base) !== JSON.stringify(applyDraft);
+  useDraftSnapshot({ draft, initialDraft, memberTouched: memberTouched.current, siteAreaTouched: siteAreaTouched.current,
+    memberSuggestion, referenceSiteArea, automaticSiteArea }, dirty, onDraftState);
   const provenance = resolveFieldProvenance(request, project);
   const preserveTotal = hasIndependentTotal(request, provenance.totalUnits.kind);
   useEffect(() => {

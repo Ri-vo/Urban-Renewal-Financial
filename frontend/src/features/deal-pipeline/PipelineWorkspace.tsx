@@ -1,3 +1,4 @@
+import type { EditorDrafts } from '../finance/editor-drafts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import type { Comparison, ReviewRequest, Session, SourceSelection } from '../../contracts';
@@ -27,6 +28,7 @@ export interface LiveReview {
   baseline: ReviewRequest | null;
   quantityBaseline?: BaselinePlan | null;
   initialCostReference?: ReviewRequest;
+  editorDrafts?: EditorDrafts;
   automaticInputs?: ReviewRequest;
   automaticSnapshot?: string;
   automaticValues?: AutomaticValue[];

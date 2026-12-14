@@ -1,8 +1,9 @@
+import { useDraftSnapshot, type DraftProps } from './editor-drafts';
 import { GroupedNumberInput, groupNumber, numericValid } from './GroupedNumberInput';
 import { ConditionHead, ConditionRow, ConstructionProvenance, constructionEvidenceView, compositionInputs } from './FinanceAssumptionForm';
 import { developmentDraft, farSubtotalAssumption } from '../spatial-studio/development-draft';
 import { validFootprint } from '../spatial-studio/studio-model';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ProjectReview, RedevelopmentObservation, ReviewRequest } from '../../contracts';
 import { ConstructionObservation } from './RetainedConstructionEvidence';
 import { evidenceUrl } from '../evidence/evidence-reader';
@@ -277,7 +278,7 @@ export function ConstructionCostReference({ benchmark }: {
     </section>}</div>;
 }
 
-export function ConstructionPricing({ request, currentRequest = request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: {
+export function ConstructionPricing({ savedDraft, onDraftState, request, currentRequest = request, disabled, onEdit, onDirtyChange, project, onAdoptReference, onOpenDevelopment, inline }: DraftProps<'pricing'> & {
   request: ReviewRequest; currentRequest?: ReviewRequest; disabled: boolean; onEdit: (request: ReviewRequest) => void;
   onDirtyChange?: (dirty: boolean) => void;
   project?: ProjectReview;
@@ -293,7 +294,7 @@ export function ConstructionPricing({ request, currentRequest = request, disable
 }) {
   const record = request.p33_construction_total;
   const explicit = !!record && typeof record === 'object' && 'value' in record;
-  const [mode,setMode] = useState(explicit ? 'total' : 'rate');
+  const [mode,setMode] = useState(savedDraft?.mode ?? (explicit ? 'total' : 'rate'));
   const original = String((explicit ? record.value : request.scenario.construction_rate_krw_m2) ?? '');
   const baseConstruction = (request.budget.base_evidence as Record<string, Record<string, unknown>>).construction;
   const initialVat = String(baseConstruction?.vat_basis ?? 'unknown');
@@ -307,17 +308,17 @@ export function ConstructionPricing({ request, currentRequest = request, disable
   const observedGfa = plan.areas?.observed_total_gfa_m2 as string | null | undefined;
   const assumedGfa = plan.areas?.assumed_total_gfa_m2 as string | null | undefined;
   const availableTotalGfa = observedGfa ?? assumedGfa ?? null;
-  const [value,setValue] = useState(original);
-  const [note,setNote] = useState('');
-  const [vatBasis, setVatBasis] = useState(initialVat);
-  const [includesFinance, setIncludesFinance] = useState(initialFinance);
-  const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(initialBasis);
-  const [basisArea, setBasisArea] = useState(initialBasisArea);
+  const [value,setValue] = useState(savedDraft?.value ?? original);
+  const [note,setNote] = useState(savedDraft?.note ?? '');
+  const [vatBasis, setVatBasis] = useState(savedDraft?.vatBasis ?? initialVat);
+  const [includesFinance, setIncludesFinance] = useState(savedDraft?.includesFinance ?? initialFinance);
+  const [basisMode, setBasisMode] = useState<'total_gfa_m2' | 'explicit'>(savedDraft?.basisMode ?? initialBasis);
+  const [basisArea, setBasisArea] = useState(savedDraft?.basisArea ?? initialBasisArea);
   const legacy = inline?.legacyComposition ? compositionInputs(request) : null;
   const initialPrice = String(legacy?.scenario.price_rows[0].price_krw ?? '');
   const initialFootprint = String(legacy?.plan.areas.building_footprint_m2 ?? '');
-  const [price, setPrice] = useState(initialPrice);
-  const [footprint, setFootprint] = useState(initialFootprint);
+  const [price, setPrice] = useState(savedDraft?.price ?? initialPrice);
+  const [footprint, setFootprint] = useState(savedDraft?.footprint ?? initialFootprint);
   const legacyDirty = !!legacy && (price !== initialPrice || footprint !== initialFootprint);
   const legacyValid = !legacy || (numericValid(price, { required: true }) && numericValid(footprint, { required: true, min: 0.1, decimals: 1 }) && validFootprint(footprint));
   const inlineBaseline = inline?.baseline;
@@ -327,7 +328,9 @@ export function ConstructionPricing({ request, currentRequest = request, disable
   const baseHasCost = baseTotal != null || baseRate != null;
   const signature = (input: ReviewRequest) => { const v = constructionEvidenceView(input); return JSON.stringify([v.provenance, v.explicitCost, v.plan.construction_basis, v.plan.construction_basis_area_m2, v.baseConstruction?.vat_basis, v.existingFinanceScope]); };
   const lowerBoundGfa = mode === 'rate' && initialBasis === 'total_gfa_m2' && observedGfa == null && assumedGfa != null && farSubtotalAssumption(developmentDraft(request)) === String(assumedGfa);
+  const firstReset = useRef(true);
   useEffect(() => {
+    if (firstReset.current) { firstReset.current = false; return; }
     setMode(explicit ? 'total' : 'rate');
     setValue(original);
     setNote('');
@@ -347,6 +350,7 @@ export function ConstructionPricing({ request, currentRequest = request, disable
     ? /^(0|[1-9]\d{0,14})$/.test(value) && (Boolean(note.trim()) || !amountChanged)
     : (!amountChanged || value === '' || /^\d{1,12}(\.\d{1,6})?$/.test(value)) && (amountChanged ? (explicit || value !== original) : dirty));
   const inlineValid = legacyValid && (!dirty || canSave);
+  useDraftSnapshot({ mode, value, note, vatBasis, includesFinance, basisMode, basisArea, price, footprint }, dirty || legacyDirty, onDraftState);
   const notifyDraft = inline?.onDraftChange;
   useEffect(() => { notifyDraft?.({ dirty: dirty || legacyDirty, valid: inlineValid }); }, [notifyDraft, dirty, legacyDirty, inlineValid]);
   function buildRequest(): ReviewRequest {

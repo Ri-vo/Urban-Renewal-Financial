@@ -1,3 +1,4 @@
+import { editorDraftsSchema, type EditorDrafts } from './features/finance/editor-drafts';
 import { z } from 'zod';
 import {
   claimSchema, comparisonBindingFields, financeSafetySchema, regulatoryEvaluationsSchema,
@@ -40,6 +41,7 @@ const reviewDraft = z.object({
   decisionBasis: requestSchema.nullish(),
   quantityBaseline: requestSchema.nullish(),
   initialCostReference: requestSchema.optional(),
+  editorDrafts: editorDraftsSchema.optional(),
   automaticInputs: requestSchema.optional().catch(undefined),
   automaticSnapshot: z.string().regex(/^[a-f0-9]{64}$/).optional().catch(undefined),
   automaticValues: z.array(automaticValueSchema).max(16).optional().catch(undefined),
@@ -58,6 +60,7 @@ interface ReviewInputs {
   decisionBasis?: ReviewRequest | null;
   quantityBaseline?: ReviewRequest | null;
   initialCostReference?: ReviewRequest;
+  editorDrafts?: EditorDrafts;
   automaticInputs?: ReviewRequest;
   automaticSnapshot?: string;
   automaticValues?: AutomaticValue[];
@@ -212,10 +215,10 @@ function currentComparison(reply: Comparison | null, baseline: Session | null, a
     matchesComparison(reply.comparison, baseline, alternative) ? reply.comparison : null;
 }
 
-function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, initialCostReference, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
+function saveInputs({ case: example, entryMode, restoreA, restoreB, decision, note, decisionBasis, quantityBaseline, initialCostReference, editorDrafts, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection, sourceSnapshot }: ReviewInputs) {
   return JSON.stringify({
     version: STORAGE_VERSION, case: example, entryMode, baseline: restoreA, alternative: restoreB, decision, note, decisionBasis,
-    quantityBaseline: quantityBaseline ?? null, initialCostReference, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
+    quantityBaseline: quantityBaseline ?? null, initialCostReference, editorDrafts, automaticInputs, automaticSnapshot, automaticValues, judgmentEvidence, sourceSelection: sourceSelection ?? null, sourceSnapshot,
   });
 }
 

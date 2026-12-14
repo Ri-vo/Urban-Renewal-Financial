@@ -1,3 +1,4 @@
+import { useDraftSnapshot, type DraftProps } from './editor-drafts';
 import { GroupedNumberInput, numericValid } from './GroupedNumberInput';
 import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -531,7 +532,7 @@ export function retainedDurations(project: ProjectReview | undefined) {
     }];
   });
 }
-export function FinanceScheduleEditor({ session, busy, applyBlocked = false, draftKey, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: {
+export function FinanceScheduleEditor({ savedDraft, onDraftState, session, busy, applyBlocked = false, draftKey, onEdit, onDirtyChange, project, benchmark, onOpenCashflow, onOpenProfitFinanceCost, view = 'all', selectedMonth = null, onSelectMonth, onDraftPreview }: DraftProps<'schedule'> & {
   session: Session; busy: boolean; applyBlocked?: boolean; draftKey?: string; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view?: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
@@ -544,11 +545,11 @@ export function FinanceScheduleEditor({ session, busy, applyBlocked = false, dra
 }) {
   const context = scheduleContext(session.view.request);
   return <div id={view === 'profit' ? 'finance-cost-editor' : 'finance-schedule-editor'} className="pf-schedule-editor">
-    {context ? <ScheduleForm key={draftKey ?? `${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} applyBlocked={applyBlocked} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
+    {context ? <ScheduleForm savedDraft={savedDraft} onDraftState={onDraftState} key={draftKey ?? `${session.session_id}:${session.event_version}`} context={context} request={session.view.request} busy={busy} applyBlocked={applyBlocked} onEdit={onEdit} onDirtyChange={onDirtyChange} project={project} benchmark={benchmark} view={view} onOpenCashflow={onOpenCashflow} onOpenProfitFinanceCost={onOpenProfitFinanceCost} selectedMonth={selectedMonth} onSelectMonth={onSelectMonth} onDraftPreview={onDraftPreview} /> :
       <p>현재 입력 형식은 이 편집 화면에서 지원하지 않습니다. 기존 입력과 미확인 값을 그대로 유지합니다.</p>}
   </div>;
 }
-function ScheduleForm({ context, request, busy, applyBlocked, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: {
+function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyBlocked, onEdit, onDirtyChange, project, benchmark, view, onOpenCashflow, onOpenProfitFinanceCost, selectedMonth = null, onSelectMonth, onDraftPreview }: DraftProps<'schedule'> & {
   context: Context; request: ReviewRequest; busy: boolean; applyBlocked: boolean; onEdit: (r: ReviewRequest) => void; onDirtyChange?: (dirty: boolean) => void; project?: ProjectReview;
   benchmark?: BenchmarkRecommendation | null;
   view: 'all' | 'profit' | 'cashflow'; onOpenCashflow?: () => void; onOpenProfitFinanceCost?: () => void;
@@ -559,25 +560,28 @@ function ScheduleForm({ context, request, busy, applyBlocked, onEdit, onDirtyCha
     construction_start: string; duration_source: 'p50' | 'p75' | 'recent_p50' | 'recent_p75';
   }) => void;
 }) {
-  const [initialDraft] = useState(() => scheduleDraft(context));
-  const [draft, setDraft] = useState<ScheduleDraft>(() => (
+  const [initialDraft] = useState(() => savedDraft?.initialDraft ?? scheduleDraft(context));
+  const [draft, setDraft] = useState<ScheduleDraft>(() => savedDraft?.draft ?? (
     view !== 'profit' && initialDraft.costMode === 'total' && !initialDraft.allocationMethod
       ? { ...initialDraft, allocationMethod: 'cumulative_deficit' }
       : initialDraft
   ));
-  const [start, setStart] = useState(draft.months[0] ?? ''); const [end, setEnd] = useState(draft.months.at(-1) ?? '');
-  const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(false);
+  const [start, setStart] = useState(savedDraft?.start ?? draft.months[0] ?? ''); const [end, setEnd] = useState(savedDraft?.end ?? draft.months.at(-1) ?? '');
+  const [error, setError] = useState(''); const [confirmed, setConfirmed] = useState(savedDraft?.confirmed ?? false);
   const [notice, setNotice] = useState('');
-  const [betaMode, setBetaMode] = useState(!initialDraft.paymentPattern && !initialDraft.months.some(m => (initialDraft.values[`payment.${m}`] ?? '') !== ''));
+  const [betaMode, setBetaMode] = useState(savedDraft?.betaMode ?? (!initialDraft.paymentPattern && !initialDraft.months.some(m => (initialDraft.values[`payment.${m}`] ?? '') !== '')));
   const [showAllocationTable, setShowAllocationTable] = useState(false);
-  const [peak, setPeak] = useState(50);
-  const [concentration, setConcentration] = useState(4);
-  const [saleShares, setSaleShares] = useState(['10', '60', '30']);
-  const [installmentCount, setInstallmentCount] = useState('6');
-  const [balanceMonth, setBalanceMonth] = useState('');
-  const [separateHorizon, setSeparateHorizon] = useState(() => Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
+  const [peak, setPeak] = useState(savedDraft?.peak ?? 50);
+  const [concentration, setConcentration] = useState(savedDraft?.concentration ?? 4);
+  const [saleShares, setSaleShares] = useState(savedDraft?.saleShares ?? ['10', '60', '30']);
+  const [installmentCount, setInstallmentCount] = useState(savedDraft?.installmentCount ?? '6');
+  const [balanceMonth, setBalanceMonth] = useState(savedDraft?.balanceMonth ?? '');
+  const [separateHorizon, setSeparateHorizon] = useState(() => savedDraft?.separateHorizon ?? Boolean((initialDraft.months[0] || initialDraft.months.at(-1)) && (initialDraft.months[0] !== initialDraft.values.construction_start || initialDraft.months.at(-1) !== initialDraft.values.construction_end)));
+  const restoredEnd = useRef(!!savedDraft);
+  const restoredBeta = useRef(!!savedDraft);
   const previousEnd = useRef(end);
   useEffect(() => {
+    if (restoredEnd.current) { restoredEnd.current = false; return; }
     const oldEnd = previousEnd.current;
     previousEnd.current = end;
     if (view === 'profit' || !month.safeParse(end).success) return;
@@ -607,6 +611,8 @@ function ScheduleForm({ context, request, busy, applyBlocked, onEdit, onDirtyCha
       const rowMonth = /\.(\d{4}-\d{2})$/.exec(key)?.[1];
       return (!rowMonth || draft.months.includes(rowMonth)) && value !== (initialDraft.values[key] ?? '');
     });
+  useDraftSnapshot({ initialDraft, draft, start, end, confirmed, betaMode, peak, concentration, saleShares,
+    installmentCount, balanceMonth, separateHorizon }, dirty, onDraftState);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
   useEffect(() => {
@@ -694,6 +700,7 @@ function ScheduleForm({ context, request, busy, applyBlocked, onEdit, onDirtyCha
     month.safeParse(betaStart).success && month.safeParse(betaEnd).success &&
     betaStart <= betaEnd && draft.months.includes(betaStart) && draft.months.includes(betaEnd);
   useEffect(() => {
+    if (restoredBeta.current) { restoredBeta.current = false; return; }
     if (view === 'profit' || !betaMode || !betaReady) return;
     const months = betaMonths.split(',');
     const weights = betaPaymentWeights(months, betaStart, betaEnd, peak / 100, concentration);

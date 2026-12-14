@@ -1,3 +1,4 @@
+import { captureEditorDraft, restoreEditorDrafts, retainEditorDrafts, type EditorDrafts, type RawDrafts } from './features/finance/editor-drafts';
 import type { AutomaticValue } from './state';
 import { retainAlternative, takeAlternatives, transferAlternative } from './features/risk/reverse-session';
 import { useFixedStress, stressBaselineSupported } from './features/fixed-stress/useFixedStress';
@@ -194,7 +195,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [screeningTab, setScreeningTab] = useState<'status' | 'market'>('status');
   const [financeTab, setFinanceTab] = useState<'summary' | 'cashflow' | 'scenario'>('summary');
   const [scenarioTab, setScenarioTab] = useState<'comparison' | 'stress' | 'risk' | 'reverse' | 'redevelopment'>('comparison');
-  const [financeCostDirty, setFinanceCostDirty] = useState(false);
+  const [financeCostDirty, setFinanceCostDirty] = useState(!!liveReview?.editorDrafts?.financeCost?.dirty);
   const [pfEvidenceOpener, setPfEvidenceOpener] = useState<HTMLButtonElement | null>(null);
   const [constructionDisclosureOpener, setConstructionDisclosureOpener] = useState<HTMLButtonElement | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
@@ -270,14 +271,15 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   const [lastRun, setLastRun] = useState<Session | null>(liveReview?.lastRun ?? null);
   const [draft, setDraft] = useState<CompositionDraft | null>(null);
   const [footprintDraft, setFootprintDraft] = useState<string | null>(null);
-  const [scheduleDirty, setScheduleDirty] = useState(false);
+  const [scheduleDirty, setScheduleDirty] = useState(!!liveReview?.editorDrafts?.schedule?.dirty);
   const [cashflowSelectedMonth, setCashflowSelectedMonth] = useState<string | null>(null);
   const [cashflowDraftPreview, setCashflowDraftPreview] = useState<ScheduleDraft | null>(null);
-  const [pricingDirty, setPricingDirty] = useState(false);
-  const [developmentDirty, setDevelopmentDirty] = useState(false);
-  const [housingPricesDirty, setHousingPricesDirty] = useState(false);
+  const [pricingDirty, setPricingDirty] = useState(!!liveReview?.editorDrafts?.pricing?.dirty);
+  const [developmentDirty, setDevelopmentDirty] = useState(!!liveReview?.editorDrafts?.development?.dirty);
+  const [housingPricesDirty, setHousingPricesDirty] = useState(!!liveReview?.editorDrafts?.housing?.dirty);
   const compositionFormId = useId();
-  const [draftSources, setDraftSources] = useState<EditorSessions>({});
+  const [draftSources, setDraftSources] = useState<EditorSessions>(() => liveReview?.editorDrafts ? restoreEditorDrafts(liveReview.editorDrafts, liveReview.session.view.request, liveReview.session).sessions : {});
+  const editorDrafts = useRef<EditorDrafts>(liveReview?.editorDrafts ?? saved?.editorDrafts ?? {});
   const editorDirty = { development: developmentDirty, pricing: !!draft?.dirty || pricingDirty, housing: housingPricesDirty, financeCost: financeCostDirty, schedule: scheduleDirty };
   useEffect(() => { setDraftSources(held => releaseCleanEditorSessions(held, editorDirty)); },
     [draftSources, developmentDirty, draft?.dirty, pricingDirty, housingPricesDirty, financeCostDirty, scheduleDirty]);
@@ -300,9 +302,9 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   if (page === 'reverse') reverseVisited.current = true;
   function currentLiveReview() {
     return session ? { session, pendingReverse: pendingReverse.current, pair, lastRun, needsRefresh, decisionInherited, baseline: baseline.current,
-      quantityBaseline: baselinePlan.current, initialCostReference: initialCostReference.current, automaticInputs, automaticSnapshot, automaticValues, screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
+      quantityBaseline: baselinePlan.current, initialCostReference: initialCostReference.current, automaticInputs, automaticSnapshot, automaticValues, editorDrafts: editorDrafts.current, screeningTemplate: screeningTemplate.current, restoreCarry: carry.current } : undefined;
   }
-  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, automaticInputs, automaticSnapshot, automaticValues]);
+  useEffect(() => { liveSessions.current = currentLiveReview(); }, [session, pair, lastRun, needsRefresh, decisionInherited, automaticInputs, automaticSnapshot, automaticValues, draftReset]);
   useEffect(() => () => {
     const live = liveSessions.current;
     if (transferred.current || !live) return;
@@ -322,7 +324,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     if (!restoreB) return;
     try {
       saveReview({
-        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB, quantityBaseline, initialCostReference: initialCost, automaticInputs, automaticSnapshot, automaticValues,
+        ...review, decisionBasis, case: caseName, entryMode, restoreA, restoreB, quantityBaseline, initialCostReference: initialCost, editorDrafts: editorDrafts.current, automaticInputs, automaticSnapshot, automaticValues,
         sourceSelection: session?.source_selection ? selectionSchema.parse(session.source_selection)
           : saved?.sourceSelection,
       }, session?.view.snapshot_id ?? saved?.sourceSnapshot, draftStorageKey);
@@ -331,6 +333,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     } catch {
       setStorageUnavailable(true);
     }
+  }
+  function recordEditorDraft<K extends ReviewEditor>(editor: K, data: RawDrafts[K], dirty: boolean) {
+    if (!session) return;
+    const source = editorSource(session, draftSources, editor);
+    // Also retain UI-only choices/touched blanks without making them calculation blockers.
+    (editorDrafts.current as Record<string, unknown>)[editor] = captureEditorDraft(editor, source, data, dirty);
+    persistReview();
   }
   useEffect(persistReview, [caseName, entryMode, review, saved, session, decisionBasis, draftStorageKey, onDraftSaved, reviewKey, automaticInputs, automaticSnapshot, automaticValues]);
 
@@ -436,6 +445,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     setDraft(null);
     setFootprintDraft(null);
     setLastRun(reviewState.currentResult(active) || reviewState.currentScopedResult(active) ? active : null);
+    editorDrafts.current = {};
+    setDraftSources({});
     setAutomaticInputs(structuredClone(active.view.request));
     setAutomaticSnapshot(active.view.snapshot_id);
     setAutomaticValues([]);
@@ -458,10 +469,6 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         throw new ApiError('binding_mismatch', undefined, 'source_snapshot_changed');
       }
       const original = inputs.automaticInputs;
-      setAutomaticInputs(original && sameInputContext(original, next.view.request)
-        ? structuredClone(original) : structuredClone(next.view.request));
-      setAutomaticSnapshot(original && sameInputContext(original, next.view.request) ? inputs.automaticSnapshot : next.view.snapshot_id);
-      setAutomaticValues(original && sameInputContext(original, next.view.request) ? inputs.automaticValues ?? [] : []);
       const regional = next.view.source.project_review?.regional_evidence;
       const prepareSavedRequest = (raw: ReviewRequest, stripRegionalParcel: boolean): ReviewRequest => {
         const migrated = migrateLegacySelection(raw, next.view.request, inputs.sourceSelection);
@@ -494,7 +501,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           !sameInputContext(restoredB, next.view.request)) {
         throw new ApiError('binding_mismatch', undefined, 'saved_context_changed');
       }
+      restoreEditorDrafts(inputs.editorDrafts, inputs.restoreB, next);
       const reply = await api.command(next, { operation: 'restore', request: restoredB });
+      const restoredDrafts = restoreEditorDrafts(inputs.editorDrafts, inputs.restoreB, reply);
+      setAutomaticInputs(original && sameInputContext(original, next.view.request)
+        ? structuredClone(original) : structuredClone(next.view.request));
+      setAutomaticSnapshot(original && sameInputContext(original, next.view.request) ? inputs.automaticSnapshot : next.view.snapshot_id);
+      setAutomaticValues(original && sameInputContext(original, next.view.request) ? inputs.automaticValues ?? [] : []);
       screeningTemplate.current = next.view;
       setScreeningTab('status');
       if (pair) void release(pair.baseline);
@@ -518,6 +531,13 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       baselinePlan.current = restoredQtyBaseline ? capturePlan(next, restoredQtyBaseline, restoredBaselineQty) : null;
       carry.current = restoreCarry(restoredB, reply);
       publish(hideResult(reply), next);
+      editorDrafts.current = restoredDrafts.drafts;
+      setDraftSources(restoredDrafts.sessions);
+      setDevelopmentDirty(!!restoredDrafts.drafts.development?.dirty);
+      setPricingDirty(!!restoredDrafts.drafts.pricing?.dirty);
+      setHousingPricesDirty(!!restoredDrafts.drafts.housing?.dirty);
+      setFinanceCostDirty(!!restoredDrafts.drafts.financeCost?.dirty);
+      setScheduleDirty(!!restoredDrafts.drafts.schedule?.dirty);
       setSaved(null);
       const restoredMsg = restoreMessage(reply.view.restore_verification);
       setRoutineRestoreMessage(unverifiedRestoreItems(reply.view.restore_verification).length === 0 ? restoredMsg : null);
@@ -578,6 +598,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
   function publish(reply: Session, previous: Session, appliedEditor?: ReviewEditor) {
     const retainedDrafts = retainEditorSessions(draftSources, previous, reply, editorDirty, appliedEditor);
     setDraftSources(retainedDrafts);
+    // Only a confirmed writer/context replacement consumes a draft; failures never reach here.
+    editorDrafts.current = retainEditorDrafts(editorDrafts.current, retainedDrafts);
     if (reply.session_id !== previous.session_id || reply.event_version !== previous.event_version) void releasePending(previous);
     setSession({ ...reply, source_selection: previous.source_selection });
     if (!retainedDrafts.pricing) { setPricingDirty(false); setDraft(null); }
@@ -931,6 +953,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     return !switchDraftBlocked || window.confirm('이 사업지에는 적용하지 않은 물량 또는 자금조달 조건 편집이 있습니다. 연결에 성공하면 이 편집을 버리고 새 검토를 열까요?');
   }
   function discardDraft() {
+    editorDrafts.current = {};
     setDraftSources({});
     setDraft(null); setFootprintDraft(null); setScheduleDirty(false); setFinanceCostDirty(false); setPricingDirty(false);
     setDevelopmentDirty(false); setHousingPricesDirty(false);
@@ -949,7 +972,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
     try {
       const restoreA = baseline.current; const quantityBaseline = baselinePlan.current?.request ?? null; const live = currentLiveReview();
       if (live) transferred.current = onCapture(live,
-        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA, quantityBaseline, initialCostReference: initialCostReference.current, automaticInputs, automaticSnapshot, automaticValues,
+        reviewState.saveInputs({ ...review, decisionBasis, case: caseName, entryMode, restoreA, quantityBaseline, initialCostReference: initialCostReference.current, editorDrafts: editorDrafts.current, automaticInputs, automaticSnapshot, automaticValues,
           restoreB: persistedRestoreRequest(session, carry.current), sourceSelection: session.source_selection, sourceSnapshot: session.view.snapshot_id }), entryMode);
     } catch { transferred.current = false; }
     if (!transferred.current) {
@@ -1212,6 +1235,8 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
       {session && (
         <SpatialStudio
           key={editorKey('development')}
+          savedDraft={editorDrafts.current.development?.data}
+          onDraftState={(data, dirty) => recordEditorDraft('development', data, dirty)}
           session={sourceFor('development')}
           liveSession={session}
           baseline={baselinePlan.current}
@@ -1293,7 +1318,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
         </div>}
         {benchmark?.cost && <ConstructionCostReference benchmark={benchmark} />}
         {profitInputStatus(displayedSession, '공사비 산정 기준') && <div className="pf-input-status-row"><span>공사비 조건</span><small>{profitInputStatus(displayedSession, '공사비 산정 기준')}</small></div>}
-        <ConstructionPricing key={'pricing:' + editorKey('pricing')} request={sourceFor('pricing').view.request} currentRequest={session.view.request} project={project}
+        <ConstructionPricing savedDraft={editorDrafts.current.pricing?.data} onDraftState={(data, dirty) => recordEditorDraft('pricing', data, dirty)} key={'pricing:' + editorKey('pricing')} request={sourceFor('pricing').view.request} currentRequest={session.view.request} project={project}
           disabled={busy || needsRefresh}
           onOpenDevelopment={() => {  navigate('spatial'); }}
           onAdoptReference={request => void applyEditorRequest('pricing', request, false, true).catch(() => {})}
@@ -1312,14 +1337,14 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
               setMessage('공사비 참고 단가를 적용했습니다. 산정하면 반영됩니다.');
             }) : undefined,
           }} />
-        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '일반분양 주택형별 가격') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '일반분양 주택형별 가격')}</small></div>}<HousingPrices key={'housing-prices:' + editorKey('housing')} request={sourceFor('housing').view.request} locked={busy || needsRefresh} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyEditorRequest('housing', request)} onRefreshBenchmarks={async () => { await task(async () => { const reply = await api.refreshSalePriceBenchmarks(session); publish(reply, session); setMessage('미입력·갱신 대상 일반분양 가격에 시장 기준가를 반영했습니다. 직접 입력·공식 분양가는 유지됩니다.'); }); }} onAdoptBenchmarkReference={async (rowId, reference) => { await task(async () => { const reply = await api.adoptSalePriceBenchmark(session, rowId, reference); publish(reply, session); setMessage('선택한 확장 시장 참고 분양가를 시장 기반 가정으로 채택했습니다. 재산정하면 사업수지에 반영됩니다.'); }); }} /></div>
-        <div hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '금융비용') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '금융비용')}</small></div>}<FinanceScheduleEditor key={'finance-cost:' + editorKey('financeCost')} draftKey={editorKey('financeCost')} view="profit" session={sourceFor('financeCost')} busy={busy || needsRefresh} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void applyEditorRequest('financeCost', request).catch(() => {})} /></div>
+        <div id="finance-housing-prices" className="pf-inline-housing" hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '일반분양 주택형별 가격') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '일반분양 주택형별 가격')}</small></div>}<HousingPrices savedDraft={editorDrafts.current.housing?.data} onDraftState={(data, dirty) => recordEditorDraft('housing', data, dirty)} key={'housing-prices:' + editorKey('housing')} request={sourceFor('housing').view.request} locked={busy || needsRefresh} onDirty={setHousingPricesDirty} onOpenDevelopment={() => navigate('spatial')} onApply={request => applyEditorRequest('housing', request)} onRefreshBenchmarks={async () => { await task(async () => { const reply = await api.refreshSalePriceBenchmarks(session); publish(reply, session); setMessage('미입력·갱신 대상 일반분양 가격에 시장 기준가를 반영했습니다. 직접 입력·공식 분양가는 유지됩니다.'); }); }} onAdoptBenchmarkReference={async (rowId, reference) => { await task(async () => { const reply = await api.adoptSalePriceBenchmark(session, rowId, reference); publish(reply, session); setMessage('선택한 확장 시장 참고 분양가를 시장 기반 가정으로 채택했습니다. 재산정하면 사업수지에 반영됩니다.'); }); }} /></div>
+        <div hidden={activeFinanceTab !== 'summary'}>{profitInputStatus(displayedSession, '금융비용') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '금융비용')}</small></div>}<FinanceScheduleEditor savedDraft={editorDrafts.current.financeCost?.data} onDraftState={(data, dirty) => recordEditorDraft('financeCost', data, dirty)} key={'finance-cost:' + editorKey('financeCost')} draftKey={editorKey('financeCost')} view="profit" session={sourceFor('financeCost')} busy={busy || needsRefresh} onDirtyChange={setFinanceCostDirty} onOpenCashflow={() => selectFinanceTab('cashflow')} onEdit={request => void applyEditorRequest('financeCost', request).catch(() => {})} /></div>
         {calculationBlockReason && !busy && !needsRefresh && <div className="pf-inline-confirm" role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><strong>{calculationBlockReason}</strong> {developmentDirty ? <button type="button" className="cv-link-button" style={{ border: 0, background: 'transparent', whiteSpace: 'nowrap' }} onClick={()=>navigate("spatial")}>개발안 확인 <span aria-hidden="true">→</span></button> : housingPricesDirty || scheduleDirty || pricingDirty || financeCostDirty ? <button type="button" className="pf-inline-action" onClick={()=>openFinanceInput(scheduleDirty ? '기간·수납·지급·금융비용 가정 수정' : housingPricesDirty ? '일반분양 주택형별 가격' : pricingDirty ? '공사비 산정 기준' : '금융비용')}>입력 확인 →</button> : !canCalculate ? <button type="button" className="cv-link-button" onClick={()=>navigate("screening")}>자료 확인 →</button> : null}</div>}
         {needsRefresh && !busy && <p className="peak-notice peak-error">입력이나 계산 상태를 확인하지 못했습니다. 아래 ‘현재 세션 다시 조회’를 누른 뒤 재계산하세요.</p>}
         {needsRefresh && <button type="button" disabled={busy} onClick={() => void task(() => refresh(session),
           '현재 검토 입력을 다시 불러오지 못했습니다. 다시 시도하세요.')}>현재 검토 다시 불러오기</button>}
       </section>}
-      {session && <section hidden={activeFinanceTab !== 'cashflow'} className="cv-stack cv-finance-inputs pf-cashflow-editor"><div className="cv-head-row"><h2 className="cv-h2">자금수지 조건</h2>{switchDraftBlocked && <button type="button" className="pf-inline-action" disabled={busy} onClick={discardDraft}>변경 취소</button>}</div><FinanceScheduleEditor key={'schedule:' + editorKey('schedule')} draftKey={editorKey('schedule')} view="cashflow" session={sourceFor('schedule')} project={project} benchmark={benchmark} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onOpenProfitFinanceCost={() => openFinanceInput('금융비용')} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} onDraftPreview={setCashflowDraftPreview} onEdit={request => void applyEditorRequest('schedule', request).catch(() => {})} /><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation:'undo' }))}>↶ 직전 가정 복원</button></section>}
+      {session && <section hidden={activeFinanceTab !== 'cashflow'} className="cv-stack cv-finance-inputs pf-cashflow-editor"><div className="cv-head-row"><h2 className="cv-h2">자금수지 조건</h2>{switchDraftBlocked && <button type="button" className="pf-inline-action" disabled={busy} onClick={discardDraft}>변경 취소</button>}</div><FinanceScheduleEditor savedDraft={editorDrafts.current.schedule?.data} onDraftState={(data, dirty) => recordEditorDraft('schedule', data, dirty)} key={'schedule:' + editorKey('schedule')} draftKey={editorKey('schedule')} view="cashflow" session={sourceFor('schedule')} project={project} benchmark={benchmark} busy={busy || needsRefresh} onDirtyChange={setScheduleDirty} onOpenProfitFinanceCost={() => openFinanceInput('금융비용')} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} onDraftPreview={setCashflowDraftPreview} onEdit={request => void applyEditorRequest('schedule', request).catch(() => {})} /><button type="button" className="pf-inline-action" disabled={busy || needsRefresh || !!draftBlocked} onClick={() => void task(() => mutate(session, { operation:'undo' }))}>↶ 직전 가정 복원</button></section>}
       {session && <div hidden={activeFinanceTab==="scenario" && activeScenarioTab==="comparison"}><Finance onOpenBaseline={() => selectFinanceTab('summary')} calculationBlockReason={calculationBlockReason} calculationLabel={financeCalculationLabel} historicalSession={historicalFinance} onScheduleEdit={() => openFinanceInput('기간·수납·지급·금융비용 가정 수정')} baselineSession={comparison?.state === "comparable" && comparison.periods.length > 0 && Object.values(comparison.metrics).every(metric => !metric?.reason || metric.reason === "missing_or_invalid_numeric_value") ? pair?.baseline ?? null : null} mode={activeFinanceTab === 'summary' ? 'summary' : activeFinanceTab === 'cashflow' ? 'cashflow' : activeScenarioTab === 'stress' ? 'stress' : 'hidden'} onStressView={() => selectScenarioTab('stress')} onComparisonView={() => selectScenarioTab('comparison')} onOpenInput={openFinanceInput} onPfScheduleRisk={api.pfScheduleRisk} session={displayedSession} stress={stress.value} onStress={stress.execute} onStressCheck={stress.check} stressCanCheck={stress.canCheck} stressEnabled={stressEnabled} baselineRunId={stress.baselineRunId} selectedMonth={cashflowSelectedMonth} onSelectMonth={setCashflowSelectedMonth} scheduleDraftPreview={cashflowDraftPreview} scheduleDirty={scheduleDirty} /></div>}
       </div>
       {analysisSession && activeFinanceTab === 'summary' && <button type="button" onClick={() => openPolicy('finance')}>기업 심사 기준 열기</button>}

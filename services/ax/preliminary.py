@@ -17,7 +17,7 @@ from services.data_adapter.service import digest
 from services.review_ui.construction_benchmarks import build_cost_adoption_request, recommend_for_session
 from services.x1_consumer.sessions import SessionError
 
-from .comparables import PURPOSES, collect
+from .comparables import PURPOSES, collect, scale_evidence
 from .cohort_reselection import select_for_view
 from .expected_finance import expected_finance
 from .expected_development import (
@@ -60,7 +60,32 @@ def comparable_workflow(reverse, context, envelope, operation_id, intent):
     purposes = _purposes(intent)
     if 'public_sale_revenue' in purposes or set(intent) != {'path', 'purposes'}:
         raise SessionError('ax_invalid_purposes')
-    results = collect(envelope['view'], purposes, standard=True)
+    view = envelope['view']
+    results = collect(view, purposes, standard=True)
+    product = results.get('construction_cost') or {}
+    cost = product.get('evidence') or {}
+    source = view.get('source') or {}
+    if (not (source.get('project_review') or {}).get('identity_conflict')
+            and cost.get('classification') in ('supported_benchmark', 'reference_only')
+            and cost.get('total_construction_cost_krw') is None
+            and cost.get('unit_rate_p50_krw_m2') is not None
+            and cost.get('area_basis') == 'total_gfa_m2'):
+        inputs = product['inputs_used']
+        request = deepcopy(view['request'])
+        plan = request['plan']
+        if plan.get('total_units') is None and inputs.get('households'):
+            plan['total_units'] = inputs['households']
+            plan['evidence_status'] = 'assumed'
+        scale = scale_evidence(inputs, plan['reference_date'], expected_report=True)
+        details = complete_expected_plan(source, request, scale.get('gfa_per_household_m2'), scale)
+        gfa = c1_engine.calculate(request['plan'])['values']['total_gfa_m2']
+        if gfa is not None:
+            estimated = resolve_cost_assumption(**dict(inputs, total_gfa_m2=str(gfa)))
+            if (estimated.get('total_construction_cost_krw') is not None
+                    and estimated.get('source_ref') == cost.get('source_ref')):
+                product['evidence'] = estimated
+                product['expected_total'] = dict(status='assumed', total_gfa_m2=str(gfa),
+                                                 area_evidence=details.get('total_gfa'))
     return comparison_result(envelope, operation_id, results)
 
 

@@ -382,7 +382,7 @@ export function ConstructionPricing({ savedDraft, onDraftState, request, current
     ? Math.round(mode === 'total' ? rateNumber : rateNumber * areaNumber) : null;
   const hasReferences = (project?.observations ?? []).some(item => ['construction_contract', 'construction_cost_amendment'].includes(item.field ?? '')) || retainedTotals(project).length > 0 || financeUnitRates(project).length > 0;
   const content = <div className="pf-cost-body">
-    {inline && <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10}}><h3 style={{margin:0,fontSize:15}}>공사비</h3><select aria-label="산정 방식" disabled={disabled} value={mode} onChange={e=>{setMode(e.target.value);setValue(e.target.value === (explicit ? 'total' : 'rate') ? original : '');}}><option value="rate">면적 × 단가</option><option value="total">공사비 총액</option></select></div>}
+    {inline && <h3 style={{margin:0,fontSize:15}}>공사비 {mode === 'total' ? '총액' : '단가'} 선정</h3>}
     {inline && <fieldset disabled={disabled} className="pf-cost-inputs">
       <div className="pf-condition-grid"><ConditionHead/>
         {legacy && <ConditionRow label="일반분양 단가 (원/세대)" baseline={baseComposition?.scenario.price_rows[0].price_krw} value={price}><GroupedNumberInput aria-label="일반분양 단가 (원/세대)" value={price} onRawChange={setPrice} required/></ConditionRow>}
@@ -392,11 +392,15 @@ export function ConstructionPricing({ savedDraft, onDraftState, request, current
       {mode==='rate' && <div className="pf-basis-row"><span className="muted">기준면적</span><strong>{Number.isFinite(areaNumber) && areaNumber > 0 ? groupNumber(String(currentArea))+'㎡' : '미확인'}</strong>{onOpenDevelopment && <button type="button" className="pf-basis-edit" title="물량 편집으로 이동" aria-label="물량 편집으로 이동" disabled={disabled} onClick={onOpenDevelopment}>수정 <span aria-hidden="true">↗</span></button>}</div>}
       {mode==='rate' && !value && inline.onApplyBenchmark && <button type="button" className="cv-link-button" disabled={dirty || legacyDirty} onClick={inline.onApplyBenchmark}>{inline.benchmarkLabel ?? '참고 단가 적용'}</button>}
       {lowerBoundGfa && <p className="muted">미확인 면적이 제외되어 공사비가 과소 산정될 수 있습니다.</p>}
-      <div className="pf-cost-grid">
-        {mode==='total' && <label style={{gridColumn:'1 / -1'}}>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
-        <label>부가세<select value={vatBasis} onChange={e=>setVatBasis(e.target.value)}><option value="unknown">미확인</option><option value="not_applicable">해당 없음</option><option value="included">VAT 포함</option><option value="excluded">VAT 별도</option></select></label>
-        <label>금융비용<select value={includesFinance} onChange={e=>setIncludesFinance(e.target.value)}><option value="unknown">미확인</option><option value="false">금융비 제외</option><option value="true">금융비 포함</option></select></label>
-      </div>
+      {mode==='total' && <label style={{gridColumn:'1 / -1'}}>가정 또는 출처 메모<input value={note} maxLength={200} onChange={e=>setNote(e.target.value)}/></label>}
+      <details style={{marginTop:8}}>
+        <summary style={{cursor:'pointer'}}>세부 조건 · {mode === 'total' ? '공사비 총액' : '면적 × 단가'}</summary>
+        <div className="pf-cost-grid">
+          <label>산정 방식<select aria-label="산정 방식" disabled={disabled} value={mode} onChange={e=>{setMode(e.target.value);setValue(e.target.value === (explicit ? 'total' : 'rate') ? original : '');}}><option value="rate">면적 × 단가</option><option value="total">공사비 총액</option></select></label>
+          <label>부가세<select value={vatBasis} onChange={e=>setVatBasis(e.target.value)}><option value="unknown">미확인</option><option value="not_applicable">해당 없음</option><option value="included">VAT 포함</option><option value="excluded">VAT 별도</option></select></label>
+          <label>공사비 내 금융비용<select value={includesFinance} onChange={e=>setIncludesFinance(e.target.value)}><option value="unknown">미확인</option><option value="false">금융비 제외</option><option value="true">금융비 포함</option></select></label>
+        </div>
+      </details>
       {mode==='total' && amountChanged && !note.trim() && <p className="muted">총액 가정의 출처 또는 메모를 입력하세요.</p>}
     </fieldset>}
     {!inline && <fieldset disabled={disabled} className="pf-cost-inputs">

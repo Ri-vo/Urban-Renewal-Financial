@@ -703,6 +703,11 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
         : costMode === 'monthly'
           ? '직접 입력'
           : '미확인';
+  const automaticTotal = costMode === 'total' && (draft.values.cost_total_source ?? '').startsWith(`자동 예상 금융비용 ${Number(draft.values.cost_total)}원 · `);
+  const automaticSelected = costMode === 'unknown' || automaticTotal;
+  const appliedAutoNote = savedCostAssumption?.mode === 'total' && savedCostAssumption.total?.note.startsWith(`자동 예상 금융비용 ${savedTotalAmount}원 · `)
+    ? savedCostAssumption.total.note : null;
+  const appliedRate = appliedAutoNote?.match(/연 ([\d.]+)%/)?.[1];
   const changePattern = (pattern: string) => {
     if (pattern === 'beta') {
       if (!betaMode && draft.months.some(m => (draft.values[`payment.${m}`] ?? '') !== '') &&
@@ -975,17 +980,30 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       </section></>}
       <section className="pf-schedule-part"><h4 className="pf-section-heading"><span>금융비용</span></h4>
       {view === 'profit' ? <>
+      <div className="pf-fin-summary">
+        <div className="pf-fin-summary-row"><span>{appliedAutoNote || automaticSelected ? '예상 금융비용' : '적용 금융비용'}</span><strong title={savedTotalAmount != null ? exactWon(savedTotalAmount) : undefined}>{totalCostSummary}</strong></div>
+        {appliedAutoNote && appliedRate && <div className="pf-fin-summary-row"><span>적용 금리 (가정)</span><strong>연 {appliedRate}%</strong></div>}
+        {automaticSelected && !appliedAutoNote && <p className="muted">적격 사업의 계산에 필요한 조건이 확보되면 산정 시 자동으로 반영합니다.</p>}
+        {dirty && <small className="muted">변경 조건 적용 후 재산정하세요.</small>}
+      </div>
+      <details>
+        <summary style={{cursor:'pointer'}}>세부 조건 · {automaticSelected ? '자동 산정' : '직접 설정'}</summary>
+        {appliedAutoNote && <p className="muted">{appliedAutoNote.split(' · ').slice(1).map(part => ({existing_rate:'기존 입력 금리',eligible_project_pf_rate:'해당 사업 PF 금리',ecos_cd91_plus_standard_spread:'CD91일 + 3.50%p',standard_scenario:'표준 금리 가정',pre_financing_cash_shortfall:'예상 자금 부족액 기준',standard_draw_to_half_construction_cost:'공사비 기준 표준 인출 가정'} as Record<string,string>)[part] ?? part).join(' · ')}</p>}
       <div className="fields">
         <label>금융비용 입력 방식
-          <select value={costMode} onChange={e => setCostMode(e.target.value as FinanceCostAssumption['mode'])}>
-            <option value="unknown">미확인</option>
+          <select value={automaticSelected ? 'unknown' : costMode} onChange={e => {
+            const next = e.target.value as FinanceCostAssumption['mode'];
+            setCostMode(next);
+            if (next === 'total' && (draft.values.cost_total_source ?? '').startsWith('자동 예상 금융비용 ')) setDraft(d => ({...d, values:{...d.values, cost_total_source:'사용자 입력 금융비용'}}));
+          }}>
+            <option value="unknown">자동 산정</option>
             <option value="excluded">검토 범위에서 제외</option>
             <option value="total">기간 전체 총액 가정</option>
             <option value="range">하한·상한 가정</option>
             <option value="monthly">월별 명시 일정</option>
           </select>
         </label>
-        {costMode === 'total' && <>
+        {costMode === 'total' && !automaticTotal && <>
           <label>금융비용 총액 (원){input('cost_total', '금융비용 총액 (원)')}</label>
           <label>총액 가정 출처{input('cost_total_source', '총액 가정 출처', 'text')}</label>
         </>}
@@ -996,9 +1014,10 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
           <label>상한 가정 출처{input('cost_upper_source', '상한 가정 출처', 'text')}</label>
         </>}
       </div>
-      {(costMode === 'total' || costMode === 'range') && <p>검토 기간 전체의 지급 이자와 금융 수수료를 합한 원 단위 가정입니다. 원금은 제외합니다. 금융비용이 없다고 가정할 때는 0원을 입력하세요.</p>}
-      {(costMode === 'unknown' || costMode === 'excluded') && <p>일반분양 수입과 직접공사비가 확보되면 금융비용 전 부분 수지를 산정합니다.</p>}
+      {((costMode === 'total' && !automaticTotal) || costMode === 'range') && <p>검토 기간 전체 지급 이자와 수수료의 가정입니다. 원금은 제외합니다.</p>}
+      {costMode === 'excluded' && <p>금융비용 전 부분 수지를 산정합니다.</p>}
       {costMode === 'monthly' && (dirty ? <p className="muted">조건 적용 후 자금수지에서 월별 일정을 설정합니다.</p> : <button type="button" className="pf-inline-action" onClick={onOpenCashflow}>자금수지에서 월별 일정 설정 ↗</button>)}
+      </details>
       </> : <>
       <div className="pf-fin-summary">
         <div className="pf-fin-summary-row">
@@ -1040,7 +1059,7 @@ function ScheduleForm({ savedDraft, onDraftState, context, request, busy, applyB
       </>}
       </section>
       {notice && <p className="pf-schedule-notice" role="status" aria-live="polite" aria-atomic="true">{notice}</p>}
-      <div className="pf-schedule-footer">
+      <div className="pf-schedule-footer" style={view === 'profit' && !dirty && !error ? {display:'none'} : undefined}>
       <label><input type="checkbox" required checked={confirmed} onChange={e => setConfirmed(e.target.checked)} /><span>기존 수입 분류·금융비 포함 범위·VAT 가정 유지 <span className="muted">(실제 약정 확인 아님)</span></span></label>
       <button type="submit" className="pf-primary" disabled={busy || applyBlocked || !(dirty || openingNeedsApply || defaultsNeedApply)}>{view === 'profit' && costMode === 'monthly' ? '조건 적용 및 일정 설정' : '조건 적용'}</button>
       {error && <p role="alert" className="bad">{error}</p>}

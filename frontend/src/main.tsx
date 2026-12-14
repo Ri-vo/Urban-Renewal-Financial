@@ -1319,7 +1319,7 @@ function App({ draftStorageKey, caseLabel, manualCase, onCapture, onBusyChange, 
           <div><dt>일반분양 물량</dt><dd>{typeof appliedUnits === 'number' || typeof appliedUnits === 'string' ? Number(appliedUnits).toLocaleString('ko-KR') + '세대' : '미확인'}</dd></div></dl>
         </div>}
         {benchmark?.cost && <ConstructionCostReference benchmark={benchmark} />}
-        {profitInputStatus(displayedSession, '공사비 산정 기준') && <div className="pf-input-status-row"><span>공사비 조건</span><small>{profitInputStatus(displayedSession, '공사비 산정 기준')}</small></div>}
+        {profitInputStatus(displayedSession, '공사비 산정 기준') && <div className="pf-input-status-row"><small>{profitInputStatus(displayedSession, '공사비 산정 기준')}</small></div>}
         <ConstructionPricing savedDraft={editorDrafts.current.pricing?.data} onDraftState={(data, dirty) => recordEditorDraft('pricing', data, dirty)} key={'pricing:' + editorKey('pricing')} request={sourceFor('pricing').view.request} currentRequest={session.view.request} project={project}
           disabled={busy || needsRefresh}
           onOpenDevelopment={() => {  navigate('spatial'); }}

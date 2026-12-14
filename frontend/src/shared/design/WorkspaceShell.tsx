@@ -106,26 +106,59 @@ export function WorkspaceShell({
     const layer = ambientRef.current;
     const workspace = layer?.parentElement;
     if (!layer || !workspace) return;
-    const hide = () => { layer.style.opacity = '0'; };
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let frame: number | null = null;
+    let x = 0, y = 0, targetX = 0, targetY = 0;
+    let active = false;
+    const paint = () => {
+      layer.style.setProperty('--ambient-x', x + 'px');
+      layer.style.setProperty('--ambient-y', y + 'px');
+    };
+    const tick = () => {
+      frame = null;
+      x += (targetX - x) * 0.15;
+      y += (targetY - y) * 0.15;
+      if (Math.hypot(targetX - x, targetY - y) > 0.5) {
+        paint();
+        frame = requestAnimationFrame(tick);
+      } else {
+        x = targetX; y = targetY;
+        paint();
+      }
+    };
+    const hide = () => {
+      active = false;
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+      layer.style.opacity = '0';
+    };
     const move = (event: PointerEvent) => {
-      if (event.pointerType === 'touch' ||
+      if (event.pointerType === 'touch' || motion.matches ||
           !(event.target instanceof Element) ||
           event.target.closest('.peak-topbar, dialog, [role="dialog"], [aria-modal="true"]')) {
         hide();
         return;
       }
       const bounds = layer.getBoundingClientRect();
-      layer.style.setProperty('--ambient-x', (event.clientX - bounds.left) + 'px');
-      layer.style.setProperty('--ambient-y', (event.clientY - bounds.top) + 'px');
+      targetX = event.clientX - bounds.left;
+      targetY = event.clientY - bounds.top;
+      if (!active) {
+        x = targetX; y = targetY;
+        paint();
+        active = true;
+      }
       layer.style.opacity = '1';
+      if (frame === null) frame = requestAnimationFrame(tick);
     };
     workspace.addEventListener('pointermove', move, true);
     workspace.addEventListener('pointerleave', hide);
     window.addEventListener('blur', hide);
+    motion.addEventListener('change', hide);
     return () => {
       workspace.removeEventListener('pointermove', move, true);
       workspace.removeEventListener('pointerleave', hide);
       window.removeEventListener('blur', hide);
+      motion.removeEventListener('change', hide);
       hide();
     };
   }, [page]);

@@ -88,7 +88,7 @@ export function developmentDraft(request: ReviewRequest) {
     },
     area,
     gfaMode,
-    bcrMode: areas.assumed_bcr_percent != null ? 'ratio' : 'area',
+    bcrMode: areas.assumed_bcr_percent != null || areas.building_footprint_m2 == null ? 'ratio' : 'area',
     bcr: input(areas.assumed_bcr_percent ?? areas.building_footprint_m2),
     farMode,
     far: input(areas.assumed_far_percent ?? areas.assumed_far_gfa_m2),

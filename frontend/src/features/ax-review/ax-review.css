@@ -599,39 +599,30 @@
 .peak-app .ax-progress-list {
   list-style: none;
   margin: 0;
-  padding: 8px 12px;
+  padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .peak-app .ax-progress-list li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   font-size: 12px;
 }
 
 .peak-app .ax-progress-mark {
-  width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  background: var(--track);
+  flex: 0 0 16px;
+  color: #b45353;
+  font-size: 18px;
+  line-height: 16px;
+  text-align: center;
 }
 
-.peak-app .ax-progress-list li.is-done .ax-progress-mark {
-  background: var(--accent);
-  color: #FFFFFF;
-}
-
-.peak-app .ax-progress-list li.is-blocked .ax-progress-mark {
-  background: var(--warning-bg);
-  color: var(--warning);
+.peak-app .ax-progress-list small {
+  display: block;
+  margin-top: 3px;
 }
 
 .peak-app .ax-partial-box {

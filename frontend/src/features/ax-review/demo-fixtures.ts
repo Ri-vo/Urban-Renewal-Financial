@@ -167,7 +167,6 @@ export function createDemoWorkspace(): AxWorkspaceSnapshot {
     summaryPending: [
       '시공사 공사비 확정 견적(VAT 및 금융비 포함 범위) 확인',
       '법정 대지 경계 및 용적률 완화 고시 원문 확인 (법적 판단 비활성)',
-      '실제 AX 백엔드 연동 후 공식 보고서 및 판단 기록 저장 경로 연결',
     ],
   };
 }
@@ -204,7 +203,7 @@ export function createDemoReviewState(initialPrompt?: string): AxReviewState {
             actionLabel: '산출물 열기 ↗',
           },
         ],
-        boundaryNote: '이 화면의 수치와 응답은 실제 AX 백엔드 연동 전 UI/UX 시연용 고정 예시입니다.',
+        boundaryNote: '이 화면의 수치와 응답은 UI/UX 시연용 고정 예시이며 실제 검토 결과가 아닙니다.',
       },
     ],
     workspace: createDemoWorkspace(),

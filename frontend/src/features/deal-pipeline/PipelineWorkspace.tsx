@@ -41,7 +41,7 @@ export interface ReviewWorkspaceProps {
   independent?: boolean;
   onOpenIndependent?: () => void;
   onOpenCandidate?: () => void;
-  onPickAxSite?: (selection: SourceSelection, name: string) => void;
+  onPickAxSite?: (selection: SourceSelection, name: string, address?: string) => void;
   draftStorageKey?: string;
   caseLabel?: string;
   manualCase?: boolean;
@@ -328,6 +328,7 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       .map(deal => ({
         id: `deal-${deal.local_deal_id}`,
         name: deal.display_name,
+        address: deal.identity?.jurisdiction || undefined,
         subtitle: deal.identity?.jurisdiction ? `제안 · ${deal.identity.jurisdiction}` : '직접 등록 제안',
         isDemo: false,
       })),
@@ -551,8 +552,8 @@ export function PipelineWorkspace({ Review }: { Review: ComponentType<ReviewWork
       liveReview={liveReviews.current.get(reviewId)}
       retainLiveReview={live => liveReviews.current.set(reviewId, live)}
       onEntryHandled={() => setEntryRequest(undefined)} onDraftSaved={onDraftSaved}
-      onPickAxSite={pickingAxSite && page === 'atlas' ? (selection, name) => {
-        setPickedAxSite({ site: { id: `atlas-${selection.catalog_id}-${selection.site_id}`, name, subtitle: '후보 탐색', isDemo: false }, selection });
+      onPickAxSite={pickingAxSite && page === 'atlas' ? (selection, name, address) => {
+        setPickedAxSite({ site: { id: `atlas-${selection.catalog_id}-${selection.site_id}`, name, address, subtitle: '후보 탐색', isDemo: false }, selection });
         setPickingAxSite(false);
         navigate('home');
       } : undefined}

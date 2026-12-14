@@ -151,7 +151,12 @@ function StandaloneTableView({ table, busy, onCompare }: {
   if (table.id === 'contract_benchmarks' && table.rows.length > 0) {
     return <div className="ax-standalone-section">
       <h4>{table.title}</h4>
-      <KpiGrid items={table.rows.map(row => indicator(String(row.display_label ?? row.label ?? '지표'), row, true))} />
+      <KpiGrid items={table.rows.map(row => {
+        const item = indicator(String(row.display_label ?? row.label ?? '지표'), row, true);
+        return { ...item, value: item.value.replace(/ · 참고$/, ''), badge: undefined,
+          note: [row.reference_date, displayNumber(row.sample_n, 'count')]
+            .filter(part => typeof part === 'string' && part).join(' · ') };
+      })} />
     </div>;
   }
   if ((table.id === 'contract_benchmark_cohort' || table.id === 'transactions') && table.rows.length > 0) {

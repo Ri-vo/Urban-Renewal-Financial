@@ -997,13 +997,8 @@ def regional_assumptions(record):
     return result
 
 
-def regional_planned_allocations(source, *, include_redevelopment_proxy=False, allow_linked=False):
-    """Read only documented, same-row plan-stage counts from the pinned regional edition.
-
-    Do not change the source snapshot. R2 verified Seoul column 11 as existing
-    households; its use is limited to explicitly classified apartment reconstruction.
-    See docs/ax/03_DB_SCHEMA.md and regional/sources.json.
-    """
+def verified_regional_record(source, *, allow_linked=False):
+    """Resolve a pinned regional row and verify its canonical identity."""
     project = source.get('project_review') or {}
     regional = project.get('regional_evidence') or {}
     canonical_id = project.get('catalog_id')
@@ -1029,16 +1024,6 @@ def regional_planned_allocations(source, *, include_redevelopment_proxy=False, a
     if ((not allow_linked and catalog_id != canonical_id)
             or not isinstance(catalog_id, str) or not catalog_id.startswith(SOURCE_ID + ':')):
         return None
-    # Same worksheet and stage only: planned supply (Seoul), project
-    # implementation (Gyeonggi). No mixing with new-build columns.
-    columns = {
-        'seoul-20260630.xlsx': ('planned_supply_total', 26, None),
-        'gg-main.xlsx': ('project_implementation_households', 19, 17),
-        'gg-special.xlsx': ('project_implementation_households', 20, 18),
-    }
-    name = (regional.get('source') or {}).get('source_name')
-    if name not in columns:
-        return None
     try:
         if not database_mode():
             return None
@@ -1051,6 +1036,30 @@ def regional_planned_allocations(source, *, include_redevelopment_proxy=False, a
     record = selected['record']
     if (record['record_id'] != regional.get('record_id') or record['source'] != regional.get('source')
             or record['fields'] != regional.get('fields')):
+        return None
+    return catalog_id, record
+
+
+def regional_planned_allocations(source, *, include_redevelopment_proxy=False, allow_linked=False):
+    """Read only documented, same-row plan-stage counts from the pinned regional edition.
+
+    Do not change the source snapshot. R2 verified Seoul column 11 as existing
+    households; its use is limited to explicitly classified apartment reconstruction.
+    See docs/ax/03_DB_SCHEMA.md and regional/sources.json.
+    """
+    resolved = verified_regional_record(source, allow_linked=allow_linked)
+    if not resolved:
+        return None
+    catalog_id, record = resolved
+    # Same worksheet and stage only: planned supply (Seoul), project
+    # implementation (Gyeonggi). No mixing with new-build columns.
+    columns = {
+        'seoul-20260630.xlsx': ('planned_supply_total', 26, None),
+        'gg-main.xlsx': ('project_implementation_households', 19, 17),
+        'gg-special.xlsx': ('project_implementation_households', 20, 18),
+    }
+    name = (record.get('source') or {}).get('source_name')
+    if name not in columns:
         return None
     semantic, rental_col, member_col = columns[name]
     household = record['fields']['households']

@@ -672,7 +672,7 @@ export function SpatialStudio({
           {recovery}
           {financeDraftDirty && (
             <p className="cv-note-sand" role="status">
-              사업수지에서 편집 중인 입력을 먼저 적용하거나 되돌린 뒤 물량을 수정하세요.
+              물량 입력은 계속 편집할 수 있습니다. 다른 입력의 변경사항을 적용하거나 되돌린 뒤 수정안을 적용하세요.
             </p>
           )}
 

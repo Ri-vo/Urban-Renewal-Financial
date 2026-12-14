@@ -254,52 +254,6 @@ def _surviving_price_adoptions(before, after, adoptions):
             and products(before, old_rows[row_id].get('type_id')) == products(after, old_rows[row_id].get('type_id'))}
 
 
-def _product_private_m2(request, type_id):
-    matches = [item.get('private_m2') for item in (request['plan'].get('products') or [])
-               if isinstance(item, dict) and item.get('type_id') == type_id]
-    if len(matches) != 1 or matches[0] is None:
-        return None
-    try:
-        dec = Decimal(str(matches[0]).strip())
-        return format(dec.normalize(), 'f') if dec.is_finite() and dec > 0 else None
-    except (InvalidOperation, ValueError, TypeError):
-        return None
-
-
-def _surviving_sale_price_benchmarks(before, after, previous_meta):
-    """Preserve automatic benchmark provenance across unrelated edits & unit count changes.
-
-    Invalidates only rows whose price was manually edited, whose housing type's
-    private_m2 changed, or when site_id / scenario_id changed.
-    """
-    if (not isinstance(previous_meta, dict)
-            or not isinstance(previous_meta.get('rows'), dict)
-            or after['plan'].get('site_id') != before['plan'].get('site_id')
-            or after['scenario'].get('scenario_id') != before['scenario'].get('scenario_id')):
-        return {}, set()
-    new_rows = {row['row_id']: row for row in (after['scenario'].get('price_rows') or [])
-                if isinstance(row, dict) and 'row_id' in row}
-    kept = {}
-    invalidated_area_rows = set()
-    for row_id, record in previous_meta['rows'].items():
-        if not isinstance(record, dict) or row_id not in new_rows:
-            continue
-        new_row = new_rows[row_id]
-        type_id = new_row.get('type_id')
-        if type_id != record.get('type_id'):
-            continue
-        old_area = _product_private_m2(before, type_id)
-        new_area = _product_private_m2(after, type_id)
-        price_matches = new_row.get('price_krw') == record.get('resolved_price_krw')
-        if old_area != new_area:
-            if price_matches or new_row.get('price_krw') is None:
-                invalidated_area_rows.add(row_id)
-            continue
-        if price_matches:
-            kept[row_id] = deepcopy(record)
-    return kept, invalidated_area_rows
-
-
 RESTORE_UNVERIFIED_NOTE = '저장본 복원 · 근거 재검증 실패 · 미확인'
 
 
@@ -381,11 +335,12 @@ class Session:
         if type(expected) is not int or expected != self.revision:
             raise ValueError('revision_conflict')
 
-    def edit(self, expected_revision, replacement):
+    def edit(self, expected_revision, replacement, *, market_bundle=None):
         self._check(expected_revision)
-        self._record_edit(self._edited(replacement), scenario_only=False)
+        self._record_edit(self._edited(replacement, market_bundle=market_bundle), scenario_only=False)
 
-    def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None):
+    def _edited(self, replacement, *, trusted_pf=frozenset(), trusted_prices=None,
+                trusted_benchmarks=None, market_bundle=None):
         """edit 규칙을 적용한 새 request. trusted_*는 restore가 서버에서 다시 확인한 근거만 넘긴다."""
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id','plan_id')):
@@ -449,46 +404,33 @@ class Session:
             if general_sale.get('source_ref') == 'user-market-assumption':
                 general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
         # 공유 분양가 기준가 메타데이터는 서버만 소유한다. 클라이언트가 보낸 키는 버리고
-        # 기존 자동 기준가의 생존 여부와 신규·면적 변경 행의 자동 채우기를 서버에서 수행한다.
+        # 단일 공유 수명주기 함수로 생존·무효화·자동 채움·총 분양수입 출처를 일괄 정리한다.
+        from services.market_intelligence.sale_price_benchmark import (
+            populate_sale_price_benchmarks, surviving_sale_price_benchmarks, sync_general_sale_evidence,
+        )
         replacement.pop('sale_price_benchmarks', None)
         previous_sale_bench = self.request.get('sale_price_benchmarks')
-        kept_sale_rows, invalidated_area_rows = _surviving_sale_price_benchmarks(
-            self.request, replacement, previous_sale_bench)
-        if kept_sale_rows and isinstance(previous_sale_bench, dict):
+        kept_sale_rows, invalidated_area_rows, auto_target_ids = surviving_sale_price_benchmarks(
+            self.request, replacement)
+        if trusted_benchmarks:
+            kept_sale_rows.update(deepcopy(trusted_benchmarks['rows']))
+            auto_target_ids -= set(trusted_benchmarks['rows'])
+        if kept_sale_rows:
+            meta_src = trusted_benchmarks if trusted_benchmarks else previous_sale_bench
             replacement['sale_price_benchmarks'] = {
-                **{k: v for k, v in previous_sale_bench.items() if k != 'rows'},
+                **{k: v for k, v in (meta_src or {}).items() if k != 'rows'},
                 'rows': kept_sale_rows,
             }
-        old_price_rows = {row['row_id']: row for row in (self.request['scenario'].get('price_rows') or [])
-                          if isinstance(row, dict) and 'row_id' in row}
-        auto_target_ids = set()
         for row in replacement['scenario'].get('price_rows') or []:
-            if not isinstance(row, dict) or 'row_id' not in row:
-                continue
-            rid = row['row_id']
-            if rid in invalidated_area_rows:
-                # Private area changed on an automatic benchmark row: invalidate and re-resolve.
+            if isinstance(row, dict) and row.get('row_id') in invalidated_area_rows:
                 row['price_krw'] = None
-                auto_target_ids.add(rid)
-                continue
-            if row.get('price_krw') is None:
-                if rid not in old_price_rows:
-                    auto_target_ids.add(rid)
-                else:
-                    old_area = _product_private_m2(self.request, old_price_rows[rid].get('type_id'))
-                    new_area = _product_private_m2(replacement, row.get('type_id'))
-                    if old_area != new_area and new_area is not None:
-                        auto_target_ids.add(rid)
         if auto_target_ids:
-            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
             replacement, _ = populate_sale_price_benchmarks(
-                self.response, replacement, target_row_ids=auto_target_ids,
+                self.response, replacement, target_row_ids=auto_target_ids, bundle=market_bundle,
             )
-        if (isinstance(previous_sale_bench, dict) and previous_sale_bench.get('rows')
-                and not (replacement.get('sale_price_benchmarks') or {}).get('rows')):
-            general_sale = replacement['budget']['base_evidence']['general_sale']
-            if str(general_sale.get('source_ref') or '').startswith('sale-price-benchmark:'):
-                general_sale.update(source_ref='user-input-general-sale', note='사용자가 일반분양 가정을 수정했습니다.')
+        sync_general_sale_evidence(
+            replacement, had_previous_benchmarks=bool((previous_sale_bench or {}).get('rows')),
+        )
         # 공사비·공사기간 벤치마크 근거는 서버의 채택 명령만 만들 수 있다.
         # 시뮬레이션 지급 패턴 분류는 유효한 payment_weights와 함께 검증해 보존한다.
         candidate_benchmark = replacement.pop('construction_benchmark', None)
@@ -624,12 +566,12 @@ class Session:
                 sync_construction_semantic_scope(replacement, preserve_includes_finance=True, create_if_missing=False)
         return replacement
 
-    def restore(self, expected_revision, saved, *, verify):
-        """저장본 복원(#317): edit와 같지만 저장된 PF·시장 근거를 서버가 대상별로 다시 확인한다.
+    def restore(self, expected_revision, saved, *, verify, market_bundle=None):
+        """저장본 복원(#317): edit와 같지만 저장된 PF·시장·공유 기준가 근거를 서버가 대상별로 다시 확인한다.
 
         확인된 근거만 그대로 남기고, 실패하거나 조회할 수 없는 근거는 값은 두되 출처를 떼어
         '미확인' 가정으로 바꾼다. 클라이언트가 보낸 근거를 그대로 믿는 경로는 없다.
-        verify(view) -> {'pf': {target: reason|None}, 'prices': {row_id: reason|None}}
+        verify(view) -> {'pf': {target: reason|None}, 'prices': {row_id: reason|None}, 'benchmarks'?: {row_id: reason|None}}
         """
         self._check(expected_revision)
         if self.history:
@@ -640,13 +582,18 @@ class Session:
         clear_regional_parcel_area(self.response, candidate)
         claimed_prices = _price_adoptions(candidate)
         claimed_latest = candidate.get('p32_price_adoption')
-        pf_reasons, price_reasons = {}, {}
+        claimed_bench_meta = candidate.get('sale_price_benchmarks')
+        claimed_benchmarks = (deepcopy(claimed_bench_meta['rows'])
+                              if isinstance(claimed_bench_meta, dict) and isinstance(claimed_bench_meta.get('rows'), dict)
+                              else {})
+        pf_reasons, price_reasons, bench_reasons = {}, {}, {}
         while True:
             # 실패한 대상을 강등한 뒤 남은 대상을 최종 입력 기준으로 다시 확인한다(다른 대상의 note가 판정에 쓰인다).
             judged = verify(self._trial_view(candidate))
             failed = {target: reason for target, reason in judged['pf'].items() if reason}
             pf_reasons.update(judged['pf'])
             price_reasons.update(judged['prices'])
+            bench_reasons.update(judged.get('benchmarks') or {})
             if not failed:
                 break
             for target in failed:
@@ -654,10 +601,30 @@ class Session:
         if candidate['scenario']['scenario_id'] != self.request['scenario']['scenario_id']:
             # edit와 같은 무효화 규칙: scenario_id가 바뀌면 행별 시장 근거는 남기지 않는다.
             price_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in price_reasons.items()}
+            bench_reasons = {row_id: reason or 'market_scenario_changed' for row_id, reason in bench_reasons.items()}
         verified_rows = {row_id: record for row_id, record in claimed_prices.items()
                          if price_reasons.get(row_id) is None and row_id in price_reasons}
+        restored_benchmarks = {}
+        for row_id, record in claimed_benchmarks.items():
+            if not isinstance(record, dict):
+                continue
+            reason = bench_reasons.get(row_id, 'market_evidence_changed')
+            if reason is None:
+                restored_benchmarks[row_id] = deepcopy(record)
+            elif reason != 'market_scenario_changed':
+                # Retain the price as an explicitly unverified market assumption (never silent user input)
+                # so it remains distinguishable and eligible for future refresh (C3).
+                restored_benchmarks[row_id] = {
+                    **deepcopy(record),
+                    'value_kind': 'market_assumed',
+                    'eligibility_status': 'unverified_restored',
+                    'stale': True,
+                    'source_edition': None,
+                    'unavailability_reason': reason,
+                }
         candidate.pop('p32_price_adoption', None)
         candidate.pop('p32_price_adoptions', None)
+        candidate.pop('sale_price_benchmarks', None)
         general_sale = candidate['budget']['base_evidence']['general_sale']
         if general_sale.get('source_ref') == 'user-market-assumption' and not _market_assumption(verified_rows):
             # edit 규칙과 같은 정리: 살아남은 시장 가정 채택이 없으면 그 표시도 거둔다.
@@ -665,14 +632,24 @@ class Session:
         trusted_pf = frozenset(target for target, reason in pf_reasons.items() if reason is None)
         latest = claimed_latest if (isinstance(claimed_latest, dict) and claimed_latest.get('row_id') in verified_rows
                                     and claimed_latest == verified_rows[claimed_latest['row_id']]) else None
-        replacement = self._edited(candidate, trusted_pf=trusted_pf,
-                                   trusted_prices=dict(rows=verified_rows, latest=latest) if verified_rows else None)
+        trusted_benchmarks = (
+            {**{k: v for k, v in claimed_bench_meta.items() if k != 'rows'}, 'rows': restored_benchmarks}
+            if restored_benchmarks and isinstance(claimed_bench_meta, dict) else None
+        )
+        replacement = self._edited(
+            candidate, trusted_pf=trusted_pf,
+            trusted_prices=dict(rows=verified_rows, latest=latest) if verified_rows else None,
+            trusted_benchmarks=trusted_benchmarks, market_bundle=market_bundle,
+        )
         self._record_edit(replacement, scenario_only=False)
         items = [dict(kind='pf', target=target, row_id=None, state='unverified' if reason else 'verified', reason=reason)
                  for target, reason in pf_reasons.items()]
         items += [dict(kind='market_price', target='price_row', row_id=row_id,
                        state='unverified' if price_reasons.get(row_id) else 'verified',
                        reason=price_reasons.get(row_id)) for row_id in claimed_prices]
+        items += [dict(kind='market_price', target='price_row', row_id=row_id,
+                       state='unverified' if bench_reasons.get(row_id) else 'verified',
+                       reason=bench_reasons.get(row_id)) for row_id in claimed_benchmarks]
         self.restore_verification = dict(revision=self.revision, items=items)
 
     def _trial_view(self, request):
@@ -733,15 +710,21 @@ class Session:
         self._record_edit(replacement, scenario_only=not plan_changed)
 
     def refresh_sale_price_benchmarks(self, expected_revision, replacement):
-        """Apply server-resolved shared sale price benchmarks for missing or stale auto rows."""
+        """Apply server-resolved shared sale price benchmarks for missing or stale auto rows.
+
+        Returns False without bumping scenario.version or invalidating calculation on no-op (C2).
+        """
         self._check(expected_revision)
         replacement = deepcopy(replacement)
         if any(replacement['plan'][k] != self.request['plan'][k] for k in ('site_id', 'plan_id')):
             raise ValueError('plan_identity_not_editable')
+        if replacement == self.request:
+            return False
         replacement['plan']['version'] = self.request['plan']['version']
         replacement['scenario']['plan_version'] = replacement['plan']['version']
         replacement['scenario']['version'] = self.request['scenario']['version'] + 1
         self._record_edit(replacement, scenario_only=True)
+        return True
 
     def _invalidate_calculation(self):
         self.revision += 1

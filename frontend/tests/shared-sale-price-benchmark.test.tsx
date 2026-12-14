@@ -275,6 +275,25 @@ test('riskCapabilities and RiskWorkspace promote 1D analysis when only construct
     const riskText = JSON.stringify(riskTree.toJSON());
     assert.match(riskText, /부분 분석 가능/);
     assert.doesNotMatch(riskText, /분양가 \\\\ 공사비/);
+
+    // C3: unverified_restored benchmark stays classified as 시장 기반 가정 (never 직접 입력)
+    const unverifiedReq = makeRequest({
+      sale_price_benchmarks: {
+        benchmark_version: 'urf-sale-price-benchmark-v1',
+        rows: {
+          'r-84': {
+            row_id: 'r-84',
+            resolved_price_krw: 1_120_000_000,
+            value_kind: 'market_assumed',
+            eligibility_status: 'unverified_restored',
+            stale: true,
+          },
+        },
+      },
+    } as unknown as Partial<ReviewRequest>);
+    const restoredProv = salePriceRowProvenance(unverifiedReq, 'r-84', 1_120_000_000);
+    assert.equal(restoredProv.label, '시장 기반 가정');
+    assert.match(restoredProv.detail ?? '', /저장본 복원/);
   } finally {
     (reviewState as any).currentResult = origFull;
     (reviewState as any).currentScopedResult = origScoped;

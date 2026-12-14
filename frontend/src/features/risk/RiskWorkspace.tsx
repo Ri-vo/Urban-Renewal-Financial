@@ -116,7 +116,7 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
     <p className="muted">
       {partialEffectOnly
         ? (group.variable === 'construction_cost'
-            ? '부분 분석 (공사비 단독) · 직접 공사비 변동 영향만 산정하며 전체 사업이익 및 손익 판정은 미산정입니다.'
+            ? '부분 분석 (공사비 단독) · 금융 전 비용 변동 영향만 산정하며 전체 사업이익 및 손익 판정은 미산정입니다.'
             : '부분 분석 (분양가 단독) · 일반분양 수입 변동 영향만 산정하며 전체 사업이익 및 손익 판정은 미산정입니다.')
         : `가정에 따른 계산 · ${group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}`}
     </p>
@@ -125,7 +125,7 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
       <table><caption>{label} · 입력 순서</caption>
         <thead><tr>{['조건', '기준 → 실험 · 변화량', '상태',
           ...(partialEffectOnly
-            ? [group.variable === 'construction_cost' ? '직접 공사비 (원)' : '일반분양 수입 (원)']
+            ? [group.variable === 'construction_cost' ? '금융 전 비용 (원)' : '일반분양 수입 (원)']
             : ['사업이익 (원)', '최대 부족액 (원)', '최초 부족 월', ...(group.points.some(point => point.metrics?.revenue) ? ['범위 지표 (원)'] : [])]),
           ...(goal ? ['목표 충족'] : [])].map(head => <th key={head} scope="col">{head}</th>)}</tr></thead>
         <tbody>{group.points.map((point, index) => {
@@ -369,17 +369,22 @@ export function RiskWorkspace({
     : null;
   const maxDeficit = result && result.status === 'calculated' ? result.maximum_cash_deficit : null;
 
-  // Secondary 1D calculations
+  // Secondary 1D calculations (resolve effective variable immediately when only one axis is available)
+  const activeVariable: RiskVariable = caps.supportedMode === 'construction_only'
+    ? 'construction_cost'
+    : caps.supportedMode === 'sale_only'
+      ? 'sale_price'
+      : variable;
   const rowOptions = session ? priceRowOptions(session) : [];
-  const targetRowId = variable !== 'sale_price' || rowOptions.length < 2 ? null :
+  const targetRowId = activeVariable !== 'sale_price' || rowOptions.length < 2 ? null :
     rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
-  const original = session ? baselineRiskValue(session, variable, targetRowId) : null;
-  const serverUnit = session ? riskUnit(session, variable) : 'KRW/unit';
-  const { unit } = axisCopy(variable, serverUnit);
-  const values = original === null ? null : riskValues(raw, variable, mode, original, serverUnit);
+  const original = session ? baselineRiskValue(session, activeVariable, targetRowId) : null;
+  const serverUnit = session ? riskUnit(session, activeVariable) : 'KRW/unit';
+  const { unit } = axisCopy(activeVariable, serverUnit);
+  const values = original === null ? null : riskValues(raw, activeVariable, mode, original, serverUnit);
   const goal = goalMetric ? { metric: goalMetric, target: /^-?\d+$/.test(goalTarget.trim()) ? Number(goalTarget) : NaN } : null;
   const form = values && riskRunRequest.safeParse({
-    operation_id: 'preview', variable, values, goal,
+    operation_id: 'preview', variable: activeVariable, values, goal,
     ...(targetRowId === null ? {} : { row_id: targetRowId }),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
@@ -416,7 +421,7 @@ export function RiskWorkspace({
       {promote1D && (
         <p className="muted" role="status">
           {caps.supportedMode === 'construction_only'
-            ? '일반분양 가격이 미확인 상태이므로 직접 공사비 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'
+            ? '일반분양 가격이 미확인 상태이므로 금융 전 비용(공사비 축) 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'
             : '직접 공사비가 미확인 상태이므로 일반분양 수입 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'}
         </p>
       )}
@@ -429,7 +434,7 @@ export function RiskWorkspace({
           <div className="fields">
             <label>
               <span id="risk-variable-label">분석 변수</span>
-              <select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
+              <select aria-labelledby="risk-variable-label" value={activeVariable} onChange={event => {
                 setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
               }}>
                 {(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
@@ -440,7 +445,7 @@ export function RiskWorkspace({
                 })}
               </select>
             </label>
-            {variable === 'sale_price' && rowOptions.length > 1 && (
+            {activeVariable === 'sale_price' && rowOptions.length > 1 && (
               <label>
                 <span id="risk-row-label">대상 가격 행</span>
                 <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
@@ -459,10 +464,10 @@ export function RiskWorkspace({
             </label>
           </div>
           <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
-          {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
+          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
           <label>실험 조건 ({modeLabel})
             <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
-              aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
+              aria-describedby={activeVariable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
           </label>
           <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요.</p>
           <div className="fields">

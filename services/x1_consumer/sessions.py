@@ -518,6 +518,28 @@ class SessionStore:
 
     def _command(self, session_id, body, *, market_price_resolver=None, pf_resolver=None, benchmark_resolver=None,
                  sale_price_benchmark_resolver=None):
+        # Prefetch market evidence outside the global session lock when edit/restore needs it (C6).
+        market_bundle = None
+        if isinstance(body, dict) and body.get('operation') in ('edit', 'restore') and isinstance(body.get('request'), dict):
+            prefetch = None
+            with self._lock:
+                pipeline = self._get(session_id)
+                if type(body.get('revision')) is int and body['revision'] == pipeline.revision:
+                    candidate = body['request']
+                    if body['operation'] == 'edit':
+                        from services.market_intelligence.sale_price_benchmark import surviving_sale_price_benchmarks
+                        try:
+                            _, _, auto_targets = surviving_sale_price_benchmarks(pipeline.request, candidate)
+                        except (KeyError, TypeError, AttributeError):
+                            auto_targets = set()
+                        if auto_targets and isinstance(candidate.get('plan'), dict):
+                            prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
+                    elif isinstance(candidate.get('sale_price_benchmarks'), dict) and isinstance(candidate.get('plan'), dict):
+                        prefetch = (deepcopy(pipeline.response), deepcopy(candidate['plan']))
+            if prefetch is not None:
+                from services.market_intelligence.sale_price_benchmark import load_evidence_bundle
+                market_bundle = load_evidence_bundle(prefetch[0], prefetch[1])
+
         calculation = None
         with self._lock:
             pipeline=self._get(session_id)
@@ -554,10 +576,10 @@ class SessionStore:
                 pipeline._check(body['revision'])
                 extra={}
                 if operation=='edit':
-                    pipeline.edit(body['revision'],body['request'])
+                    pipeline.edit(body['revision'],body['request'],market_bundle=market_bundle)
                     self._jobs[session_id].clear()
                 elif operation=='restore':
-                    pipeline.restore(body['revision'],body['request'])
+                    pipeline.restore(body['revision'],body['request'],market_bundle=market_bundle)
                     self._jobs[session_id].clear()
                 elif operation == 'adopt_pf':
                     candidate = pf_resolver(self.get(session_id), body)
@@ -573,7 +595,11 @@ class SessionStore:
                     self._jobs[session_id].clear()
                 elif operation == 'refresh_sale_price_benchmarks':
                     next_request = sale_price_benchmark_resolver(self.get(session_id), body)
-                    pipeline.refresh_sale_price_benchmarks(body['revision'], next_request)
+                    if not pipeline.refresh_sale_price_benchmarks(body['revision'], next_request):
+                        reply = dict(session_id=session_id, event_version=self._events[session_id],
+                                     operation_id=key, view=pipeline.view())
+                        self._commands[session_id][key] = (fingerprint, deepcopy(reply))
+                        return deepcopy(reply)
                     self._jobs[session_id].clear()
                 elif operation=='undo':
                     pipeline.undo(body['revision'])

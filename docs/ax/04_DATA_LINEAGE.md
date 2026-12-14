@@ -407,5 +407,7 @@ NEW 02~04는 후속 연구 계획이며 제품 구현/수집·적재 승인이 �
   `Atlas 사업지·행정구` → `Spatial 개발안(주택형·전용면적·세대수)` → `Session._edited` / `initialize_project_finance` → `sale_price_benchmark` → `scenario.price_rows` + `sale_price_benchmarks` → `C1/DEV1 calculate` → `Finance (HousingPrices)` → `Risk (1D/2D 민감도)` → `AX (preliminary_workflow / standard_economics.review_baseline)`
 - **출처 분리 및 무효화**:
   - 자동 기준가는 `request['sale_price_benchmarks']`에 서버 소유로 저장하며, 명시 사용자 승인 채택(`p32_price_adoptions`)과 분리한다.
-  - 주택형 `private_m2` 변경 시 해당 행의 자동 기준가만 무효화·재해석하고, 세대수 변경·공사비 변경 시 기존 단가와 출처를 보존하며, 복수 층 행은 `row_id`/`floor` 구조를 유지한 채 `uniform_across_floors=True`로 표시한다.
-  - 시장 원천 판본 변경 시 자동 기준가만 `stale`로 식별하고, `/sale-price-benchmarks/refresh`는 미입력·stale 자동 행만 갱신하며 직접 입력·공식 분양가는 덮어쓰지 않는다.
+  - 일부 행이라도 시장 기반 가정이면 행별 공식 출처는 보존하되 총 분양수입(`budget.base_evidence.general_sale`)은 `assumed`로 분류한다(`sync_general_sale_evidence`).
+  - 거래·공고 관측 시점이 개발안 기준일(`plan.reference_date`) 이후를 포함하면 자동 채택하지 않는다(`market_period_after_reference_date`).
+  - 주택형 `private_m2` 변경 시 해당 행의 자동 기준가만 무효화·재해석하고, 세대수·공사비 변경 시 기존 단가와 출처를 보존하며, 복수 층 행은 `row_id`/`floor` 구조를 유지한 채 `uniform_across_floors=True`로 표시한다.
+  - 거래·유사공고·공식공고 판본 변경 시 자동 기준가를 `stale`로 식별하며, `/sale-price-benchmarks/refresh`는 대체 근거 부재 시 기존 값을 명시적 `stale_assumption`으로 보존하고 변경이 없으면 무효화 없이 no-op 반환한다. 저장본 복원(`restore`) 시에도 `verify_applied_benchmark`로 재검증하며 실패 시 `unverified_restored` 시장 가정으로 유지한다.

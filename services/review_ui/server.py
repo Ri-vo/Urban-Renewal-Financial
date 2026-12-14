@@ -46,7 +46,7 @@ P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
-SALE_PRICE_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sale-price-benchmarks/(recommend|refresh)')
+SALE_PRICE_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sale-price-benchmarks/(refresh)')
 REDEVELOPMENT_SIMULATION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/redevelopment/contribution-simulation')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 

@@ -59,8 +59,8 @@ def _source(region='서울특별시 동작구', *, site_id='site-dongjak-1', off
 
 
 def _request(site_id='site-dongjak-1', *, products=None, price_rows=None,
-             construction_rate=None, total_gfa=None, gs_status='unknown'):
-    req = catalog_only_request(site_id, '2026-10-01', 'cat:1')
+             construction_rate=None, total_gfa=None, gs_status='unknown', reference_date='2026-10-31'):
+    req = catalog_only_request(site_id, reference_date, 'cat:1')
     req['plan']['products'] = products
     if products:
         gs_units = sum(p['units'] for p in products if isinstance(p.get('units'), int))
@@ -515,4 +515,177 @@ def test_risk_sale_only_sensitivity_without_construction_cost():
     assert group['points'][1]['metrics']['revenue']['delta'] == 100 * (900_000_000 - 850_580_000)
     assert group['points'][1]['metrics']['scoped_margin_before_finance']['reason'] is not None
     assert group['points'][1]['metrics']['scoped_margin_after_finance']['reason'] is not None
+
+
+def test_c1_mixed_official_and_market_assumed_sets_aggregate_assumed():
+    """C1: Mixing official project notice row and market-assumed row marks aggregate general_sale as assumed while keeping row-level official provenance."""
+    source = _source()
+    products = [
+        {'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'},
+        {'type_id': '84A', 'permit_type_id': '84A', 'allocation': 'general_sale', 'units': 80, 'private_m2': '84.9', 'supply_m2': '112.0'},
+    ]
+    price_rows = [
+        {'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'},
+        {'row_id': 'r-84', 'type_id': '84A', 'units': 80, 'price_krw': None, 'floor': '미지정'},
+    ]
+    req = _request(products=products, price_rows=price_rows, gs_status='observed')
+    updated, _ = populate_sale_price_benchmarks(
+        source, req, sites=_official_sites(price_59=890_000_000),
+        market_loader=lambda _r: _market_packet(),
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    assert updated['sale_price_benchmarks']['rows']['r-59']['value_kind'] == 'observed'
+    assert updated['sale_price_benchmarks']['rows']['r-84']['value_kind'] == 'market_assumed'
+    assert updated['budget']['base_evidence']['general_sale']['status'] == 'assumed'
+
+
+def test_c2_refresh_unavailable_retains_stale_notice_staleness_and_noop():
+    """C2: Stale refresh without replacement keeps value as explicit stale_assumption; notice editions detect staleness; no-op refresh does not bump version."""
+    source = _source()
+    products = [{'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 50, 'private_m2': '59.9', 'supply_m2': '82.0'}]
+    price_rows = [{'row_id': 'r-59', 'type_id': '59A', 'units': 50, 'price_krw': None, 'floor': '미지정'}]
+    req = _request(products=products, price_rows=price_rows, construction_rate='8500000', total_gfa='10000')
+
+    def proto(site, price, ed):
+        return {
+            'source': {'site': site, 'edition': ed, 'notice_key': f'n-{site}', 'reference_date': '2026-08-01'},
+            'public_sale_units': 100,
+            'models': [{'house_type': '59A', 'exclusive_m2': '59.9', 'general_units': 60, 'special_units': 40, 'max_advertised_price_krw': price}],
+        }
+
+    # Initial population from comparable notices (ed-1)
+    populated, _ = populate_sale_price_benchmarks(
+        source, req, sites={}, market_loader=lambda _r: None,
+        supply_loader=lambda *_a: {'state': 'reference_only', 'prototypes': [
+            proto('a', 800_000_000, 'ed-1'), proto('b', 850_000_000, 'ed-1'), proto('c', 900_000_000, 'ed-1')
+        ]},
+    )
+    assert populated['scenario']['price_rows'][0]['price_krw'] == 849_999_988
+
+    # Notice edition changes to ed-2 -> detected as stale!
+    stale_probe = resolve_project_sale_price_benchmarks(
+        source, populated, sites={}, market_loader=lambda _r: None,
+        supply_loader=lambda *_a: {'state': 'reference_only', 'prototypes': [
+            proto('a', 810_000_000, 'ed-2'), proto('b', 860_000_000, 'ed-2'), proto('c', 910_000_000, 'ed-2')
+        ]}, check_staleness=True,
+    )
+    assert stale_probe['stale_row_ids'] == ['r-59']
+
+    # Refresh when replacement evidence is unavailable (e.g. only 2 notices in new edition) -> retains price explicitly marked stale
+    stale_refreshed, _ = populate_sale_price_benchmarks(
+        source, populated, refresh_stale=True, sites={}, market_loader=lambda _r: None,
+        supply_loader=lambda *_a: {'state': 'reference_only', 'prototypes': [
+            proto('a', 810_000_000, 'ed-2'), proto('b', 860_000_000, 'ed-2')
+        ]},
+    )
+    assert stale_refreshed['scenario']['price_rows'][0]['price_krw'] == 849_999_988
+    assert stale_refreshed['sale_price_benchmarks']['rows']['r-59']['stale'] is True
+    assert stale_refreshed['sale_price_benchmarks']['rows']['r-59']['eligibility_status'] == 'stale_assumption'
+
+    # No-op refresh via SessionStore does NOT bump scenario.version or invalidate current calculation
+    store, env = _make_store(source, populated)
+    env = store.command(env['session_id'], {'operation': 'calculate', 'operation_id': 'calc-1', 'revision': env['view']['revision']})
+    rev_before = env['view']['revision']
+    scen_ver_before = env['view']['request']['scenario']['version']
+    same_env = store.command(
+        env['session_id'],
+        {'operation': 'refresh_sale_price_benchmarks', 'operation_id': 'ref-noop', 'revision': rev_before},
+        sale_price_benchmark_resolver=lambda cur, _cmd: cur['view']['request'],
+    )
+    assert same_env['view']['revision'] == rev_before
+    assert same_env['view']['request']['scenario']['version'] == scen_ver_before
+    assert same_env['view']['calculation_state'] == 'current'
+
+
+def test_c3_restore_preserves_verified_and_marks_unverified_benchmark():
+    """C3: Saved review restore verifies automatic benchmark provenance and marks unverified rows explicitly (never direct user input)."""
+    source = _source()
+    products = [{'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'}]
+    price_rows = [{'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'}]
+    req = _request(products=products, price_rows=price_rows)
+    saved, _ = populate_sale_price_benchmarks(source, req, sites={}, market_loader=lambda _r: _market_packet())
+
+    # 1. Verified restore with matching market packet
+    store_ok, env_ok = _make_store(source, req)
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=_market_packet()), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value={}):
+        restored_ok = store_ok.command(
+            env_ok['session_id'],
+            {'operation': 'restore', 'operation_id': 'rst-1', 'revision': env_ok['view']['revision'], 'request': saved},
+        )
+    assert restored_ok['view']['request']['sale_price_benchmarks']['rows']['r-59']['eligibility_status'] == 'eligible'
+    assert restored_ok['view']['restore_verification']['items'][0]['state'] == 'verified'
+
+    # 2. Unverified restore when market snapshot unavailable -> retains price as unverified_restored market_assumed
+    store_fail, env_fail = _make_store(source, req)
+    with patch('services.market_intelligence.sale_price_benchmark._default_market_loader', return_value=None), \
+         patch('services.market_intelligence.sale_price_benchmark.get_sites', return_value=None):
+        restored_fail = store_fail.command(
+            env_fail['session_id'],
+            {'operation': 'restore', 'operation_id': 'rst-2', 'revision': env_fail['view']['revision'], 'request': saved},
+        )
+    bench = restored_fail['view']['request']['sale_price_benchmarks']['rows']['r-59']
+    assert restored_fail['view']['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+    assert bench['value_kind'] == 'market_assumed'
+    assert bench['eligibility_status'] == 'unverified_restored'
+    assert bench['stale'] is True
+    assert restored_fail['view']['restore_verification']['items'][0]['reason'] == 'market_snapshot_unavailable'
+
+
+def test_c4_reference_date_rejects_post_reference_transactions():
+    """C4: Transaction period ending after plan.reference_date is rejected as market_period_after_reference_date."""
+    source = _source()
+    products = [{'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'}]
+    price_rows = [{'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'}]
+    # reference_date 2026-10-01 < transaction period end 2026-10-31
+    req = _request(products=products, price_rows=price_rows, reference_date='2026-10-01')
+    updated, res = populate_sale_price_benchmarks(
+        source, req, sites={}, market_loader=lambda _r: _market_packet(),
+        supply_loader=lambda *_a: {'state': 'insufficient_data', 'prototypes': []},
+    )
+    assert updated['scenario']['price_rows'][0]['price_krw'] is None
+    assert res['rows'][0]['eligibility_status'] == 'ineligible'
+    assert res['rows'][0]['unavailability_reason'] == 'market_period_after_reference_date'
+
+
+def test_c6_edit_prefetches_market_outside_global_session_lock_and_skips_unrelated_edits():
+    """C6: Market evidence prefetch runs outside SessionStore._lock; unrelated edits perform zero market queries."""
+    source = _source()
+    req0 = _request(products=None, price_rows=None, construction_rate='8500000', total_gfa='20000')
+    store, env = _make_store(source, req0)
+    calls = []
+
+    def spy_loader(src, plan, **_kw):
+        # Verify the global session store lock is NOT held while loading market evidence!
+        acquired = store._lock.acquire(blocking=False)
+        if acquired:
+            store._lock.release()
+        # Note: RLock is reentrant on same thread, so check _is_owned() via private CPython/threading state or thread check:
+        import threading
+        lock_free = []
+        t = threading.Thread(target=lambda: lock_free.append(store._lock.acquire(blocking=False) and (store._lock.release() or True)))
+        t.start()
+        t.join()
+        calls.append(lock_free[0])
+        return dict(region='서울특별시 동작구', sites={}, market=_market_packet()['analysis'] and {
+            'rows': _market_packet()['analysis']['area_price_breakdown'],
+            'period': ['2025-11-01', '2026-10-31'], 'districts': ['11590'], 'edition': 'molit:ed-2026-10',
+        }, supply=None, unavailable=False)
+
+    with patch('services.market_intelligence.sale_price_benchmark.load_evidence_bundle', side_effect=spy_loader):
+        # 1. Unrelated edit (construction rate only) -> ZERO market queries!
+        edit_cost = deepcopy(env['view']['request'])
+        edit_cost['scenario']['construction_rate_krw_m2'] = '9000000'
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-cost', 'revision': env['view']['revision'], 'request': edit_cost})
+        assert calls == []
+
+        # 2. Adding a housing type -> prefetches ONCE outside the global session lock!
+        edit_add = deepcopy(env['view']['request'])
+        edit_add['plan']['products'] = [{'type_id': '59A', 'permit_type_id': '59A', 'allocation': 'general_sale', 'units': 100, 'private_m2': '59.9', 'supply_m2': '82.0'}]
+        edit_add['plan']['allocations']['general_sale'] = 100
+        edit_add['scenario']['price_rows'] = [{'row_id': 'r-59', 'type_id': '59A', 'units': 100, 'price_krw': None, 'floor': '미지정'}]
+        env = store.command(env['session_id'], {'operation': 'edit', 'operation_id': 'op-add', 'revision': env['view']['revision'], 'request': edit_add})
+        assert calls == [True]
+        assert env['view']['request']['scenario']['price_rows'][0]['price_krw'] == 850_580_000
+
 

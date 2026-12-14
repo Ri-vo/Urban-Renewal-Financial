@@ -1,6 +1,6 @@
 import type { ReviewRequest, Session } from '../../contracts';
 import { asRecord, sameJson } from '../project-management/finance-boundary';
-import { priceAdoptionFor } from './price-adoption';
+import { priceAdoptionFor, salePriceBenchmarkFor } from './price-adoption';
 
 /**
  * 복원 때 서버가 일시 장애로 확인하지 못한 근거(#317 후속).
@@ -54,21 +54,33 @@ export function persistedRestoreRequest(session: Session, carry?: RestoreCarry |
   }
   let marketAssumption = false;
   for (const rowId of carry.rows) {
-    const record = asRecord(priceAdoptionFor(carry.original, rowId));
     const row = priceRow(current, rowId);
-    // 서버 _surviving_price_adoptions와 같은 조건: scenario_id·그 행·그 행 주택형의 product가 복원 직후와 같아야 한다.
-    if (!record || !row || priceAdoptionFor(current, rowId) !== undefined ||
-        current.scenario.scenario_id !== carry.demoted.scenario.scenario_id || !same(row, priceRow(carry.demoted, rowId)) ||
-        !same(products(current, row.type_id), products(carry.demoted, row.type_id))) continue;
-    const latest = asRecord(next.p32_price_adoption);
-    const byRow = asRecord(next.p32_price_adoptions) ??
-      (latest && typeof latest.row_id === 'string' ? { [latest.row_id]: latest } : {});
-    next.p32_price_adoptions = { ...byRow, [rowId]: structuredClone(record) };
-    marketAssumption ||= record.method === MARKET_ASSUMPTION;
-    if (next.p32_price_adoption === undefined && asRecord(carry.original.p32_price_adoption)?.row_id === rowId) {
-      next.p32_price_adoption = structuredClone(carry.original.p32_price_adoption);
+    if (!row || current.scenario.scenario_id !== carry.demoted.scenario.scenario_id
+        || !same(row, priceRow(carry.demoted, rowId))
+        || !same(products(current, row.type_id), products(carry.demoted, row.type_id))) continue;
+    const record = asRecord(priceAdoptionFor(carry.original, rowId));
+    if (record && priceAdoptionFor(current, rowId) === undefined) {
+      const latest = asRecord(next.p32_price_adoption);
+      const byRow = asRecord(next.p32_price_adoptions) ??
+        (latest && typeof latest.row_id === 'string' ? { [latest.row_id]: latest } : {});
+      next.p32_price_adoptions = { ...byRow, [rowId]: structuredClone(record) };
+      marketAssumption ||= record.method === MARKET_ASSUMPTION;
+      if (next.p32_price_adoption === undefined && asRecord(carry.original.p32_price_adoption)?.row_id === rowId) {
+        next.p32_price_adoption = structuredClone(carry.original.p32_price_adoption);
+      }
+      grafted = true;
+      continue;
     }
-    grafted = true;
+    const bench = salePriceBenchmarkFor(carry.original, rowId);
+    const curBench = salePriceBenchmarkFor(current, rowId);
+    if (bench && (!curBench || curBench.eligibility_status === 'unverified_restored')) {
+      const origMeta = asRecord((carry.original as Record<string, unknown>).sale_price_benchmarks);
+      const nextMeta = asRecord(next.sale_price_benchmarks) ?? (origMeta ? { ...structuredClone(origMeta), rows: {} } : null);
+      if (nextMeta) {
+        next.sale_price_benchmarks = { ...nextMeta, rows: { ...asRecord(nextMeta.rows), [rowId]: structuredClone(bench) } };
+        grafted = true;
+      }
+    }
   }
   // 시장 가정 행을 다시 붙였고, 일반분양 라벨이 서버 강등이 바꾼 그대로(source_ref·note만 바뀜)이며
   // 사용자가 그 뒤 일반분양을 고치지 않았을 때만 원래 라벨을 되돌린다. 재복원 때 서버가 다시 판정한다.

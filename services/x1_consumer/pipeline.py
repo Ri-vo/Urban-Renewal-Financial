@@ -12,16 +12,16 @@ class ScreeningSnapshotChanged(ValueError):
 GEOGRAPHIC_METHOD = 'user_assumption_with_market_observation'
 
 
-def verify_saved_evidence(view, *, pf_loader=None, market_snapshot=None):
+def verify_saved_evidence(view, *, pf_loader=None, market_snapshot=None, market_bundle=None):
     """저장본 복원(#317)의 대상별 근거 판정. 통과는 None, 실패는 사유 코드.
 
     PF는 계산 전 재검증(validate_bound)과 같은 대상 판정을, 승인 시장가격은 적용된 근거 확인
-    (`verify_applied`)을 쓴다. 지도 기반 시장 관측 가정은 저장본에 조회 조건(market_query)이
-    없어 다시 확인할 수 없으므로 미확인으로 둔다.
+    (`verify_applied`)을, 공유 분양가 기준가는 `verify_applied_benchmark`를 쓴다.
     """
     from services.review_ui import pf_adoption
     from services.review_ui.atlas_parcels import InventoryUnavailable
     from services.market_intelligence.adoption import verify_applied
+    from services.market_intelligence.sale_price_benchmark import load_evidence_bundle, verify_applied_benchmark
     from .session import _price_adoptions
     from .sessions import SessionError
     pf = {}
@@ -49,7 +49,19 @@ def verify_saved_evidence(view, *, pf_loader=None, market_snapshot=None):
                 prices[row_id] = 'market_snapshot_unavailable'
             except (KeyError, TypeError, ValueError, ArithmeticError):
                 prices[row_id] = 'market_evidence_changed'
-    return {'pf': pf, 'prices': prices}
+    benchmarks = {}
+    bench_meta = view['request'].get('sale_price_benchmarks')
+    bench_rows = bench_meta.get('rows') if isinstance(bench_meta, dict) and isinstance(bench_meta.get('rows'), dict) else {}
+    if bench_rows:
+        bundle = market_bundle if market_bundle is not None else load_evidence_bundle(view['source'], view['request']['plan'])
+        for row_id, record in bench_rows.items():
+            try:
+                benchmarks[row_id] = verify_applied_benchmark(view['source'], view['request'], row_id, record, bundle=bundle)
+            except InventoryUnavailable:
+                benchmarks[row_id] = 'market_snapshot_unavailable'
+            except (KeyError, TypeError, ValueError, ArithmeticError):
+                benchmarks[row_id] = 'market_evidence_changed'
+    return {'pf': pf, 'prices': prices, 'benchmarks': benchmarks}
 
 
 class Pipeline(Session):
@@ -85,12 +97,13 @@ class Pipeline(Session):
         self.pending = self.current = self.screening_result = self.flow_pending = None
         self.calculation_error = None
 
-    def edit(self, expected_revision, replacement):
-        super().edit(expected_revision, replacement)
+    def edit(self, expected_revision, replacement, *, market_bundle=None):
+        super().edit(expected_revision, replacement, market_bundle=market_bundle)
         self._clear_screening()
 
-    def restore(self, expected_revision, saved, *, verify=None):
-        super().restore(expected_revision, saved, verify=verify or verify_saved_evidence)
+    def restore(self, expected_revision, saved, *, verify=None, market_bundle=None):
+        checker = verify or (lambda view: verify_saved_evidence(view, market_bundle=market_bundle))
+        super().restore(expected_revision, saved, verify=checker, market_bundle=market_bundle)
         self._clear_screening()
 
     def adopt_pf(self, expected_revision, candidate):
@@ -106,8 +119,10 @@ class Pipeline(Session):
         self._clear_screening()
 
     def refresh_sale_price_benchmarks(self, expected_revision, replacement):
-        super().refresh_sale_price_benchmarks(expected_revision, replacement)
-        self.screening_result = self.flow_pending = None
+        changed = super().refresh_sale_price_benchmarks(expected_revision, replacement)
+        if changed:
+            self.screening_result = self.flow_pending = None
+        return changed
 
     def undo(self, expected_revision):
         if super().undo(expected_revision):

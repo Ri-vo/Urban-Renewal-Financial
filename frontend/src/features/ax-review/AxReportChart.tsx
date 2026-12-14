@@ -12,6 +12,7 @@ export function chartValue(value: number | string) {
 export function chartScope(chart: AxChart) {
   if (chart.scope === 'district_chart_sample') return `동일 행정구 거래 표본 ${chart.points.length}건 · 면적순 균등 추출(최대 100건)`;
   if (chart.scope === 'returned_page_only') return '조회된 거래 사례만 표시';
+  if (chart.scope === 'national_reference_only' && chart.table_id === 'macro_reference') return undefined;
   if (chart.scope === 'national_reference_only') return '전국 참고 지표';
   if (chart.table_id === 'current_economics') return '현재 검토 조건의 산정 결과';
   return undefined;

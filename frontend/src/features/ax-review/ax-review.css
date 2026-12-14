@@ -1189,7 +1189,7 @@
   border-top: 1px solid var(--line);
 }
 
-/* Home only: explicit paint order keeps the brush above the base and below content. */
+/* Home only: original radial gradient behind the existing surfaces. */
 .peak-workspace[data-workspace-route="home"] {
   isolation: isolate;
 }
@@ -1201,9 +1201,15 @@
   width: 100%;
   height: calc(100% - var(--peak-nav-height, 60px));
   opacity: 0;
+  background: radial-gradient(circle 160px at var(--ambient-x, -200px) var(--ambient-y, -200px), rgba(222, 111, 43, .1125), transparent);
+  transition: opacity 300ms ease;
 }
 .peak-workspace[data-workspace-route="home"] > .peak-main {
   position: relative;
   z-index: 1;
   background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .peak-workspace[data-workspace-route="home"] > .peak-ambient-background { transition: none; }
 }

@@ -218,11 +218,21 @@ test('riskCapabilities distinguishes ready, partial, baseline_required, and reca
     assert.equal(riskCapabilities(session, { draftBlocked: true }).badge, '재산정 필요');
     assert.equal(riskCapabilities(session, { draftBlocked: true }).canRun2D, false);
 
-    // Missing construction cost -> baseline_required
+    // Missing construction cost with sale prices available -> partial (sale-only 1D supported, 2D unavailable)
     const noCost = { ...session, view: { ...session.view, request: { ...session.view.request, scenario: { price_rows: session.view.request.scenario.price_rows, construction_rate_krw_m2: null } } } };
-    assert.equal(riskCapabilities(noCost).state, 'baseline_required');
-    assert.equal(riskCapabilities(noCost).badge, '기준값 필요');
+    assert.equal(riskCapabilities(noCost).state, 'partial');
+    assert.equal(riskCapabilities(noCost).badge, '부분 분석 가능');
+    assert.equal(riskCapabilities(noCost).supportedMode, 'sale_only');
     assert.equal(riskCapabilities(noCost).canRun2D, false);
+    assert.equal(riskCapabilities(noCost).canRun1D, true);
+
+    // Missing both sale prices and construction cost -> baseline_required
+    const neither = { ...session, view: { ...session.view, request: { ...session.view.request, scenario: { price_rows: null, construction_rate_krw_m2: null } } } };
+    assert.equal(riskCapabilities(neither).state, 'baseline_required');
+    assert.equal(riskCapabilities(neither).badge, '기준값 필요');
+    assert.equal(riskCapabilities(neither).supportedMode, 'unavailable');
+    assert.equal(riskCapabilities(neither).canRun2D, false);
+    assert.equal(riskCapabilities(neither).canRun1D, false);
   } finally {
     (reviewState as any).currentResult = origFull;
     (reviewState as any).currentScopedResult = origScoped;

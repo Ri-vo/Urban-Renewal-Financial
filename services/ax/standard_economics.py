@@ -106,6 +106,7 @@ def review_baseline(store, envelope, report_binding):
             direct_construction=request.get('p33_construction_total'),
             construction_benchmark=request.get('construction_benchmark'),
             sale_price_adoption=request.get('p32_price_adoptions', request.get('p32_price_adoption')),
+            sale_price_benchmarks=request.get('sale_price_benchmarks'),
             finance_cost=request['finance'].get('cost_assumption'),
             financing_terms=request['finance'].get('loan'),
             quantity_evidence=dict(status=request['plan'].get('evidence_status'),
@@ -234,6 +235,7 @@ def scale_prices(request, factor, revenue):
     # Prior market adoptions are baseline evidence, not evidence for changed prices.
     request.pop('p32_price_adoption', None)
     request.pop('p32_price_adoptions', None)
+    request.pop('sale_price_benchmarks', None)
     evidence = request['budget']['base_evidence']['general_sale']
     evidence.update(status='assumed', note='Standard proportional price hypothesis; prior evidence is baseline only.')
 

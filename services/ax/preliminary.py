@@ -567,6 +567,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
                 as_of=None, vat_basis='unknown', note=None)
         for key in ('p32_price_adoption', 'p32_price_adoptions'):
             request.pop(key, None)
+        if not rows:
+            request.pop('sale_price_benchmarks', None)
         request.pop('p33_construction_total', None)
         request.pop('construction_observed_evidence', None)
         old_cost = base_evidence['construction']
@@ -646,7 +648,29 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             assumptions['total_gfa'] = dict(value=trial['areas']['assumed_total_gfa_m2'],
                                             evidence='development_scale', status='assumed')
     if needs_market:
-        if supply := fill_supply(request, evidence.get('market', {}), fixed):
+        market_ev = evidence.get('market', {})
+        if plan.get('products') is not None:
+            from services.market_intelligence.sale_price_benchmark import populate_sale_price_benchmarks
+            request, sale_bench_res = populate_sale_price_benchmarks(
+                source,
+                request,
+                create_missing_rows=True,
+                market_comparison_data=market_ev.get('area_comparison'),
+                reviewed_supply=market_ev.get('reviewed_supply'),
+            )
+            applied_bench_rows = (request.get('sale_price_benchmarks') or {}).get('rows') or {}
+            if applied_bench_rows:
+                assumptions['sale_price_benchmarks'] = {
+                    'benchmark_version': request['sale_price_benchmarks'].get('benchmark_version'),
+                    'region': request['sale_price_benchmarks'].get('region'),
+                    'source_edition': request['sale_price_benchmarks'].get('source_edition'),
+                    'rows': deepcopy(applied_bench_rows),
+                    'unresolved_types': [
+                        item['type_id'] for item in sale_bench_res.get('rows', [])
+                        if item.get('eligibility_status') not in ('eligible', 'preserved')
+                    ],
+                }
+        elif supply := fill_supply(request, market_ev, fixed):
             assumptions['housing_units'] = dict(source=supply, status='assumed')
             assumptions['sale_prices'] = dict(source=supply, status='assumed',
                 basis='comparable_notice_max_advertised_price', vat_basis='unknown')
@@ -661,7 +685,8 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             assumptions['construction_rate'] = dict(status='assumed', source=cost.get('source_ref'),
                                                    basis='eligible_candidate_benchmark')
     request = initialize_project_finance(source, request, cost='construction_cost' in purposes and not physical_change,
-                                         duration='construction_duration' in purposes and not physical_change)
+                                         duration='construction_duration' in purposes and not physical_change,
+                                         sale_prices=False)
 
     if condition_values(request['plan'], fixed) != fixed_values:
         raise SessionError('ax_conflicting_development_conditions', 422)
@@ -676,7 +701,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
             missing.append('candidate_construction_duration_evidence')
     if 'development_scale' in purposes and not scale.get('observations'):
         missing.append('eligible_scope_and_edition_matched_development_scale')
-    if needs_market and 'sale_prices' not in assumptions:
+    if needs_market and 'sale_prices' not in assumptions and 'sale_price_benchmarks' not in assumptions:
         missing.append('reviewed_initial_supply_prototype_and_price_binding')
         limitations.append('Revenue requires compatible price rows with an eligible price basis.')
     try:

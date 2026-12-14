@@ -1,0 +1,301 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import React from 'react';
+import TestRenderer, { act } from 'react-test-renderer';
+import {
+  formatCompactSalePrice,
+  salePriceRowProvenance,
+  salePriceTypeReference,
+} from '../src/features/finance/price-adoption';
+import { HousingPrices } from '../src/features/finance/HousingPrices';
+import { HousingTypesTable } from '../src/features/spatial-studio/HousingTypesTable';
+import { riskCapabilities } from '../src/features/risk/risk-contract';
+import { RiskWorkspace } from '../src/features/risk/RiskWorkspace';
+import { reviewState } from '../src/state';
+import type { ReviewRequest, Session } from '../src/contracts';
+
+function makeRequest(overrides: Partial<ReviewRequest> = {}): ReviewRequest {
+  return {
+    contract_version: 'dev1-financial-2.0',
+    model_version: 'dev1-monthly-2.0',
+    plan: {
+      site_id: 'site-1',
+      plan_id: 'plan-1',
+      version: 1,
+      source_version: 'v1',
+      products: [
+        { type_id: '59A', units: 120, allocation: 'general_sale', private_m2: '59.9' },
+        { type_id: '84A', units: 180, allocation: 'general_sale', private_m2: '84.9' },
+        { type_id: '114A', units: 40, allocation: 'general_sale', private_m2: '114.5' },
+      ],
+      areas: {},
+    },
+    scenario: {
+      site_id: 'site-1',
+      plan_id: 'plan-1',
+      scenario_id: 'scen-1',
+      version: 1,
+      plan_version: 1,
+      construction_rate_krw_m2: '8500000',
+      periods: null,
+      price_rows: [
+        { row_id: 'r-59', type_id: '59A', units: 120, price_krw: 850_000_000, floor: '미지정' },
+        { row_id: 'r-84', type_id: '84A', units: 180, price_krw: 1_120_000_000, floor: '미지정' },
+        { row_id: 'r-114', type_id: '114A', units: 40, price_krw: null, floor: '미지정' },
+      ],
+    },
+    budget: {
+      scope_note: 'test',
+      coverage: 'partial',
+      base_evidence: {
+        general_sale: { status: 'assumed', as_of: '2026-10-31', vat_basis: 'not_applicable' },
+        construction: { status: 'assumed', as_of: '2026-10-31', vat_basis: 'excluded' },
+      },
+      revenues: {},
+      costs: {},
+    },
+    finance: { loan: { interest_mode: 'explicit_schedule' } },
+    sale_price_benchmarks: {
+      benchmark_version: 'urf-sale-price-benchmark-v1',
+      rows: {
+        'r-59': {
+          row_id: 'r-59',
+          type_id: '59A',
+          private_m2: '59.9',
+          resolved_price_krw: 850_000_000,
+          source_classification: 'official_project_sale_notice',
+          value_kind: 'observed',
+          source_date: '2026-09-15',
+        },
+        'r-84': {
+          row_id: 'r-84',
+          type_id: '84A',
+          private_m2: '84.9',
+          resolved_price_krw: 1_120_000_000,
+          source_classification: 'comparable_new_apartment_transactions',
+          value_kind: 'market_assumed',
+          source_date: '2026-10-31',
+          geographic_scope: { region: '서울특별시 동작구' },
+          transaction_count: 15,
+          complex_count: 5,
+          supporting_distribution_krw: { q1: 1_050_000_000, median: 1_120_000_000, q3: 1_180_000_000 },
+          uniform_across_floors: true,
+        },
+      },
+    },
+    ...overrides,
+  } as unknown as ReviewRequest;
+}
+
+function makeSession(request: ReviewRequest, scopedMetrics: Record<string, number> | null = { cost_before_finance: 170_000_000_000 }): Session {
+  const hash = 'a'.repeat(64);
+  return {
+    session_id: 's'.repeat(32),
+    event_version: 1,
+    view: {
+      contract_version: 'x1-session-candidate-1',
+      revision: 1,
+      request_sequence: 1,
+      snapshot_id: hash,
+      mode: 'recorded',
+      source_state: 'partial',
+      freshness: { retrieval: 'recorded', reference: 'unverified' },
+      mapping: { site_id: 'site-1', site_version: hash, snapshot_id: hash, plan_site_id: 'site-1' },
+      source: { snapshot_id: hash, state: 'partial', mode: 'recorded', source_version: 'v1', records: [] },
+      request,
+      result: scopedMetrics
+        ? {
+            status: 'blocked_missing_inputs',
+            binding: {
+              contract_version: 'dev1-financial-2.0', quantity_model_version: 'c1-1',
+              site_id: 'site-1', plan_id: 'plan-1', plan_version: 1, source_version: 'v1',
+              scenario_id: 'scen-1', scenario_version: 1, model_version: 'dev1-monthly-2.0',
+              quantity_hash: hash, scenario_hash: hash, input_hash: hash,
+            },
+            economics: null,
+            periods: null,
+            scoped_metrics: scopedMetrics,
+          }
+        : null,
+      calculation_state: 'current',
+      calculation_status: 'partially_calculated',
+      calculation_error: null,
+    },
+  } as unknown as Session;
+}
+
+test('salePriceRowProvenance and salePriceTypeReference classify official, market-assumed, manual, and unresolved prices', () => {
+  const req = makeRequest();
+  const p59 = salePriceRowProvenance(req, 'r-59', 850_000_000);
+  assert.equal(p59.label, '공식 분양가');
+  assert.equal(p59.kind, 'official');
+
+  const p84 = salePriceRowProvenance(req, 'r-84', 1_120_000_000);
+  assert.equal(p84.label, '시장 기반 가정');
+  assert.equal(p84.kind, 'market_assumed');
+  assert.match(p84.detail ?? '', /서울특별시 동작구/);
+  assert.match(p84.detail ?? '', /5개 단지/);
+  assert.match(p84.detail ?? '', /동일 주택형 층별 균일 가정/);
+
+  // Manual edit changes price -> classified as 직접 입력
+  const p84Manual = salePriceRowProvenance(req, 'r-84', 1_200_000_000);
+  assert.equal(p84Manual.label, '직접 입력');
+  assert.equal(p84Manual.kind, 'user_entered');
+
+  const p114 = salePriceRowProvenance(req, 'r-114', null);
+  assert.equal(p114.label, '가격 미확인');
+  assert.equal(p114.kind, 'unresolved');
+
+  assert.deepEqual(salePriceTypeReference(req, '59A'), { priceText: '8.5억', label: '공식 분양가' });
+  assert.deepEqual(salePriceTypeReference(req, '84A'), { priceText: '11.2억', label: '시장 기반 가정' });
+  assert.deepEqual(salePriceTypeReference(req, '114A'), { priceText: '미확인', label: '가격 미확인' });
+  assert.equal(formatCompactSalePrice(850_000_000), '8.5억');
+});
+
+test('HousingTypesTable renders compact 참고 분양가 column and HousingPrices renders badges and refresh button', () => {
+  const req = makeRequest();
+  let spatialTree!: TestRenderer.ReactTestRenderer;
+  act(() => {
+    spatialTree = TestRenderer.create(
+      React.createElement(HousingTypesTable, {
+        id: 'housing-test',
+        products: [
+          { id: '59A', sourceTypeId: '59A', units: '120', private_m2: '59.9', common_m2: '', other_common_m2: '' },
+          { id: '114A', sourceTypeId: '114A', units: '40', private_m2: '114.5', common_m2: '', other_common_m2: '' },
+        ],
+        baseProducts: [],
+        rawProducts: [],
+        aggregateGeneralSale: '',
+        observedTotalUnits: null,
+        observedTotalProvenance: '미확인',
+        member: '',
+        rental: '',
+        locked: false,
+        priceReferenceByType: {
+          '59A': salePriceTypeReference(req, '59A'),
+          '114A': salePriceTypeReference(req, '114A'),
+        },
+        onProductsChange: () => {},
+        onGeneralSaleChange: () => {},
+        onMemberChange: () => {},
+        onRentalChange: () => {},
+      }),
+    );
+  });
+  const spatialText = JSON.stringify(spatialTree.toJSON());
+  assert.match(spatialText, /참고 분양가/);
+  assert.match(spatialText, /8\.5억/);
+  assert.match(spatialText, /공식 분양가/);
+  assert.match(spatialText, /가격 미확인/);
+
+  let refreshed = false;
+  let financeTree!: TestRenderer.ReactTestRenderer;
+  act(() => {
+    financeTree = TestRenderer.create(
+      React.createElement(HousingPrices, {
+        request: req,
+        locked: false,
+        onDirty: () => {},
+        onApply: async () => {},
+        onRefreshBenchmarks: async () => { refreshed = true; },
+      }),
+    );
+  });
+  const financeText = JSON.stringify(financeTree.toJSON());
+  assert.match(financeText, /시장 기반 가정/);
+  assert.match(financeText, /시장 기준가 새로고침/);
+  const refreshBtn = financeTree.root.findAllByType('button').find(b => b.children.includes('시장 기준가 새로고침'));
+  assert.ok(refreshBtn);
+  act(() => { refreshBtn.props.onClick(); });
+  assert.equal(refreshed, true);
+});
+
+test('riskCapabilities and RiskWorkspace promote 1D analysis when only construction cost is available', () => {
+  const origFull = reviewState.currentResult;
+  const origScoped = reviewState.currentScopedResult;
+  try {
+    (reviewState as any).currentResult = () => null;
+    (reviewState as any).currentScopedResult = (s: Session | null) => s?.view.result ?? null;
+
+    const costOnlyReq = makeRequest({
+      scenario: {
+        site_id: 'site-1', plan_id: 'plan-1', scenario_id: 'scen-1', version: 1, plan_version: 1,
+        construction_rate_krw_m2: '8500000', periods: null, price_rows: null,
+      },
+    });
+    const session = makeSession(costOnlyReq, { cost_before_finance: 170_000_000_000 });
+    const caps = riskCapabilities(session);
+    assert.equal(caps.supportedMode, 'construction_only');
+    assert.equal(caps.state, 'partial');
+    assert.equal(caps.badge, '부분 분석 가능');
+    assert.equal(caps.canRun1D, true);
+    assert.equal(caps.canRun2D, false);
+
+    // Sale-only mode
+    const saleOnlyReq = makeRequest({
+      scenario: {
+        site_id: 'site-1', plan_id: 'plan-1', scenario_id: 'scen-1', version: 1, plan_version: 1,
+        construction_rate_krw_m2: null, periods: null,
+        price_rows: [{ row_id: 'r-59', type_id: '59A', units: 120, price_krw: 850_000_000, floor: '미지정' }],
+      },
+    });
+    const saleCaps = riskCapabilities(makeSession(saleOnlyReq, { revenue: 102_000_000_000 }));
+    assert.equal(saleCaps.supportedMode, 'sale_only');
+    assert.equal(saleCaps.state, 'partial');
+    assert.equal(saleCaps.canRun1D, true);
+    assert.equal(saleCaps.canRun2D, false);
+
+    // Full 2D mode
+    const bothCaps = riskCapabilities(makeSession(makeRequest(), { revenue: 100, cost_before_finance: 80 }));
+    assert.equal(bothCaps.supportedMode, '2d');
+    assert.equal(bothCaps.canRun2D, true);
+
+    // Render RiskWorkspace in construction_only mode with a mocked baseline -> 1D promoted to primary
+    const fakeApi = {
+      riskBaseline: async () => ({
+        session_id: session.session_id,
+        event_version: session.event_version,
+        run_id: 'f'.repeat(64),
+        run: {
+          binding: session.view.result!.binding,
+          mapping: session.view.mapping,
+          revision: 1,
+          request_sequence: 1,
+          source_snapshot: session.view.snapshot_id,
+          source_mode: 'recorded',
+          comparison_basis: { coverage: 'partial' },
+        },
+      }),
+    } as unknown as Parameters<typeof RiskWorkspace>[0]['api'];
+
+    let riskTree!: TestRenderer.ReactTestRenderer;
+    act(() => {
+      riskTree = TestRenderer.create(React.createElement(RiskWorkspace, { api: fakeApi, session }));
+    });
+    const riskText = JSON.stringify(riskTree.toJSON());
+    assert.match(riskText, /부분 분석 가능/);
+    assert.doesNotMatch(riskText, /분양가 \\\\ 공사비/);
+
+    // C3: unverified_restored benchmark stays classified as 시장 기반 가정 (never 직접 입력)
+    const unverifiedReq = makeRequest({
+      sale_price_benchmarks: {
+        benchmark_version: 'urf-sale-price-benchmark-v1',
+        rows: {
+          'r-84': {
+            row_id: 'r-84',
+            resolved_price_krw: 1_120_000_000,
+            value_kind: 'market_assumed',
+            eligibility_status: 'unverified_restored',
+            stale: true,
+          },
+        },
+      },
+    } as unknown as Partial<ReviewRequest>);
+    const restoredProv = salePriceRowProvenance(unverifiedReq, 'r-84', 1_120_000_000);
+    assert.equal(restoredProv.label, '시장 기반 가정');
+    assert.match(restoredProv.detail ?? '', /저장본 복원/);
+  } finally {
+    (reviewState as any).currentResult = origFull;
+    (reviewState as any).currentScopedResult = origScoped;
+  }
+});

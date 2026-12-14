@@ -107,15 +107,27 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
   const conditions = attempt.raw.split(/[,\n]/);
   const { goal } = group;
   const boundary = boundaryText(group);
+  const hasMargin = group.points.some(point => point.metrics?.scoped_margin_after_finance?.reason === null);
+  const hasDeficit = group.points.some(point => point.metrics?.maximum_cash_deficit?.reason === null);
+  const partialEffectOnly = !hasMargin && !hasDeficit;
   return <section aria-label="민감도 계산 결과" className="risk-1d-results">
     <h4>조건별 결과</h4>
     {group.variable === 'sale_price' && <p className="muted">{riskTargetScope(group)} 변경된 분양가는 공고의 관측값이 아니라 가정상 실험값입니다.</p>}
-    <p className="muted">가정에 따른 계산 · {group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}</p>
+    <p className="muted">
+      {partialEffectOnly
+        ? (group.variable === 'construction_cost'
+            ? '부분 분석 (공사비 단독) · 금융 전 비용 변동 영향만 산정하며 전체 사업이익 및 손익 판정은 미산정입니다.'
+            : '부분 분석 (분양가 단독) · 일반분양 수입 변동 영향만 산정하며 전체 사업이익 및 손익 판정은 미산정입니다.')
+        : `가정에 따른 계산 · ${group.baseline.run.comparison_basis.coverage === 'partial' ? '일부 비용만 포함' : '입력한 비용 범위 기준'}`}
+    </p>
     {goal && <p>목표 · {goalLabels[goal.metric]} {formatAmount(goal.target)}원</p>}
     <div className="risk-table" role="region" aria-label="스크롤 가능한 민감도 결과 표" tabIndex={0}>
       <table><caption>{label} · 입력 순서</caption>
-        <thead><tr>{['조건', '기준 → 실험 · 변화량', '상태', '사업이익 (원)', '최대 부족액 (원)',
-          '최초 부족 월', ...(group.points.some(point => point.metrics?.revenue) ? ['범위 지표 (원)'] : []), ...(goal ? ['목표 충족'] : [])].map(head => <th key={head} scope="col">{head}</th>)}</tr></thead>
+        <thead><tr>{['조건', '기준 → 실험 · 변화량', '상태',
+          ...(partialEffectOnly
+            ? [group.variable === 'construction_cost' ? '금융 전 비용 (원)' : '일반분양 수입 (원)']
+            : ['사업이익 (원)', '최대 부족액 (원)', '최초 부족 월', ...(group.points.some(point => point.metrics?.revenue) ? ['범위 지표 (원)'] : [])]),
+          ...(goal ? ['목표 충족'] : [])].map(head => <th key={head} scope="col">{head}</th>)}</tr></thead>
         <tbody>{group.points.map((point, index) => {
           const metrics = point.metrics;
           const change = point.baseline_value === null ? null : riskChange(point.baseline_value, point.value);
@@ -125,17 +137,23 @@ function SingleAxisResults({ group, attempt }: { group: Finished; attempt: Attem
             <td>{point.baseline_value ?? '미산정'} → {point.value} {unit}<br />Δ {change ?? '미산정'}</td>
             <td>{point.state === 'calculated' ? '계산 완료' : '계산 불가'}
               {point.reason && <span className="bad">{RISK_REASON_LABELS[point.reason] ?? '입력 범위나 기준 조건을 확인하세요.'}</span>}</td>
-            <td>{metricText(metrics?.scoped_margin_after_finance)}</td>
-            <td>{metricText(metrics?.maximum_cash_deficit)}</td>
-            <td>{metrics?.first_shortfall_status
-              ? (['baseline', 'alternative'] as const).map(side => shownShortfall(metrics.first_shortfall_month[side], metrics.first_shortfall_status?.[side])).join(' / ')
-              : metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
-            {group.points.some(point => point.metrics?.revenue) && <td>{([
-              ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
-              ['금융 전 부분 수지', metrics?.scoped_margin_before_finance],
-              ['금융 전 최대 누적 부족액', metrics?.pre_financing_max_cash_shortfall],
-              ['이자·수수료', metrics?.finance_cost],
-            ] as const).filter(([, m]) => m?.reason === null).map(([lbl, m]) => <div key={lbl}>{lbl} {metricText(m)}</div>)}</td>}
+            {partialEffectOnly ? (
+              <td>{metricText(group.variable === 'construction_cost' ? metrics?.cost_before_finance : metrics?.revenue)}</td>
+            ) : (
+              <>
+                <td>{metricText(metrics?.scoped_margin_after_finance)}</td>
+                <td>{metricText(metrics?.maximum_cash_deficit)}</td>
+                <td>{metrics?.first_shortfall_status
+                  ? (['baseline', 'alternative'] as const).map(side => shownShortfall(metrics.first_shortfall_month[side], metrics.first_shortfall_status?.[side])).join(' / ')
+                  : metrics && point.monthly_deficits?.length ? `${shownMonth(metrics.first_shortfall_month.baseline)} / ${shownMonth(metrics.first_shortfall_month.alternative)}` : '미산정'}</td>
+                {group.points.some(point => point.metrics?.revenue) && <td>{([
+                  ['수익', metrics?.revenue], ['금융 전 비용', metrics?.cost_before_finance],
+                  ['금융 전 부분 수지', metrics?.scoped_margin_before_finance],
+                  ['금융 전 최대 누적 부족액', metrics?.pre_financing_max_cash_shortfall],
+                  ['이자·수수료', metrics?.finance_cost],
+                ] as const).filter(([, m]) => m?.reason === null).map(([lbl, m]) => <div key={lbl}>{lbl} {metricText(m)}</div>)}</td>}
+              </>
+            )}
             {goal && <td>{goalMet === null ? '미산정' : goalMet ? '충족' : '미충족'}</td>}
           </tr>;
         })}</tbody>
@@ -351,17 +369,22 @@ export function RiskWorkspace({
     : null;
   const maxDeficit = result && result.status === 'calculated' ? result.maximum_cash_deficit : null;
 
-  // Secondary 1D calculations
+  // Secondary 1D calculations (resolve effective variable immediately when only one axis is available)
+  const activeVariable: RiskVariable = caps.supportedMode === 'construction_only'
+    ? 'construction_cost'
+    : caps.supportedMode === 'sale_only'
+      ? 'sale_price'
+      : variable;
   const rowOptions = session ? priceRowOptions(session) : [];
-  const targetRowId = variable !== 'sale_price' || rowOptions.length < 2 ? null :
+  const targetRowId = activeVariable !== 'sale_price' || rowOptions.length < 2 ? null :
     rowOptions.find(row => row.row_id === rowId)?.row_id ?? rowOptions[0].row_id;
-  const original = session ? baselineRiskValue(session, variable, targetRowId) : null;
-  const serverUnit = session ? riskUnit(session, variable) : 'KRW/unit';
-  const { unit } = axisCopy(variable, serverUnit);
-  const values = original === null ? null : riskValues(raw, variable, mode, original, serverUnit);
+  const original = session ? baselineRiskValue(session, activeVariable, targetRowId) : null;
+  const serverUnit = session ? riskUnit(session, activeVariable) : 'KRW/unit';
+  const { unit } = axisCopy(activeVariable, serverUnit);
+  const values = original === null ? null : riskValues(raw, activeVariable, mode, original, serverUnit);
   const goal = goalMetric ? { metric: goalMetric, target: /^-?\d+$/.test(goalTarget.trim()) ? Number(goalTarget) : NaN } : null;
   const form = values && riskRunRequest.safeParse({
-    operation_id: 'preview', variable, values, goal,
+    operation_id: 'preview', variable: activeVariable, values, goal,
     ...(targetRowId === null ? {} : { row_id: targetRowId }),
   });
   const modeLabel = mode === 'absolute' ? unit : mode === 'percent' ? '%' : 'bp 변화';
@@ -391,6 +414,94 @@ export function RiskWorkspace({
       },
     );
   }
+
+  const promote1D = caps.supportedMode === 'construction_only' || caps.supportedMode === 'sale_only';
+  const singleVariableContent = session && result && baseline ? (
+    <div className="risk-secondary-body">
+      {promote1D && (
+        <p className="muted" role="status">
+          {caps.supportedMode === 'construction_only'
+            ? '일반분양 가격이 미확인 상태이므로 금융 전 비용(공사비 축) 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'
+            : '직접 공사비가 미확인 상태이므로 일반분양 수입 변동 영향만 단독 분석합니다. 전체 사업이익 및 손익 판정은 표시하지 않습니다.'}
+        </p>
+      )}
+      <form onSubmit={event => {
+        event.preventDefault();
+        if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: currentKey });
+      }}>
+        <fieldset disabled={calculating || !caps.canRun1D}>
+          <legend>독립 실행 조건</legend>
+          <div className="fields">
+            <label>
+              <span id="risk-variable-label">분석 변수</span>
+              <select aria-labelledby="risk-variable-label" value={activeVariable} onChange={event => {
+                setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
+              }}>
+                {(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
+                  const hasBase = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
+                  return <option key={value} value={value} disabled={!hasBase}>
+                    {axisCopy(value, riskUnit(session, value)).label}{hasBase ? '' : ' · 기준 입력 미확인'}
+                  </option>;
+                })}
+              </select>
+            </label>
+            {activeVariable === 'sale_price' && rowOptions.length > 1 && (
+              <label>
+                <span id="risk-row-label">대상 가격 행</span>
+                <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
+                  setRowId(event.target.value); setRaw(''); setGroupState(null); setAttempt(null); setRunError(null);
+                }}>
+                  {rowOptions.map(row => <option key={row.row_id} value={row.row_id}>{row.row_id} · {row.label}</option>)}
+                </select>
+              </label>
+            )}
+            <label>
+              <span id="risk-mode-label">입력 방식</span>
+              <select aria-labelledby="risk-mode-label" value={mode} onChange={event => { setMode(event.target.value as InputMode); setRaw(''); }}>
+                <option value="absolute">절대값 ({unit})</option>
+                <option value="percent">기준 대비 증감 (%)</option>
+              </select>
+            </label>
+          </div>
+          <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
+          {activeVariable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
+          <label>실험 조건 ({modeLabel})
+            <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
+              aria-describedby={activeVariable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
+          </label>
+          <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요.</p>
+          <div className="fields">
+            <label>
+              <span id="risk-goal-label">목표 지표 (선택)</span>
+              <select aria-labelledby="risk-goal-label" value={goalMetric} onChange={event => setGoalMetric(event.target.value as typeof goalMetric)}>
+                <option value="">목표 없음</option>
+                {Object.entries(goalLabels).map(([value, label]) => {
+                  const goalSupported = isRiskGoalSupported(result, value as MetricName);
+                  return <option key={value} value={value} disabled={!goalSupported}>
+                    {label}{goalSupported ? '' : ' · 해당 지표 미산정'}
+                  </option>;
+                })}
+              </select>
+            </label>
+            {goalMetric && (
+              <label>목표 금액 (원)
+                <GroupedNumberInput required min={goalMetric === 'maximum_cash_deficit' ? 0 : -Number.MAX_SAFE_INTEGER}
+                  value={goalTarget} onRawChange={setGoalTarget} />
+              </label>
+            )}
+          </div>
+          <button type="submit" disabled={!form?.success}>단일 변수 분석</button>
+        </fieldset>
+      </form>
+      {activeRunError && <p role="alert" className="bad">{activeRunError.message}</p>}
+      {activeAttempt && (retry1D || activeGroup?.state === 'calculating') && (
+        <button type="button" disabled={calculating || !caps.canRun1D} onClick={() => execute1D(activeAttempt, !retry1D)}>
+          {retry1D ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}
+        </button>
+      )}
+      {activeGroup?.state === 'finished' && activeAttempt && <SingleAxisResults group={activeGroup} attempt={activeAttempt} />}
+    </div>
+  ) : null;
 
   return (
     <div className="risk-2d-workspace">
@@ -476,6 +587,17 @@ export function RiskWorkspace({
         )}
       </div>
 
+      {promote1D && singleVariableContent && (
+        <section className="risk-primary-1d" aria-label={caps.supportedMode === 'construction_only' ? '공사비 단독 민감도 분석' : '분양가 단독 민감도 분석'}>
+          <h4 className="risk-section-title">
+            {caps.supportedMode === 'construction_only' ? '공사비 단독 민감도 분석' : '분양가 단독 민감도 분석'}
+          </h4>
+          {singleVariableContent}
+        </section>
+      )}
+
+      {!promote1D && (
+        <>
       <section className="risk-range-card" aria-label="분석 범위 설정">
         <div className="risk-range-controls">
           <label className="risk-slider-field">
@@ -572,87 +694,13 @@ export function RiskWorkspace({
         stale={gridIsStale}
         calculating={gridCalculating}
       />
+        </>
+      )}
 
-      {session && result && baseline && (
+      {!promote1D && singleVariableContent && (
         <details className="risk-secondary-mode">
           <summary>단일 변수 세부 분석 (특정 가격 행·목표 경계)</summary>
-          <div className="risk-secondary-body">
-            <form onSubmit={event => {
-              event.preventDefault();
-              if (form?.success) execute1D({ request: { ...form.data, operation_id: crypto.randomUUID() }, raw, modeLabel, baselineKey: currentKey });
-            }}>
-              <fieldset disabled={calculating || !caps.canRun1D}>
-                <legend>독립 실행 조건</legend>
-                <div className="fields">
-                  <label>
-                    <span id="risk-variable-label">분석 변수</span>
-                    <select aria-labelledby="risk-variable-label" value={variable} onChange={event => {
-                      setVariable(event.target.value as RiskVariable); setMode('percent'); setRaw('');
-                    }}>
-                      {(['sale_price', 'construction_cost'] as RiskVariable[]).map(value => {
-                        const hasBase = baselineRiskValue(session, value, value === 'sale_price' ? targetRowId : null) !== null;
-                        return <option key={value} value={value} disabled={!hasBase}>
-                          {axisCopy(value, riskUnit(session, value)).label}{hasBase ? '' : ' · 기준 입력 미확인'}
-                        </option>;
-                      })}
-                    </select>
-                  </label>
-                  {variable === 'sale_price' && rowOptions.length > 1 && (
-                    <label>
-                      <span id="risk-row-label">대상 가격 행</span>
-                      <select aria-labelledby="risk-row-label" value={targetRowId ?? ''} onChange={event => {
-                        setRowId(event.target.value); setRaw(''); setGroupState(null); setAttempt(null); setRunError(null);
-                      }}>
-                        {rowOptions.map(row => <option key={row.row_id} value={row.row_id}>{row.row_id} · {row.label}</option>)}
-                      </select>
-                    </label>
-                  )}
-                  <label>
-                    <span id="risk-mode-label">입력 방식</span>
-                    <select aria-labelledby="risk-mode-label" value={mode} onChange={event => { setMode(event.target.value as InputMode); setRaw(''); }}>
-                      <option value="absolute">절대값 ({unit})</option>
-                      <option value="percent">기준 대비 증감 (%)</option>
-                    </select>
-                  </label>
-                </div>
-                <p>현재 기준값 · {original === null ? '미산정' : `${original} ${unit}`}</p>
-                {variable === 'sale_price' && <p id="risk-price-scope" className="muted">{salePriceScope(session, targetRowId)}</p>}
-                <label>실험 조건 ({modeLabel})
-                  <textarea required rows={2} maxLength={2112} value={raw} onChange={event => setRaw(event.target.value)}
-                    aria-describedby={variable === 'sale_price' ? 'risk-input-help risk-price-scope' : 'risk-input-help'} />
-                </label>
-                <p id="risk-input-help" className="muted">쉼표나 줄바꿈으로 최대 64개를 구분하세요.</p>
-                <div className="fields">
-                  <label>
-                    <span id="risk-goal-label">목표 지표 (선택)</span>
-                    <select aria-labelledby="risk-goal-label" value={goalMetric} onChange={event => setGoalMetric(event.target.value as typeof goalMetric)}>
-                      <option value="">목표 없음</option>
-                      {Object.entries(goalLabels).map(([value, label]) => {
-                        const goalSupported = isRiskGoalSupported(result, value as MetricName);
-                        return <option key={value} value={value} disabled={!goalSupported}>
-                          {label}{goalSupported ? '' : ' · 해당 지표 미산정'}
-                        </option>;
-                      })}
-                    </select>
-                  </label>
-                  {goalMetric && (
-                    <label>목표 금액 (원)
-                      <GroupedNumberInput required min={goalMetric === 'maximum_cash_deficit' ? 0 : -Number.MAX_SAFE_INTEGER}
-                        value={goalTarget} onRawChange={setGoalTarget} />
-                    </label>
-                  )}
-                </div>
-                <button type="submit" disabled={!form?.success}>단일 변수 분석</button>
-              </fieldset>
-            </form>
-            {activeRunError && <p role="alert" className="bad">{activeRunError.message}</p>}
-            {activeAttempt && (retry1D || activeGroup?.state === 'calculating') && (
-              <button type="button" disabled={calculating || !caps.canRun1D} onClick={() => execute1D(activeAttempt, !retry1D)}>
-                {retry1D ? '동일 작업 다시 요청' : '계산 결과 다시 조회'}
-              </button>
-            )}
-            {activeGroup?.state === 'finished' && activeAttempt && <SingleAxisResults group={activeGroup} attempt={activeAttempt} />}
-          </div>
+          {singleVariableContent}
         </details>
       )}
     </div>

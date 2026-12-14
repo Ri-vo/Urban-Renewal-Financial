@@ -76,6 +76,7 @@ def model_request(request):
     value.pop('project_schedule', None)
     value.pop('construction_benchmark', None)
     value.pop('construction_observed_evidence', None)
+    value.pop('sale_price_benchmarks', None)
     return value
 
 

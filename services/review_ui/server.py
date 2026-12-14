@@ -46,6 +46,7 @@ P35_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/policy/evaluate')
 MARKET_PRICE_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/market-price/(preview|apply)')
 PF_ADOPTION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/pf-evidence/(preview|apply)')
 CONSTRUCTION_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/construction-benchmarks/(recommend|apply-cost|apply-duration)')
+SALE_PRICE_BENCHMARK_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/sale-price-benchmarks/(refresh)')
 REDEVELOPMENT_SIMULATION_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/redevelopment/contribution-simulation')
 EXPORT_ROUTE = re.compile(r'/api/x1/sessions/([a-f0-9]{32})/investment-export/(generate|download|cancel)')
 
@@ -644,6 +645,9 @@ class Handler(ApiHandler):
             return dispatch(self, 'POST')
         if match := CONSTRUCTION_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
             from .construction_benchmarks import dispatch
+            return dispatch(self, *match.groups())
+        if match := SALE_PRICE_BENCHMARK_ROUTE.fullmatch(urlsplit(self.path).path):
+            from services.market_intelligence.sale_price_benchmark import dispatch
             return dispatch(self, *match.groups())
         if match := REDEVELOPMENT_SIMULATION_ROUTE.fullmatch(urlsplit(self.path).path):
             return self.redevelopment_simulation_request(match[1])

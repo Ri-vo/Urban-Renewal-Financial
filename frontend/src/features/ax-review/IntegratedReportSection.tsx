@@ -100,6 +100,21 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
   const alternatives = development?.rows.filter(row => row.scope === 'unadopted_preliminary_candidate') ?? [];
   const developmentFields = ['total_units', 'general_sale_units', 'legal_site_area_m2', 'total_gfa_m2',
     'mathematical_far_percent', 'bcr_percent'];
+  const developmentLabel = (key: string) => String(current(key)?.display_label ?? ({
+    total_units: '총세대수', general_sale_units: '일반분양 세대수', legal_site_area_m2: '법정 대지면적',
+    total_gfa_m2: '총연면적', mathematical_far_percent: '산술 용적률', bcr_percent: '건폐율',
+  } as Record<string, string>)[key] ?? key);
+  const developmentDate = (row?: AxTable['rows'][number]) =>
+    row?.reference_date ?? row?.observation_date ?? row?.source_date;
+  const developmentReason = (row?: AxTable['rows'][number]) => {
+    const reason = row?.display_reason;
+    return typeof reason === 'string' && !['상세 근거 및 산정 제한 확인 필요', '상세 근거에서 산정 제한 확인 필요'].includes(reason) ? reason : undefined;
+  };
+  const developmentValue = (label: string, row?: AxTable['rows'][number]) => {
+    const value = indicator(label, row, true).value;
+    const reason = developmentReason(row);
+    return [value, reason].filter(Boolean).join(' · ');
+  };
   const period = Array.isArray(market?.period) ? market.period.join(' ~ ') : undefined;
   const macro = table('macro_reference');
   const pfObservations = rows('pf_rates').map(row => {
@@ -135,21 +150,39 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       contractIndicator('참고 공사비 단가', 'unit_rate_p50_krw_m2'),
       contractIndicator('참고 공사기간', 'base_months_p50'),
     ]} />}
-    {section.id === 'development' && <>
-      <KvRows items={developmentFields.map(key => {
-        const row = current(key);
-        const label = String(row?.display_label ?? ({
-          total_units: '총세대수', general_sale_units: '일반분양 세대수', legal_site_area_m2: '법정 대지면적',
-          total_gfa_m2: '총연면적', mathematical_far_percent: '산술 용적률', bcr_percent: '건폐율',
-        } as Record<string, string>)[key]);
-        return { ...indicator(label, row, true), badge: undefined, tone: 'muted' as const };
-      })} />
-      {development && alternatives.some(row => row.value != null) && renderTable({
-        ...development, title: '기준안과 미채택 개발 대안',
-        rows: development.rows.filter(row => developmentFields.includes(String(row.field)) &&
-          (row.scope === 'current_session' || row.scope === 'unadopted_preliminary_candidate')),
-      }, true)}
-    </>}
+    {section.id === 'development' && (development && alternatives.some(row => row.value != null) ? renderTable({
+      ...development,
+      id: 'development_comparison_summary',
+      title: '개발계획 비교',
+      note: '검토 대안은 미채택 상태입니다.',
+      display_status: undefined,
+      display_reason: undefined,
+      display_columns: [
+        { key: 'label', label: '항목' },
+        { key: 'baseline_value', label: '기준안' },
+        { key: 'baseline_date', label: '기준안 기준일' },
+        { key: 'alternative_value', label: '검토 대안' },
+        { key: 'alternative_date', label: '대안 기준일' },
+      ],
+      rows: developmentFields.map(key => {
+        const baseline = current(key);
+        const alternative = alternatives.find(row => row.field === key);
+        const label = developmentLabel(key);
+        return {
+          label,
+          baseline_value: developmentValue(label, baseline),
+          baseline_date: developmentDate(baseline),
+          alternative_value: developmentValue(label, alternative),
+          alternative_date: developmentDate(alternative),
+        };
+      }),
+    }, true) : <KvRows items={developmentFields.map(key => {
+      const row = current(key);
+      const label = developmentLabel(key);
+      const item = indicator(label, row, true);
+      return { ...item, note: [developmentDate(row), developmentReason(row)].filter(Boolean).join(' · '),
+        badge: undefined, tone: 'muted' as const };
+    })} />)}
     {section.id === 'financing' && <><PfGrid items={[
       rate('bok_base_rate', '한국은행 기준금리'), rate('cd_91_day', 'CD 91일 시장금리'),
       { label: '사업지 PF 조달금리', value: '미확인', note: '공시 참고 후보로 사업지 확정 금리를 판단할 수 없습니다.' },
@@ -246,6 +279,16 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             display_status: row.display_status === '자료 확보' ? '확인' : row.display_status === '자료 부족 또는 미산정' ? '미확인' : row.display_status,
           };
         }),
+      } : section.id === 'development' ? {
+        ...item,
+        display_columns: item.display_columns?.filter(column =>
+          !['evidence_ids', 'evidence_refs', 'source', 'source_ref', 'source_url', 'source_version', 'snapshot_id'].includes(column.key) &&
+          !['근거 식별자', '출처', '자료 판본'].includes(column.label)),
+        rows: item.rows.map(row => ({
+          ...row,
+          display_scope: row.display_scope === '현재 검토 조건(기준안)' ? '기준안' : row.display_scope,
+          display_reason: developmentReason(row),
+        })),
       } : item, true)}</div>)}
     </details>}
   </>;

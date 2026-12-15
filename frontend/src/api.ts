@@ -559,7 +559,7 @@ export function createApiClient({ fetch: send = globalThis.fetch, timeoutMs: con
     async command(session: Session, command: Command, signal?: AbortSignal, operationId = crypto.randomUUID()) {
       const reply = await request(sessionSchema, sessionPath(session) + '/commands', signal, 'POST', {
         ...command, operation_id: operationId, revision: session.view.revision,
-      });
+      }, configuredTimeout ?? 30_000);
       const { operation } = command;
       const edits = operation === 'edit' || operation === 'restore' || operation === 'undo' || operation === 'attach_screening';
       const starts = operation === 'begin' || operation === 'calculate';

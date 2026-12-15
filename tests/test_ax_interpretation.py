@@ -315,6 +315,56 @@ def test_stale_metadata_rows_and_task_results_not_sent():
     assert 'stale_requires_reconfirmation' in encoded
 
 
+def test_partial_refresh_reports_only_failed_section_and_allows_fresh_interpretation(monkeypatch):
+    from services.ax.review import update_composite_review
+
+    store = SessionStore(fixture)
+    env = store.create('gocheok')
+    initial = workflow.execute(store, env['session_id'], {
+        'operation_id': 'initial-report', 'query_mode': 'composite',
+        'tasks': [{'query': '수주 사전검토', 'depends_on': [], 'intent': {'path': 'review'}}],
+    })['review']
+    assert initial and not initial.get('section_updates')
+    market = initial['snapshot']['sections']['comparisons']['market']
+    task = dict(path='comparables', query_id='q1', status='partial',
+                purposes=['market', 'construction_cost'],
+                result=dict(outcomes=dict(market='reference_only', construction_cost='insufficient_data'),
+                            purposes=dict(market=market, construction_cost={})))
+    mixed = update_composite_review(env['view'], initial, [task], 'partial-refresh')
+    assert mixed['section_updates']['market']['stale'] is False
+    assert mixed['section_updates']['contracts']['stale'] is True
+    assert 'summary' not in mixed['section_updates']
+
+    def model(serialized, *args, **kwargs):
+        payload = json.loads(serialized)
+        tables = {table['table_id']: table for table in payload['review']['tables']}
+        assert tables['contract_benchmark']['stale_requires_reconfirmation']
+        assert 'rows' not in tables['contract_benchmark']
+        ref = tables['current_economics']['rows'][0]['evidence_id']
+        return _sample_valid_output({ref: None})
+
+    monkeypatch.setattr(ax_interp, 'generate_json', model)
+    interpreted = ax_interp.interpret_composite('일부 갱신', results=[task], review=mixed,
+                                                operation_id='partial-refresh', review_updated=True)
+    assert interpreted['scope'] == 'integrated_review'
+    assert interpreted['stale'] is False
+    assert 'contracts' in interpreted['stale_sections']
+    assert ax_interp.composite_scope([task], mixed, review_updated=True, operation_id='other-turn') == 'standalone_task'
+
+    retry = dict(task, status='supported', purposes=['construction_cost'],
+                 result=dict(outcomes=dict(construction_cost='supported_benchmark'),
+                             purposes=dict(construction_cost=initial['snapshot']['sections']['comparisons']['construction_cost'])))
+    recovered = update_composite_review(env['view'], mixed, [retry], 'successful-retry')
+    assert recovered['section_updates']['contracts']['stale'] is False
+    assert recovered['section_updates']['contracts']['operation_id'] == 'successful-retry'
+    assert recovered['section_updates']['market'] == mixed['section_updates']['market']
+    failed = dict(path='review', query_id='q1', status='failed')
+    retained = update_composite_review(env['view'], recovered, [failed], 'failed-report')
+    assert all(update['stale'] and update['operation_id'] == 'failed-report'
+               for update in retained['section_updates'].values())
+    assert update_composite_review(env['view'], retained, [dict(failed, presentation_only=True)]) is retained
+
+
 def test_optional_call_skipped_when_execution_budget_exhausted(monkeypatch):
     def unexpected(*args, **kwargs):
         raise AssertionError('unexpected model call')

@@ -3,6 +3,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from fractions import Fraction
+import logging
 from time import monotonic
 
 from domain.finance.dev1_model import ContractError
@@ -23,6 +24,7 @@ from .economics import (COVERAGE, decimal, delta_rows, produce, scenario_result,
                         shift_month, with_timing, assumed, goal_checks)
 
 POLICY = 'standard-economic-reference-1'
+LOGGER = logging.getLogger(__name__)
 COST_PERCENT = 10
 FINANCE_PERCENT = 10
 SCHEDULE_MONTHS = 1
@@ -136,20 +138,25 @@ def expected_review_baseline(envelope, original, candidate):
             or finance.get('status') not in ('calculated', 'blocked_missing_inputs')
             or (candidate.get('assumptions') or {}).get('sale_prices', {}).get('basis') == 'comparable_notice_max_advertised_price'
             or ((current.get('source') or {}).get('project_review') or {}).get('identity_conflict')):
+        LOGGER.info('AX expected baseline prerequisites not met: origin=%s finance_status=%s',
+                    original.provenance.get('origin'), (finance or {}).get('status'))
         return original
     previous = current['request']
     plan = request['plan']
     old = previous['plan']
     if (plan.get('site_id') != old.get('site_id') or plan.get('reference_date') != old.get('reference_date')
             or candidate.get('requested_conditions') or candidate.get('fixed')):
+        LOGGER.info('AX expected baseline skipped: project or requested conditions differ')
         return original
     # Filling missing data is not permission to replace an existing input.
     for key in ('total_units', 'products', 'construction_basis_area_m2'):
         if old.get(key) is not None and old[key] != plan.get(key):
+            LOGGER.info('AX expected baseline skipped: existing plan input differs (%s)', key)
             return original
     for group in ('areas', 'allocations'):
         if any(value is not None and value != (plan.get(group) or {}).get(key)
                for key, value in (old.get(group) or {}).items()):
+            LOGGER.info('AX expected baseline skipped: existing plan input differs (%s)', group)
             return original
     replaced_auto_cost = (is_auto_contract_cost(previous)
                           and (candidate.get('assumptions') or {}).get('construction_cost_reference_replaced')
@@ -166,9 +173,11 @@ def expected_review_baseline(envelope, original, candidate):
     new_prices = {row['row_id']: row for row in request['scenario'].get('price_rows') or []}
     if any(any(value is not None and value != new_prices.get(row['row_id'], {}).get(key)
                for key, value in row.items()) for row in old_prices):
+        LOGGER.info('AX expected baseline skipped: existing sale price row differs')
         return original
     try:
         if finance.get('binding') != binding(request) or finance.get('input_snapshot') != request:
+            LOGGER.info('AX expected baseline skipped: Finance binding or input snapshot differs')
             return original
         # The detached view stays bound to the original session, never registered.
         selected = dict(current, request=request, quantity_result=quantity, result=finance,
@@ -180,9 +189,11 @@ def expected_review_baseline(envelope, original, candidate):
         selected['finance_safety'] = finance_safety(selected)
         selected['claim_boundary'] = claim_boundary(selected)
         if not valid_view(selected):
+            LOGGER.info('AX expected baseline skipped: invalid detached calculation view')
             return original
         validate_calculation_bound(selected)
-    except (SessionError, InventoryUnavailable, ValueError, KeyError, TypeError, AttributeError):
+    except (SessionError, InventoryUnavailable, ValueError, KeyError, TypeError, AttributeError) as error:
+        LOGGER.info('AX expected baseline validation failed: %s', type(error).__name__)
         return original
     analysis, analysis_reason = None, None
     try:

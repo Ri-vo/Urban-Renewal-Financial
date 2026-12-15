@@ -1,5 +1,6 @@
 """Standard integrated bid review: consume existing producers without adopting alternatives."""
 import json
+import logging
 from copy import deepcopy
 from decimal import Decimal
 
@@ -15,10 +16,12 @@ from .comparables import collect
 from .diagnose import diagnose
 from .economics import pf_reference, macro_reference, delta_rows, shortfall_timing
 from services.review_ui.macro_evidence import NOTE as MACRO_NOTE
-from .evidence import evidence
+from .evidence import evidence, MARKET_FIELDS
 from .preliminary import legal_evidence, preliminary_workflow
 from .standard_economics import review_baseline, expected_review_baseline
 from .expected_development import eligible_project_rate
+
+LOGGER = logging.getLogger(__name__)
 
 
 METRICS = {
@@ -48,8 +51,9 @@ def attempt(fn):
         if error.code in ('risk_baseline_changed', 'session_not_found', 'ax_project_binding_mismatch'):
             raise
         return unavailable(error.code)
-    except Exception:
+    except Exception as error:
         # A producer failure does not erase independent report sections.
+        LOGGER.warning('AX report producer failed: %s', type(error).__name__)
         return unavailable('producer_failed')
 
 
@@ -1762,28 +1766,45 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
         if proposed is not baseline:
             proposed_rows = finance_section(proposed.result, 'expected_report', standard_baseline=True)['rows']
             proposed_present = {row['metric'] for row in proposed_rows if row['value'] is not None}
-            if present - {'closing_cash', 'first_shortfall_amount', 'first_shortfall_month',
-                          'maximum_cash_deficit_month', 'pre_financing_max_shortfall_month',
-                          'pre_financing_first_shortfall_month'} <= proposed_present:
+            # Input preservation is checked by expected_review_baseline.
+            # Dependent metrics may legitimately change or disappear after
+            # completing the schedule (for example, no shortfall month).
+            protected = present & {'revenue', 'cost_before_finance', 'finance_cost', 'maximum_cash_deficit'}
+            if protected <= proposed_present:
                 baseline = proposed
+            else:
+                LOGGER.info('AX expected baseline omitted previously available metrics: %s',
+                            sorted(protected - proposed_present))
     expected = baseline.provenance.get('report_basis') == 'expected_report'
     report_request = baseline.view['request'] if expected else request
     report_quantity = baseline.view['quantity_result'] if expected else view.get('quantity_result')
+    report_prices = report_request['scenario'].get('price_rows')
     if expected:
-        original_values = {row['metric']: row.get('value') for row in economics['rows']}
         economics = finance_section(baseline.result, 'expected_report', standard_baseline=True)
         base_evidence = report_request['budget']['base_evidence']
-        assumed_core = {
-            'revenue': base_evidence.get('general_sale', {}).get('status') == 'assumed',
-            'cost_before_finance': base_evidence.get('construction', {}).get('status') == 'assumed',
-            'finance_cost': bool((candidate.get('assumptions') or {}).get('financing')),
+        assumptions = candidate.get('assumptions') or {}
+        price_status = base_evidence.get('general_sale', {}).get('status')
+        total_finance = (report_request['finance'].get('cost_assumption') or {}).get('total') or {}
+        origins = {
+            'revenue': 'assumed' if assumptions.get('housing_units') else price_status,
+            'cost_before_finance': base_evidence.get('construction', {}).get('status'),
+            'finance_cost': 'assumed' if assumptions.get('financing') else total_finance.get('status'),
         }
+        previous_prices = {row['row_id']: row for row in request['scenario'].get('price_rows') or []}
+        old_price_status = request['budget']['base_evidence'].get('general_sale', {}).get('status')
+        benchmarks = (report_request.get('sale_price_benchmarks') or {}).get('rows') or {}
+        if report_prices:
+            report_prices = [dict(row, value_origin=(
+                {'observed': 'observed', 'market_assumed': 'assumed'}.get(
+                    (benchmarks.get(row['row_id']) or {}).get('value_kind'))
+                or (old_price_status if row == previous_prices.get(row['row_id']) else price_status)
+            )) if row.get('price_krw') is not None else row for row in report_prices]
         for row in economics['rows']:
             row['scope'] = 'expected_report'
-            key = row['metric']
-            inferred = assumed_core.get(key, any(assumed_core.values()))
-            if row.get('value') is not None and (inferred or row['value'] != original_values.get(key)):
-                row['value_origin'] = 'assumed'
+            origin = origins.get(row['metric'], 'assumed' if (
+                'assumed' in origins.values() or assumptions.get('project_schedule')) else None)
+            if row.get('value') is not None and origin in ('observed', 'assumed'):
+                row['value_origin'] = origin
         economics.update(baseline_context=baseline.provenance, baseline_reference=baseline.reference,
                          project_cash_flow=baseline.result.get('project_cash_flow'),
                          no_modeled_cash_shortfall=baseline.result.get('no_modeled_cash_shortfall'))
@@ -1871,7 +1892,7 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
                                          or ({'adopted_months': candidate['assumptions']['project_schedule']['construction_months'],
                                               'classification': 'standard_scenario'}
                                              if expected and candidate['assumptions'].get('project_schedule') else None)),
-                                     current_price_rows=(report_request.get('scenario') or {}).get('price_rows'),
+                                     current_price_rows=report_prices,
                                      candidate=(dict(status='not_requested', reason='expected_report_baseline')
                                                 if expected else candidate_development(candidate)),
                                      spatial_reference=spatial,
@@ -1925,21 +1946,20 @@ def review(reverse, context, envelope, operation_id, intent, *, candidate_sink=N
 COMPOSITE_SECTIONS = {
     'comparables': {'market': ('market',), 'construction_cost': ('contracts',),
                     'construction_duration': ('contracts',), 'development_scale': ('development',)},
-    'preliminary': ('development', 'economics', 'summary'),
-    'diagnose': ('risk', 'economics', 'summary'),
-    'adjust': ('risk', 'economics', 'summary'),
-    'evidence': ('contracts', 'market', 'summary'),
+    'preliminary': ('development', 'economics'),
+    'diagnose': ('risk',),
+    'adjust': ('risk', 'economics'),
+    'evidence': ('contracts', 'market'),
     'review': (),
 }
 
 
-def update_composite_review(view, previous, tasks):
+def update_composite_review(view, previous, tasks, operation_id=None):
     """Apply compatible producer outputs to the existing live snapshot and renderer."""
-    tasks = [task for task in tasks if not task.get('cohort_reselection')
+    tasks = [task for task in tasks if not task.get('presentation_only') and not task.get('cohort_reselection')
+             and not task.get('result', {}).get('referenced_result')
              and task.get('result', {}).get('operation') != 'cohort_reselection'
-             # Successful standalone E2 output is not a Standard report replacement.
-             and not (task.get('result', {}).get('operation') == 'economic_search'
-                      and task.get('status') in ('supported', 'partial'))]
+             and task.get('result', {}).get('operation') != 'economic_search']
     latest = next((index for index in range(len(tasks) - 1, -1, -1)
                    if tasks[index].get('result', {}).get('snapshot')
                    and (tasks[index]['status'] in ('supported', 'partial') or previous is None)), None)
@@ -1961,24 +1981,37 @@ def update_composite_review(view, previous, tasks):
     for item in tasks:
         result = item.get('result') or {}
         path = item.get('path')
+        if path == 'review' and item['status'] in ('blocked', 'failed'):
+            for section in updated['report']['sections']:
+                changes[section['id']] = dict(status='retained', stale=True, query_id=item['query_id'],
+                                              operation_id=operation_id, reason='standard_review_refresh_failed')
+            continue
         targets = COMPOSITE_SECTIONS.get(path, ())
-        if item.get('economic_change_requested') and not targets:
-            targets = ('economics', 'risk', 'summary')
+        if item.get('economic_change_requested') or path == 'diagnose' and (
+                result.get('binding') or {}).get('origin') == 'unadopted_preliminary_candidate':
+            targets = ('economics', 'risk')
         if path == 'comparables':
             targets = tuple({section for purpose in item.get('purposes', [])
                              for section in targets.get(purpose, ())})
+        elif path == 'evidence':
+            requested = set(item.get('required_fields', []))
+            targets = tuple(section for section, matches in (
+                ('contracts', 'construction_contract' in requested), ('market', bool(MARKET_FIELDS & requested)),
+            ) if matches)
+        if item['status'] in ('needs_clarification', 'out_of_scope'):
+            continue
         if not targets or (result.get('reused_alternative') and not result.get('selected_alternative')):
             continue
         eligible = item['status'] in ('supported', 'partial')
+        outcomes = {}
         reason = item.get('reason') or 'eligible_replacement_unavailable'
         binding = result.get('binding') or {}
-        if path == 'diagnose' and binding.get('origin') == 'unadopted_preliminary_candidate':
-            targets = ('economics', 'risk', 'summary')
         if eligible and path == 'comparables':
             for purpose, product in result['purposes'].items():
                 state = result['outcomes'][purpose]
                 if state in ('supported_benchmark', 'direct_contract_evidence', 'reference_only'):
                     sections['comparisons'][purpose] = product
+                    success = True
                 elif state == 'partial':
                     # Keep the entire prior evidence group on a failed sub-read;
                     # fields within a purpose can share a dataset edition.
@@ -1986,13 +2019,17 @@ def update_composite_review(view, previous, tasks):
                                      value.get('state') in ('unavailable', 'failed', 'blocked')
                                      or value.get('market_state') in ('unavailable', 'failed', 'blocked'))
                                  for value in product.values())
-                    if failed and purpose in sections['comparisons']:
-                        eligible = False
-                    else:
+                    success = not (failed and purpose in sections['comparisons'])
+                    if success:
                         sections['comparisons'][purpose] = product
                 else:
-                    eligible = False
+                    if purpose not in sections['comparisons']:
+                        continue
+                    success = False
+                for section in COMPOSITE_SECTIONS['comparables'].get(purpose, ()):
+                    outcomes[section] = outcomes.get(section, True) and success
             sections['standard_evidence'] = standard_evidence(sections['comparisons'])
+            targets = tuple(outcomes)
         elif eligible and path == 'evidence':
             eligible = binding.get('retrieved_snapshot') == snapshot['binding']['source_snapshot']
             if eligible:
@@ -2003,10 +2040,17 @@ def update_composite_review(view, previous, tasks):
                 for field in ('missing_fields', 'unsupported_fields'):
                     sections['evidence'][field] = list(dict.fromkeys(
                         [name for name in old.get(field, []) if name not in requested] + result.get(field, [])))
-                for field in ('disclosures', 'market'):
-                    if (result.get(field) or {}).get('state') == 'unavailable' and old.get(field):
+                for field, section in (('disclosures', 'contracts'), ('market', 'market')):
+                    state = (result.get(field) or {}).get('state')
+                    if state in (None, 'not_requested'):
+                        continue
+                    outcomes[section] = True
+                    previous_data = (old.get(field) or {})
+                    if state in ('unavailable', 'failed', 'blocked') and (
+                            previous_data.get('items') or previous_data.get('candidates')):
                         sections['evidence'][field] = old[field]
-                        eligible = False
+                        outcomes[section] = False
+                targets = tuple(outcomes)
             else:
                 reason = 'session_source_snapshot_changed'
         elif eligible and path == 'preliminary':
@@ -2060,8 +2104,7 @@ def update_composite_review(view, previous, tasks):
                          and binding.get('report_baseline') == reference)
             requested = bool(result.get('explicit_economic_analysis') or item.get('economic_change_requested'))
             eligible = bound and (bool(economic_scenarios(result)) if requested else
-                any(row.get('analysis_status') in ('supported', 'partial')
-                    for key in ('sensitivity_results', 'reverse_results') for row in result.get(key, [])))
+                                  any(result.get(key) for key in ('sensitivity_results', 'reverse_results')))
             if not bound:
                 reason = 'review_economic_baseline_binding_mismatch'
             if eligible and requested:
@@ -2076,6 +2119,7 @@ def update_composite_review(view, previous, tasks):
                 compatible = (old.get('binding', {}).get('run') == binding.get('run')
                               and old.get('binding', {}).get('report_baseline') == binding.get('report_baseline')
                               and old.get('fixed_conditions') == result.get('fixed_conditions'))
+                partial_refresh = False
                 for key in ('sensitivity_results', 'reverse_results'):
                     replacement = result.get(key, [])
                     retained = []
@@ -2087,20 +2131,27 @@ def update_composite_review(view, previous, tasks):
                                           (row.get('kind'), row.get('variable'), row.get('row_id'),
                                            row.get('terms'), row.get('search'))]
                             if not matches:
-                                retained.append(row)
+                                retained.append(dict(row, stale=True)
+                                                if changes.get('risk', {}).get('stale') else row)
                             elif all(fresh.get('analysis_status') not in ('supported', 'partial') for fresh in matches):
                                 retained.append(dict(row, stale=True, replacement_reason=matches[0].get('reason')))
+                                partial_refresh = True
                     risk[key] = [{field: value for field, value in row.items() if field != 'approval'}
                                  for row in replacement + retained]
                 sections['risk'] = risk
+                if partial_refresh:
+                    changes['risk'] = dict(status='partial', stale=False, query_id=item['query_id'],
+                                           operation_id=operation_id, reason=reason)
+                    targets = tuple(section for section in targets if section != 'risk')
         for section in targets:
-            changes[section] = dict(status='updated' if eligible else 'retained',
-                                    stale=not eligible, query_id=item['query_id'],
-                                    reason=None if eligible else reason)
-    if any(item.get('path') == 'review' and not item.get('presentation_only') and item['status'] in ('blocked', 'failed') for item in tasks):
-        for section in updated['report']['sections']:
-            changes.setdefault(section['id'], dict(status='retained', stale=True,
-                                                   reason='standard_review_refresh_failed'))
+            success = outcomes.get(section, eligible)
+            if outcomes and section not in outcomes:
+                continue
+            changes[section] = dict(status='updated' if success else 'retained',
+                                    stale=not success, query_id=item['query_id'], operation_id=operation_id,
+                                    reason=None if success else reason)
+    if changes == updated.get('section_updates', {}) and sections == review_result['snapshot']['sections']:
+        return review_result
     sections['bilateral'] = economic_alternatives(
         sections['economics'], sections['candidate_economics'], sections['risk'], snapshot['binding'],
         sections.get('economic_analysis'))
@@ -2127,7 +2178,7 @@ def update_composite_review(view, previous, tasks):
     new_tables = {table['id']: table for table in rendered['tables']}
     section_ids = {section['id']: section['table_ids'] for section in rendered['sections']}
     for section, change in changes.items():
-        if change['stale'] or change == review_result.get('section_updates', {}).get(section):
+        if change['status'] != 'updated' or change == review_result.get('section_updates', {}).get(section):
             continue
         if all(old_tables.get(table_id) == new_tables.get(table_id) for table_id in section_ids.get(section, [])):
             change['status'] = 'unchanged'

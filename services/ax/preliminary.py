@@ -1,5 +1,6 @@
 """Construct an unadopted preliminary review using existing calculation boundaries."""
 from copy import deepcopy
+import logging
 from decimal import Decimal
 
 from domain.quantity import c1_engine
@@ -23,6 +24,8 @@ from .comparables import (PURPOSES, benchmark_cohort, collect, expected_construc
                           reference, scale_evidence)
 from .cohort_reselection import select_for_view
 from .expected_finance import expected_finance
+
+LOGGER = logging.getLogger(__name__)
 from .expected_development import (
     catalog_site_area, complete_expected_plan, expected_ratio_references, is_auto_contract_cost,
     reference_ratios, use_published_ratios,
@@ -773,7 +776,7 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
     if needs_market:
         market_ev = evidence.get('market', {})
         if expected_report and plan.get('products') is None:
-            supply = fill_expected_supply(request, market_ev, fixed)
+            supply = fill_expected_supply(request, market_ev, fixed, preserve_price_rows=True)
             if supply:
                 assumptions['housing_units'] = dict(source=supply, status='assumed')
                 plan = request['plan']
@@ -851,10 +854,12 @@ def preliminary_workflow(reverse, context, envelope, operation_id, intent, *, sh
         try:
             request, expected_assumptions, finance = expected_finance(
                 request, source.get('project_review') or {}, macro, project_pf)
-        except (ValueError, TypeError, KeyError):
-            pass
+        except (ValueError, TypeError, KeyError) as error:
+            LOGGER.info('AX expected Finance failed: %s', type(error).__name__)
         else:
             assumptions.update(expected_assumptions)
+            if finance is None:
+                LOGGER.info('AX expected Finance skipped: incompatible or incomplete project schedule')
     if condition_values(request['plan'], fixed) != fixed_values:
         raise SessionError('ax_conflicting_development_conditions', 422)
     missing, limitations = [], ([] if expected_report else [

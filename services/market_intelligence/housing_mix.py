@@ -1,14 +1,22 @@
 """Allocate a notice or standard housing mix to a known general-sale total."""
 from copy import deepcopy
+from collections import defaultdict
 from fractions import Fraction
 
 from domain.quantity import c1_engine as c1
 
 
-def fill_supply(request, market, fixed, *, use_notice_prices=True, create_price_rows=True):
+def fill_supply(request, market, fixed, *, use_notice_prices=True, create_price_rows=True,
+                preserve_price_rows=False):
     plan, scenario = request['plan'], request['scenario']
-    if plan.get('products') is not None or scenario.get('price_rows') or 'housing_units' in fixed:
+    existing = scenario.get('price_rows') or []
+    if plan.get('products') is not None or (existing and not preserve_price_rows) or 'housing_units' in fixed:
         return None
+    existing_units = defaultdict(int)
+    for row in existing:
+        if type(row.get('units')) is not int:
+            return None
+        existing_units[row['type_id']] += row['units']
     total = (plan.get('allocations') or {}).get('general_sale')
     if type(total) is not int or total <= 0:
         return None
@@ -43,25 +51,33 @@ def fill_supply(request, market, fixed, *, use_notice_prices=True, create_price_
         trial['products'] = [dict(type_id=k, permit_type_id=k, units=n, allocation='general_sale',
                                   private_m2=str(m['exclusive_m2']), supply_m2=str(m['supply_m2']))
                              for k, n, m in zip(ids, counts, models) if n]
+        product_units = {row['type_id']: row['units'] for row in trial['products']}
+        if any(product_units.get(key) != units for key, units in existing_units.items()):
+            continue
         try:
             c1.calculate(trial)
         except c1.ContractError:
             continue
-        request['plan'] = trial
         if not create_price_rows:
+            request['plan'] = trial
             return source
         prices = {k: m.get('max_advertised_price_krw') for k, m in zip(ids, models)}
-        scenario['price_rows'] = [
+        price_rows = existing + [
             dict(row_id='ax-notice-' + row['type_id'], type_id=row['type_id'], floor=None,
                  units=row['units'], price_krw=prices[row['type_id']] if
                  use_notice_prices and type(prices[row['type_id']]) is int and prices[row['type_id']] > 0 else None)
-            for row in trial['products']]
+            for row in trial['products'] if row['type_id'] not in existing_units]
+        if len({row['row_id'] for row in price_rows}) != len(price_rows):
+            continue
+        request['plan'] = trial
+        scenario['price_rows'] = price_rows
         return prototype['source']
     return None
 
 
-def fill_expected_supply(request, market, fixed=(), *, create_price_rows=True):
-    options = dict(use_notice_prices=False, create_price_rows=create_price_rows)
+def fill_expected_supply(request, market, fixed=(), *, create_price_rows=True, preserve_price_rows=False):
+    options = dict(use_notice_prices=False, create_price_rows=create_price_rows,
+                   preserve_price_rows=preserve_price_rows)
     supply = fill_supply(request, market, fixed, **options)
     if supply is not None:
         return supply

@@ -38,7 +38,11 @@ def fill_schedule(request, project):
     stage = ((project.get('basic_information') or {}).get('fields') or {}).get('현 사업추진단계') or ''
     lead = 0 if any(token in stage for token in ('착공', '공사', '준공')) else 6 if '관리처분' in stage else 12
     periods = scenario.get('periods')
-    if not periods and (finance.get('schedule') or _known(scenario.get('receipt_weights'))
+    if not periods and (any((row.get(key) or {}).get('value') is not None
+                            for row in finance.get('schedule') or []
+                            for key in ('interest_paid', 'fees_paid', 'debt_draw', 'principal_repayment',
+                                        'equity_injection', 'equity_distribution'))
+                        or _known(scenario.get('receipt_weights'))
                         or _known(scenario.get('payment_weights'))):
         return None
     first = (periods or [None])[0] or (finance.get('opening_balance_date') or day)[:7]
@@ -122,7 +126,7 @@ def fill_financing(request, base, macro, project_pf=None):
         if terms.get('total') and terms['total'].get('value') is not None and not terms.get('allocation_method'):
             terms['allocation_method'] = 'uniform'
         return None
-    if mode != 'monthly' or base.get('semantic_reason'):
+    if mode not in ('monthly', 'unknown') or base.get('semantic_reason'):
         return None
     existing = finance.get('schedule') or []
     if existing and any((row.get('interest_paid') or {}).get('value') is not None for row in existing):
@@ -171,6 +175,8 @@ def fill_financing(request, base, macro, project_pf=None):
     finance['schedule'] = [dict(month=period, interest_paid=_assumed(amount, day, basis),
                                 fees_paid=known_fees.get(period) or _assumed(0, day, 'No separate fees in this standard scenario'))
                            for period, amount in zip(periods, interest)]
+    if mode == 'unknown':
+        finance['cost_assumption'] = dict(mode='monthly')
     return dict(status='assumed', policy=POLICY, rate_bps=rate, rate_evidence=evidence,
                 exposure_basis=basis, peak_exposure_krw=max(closing), opening_cash_krw=cash,
                 supplied_fees_krw=sum(item['value'] for item in known_fees.values()),
@@ -186,6 +192,10 @@ def expected_finance(request, project, macro, project_pf):
     if not schedule:
         return request, {}, None
     finance = trial['finance']
+    if ((finance.get('cost_assumption') or {}).get('mode') == 'unknown'
+            and any((row.get('interest_paid') or {}).get('value') is not None
+                    for row in finance.get('schedule') or [])):
+        finance['cost_assumption'] = dict(mode='monthly')
     # An opening-cash assumption is also useful with a user-provided total or range.
     scenario = trial['scenario']
     opening_cash = (finance.get('opening_cash') or {}).get('value')

@@ -52,12 +52,12 @@ PROMPT = """당신은 건설사 도시정비 수주 영업 담당자를 위한 �
 제공된 JSON 데이터만 근거로 간결하고 실무적인 한국어 해석을 JSON 스키마에 맞춰 작성하세요.
 
 출력 형식:
-- conclusion.text: 대화 영역에 바로 표시할 2~4문장 핵심 결론. 사용자 objective에 직접 답하고, stale_sections가 있으면 미갱신·재확인 필요 사실을 결론에 반영하세요.
+- conclusion.text: 대화 영역에 바로 표시할 2~4문장 핵심 결론. 사용자 objective에 직접 답하고, 요청에 관련된 미갱신 근거가 있으면 재확인 필요 사실을 밝혀 주세요.
 - insights: 실무 시사점 최대 3개 (근거 부족 시 빈 배열 []).
 - risks: 핵심 리스크·한계·누락 조건 최대 3개 (해당 없으면 []).
 - follow_up: 우선 확인·후속 조치 최대 3개 (해당 없으면 []).
 - legal_summaries: review.tables의 legal_evidence 중 원문(text)이 있는 활성 근거 행에 한해 행별 최대 240자. 각 항목은 해당 행의 evidence_id 하나만 인용하세요. 검토 목적에 관련된 규정, 적용 조건, 주요 수치·단위, 예외·제한을 원문 범위에서 요약하세요. source_kind에 따라 법령·조례·행정규칙·행정계획 등을 구분하고 조건부 내용을 해당 사업지에 적용 확정된 것처럼 표현하지 마세요. PDF 줄바꿈·반복 머리말·깨진 문자는 요약에서 제외하되 수치, 수식, 법적 의미를 보존하세요. 원문이 불명확하거나 요약할 근거가 없으면 해당 항목을 생략하세요.
-- 모든 항목의 evidence_refs에는 입력 JSON에 실제 존재하는 evidence_id(예: "E01")만 인용하세요.
+- 모든 항목의 evidence_refs에는 입력 JSON에 실제 존재하는 evidence_id(예: "E01")만 인용하세요. 재확인 대상으로 표시된 섹션과 행의 evidence_id는 인용할 수 없습니다.
 
 해석 원칙:
 1. 수치를 불필요하게 반복 나열하지 말고 의미와 관계를 중심으로 설명하세요. 수치를 인용할 때는 입력에 표기된 값과 단위를 그대로 유지하고, 기준안(baseline)·대안(alternative)·증감(delta)을 혼동하지 마세요.
@@ -97,6 +97,7 @@ KRW_METRICS = {
     'pre_financing_max_cash_shortfall', 'maximum_cash_deficit',
     'additional_funding_required', 'remaining_funds', 'closing_cash',
     'interest_paid', 'first_shortfall_amount', 'association_burden_change',
+    'receipts', 'payments', 'financing_cost', 'cash_deficit',
 }
 DETAIL_PRICE_RE = re.compile(r'층|세부|상세|주택형별|평형별|분양가\s*표|분양가\s*내역')
 
@@ -188,7 +189,9 @@ def _compact_risk_row(row, objective=''):
 def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
     """F3: Preserve scope/allocation separation; keep floor detail when explicitly requested."""
     if len(rows) <= 15 or DETAIL_PRICE_RE.search(objective or '') or any(r.get('stale') for r in rows):
-        return [{'evidence_id': add_ref(section_id, tid, str(r.get('type_id') or tid)), **_compact_obj(r)} for r in rows], None
+        return [{'evidence_id': add_ref(section_id, tid, str(r.get('type_id') or tid),
+                                       **({'stale': True} if r.get('stale') is True else {})),
+                 **_compact_obj(r)} for r in rows], None
     grouped = {}
     for r in rows:
         scope = r.get('scope') or 'current_session'
@@ -196,8 +199,10 @@ def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
         t_id = r.get('type_id') or r.get('housing_type')
         if not t_id:
             return [{'evidence_id': add_ref(section_id, tid, tid), **_compact_obj(row)} for row in rows], None
-        key = (str(scope), str(alloc), str(t_id))
-        bucket = grouped.setdefault(key, {'scope': scope, 'allocation': alloc, 'type_id': t_id, 'rows': 0, 'units': 0, 'prices': []})
+        origin = r.get('value_origin')
+        key = (str(scope), str(alloc), str(t_id), origin)
+        bucket = grouped.setdefault(key, {'scope': scope, 'allocation': alloc, 'type_id': t_id,
+                                          'value_origin': origin, 'rows': 0, 'units': 0, 'prices': []})
         bucket['rows'] += 1
         if isinstance(r.get('units'), int):
             bucket['units'] += r['units']
@@ -214,9 +219,13 @@ def _compact_sale_price_rows(rows, objective, add_ref, tid, section_id):
             'floor_rows': info['rows'], 'total_units': info['units'],
             'min_price': _fmt_krw(min(prices)) if prices else None,
             'max_price': _fmt_krw(max(prices)) if prices else None,
+            **({'value_origin': info['value_origin']} if info['value_origin'] else {}),
         }
         out.append({'evidence_id': add_ref(section_id, tid, f"{info['type_id']} ({info['scope']})"), **entry})
-    return out, {'grouped_by': ['scope', 'allocation', 'type_id'], 'total_raw_rows': len(rows)}
+    fields = ['scope', 'allocation', 'type_id']
+    if any(row.get('value_origin') for row in out):
+        fields.append('value_origin')
+    return out, {'grouped_by': fields, 'total_raw_rows': len(rows)}
 
 
 def _compact_table(table, add_ref, *, section_id=None, stale=False, objective='', report_table=False):
@@ -224,7 +233,7 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
     title = table.get('title', tid)
     rows = table.get('rows') or []
     if stale:
-        return {'evidence_id': add_ref(section_id, tid, f'{title} (미갱신)'),
+        return {'evidence_id': add_ref(section_id, tid, f'{title} (미갱신)', stale=True),
                 'table_id': tid, 'title': title, 'stale_requires_reconfirmation': True,
                 'row_count': len(rows)}
     meta = {k: _compact_obj(table[k]) for k in TABLE_META_KEYS if table.get(k) not in (None, [], {})}
@@ -256,7 +265,8 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
                 meta['filtered_zero_delta_rows'] = len(rows) - len(filtered)
                 rows = filtered
 
-    keep_all = {'project_profile', 'current_economics', 'candidate_economics', 'development_conditions', 'bilateral_economics', 'review_highlights'}
+    keep_all = {'project_profile', 'current_economics', 'candidate_economics', 'development_conditions',
+                'bilateral_economics', 'review_highlights', 'expected_monthly_cash_flow'}
     row_limits = {
         'next_checks': 10,
         'priority_checks': 10,
@@ -291,7 +301,8 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
         legal_text = r.get('text')
         legal_ref = (report_table and tid == 'legal_evidence' and r.get('stale') is not True
                      and isinstance(legal_text, str) and bool(legal_text.strip()))
-        ref = add_ref(section_id, tid, label, **({'legal_row_index': row_index} if legal_ref else {}))
+        ref = add_ref(section_id, tid, label, **({'legal_row_index': row_index} if legal_ref else {}),
+                      **({'stale': True} if r.get('stale') is True else {}))
         c_rows.append({**cr, 'evidence_id': ref})
 
     out = {'table_id': tid, 'title': title, **meta, 'rows': c_rows}
@@ -301,7 +312,8 @@ def _compact_table(table, add_ref, *, section_id=None, stale=False, objective=''
     return out
 
 
-def build_compact_context(objective, *, review=None, results=None, global_result=None, conditions=None):
+def build_compact_context(objective, *, review=None, results=None, global_result=None, conditions=None,
+                          operation_id=None):
     """Build F1-F6 compliant Compact Report/Result JSON and stable evidence index."""
     evidence_index = {}
 
@@ -349,13 +361,21 @@ def build_compact_context(objective, *, review=None, results=None, global_result
             tid = t.get('id')
             sec_id = table_to_section.get(tid)
             is_stale = (sec_id in stale_sections) or (tid == 'review_highlights' and bool(stale_sections or row_stale))
+            if tid == 'risk_assumptions':
+                comparison_sections = {'construction_cost': 'contracts', 'construction_duration': 'contracts',
+                                       'development_scale': 'development', 'sale_price': 'market'}
+                t = dict(t, rows=[{k: v for k, v in row.items() if k not in (
+                    'reference', 'reference_evidence', 'difference')} |
+                    {'reference_requires_reconfirmation': True}
+                    if comparison_sections.get(row.get('field')) in stale_sections else row
+                    for row in t.get('rows', [])])
             ct = _compact_table(t, add_ref, section_id=sec_id, stale=is_stale,
                                 objective=objective, report_table=True)
             if ct:
                 tables.append(ct)
         stale_sections = sorted(set(stale_sections) | row_stale)
         stale_meta = [
-            {'evidence_id': add_ref(sec, None, f'{sec} 섹션 미갱신'), 'section': sec, 'reason': updates.get(sec, {}).get('reason') or 'retained_scenario_requires_reconfirmation'}
+            {'evidence_id': add_ref(sec, None, f'{sec} 섹션 미갱신', stale=True), 'section': sec, 'reason': updates.get(sec, {}).get('reason') or 'retained_scenario_requires_reconfirmation'}
             for sec in stale_sections
         ]
         payload['review'] = {
@@ -364,12 +384,15 @@ def build_compact_context(objective, *, review=None, results=None, global_result
             'tables': tables,
         }
 
-    stale_queries = {info.get('query_id') for info in (review or {}).get('section_updates', {}).values()
-                     if info.get('stale')} - {None}
+    request_updates = [info for info in (review or {}).get('section_updates', {}).values()
+                       if info.get('operation_id') == operation_id]
+    stale_queries = ({info.get('query_id') for info in request_updates if info.get('stale')}
+                     - {info.get('query_id') for info in request_updates if not info.get('stale')} - {None})
     task_entries = []
     for item in results or []:
         path = item.get('path')
-        t_eid = add_ref(None, path, str(item.get('query') or path or 'task'))
+        t_eid = add_ref(None, path, str(item.get('query') or path or 'task'),
+                        **({'stale': True} if item.get('query_id') in stale_queries else {}))
         entry = {
             'evidence_id': t_eid,
             'query_id': item.get('query_id'),
@@ -449,7 +472,7 @@ def validate_interpretation(raw, evidence_index):
             return None
         clean_refs = []
         for r in refs:
-            if not isinstance(r, str) or r not in evidence_index:
+            if not isinstance(r, str) or r not in evidence_index or (evidence_index[r] or {}).get('stale'):
                 return None
             if r not in clean_refs:
                 clean_refs.append(r)
@@ -490,7 +513,7 @@ def validate_interpretation(raw, evidence_index):
     return out
 
 
-def composite_scope(results, review, *, review_updated=False):
+def composite_scope(results, review, *, review_updated=False, operation_id=None):
     """Only a newly produced or actually updated report can receive a new integrated conclusion."""
     substantive = [item for item in results or []
                    if item.get('path') in ELIGIBLE_PATHS
@@ -499,7 +522,8 @@ def composite_scope(results, review, *, review_updated=False):
     if not substantive:
         return None
     if review and review.get('snapshot'):
-        fresh_ids = {info.get('query_id') for info in review.get('section_updates', {}).values()} - {None}
+        fresh_ids = {info.get('query_id') for info in review.get('section_updates', {}).values()
+                     if not info.get('stale') and info.get('operation_id') == operation_id} - {None}
         if any(item.get('path') == 'review' and not (item.get('result') or {}).get('referenced_result')
                or (review_updated and item.get('query_id') in fresh_ids
                    and (item.get('result') or {}).get('operation') != 'economic_search'
@@ -514,7 +538,8 @@ def interpret_composite(objective, *, results, review, operation_id, conditions=
     """At most one optional call, with the existing execution deadline respected conservatively."""
     if os.environ.get('AX_INTERPRETATION_ENABLED', '1') == '0':
         return None
-    scope = composite_scope(results if changed is None else changed, review, review_updated=review_updated)
+    active = [item for item in (results if changed is None else changed) if not item.get('presentation_only')]
+    scope = composite_scope(active, review, review_updated=review_updated, operation_id=operation_id)
     if scope is None:
         return None
     if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
@@ -522,7 +547,7 @@ def interpret_composite(objective, *, results, review, operation_id, conditions=
         return None
     use_review = review if scope == 'integrated_review' else None
     payload, evidence_index, stale_sections = build_compact_context(
-        objective, review=use_review, results=results, conditions=conditions,
+        objective, review=use_review, results=active, conditions=conditions, operation_id=operation_id,
     )
     if deadline is not None and deadline - monotonic() < MIN_REMAINING_SECONDS:
         LOGGER.info('AX interpretation skipped: insufficient budget after context; scope=%s remaining=%.2f', scope, deadline - monotonic())
@@ -553,8 +578,45 @@ def _invoke(payload, evidence_index, *, scope, operation_id, snapshot_hash, stal
     if not evidence_index:
         LOGGER.info('AX interpretation skipped: no evidence; scope=%s', scope)
         return None
+    def encode(value):
+        return json.dumps(value, ensure_ascii=False, allow_nan=False, default=decimal_json, separators=(',', ':'))
+
     try:
-        serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False, default=decimal_json, separators=(',', ':'))
+        serialized = encode(payload)
+        if len(serialized) > MAX_INPUT_CHARS and scope == 'integrated_review':
+            # Keep the source-bound economics, monthly series and comparisons.
+            # Reduce repeated supporting examples before discarding the interpretation.
+            tables = {table['table_id']: table for table in payload['review']['tables']}
+            for table_id, limit in (
+                ('risk_assumptions', 3), ('market_age_area', 3), ('risk_reverse', 2),
+                ('risk_sensitivity', 3), ('market_transactions', 2), ('contract_cost_cases', 2),
+                ('contract_history', 2), ('legal_observations', 3), ('review_highlights', 5),
+            ):
+                table = tables.get(table_id) or {}
+                rows = table.get('rows') or []
+                if len(rows) <= limit:
+                    continue
+                for row in rows[limit:]:
+                    evidence_index.pop(row['evidence_id'], None)
+                table.update(rows=rows[:limit], displayed_rows=limit,
+                             total_rows=table.get('total_rows', len(rows)))
+                serialized = encode(payload)
+                if len(serialized) <= MAX_INPUT_CHARS:
+                    break
+            if len(serialized) > MAX_INPUT_CHARS:
+                supporting = ('risk_assumptions', 'contract_benchmark_population', 'contract_cost_cases',
+                              'market_transactions', 'contract_history', 'market_age_area', 'next_checks')
+                for table_id in supporting:
+                    table = tables.get(table_id)
+                    if not table or table.get('stale_requires_reconfirmation'):
+                        continue
+                    payload['review']['tables'].remove(table)
+                    for ref, metadata in list(evidence_index.items()):
+                        if metadata['table_id'] == table_id:
+                            del evidence_index[ref]
+                    serialized = encode(payload)
+                    if len(serialized) <= MAX_INPUT_CHARS:
+                        break
     except (TypeError, ValueError):
         LOGGER.info('AX interpretation skipped: context serialization failed; scope=%s', scope)
         return None
@@ -584,6 +646,6 @@ def _invoke(payload, evidence_index, *, scope, operation_id, snapshot_hash, stal
         'scope': scope,
         'operation_id': operation_id,
         **({'snapshot_hash': snapshot_hash} if snapshot_hash else {}),
-        'stale': bool(stale_sections),
+        'stale': False,
         'stale_sections': stale_sections,
     }

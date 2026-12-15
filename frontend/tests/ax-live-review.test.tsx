@@ -431,8 +431,8 @@ test('interpretation renders in integrated summary, respects stale state, and pr
   assert.match(withAi, /공사비 변동 민감도가 핵심 변수입니다/);
   assert.match(withAi, /토지비·간접비는 제외된 부분 사업성입니다/);
   assert.match(withAi, /도급계약 원문을 대조하세요/);
-  assert.match(withAi, /근거 섹션/);
-  assert.match(withAi, /정량 요약 및 우선 확인 근거/);
+  assert.match(withAi, /<button[^>]+>경제조건<\/button>/);
+  assert.match(withAi, /summary_facts/);
 
   // Stale interpretation shows deterministic 재확인 필요 notice
   const staleAi = renderToStaticMarkup(<IntegratedReportSection
@@ -446,7 +446,7 @@ test('interpretation renders in integrated summary, respects stale state, and pr
     report={report} section={report.sections[1]} stale={() => false}
     renderTable={table => <span>{table.id}</span>} />);
   assert.doesNotMatch(fallback, /기준안 일반분양 수입이 확보되었으나/);
-  assert.match(fallback, /주요 검토 결과|현재 확인된 검토 수치/);
+  assert.match(fallback, /공사비·금융비용 미산정/);
 });
 
 
@@ -543,6 +543,57 @@ test('blocked tasks do not overwrite prior standalone results and internal diagn
     assert.equal(store.liveAxReview(id)?.standalone?.[0].prior, false);
     const lastTurn = store.liveAxReview(id)?.turns.at(-1);
     assert.match(lastTurn?.boundaryNote ?? '', /기준 사업수지 산정 불가/);
+  } finally {
+    axFetch = originalFetch;
+  }
+});
+
+test('AX turns warn only about current retained results and show current AI conclusions', async () => {
+  let call = 0;
+  const table = (id: string) => ({ id, title: id, rows: [{ value: 1 }] });
+  try {
+    axFetch = async (path, options) => {
+      if (!String(path).endsWith('/execute')) return Response.json(session);
+      const op = JSON.parse(String(options?.body)).operation_id;
+      call += 1;
+      const failed = call === 3 || call === 5;
+      const integrated = call === 1 || call === 5;
+      const item = { text: '현재 요청의 AI 결론', evidence_refs: ['E01'] };
+      const report = { title: '검토', sections: [
+        { id: 'contracts', title: '도급', table_ids: ['contract_benchmark'] },
+        { id: 'economics', title: '경제성', table_ids: ['current_economics'] },
+      ], tables: [table('current_economics')], charts: [] };
+      return Response.json({
+        ...result(op), status: failed ? 'partial' : 'supported',
+        results: [{ query_id: 'q1', query: '후속 검토', path: integrated ? 'review' : 'diagnose',
+          status: call === 5 ? 'blocked' : 'supported', tables: integrated ? [] : [table('standalone')] }],
+        review: { report, snapshot: { snapshot_hash: hash, sections: {},
+          binding: { ...binding, site_id: session.view.mapping.plan_site_id } },
+          ...(call > 1 ? { section_updates: {
+            contracts: { stale: call !== 4, status: call === 4 ? 'updated' : 'retained',
+              query_id: 'q1', operation_id: failed || call === 4 ? op : 'previous-op' },
+            ...(call === 5 ? { economics: { stale: true, status: 'retained',
+              query_id: 'q1', operation_id: op } } : {}),
+          } } : {}) },
+        ...(call === 5 ? {} : { interpretation: {
+          scope: integrated ? 'integrated_review' : 'standalone_task', operation_id: op,
+          ...(integrated ? { snapshot_hash: hash } : {}),
+          conclusion: item, insights: [], risks: [], follow_up: [], stale: false,
+        } }),
+      });
+    };
+    const store = await import('../src/features/ax-review/ax-session-store');
+    const id = store.startAxReview({ id: 'scoped-stale', name: '고척4', subtitle: '', isDemo: false },
+      '검토', 'scoped-stale', async () => ({
+        siteId: session.view.mapping.site_id, snapshot: session.view.snapshot_id, existing: session,
+      }));
+    for (const warning of [undefined, undefined, /재확인 필요 · 도급/, undefined, /재확인 필요$/]) {
+      await store.executeAxTurn(id, '검토');
+      const last = store.liveAxReview(id)?.turns.at(-1);
+      if (call < 5) assert.equal(last?.text, '현재 요청의 AI 결론');
+      if (warning) assert.match(last?.boundaryNote ?? '', warning);
+      else assert.equal(last?.boundaryNote, undefined);
+    }
   } finally {
     axFetch = originalFetch;
   }

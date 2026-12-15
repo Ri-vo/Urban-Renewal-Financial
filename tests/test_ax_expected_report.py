@@ -91,6 +91,37 @@ def test_rate_respects_as_of_and_separates_cd_from_spread():
     assert financing_rate(request, macro)[0] == 0
 
 
+def test_unknown_finance_mode_reuses_monthly_estimate_and_preserves_input():
+    source = research_placeholder_request()
+    source['finance']['cost_assumption'] = {'mode': 'unknown'}
+    before = deepcopy(source)
+    request, evidence, finance = expected_finance(source, {}, {}, None)
+    assert source == before
+    assert request['finance']['cost_assumption'] == {'mode': 'monthly'}
+    assert evidence['financing']['status'] == 'assumed'
+    assert finance['economics']['finance_cost'] > 0
+    assert finance['maximum_cash_deficit'] is not None
+    assert finance['input_snapshot'] == request
+
+
+def test_expected_mix_keeps_existing_compatible_prices():
+    from services.market_intelligence.housing_mix import fill_expected_supply
+
+    request = untimed()
+    request['plan'].update(products=None, allocations=dict(general_sale=100, member_including_reserved=None, rental=None))
+    known = dict(row_id='user-59', type_id='59', floor='5층', units=60, price_krw=780_000_000)
+    request['scenario']['price_rows'] = [known]
+    conflicting = deepcopy(request)
+    conflicting['scenario']['price_rows'][0]['units'] = 61
+    before = deepcopy(conflicting)
+    assert fill_expected_supply(conflicting, {}, preserve_price_rows=True) is None
+    assert conflicting == before
+    assert fill_expected_supply(request, {}, preserve_price_rows=True)['basis'] == 'standard_housing_mix_59_84'
+    assert c1_engine.calculate(request['plan'])['values']['general_sale_units'] == 100
+    assert request['scenario']['price_rows'] == [
+        known, dict(row_id='ax-notice-84', type_id='84', floor=None, units=40, price_krw=None)]
+
+
 def test_gfa_without_site_and_residual_preserve_explicit_zero():
     request = untimed()
     plan = request['plan']
@@ -217,7 +248,6 @@ def test_standalone_cost_reuses_expected_development_and_recollects_cohort(monke
     monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: prepared.append(args[1]))
     monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
     monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
-    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
     envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
     result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
     assert len(prepared) == 1 and prepared[0] is not request
@@ -285,7 +315,6 @@ def test_standalone_cost_proxy_can_start_from_unsupported_scope(monkeypatch):
     monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: None)
     monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
     monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
-    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
     envelope = dict(session_id='s', event_version=1, view={'request': request, 'source': {}})
     result = pre.comparable_workflow(None, None, envelope, 'op', {'path': 'comparables', 'purposes': ['construction_cost']})
     assert result['status'] == 'supported'
@@ -313,7 +342,6 @@ def test_cost_fallback_never_retains_old_nearest_case_target(monkeypatch):
     monkeypatch.setattr(pre, 'prepare_expected_development', lambda *args: None)
     monkeypatch.setattr(pre, 'recommend_for_session', lambda view: {'inputs_used': product['inputs_used']})
     monkeypatch.setattr(pre, 'scale_evidence', lambda *args, **kwargs: {})
-    monkeypatch.setattr(pre, 'complete_expected_plan', lambda *args: {})
     monkeypatch.setattr(pre, 'resolve_cost_assumption', lambda **kwargs:
                         dict(cost, total_construction_cost_krw=100000000))
     def unavailable(*args):

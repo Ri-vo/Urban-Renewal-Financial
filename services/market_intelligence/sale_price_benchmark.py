@@ -183,24 +183,20 @@ def load_evidence_bundle(
     return dict(region=region, sites=sites, market=market, supply=supply, unavailable=unavailable)
 
 
-def _expected_market_bundle(bundle, *, finance=False):
-    """Same market fallback as AX, without mutating the historical bundle."""
+def _expected_market_bundle(bundle):
+    """Use provincial transactions after local evidence, without replacing the local bundle."""
     if 'finance_expected_bundle' in bundle:
         return bundle['finance_expected_bundle']
     result = dict(bundle, expected_report=True)
-    local = result.get('market') or {}
     region = result.get('region')
-    if region and (finance or (not local.get('districts') and not local.get('progressive_cohorts'))):
+    if region:
         province = region.split()[0]
         try:
             broader = _normalize_market(_default_market_loader(province, allow_province=True), None)
         except (InventoryUnavailable, OSError, ValueError, TypeError):
             broader = None
         if broader and (broader.get('rows') or broader.get('progressive_cohorts')):
-            if finance:
-                result['province_market'] = dict(broader, scope='province', region=province)
-            elif broader.get('progressive_cohorts'):
-                result['market'] = dict(broader, scope='province', region=province)
+            result['province_market'] = dict(broader, scope='province', region=province)
     return result
 
 
@@ -208,7 +204,7 @@ def load_finance_evidence_bundle(source, plan):
     bundle = load_evidence_bundle(source, plan)
     project = source.get('project_review') or {}
     if project.get('catalog_id') and not project.get('identity_conflict'):
-        bundle = dict(bundle, finance_expected_bundle=_expected_market_bundle(bundle, finance=True))
+        bundle = dict(bundle, finance_expected_bundle=_expected_market_bundle(bundle))
     return bundle
 
 
@@ -698,7 +694,7 @@ def verify_applied_benchmark(source: dict, request: dict, row_id: str, record: d
     expected_finance = (record.get('confirmation') == 'finance_expected_report'
                         and record.get('eligibility_status') == 'expected_reference')
     if expected_finance:
-        bundle = _expected_market_bundle(bundle, finance=True)
+        bundle = _expected_market_bundle(bundle)
     if (bundle.get('unavailable')
             or (src_cls in TRANSACTION_SOURCE_CLASSIFICATIONS and bundle.get('market') is None
                 and not (expected_finance and bundle.get('province_market')))
@@ -848,7 +844,8 @@ def populate_sale_price_benchmarks(
     next_req = deepcopy(request)
     plan, scenario = next_req.get('plan') or {}, next_req.get('scenario') or {}
     created_rows = False
-    if create_missing_rows and scenario.get('price_rows') is None:
+    if create_missing_rows and (scenario.get('price_rows') is None
+                                or expected_report and scenario.get('price_rows') == []):
         generated = default_price_rows(plan)
         if generated:
             scenario['price_rows'], created_rows = generated, True
@@ -872,7 +869,7 @@ def populate_sale_price_benchmarks(
         bundle = dict(region=extract_project_region(source), sites=None, market=None, supply=None, unavailable=False)
 
     if expected_report and needs_ev:
-        bundle = _expected_market_bundle(bundle, finance=finance_expected)
+        bundle = _expected_market_bundle(bundle)
     resolution = resolve_project_sale_price_benchmarks(
         source, next_req, bundle=bundle, target_row_ids=target_row_ids, check_staleness=refresh_stale,
     )

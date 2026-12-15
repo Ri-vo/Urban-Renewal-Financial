@@ -215,11 +215,17 @@ def execute_task(store, envelope, child_id, intent, item, results, prior, execut
             return dict(status='blocked', reason='review_reference_unavailable')
         selection = select_report(selected_review['report'], section_ids=intent.get('section_ids', []),
                                   table_ids=intent.get('table_ids', []), row_number=intent.get('row_number'))
+        updates = selected_review.get('section_updates', {})
+        retained_tables = {table_id for section in selection['sections'] if updates.get(section['id'], {}).get('stale')
+                           for table_id in section['table_ids']}
+        if retained_tables:
+            selection['tables'] = [dict(table, rows=[dict(row, stale=True) for row in table['rows']])
+                                   if table['id'] in retained_tables else table for table in selection['tables']]
         return dict(path='review', status='supported', operation_id=child_id, report=selection,
                     snapshot_hash=selected_review['snapshot']['snapshot_hash'],
-                    section_updates={section['id']: selected_review['section_updates'][section['id']]
+                    section_updates={section['id']: updates[section['id']]
                                      for section in selection['sections']
-                                     if section['id'] in selected_review.get('section_updates', {})})
+                                     if section['id'] in updates})
     if 'section_ids' in intent or 'table_ids' in intent:
         return dict(status='unsupported', reason='report_selection_requires_previous_report')
     if path == 'review':
@@ -495,8 +501,8 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         not any(item['status'] in ('supported', 'partial', 'needs_clarification') for item in changed))
     if preserve_failed_context:
         prior = original
-    review = ((prior or {}).get('review') if preserve_failed_context else
-              update_composite_review(envelope['view'], (prior or {}).get('review'), changed))
+    previous_review = (prior or {}).get('review')
+    review = update_composite_review(envelope['view'], previous_review, changed, operation_id)
     candidates = [item['result'] for item in results.values() if item['status'] in ('supported', 'partial')
                   and item.get('path') == 'preliminary' and item.get('result', {}).get('quantity')]
     # Singular implicit references are available only when unambiguous.
@@ -515,7 +521,7 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         interpretation = interpret_composite(
             objective, results=rendered_results, review=review,
             operation_id=operation_id, conditions=all_conditions, changed=changed,
-            review_updated=review is not (prior or {}).get('review'), deadline=deadline,
+            review_updated=review is not previous_review, deadline=deadline,
         )
     except Exception:
         # Interpretation is optional; its failure must not discard completed analysis.
@@ -534,11 +540,13 @@ def execute_composite(store, envelope, operation_id, message, execute_intent, *,
         response_review = dict(review, report=dict(report, tables=tables))
     retained_next = (interpretation if interpretation and interpretation.get('scope') == 'integrated_review'
                      else retained_interp if (retained_interp and snap_hash
-                                              and retained_interp.get('snapshot_hash') == snap_hash
-                                              and not any(u.get('stale') for u in (review or {}).get('section_updates', {}).values()))
+                                              and retained_interp.get('snapshot_hash') == snap_hash)
                      else None)
     if document_only or preserve_failed_context:
         token = (original or {}).get('token')
+        if preserve_failed_context and not document_only and review is not previous_review:
+            store.save_ax_review_context(envelope, original, dict(original, review=review,
+                                                                 interpretation=retained_next))
     else:
         token = uuid4().hex
         # Drafts are response-only, not retained for previous-task lookup.

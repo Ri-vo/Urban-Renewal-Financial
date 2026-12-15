@@ -364,8 +364,6 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
     && reportInterpretation.snapshot_hash === review?.snapshot.snapshot_hash
     ? reportInterpretation : undefined;
   const sectionStale = (section: string) => !!(state?.stale || updates?.[section]?.stale);
-  const reportHasStale = Object.values(updates ?? {}).some(update => update.stale)
-    || !!review?.report.tables.some(table => table.rows.some(row => row.stale === true));
   const hasWorkspace = !!report || !!standalone.length;
   useEffect(() => {
     if (!highlight || mode === 'closed') return;
@@ -463,7 +461,9 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
           {selected && report?.selection && !report.selection.complete && <p className="cv-small">요청한 범위만 표시합니다.</p>}
           {report?.sections.map(section => {
             const isSummary = integrated && section.id === 'summary';
-            const isStale = state.stale || updates?.[section.id]?.stale || (isSummary && (reportHasStale || !!integratedInterpretation?.stale));
+            const isStale = state.stale || updates?.[section.id]?.stale ||
+              report.tables.some(table => section.table_ids.includes(table.id) && table.rows.some(row => row.stale === true)) ||
+              (isSummary && !!integratedInterpretation?.stale);
             return <ArtifactBlock key={section.id} id={section.id} title={isSummary ? '검토 요약 및 후속 확인' : section.title}
               badge={isStale ? '이전 결과 · 재확인 필요' : (isSummary && integratedInterpretation && !integratedInterpretation.stale ? '✦ AI' : undefined)}
               badgeTone="sand" highlighted={highlight === section.id} collapsed={!!collapsed[section.id]}
@@ -482,8 +482,9 @@ export function LiveAxReviewWorkspace({ id }: { id: string }) {
           {standalone.filter(item => !selected || !item.prior).map(item => {
             const task = execution?.results.find(result => item.id === execution.operation_id + '-' + result.query_id);
             const activeInterp = !state.stale && !item.prior ? item.interpretation : undefined;
+            const retained = activeInterp?.stale || item.tables.some(table => table.rows.some(row => row.stale === true));
             return <ArtifactBlock key={item.id} id={item.id} title={item.query}
-              badge={state.stale || item.prior ? '이전 검토 결과' : activeInterp?.stale ? '이전 결과 · 재확인 필요' : activeInterp ? 'AI' : undefined}
+              badge={retained ? '이전 결과 · 재확인 필요' : state.stale || item.prior ? '이전 검토 결과' : activeInterp ? 'AI' : undefined}
               highlighted={highlight === item.id} collapsed={!!collapsed[item.id]}
               onToggle={() => setCollapsed(previous => ({ ...previous, [item.id]: !previous[item.id] }))}>
               {activeInterp && <ReviewSummary findings={[]} checks={[]} interpretation={activeInterp} onNavigateSection={focus} />}

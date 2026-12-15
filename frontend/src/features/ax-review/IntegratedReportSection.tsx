@@ -78,7 +78,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
     const item = indicator(label, { ...row, value: row?.rate_percent, unit: 'annual_percent' });
     return { ...item, value: item.value.replace(/ · 참고$/, '') };
   };
-  const summaryStale = report.sections.some(item => stale(item.id)) || report.tables.some(item => item.rows.some(row => row.stale === true));
+  const summaryStale = stale('summary');
   const tables = report.tables.filter(item => section.table_ids.includes(item.id));
   const primaryRows = (item: AxTable) => item.id === 'market_age_area'
     ? item.rows.filter(row => numeric(row.old_median_krw) !== undefined || numeric(row.new_median_krw) !== undefined)
@@ -344,7 +344,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
       {(summaryStale || interpretation?.stale) && <p className="cv-small">이전 검토 결과 포함 · 재확인 필요</p>}
       <div className="ax-final-summary">
         <h4>종합 검토</h4>
-        {interpretation && !interpretation.stale && !summaryStale
+        {interpretation && !interpretation.stale
           ? <p>{interpretation.conclusion.text}</p>
           : <p>{summaryConclusion}</p>}
         {summaryFacts.length > 0 && <div className="ax-risk-subsection">{renderTable({
@@ -352,7 +352,7 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
           display_columns: [{ key: 'label', label: '항목' }, { key: 'result', label: '검토 결과' },
             { key: 'basis', label: '구분' }, { key: 'reference_date', label: '기준일' }],
         }, true)}</div>}
-        {interpretation && !interpretation.stale && !summaryStale && interpretation.insights.length > 0 &&
+        {interpretation && !interpretation.stale && interpretation.insights.length > 0 &&
           <div className="ax-risk-subsection"><h4>주요 시사점</h4><ul className="ax-bullet-list">
             {interpretation.insights.map((item, index) => <li key={index}>{item.text}</li>)}
           </ul></div>}
@@ -362,14 +362,14 @@ export function IntegratedReportSection({ report, section, renderTable, stale, i
             display_columns: [{ key: 'label', label: '확인 대상' }, { key: 'check', label: '확인할 사항' },
               { key: 'scope', label: '적용 범위' }],
           }, true) : <><h4>우선 확인 사항</h4><p className="cv-small">등록된 우선 확인 사항 없음</p></>}
-          {interpretation && !interpretation.stale && !summaryStale && interpretation.follow_up.length > 0 &&
+          {interpretation && !interpretation.stale && interpretation.follow_up.length > 0 &&
             <ul className="ax-bullet-list">{interpretation.follow_up.map((item, index) => <li key={index}>{item.text}</li>)}</ul>}
         </div>
-        {(summaryLimits.length > 0 || (interpretation && !interpretation.stale && !summaryStale && interpretation.risks.length > 0)) &&
+        {(summaryLimits.length > 0 || (interpretation && !interpretation.stale && interpretation.risks.length > 0)) &&
           <div className="ax-risk-subsection"><h4>검토 한계</h4><ul className="ax-bullet-list">
-            {[...new Set([...summaryLimits, ...(interpretation && !interpretation.stale && !summaryStale ? interpretation.risks.map(item => item.text) : [])])].map((item, index) => <li key={index}>{item}</li>)}
+            {[...new Set([...summaryLimits, ...(interpretation && !interpretation.stale ? interpretation.risks.map(item => item.text) : [])])].map((item, index) => <li key={index}>{item}</li>)}
           </ul></div>}
-        {interpretation && !interpretation.stale && !summaryStale && onFocusSection && <div className="ax-scope-badges">
+        {interpretation && !interpretation.stale && onFocusSection && <div className="ax-scope-badges">
           {[...new Set(Object.values(interpretation.evidence_map ?? {}).map(item => item.section_id))]
             .filter((id): id is string => typeof id === 'string' && id !== 'summary')
             .map(id => <button key={id} type="button" className="peak-button ax-chip-btn" onClick={() => onFocusSection(id)}>

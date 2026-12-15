@@ -250,12 +250,19 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
     }
     const newTasks = answerTo ? execution.results.filter(task => task.query_id === answerTo ||
       task.status !== state.execution?.results.find(previous => previous.query_id === task.query_id)?.status) : execution.results;
-    const interp = execution.interpretation ?? undefined;
-    const hasStale = !!interp?.stale || Object.values(execution.review?.section_updates ?? {}).some(section => section.stale)
-      || !!execution.review?.report.tables.some(table => table.rows.some(row => row.stale === true));
+    const returnedInterp = execution.interpretation;
+    const interp = returnedInterp && !returnedInterp.stale &&
+      (!returnedInterp.operation_id || returnedInterp.operation_id === execution.operation_id) &&
+      (returnedInterp.scope === 'standalone_task' ||
+        (returnedInterp.scope === 'integrated_review' &&
+          returnedInterp.snapshot_hash === execution.review?.snapshot.snapshot_hash))
+      ? returnedInterp : undefined;
+    const failedSections = Object.entries(execution.review?.section_updates ?? {}).filter(([, section]) =>
+      section.operation_id === execution.operation_id && (section.stale || section.status === 'partial'));
+    const hasStale = !!returnedInterp?.stale || failedSections.length > 0;
     const integratedTask = newTasks.some(task => task.path === 'review' && !task.presentation_only &&
       (task.status === 'supported' || task.status === 'partial'));
-    const report = integratedTask && !hasStale ? execution.review?.report : undefined;
+    const report = integratedTask ? execution.review?.report : undefined;
     const facts = report?.tables.find(table => table.id === 'review_highlights')?.rows ?? [];
     const benchmark = (field: string) => {
       const row = facts.find(row => row.field === field && row.source_table_id === 'contract_benchmark');
@@ -284,16 +291,20 @@ export async function executeAxTurn(id: string, message: string, answerTo?: stri
       : (!interp && currentTables.length === 0 && newTasks.some(t => !REPORTABLE_TASK_STATUSES.has(t.status))
         ? newTasks.filter(t => !REPORTABLE_TASK_STATUSES.has(t.status)).map(explainTaskLimitation).find(Boolean)
         : undefined);
-    const turnText = interp && !hasStale
+    const turnText = interp
       ? interp.conclusion.text
       : report ? reviewText : currentTables.length ? '요청한 검토 결과를 정리했습니다. 산출물에서 세부 내용을 확인할 수 있습니다.'
         : (statusLabels[execution.status] ?? '검토 결과 확인 필요') + ' 상태입니다.';
+    const failedIds = new Set(failedSections.map(([sectionId]) => sectionId));
+    const reportSections = execution.review?.report.sections ?? [];
+    const failedTitles = reportSections.filter(section => failedIds.has(section.id)).map(section => section.title);
     const boundaryNote = hasStale
-      ? '이전 결과가 포함되어 있습니다 · 재확인 필요'
+      ? '이전 결과가 포함되어 있습니다 · 재확인 필요' +
+        (failedTitles.length && failedTitles.length < reportSections.length ? ' · ' + failedTitles.join(', ') : '')
       : firstLimitation ?? (!interp && typeof followUp === 'string' && followUp ? '다음 단계: ' + followUp + '.' : undefined);
     const response: AxConversationTurn = {
       ...turn('peak', turnText),
-      ...(report ? reviewTurnDetails(report) : {}),
+      ...(report && !hasStale ? reviewTurnDetails(report) : {}),
       ...(boundaryNote ? { boundaryNote } : {}),
       ...(newTasks.length === 1 && integratedTask && report ? {} : { progress: newTasks.map(task => ({ label: task.query,
         status: REPORTABLE_TASK_STATUSES.has(task.status) || task.status === 'infeasible' ? 'done' : 'blocked',
